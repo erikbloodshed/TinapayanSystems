@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.ApplicationCore.Rules;
 using TinapayanPreweigh.Domain.Entities;
@@ -47,10 +48,14 @@ public class WorksheetRulesTests
     [Fact]
     public void A_plan_brings_its_mixes_in_their_batches_then_its_made_ingredients_once()
     {
-        var plan = new RmsPlanResult(
-            [new RmsPlannedMix(7, "Pandesal Dough", "Dough", "Pandesal 300 pcs", 2m, 1465m, [new(1, "Flour", 1000m)])],
-            [new RmsPrepared(50, 9, "Custard", 600m, [new(3, "Milk", 500m), new(4, "Sugar", 100m)])],
-            []);
+        var plan = new PlanSheet(
+            [new SheetMix(7, "Pandesal Dough", "Dough", "Pandesal 300 pcs", 2m, 1465m, string.Empty, [new(1, "Flour", 1000m)])],
+            [new SheetPrepared(50, 9, "Custard", 600m, [new(3, "Milk", 500m), new(4, "Sugar", 100m)])],
+            [],
+            [],
+            [],
+            0m,
+            0m);
 
         var mixes = WorksheetRules.FromPlan(plan, CategoryOf);
 

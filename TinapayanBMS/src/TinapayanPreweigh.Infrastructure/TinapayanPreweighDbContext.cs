@@ -40,6 +40,36 @@ public sealed class TinapayanPreweighDbContext : DbContext
 
     public DbSet<PackLine> PackLines => Set<PackLine>();
 
+    public DbSet<SavedPlan> SavedPlans => Set<SavedPlan>();
+
+    public DbSet<SavedPlanLine> SavedPlanLines => Set<SavedPlanLine>();
+
+    // The copy from TinapayanRMS (RecipeCopyRepository), every sync replacing it whole.
+
+    public DbSet<RecipeCategory> RecipeCategories => Set<RecipeCategory>();
+
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+
+    public DbSet<RecipeBomLine> RecipeBomLines => Set<RecipeBomLine>();
+
+    public DbSet<RecipeMix> RecipeMixes => Set<RecipeMix>();
+
+    public DbSet<RecipeMixLine> RecipeMixLines => Set<RecipeMixLine>();
+
+    public DbSet<RecipeProduct> RecipeProducts => Set<RecipeProduct>();
+
+    public DbSet<RecipeProductComponent> RecipeProductComponents => Set<RecipeProductComponent>();
+
+    public DbSet<RecipeProductPackaging> RecipeProductPackaging => Set<RecipeProductPackaging>();
+
+    public DbSet<RecipeMaterial> RecipeMaterials => Set<RecipeMaterial>();
+
+    public DbSet<RecipeSection> RecipeSections => Set<RecipeSection>();
+
+    public DbSet<RecipeSectionLine> RecipeSectionLines => Set<RecipeSectionLine>();
+
+    public DbSet<RecipeSync> RecipeSyncs => Set<RecipeSync>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasCollation(CaseInsensitiveCollation, locale: "und-u-ks-level2", provider: "icu", deterministic: false);

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using TinapayanPreweigh.ApplicationCore.Interfaces;
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.ApplicationCore.Rules;
 using TinapayanPreweigh.Domain.Entities;
@@ -16,15 +17,16 @@ using RxVoid = ReactiveUI.Primitives.RxVoid;
 namespace TinapayanPreweigh.UI.Tests.ViewModels;
 
 /// <summary>
-/// The Prepare screen against a real database, RMS stood in for: a worksheet from each of its three sources, and Record
-/// Packs saving its packs and asking for their printout.
+/// The Prepare screen against a real database, RMS stood in for and synced from: a worksheet from each of its three
+/// sources and from the Plan screen, and Record Packs saving its packs and asking for their printout.
 /// </summary>
 [Collection(DatabaseCollection.Name)]
 public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private const int FlourCategory = 1, LiquidsCategory = 2, SugarsCategory = 3, SeasoningsCategory = 4;
     private const int Flour = 101, Water = 102, Sugar = 103, Salt = 104;
-    private const int PandesalDough = 10, UbeFilling = 20, Pandesal = 500;
+    private const int SugarSyrup = 900, SyrupBase = 77;
+    private const int PandesalDough = 10, UbeFilling = 20, PandesalOwnDough = 30, Pandesal = 500;
 
     private static readonly DateTime Now = new(2026, 11, 2, 5, 30, 0);
 
@@ -35,7 +37,8 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
 
     /// <summary>
     /// Main, Dry and Wet (12 hours); flour in Main, liquids in Wet and sugars in Dry by their categories; salt in nothing.
-    /// Pandesal Dough is flour, water and sugar; Ube Filling is sugar and salt.
+    /// Pandesal Dough is flour, water and sugar; Ube Filling is sugar and salt. The product Pandesal has a dough of its own,
+    /// 2,000 g of flour, water and a sugar syrup made from sugar and water, at 12 g a piece.
     /// </summary>
     private async Task AddShopAsync()
     {
@@ -49,7 +52,9 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
             new(Water, "Water", LiquidsCategory, "Liquids", "Purchased"),
             new(Sugar, "Sugar", SugarsCategory, "Sugars", "Purchased"),
             new(Salt, "Salt", SeasoningsCategory, "Seasonings", "Purchased"),
+            new(SugarSyrup, "Sugar Syrup", SugarsCategory, "Sugars", "Made", 0m, null, null, SyrupBase),
         ]);
+        _rms.Boms.AddRange([new(SugarSyrup, Sugar, 250m, false), new(SugarSyrup, Water, 150m, false)]);
         _rms.Mixes[PandesalDough] = new RmsMixDetail(
             new RmsMix(PandesalDough, "Pandesal Dough", 1, "Dough", 1, 1720m, null),
             [new(Flour, "Flour", 1000m, true), new(Water, "Water", 600m, false), new(Sugar, "Sugar", 120m, false)]);
@@ -57,11 +62,17 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
             new RmsMix(UbeFilling, "Ube Filling", 2, "Filling", 2, 305m, null),
             [new(Sugar, "Sugar", 300m, false), new(Salt, "Salt", 5m, false)]);
         _rms.Products.Add(new RmsProduct(Pandesal, "Pandesal", "Bread", "Production", false, 1));
+        _rms.Recipes.Add(new RmsProductRecipe(
+            Pandesal,
+            1,
+            [],
+            [new RmsSection(PandesalOwnDough, "Dough", null, "Dough", "WeightPerPiece", 12m, [new(Flour, "Flour", 1000m), new(Water, "Water", 600m), new(SugarSyrup, "Sugar Syrup", 400m)], [])]));
 
         var assignments = new GroupAssignmentRepository(CreateDbContextFactory());
         await assignments.SetAsync(AssignmentKey.ForCategory(FlourCategory), _main.Id, "Flour", Cancellation);
         await assignments.SetAsync(AssignmentKey.ForCategory(LiquidsCategory), _wet.Id, "Liquids", Cancellation);
         await assignments.SetAsync(AssignmentKey.ForCategory(SugarsCategory), _dry.Id, "Sugars", Cancellation);
+        await SyncAsync(_rms);
     }
 
     private PrepareViewModel CreateViewModel(bool confirm = true)
@@ -69,7 +80,8 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
         ReactiveUIBootstrapper.EnsureInitialized();
         var factory = CreateDbContextFactory();
         var viewModel = new PrepareViewModel(
-            _rms,
+            new RecipeCopyRepository(factory),
+            new SavedPlanRepository(factory),
             new ComponentGroupRepository(factory),
             new GroupAssignmentRepository(factory),
             new PackRepository(factory),
@@ -99,10 +111,20 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     }
 
     [Fact]
-    public async Task The_mixes_products_and_saved_plans_are_read_from_RMS()
+    public async Task The_mixes_and_products_are_read_from_the_copy_and_the_saved_plans_with_them()
     {
         await AddShopAsync();
-        _rms.Plans.Add(new RmsSavedPlan(1, "Saturday", Now, new DateOnly(2026, 11, 7), true, [new(Pandesal, 300m, "Pandesal")]));
+        await new SavedPlanRepository(CreateDbContextFactory()).SaveAsync(
+            new SavedPlan
+            {
+                Name = "Saturday",
+                SavedAt = Now,
+                MakeOn = new DateOnly(2026, 11, 7),
+                HalfBatches = true,
+                Lines = [new() { ProductId = Pandesal, ProductName = "Pandesal", Units = 300m }],
+            },
+            Cancellation);
+        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
         var viewModel = CreateViewModel();
 
         await viewModel.LoadCommand.Execute();
@@ -210,13 +232,10 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     }
 
     [Fact]
-    public async Task A_product_is_planned_by_RMS_its_mixes_and_made_ingredients_making_the_worksheet()
+    public async Task A_product_is_planned_here_its_mixes_and_made_ingredients_making_the_worksheet_with_RMS_off()
     {
         await AddShopAsync();
-        _rms.PlanResult = new RmsPlanResult(
-            [new RmsPlannedMix(PandesalDough, "Pandesal Dough", "Dough", "Pandesal 300 pcs", 2m, 1720m, [new(Flour, "Flour", 1000m), new(Water, "Water", 600m)])],
-            [new RmsPrepared(900, 77, "Sugar Syrup", 400m, [new(Sugar, "Sugar", 250m), new(Water, "Water", 150m)])],
-            ["Pandesal has no packaging."]);
+        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.Execute();
         viewModel.SelectedSource = viewModel.Sources.Single(s => s.Source == PrepSource.Product);
@@ -226,17 +245,19 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
 
         await viewModel.PlanProductCommand.Execute();
 
-        _rms.PlanRequests.Should().ContainSingle().Which.Should().Match<RmsPlanRequest>(r =>
-            r.HalfBatches && r.Orders.Count == 1 && r.Orders[0].ProductId == Pandesal && r.Orders[0].Units == 300m);
+        // 300 pieces of 12 g from a 2,000 g dough are 1.8 batches, so 2 even in half batches; they take 800 g of syrup.
+        viewModel.ErrorMessage.Should().BeNull();
         viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal × 300");
-        viewModel.Summary.Should().Be("2 mixes · 6 packs");
+        viewModel.Summary.Should().Be("2 mixes · 8 packs");
         viewModel.Lines.Select(l => l.Mix.Title).Distinct().Should().Equal("Pandesal Dough · 2 batches", "Sugar Syrup · 1 batch");
-        viewModel.IssuesNote.Should().Be("TinapayanRMS noted: Pandesal has no packaging.");
+        viewModel.IssuesNote.Should().BeNull();
 
         await viewModel.RecordCommand.Execute();
         var packs = await SavedPacksAsync();
         packs.Where(p => p.MixName == "Sugar Syrup").Select(p => (p.RoleName, p.GroupName, p.TotalGrams, p.RmsSubAssemblyId)).Should().Equal(
-            (PackRules.MadeIngredientRole, "Dry", 250m, 77), (PackRules.MadeIngredientRole, "Wet", 150m, 77));
+            (PackRules.MadeIngredientRole, "Dry", 500m, SyrupBase), (PackRules.MadeIngredientRole, "Wet", 300m, SyrupBase));
+        packs.Where(p => p.MixName == "Pandesal Dough" && p.BatchNumber == 1).Select(p => (p.GroupName, p.TotalGrams, p.RmsSubAssemblyId)).Should().Equal(
+            ("Main", 1000m, PandesalOwnDough), ("Dry", 400m, PandesalOwnDough), ("Wet", 600m, PandesalOwnDough));
         packs[0].PrepSession!.Source.Should().Be(PrepSource.Product);
     }
 
@@ -245,9 +266,9 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     {
         await AddShopAsync();
         var saturday = new DateOnly(2026, 11, 7);
-        _rms.Plans.Add(new RmsSavedPlan(1, "Saturday", Now, saturday, false, [new(Pandesal, 600m, "Pandesal")]));
-        _rms.PlanResult = new RmsPlanResult(
-            [new RmsPlannedMix(PandesalDough, "Pandesal Dough", "Dough", "Pandesal 600 pcs", 1m, 1720m, [new(Flour, "Flour", 1000m)])], [], []);
+        await new SavedPlanRepository(CreateDbContextFactory()).SaveAsync(
+            new SavedPlan { Name = "Saturday", SavedAt = Now, MakeOn = saturday, Lines = [new() { ProductId = Pandesal, ProductName = "Pandesal", Units = 600m }] },
+            Cancellation);
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.Execute();
         viewModel.SelectedSource = viewModel.Sources.Single(s => s.Source == PrepSource.Plan);
@@ -256,9 +277,26 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
         await viewModel.UsePlanCommand.Execute();
         await viewModel.RecordCommand.Execute();
 
-        _rms.PlanRequests.Should().ContainSingle().Which.Should().Match<RmsPlanRequest>(r => !r.HalfBatches && r.Orders[0].Units == 600m);
-        var session = (await SavedPacksAsync()).Single().PrepSession!;
-        session.Should().Match<PrepSession>(s => s.Source == PrepSource.Plan && s.ForDate == saturday && s.SourceDescription.StartsWith("Saturday · ", StringComparison.Ordinal));
+        // 600 pieces of 12 g from 2,000 g are 3.6 batches: 4 of the dough, each in 3 packs, and the syrup in 2.
+        var packs = await SavedPacksAsync();
+        packs.Should().HaveCount(14);
+        packs[0].PrepSession.Should().Match<PrepSession>(s => s.Source == PrepSource.Plan && s.ForDate == saturday && s.SourceDescription.StartsWith("Saturday · ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_plan_from_the_Plan_screen_becomes_the_worksheet()
+    {
+        await AddShopAsync();
+        var data = await new RecipeCopyRepository(CreateDbContextFactory()).GetPlanningDataAsync(Cancellation);
+        var sheet = PlanSheetBuilder.Build([(Pandesal, 100m)], data);
+        var viewModel = CreateViewModel();
+
+        await viewModel.TakePlanAsync(sheet, "Pandesal × 100", new DateOnly(2026, 11, 7));
+
+        viewModel.ErrorMessage.Should().BeNull();
+        viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal × 100");
+        viewModel.Lines.Select(l => l.Mix.Title).Distinct().Should().Equal("Pandesal Dough · 1 batch", "Sugar Syrup · 1 batch");
+        viewModel.UnassignedNote.Should().BeNull("the categories were read for it, though the screen hadn't loaded");
     }
 
     [Fact]

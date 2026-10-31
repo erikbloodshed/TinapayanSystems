@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.Infrastructure.Services;
 
@@ -38,5 +39,25 @@ public sealed class JsonSettingsStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ not json");
 
         new JsonSettingsStore(_folder).LoadRms().Should().Be(RmsSettings.Default);
+    }
+
+    [Fact]
+    public void The_plan_table_is_kept_beside_the_address_and_neither_save_loses_the_other()
+    {
+        var store = new JsonSettingsStore(_folder);
+        var draft = new PlanDraft([new PlanDraftLine(10, "Pandesal", 300m, 290m, 12m)], true, new DateOnly(2026, 11, 7), 4, "Saturday", true);
+
+        store.SaveRms(new RmsSettings("http://office-pc:5290", null));
+        store.SavePlanDraft(draft);
+        store.SaveRms(new RmsSettings("http://office-pc:5290", "s3cret"));
+
+        var read = new JsonSettingsStore(_folder);
+        read.LoadRms().Should().Be(new RmsSettings("http://office-pc:5290", "s3cret"));
+        read.LoadPlanDraft()!.Lines.Should().Equal(draft.Lines);
+        read.LoadPlanDraft()!.Should().Match<PlanDraft>(d => d.HalfBatches && d.MakeOn == new DateOnly(2026, 11, 7) && d.OpenPlanId == 4 && d.HasChanges);
+
+        read.SavePlanDraft(null);
+        new JsonSettingsStore(_folder).LoadPlanDraft().Should().BeNull();
+        new JsonSettingsStore(_folder).LoadRms().Key.Should().Be("s3cret");
     }
 }

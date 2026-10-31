@@ -32,7 +32,7 @@
                                           SizeMode="Normal"
                                           IconTemplate="{StaticResource RefreshIconTemplate}"
                                           Command="{Binding LoadCommand}"
-                                          ToolTip="Reads the mixes, products and plans from TinapayanRMS again, and the groups from the database."
+                                          ToolTip="Reads the mixes and products from the copy of TinapayanRMS again, the saved plans, and the groups. Sync, in the title bar, brings RMS's latest."
                                           VerticalAlignment="Center" />
                     <TextBlock Text="Prepare" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>
@@ -92,7 +92,7 @@
                                           HorizontalAlignment="Left" />
                 </StackPanel>
 
-                <!-- A product and how many of it, planned by RMS -->
+                <!-- A product and how many of it, planned as the Plan screen plans -->
                 <StackPanel Visibility="{Binding IsProductSource, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
@@ -124,7 +124,7 @@
                         <CheckBox Grid.Column="2"
                                   Content="Half batches"
                                   IsChecked="{Binding HalfBatches}"
-                                  ToolTip="Let TinapayanRMS plan a half batch where one is enough."
+                                  ToolTip="Plan a half batch where one is enough."
                                   VerticalAlignment="Center"
                                   Margin="10,0,0,0" />
                     </Grid>
@@ -132,11 +132,11 @@
                                           SizeMode="Normal"
                                           IconTemplate="{StaticResource AddIconTemplate}"
                                           Command="{Binding PlanProductCommand}"
-                                          ToolTip="Asks TinapayanRMS for the mixes and batches these units take, and makes them the worksheet."
+                                          ToolTip="Works out the mixes and batches these units take, as the Plan screen does, and makes them the worksheet."
                                           HorizontalAlignment="Left" />
                 </StackPanel>
 
-                <!-- A Production Plan saved in RMS -->
+                <!-- A plan saved on the Plan screen, or brought over from RMS -->
                 <StackPanel Visibility="{Binding IsPlanSource, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Grid Margin="0,0,0,4">
                         <Grid.ColumnDefinitions>
@@ -155,7 +155,7 @@
                                           SizeMode="Normal"
                                           IconTemplate="{StaticResource AddIconTemplate}"
                                           Command="{Binding UsePlanCommand}"
-                                          ToolTip="Asks TinapayanRMS for the plan's mixes and batches, as its Production Plan screen shows them, and makes them the worksheet."
+                                          ToolTip="Works out the plan's mixes and batches, as the Plan screen shows them, and makes them the worksheet."
                                           HorizontalAlignment="Left" />
                 </StackPanel>
             </StackPanel>

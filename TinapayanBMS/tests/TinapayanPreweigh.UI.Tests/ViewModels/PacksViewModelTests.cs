@@ -160,6 +160,7 @@ public class PacksViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         viewModel.DiscardReason.Should().BeEmpty();
 
         viewModel.SelectedStatus = viewModel.Statuses.Single(s => s.Status == PackStatus.Discarded);
+        await WaitUntilAsync(() => viewModel.Packs.Count == 1);
         var thrown = viewModel.Packs.Single();
         thrown.StatusText.Should().EndWith(": dropped").And.StartWith("Thrown away ");
 

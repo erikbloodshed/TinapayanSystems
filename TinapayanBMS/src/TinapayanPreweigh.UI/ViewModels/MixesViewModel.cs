@@ -16,11 +16,11 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// The Mixes screen: TinapayanRMS's mixes by role, and the picked mix's lines split into the component groups they're
 /// weighed into. A line's group picker puts that ingredient in a group for this mix only (a mix-line assignment); picking
 /// the group its ingredient or category would give it anyway takes that assignment away again, so the line follows the
-/// ingredient from then on. Recipes are only read: they're changed in RMS.
+/// ingredient from then on. Recipes are only read, from the copy the last sync made: they're changed in RMS.
 /// </summary>
 public sealed class MixesViewModel : ViewModelBase
 {
-    private readonly IRmsRecipeSource _rms;
+    private readonly IRecipeCopyRepository _recipes;
     private readonly IComponentGroupRepository _groupRepository;
     private readonly IGroupAssignmentRepository _assignments;
 
@@ -29,13 +29,13 @@ public sealed class MixesViewModel : ViewModelBase
     // Each RMS ingredient's category, for the lines' groups that come from it.
     private Dictionary<int, RmsIngredient> _ingredients = [];
 
-    // The picked mix as RMS last gave it.
+    // The picked mix as the copy from RMS has it.
     private RmsMixDetail? _mix;
 
-    public MixesViewModel(IRmsRecipeSource rms, IComponentGroupRepository groups, IGroupAssignmentRepository assignments, ILogger logger)
+    public MixesViewModel(IRecipeCopyRepository recipes, IComponentGroupRepository groups, IGroupAssignmentRepository assignments, ILogger logger)
         : base(logger)
     {
-        _rms = rms;
+        _recipes = recipes;
         _groupRepository = groups;
         _assignments = assignments;
 
@@ -100,7 +100,7 @@ public sealed class MixesViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _unassignedNote, value);
     }
 
-    /// <summary>Reads the mixes from RMS and the groups and assignments from the database, keeping the mix picked.</summary>
+    /// <summary>Reads the mixes from the copy of RMS, and the groups and assignments, keeping the mix picked.</summary>
     public ReactiveCommand<RxVoid, RxVoid> LoadCommand { get; }
 
     /// <summary>Saves the group a line's picker was set to (its GroupId), for this mix only.</summary>
@@ -111,8 +111,8 @@ public sealed class MixesViewModel : ViewModelBase
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var mixes = await _rms.GetMixesAsync(cancellationToken);
-        var ingredients = await _rms.GetIngredientsAsync(cancellationToken);
+        var mixes = await _recipes.GetMixesAsync(cancellationToken);
+        var ingredients = await _recipes.GetIngredientsAsync(cancellationToken);
         await ReadGroupsAsync(cancellationToken);
         _ingredients = ingredients.ToDictionary(i => i.Id);
 
@@ -140,7 +140,7 @@ public sealed class MixesViewModel : ViewModelBase
 
     private async Task LoadMixAsync(MixRow? mix, CancellationToken cancellationToken)
     {
-        _mix = mix is null ? null : await _rms.GetMixAsync(mix.Id, cancellationToken);
+        _mix = mix is null ? null : await _recipes.GetMixAsync(mix.Id, cancellationToken);
         ShowMix();
     }
 

@@ -47,10 +47,11 @@ public sealed class PacksViewModel : ViewModelBase
             () => RunSafelyAsync(PutBackAsync), this.WhenAnyValue(vm => vm.SelectedPack).Select(pack => pack is { IsOnHand: false }));
         UndoCommand = ReactiveCommand.CreateFromTask(() => RunSafelyAsync(UndoAsync), this.WhenAnyValue(vm => vm.CanUndo));
 
-        // Another status keeps the pack picked when it shows it, and its lines with it; otherwise neither stays.
-        this.WhenAnyValue(vm => vm.SelectedStatus).Skip(1).Subscribe(_ =>
+        // Another status reads its packs (GetShelfAsync), keeping the pack picked when it shows it, and its lines with it;
+        // otherwise neither stays.
+        LoadLatest(this.WhenAnyValue(vm => vm.SelectedStatus).Skip(1), async (_, _) =>
         {
-            ShowPacks(SelectedPack?.Id);
+            await ReadAsync(SelectedPack?.Id);
             if (SelectedPack is null)
             {
                 Lines.Clear();
@@ -130,7 +131,7 @@ public sealed class PacksViewModel : ViewModelBase
 
     private async Task ReadAsync(int? selectId)
     {
-        _all = await _packs.GetAsync(null, CancellationToken.None);
+        _all = await _packs.GetShelfAsync(SelectedStatus.Status, CancellationToken.None);
         ShowPacks(selectId);
         await LoadLinesAsync(SelectedPack, CancellationToken.None);
     }

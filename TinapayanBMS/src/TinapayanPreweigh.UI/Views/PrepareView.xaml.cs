@@ -19,7 +19,13 @@ public sealed partial class PrepareView : UserControl
         viewModel.ShowPrintout.RegisterHandler(interaction =>
         {
             var owner = Window.GetWindow(this);
-            var window = new PrintPreviewWindow(interaction.Input, PackPrintKind.Sheet, owner is null ? new Theme("Windows11Light") : SfSkinManager.GetTheme(owner))
+            var session = interaction.Input;
+            PrintChoice[] choices =
+            [
+                new("Weighing sheet", size => new PackPrintLayout(session, PackPrintKind.Sheet, size)),
+                new("Labels", size => new PackPrintLayout(session, PackPrintKind.Labels, size)),
+            ];
+            var window = new PrintPreviewWindow(session.SourceDescription, choices, choices[0], owner is null ? new Theme("Windows11Light") : SfSkinManager.GetTheme(owner))
             {
                 Owner = owner,
             };

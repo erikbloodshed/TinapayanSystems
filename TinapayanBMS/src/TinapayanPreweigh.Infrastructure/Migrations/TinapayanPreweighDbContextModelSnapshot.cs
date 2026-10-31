@@ -16,7 +16,7 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261030232405_InitialCreate";
+    public override string LastMigrationId => "20261031065234_AddPlanMoneyAndResults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -341,6 +341,658 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("prep_sessions");
             });
 
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeBomLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ComponentIngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("component_ingredient_id");
+
+                b.Property<decimal>("Grams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("grams");
+
+                b.Property<int>("IngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("ingredient_id");
+
+                b.Property<bool>("IsAddIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_add_in");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_bom_lines");
+
+                b.HasIndex("IngredientId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_bom_lines_ingredient_id_sort_order");
+
+                b.ToTable("recipe_bom_lines");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeCategory", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("type")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_categories");
+
+                b.ToTable("recipe_categories");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeIngredient", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("integer")
+                    .HasColumnName("category_id");
+
+                b.Property<string>("CategoryName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("category_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("LinkedToId")
+                    .HasColumnType("integer")
+                    .HasColumnName("linked_to_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("source")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("SubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("sub_assembly_id");
+
+                b.Property<decimal?>("WeightLossPercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("weight_loss_percent");
+
+                b.Property<decimal?>("WeightSharePercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("weight_share_percent");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_ingredients");
+
+                b.ToTable("recipe_ingredients");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeMaterial", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("BaseUnitsPerBuyUnit")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("base_units_per_buy_unit");
+
+                b.Property<string>("BuyUnit")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("buy_unit")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("BuyUnitPrice")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("buy_unit_price");
+
+                b.Property<decimal>("CostPerBaseUnit")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("cost_per_base_unit");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("type")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("unit")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_materials");
+
+                b.ToTable("recipe_materials");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeMix", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("BatchWeight")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("batch_weight");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("OwnerProduct")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("owner_product")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RoleId")
+                    .HasColumnType("integer")
+                    .HasColumnName("role_id");
+
+                b.Property<string>("RoleName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("role_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RoleSortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("role_sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_mixes");
+
+                b.ToTable("recipe_mixes");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeMixLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Grams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("grams");
+
+                b.Property<int>("IngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("ingredient_id");
+
+                b.Property<string>("IngredientName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("ingredient_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<bool>("IsFormulaBase")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_formula_base");
+
+                b.Property<int>("MixId")
+                    .HasColumnType("integer")
+                    .HasColumnName("mix_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_mix_lines");
+
+                b.HasIndex("MixId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_mix_lines_mix_id_sort_order");
+
+                b.ToTable("recipe_mix_lines");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProduct", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("BaseCost")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("base_cost");
+
+                b.Property<string>("Category")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("category")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("CurrentPrice")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("current_price");
+
+                b.Property<bool>("HasCosting")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_costing");
+
+                b.Property<bool>("IncludesComponentPackaging")
+                    .HasColumnType("boolean")
+                    .HasColumnName("includes_component_packaging");
+
+                b.Property<bool>("IsComposite")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_composite");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("QuantityRequired")
+                    .HasColumnType("integer")
+                    .HasColumnName("quantity_required");
+
+                b.Property<decimal>("SellingPrice")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("selling_price");
+
+                b.Property<string>("Stage")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("stage")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("VatPercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("vat_percent");
+
+                b.Property<decimal>("WastagePercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("wastage_percent");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_products");
+
+                b.ToTable("recipe_products");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProductComponent", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ComponentProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("component_product_id");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer")
+                    .HasColumnName("quantity");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_product_components");
+
+                b.HasIndex("ProductId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_product_components_product_id_sort_order");
+
+                b.ToTable("recipe_product_components");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProductPackaging", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("BaseQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("base_quantity");
+
+                b.Property<int>("MaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("material_id");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_product_packaging");
+
+                b.HasIndex("ProductId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_product_packaging_product_id_sort_order");
+
+                b.ToTable("recipe_product_packaging");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSection", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AuthoredField")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("authored_field")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("AuthoredValue")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("authored_value");
+
+                b.Property<string>("LinkedName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("linked_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("RoleName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("role_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("SectionName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("section_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<int>("SubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("sub_assembly_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_sections");
+
+                b.HasIndex("ProductId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_sections_product_id_sort_order");
+
+                b.ToTable("recipe_sections");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSectionLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Grams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("grams");
+
+                b.Property<int>("IngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("ingredient_id");
+
+                b.Property<string>("IngredientName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("ingredient_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<bool>("IsAddIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_add_in");
+
+                b.Property<int>("SectionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("section_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_section_lines");
+
+                b.HasIndex("SectionId", "IsAddIn", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_recipe_section_lines_section_id_is_add_in_sort_order");
+
+                b.ToTable("recipe_section_lines");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSync", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<int>("IngredientCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("ingredient_count");
+
+                b.Property<int>("MixCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("mix_count");
+
+                b.Property<int>("ProductCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_count");
+
+                b.Property<DateTime>("SyncedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("synced_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_sync");
+
+                b.ToTable("recipe_sync", t =>
+                    {
+                        t.HasCheckConstraint("ck_recipe_sync_one_row", "id = 1");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.SavedPlan", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("HalfBatches")
+                    .HasColumnType("boolean")
+                    .HasColumnName("half_batches");
+
+                b.Property<DateOnly?>("MakeOn")
+                    .HasColumnType("date")
+                    .HasColumnName("make_on");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("SavedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("saved_at");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_saved_plans");
+
+                b.ToTable("saved_plans");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.SavedPlanLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal?>("LeftoverUnits")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("leftover_units");
+
+                b.Property<decimal?>("MadeUnits")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("made_units");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("ProductName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("product_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SavedPlanId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_plan_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("Units")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("units");
+
+                b.HasKey("Id")
+                    .HasName("pk_saved_plan_lines");
+
+                b.HasIndex("SavedPlanId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_saved_plan_lines_saved_plan_id_sort_order");
+
+                b.ToTable("saved_plan_lines", t =>
+                    {
+                        t.HasCheckConstraint("ck_saved_plan_lines_leftover_units", "leftover_units IS NULL OR (made_units IS NOT NULL AND leftover_units >= 0 AND leftover_units <= made_units)");
+
+                        t.HasCheckConstraint("ck_saved_plan_lines_made_units", "made_units IS NULL OR made_units >= 0");
+
+                        t.HasCheckConstraint("ck_saved_plan_lines_units", "units > 0");
+                    });
+            });
+
         modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.GroupAssignment", b =>
             {
                 b.HasOne("TinapayanPreweigh.Domain.Entities.ComponentGroup", "Group")
@@ -383,6 +1035,66 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_pack_lines_packs_pack_id");
             });
 
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeMixLine", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.RecipeMix", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("MixId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_mix_lines_recipe_mixes_mix_id");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProductComponent", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.RecipeProduct", null)
+                    .WithMany("Components")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_product_components_recipe_products_product_id");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProductPackaging", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.RecipeProduct", null)
+                    .WithMany("Packaging")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_product_packaging_recipe_products_product_id");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSection", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.RecipeProduct", null)
+                    .WithMany("Sections")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_sections_recipe_products_product_id");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSectionLine", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.RecipeSection", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("SectionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_section_lines_recipe_sections_section_id");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.SavedPlanLine", b =>
+            {
+                b.HasOne("TinapayanPreweigh.Domain.Entities.SavedPlan", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("SavedPlanId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_saved_plan_lines_saved_plans_saved_plan_id");
+            });
+
         modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.Pack", b =>
             {
                 b.Navigation("Lines");
@@ -391,6 +1103,30 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.PrepSession", b =>
             {
                 b.Navigation("Packs");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeMix", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeProduct", b =>
+            {
+                b.Navigation("Components");
+
+                b.Navigation("Packaging");
+
+                b.Navigation("Sections");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.RecipeSection", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.SavedPlan", b =>
+            {
+                b.Navigation("Lines");
             });
 #pragma warning restore 612, 618
     }

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.Domain.Entities;
 using TinapayanPreweigh.Infrastructure;
+using TinapayanPreweigh.Infrastructure.Repositories;
 
 namespace TinapayanPreweigh.Tests.Common.Fixtures;
 
@@ -25,6 +27,14 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture) : IAsyncL
 
     /// <summary>A factory on the test database, as the app's host registers one on its own.</summary>
     protected IDbContextFactory<TinapayanPreweighDbContext> CreateDbContextFactory() => new TestDbContextFactory(fixture.ConnectionString);
+
+    /// <summary>
+    /// Copies <paramref name="rms"/>'s recipes into the test database as the app's sync does (RmsSync), so a screen reads
+    /// them from the copy, as it does in the app.
+    /// </summary>
+    protected async Task<RecipeSync> SyncAsync(FakeRmsRecipeSource rms, DateTime? at = null) =>
+        await new RmsSync(rms, new RecipeCopyRepository(CreateDbContextFactory()), new TestClock(at ?? new DateTime(2026, 10, 31, 7, 0, 0)))
+            .SyncAsync(Cancellation);
 
     /// <summary>A component group, saved straight to the database.</summary>
     protected async Task<ComponentGroup> AddGroupAsync(string name, int sortOrder, int? useByHours = null)

@@ -43,6 +43,8 @@ public static class CompositionRoot
                 services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
                 services.AddSingleton<IGroupAssignmentRepository, GroupAssignmentRepository>();
                 services.AddSingleton<IPackRepository, PackRepository>();
+                services.AddSingleton<IRecipeCopyRepository, RecipeCopyRepository>();
+                services.AddSingleton<ISavedPlanRepository, SavedPlanRepository>();
                 services.AddSingleton<ISettingsStore>(new JsonSettingsStore(JsonSettingsStore.DefaultFolder));
 
                 // One HttpClient for the app's life, as HttpClient is meant to be used; its connections are renewed every few
@@ -53,11 +55,14 @@ public static class CompositionRoot
                     Timeout = Timeout.InfiniteTimeSpan,
                 });
                 services.AddSingleton<IRmsRecipeSource, RmsRecipeClient>();
+                services.AddSingleton<RmsSync>();
 
                 services.AddSingleton(Log.Logger);
                 services.AddSingleton(TimeProvider.System);
 
                 services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<SyncViewModel>();
+                services.AddSingleton<PlanViewModel>();
                 services.AddSingleton<MixesViewModel>();
                 services.AddSingleton<GroupsViewModel>();
                 services.AddSingleton<PrepareViewModel>();

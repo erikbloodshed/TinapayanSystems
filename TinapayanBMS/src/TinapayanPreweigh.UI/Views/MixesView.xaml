@@ -39,7 +39,7 @@
                                           SizeMode="Normal"
                                           IconTemplate="{StaticResource RefreshIconTemplate}"
                                           Command="{Binding LoadCommand}"
-                                          ToolTip="Reads the mixes from TinapayanRMS again, and the groups from the database."
+                                          ToolTip="Reads the mixes from the copy of TinapayanRMS again, and the groups. Sync, in the title bar, brings RMS's latest."
                                           VerticalAlignment="Center" />
                     <TextBlock Text="Mixes" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>

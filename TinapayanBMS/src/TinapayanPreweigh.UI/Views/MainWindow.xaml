@@ -1,6 +1,7 @@
 <!--
-    The main window: chromeless, as TinapayanRMS's, with the app's name on the left of the title bar and Settings on its
-    right, and the screens in a tab strip under it.
+    The main window: chromeless, as TinapayanRMS's, with the app's name on the left of the title bar, and on its right when
+    the copy of RMS's recipes was made, Sync and Settings; the screens in a tab strip under it. Its DataContext is the
+    SyncViewModel, which the title bar and the toasts here bind to; each tab's screen has its own.
 -->
 <controls:AppWindow x:Class="TinapayanPreweigh.UI.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -31,6 +32,22 @@
     -->
     <controls:AppWindow.RightHeaderItemsSource>
         <collections:ArrayList>
+            <TextBlock Text="{Binding SyncedText}"
+                       Style="{StaticResource CaptionStyle}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,4,0"
+                       ToolTip="When the copy of TinapayanRMS's recipes the screens read was made, on any PC." />
+            <Button Width="40"
+                    Height="32"
+                    Focusable="False"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
+                    Style="{DynamicResource {skinManager:ThemeKey Key=WPFGlyphButtonStyle, Theme={x:Type sfTheme:Windows11LightSkinHelper}}}"
+                    Template="{DynamicResource WPFGlyphWindowButtonTemplate}"
+                    Command="{Binding SyncCommand}"
+                    ToolTip="Sync from TinapayanRMS: copies its recipes and ingredients here again"
+                    AutomationProperties.Name="Sync from TinapayanRMS">
+                <TextBlock Text="&#xE895;" Style="{StaticResource IconGlyphStyle}" FontSize="12" />
+            </Button>
             <Button Width="40"
                     Height="32"
                     Focusable="False"
@@ -65,9 +82,14 @@
                                   IsDisableUnloadTabItemExtContent="True"
                                   SelectionChanged="MainTabControl_SelectionChanged">
             <syncfusion:TabItemExt x:Name="PrepareTab" Header="Prepare" />
+            <syncfusion:TabItemExt x:Name="PlanTab" Header="Plan" />
             <syncfusion:TabItemExt x:Name="PacksTab" Header="Packs" />
             <syncfusion:TabItemExt x:Name="MixesTab" Header="Mixes" />
             <syncfusion:TabItemExt x:Name="GroupsTab" Header="Groups" />
         </syncfusion:TabControlExt>
+
+        <!-- The sync's ErrorMessage and SuccessMessage, over the screens -->
+        <controls:ErrorToast />
+        <controls:SuccessToast />
     </Grid>
 </controls:AppWindow>

@@ -47,7 +47,7 @@
                                           SizeMode="Normal"
                                           IconTemplate="{StaticResource RefreshIconTemplate}"
                                           Command="{Binding LoadCommand}"
-                                          ToolTip="Reads the groups from the database again, and the categories and ingredients from TinapayanRMS."
+                                          ToolTip="Reads the groups again, and the categories and ingredients from the copy of TinapayanRMS. Sync, in the title bar, brings RMS's latest."
                                           VerticalAlignment="Center" />
                     <TextBlock Text="Groups" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>

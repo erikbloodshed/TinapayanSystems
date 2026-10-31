@@ -3,48 +3,48 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using Syncfusion.SfSkinManager;
 using Syncfusion.Windows.Shared.Printing;
-using TinapayanPreweigh.Domain.Entities;
 using TinapayanPreweigh.UI.Controls;
 using TinapayanPreweigh.UI.Printing;
 
 namespace TinapayanPreweigh.UI.Views;
 
 /// <summary>
-/// A recorded session's weighing sheet and labels, previewed and printed. As in TinapayanRMS, the window is themed before
-/// the pane goes into it: a PrintPreview already in a window when SfSkinManager themes the window throws, so whoever opens
-/// this mustn't theme it again.
+/// A printout previewed and printed: a recorded session's weighing sheet or labels, or a plan, the printouts on offer
+/// (<see cref="PrintChoice"/>) picked under the pane. As in TinapayanRMS, the window is themed before the pane goes into it:
+/// a PrintPreview already in a window when SfSkinManager themes the window throws, so whoever opens this mustn't theme it
+/// again.
 /// </summary>
 public sealed partial class PrintPreviewWindow : AppWindow
 {
-    private sealed record KindChoice(PackPrintKind Kind, string Label);
-
-    public PrintPreviewWindow(PrepSession session, PackPrintKind kind, Theme theme)
+    public PrintPreviewWindow(string title, IReadOnlyList<PrintChoice> choices, PrintChoice selected, Theme theme)
     {
         InitializeComponent();
-        Title = $"Print: {session.SourceDescription}";
+        Title = $"Print: {title}";
         Heading.Text = Title;
         SfSkinManager.SetTheme(this, theme);
 
         // Both go with the window: disposed when it closes.
-        var manager = new PackPrintManager(session) { Kind = kind };
+        var manager = new LayoutPrintManager(selected.LayoutFor);
         var preview = new PrintPreview(manager);
         PrintPaneFit.Apply(preview);
         PreviewHost.Content = preview;
         manager.PrintFailed += PrintFailed;
 
-        KindChoice[] choices = [new(PackPrintKind.Sheet, "Weighing sheet"), new(PackPrintKind.Labels, "Labels")];
         KindBox.ItemsSource = choices;
-        KindBox.SelectedItem = choices.First(c => c.Kind == kind);
+        KindBox.SelectedItem = selected;
+        KindPanel.Visibility = choices.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
 
         // The other printout, laid out on the paper, margins and orientation already picked, from its first page.
+        var shown = selected;
         void KindChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (KindBox.SelectedItem is not KindChoice choice || manager.Kind == choice.Kind)
+            if (KindBox.SelectedItem is not PrintChoice choice || ReferenceEquals(choice, shown))
             {
                 return;
             }
 
-            manager.Kind = choice.Kind;
+            shown = choice;
+            manager.LayOutWith(choice.LayoutFor);
             if (preview.Template?.FindName("PART_PrintPreviewAreaControl", preview) is PrintPreviewAreaControl area)
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>

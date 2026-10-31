@@ -82,4 +82,27 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
 
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage(PackRepository.ChangedElsewhereText);
     }
+
+    [Fact]
+    public async Task The_shelf_reads_only_batches_with_a_pack_on_hand_or_in_the_status_shown_with_all_their_packs()
+    {
+        await RecordPandesalAsync();
+        var repository = CreateRepository();
+        var packs = await repository.GetAsync(null, Cancellation);
+
+        // The whole session used: its mix drops out of the on-hand view, but stays in the used one.
+        foreach (var pack in packs)
+        {
+            await repository.SetStatusAsync(pack.Id, pack.Version, PackStatus.Used, null, Cancellation);
+        }
+
+        (await repository.GetShelfAsync(PackStatus.OnHand, Cancellation)).Should().BeEmpty();
+        (await repository.GetShelfAsync(PackStatus.Used, Cancellation)).Should().HaveCount(4);
+
+        // One put back: the on-hand view reads the whole session's mix again, used packs too, for its batches.
+        var back = (await repository.GetAsync(PackStatus.Used, Cancellation))[0];
+        await repository.SetStatusAsync(back.Id, back.Version, PackStatus.OnHand, null, Cancellation);
+        (await repository.GetShelfAsync(PackStatus.OnHand, Cancellation)).Should().HaveCount(4);
+        (await repository.GetShelfAsync(null, Cancellation)).Should().HaveCount(4);
+    }
 }

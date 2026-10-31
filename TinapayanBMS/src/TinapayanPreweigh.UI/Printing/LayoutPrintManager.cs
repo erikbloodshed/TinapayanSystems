@@ -6,34 +6,26 @@ using System.Windows.Markup;
 using System.Windows.Xps;
 using Serilog;
 using Syncfusion.Windows.Shared.Printing;
-using TinapayanPreweigh.Domain.Entities;
-
 namespace TinapayanPreweigh.UI.Printing;
 
 /// <summary>
-/// What Syncfusion's print pane (PrintPreview, in Syncfusion.Shared.WPF) prints for a recorded session: its weighing
-/// sheet or its labels (<see cref="Kind"/>), laid out again (<see cref="PackPrintLayout"/>) whenever the pane's paper,
-/// margins or orientation change, each page handed over newly built. As TinapayanRMS's ProductPrintManager, which this
+/// What Syncfusion's print pane (PrintPreview, in Syncfusion.Shared.WPF) prints: a printout (<see cref="IPrintLayout"/>),
+/// laid out again whenever the pane's paper, margins or orientation change, or another printout is picked
+/// (<see cref="LayOutWith"/>), each page handed over newly built. A session's weighing sheet and labels, and a plan, all print
+/// through it (2026-10-31; it was the packs' own PackPrintManager). As TinapayanRMS's ProductPrintManager, which this
 /// follows: the pane asks for its pages one at a time as it scrolls, and printing asks for every page again.
 /// </summary>
-public sealed class PackPrintManager(PrepSession session) : PrintManager(new PrintSettingsBase())
+public sealed class LayoutPrintManager(Func<Size, IPrintLayout> layoutFor) : PrintManager(new PrintSettingsBase())
 {
-    private PackPrintLayout? _layout;
+    private Func<Size, IPrintLayout> _layoutFor = layoutFor;
+    private IPrintLayout? _layout;
 
-    private PackPrintKind _kind;
-    /// <summary>The sheet or the labels; the pane lays the other out again on the paper, margins and orientation already picked.</summary>
-    public PackPrintKind Kind
+    /// <summary>Prints another printout, laid out on the paper, margins and orientation already picked.</summary>
+    public void LayOutWith(Func<Size, IPrintLayout> layoutFor)
     {
-        get => _kind;
-        set
-        {
-            if (_kind != value)
-            {
-                _kind = value;
-                OnPropertyChanged(nameof(Kind));
-                OnPrintPropertyChanged();
-            }
-        }
+        _layoutFor = layoutFor;
+        _layout = null;
+        OnPrintPropertyChanged();
     }
 
     /// <summary>The printout couldn't be handed to the printer. The pane reports nothing itself, so the window says so.</summary>
@@ -47,7 +39,7 @@ public sealed class PackPrintManager(PrepSession session) : PrintManager(new Pri
     /// <summary>Lays the printout out for the page as it's now set up: called by the pane on every change to the page.</summary>
     protected override void ComputePageCount()
     {
-        _layout = new PackPrintLayout(session, Kind, PrintableSize);
+        _layout = _layoutFor(PrintableSize);
         PageCount = _layout.PageCount;
     }
 
@@ -57,7 +49,7 @@ public sealed class PackPrintManager(PrepSession session) : PrintManager(new Pri
     /// </summary>
     protected override PrintPageControl CreatePage(int pageIndex, PrintPageControl pageControl)
     {
-        _layout ??= new PackPrintLayout(session, Kind, PrintableSize);
+        _layout ??= _layoutFor(PrintableSize);
         pageControl.PageIndex = pageIndex;
         pageControl.Background = _layout.Paper;
         pageControl.BorderThickness = new Thickness(0);
@@ -79,7 +71,7 @@ public sealed class PackPrintManager(PrepSession session) : PrintManager(new Pri
 
         try
         {
-            _layout ??= new PackPrintLayout(session, Kind, PrintableSize);
+            _layout ??= _layoutFor(PrintableSize);
             var (from, to) = printDialog.PageRange is { PageFrom: > 0, PageTo: > 0 } range
                 ? (range.PageFrom, Math.Min(range.PageTo, PageCount))
                 : (1, PageCount);

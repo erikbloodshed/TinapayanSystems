@@ -19,11 +19,11 @@ public enum PackPrintKind
 
 /// <summary>
 /// A recorded session's printout laid out for a page's printable area: its pages, each built anew on request, as
-/// Syncfusion's print pane asks for them (PackPrintManager). The sheet is broken into pages by PrintPagination: a mix's
+/// Syncfusion's print pane asks for them (LayoutPrintManager). The sheet is broken into pages by PrintPagination: a mix's
 /// heading stays with its first table, and a table continued on another page starts it with its heading and header row
 /// again. The labels are a grid of equal cells, each cut along its dashed edge.
 /// </summary>
-public sealed class PackPrintLayout
+public sealed class PackPrintLayout : IPrintLayout
 {
     public const int LabelColumns = 3;
 

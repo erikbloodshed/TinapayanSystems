@@ -1,7 +1,7 @@
 <!--
-    A recorded session's printout in a dialog of its own, chromeless as Settings is, as TinapayanRMS's print dialog: its
-    weighing sheet or its labels, picked under the pane, previewed and printed from Syncfusion's PrintPreview. The pane is
-    put in by code, after the window is themed.
+    A printout in a dialog of its own, chromeless as Settings is, as TinapayanRMS's print dialog: a recorded session's
+    weighing sheet or labels, picked under the pane, or a plan, previewed and printed from Syncfusion's PrintPreview. The
+    pane is put in by code, after the window is themed.
 -->
 <controls:AppWindow x:Class="TinapayanPreweigh.UI.Views.PrintPreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -48,12 +48,12 @@
                                       SizeMode="Normal"
                                       IsCancel="True"
                                       Click="CloseButton_Click" />
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel x:Name="KindPanel" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Print" Style="{StaticResource FormLabelStyle}" Margin="0,0,12,0" />
                     <syncfusion:ComboBoxAdv x:Name="KindBox"
                                             Width="200"
                                             DisplayMemberPath="Label"
-                                            ToolTip="The weighing sheet, to weigh from, or a label for each pack, 21 to an A4 label sheet."
+                                            ToolTip="Which printout: for packs, the weighing sheet, to weigh from, or a label for each pack, 21 to an A4 label sheet."
                                             AutomationProperties.Name="Print" />
                 </StackPanel>
             </DockPanel>

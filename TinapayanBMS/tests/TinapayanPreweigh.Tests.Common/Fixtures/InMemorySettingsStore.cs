@@ -1,4 +1,5 @@
 using TinapayanPreweigh.ApplicationCore.Interfaces;
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 
 namespace TinapayanPreweigh.Tests.Common.Fixtures;
@@ -8,7 +9,13 @@ public sealed class InMemorySettingsStore(RmsSettings? rms = null) : ISettingsSt
 {
     public RmsSettings Rms { get; private set; } = rms ?? RmsSettings.Default;
 
+    public PlanDraft? Plan { get; private set; }
+
     public RmsSettings LoadRms() => Rms;
 
     public void SaveRms(RmsSettings settings) => Rms = settings;
+
+    public PlanDraft? LoadPlanDraft() => Plan;
+
+    public void SavePlanDraft(PlanDraft? draft) => Plan = draft;
 }

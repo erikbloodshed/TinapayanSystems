@@ -24,43 +24,81 @@ public class RmsRecipeClientTests
         {
             asked = request;
             return Json(HttpStatusCode.OK, """
-                {"mix":{"id":7,"name":"Pandesal Dough","roleId":1,"role":"Dough","roleSortOrder":2,"batchWeight":1500.0000,"ownerProduct":null},
-                 "lines":[{"ingredientId":1,"ingredient":"Flour","grams":1000.0000,"isFormulaBase":true}]}
+                [{"mix":{"id":7,"name":"Pandesal Dough","roleId":1,"role":"Dough","roleSortOrder":2,"batchWeight":1500.0000,"ownerProduct":null},
+                  "lines":[{"ingredientId":1,"ingredient":"Flour","grams":1000.0000,"isFormulaBase":true}]}]
                 """);
         });
 
-        var mix = await client.GetMixAsync(7, Cancellation);
+        var mix = (await client.GetMixDetailsAsync(Cancellation)).Single();
 
-        asked!.RequestUri.Should().Be(new Uri("http://office-pc:5290/api/v1/mixes/7"));
+        asked!.RequestUri.Should().Be(new Uri("http://office-pc:5290/api/v1/mixes/details"));
         asked.Headers.GetValues(RmsRecipeClient.ApiKeyHeader).Should().Equal("s3cret");
         mix.Mix.Name.Should().Be("Pandesal Dough");
         mix.Lines.Should().Equal(new RmsMixLine(1, "Flour", 1000m, true));
     }
 
     [Fact]
-    public async Task A_plan_is_posted_with_its_orders()
+    public async Task A_products_recipe_comes_with_its_sections_lines_and_add_ins()
     {
-        string? body = null;
+        Uri? asked = null;
         var client = Client(RmsSettings.Default, request =>
         {
-            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
-            return Json(HttpStatusCode.OK, """{"mixes":[],"prepared":[],"issues":["A product in the plan is no longer there, so it isn't planned."]}""");
+            asked = request.RequestUri;
+            return Json(HttpStatusCode.OK, """
+                [{"productId":46,"quantityRequired":8,"components":[],
+                  "sections":[{"subAssemblyId":7,"sectionName":"Dough","linkedName":"Sweet Dough","role":"Dough","authoredField":"WeightPerPiece","authoredValue":40.0000,
+                               "lines":[{"ingredientId":1,"ingredient":"Flour","grams":1000.0000}],
+                               "addIns":[{"ingredientId":9,"ingredient":"Ube Flavour","grams":15.0000}]}]}]
+                """);
         });
 
-        var plan = await client.PlanAsync([new RmsPlanOrder(46, 1150m)], halfBatches: true, Cancellation);
+        var recipes = await client.GetProductRecipesAsync(Cancellation);
 
-        body.Should().Be("""{"orders":[{"productId":46,"units":1150,"product":null}],"halfBatches":true}""");
-        plan.Issues.Should().Equal("A product in the plan is no longer there, so it isn't planned.");
+        asked.Should().Be(new Uri("http://localhost:5290/api/v1/products/recipes"));
+        var recipe = recipes.Should().ContainSingle().Subject;
+        recipe.QuantityRequired.Should().Be(8);
+        var section = recipe.Sections.Should().ContainSingle().Subject;
+        section.Should().Match<RmsSection>(s => s.LinkedName == "Sweet Dough" && s.AuthoredField == "WeightPerPiece" && s.AuthoredValue == 40m);
+        section.Lines.Should().Equal(new RmsPlanLine(1, "Flour", 1000m));
+        section.AddIns.Should().Equal(new RmsPlanLine(9, "Ube Flavour", 15m));
+    }
+
+    [Fact]
+    public async Task The_boms_and_an_ingredients_planning_fields_are_read()
+    {
+        var client = Client(RmsSettings.Default, request => request.RequestUri!.AbsolutePath.EndsWith("/boms", StringComparison.Ordinal)
+            ? Json(HttpStatusCode.OK, """[{"ingredientId":50,"componentIngredientId":3,"grams":300.0000,"isAddIn":false}]""")
+            : Json(HttpStatusCode.OK, """
+                [{"id":50,"name":"Custard","categoryId":4,"category":"In-House","source":"Made","weightLossPercent":10.0,"linkedToId":null,"weightSharePercent":null,"subAssemblyId":9}]
+                """));
+
+        var boms = await client.GetBomsAsync(Cancellation);
+        var ingredients = await client.GetIngredientsAsync(Cancellation);
+
+        boms.Should().Equal(new RmsBomLine(50, 3, 300m, false));
+        ingredients.Should().Equal(new RmsIngredient(50, "Custard", 4, "In-House", "Made", 10m, null, null, 9));
+    }
+
+    [Fact]
+    public async Task The_materials_come_with_their_unit_cost_and_what_they_are_bought_in()
+    {
+        var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.OK, """
+            [{"id":7,"name":"Bread Flour","type":"Ingredient","unit":"g","costPerBaseUnit":0.0520,"buyUnit":"sack","baseUnitsPerBuyUnit":25000,"buyUnitPrice":1300.00}]
+            """));
+
+        var materials = await client.GetMaterialsAsync(Cancellation);
+
+        materials.Should().Equal(new RmsMaterial(7, "Bread Flour", "Ingredient", "g", 0.052m, "sack", 25000m, 1300m));
     }
 
     [Fact]
     public async Task A_refusal_comes_back_in_RMSs_own_words()
     {
-        var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.NotFound, """{"error":"No mix has id 99."}"""));
+        var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.BadRequest, """{"error":"Give at least one product to make."}"""));
 
-        var refused = () => client.GetMixAsync(99, Cancellation);
+        var refused = () => client.GetProductsAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("No mix has id 99.");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("Give at least one product to make.");
     }
 
     [Fact]

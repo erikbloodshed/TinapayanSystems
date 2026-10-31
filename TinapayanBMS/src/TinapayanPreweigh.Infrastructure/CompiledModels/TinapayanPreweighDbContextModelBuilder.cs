@@ -12,7 +12,7 @@ namespace TinapayanPreweigh.Infrastructure.CompiledModels;
 public partial class TinapayanPreweighDbContextModel
 {
     private TinapayanPreweighDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("13c5b6c5-bee2-42c8-a093-dc9d2409f839"), entityTypeCount: 5)
+        : base(skipDetectChanges: false, modelId: new Guid("a1bd23a9-be48-4e74-930a-da0218165e68"), entityTypeCount: 19)
     {
     }
 
@@ -23,17 +23,51 @@ public partial class TinapayanPreweighDbContextModel
         var pack = PackEntityType.Create(this);
         var packLine = PackLineEntityType.Create(this);
         var prepSession = PrepSessionEntityType.Create(this);
+        var recipeBomLine = RecipeBomLineEntityType.Create(this);
+        var recipeCategory = RecipeCategoryEntityType.Create(this);
+        var recipeIngredient = RecipeIngredientEntityType.Create(this);
+        var recipeMaterial = RecipeMaterialEntityType.Create(this);
+        var recipeMix = RecipeMixEntityType.Create(this);
+        var recipeMixLine = RecipeMixLineEntityType.Create(this);
+        var recipeProduct = RecipeProductEntityType.Create(this);
+        var recipeProductComponent = RecipeProductComponentEntityType.Create(this);
+        var recipeProductPackaging = RecipeProductPackagingEntityType.Create(this);
+        var recipeSection = RecipeSectionEntityType.Create(this);
+        var recipeSectionLine = RecipeSectionLineEntityType.Create(this);
+        var recipeSync = RecipeSyncEntityType.Create(this);
+        var savedPlan = SavedPlanEntityType.Create(this);
+        var savedPlanLine = SavedPlanLineEntityType.Create(this);
 
         GroupAssignmentEntityType.CreateForeignKey1(groupAssignment, componentGroup);
         PackEntityType.CreateForeignKey1(pack, componentGroup);
         PackEntityType.CreateForeignKey2(pack, prepSession);
         PackLineEntityType.CreateForeignKey1(packLine, pack);
+        RecipeMixLineEntityType.CreateForeignKey1(recipeMixLine, recipeMix);
+        RecipeProductComponentEntityType.CreateForeignKey1(recipeProductComponent, recipeProduct);
+        RecipeProductPackagingEntityType.CreateForeignKey1(recipeProductPackaging, recipeProduct);
+        RecipeSectionEntityType.CreateForeignKey1(recipeSection, recipeProduct);
+        RecipeSectionLineEntityType.CreateForeignKey1(recipeSectionLine, recipeSection);
+        SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
 
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
         GroupAssignmentEntityType.CreateAnnotations(groupAssignment);
         PackEntityType.CreateAnnotations(pack);
         PackLineEntityType.CreateAnnotations(packLine);
         PrepSessionEntityType.CreateAnnotations(prepSession);
+        RecipeBomLineEntityType.CreateAnnotations(recipeBomLine);
+        RecipeCategoryEntityType.CreateAnnotations(recipeCategory);
+        RecipeIngredientEntityType.CreateAnnotations(recipeIngredient);
+        RecipeMaterialEntityType.CreateAnnotations(recipeMaterial);
+        RecipeMixEntityType.CreateAnnotations(recipeMix);
+        RecipeMixLineEntityType.CreateAnnotations(recipeMixLine);
+        RecipeProductEntityType.CreateAnnotations(recipeProduct);
+        RecipeProductComponentEntityType.CreateAnnotations(recipeProductComponent);
+        RecipeProductPackagingEntityType.CreateAnnotations(recipeProductPackaging);
+        RecipeSectionEntityType.CreateAnnotations(recipeSection);
+        RecipeSectionLineEntityType.CreateAnnotations(recipeSectionLine);
+        RecipeSyncEntityType.CreateAnnotations(recipeSync);
+        SavedPlanEntityType.CreateAnnotations(savedPlan);
+        SavedPlanLineEntityType.CreateAnnotations(savedPlanLine);
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);

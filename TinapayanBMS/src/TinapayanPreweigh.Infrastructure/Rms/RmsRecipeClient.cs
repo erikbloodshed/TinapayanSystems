@@ -16,7 +16,7 @@ public sealed class RmsRecipeClient(HttpClient http, ISettingsStore settings) : 
 {
     public const string ApiKeyHeader = "X-Api-Key";
 
-    /// <summary>How long a call may take. A plan reads and works out every product in RMS, which takes a moment.</summary>
+    /// <summary>How long a call may take. Every product's recipe is read and worked out at once, which takes a moment.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
@@ -30,20 +30,20 @@ public sealed class RmsRecipeClient(HttpClient http, ISettingsStore settings) : 
     public Task<IReadOnlyList<RmsCategory>> GetCategoriesAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<RmsCategory>>(HttpMethod.Get, "categories", null, cancellationToken);
 
-    public Task<IReadOnlyList<RmsMix>> GetMixesAsync(CancellationToken cancellationToken) =>
-        SendAsync<IReadOnlyList<RmsMix>>(HttpMethod.Get, "mixes", null, cancellationToken);
+    public Task<IReadOnlyList<RmsMaterial>> GetMaterialsAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<RmsMaterial>>(HttpMethod.Get, "materials", null, cancellationToken);
 
-    public Task<RmsMixDetail> GetMixAsync(int id, CancellationToken cancellationToken) =>
-        SendAsync<RmsMixDetail>(HttpMethod.Get, $"mixes/{id}", null, cancellationToken);
+    public Task<IReadOnlyList<RmsMixDetail>> GetMixDetailsAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<RmsMixDetail>>(HttpMethod.Get, "mixes/details", null, cancellationToken);
 
     public Task<IReadOnlyList<RmsProduct>> GetProductsAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<RmsProduct>>(HttpMethod.Get, "products", null, cancellationToken);
 
-    public Task<IReadOnlyList<RmsSavedPlan>> GetPlansAsync(CancellationToken cancellationToken) =>
-        SendAsync<IReadOnlyList<RmsSavedPlan>>(HttpMethod.Get, "plans", null, cancellationToken);
+    public Task<IReadOnlyList<RmsBomLine>> GetBomsAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<RmsBomLine>>(HttpMethod.Get, "boms", null, cancellationToken);
 
-    public Task<RmsPlanResult> PlanAsync(IReadOnlyList<RmsPlanOrder> orders, bool halfBatches, CancellationToken cancellationToken) =>
-        SendAsync<RmsPlanResult>(HttpMethod.Post, "plan", new RmsPlanRequest(orders, halfBatches), cancellationToken);
+    public Task<IReadOnlyList<RmsProductRecipe>> GetProductRecipesAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<RmsProductRecipe>>(HttpMethod.Get, "products/recipes", null, cancellationToken);
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reactive.Linq;
 using ReactiveUI;
 using TinapayanPreweigh.ApplicationCore.Interfaces;
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.ApplicationCore.Rules;
 using TinapayanPreweigh.Domain.Entities;
@@ -14,13 +15,14 @@ namespace TinapayanPreweigh.UI.ViewModels;
 
 /// <summary>
 /// The Prepare screen: a worksheet of mixes to weigh, from mixes picked with their batches, a product and how many of it,
-/// or a Production Plan saved in RMS (the last two planned by RMS, as its Production Plan screen plans them). The worksheet
-/// shows each mix's lines in the groups they're weighed into; Record Packs saves its packs, each with a number, and opens
-/// their weighing sheet and labels to print.
+/// or a saved plan (the last two planned here, as RMS's Production Plan planned them, over the copy of RMS's recipes), or
+/// a plan the Plan screen sends (TakePlanAsync). The worksheet shows each mix's lines in the groups they're weighed into;
+/// Record Packs saves its packs, each with a number, and opens their weighing sheet and labels to print.
 /// </summary>
 public sealed class PrepareViewModel : ViewModelBase
 {
-    private readonly IRmsRecipeSource _rms;
+    private readonly IRecipeCopyRepository _recipes;
+    private readonly ISavedPlanRepository _savedPlans;
     private readonly IComponentGroupRepository _groupRepository;
     private readonly IGroupAssignmentRepository _assignmentRepository;
     private readonly IPackRepository _packs;
@@ -29,6 +31,7 @@ public sealed class PrepareViewModel : ViewModelBase
     private IReadOnlyList<ComponentGroup> _groups = [];
     private GroupResolver _resolver = new([]);
     private Dictionary<int, int> _categoryOf = [];
+    private PlanningData _planning = PlanningData.Empty;
 
     // The worksheet: its mixes, where they came from, and what that's called on the session.
     private readonly List<WorksheetMix> _worksheet = [];
@@ -37,7 +40,8 @@ public sealed class PrepareViewModel : ViewModelBase
     private DateOnly? _forDate;
 
     public PrepareViewModel(
-        IRmsRecipeSource rms,
+        IRecipeCopyRepository recipes,
+        ISavedPlanRepository savedPlans,
         IComponentGroupRepository groups,
         IGroupAssignmentRepository assignments,
         IPackRepository packs,
@@ -45,7 +49,8 @@ public sealed class PrepareViewModel : ViewModelBase
         ILogger logger)
         : base(logger)
     {
-        _rms = rms;
+        _recipes = recipes;
+        _savedPlans = savedPlans;
         _groupRepository = groups;
         _assignmentRepository = assignments;
         _packs = packs;
@@ -74,7 +79,7 @@ public sealed class PrepareViewModel : ViewModelBase
     [
         new(PrepSource.Mixes, "Mixes I pick"),
         new(PrepSource.Product, "A product"),
-        new(PrepSource.Plan, "A saved Production Plan"),
+        new(PrepSource.Plan, "A saved plan"),
     ];
 
     private SourceOption _selectedSource;
@@ -121,7 +126,7 @@ public sealed class PrepareViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _addHalfBatch, value);
     }
 
-    /// <summary>RMS's products, to plan one.</summary>
+    /// <summary>The products in the copy of RMS, to plan one.</summary>
     public ObservableCollection<RmsProduct> Products { get; } = [];
 
     private RmsProduct? _productToPlan;
@@ -140,14 +145,14 @@ public sealed class PrepareViewModel : ViewModelBase
     }
 
     private bool _halfBatches;
-    /// <summary>Let RMS plan a half batch where one is enough, as its Production Plan's own choice does.</summary>
+    /// <summary>Plan a half batch where one is enough, as the Plan screen's own choice does.</summary>
     public bool HalfBatches
     {
         get => _halfBatches;
         set => this.RaiseAndSetIfChanged(ref _halfBatches, value);
     }
 
-    /// <summary>The Production Plans saved in RMS, the newest first, as RMS lists them.</summary>
+    /// <summary>The plans saved on the Plan screen, and those brought over from RMS, the newest first.</summary>
     public ObservableCollection<PlanOption> Plans { get; } = [];
 
     private PlanOption? _planToUse;
@@ -210,16 +215,16 @@ public sealed class PrepareViewModel : ViewModelBase
     /// <summary>Input: a recorded session. The View opens its weighing sheet and labels to print.</summary>
     public Interaction<PrepSession, RxVoid> ShowPrintout { get; } = new();
 
-    /// <summary>Reads the mixes, products, plans and ingredients from RMS, and the groups and assignments from the database.</summary>
+    /// <summary>Reads the mixes, products and ingredients from the copy of RMS, the saved plans, and the groups and assignments.</summary>
     public ReactiveCommand<RxVoid, RxVoid> LoadCommand { get; }
 
     /// <summary>Puts the picked mix on the worksheet in the batches given, in place of its batches there if it's on it already.</summary>
     public ReactiveCommand<RxVoid, RxVoid> AddMixCommand { get; }
 
-    /// <summary>Asks RMS to plan the product's units, and makes the worksheet what it plans.</summary>
+    /// <summary>Plans the product's units, and makes the worksheet what's planned.</summary>
     public ReactiveCommand<RxVoid, RxVoid> PlanProductCommand { get; }
 
-    /// <summary>Asks RMS to plan the saved plan as it was saved, and makes the worksheet what it plans.</summary>
+    /// <summary>Plans the saved plan as it was saved, and makes the worksheet what's planned.</summary>
     public ReactiveCommand<RxVoid, RxVoid> UsePlanCommand { get; }
 
     /// <summary>Takes the selected line's mix off the worksheet.</summary>
@@ -238,11 +243,11 @@ public sealed class PrepareViewModel : ViewModelBase
         await ReadGroupsAsync();
         ShowWorksheet();
 
-        var mixes = await _rms.GetMixesAsync(CancellationToken.None);
-        var products = await _rms.GetProductsAsync(CancellationToken.None);
-        var plans = await _rms.GetPlansAsync(CancellationToken.None);
-        var ingredients = await _rms.GetIngredientsAsync(CancellationToken.None);
-        _categoryOf = ingredients.ToDictionary(i => i.Id, i => i.CategoryId);
+        var mixes = await _recipes.GetMixesAsync(CancellationToken.None);
+        var products = await _recipes.GetProductsAsync(CancellationToken.None);
+        var plans = await _savedPlans.GetAllAsync(CancellationToken.None);
+        await ReadIngredientsAsync();
+        _planning = await _recipes.GetPlanningDataAsync(CancellationToken.None);
 
         ApplyRefresh(() =>
         {
@@ -262,6 +267,22 @@ public sealed class PrepareViewModel : ViewModelBase
         _resolver = new GroupResolver(await _assignmentRepository.GetAllAsync(CancellationToken.None));
     }
 
+    /// <summary>Each ingredient's RMS category, which a worksheet line's group can come from.</summary>
+    private async Task ReadIngredientsAsync() =>
+        _categoryOf = (await _recipes.GetIngredientsAsync(CancellationToken.None)).ToDictionary(i => i.Id, i => i.CategoryId);
+
+    /// <summary>
+    /// Makes the worksheet the plan the Plan screen worked out (its Weigh this plan), called <paramref name="description"/>,
+    /// for <paramref name="forDate"/>. The ingredients' categories are read for it, as this screen may not have loaded yet.
+    /// </summary>
+    public Task TakePlanAsync(PlanSheet plan, string description, DateOnly? forDate) => RunSafelyAsync(async () =>
+    {
+        await ReadIngredientsAsync();
+        ShowPlan(plan, PrepSource.Plan, description, forDate);
+        await ReadGroupsAsync();
+        ShowWorksheet();
+    });
+
     private async Task AddMixAsync()
     {
         if (MixToAdd is not { } picked)
@@ -270,7 +291,7 @@ public sealed class PrepareViewModel : ViewModelBase
         }
 
         var batches = BatchesToAdd + (AddHalfBatch ? 0.5m : 0m);
-        var mix = WorksheetRules.FromMix(await _rms.GetMixAsync(picked.Id, CancellationToken.None), batches, _categoryOf);
+        var mix = WorksheetRules.FromMix(await _recipes.GetMixAsync(picked.Id, CancellationToken.None), batches, _categoryOf);
         if (_worksheetSource != PrepSource.Mixes)
         {
             StartWorksheet(PrepSource.Mixes, null);
@@ -299,7 +320,7 @@ public sealed class PrepareViewModel : ViewModelBase
             return;
         }
 
-        var plan = await _rms.PlanAsync([new RmsPlanOrder(product.Id, UnitsToPlan)], HalfBatches, CancellationToken.None);
+        var plan = PlanSheetBuilder.Build([(product.Id, UnitsToPlan)], _planning, HalfBatches);
         ShowPlan(plan, PrepSource.Product, string.Create(CultureInfo.CurrentCulture, $"{product.Name} × {UnitsToPlan:#,0}"), null);
         await ReadGroupsAsync();
         ShowWorksheet();
@@ -312,21 +333,21 @@ public sealed class PrepareViewModel : ViewModelBase
             return;
         }
 
-        var plan = await _rms.PlanAsync(option.Plan.Lines, option.Plan.HalfBatches, CancellationToken.None);
+        var plan = PlanSheetBuilder.Build([.. option.Plan.Lines.Select(l => (l.ProductId, l.Units))], _planning, option.Plan.HalfBatches);
         ShowPlan(plan, PrepSource.Plan, option.Label, option.Plan.MakeOn);
         await ReadGroupsAsync();
         ShowWorksheet();
     }
 
-    /// <summary>Makes the worksheet what RMS planned, with what RMS noted about it.</summary>
-    private void ShowPlan(RmsPlanResult plan, PrepSource source, string description, DateOnly? forDate)
+    /// <summary>Makes the worksheet what was planned, with what the plan noted about it.</summary>
+    private void ShowPlan(PlanSheet plan, PrepSource source, string description, DateOnly? forDate)
     {
         StartWorksheet(source, forDate);
         _worksheet.AddRange(WorksheetRules.FromPlan(plan, _categoryOf));
         _description = description;
-        IssuesNote = plan.Issues.Count == 0 ? null : $"TinapayanRMS noted: {string.Join(" ", plan.Issues)}";
+        IssuesNote = plan.Notes.Count == 0 ? null : $"The plan noted: {string.Join(" ", plan.Notes)}";
         SuccessMessage = _worksheet.Count == 0
-            ? $"TinapayanRMS planned nothing to weigh for {description}."
+            ? $"Nothing to weigh was planned for {description}."
             : $"The worksheet is {description}: {_worksheet.Count} {(_worksheet.Count == 1 ? "mix" : "mixes")}.";
     }
 

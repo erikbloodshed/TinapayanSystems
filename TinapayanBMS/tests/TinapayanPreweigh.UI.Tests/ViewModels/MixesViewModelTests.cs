@@ -52,6 +52,7 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         await assignments.SetAsync(AssignmentKey.ForCategory(FlourCategory), _main.Id, "Flour", Cancellation);
         await assignments.SetAsync(AssignmentKey.ForCategory(LiquidsCategory), _wet.Id, "Liquids", Cancellation);
         await assignments.SetAsync(AssignmentKey.ForIngredient(Sugar), _dry.Id, "Sugar", Cancellation);
+        await SyncAsync(_rms);
     }
 
     private void AddMix(int id, string name, string role, int roleOrder, IReadOnlyList<(int Id, string Name, decimal Grams)> lines) =>
@@ -65,7 +66,7 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         ReactiveUIBootstrapper.EnsureInitialized();
         var factory = CreateDbContextFactory();
-        return new MixesViewModel(_rms, new ComponentGroupRepository(factory), new GroupAssignmentRepository(factory), new LoggerConfiguration().CreateLogger());
+        return new MixesViewModel(new RecipeCopyRepository(factory), new ComponentGroupRepository(factory), new GroupAssignmentRepository(factory), new LoggerConfiguration().CreateLogger());
     }
 
     private static async Task PickAsync(MixesViewModel viewModel, int mixId, int lineCount)
@@ -189,7 +190,7 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Fact]
-    public async Task A_refresh_keeps_the_picked_mix_and_shows_what_changed_in_RMS()
+    public async Task A_refresh_keeps_the_picked_mix_and_shows_what_a_sync_brought()
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
@@ -197,6 +198,7 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         await PickAsync(viewModel, BriocheDough, 2);
 
         AddMix(BriocheDough, "Brioche Dough", "Dough", 1, [(BreadFlour, "Bread Flour", 500m), (Sugar, "Sugar", 80m), (Water, "Water", 250m)]);
+        await SyncAsync(_rms);
         await viewModel.LoadCommand.Execute();
 
         viewModel.SelectedMix!.Id.Should().Be(BriocheDough);
@@ -204,20 +206,15 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Fact]
-    public async Task With_RMS_out_of_reach_the_load_says_why()
+    public async Task With_RMS_out_of_reach_the_mixes_still_show_from_the_copy()
     {
         await AddShopAsync();
         _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
         var viewModel = CreateViewModel();
 
         await viewModel.LoadCommand.Execute();
+        await PickAsync(viewModel, PandesalDough, 4);
 
-        viewModel.ErrorMessage.Should().Be("Couldn't reach TinapayanRMS at http://localhost:5290.");
-        viewModel.Mixes.Should().BeEmpty();
-
-        // Once it answers again, the next load takes the error away.
-        _rms.Unavailable = null;
-        await viewModel.LoadCommand.Execute();
         viewModel.ErrorMessage.Should().BeNull();
         viewModel.Mixes.Should().HaveCount(3);
     }

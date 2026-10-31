@@ -42,6 +42,7 @@ public class GroupsViewModelTests(DatabaseFixture fixture) : PersistenceTestBase
             new(Sugar, "Sugar", SugarsCategory, "Sugars", "Purchased"),
         ]);
         await Assignments().SetAsync(AssignmentKey.ForCategory(FlourCategory), _main.Id, "Flour", Cancellation);
+        await SyncAsync(_rms);
     }
 
     private GroupAssignmentRepository Assignments() => new(CreateDbContextFactory());
@@ -50,7 +51,7 @@ public class GroupsViewModelTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         ReactiveUIBootstrapper.EnsureInitialized();
         var factory = CreateDbContextFactory();
-        var viewModel = new GroupsViewModel(_rms, new ComponentGroupRepository(factory), new GroupAssignmentRepository(factory), new LoggerConfiguration().CreateLogger());
+        var viewModel = new GroupsViewModel(new RecipeCopyRepository(factory), new ComponentGroupRepository(factory), new GroupAssignmentRepository(factory), new LoggerConfiguration().CreateLogger());
         viewModel.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(confirm));
         return viewModel;
     }
@@ -244,7 +245,7 @@ public class GroupsViewModelTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Fact]
-    public async Task With_RMS_out_of_reach_the_groups_still_show_and_the_error_says_why()
+    public async Task With_RMS_out_of_reach_the_groups_categories_and_ingredients_still_show_from_the_copy()
     {
         await AddShopAsync();
         _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
@@ -252,8 +253,9 @@ public class GroupsViewModelTests(DatabaseFixture fixture) : PersistenceTestBase
 
         await viewModel.LoadCommand.Execute();
 
-        viewModel.ErrorMessage.Should().Be("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        viewModel.ErrorMessage.Should().BeNull();
         viewModel.Groups.Should().HaveCount(3);
-        viewModel.Ingredients.Should().BeEmpty();
+        viewModel.Categories.Should().HaveCount(3);
+        viewModel.Ingredients.Should().HaveCount(4);
     }
 }

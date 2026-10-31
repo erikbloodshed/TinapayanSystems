@@ -23,7 +23,7 @@
             <StackPanel>
                 <TextBlock Text="TinapayanRMS" Style="{StaticResource SectionHeaderStyle}" />
                 <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,0,0,12"
-                           Text="Preweigh reads its recipes from TinapayanRMS's Recipe API, on the PC that holds the TinapayanRMS database. On that PC, its address is http://localhost:5290. On another PC, use that PC's name or network address instead of localhost." />
+                           Text="Preweigh copies its recipes from TinapayanRMS's Recipe API, on the PC that holds the TinapayanRMS database, when it opens and when Sync is pressed. On that PC, its address is http://localhost:5290. On another PC, use that PC's name or network address instead of localhost." />
 
                 <Grid Grid.IsSharedSizeScope="True">
                     <Grid.RowDefinitions>

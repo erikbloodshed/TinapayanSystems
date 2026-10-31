@@ -19,7 +19,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// </summary>
 public sealed class GroupsViewModel : ViewModelBase
 {
-    private readonly IRmsRecipeSource _rms;
+    private readonly IRecipeCopyRepository _recipes;
     private readonly IComponentGroupRepository _groupRepository;
     private readonly IGroupAssignmentRepository _assignmentRepository;
 
@@ -34,10 +34,10 @@ public sealed class GroupsViewModel : ViewModelBase
     // The group the form edits; 0 while it's a new one.
     private int _editingId;
 
-    public GroupsViewModel(IRmsRecipeSource rms, IComponentGroupRepository groups, IGroupAssignmentRepository assignments, ILogger logger)
+    public GroupsViewModel(IRecipeCopyRepository recipes, IComponentGroupRepository groups, IGroupAssignmentRepository assignments, ILogger logger)
         : base(logger)
     {
-        _rms = rms;
+        _recipes = recipes;
         _groupRepository = groups;
         _assignmentRepository = assignments;
 
@@ -149,7 +149,7 @@ public sealed class GroupsViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _ingredientCountText, value);
     }
 
-    /// <summary>Reads the groups and assignments from the database, then the categories and ingredients from RMS.</summary>
+    /// <summary>Reads the groups and assignments, then the categories and ingredients from the copy of RMS.</summary>
     public ReactiveCommand<RxVoid, RxVoid> LoadCommand { get; }
 
     /// <summary>Empties the form for a new group.</summary>
@@ -169,12 +169,12 @@ public sealed class GroupsViewModel : ViewModelBase
 
     private async Task LoadAsync()
     {
-        // The groups first, from the database, so they show even when RMS can't be reached.
+        // The groups first, so they show even when the copy can't be read.
         await ReadGroupsAsync();
         ShowGroups(SelectedGroup?.Id);
 
-        var categories = await _rms.GetCategoriesAsync(CancellationToken.None);
-        var ingredients = await _rms.GetIngredientsAsync(CancellationToken.None);
+        var categories = await _recipes.GetCategoriesAsync(CancellationToken.None);
+        var ingredients = await _recipes.GetIngredientsAsync(CancellationToken.None);
         _categories = categories;
         _ingredients = ingredients;
         ShowAssignments();

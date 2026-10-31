@@ -15,6 +15,14 @@ public interface IPackRepository
     /// </summary>
     Task<IReadOnlyList<Pack>> GetAsync(PackStatus? status, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What the Packs screen needs to show <paramref name="status"/> (2026-10-31: it read every pack ever weighed): every
+    /// pack of each mix of each session that has a pack on hand or in <paramref name="status"/>, so a batch's count and
+    /// whether it's complete come out as with every pack. A mix whose packs are all used or thrown away drops out of the
+    /// on-hand view. Null reads every pack. In <see cref="GetAsync"/>'s order.
+    /// </summary>
+    Task<IReadOnlyList<Pack>> GetShelfAsync(PackStatus? status, CancellationToken cancellationToken);
+
     /// <summary>What a pack was weighed with, in its order.</summary>
     Task<IReadOnlyList<PackLine>> GetLinesAsync(int packId, CancellationToken cancellationToken);
 

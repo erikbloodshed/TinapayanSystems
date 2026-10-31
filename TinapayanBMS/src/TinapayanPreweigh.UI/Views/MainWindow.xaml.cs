@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using ReactiveUI;
 using Syncfusion.SfSkinManager;
 using Syncfusion.Windows.Tools.Controls;
@@ -12,19 +13,34 @@ namespace TinapayanPreweigh.UI.Views;
 
 public sealed partial class MainWindow : AppWindow
 {
+    /// <summary>How often the copy of RMS's recipes is brought up to date while the app is open (2026-10-31).</summary>
+    public static readonly TimeSpan SyncEvery = TimeSpan.FromMinutes(30);
+
     private readonly SettingsViewModel _settings;
+    private readonly SyncViewModel _sync;
 
     // Each tab's screen LoadCommand, run whenever that tab is shown (see LoadSelectedTab), as in TinapayanRMS.
     private readonly Dictionary<TabItemExt, ReactiveCommand<RxVoid, RxVoid>> _loadCommands = [];
     private readonly HashSet<TabItemExt> _loadingTabs = [];
 
-    public MainWindow(SettingsViewModel settings, PrepareViewModel prepare, PacksViewModel packs, MixesViewModel mixes, GroupsViewModel groups)
+    public MainWindow(
+        SettingsViewModel settings,
+        SyncViewModel sync,
+        PrepareViewModel prepare,
+        PlanViewModel plan,
+        PacksViewModel packs,
+        MixesViewModel mixes,
+        GroupsViewModel groups)
     {
         InitializeComponent();
         _settings = settings;
+        _sync = sync;
+        DataContext = sync;
 
         PrepareTab.Content = new PrepareView(prepare);
         _loadCommands[PrepareTab] = prepare.LoadCommand;
+        PlanTab.Content = new PlanView(plan);
+        _loadCommands[PlanTab] = plan.LoadCommand;
         PacksTab.Content = new PacksView(packs);
         _loadCommands[PacksTab] = packs.LoadCommand;
         MixesTab.Content = new MixesView(mixes);
@@ -32,18 +48,41 @@ public sealed partial class MainWindow : AppWindow
         GroupsTab.Content = new GroupsView(groups);
         _loadCommands[GroupsTab] = groups.LoadCommand;
 
-        // The tab shown at startup; every later switch goes through SelectionChanged.
-        Loaded += (_, _) => LoadSelectedTab();
+        // Weigh this plan: the Prepare screen takes the plan, then shows it.
+        plan.WeighRequested.RegisterHandler(async interaction =>
+        {
+            await prepare.TakePlanAsync(interaction.Input.Sheet, interaction.Input.Description, interaction.Input.MakeOn);
+            MainTabControl.SelectedItem = PrepareTab;
+            interaction.SetOutput(RxVoid.Default);
+        });
+
+        // A sync that went through, the button's or a quiet one, has the shown tab read the new copy.
+        sync.SyncCommand.Merge(sync.SyncQuietlyCommand).Subscribe(_ => LoadSelectedTab());
+
+        // The tab shown at startup, from the copy as it is, then a sync, which reads it again; every later switch goes
+        // through SelectionChanged.
+        Loaded += (_, _) =>
+        {
+            LoadSelectedTab();
+            Run(sync.LoadCommand);
+            Run(sync.SyncQuietlyCommand);
+        };
+
+        // A quiet sync every half hour, so a recipe changed in RMS reaches the screens without anyone pressing Sync.
+        var timer = new DispatcherTimer { Interval = SyncEvery };
+        timer.Tick += (_, _) => Run(sync.SyncQuietlyCommand);
+        timer.Start();
+        Closed += (_, _) => timer.Stop();
     }
 
-    /// <summary>Opens the Settings dialog over this window, in the app's theme, then reads the shown tab again: the address may be new.</summary>
+    /// <summary>Opens the Settings dialog over this window, in the app's theme, then syncs: the address may be new.</summary>
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new SettingsWindow(_settings) { Owner = this };
         SfSkinManager.SetTheme(window, new Theme("Windows11Light"));
         window.ShowDialog();
 
-        LoadSelectedTab();
+        Run(_sync.SyncQuietlyCommand);
     }
 
     private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -56,8 +95,8 @@ public sealed partial class MainWindow : AppWindow
     }
 
     /// <summary>
-    /// Refreshes the shown tab's data, picking up what RMS, the other tabs and the other PCs changed. A refresh still running
-    /// from a quick earlier visit is left to finish rather than started twice.
+    /// Refreshes the shown tab's data, picking up what the last sync, the other tabs and the other PCs changed. A refresh
+    /// still running from a quick earlier visit is left to finish rather than started twice.
     /// </summary>
     private void LoadSelectedTab()
     {
@@ -72,4 +111,8 @@ public sealed partial class MainWindow : AppWindow
         // keeps Execute's observable from throwing it a second time.
         load.Execute().Finally(() => _loadingTabs.Remove(tab)).Subscribe(_ => { }, _ => { });
     }
+
+    /// <summary>Runs a command that shows its own failure, unless it can't run now (a sync already going).</summary>
+    private static void Run(ReactiveCommand<RxVoid, RxVoid> command) =>
+        command.CanExecute.Take(1).Where(can => can).SelectMany(_ => command.Execute()).Subscribe(_ => { }, _ => { });
 }

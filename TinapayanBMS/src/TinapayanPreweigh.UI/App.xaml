@@ -61,6 +61,22 @@
                 <TextBlock Text="&#xE704;" Style="{StaticResource IconGlyphStyle}" />
             </DataTemplate>
 
+            <DataTemplate x:Key="OpenIconTemplate">
+                <TextBlock Text="&#xE8E5;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="SaveAsIconTemplate">
+                <TextBlock Text="&#xE792;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="WeighIconTemplate">
+                <TextBlock Text="&#xE72A;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="ExportIconTemplate">
+                <TextBlock Text="&#xEDE1;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
             <!-- The design tokens, named for what they're for, from the Latte scale (see TinapayanRMS's App.xaml for why each) -->
             <SolidColorBrush x:Key="PageBackgroundBrush" Color="{StaticResource LatteMantleColor}" />
             <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource LatteBaseColor}" />

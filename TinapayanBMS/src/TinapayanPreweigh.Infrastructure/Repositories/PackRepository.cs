@@ -30,13 +30,20 @@ public sealed class PackRepository(IDbContextFactory<TinapayanPreweighDbContext>
     public async Task<IReadOnlyList<Pack>> GetAsync(PackStatus? status, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.Packs.AsNoTracking()
-            .Where(p => status == null || p.Status == status)
-            .OrderBy(p => p.MixName)
-            .ThenBy(p => p.PreparedAt)
-            .ThenBy(p => p.BatchNumber)
-            .ThenBy(p => p.Group == null ? int.MaxValue : p.Group.SortOrder)
-            .ThenBy(p => p.GroupName)
+        return await Ordered(dbContext.Packs.AsNoTracking().Where(p => status == null || p.Status == status)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Pack>> GetShelfAsync(PackStatus? status, CancellationToken cancellationToken)
+    {
+        if (status is null)
+        {
+            return await GetAsync(null, cancellationToken);
+        }
+
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var wanted = dbContext.Packs.Where(p => p.Status == PackStatus.OnHand || p.Status == status);
+        return await Ordered(dbContext.Packs.AsNoTracking()
+                .Where(p => wanted.Any(w => w.PrepSessionId == p.PrepSessionId && w.RmsSubAssemblyId == p.RmsSubAssemblyId && w.MixName == p.MixName)))
             .ToListAsync(cancellationToken);
     }
 
@@ -45,6 +52,15 @@ public sealed class PackRepository(IDbContextFactory<TinapayanPreweighDbContext>
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await dbContext.PackLines.AsNoTracking().Where(l => l.PackId == packId).OrderBy(l => l.SortOrder).ToListAsync(cancellationToken);
     }
+
+    /// <summary>By mix, then when weighed, then batch, then group.</summary>
+    private static IQueryable<Pack> Ordered(IQueryable<Pack> packs) =>
+        packs
+            .OrderBy(p => p.MixName)
+            .ThenBy(p => p.PreparedAt)
+            .ThenBy(p => p.BatchNumber)
+            .ThenBy(p => p.Group == null ? int.MaxValue : p.Group.SortOrder)
+            .ThenBy(p => p.GroupName);
 
     public async Task<uint> SetStatusAsync(int packId, uint version, PackStatus status, string? reason, CancellationToken cancellationToken)
     {

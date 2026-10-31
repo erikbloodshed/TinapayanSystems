@@ -1,5 +1,5 @@
 using System.Globalization;
-using TinapayanPreweigh.ApplicationCore.Rms;
+using TinapayanPreweigh.Domain.Entities;
 using TinapayanPreweigh.Domain.Enums;
 
 namespace TinapayanPreweigh.UI.ViewModels;
@@ -7,8 +7,8 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// <summary>One of the Prepare screen's three places a worksheet comes from.</summary>
 public sealed record SourceOption(PrepSource Source, string Label);
 
-/// <summary>A Production Plan saved in RMS, as the Prepare screen's plan picker lists it.</summary>
-public sealed record PlanOption(RmsSavedPlan Plan)
+/// <summary>A saved plan, as the Prepare screen's and the Plan screen's plan pickers list it.</summary>
+public sealed record PlanOption(SavedPlan Plan)
 {
     /// <summary>"Saturday · Sat 7 Nov", or its name alone when it has no day.</summary>
     public string Label => Plan.MakeOn is { } day ? $"{Plan.Name} · {day.ToString("ddd d MMM", CultureInfo.CurrentCulture)}" : Plan.Name;

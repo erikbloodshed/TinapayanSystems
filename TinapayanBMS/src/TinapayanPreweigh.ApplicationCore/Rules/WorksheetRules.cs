@@ -1,3 +1,4 @@
+using TinapayanPreweigh.ApplicationCore.Planning;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.Domain.Entities;
 using TinapayanPreweigh.Domain.Enums;
@@ -24,10 +25,10 @@ public static class WorksheetRules
     }
 
     /// <summary>
-    /// What RMS planned for a product or a saved plan: each mix in its batches, then each made ingredient the mixes take,
-    /// prepared once, its lines in all.
+    /// What the Plan screen planned for a product or a plan: each mix in its batches, then each made ingredient the mixes
+    /// take, prepared once, its lines in all.
     /// </summary>
-    public static IReadOnlyList<WorksheetMix> FromPlan(RmsPlanResult plan, IReadOnlyDictionary<int, int> categoryOf) =>
+    public static IReadOnlyList<WorksheetMix> FromPlan(PlanSheet plan, IReadOnlyDictionary<int, int> categoryOf) =>
     [
         .. plan.Mixes.Select(m => new WorksheetMix(
             m.SubAssemblyId, m.Name, m.Role, m.Batches, [.. m.LinesPerBatch.Select(l => Line(l.IngredientId, l.Ingredient, l.Grams, categoryOf))])),
