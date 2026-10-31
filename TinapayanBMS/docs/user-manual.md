@@ -4,16 +4,17 @@ TinapayanPreweigh helps you weigh a mix's ingredients ahead of time and keep tra
 
 The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Preweigh never changes a recipe. To change one, change it in TinapayanRMS.
 
-> This version connects to TinapayanRMS, shows its mixes split into groups, and sets up the groups. The screens for weighing and for the packs are on their way, and this manual will describe them as they arrive.
+> This version connects to TinapayanRMS, sets up the groups, and weighs and labels the packs. The screen for the packs on hand is on its way, and this manual will describe it when it arrives.
 
 ## Contents
 
 1. [Key ideas](#1-key-ideas)
 2. [First-time setup](#2-first-time-setup)
 3. [Settings](#3-settings)
-4. [Mixes](#4-mixes)
-5. [Groups](#5-groups)
-6. [Troubleshooting](#6-troubleshooting)
+4. [Prepare](#4-prepare)
+5. [Mixes](#5-mixes)
+6. [Groups](#6-groups)
+7. [Troubleshooting](#7-troubleshooting)
 
 ---
 
@@ -29,7 +30,7 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanPreweigh* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
 2. **Set up Preweigh's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanPreweigh folder.
 3. **Open TinapayanPreweigh**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)).
-4. **Put the ingredients in groups.** On the **Groups** screen, give each ingredient category a group, then give the odd ingredient a group of its own (see [Groups](#5-groups)). Until an ingredient has one, it shows as *Unassigned*.
+4. **Put the ingredients in groups.** On the **Groups** screen, give each ingredient category a group, then give the odd ingredient a group of its own (see [Groups](#6-groups)). Until an ingredient has one, it shows as *Unassigned*.
 
 ## 3. Settings
 
@@ -44,9 +45,44 @@ The gear at the top right of the window opens **Settings**. Each PC keeps its ow
 Press **Save and Test**. The settings are saved, and Preweigh asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
-- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#6-troubleshooting).
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#7-troubleshooting).
 
-## 4. Mixes
+## 4. Prepare
+
+The **Prepare** tab is where packs are weighed. Put together a **worksheet** of the mixes to weigh, check it, then press **Record Packs**. Every pack gets a number, and the weighing sheet and labels open for printing.
+
+### Put the worksheet together
+
+Pick where it comes from in **From**, at the top left.
+
+- **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add to Worksheet**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
+- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanRMS works out the mixes and batches those units take, as its Production Plan screen does. Tick **Half batches** to let it plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
+- **A saved Production Plan**: pick a plan saved on TinapayanRMS's Production Plan screen, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
+
+The worksheet on the right shows each mix with its batches. Under each mix are its groups, each with its grams for one batch, and under each group the ingredients:
+
+- **A batch (g)**: what goes into a whole batch's pack.
+- **In all (g)**: across all the batches.
+
+The line under the title counts the mixes and the packs they make: one pack for each group of each batch.
+
+- **Remove Mix** takes the selected line's mix off the worksheet.
+- **Clear** empties the worksheet.
+
+A yellow note names any ingredient that has no group yet. Give it one on the [Groups](#6-groups) or [Mixes](#5-mixes) screen, and the worksheet updates. A blue note shows anything TinapayanRMS pointed out while planning, such as a product it has no recipe for.
+
+### Record Packs
+
+**Record Packs** asks first, then saves the packs. It's refused while any ingredient on the worksheet has no group. Each pack gets the next number, which goes on its label. A half batch's packs hold half of every ingredient. A pack's use-by is its group's hours after it was recorded; a group without hours makes packs that keep.
+
+The worksheet then empties, and the print window opens on the **weighing sheet**:
+
+- **Weighing sheet**: each mix's groups, with the grams of every ingredient in a whole batch's pack and a half batch's, the numbers of the packs each makes, and when they're used by.
+- **Labels**: one per pack, 21 to an A4 page (3 across, 7 down), as A4 label sheets come. Each shows the pack's number and grams, its mix, its batch and group, when it was weighed, and its use-by.
+
+Switch between them with **Print** at the bottom of the window. Pick the printer, paper and copies on the left, and press **Print**. **Print** on the Prepare tab opens the same window again for the packs recorded last.
+
+## 5. Mixes
 
 The **Mixes** tab shows TinapayanRMS's mixes, and which pack each of a mix's ingredients is weighed into. It reads the mixes again each time you open the tab, or when you press **Refresh**.
 
@@ -68,13 +104,13 @@ To undo a choice made for this mix, select the ingredient and press **Use Ingred
 
 > The recipe itself can't be changed here: its ingredients and grams are TinapayanRMS's. Change them in TinapayanRMS, then press **Refresh**.
 
-## 5. Groups
+## 6. Groups
 
 The **Groups** tab sets up the component groups, and which group each ingredient goes in. Give a group to each of TinapayanRMS's ingredient categories first, since one choice covers all the ingredients in it. Then give a group of its own to any ingredient that belongs somewhere else.
 
 An ingredient goes in the first group it finds among:
 
-1. the group picked for it in that one mix, on the [Mixes](#4-mixes) screen;
+1. the group picked for it in that one mix, on the [Mixes](#5-mixes) screen;
 2. its own group, on this screen;
 3. its category's group, on this screen.
 
@@ -107,7 +143,7 @@ The list on the right has TinapayanRMS's ingredients.
 
 Type in the search box to find ingredients by name or category. Tick **Unassigned only** to see just the ingredients that still need a group. The count at the top right says how many are left.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | What you see | What to do |
 |---|---|
@@ -116,3 +152,5 @@ Type in the search box to find ingredients by name or category. Tick **Unassigne
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |
 | "Couldn't reach the database" | Preweigh's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. |
 | "The database is out of date for this version" | Preweigh was updated, but its database wasn't. Run `scripts\Setup-Database.ps1` again. |
+| "Some ingredients have no group" on Prepare | Give each ingredient it names a group: its category's on the Groups screen, its own there, or one for that mix on the Mixes screen. |
+| "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in the print window, and print again. The packs are already recorded: **Print** on the Prepare tab opens the window again. |

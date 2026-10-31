@@ -5,6 +5,8 @@ namespace TinapayanPreweigh.Domain.Entities;
 /// <summary>One recording of weighed packs: the worksheet's mixes, weighed out together and recorded with one press.</summary>
 public sealed class PrepSession
 {
+    public const int SourceDescriptionMaxLength = 300;
+
     public int Id { get; set; }
 
     public DateTime PreparedAt { get; set; }

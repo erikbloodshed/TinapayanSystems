@@ -61,11 +61,11 @@ How the code is put together and how to work on it. The design decisions and the
 | `src/TinapayanPreweigh.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
 | `src/TinapayanPreweigh.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Rms/`, `Rules/` |
 | `src/TinapayanPreweigh.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
-| `src/TinapayanPreweigh.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Themes/`, `Assets/Icons/` |
+| `src/TinapayanPreweigh.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Printing/`, `Themes/`, `Assets/Icons/` |
 | `tests/TinapayanPreweigh.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules, no database |
 | `tests/TinapayanPreweigh.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
-| `tests/TinapayanPreweigh.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database), `ViewModels/` |
-| `tests/TinapayanPreweigh.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`. A plain library, not a test project. |
+| `tests/TinapayanPreweigh.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database, `StaThread`), `ViewModels/`, `Printing/` |
+| `tests/TinapayanPreweigh.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
 
 **Folders are namespaces**, grouped by kind. Only app-startup plumbing (`App`, `CompositionRoot`, `ReactiveUIBootstrapper`, `UnhandledErrorGuard`) and the DbContext pair sit at a project root.
 
@@ -110,6 +110,19 @@ How the code is put together and how to work on it. The design decisions and the
 
   The command compares the row's picked value with its saved one and saves only a change. It puts the old value back if the save fails. A picker whose choices include "none" uses `GroupOption.NoneId` (0) for it rather than null, since a ComboBox doesn't match a null value among its items reliably.
 - **Confirmations**: a view calls `RegisterNativeMessageBoxHandler()` (`ConfirmDeleteHandlerRegistration`, from RMS) to answer its ViewModel's `ConfirmDelete` with a message box. Tests register a handler that answers at once.
+- **The worksheet and Record Packs** (Prepare):
+  - `WorksheetRules` builds `WorksheetMix`es from a mix picked (`FromMix`) or from RMS's `POST /plan` answer (`FromPlan`: its mixes in their batches, then each made ingredient once, as role `PackRules.MadeIngredientRole`).
+  - `WorksheetRules.SessionFor` splits each mix through `GroupResolver` and makes its packs with `PackRules.PacksFor`. It's refused while any line of any mix is Unassigned, naming them all.
+  - `PrepareViewModel` reads the groups and assignments again just before recording, since another PC may have changed them, and stamps the time from the injected `TimeProvider`.
+  - The repository saves the session in one `SaveChanges`. Then the ViewModel asks its `ShowPrintout` interaction, which the view answers by opening `PrintPreviewWindow`.
+- **Printing** (`Printing/`), as in RMS:
+  - Syncfusion's `PrintPreview` pane runs over a `PrintManager` subclass (`PackPrintManager`), which lays the printout out again for every change of paper, margins or orientation.
+  - `PackPrintLayout` builds the pages:
+    - The weighing sheet is blocks paginated by `PrintPagination` (copied from RMS). A mix's heading stays with its first table, and a table continued on a new page repeats its heading and header row.
+    - The labels are a 3 × 7 grid per page.
+  - `PrintPaneFit` and `PrintPaneTemplates` are RMS's, unchanged: they fit the pane to the app's 14 px text.
+  - The job goes on the printer's own ticket (`JobTicket`), which RMS found Microsoft Print to PDF needs.
+  - The window is themed before the pane goes into it. A `PrintPreview` already in a window when it's themed throws.
 
 ## 5. Talking to TinapayanRMS
 
@@ -158,9 +171,9 @@ How the code is put together and how to work on it. The design decisions and the
 
 | Project | What it tests | Needs |
 |---|---|---|
-| `ApplicationCore.Tests` | `GroupResolver`, `PackRules`, `ComponentGroupRules` | Nothing |
+| `ApplicationCore.Tests` | `GroupResolver`, `PackRules`, `ComponentGroupRules`, `WorksheetRules` | Nothing |
 | `Infrastructure.Tests` | `Persistence/` (groups, assignments, packs, the concurrency check), `CompiledModels/`, `Services/JsonSettingsStoreTests`, `Rms/RmsRecipeClientTests` | PostgreSQL for `Persistence/` |
-| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests` and `GroupsViewModelTests`, on the database, RMS stood in for) | PostgreSQL for the Mixes and Groups tests |
+| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests`, `GroupsViewModelTests` and `PrepareViewModelTests`, on the database, RMS stood in for, the clock a `TestClock`); `Printing/PackPrintLayoutTests`, on an STA thread (`StaThread`) | PostgreSQL for the ViewModel tests but Settings |
 
 ## 8. Common changes
 

@@ -18,11 +18,13 @@ public sealed partial class MainWindow : AppWindow
     private readonly Dictionary<TabItemExt, ReactiveCommand<RxVoid, RxVoid>> _loadCommands = [];
     private readonly HashSet<TabItemExt> _loadingTabs = [];
 
-    public MainWindow(SettingsViewModel settings, MixesViewModel mixes, GroupsViewModel groups)
+    public MainWindow(SettingsViewModel settings, PrepareViewModel prepare, MixesViewModel mixes, GroupsViewModel groups)
     {
         InitializeComponent();
         _settings = settings;
 
+        PrepareTab.Content = new PrepareView(prepare);
+        _loadCommands[PrepareTab] = prepare.LoadCommand;
         MixesTab.Content = new MixesView(mixes);
         _loadCommands[MixesTab] = mixes.LoadCommand;
         GroupsTab.Content = new GroupsView(groups);

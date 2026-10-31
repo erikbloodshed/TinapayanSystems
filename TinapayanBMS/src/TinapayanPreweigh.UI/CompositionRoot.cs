@@ -55,10 +55,12 @@ public static class CompositionRoot
                 services.AddSingleton<IRmsRecipeSource, RmsRecipeClient>();
 
                 services.AddSingleton(Log.Logger);
+                services.AddSingleton(TimeProvider.System);
 
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<MixesViewModel>();
                 services.AddSingleton<GroupsViewModel>();
+                services.AddSingleton<PrepareViewModel>();
                 services.AddSingleton<MainWindow>();
             });
     }

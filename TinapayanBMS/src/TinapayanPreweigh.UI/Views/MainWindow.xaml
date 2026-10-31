@@ -64,6 +64,7 @@
                                   TabItemHoverBackground="{StaticResource PageTabHoverBrush}"
                                   IsDisableUnloadTabItemExtContent="True"
                                   SelectionChanged="MainTabControl_SelectionChanged">
+            <syncfusion:TabItemExt x:Name="PrepareTab" Header="Prepare" />
             <syncfusion:TabItemExt x:Name="MixesTab" Header="Mixes" />
             <syncfusion:TabItemExt x:Name="GroupsTab" Header="Groups" />
         </syncfusion:TabControlExt>
