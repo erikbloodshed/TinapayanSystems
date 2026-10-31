@@ -76,6 +76,31 @@ public static class PackRules
         ];
     }
 
+    /// <summary>How long before its use-by a pack on hand counts as due soon.</summary>
+    public static readonly TimeSpan DueSoonWindow = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// Whether a pack on hand is past its use-by at <paramref name="now"/>, or within <see cref="DueSoonWindow"/> of it. A
+    /// pack that keeps, or that isn't on hand any more, is neither.
+    /// </summary>
+    public static PackUrgency UrgencyOf(Pack pack, DateTime now) => pack switch
+    {
+        { Status: not PackStatus.OnHand } or { UseBy: null } => PackUrgency.None,
+        { UseBy: { } useBy } when useBy <= now => PackUrgency.Expired,
+        { UseBy: { } useBy } when useBy - now <= DueSoonWindow => PackUrgency.DueSoon,
+        _ => PackUrgency.None,
+    };
+
+    /// <summary>
+    /// How many batches of a mix are whole on the shelf: each batch (one session's batch number) whose every pack is still on
+    /// hand counts its share of a batch, so 2 whole batches and a half one are 2.5. <paramref name="packs"/> are the mix's
+    /// packs in every status, since a batch is whole only when none of its packs was used or thrown away.
+    /// </summary>
+    public static decimal CompleteBatches(IEnumerable<Pack> packs) =>
+        packs.GroupBy(p => (p.PrepSessionId, p.RmsSubAssemblyId, p.MixName, p.BatchNumber))
+            .Where(batch => batch.All(p => p.Status == PackStatus.OnHand))
+            .Sum(batch => batch.First().BatchFraction);
+
     /// <summary>A discard's reason, trimmed: required, and at most Pack.DiscardReasonMaxLength characters.</summary>
     public static string DiscardReason(string? reason)
     {
@@ -89,4 +114,17 @@ public static class PackRules
             ? trimmed
             : throw new BusinessRuleException($"Keep the reason to {Pack.DiscardReasonMaxLength} characters.");
     }
+}
+
+/// <summary>How soon a pack on hand has to be used (PackRules.UrgencyOf).</summary>
+public enum PackUrgency
+{
+    /// <summary>Not yet due, kept indefinitely, or not on hand.</summary>
+    None,
+
+    /// <summary>Within PackRules.DueSoonWindow of its use-by.</summary>
+    DueSoon,
+
+    /// <summary>Past its use-by.</summary>
+    Expired,
 }

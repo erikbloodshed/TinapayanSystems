@@ -61,6 +61,7 @@ public static class CompositionRoot
                 services.AddSingleton<MixesViewModel>();
                 services.AddSingleton<GroupsViewModel>();
                 services.AddSingleton<PrepareViewModel>();
+                services.AddSingleton<PacksViewModel>();
                 services.AddSingleton<MainWindow>();
             });
     }

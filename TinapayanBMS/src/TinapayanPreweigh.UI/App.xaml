@@ -82,6 +82,15 @@
             <SolidColorBrush x:Key="WarningBackgroundBrush" Color="{StaticResource LatteYellowTintColor}" />
             <SolidColorBrush x:Key="WarningForegroundBrush" Color="{StaticResource LatteYellowDeepColor}" />
 
+            <!-- A pack's use-by cell on the Packs screen: red when it's expired, yellow when it's due soon (PackUrgencyBrushConverter) -->
+            <converters:PackUrgencyBrushConverter x:Key="UrgencyBackgroundConverter"
+                                                  Expired="{StaticResource ErrorBackgroundBrush}"
+                                                  DueSoon="{StaticResource WarningBackgroundBrush}" />
+            <converters:PackUrgencyBrushConverter x:Key="UrgencyForegroundConverter"
+                                                  Expired="{StaticResource ErrorForegroundBrush}"
+                                                  DueSoon="{StaticResource WarningForegroundBrush}"
+                                                  Otherwise="{StaticResource HeadingForegroundBrush}" />
+
             <!-- The toasts' close button (Controls/ErrorToast, Controls/SuccessToast): just the glyph, with a soft highlight under the mouse -->
             <Style x:Key="ToastCloseButtonStyle" TargetType="Button">
                 <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />

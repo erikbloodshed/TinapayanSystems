@@ -115,6 +115,11 @@ How the code is put together and how to work on it. The design decisions and the
   - `WorksheetRules.SessionFor` splits each mix through `GroupResolver` and makes its packs with `PackRules.PacksFor`. It's refused while any line of any mix is Unassigned, naming them all.
   - `PrepareViewModel` reads the groups and assignments again just before recording, since another PC may have changed them, and stamps the time from the injected `TimeProvider`.
   - The repository saves the session in one `SaveChanges`. Then the ViewModel asks its `ShowPrintout` interaction, which the view answers by opening `PrintPreviewWindow`.
+- **The Packs screen**:
+  - `PacksViewModel` reads every pack (`GetAsync(null)`), since `PackRules.CompleteBatches` needs to know which of a batch's packs were used or thrown away, and filters the status picked in memory.
+  - Urgency (`PackRules.UrgencyOf`) is worked out from the injected `TimeProvider` at each read.
+  - Each change goes through `SetStatusAsync` with the version the list read, one pack at a time. Use Batch stops at the first one refused. The list is read again after every change, failed or not. `_lastChange` keeps the versions saved, for Undo.
+  - The Use by cell is a `GridTemplateColumn` coloured by `PackUrgencyBrushConverter`, whose brushes App.xaml sets from the palette's error and warning tokens. The grid itself isn't restyled.
 - **Printing** (`Printing/`), as in RMS:
   - Syncfusion's `PrintPreview` pane runs over a `PrintManager` subclass (`PackPrintManager`), which lays the printout out again for every change of paper, margins or orientation.
   - `PackPrintLayout` builds the pages:
@@ -173,7 +178,7 @@ How the code is put together and how to work on it. The design decisions and the
 |---|---|---|
 | `ApplicationCore.Tests` | `GroupResolver`, `PackRules`, `ComponentGroupRules`, `WorksheetRules` | Nothing |
 | `Infrastructure.Tests` | `Persistence/` (groups, assignments, packs, the concurrency check), `CompiledModels/`, `Services/JsonSettingsStoreTests`, `Rms/RmsRecipeClientTests` | PostgreSQL for `Persistence/` |
-| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests`, `GroupsViewModelTests` and `PrepareViewModelTests`, on the database, RMS stood in for, the clock a `TestClock`); `Printing/PackPrintLayoutTests`, on an STA thread (`StaThread`) | PostgreSQL for the ViewModel tests but Settings |
+| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests`, `GroupsViewModelTests`, `PrepareViewModelTests` and `PacksViewModelTests`, on the database, RMS stood in for, the clock a `TestClock`); `Printing/PackPrintLayoutTests`, on an STA thread (`StaThread`) | PostgreSQL for the ViewModel tests but Settings |
 
 ## 8. Common changes
 

@@ -97,4 +97,41 @@ public class PackRulesTests
     {
         PackRules.DiscardReason("  dropped on the floor ").Should().Be("dropped on the floor");
     }
+
+    public static TheoryData<PackStatus, int?, int, PackUrgency> Urgencies => new()
+    {
+        // A 12-hour pack weighed at 5:30, looked at so many hours later.
+        { PackStatus.OnHand, 12, 1, PackUrgency.None },
+        { PackStatus.OnHand, 12, 10, PackUrgency.DueSoon },
+        { PackStatus.OnHand, 12, 12, PackUrgency.Expired },
+        { PackStatus.OnHand, 12, 20, PackUrgency.Expired },
+        { PackStatus.OnHand, null, 200, PackUrgency.None },
+        { PackStatus.Used, 12, 20, PackUrgency.None },
+    };
+
+    [Theory]
+    [MemberData(nameof(Urgencies))]
+    public void A_pack_on_hand_is_due_soon_in_its_last_two_hours_and_expired_after(PackStatus status, int? useByHours, int hoursLater, PackUrgency expected)
+    {
+        var pack = new Pack { Status = status, PreparedAt = Weighed, UseBy = PackRules.UseBy(Weighed, useByHours) };
+
+        PackRules.UrgencyOf(pack, Weighed.AddHours(hoursLater)).Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_batch_counts_as_complete_only_while_every_one_of_its_packs_is_on_hand()
+    {
+        static Pack Of(int session, int batch, decimal fraction, PackStatus status) =>
+            new() { PrepSessionId = session, RmsSubAssemblyId = 7, MixName = "Pandesal Dough", BatchNumber = batch, BatchFraction = fraction, Status = status };
+
+        Pack[] packs =
+        [
+            Of(1, 1, 1m, PackStatus.OnHand), Of(1, 1, 1m, PackStatus.OnHand),
+            Of(1, 2, 1m, PackStatus.OnHand), Of(1, 2, 1m, PackStatus.Used),
+            Of(1, 3, 0.5m, PackStatus.OnHand), Of(1, 3, 0.5m, PackStatus.OnHand),
+            Of(2, 1, 1m, PackStatus.OnHand), Of(2, 1, 1m, PackStatus.OnHand),
+        ];
+
+        PackRules.CompleteBatches(packs).Should().Be(2.5m);
+    }
 }
