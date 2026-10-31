@@ -103,12 +103,13 @@ How the code is put together and how to work on it. The design decisions and the
   - The screens are in a `TabControlExt` under the title bar, coloured as RMS's tab strip. Tabs can't be closed, renamed or dragged.
   - `MainWindow` runs a tab's `LoadCommand` whenever the tab is shown, and again after Settings closes, since the address may be new. The content stays loaded between visits (`IsDisableUnloadTabItemExtContent`), and a load keeps what the screen has picked.
 - **Grids grouped in an order of their own** (Mixes): a row's group key is a `ListSection(Order, Title)`. It sorts by `Order` and shows `Title`, so the grid's grouping puts the roles and component groups in their own order rather than alphabetically.
-- **An edit saved as it's made** (a line's group on Mixes): the view's code-behind does three things:
-  - it opens the `GridComboBoxColumn`'s list on the first click;
+- **A pick saved as it's made** (the group pickers on Mixes and Groups): set `controls:GridPickSaving.Command` on an `SfDataGrid`, and `Controls/GridPickSaving` does three things:
+  - it opens a `GridComboBoxColumn`'s list on the first click (the column's own `StaysOpenOnEdit` does so only for a list that can be typed in);
   - it ends the edit when a pick is made;
-  - on `CurrentCellEndEdit`, it runs the ViewModel's command with the row.
+  - on `CurrentCellEndEdit`, it runs the command with the row.
 
-  The command compares the row's `GroupId` with its `SavedGroupId` and saves only a change. It puts the old value back if the save fails.
+  The command compares the row's picked value with its saved one and saves only a change. It puts the old value back if the save fails. A picker whose choices include "none" uses `GroupOption.NoneId` (0) for it rather than null, since a ComboBox doesn't match a null value among its items reliably.
+- **Confirmations**: a view calls `RegisterNativeMessageBoxHandler()` (`ConfirmDeleteHandlerRegistration`, from RMS) to answer its ViewModel's `ConfirmDelete` with a message box. Tests register a handler that answers at once.
 
 ## 5. Talking to TinapayanRMS
 
@@ -159,7 +160,7 @@ How the code is put together and how to work on it. The design decisions and the
 |---|---|---|
 | `ApplicationCore.Tests` | `GroupResolver`, `PackRules`, `ComponentGroupRules` | Nothing |
 | `Infrastructure.Tests` | `Persistence/` (groups, assignments, packs, the concurrency check), `CompiledModels/`, `Services/JsonSettingsStoreTests`, `Rms/RmsRecipeClientTests` | PostgreSQL for `Persistence/` |
-| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests`, on the database, RMS stood in for) | PostgreSQL for the Mixes tests |
+| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests` and `GroupsViewModelTests`, on the database, RMS stood in for) | PostgreSQL for the Mixes and Groups tests |
 
 ## 8. Common changes
 

@@ -4,7 +4,7 @@ TinapayanPreweigh helps you weigh a mix's ingredients ahead of time and keep tra
 
 The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Preweigh never changes a recipe. To change one, change it in TinapayanRMS.
 
-> This version connects to TinapayanRMS and shows its mixes split into groups. The screens for weighing and for the packs are on their way, and this manual will describe them as they arrive.
+> This version connects to TinapayanRMS, shows its mixes split into groups, and sets up the groups. The screens for weighing and for the packs are on their way, and this manual will describe them as they arrive.
 
 ## Contents
 
@@ -12,7 +12,8 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 2. [First-time setup](#2-first-time-setup)
 3. [Settings](#3-settings)
 4. [Mixes](#4-mixes)
-5. [Troubleshooting](#5-troubleshooting)
+5. [Groups](#5-groups)
+6. [Troubleshooting](#6-troubleshooting)
 
 ---
 
@@ -28,7 +29,7 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanPreweigh* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
 2. **Set up Preweigh's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanPreweigh folder.
 3. **Open TinapayanPreweigh**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)).
-4. **Put the ingredients in groups.** On the **Mixes** screen, pick a group for each of a mix's ingredients (see [Mixes](#4-mixes)). Until an ingredient has one, it shows as *Unassigned*.
+4. **Put the ingredients in groups.** On the **Groups** screen, give each ingredient category a group, then give the odd ingredient a group of its own (see [Groups](#5-groups)). Until an ingredient has one, it shows as *Unassigned*.
 
 ## 3. Settings
 
@@ -43,7 +44,7 @@ The gear at the top right of the window opens **Settings**. Each PC keeps its ow
 Press **Save and Test**. The settings are saved, and Preweigh asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
-- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#5-troubleshooting).
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#6-troubleshooting).
 
 ## 4. Mixes
 
@@ -67,7 +68,46 @@ To undo a choice made for this mix, select the ingredient and press **Use Ingred
 
 > The recipe itself can't be changed here: its ingredients and grams are TinapayanRMS's. Change them in TinapayanRMS, then press **Refresh**.
 
-## 5. Troubleshooting
+## 5. Groups
+
+The **Groups** tab sets up the component groups, and which group each ingredient goes in. Give a group to each of TinapayanRMS's ingredient categories first, since one choice covers all the ingredients in it. Then give a group of its own to any ingredient that belongs somewhere else.
+
+An ingredient goes in the first group it finds among:
+
+1. the group picked for it in that one mix, on the [Mixes](#4-mixes) screen;
+2. its own group, on this screen;
+3. its category's group, on this screen.
+
+With none of these, it's *Unassigned*.
+
+### The groups
+
+The list at the top left shows the groups in their order, and how long each one's packs keep. Pick a group to change it in the form beside the list.
+
+- **Name**: what the group is called on the screens and on the labels. Two groups can't share a name.
+- **Order**: where it comes among the others, smallest first, on the Mixes screen, the weighing sheet and the labels.
+- **Use by (hours)**: how long its packs keep once weighed, from 1 to 8,784 hours (a year). Leave it empty for packs that keep, such as a pack of dry ingredients. Its packs then show *Keeps*.
+
+Press **Save** to keep the changes. Press **New** to empty the form for a new group, then **Save**.
+
+**Delete** removes the picked group, after asking. It's refused while a category, an ingredient or a mix's ingredient is still in it: put those in another group first. Packs already weighed into a deleted group keep its name.
+
+### Categories
+
+The list at the bottom left has TinapayanRMS's ingredient categories, with how many ingredients each one holds. Click a category's **Group** cell and pick a group: it's saved at once. Its ingredients go in that group, unless one has a group of its own. Pick **No group** to take the category's group away.
+
+### Ingredients
+
+The list on the right has TinapayanRMS's ingredients.
+
+- **Own group**: click it to give the ingredient a group of its own, whatever its category. It's saved at once. **Its category's** takes the ingredient's own group away again.
+- **Goes in**: the group it's weighed into, or *Unassigned*.
+- **From**: whether that's *The ingredient*'s own group or *Its category*'s.
+- **Own in**: how many mixes pick a different group for it on the Mixes screen.
+
+Type in the search box to find ingredients by name or category. Tick **Unassigned only** to see just the ingredients that still need a group. The count at the top right says how many are left.
+
+## 6. Troubleshooting
 
 | What you see | What to do |
 |---|---|

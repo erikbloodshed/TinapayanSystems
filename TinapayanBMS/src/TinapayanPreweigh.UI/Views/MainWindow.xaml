@@ -1,6 +1,6 @@
 <!--
     The main window: chromeless, as TinapayanRMS's, with the app's name on the left of the title bar and Settings on its
-    right, and the screens in a tab strip under it. Mixes is the first; Prepare, Packs and Groups join it as they're built.
+    right, and the screens in a tab strip under it.
 -->
 <controls:AppWindow x:Class="TinapayanPreweigh.UI.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -65,6 +65,7 @@
                                   IsDisableUnloadTabItemExtContent="True"
                                   SelectionChanged="MainTabControl_SelectionChanged">
             <syncfusion:TabItemExt x:Name="MixesTab" Header="Mixes" />
+            <syncfusion:TabItemExt x:Name="GroupsTab" Header="Groups" />
         </syncfusion:TabControlExt>
     </Grid>
 </controls:AppWindow>

@@ -18,13 +18,15 @@ public sealed partial class MainWindow : AppWindow
     private readonly Dictionary<TabItemExt, ReactiveCommand<RxVoid, RxVoid>> _loadCommands = [];
     private readonly HashSet<TabItemExt> _loadingTabs = [];
 
-    public MainWindow(SettingsViewModel settings, MixesViewModel mixes)
+    public MainWindow(SettingsViewModel settings, MixesViewModel mixes, GroupsViewModel groups)
     {
         InitializeComponent();
         _settings = settings;
 
         MixesTab.Content = new MixesView(mixes);
         _loadCommands[MixesTab] = mixes.LoadCommand;
+        GroupsTab.Content = new GroupsView(groups);
+        _loadCommands[GroupsTab] = groups.LoadCommand;
 
         // The tab shown at startup; every later switch goes through SelectionChanged.
         Loaded += (_, _) => LoadSelectedTab();

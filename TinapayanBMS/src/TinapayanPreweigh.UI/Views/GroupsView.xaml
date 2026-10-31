@@ -1,0 +1,226 @@
+<!--
+    The Groups screen (GroupsViewModel): the component groups and their form on the left, with RMS's ingredient categories
+    under them; RMS's ingredients on the right. A category's or an ingredient's group is saved as soon as it's picked
+    (Controls/GridPickSaving).
+-->
+<UserControl x:Class="TinapayanPreweigh.UI.Views.GroupsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+             xmlns:controls="clr-namespace:TinapayanPreweigh.UI.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="800" d:DesignWidth="1400">
+    <Grid Background="{StaticResource PageBackgroundBrush}" Margin="4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="600" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="4" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ErrorMessage and SuccessMessage as toasts, over the cards, in the Grid's bottom-right corner -->
+        <controls:ErrorToast Grid.ColumnSpan="3" Grid.RowSpan="3" />
+        <controls:SuccessToast Grid.ColumnSpan="3" Grid.RowSpan="3" />
+
+        <!-- The groups, in their order, beside the form for the one picked or a new one -->
+        <Border Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="260" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,8">
+                    <syncfusion:ButtonAdv DockPanel.Dock="Right"
+                                          Label="Refresh"
+                                          SizeMode="Normal"
+                                          IconTemplate="{StaticResource RefreshIconTemplate}"
+                                          Command="{Binding LoadCommand}"
+                                          ToolTip="Reads the groups from the database again, and the categories and ingredients from TinapayanRMS."
+                                          VerticalAlignment="Center" />
+                    <TextBlock Text="Groups" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <syncfusion:SfDataGrid Grid.Row="1"
+                                       ItemsSource="{Binding Groups}"
+                                       SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="False"
+                                       AllowSorting="False"
+                                       SelectionMode="Single"
+                                       NavigationMode="Row"
+                                       GridLinesVisibility="Horizontal"
+                                       ColumnSizer="Star"
+                                       Height="196"
+                                       AutomationProperties.Name="Groups">
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Name" HeaderText="Group" />
+                        <syncfusion:GridNumericColumn MappingName="SortOrder" HeaderText="Order" Width="64" NumberDecimalDigits="0" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="UseByText" HeaderText="Use by" Width="96" ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+
+                <!-- Labels on the left of their fields, lined up by FormLabel -->
+                <StackPanel Grid.Row="1" Grid.Column="2" Grid.IsSharedSizeScope="True">
+                    <TextBlock Text="{Binding FormTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource HeadingForegroundBrush}"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,0,10" />
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="FormLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Name" Style="{StaticResource FormLabelStyle}" />
+                        <syncfusion:SfTextBoxExt Grid.Column="1"
+                                                 Text="{Binding EditingName, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="Group name" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="FormLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Order" Style="{StaticResource FormLabelStyle}" />
+                        <syncfusion:IntegerTextBox Grid.Column="1"
+                                                   Value="{Binding EditingSortOrder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                   MinValue="0"
+                                                   MaxValue="999"
+                                                   ToolTip="Where the group comes among the others, smallest first: on the Mixes screen, the weighing sheet and the labels."
+                                                   AutomationProperties.Name="Order" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="FormLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Use by (hours)" Style="{StaticResource FormLabelStyle}" />
+                        <syncfusion:IntegerTextBox Grid.Column="1"
+                                                   Value="{Binding EditingUseByHours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                   UseNullOption="True"
+                                                   WatermarkText="Keeps"
+                                                   WatermarkTextIsVisible="True"
+                                                   ToolTip="How many hours its packs keep once weighed. Leave it empty for packs that keep, such as dry ingredients."
+                                                   AutomationProperties.Name="Use by hours" />
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal">
+                        <syncfusion:ButtonAdv Label="New" SizeMode="Normal" IconTemplate="{StaticResource AddIconTemplate}" Command="{Binding NewCommand}" Margin="0,0,8,0" />
+                        <syncfusion:ButtonAdv Label="Save" SizeMode="Normal" IconTemplate="{StaticResource SaveIconTemplate}" Command="{Binding SaveCommand}" Margin="0,0,8,0" />
+                        <syncfusion:ButtonAdv Label="Delete" SizeMode="Normal" IconTemplate="{StaticResource DeleteIconTemplate}" Command="{Binding DeleteCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- RMS's ingredient categories: each one's group is where its ingredients go, unless one has its own -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Categories" Style="{StaticResource SectionHeaderStyle}" Margin="0,0,0,2" />
+                <TextBlock Grid.Row="1" Style="{StaticResource CaptionStyle}" Margin="0,0,0,8"
+                           Text="Pick a group for a category, and its ingredients go in it, unless an ingredient has a group of its own." />
+
+                <syncfusion:SfDataGrid Grid.Row="2"
+                                       ItemsSource="{Binding Categories}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="True"
+                                       AllowSorting="False"
+                                       EditTrigger="OnTap"
+                                       SelectionMode="Single"
+                                       GridLinesVisibility="Both"
+                                       CurrentCellBorderBrush="{StaticResource AccentBrush}"
+                                       CurrentCellBorderThickness="1"
+                                       ColumnSizer="Star"
+                                       controls:GridPickSaving.Command="{Binding PickCategoryGroupCommand}"
+                                       AutomationProperties.Name="Categories">
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Name" HeaderText="Category" AllowEditing="False" />
+                        <syncfusion:GridTextColumn MappingName="Type" HeaderText="Type" AllowEditing="False" Width="90" ColumnSizer="None" />
+                        <syncfusion:GridNumericColumn MappingName="IngredientCount" HeaderText="Ingredients" AllowEditing="False" Width="96" NumberDecimalDigits="0" ColumnSizer="None" />
+                        <syncfusion:GridComboBoxColumn MappingName="GroupId"
+                                                       HeaderText="Group"
+                                                       ItemsSource="{Binding CategoryOptions}"
+                                                       DisplayMemberPath="Name"
+                                                       SelectedValuePath="Id"
+                                                       Width="150"
+                                                       ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+            </Grid>
+        </Border>
+
+        <!-- RMS's ingredients: each one's own group, and where it ends up -->
+        <Border Grid.Column="2" Grid.RowSpan="3" Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding IngredientCountText}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                    <TextBlock Text="Ingredients" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,0,0,8">
+                    <CheckBox DockPanel.Dock="Right"
+                              Content="Unassigned only"
+                              IsChecked="{Binding ShowUnassignedOnly}"
+                              VerticalAlignment="Center"
+                              Margin="12,0,0,0" />
+                    <syncfusion:SfTextBoxExt Text="{Binding IngredientSearch, UpdateSourceTrigger=PropertyChanged}"
+                                             Watermark="Search ingredients and categories"
+                                             AutomationProperties.Name="Search ingredients" />
+                </DockPanel>
+
+                <syncfusion:SfDataGrid Grid.Row="2"
+                                       ItemsSource="{Binding Ingredients}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="True"
+                                       AllowSorting="False"
+                                       EditTrigger="OnTap"
+                                       SelectionMode="Single"
+                                       GridLinesVisibility="Both"
+                                       CurrentCellBorderBrush="{StaticResource AccentBrush}"
+                                       CurrentCellBorderThickness="1"
+                                       ColumnSizer="Star"
+                                       controls:GridPickSaving.Command="{Binding PickIngredientGroupCommand}"
+                                       AutomationProperties.Name="Ingredients">
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Name" HeaderText="Ingredient" AllowEditing="False" />
+                        <syncfusion:GridTextColumn MappingName="Category" HeaderText="Category" AllowEditing="False" Width="170" ColumnSizer="None" />
+                        <syncfusion:GridComboBoxColumn MappingName="OwnGroupId"
+                                                       HeaderText="Own group"
+                                                       ItemsSource="{Binding IngredientOptions}"
+                                                       DisplayMemberPath="Name"
+                                                       SelectedValuePath="Id"
+                                                       Width="140"
+                                                       ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="GoesIn" HeaderText="Goes in" AllowEditing="False" Width="110" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="FromText" HeaderText="From" AllowEditing="False" Width="120" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="MixExceptionsText" HeaderText="Own in" AllowEditing="False" Width="80" ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -107,8 +107,8 @@
                 </Border>
 
                 <!--
-                    Only Group is edited: one click opens its list (EditTrigger OnTap, and code-behind drops it down), and a pick is saved at once
-                    (code-behind ends the edit and runs PickGroupCommand). Grouped by MixLineRow.Section, whose order is the
+                    Only Group is edited: one click opens its list (EditTrigger OnTap, and GridPickSaving drops it down), and a pick is
+                    saved at once (GridPickSaving ends the edit and runs PickGroupCommand). Grouped by MixLineRow.Section, whose order is the
                     groups' own, and whose heading carries the group's grams.
                 -->
                 <syncfusion:SfDataGrid x:Name="LinesGrid"
@@ -127,9 +127,7 @@
                                        ShowColumnWhenGrouped="False"
                                        GroupCaptionTextFormat="{}{Key}"
                                        AutoExpandGroups="True"
-                                       CurrentCellBeginEdit="LinesGrid_CurrentCellBeginEdit"
-                                       CurrentCellDropDownSelectionChanged="LinesGrid_CurrentCellDropDownSelectionChanged"
-                                       CurrentCellEndEdit="LinesGrid_CurrentCellEndEdit"
+                                       controls:GridPickSaving.Command="{Binding PickGroupCommand}"
                                        AutomationProperties.Name="Lines">
                     <syncfusion:SfDataGrid.GroupColumnDescriptions>
                         <syncfusion:GroupColumnDescription ColumnName="Section" />
