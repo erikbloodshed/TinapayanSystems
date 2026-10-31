@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanPreweigh.UI\TinapayanPreweigh.UI.csproj" />
+    <ProjectReference Include="..\TinapayanPreweigh.Tests.Common\TinapayanPreweigh.Tests.Common.csproj" />
+  </ItemGroup>
+
+</Project>

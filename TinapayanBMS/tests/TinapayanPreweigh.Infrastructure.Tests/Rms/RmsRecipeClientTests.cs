@@ -1,0 +1,120 @@
+using System.Net;
+using System.Text;
+using AwesomeAssertions;
+using TinapayanPreweigh.ApplicationCore.Rms;
+using TinapayanPreweigh.ApplicationCore.Rules;
+using TinapayanPreweigh.Infrastructure.Rms;
+using TinapayanPreweigh.Tests.Common.Fixtures;
+
+namespace TinapayanPreweigh.Infrastructure.Tests.Rms;
+
+/// <summary>
+/// The client against answers written as TinapayanRMS's Recipe API writes them (its RecipeApiTests check that side), and
+/// against an address where nothing listens. No database.
+/// </summary>
+public class RmsRecipeClientTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task It_asks_at_the_address_in_settings_with_the_key_and_reads_the_answer()
+    {
+        HttpRequestMessage? asked = null;
+        var client = Client(new RmsSettings("http://office-pc:5290/", "s3cret"), request =>
+        {
+            asked = request;
+            return Json(HttpStatusCode.OK, """
+                {"mix":{"id":7,"name":"Pandesal Dough","roleId":1,"role":"Dough","roleSortOrder":2,"batchWeight":1500.0000,"ownerProduct":null},
+                 "lines":[{"ingredientId":1,"ingredient":"Flour","grams":1000.0000,"isFormulaBase":true}]}
+                """);
+        });
+
+        var mix = await client.GetMixAsync(7, Cancellation);
+
+        asked!.RequestUri.Should().Be(new Uri("http://office-pc:5290/api/v1/mixes/7"));
+        asked.Headers.GetValues(RmsRecipeClient.ApiKeyHeader).Should().Equal("s3cret");
+        mix.Mix.Name.Should().Be("Pandesal Dough");
+        mix.Lines.Should().Equal(new RmsMixLine(1, "Flour", 1000m, true));
+    }
+
+    [Fact]
+    public async Task A_plan_is_posted_with_its_orders()
+    {
+        string? body = null;
+        var client = Client(RmsSettings.Default, request =>
+        {
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return Json(HttpStatusCode.OK, """{"mixes":[],"prepared":[],"issues":["A product in the plan is no longer there, so it isn't planned."]}""");
+        });
+
+        var plan = await client.PlanAsync([new RmsPlanOrder(46, 1150m)], halfBatches: true, Cancellation);
+
+        body.Should().Be("""{"orders":[{"productId":46,"units":1150,"product":null}],"halfBatches":true}""");
+        plan.Issues.Should().Equal("A product in the plan is no longer there, so it isn't planned.");
+    }
+
+    [Fact]
+    public async Task A_refusal_comes_back_in_RMSs_own_words()
+    {
+        var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.NotFound, """{"error":"No mix has id 99."}"""));
+
+        var refused = () => client.GetMixAsync(99, Cancellation);
+
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("No mix has id 99.");
+    }
+
+    [Fact]
+    public async Task A_key_RMS_doesnt_take_says_to_check_it()
+    {
+        var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.Unauthorized, """{"error":"Send the Recipe API's key in the X-Api-Key header."}"""));
+
+        var refused = () => client.GetStatusAsync(Cancellation);
+
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("TinapayanRMS didn't accept the key.*");
+    }
+
+    [Fact]
+    public async Task Something_else_answering_at_the_address_is_said_to_be_not_the_Recipe_API()
+    {
+        var client = Client(RmsSettings.Default, _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>router</html>", Encoding.UTF8, "text/html") });
+
+        var refused = () => client.GetStatusAsync(Cancellation);
+
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("What answered at http://localhost:5290 isn't TinapayanRMS's Recipe API.*");
+    }
+
+    [Fact]
+    public async Task An_address_that_isnt_a_web_address_is_refused_before_anything_is_sent()
+    {
+        var client = Client(new RmsSettings("office pc", null), _ => throw new InvalidOperationException("Nothing should be sent."));
+
+        var refused = () => client.GetStatusAsync(Cancellation);
+
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("\"office pc\" isn't a web address.*");
+    }
+
+    [Fact]
+    public async Task An_address_where_nothing_listens_says_to_check_RMS_is_running()
+    {
+        // Port 1 on this PC: nothing listens there, so the connection is refused at once.
+        using var http = new HttpClient();
+        var client = new RmsRecipeClient(http, new InMemorySettingsStore(new RmsSettings("http://127.0.0.1:1", null)));
+
+        var refused = () => client.GetStatusAsync(Cancellation);
+
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("Couldn't reach TinapayanRMS at http://127.0.0.1:1.*");
+    }
+
+    private static RmsRecipeClient Client(RmsSettings settings, Func<HttpRequestMessage, HttpResponseMessage> answer) =>
+        new(new HttpClient(new AnsweringHandler(answer)), new InMemorySettingsStore(settings));
+
+    private static HttpResponseMessage Json(HttpStatusCode status, string json) =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+
+    /// <summary>Answers each request as the Recipe API would, without a server: the HTTP boundary, and nothing past it.</summary>
+    private sealed class AnsweringHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request));
+    }
+}

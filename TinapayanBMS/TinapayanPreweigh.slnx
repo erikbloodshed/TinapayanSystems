@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TinapayanPreweigh.ApplicationCore/TinapayanPreweigh.ApplicationCore.csproj" />
+    <Project Path="src/TinapayanPreweigh.Domain/TinapayanPreweigh.Domain.csproj" />
+    <Project Path="src/TinapayanPreweigh.Infrastructure/TinapayanPreweigh.Infrastructure.csproj" />
+    <Project Path="src/TinapayanPreweigh.UI/TinapayanPreweigh.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TinapayanPreweigh.ApplicationCore.Tests/TinapayanPreweigh.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/TinapayanPreweigh.Infrastructure.Tests/TinapayanPreweigh.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TinapayanPreweigh.Tests.Common/TinapayanPreweigh.Tests.Common.csproj" />
+    <Project Path="tests/TinapayanPreweigh.UI.Tests/TinapayanPreweigh.UI.Tests.csproj" />
+  </Folder>
+</Solution>

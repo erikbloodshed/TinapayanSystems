@@ -1,0 +1,74 @@
+using Microsoft.EntityFrameworkCore;
+using TinapayanPreweigh.ApplicationCore.Interfaces;
+using TinapayanPreweigh.ApplicationCore.Rules;
+using TinapayanPreweigh.Domain.Entities;
+using TinapayanPreweigh.Domain.Enums;
+
+namespace TinapayanPreweigh.Infrastructure.Repositories;
+
+/// <param name="clock">What a status change stamps its ClosedAt from: the system's clock, or a test's.</param>
+public sealed class PackRepository(IDbContextFactory<TinapayanPreweighDbContext> dbContextFactory, TimeProvider? clock = null) : IPackRepository
+{
+    public const string ChangedElsewhereText = "Another PC changed this pack since the list was read. Refresh, then try again.";
+
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+    /// <summary>One SaveChanges, so the session, its packs and their lines go in one transaction, or none of them do.</summary>
+    public async Task<int> RecordAsync(PrepSession session, CancellationToken cancellationToken)
+    {
+        if (session.Packs.Count == 0)
+        {
+            throw new BusinessRuleException("There's nothing to record: the worksheet has no packs.");
+        }
+
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        dbContext.PrepSessions.Add(session);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return session.Id;
+    }
+
+    public async Task<IReadOnlyList<Pack>> GetAsync(PackStatus? status, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.Packs.AsNoTracking()
+            .Where(p => status == null || p.Status == status)
+            .OrderBy(p => p.MixName)
+            .ThenBy(p => p.PreparedAt)
+            .ThenBy(p => p.BatchNumber)
+            .ThenBy(p => p.Group == null ? int.MaxValue : p.Group.SortOrder)
+            .ThenBy(p => p.GroupName)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PackLine>> GetLinesAsync(int packId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.PackLines.AsNoTracking().Where(l => l.PackId == packId).OrderBy(l => l.SortOrder).ToListAsync(cancellationToken);
+    }
+
+    public async Task<uint> SetStatusAsync(int packId, uint version, PackStatus status, string? reason, CancellationToken cancellationToken)
+    {
+        var discardReason = status == PackStatus.Discarded ? PackRules.DiscardReason(reason) : null;
+
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var pack = await dbContext.Packs.SingleOrDefaultAsync(p => p.Id == packId, cancellationToken)
+            ?? throw new BusinessRuleException("That pack is no longer there. Refresh the list.");
+
+        // The copy the user acted on is the one the update is checked against, not the one just read.
+        dbContext.Entry(pack).Property(p => p.Version).OriginalValue = version;
+        pack.Status = status;
+        pack.ClosedAt = status == PackStatus.OnHand ? null : _clock.GetLocalNow().DateTime;
+        pack.DiscardReason = discardReason;
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new BusinessRuleException(ChangedElsewhereText, ex);
+        }
+
+        return pack.Version;
+    }
+}

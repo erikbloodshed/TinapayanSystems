@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanPreweigh.ApplicationCore\TinapayanPreweigh.ApplicationCore.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,69 @@
+<!--
+    The Settings dialog: where TinapayanRMS's Recipe API is, kept for this Windows user on this PC (SettingsViewModel).
+    A chromeless AppWindow, as TinapayanRMS's Settings dialog is.
+-->
+<controls:AppWindow x:Class="TinapayanPreweigh.UI.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+        xmlns:controls="clr-namespace:TinapayanPreweigh.UI.Controls"
+        xmlns:skinManager="clr-namespace:Syncfusion.SfSkinManager;assembly=Syncfusion.SfSkinManager.WPF"
+        Title="Settings"
+        Width="620"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowIcon="False"
+        TitleBarHeight="30"
+        TitleBarBackground="{StaticResource CardBackgroundBrush}"
+        TitleBarForeground="{StaticResource HeadingForegroundBrush}"
+        skinManager:SfSkinManager.SizeMode="Default">
+    <Grid Background="{StaticResource PageBackgroundBrush}">
+        <Border Style="{StaticResource CardStyle}" Margin="16">
+            <StackPanel>
+                <TextBlock Text="TinapayanRMS" Style="{StaticResource SectionHeaderStyle}" />
+                <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,0,0,12"
+                           Text="Preweigh reads its recipes from TinapayanRMS's Recipe API, on the PC that holds the TinapayanRMS database. On that PC, its address is http://localhost:5290. On another PC, use that PC's name or network address instead of localhost." />
+
+                <Grid Grid.IsSharedSizeScope="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="8" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="Address" Style="{StaticResource FormLabelStyle}" />
+                    <syncfusion:SfTextBoxExt Grid.Column="1"
+                                             Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
+                                             Watermark="http://localhost:5290"
+                                             AutomationProperties.Name="Address" />
+
+                    <TextBlock Grid.Row="2" Text="Key" Style="{StaticResource FormLabelStyle}" />
+                    <syncfusion:SfTextBoxExt Grid.Row="2" Grid.Column="1"
+                                             Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                             Watermark="Only when the Recipe API has one"
+                                             AutomationProperties.Name="Key" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                    <syncfusion:ButtonAdv Label="Save and Test"
+                                          SizeMode="Normal"
+                                          IconTemplate="{StaticResource TestConnectionIconTemplate}"
+                                          Command="{Binding SaveAndTestCommand}"
+                                          Margin="0,0,8,0" />
+                    <syncfusion:ButtonAdv Label="Close" SizeMode="Normal" IsCancel="True" Click="CloseButton_Click" />
+                </StackPanel>
+
+                <!-- The toasts sit in the flow here, under the buttons, since the dialog is only as tall as its form. -->
+                <Grid Margin="0,8,0,0">
+                    <controls:ErrorToast Margin="0" HorizontalAlignment="Stretch" MaxWidth="Infinity" />
+                    <controls:SuccessToast Margin="0" HorizontalAlignment="Stretch" MaxWidth="Infinity" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</controls:AppWindow>

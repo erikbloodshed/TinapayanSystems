@@ -1,0 +1,70 @@
+<!--
+    The main window: chromeless, as TinapayanRMS's, with the app's name on the left of the title bar and Settings on its
+    right, and the screens in a tab strip under it. Mixes is the first; Prepare, Packs and Groups join it as they're built.
+-->
+<controls:AppWindow x:Class="TinapayanPreweigh.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+        xmlns:controls="clr-namespace:TinapayanPreweigh.UI.Controls"
+        xmlns:skinManager="clr-namespace:Syncfusion.SfSkinManager;assembly=Syncfusion.SfSkinManager.WPF"
+        xmlns:sfTheme="clr-namespace:Syncfusion.Themes.Windows11Light.WPF;assembly=Syncfusion.Themes.Windows11Light.WPF"
+        xmlns:collections="clr-namespace:System.Collections;assembly=System.Runtime"
+        Title="TinapayanPreweigh" Height="800" Width="1280"
+        ShowTitle="False"
+        ShowIcon="False"
+        TitleBarHeight="30"
+        TitleBarBackground="{StaticResource CardBackgroundBrush}"
+        TitleBarForeground="{StaticResource HeadingForegroundBrush}"
+        skinManager:SfSkinManager.SizeMode="Default">
+
+    <controls:AppWindow.LeftHeaderItemsSource>
+        <collections:ArrayList>
+            <TextBlock Text="TinapayanPreweigh" Style="{StaticResource AppTitleStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
+        </collections:ArrayList>
+    </controls:AppWindow.LeftHeaderItemsSource>
+
+    <!--
+        Settings, built as TinapayanRMS's title-bar buttons are: a plain Button in the theme's WPFGlyphButtonStyle, fetched
+        by ThemeKey as a DynamicResource, with the template ChromelessWindow gives its own buttons, so it hovers as they do.
+        IsHitTestVisibleInChrome, or the title bar takes the mouse.
+    -->
+    <controls:AppWindow.RightHeaderItemsSource>
+        <collections:ArrayList>
+            <Button Width="40"
+                    Height="32"
+                    Focusable="False"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
+                    Style="{DynamicResource {skinManager:ThemeKey Key=WPFGlyphButtonStyle, Theme={x:Type sfTheme:Windows11LightSkinHelper}}}"
+                    Template="{DynamicResource WPFGlyphWindowButtonTemplate}"
+                    ToolTip="Settings"
+                    AutomationProperties.Name="Settings"
+                    Click="SettingsButton_Click">
+                <TextBlock Text="&#xE713;" Style="{StaticResource IconGlyphStyle}" FontSize="12" />
+            </Button>
+        </collections:ArrayList>
+    </controls:AppWindow.RightHeaderItemsSource>
+
+    <!--
+        The screens, one tab each, coloured as TinapayanRMS's tab strip. They stay open: no close buttons, context menus,
+        renaming or dragging. Each tab's screen loads again whenever it's shown (MainWindow.xaml.cs), and its content stays
+        loaded meanwhile (IsDisableUnloadTabItemExtContent), so its picks and scroll position are still there.
+    -->
+    <Grid Background="{StaticResource PageBackgroundBrush}">
+        <syncfusion:TabControlExt x:Name="MainTabControl"
+                                  Margin="0"
+                                  CloseButtonType="Hide"
+                                  ShowTabItemContextMenu="False"
+                                  ShowTabListContextMenu="False"
+                                  EnableLabelEdit="False"
+                                  AllowDragDrop="False"
+                                  Background="{StaticResource PageBackgroundBrush}"
+                                  TabPanelBackground="{StaticResource PageTabStripBrush}"
+                                  TabItemSelectedBackground="{StaticResource PageBackgroundBrush}"
+                                  TabItemHoverBackground="{StaticResource PageTabHoverBrush}"
+                                  IsDisableUnloadTabItemExtContent="True"
+                                  SelectionChanged="MainTabControl_SelectionChanged">
+            <syncfusion:TabItemExt x:Name="MixesTab" Header="Mixes" />
+        </syncfusion:TabControlExt>
+    </Grid>
+</controls:AppWindow>

@@ -1,0 +1,177 @@
+# TinapayanPreweigh — Developer Manual
+
+How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). TinapayanPreweigh follows [TinapayanRMS](../../TinapayanRMS)'s conventions, and its developer manual explains the shared ones at length.
+
+## Contents
+
+1. [Prerequisites](#1-prerequisites)
+2. [Getting started](#2-getting-started)
+3. [The solution](#3-the-solution)
+4. [Architecture](#4-architecture)
+5. [Talking to TinapayanRMS](#5-talking-to-tinapayanrms)
+6. [Data access](#6-data-access)
+7. [Testing](#7-testing)
+8. [Common changes](#8-common-changes)
+
+---
+
+## 1. Prerequisites
+
+- **Knowledge**: C#, WPF and XAML, ReactiveUI, EF Core, and PostgreSQL basics.
+- **Software**:
+  - the .NET 11 SDK pinned in `global.json` (11.0.100-rc.3.26522.148);
+  - PostgreSQL 18 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
+  - the `dotnet-ef` tool;
+  - the `SYNCFUSION_LICENSE_KEY` user environment variable;
+  - a checkout of `../TinapayanRMS`, to run its Recipe API.
+
+## 2. Getting started
+
+1. **The database**: `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1`.
+   - It creates the `tinapayanpreweigh` role (`LOGIN CREATEDB`, with a random password) and puts that password in your pgpass.conf.
+   - It creates the `tinapayanpreweigh` database and applies the migrations.
+   - Running it again is safe.
+2. **The Recipe API**: in `../TinapayanRMS`, run `dotnet run --project src/TinapayanRMS.RecipeApi`, then check it with `curl http://localhost:5290/api/v1/status`.
+3. **Build, test, run**: see the commands below. In the app, Settings → Save and Test should say TinapayanRMS answered.
+
+| Task | Command |
+|---|---|
+| Build | `dotnet build TinapayanPreweigh.slnx` |
+| Run | `dotnet run --project src/TinapayanPreweigh.UI` |
+| All tests | `dotnet test --solution TinapayanPreweigh.slnx` |
+| One test class | `dotnet test --project tests/TinapayanPreweigh.ApplicationCore.Tests --filter-class "*PackRulesTests"` |
+| Add a migration | `dotnet ef migrations add <Name> --project src/TinapayanPreweigh.Infrastructure` |
+| Apply migrations | `dotnet ef database update --project src/TinapayanPreweigh.Infrastructure` |
+| Regenerate the compiled model | `dotnet ef dbcontext optimize --project src/TinapayanPreweigh.Infrastructure --output-dir CompiledModels --namespace TinapayanPreweigh.Infrastructure.CompiledModels` |
+| Query the database | `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U tinapayanpreweigh -d tinapayanpreweigh` |
+
+**A change is done** when:
+
+- the solution builds with no warnings;
+- every test passes;
+- a new migration applies cleanly;
+- the compiled model is regenerated after a model change;
+- the user manual follows a change users can see;
+- this manual follows a change to anything it describes.
+
+## 3. The solution
+
+| Project | Target | References | Contents |
+|---|---|---|---|
+| `src/TinapayanPreweigh.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
+| `src/TinapayanPreweigh.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Rms/`, `Rules/` |
+| `src/TinapayanPreweigh.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
+| `src/TinapayanPreweigh.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Themes/`, `Assets/Icons/` |
+| `tests/TinapayanPreweigh.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules, no database |
+| `tests/TinapayanPreweigh.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
+| `tests/TinapayanPreweigh.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database), `ViewModels/` |
+| `tests/TinapayanPreweigh.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`. A plain library, not a test project. |
+
+**Folders are namespaces**, grouped by kind. Only app-startup plumbing (`App`, `CompositionRoot`, `ReactiveUIBootstrapper`, `UnhandledErrorGuard`) and the DbContext pair sit at a project root.
+
+**Build settings** are in `Directory.Build.props` (target frameworks, analyzers, runtime async), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `Directory.Packages.props` (every package version, on TinapayanRMS's versions). `.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
+
+**Other files**:
+
+- `scripts/Setup-Database.ps1`
+- `.claude/skills/` (Syncfusion's WPF skills, and `run-tinapayanpreweigh` for driving the app)
+- `apm.yml` and `skills-lock.json`, which install and pin those skills.
+
+## 4. Architecture
+
+- **Layers** as in RMS:
+  - Domain entities.
+  - The rules in ApplicationCore. They're pure and throw `BusinessRuleException`. `GroupResolver` is a class because it indexes the assignments once.
+  - The repositories in Infrastructure.
+  - The ViewModels and Views in UI.
+- **Dependency injection** (`CompositionRoot`):
+  - `AddDbContextFactory`, with each repository call making its own short-lived context.
+  - The repositories, `ISettingsStore` (`JsonSettingsStore`) and one `HttpClient`, with `IRmsRecipeSource` (`RmsRecipeClient`) on it.
+  - Serilog's logger, the ViewModels and the main window.
+  - Everything is a singleton, as ViewModels outlive any screen.
+- **Startup** (`App`):
+  - The Serilog file log (`logs/tinapayanpreweigh-*.log` beside the exe) and the Syncfusion licence (compiled in, else the environment variable).
+  - The control defaults: text centred, boxes 24px tall, numbers right-aligned.
+  - The theme, then the host and the main window.
+  - A warning when migrations are missing.
+- **Failures** never escape a screen:
+  - A ViewModel acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest` (`ViewModelBase`, copied from RMS).
+  - `Failure.Of` words what went wrong: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE.
+- **The window**:
+  - `MainWindow` is a chromeless `AppWindow`, as in RMS.
+  - The app's name is on the left of its title bar and Settings on the right, both built as RMS's title-bar buttons are.
+  - The screens are in a `TabControlExt` under the title bar, coloured as RMS's tab strip. Tabs can't be closed, renamed or dragged.
+  - `MainWindow` runs a tab's `LoadCommand` whenever the tab is shown, and again after Settings closes, since the address may be new. The content stays loaded between visits (`IsDisableUnloadTabItemExtContent`), and a load keeps what the screen has picked.
+- **Grids grouped in an order of their own** (Mixes): a row's group key is a `ListSection(Order, Title)`. It sorts by `Order` and shows `Title`, so the grid's grouping puts the roles and component groups in their own order rather than alphabetically.
+- **An edit saved as it's made** (a line's group on Mixes): the view's code-behind does three things:
+  - it opens the `GridComboBoxColumn`'s list on the first click;
+  - it ends the edit when a pick is made;
+  - on `CurrentCellEndEdit`, it runs the ViewModel's command with the row.
+
+  The command compares the row's `GroupId` with its `SavedGroupId` and saves only a change. It puts the old value back if the save fails.
+
+## 5. Talking to TinapayanRMS
+
+- **The contract.** `ApplicationCore/Rms/RmsContracts.cs` copies RMS's `Contracts/RecipeContracts.cs`, the records under `/api/v1`, as JSON in camelCase. A field RMS adds is ignored until it's copied here. RMS promises to add rather than rename or remove, and to start `/api/v2` otherwise. The endpoints are listed in RMS's developer manual, under "The Recipe API".
+- **The client** (`Infrastructure/Rms/RmsRecipeClient`):
+  - Reads the address and key from `ISettingsStore` at every call, and sends the key as `X-Api-Key`.
+  - Gives each call 20 seconds.
+  - Turns what goes wrong into words for the screen:
+    - a connection refused, a timeout, a 401, another error status, or an answer that isn't the API's JSON is `RmsUnavailableException`;
+    - a 400 or 404 with RMS's `{ error }` is a `BusinessRuleException` with RMS's message;
+    - an address that isn't an http(s) URL is refused before anything is sent.
+- **The settings** are `%LocalAppData%\TinapayanPreweigh\settings.json` (`JsonSettingsStore`), per Windows user and per PC. A missing or unreadable file gives `RmsSettings.Default`, which is `http://localhost:5290` with no key.
+- **Snapshots.** Nothing here keeps a copy of RMS's recipes, except what a pack was weighed with, which `Pack` and `PackLine` keep for good.
+
+## 6. Data access
+
+- **The DbContext** is `TinapayanPreweighDbContext`. Every caller, from the app and `dotnet ef` to the tests, goes through `Configure`, which sets up:
+  - PostgreSQL 18 on Npgsql;
+  - snake_case names;
+  - the ICU `case_insensitive` collation on every string;
+  - `numeric(18,4)` for every decimal;
+  - `timestamp without time zone` for every `DateTime`, which is the shop's local time.
+- **Configurations** (`Configurations/`, one per entity) hold:
+  - lengths;
+  - enums stored by name;
+  - the seeded Main, Dry and Wet groups;
+  - the group assignments' filtered unique indexes and their scope check;
+  - the packs' check constraints, and `Version` as `xmin` (`IsRowVersion`).
+- **Repositories**:
+  - Reads are `AsNoTracking`.
+  - A write is one `SaveChanges`, which is its own transaction. `PackRepository.RecordAsync` saves a session, its packs and their lines together.
+  - `SetStatusAsync` sets the `Version` the user's list was read at as the original value, so a concurrent change surfaces as `DbUpdateConcurrencyException`. It's turned into a `BusinessRuleException` (`PackRepository.ChangedElsewhereText`).
+- **Migrations** come only from `dotnet ef migrations add`, never written or edited by hand. The **compiled model** comes only from `dotnet ef dbcontext optimize`, run after every model change. `CompiledModelTests` fail while it's stale.
+
+## 7. Testing
+
+- **Real database, nothing mocked but RMS.**
+  - Each database-backed project has its own database: `tinapayanpreweigh_test_infrastructure` and `tinapayanpreweigh_test_ui`, each with its own `DatabaseFixture` and `DatabaseCollection`.
+  - The database is migrated once per run, and Respawn empties it before each test, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
+  - Every database test class inherits `PersistenceTestBase` and carries `[Collection(DatabaseCollection.Name)]`.
+- **RMS is the one stand-in.**
+  - ViewModel tests take `FakeRmsRecipeSource`, which holds RMS's data in memory and can be made unreachable.
+  - `RmsRecipeClientTests` answer through an `HttpMessageHandler` exactly as the Recipe API writes its JSON, and RMS's own `RecipeApiTests` check that side.
+  - One test connects to a port where nothing listens.
+- **Decimals** in theory data are `TheoryData<decimal>` with `m` literals.
+
+| Project | What it tests | Needs |
+|---|---|---|
+| `ApplicationCore.Tests` | `GroupResolver`, `PackRules`, `ComponentGroupRules` | Nothing |
+| `Infrastructure.Tests` | `Persistence/` (groups, assignments, packs, the concurrency check), `CompiledModels/`, `Services/JsonSettingsStoreTests`, `Rms/RmsRecipeClientTests` | PostgreSQL for `Persistence/` |
+| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`; `MixesViewModelTests`, on the database, RMS stood in for) | PostgreSQL for the Mixes tests |
+
+## 8. Common changes
+
+- **Add a field to an entity**:
+  1. Add the property and its configuration.
+  2. Run `dotnet ef migrations add`, then regenerate the compiled model.
+  3. Update PLAN.md's domain model.
+- **Use a new field from the Recipe API**:
+  1. Add it to RMS's contract and endpoint, with a test there.
+  2. Copy it into `RmsContracts.cs`.
+  3. Then use it.
+- **Add a screen**:
+  1. Write a ViewModel on `ViewModelBase` with a `LoadCommand`, and a `UserControl` view whose constructor takes it and which holds an `ErrorToast` and a `SuccessToast`.
+  2. Register the ViewModel in `CompositionRoot`. Add a `TabItemExt` to `MainWindow.xaml`. In `MainWindow`'s constructor, set the tab's content to the view and register its `LoadCommand` in `_loadCommands`.
+  3. Write ViewModel tests, update the user manual, and check it in the app through the run skill.

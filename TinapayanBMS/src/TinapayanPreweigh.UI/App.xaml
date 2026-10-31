@@ -1,0 +1,127 @@
+<Application x:Class="TinapayanPreweigh.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System.Windows.Controls;assembly=PresentationFramework"
+             xmlns:converters="clr-namespace:TinapayanPreweigh.UI.Converters">
+    <!--
+        TinapayanRMS's look, taken over as it is: its Catppuccin Latte palette (Themes/Palette.xaml), the same design tokens
+        by the same names, and Syncfusion's Windows11Light theme recoloured to Latte Sky (App.xaml.cs). A Syncfusion control
+        never gets a Style here: it's recoloured through the theme's settings only, so its template stays the theme's.
+    -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Palette.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <sys:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+            <converters:NotNullToVisibilityConverter x:Key="NotNullToVisibilityConverter" />
+
+            <!-- Segoe Fluent Icons (Windows 11), falling back to Segoe MDL2 Assets (Windows 10): no icon package needed. -->
+            <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+            <Style x:Key="IconGlyphStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource IconFontFamily}" />
+                <Setter Property="FontSize" Value="14" />
+            </Style>
+
+            <DataTemplate x:Key="SaveIconTemplate">
+                <TextBlock Text="&#xE74E;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="SettingsIconTemplate">
+                <TextBlock Text="&#xE713;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="RefreshIconTemplate">
+                <TextBlock Text="&#xE72C;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="UndoIconTemplate">
+                <TextBlock Text="&#xE10E;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="TestConnectionIconTemplate">
+                <TextBlock Text="&#xE704;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <!-- The design tokens, named for what they're for, from the Latte scale (see TinapayanRMS's App.xaml for why each) -->
+            <SolidColorBrush x:Key="PageBackgroundBrush" Color="{StaticResource LatteMantleColor}" />
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource LatteBaseColor}" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource LatteCrustColor}" />
+            <SolidColorBrush x:Key="HeadingForegroundBrush" Color="{StaticResource LatteTextColor}" />
+            <SolidColorBrush x:Key="MutedForegroundBrush" Color="{StaticResource LatteSubtext1Color}" />
+            <SolidColorBrush x:Key="PageTabStripBrush" Color="{StaticResource LatteCrustColor}" />
+            <SolidColorBrush x:Key="PageTabHoverBrush" Color="{StaticResource LatteSurface0Color}" />
+            <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource LatteSkyColor}" />
+            <SolidColorBrush x:Key="AccentForegroundBrush" Color="{StaticResource LatteSkyDeepColor}" />
+            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="{StaticResource LatteMauveTintColor}" />
+            <SolidColorBrush x:Key="InfoForegroundBrush" Color="{StaticResource LatteMauveDeepColor}" />
+            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="{StaticResource LatteGreenTintColor}" />
+            <SolidColorBrush x:Key="SuccessForegroundBrush" Color="{StaticResource LatteGreenDeepColor}" />
+            <SolidColorBrush x:Key="SuccessBorderBrush" Color="{StaticResource LatteGreenColor}" />
+            <SolidColorBrush x:Key="ErrorBackgroundBrush" Color="{StaticResource LatteRedTintColor}" />
+            <SolidColorBrush x:Key="ErrorBorderBrush" Color="{StaticResource LatteRedColor}" />
+            <SolidColorBrush x:Key="ErrorForegroundBrush" Color="{StaticResource LatteRedDeepColor}" />
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="{StaticResource LatteYellowTintColor}" />
+            <SolidColorBrush x:Key="WarningForegroundBrush" Color="{StaticResource LatteYellowDeepColor}" />
+
+            <!-- The toasts' close button (Controls/ErrorToast, Controls/SuccessToast): just the glyph, with a soft highlight under the mouse -->
+            <Style x:Key="ToastCloseButtonStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Chrome" Width="24" Height="24" CornerRadius="4" Background="Transparent">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="#14000000" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="#24000000" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Card container: the "panel on a surface" look of every screen's sections. -->
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16" />
+            </Style>
+
+            <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource HeadingForegroundBrush}" />
+                <Setter Property="Margin" Value="0,0,0,12" />
+            </Style>
+
+            <!-- A stacked form's field label, on the left of its input, as in TinapayanRMS. -->
+            <Style x:Key="FormLabelStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="CaptionStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <Style x:Key="AppTitleStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="15" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource HeadingForegroundBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
