@@ -22,7 +22,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// The sheet is worked out again after every edit, and the table is kept for this Windows user (ISettingsStore), so a
 /// restart opens on it; an empty table opens today's saved plan by itself, as RMS's did.
 /// </summary>
-public sealed class PlanViewModel : ViewModelBase
+public sealed class PlanViewModel : ViewModelBase, IRecordScreen, IPrintScreen, IOpenByName
 {
     public const string ExportTitle = "Production Plan";
 
@@ -288,6 +288,29 @@ public sealed class PlanViewModel : ViewModelBase
 
     /// <summary>Production Results as the table shows it, to an Excel workbook.</summary>
     public ReactiveCommand<RxVoid, RxVoid> ExportResultsCommand { get; }
+
+    // The Vim command line: :new clears the table, :w saves, :delete deletes the open plan, each as its button does.
+    ReactiveCommand<RxVoid, RxVoid> IRecordScreen.NewCommand => ClearCommand;
+
+    ReactiveCommand<RxVoid, RxVoid> IRecordScreen.SaveCommand => SavePlanCommand;
+
+    ReactiveCommand<RxVoid, RxVoid> IRecordScreen.DeleteCommand => DeletePlanCommand;
+
+    /// <summary>
+    /// The Vim command line's <c>:e name</c>: picks the saved plan the name means best and opens it, as Open does, asking
+    /// first when the table has changes not saved.
+    /// </summary>
+    public bool OpenByName(string text)
+    {
+        if (RecordNameMatch.Best(Plans, option => option.Plan.Name, text) is not { } option)
+        {
+            return false;
+        }
+
+        SelectedPlan = option;
+        OpenPlanCommand.Execute().Subscribe(_ => { }, _ => { });
+        return true;
+    }
 
     private async Task LoadAsync()
     {

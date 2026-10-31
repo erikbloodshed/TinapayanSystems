@@ -7,17 +7,22 @@ using Syncfusion.SfSkinManager;
 using Syncfusion.Windows.Tools.Controls;
 using TinapayanPreweigh.UI.Controls;
 using TinapayanPreweigh.UI.ViewModels;
+using TinapayanPreweigh.UI.Vim;
 using RxVoid = ReactiveUI.Primitives.RxVoid;
 
 namespace TinapayanPreweigh.UI.Views;
 
-public sealed partial class MainWindow : AppWindow
+public sealed partial class MainWindow : AppWindow, IVimHost
 {
     /// <summary>How often the copy of RMS's recipes is brought up to date while the app is open (2026-10-31).</summary>
     public static readonly TimeSpan SyncEvery = TimeSpan.FromMinutes(30);
 
     private readonly SettingsViewModel _settings;
+    private readonly KeyboardSettingsViewModel _keyboard;
     private readonly SyncViewModel _sync;
+
+    // Each screen's tab, for the Vim command line's :prepare, :plan and the rest.
+    private readonly Dictionary<AppScreen, TabItemExt> _screenTabs;
 
     // Each tab's screen LoadCommand, run whenever that tab is shown (see LoadSelectedTab), as in TinapayanRMS.
     private readonly Dictionary<TabItemExt, ReactiveCommand<RxVoid, RxVoid>> _loadCommands = [];
@@ -25,6 +30,7 @@ public sealed partial class MainWindow : AppWindow
 
     public MainWindow(
         SettingsViewModel settings,
+        KeyboardSettingsViewModel keyboard,
         SyncViewModel sync,
         PrepareViewModel prepare,
         PlanViewModel plan,
@@ -34,8 +40,17 @@ public sealed partial class MainWindow : AppWindow
     {
         InitializeComponent();
         _settings = settings;
+        _keyboard = keyboard;
         _sync = sync;
         DataContext = sync;
+        _screenTabs = new()
+        {
+            [AppScreen.Prepare] = PrepareTab,
+            [AppScreen.Plan] = PlanTab,
+            [AppScreen.Packs] = PacksTab,
+            [AppScreen.Mixes] = MixesTab,
+            [AppScreen.Groups] = GroupsTab,
+        };
 
         PrepareTab.Content = new PrepareView(prepare);
         _loadCommands[PrepareTab] = prepare.LoadCommand;
@@ -75,15 +90,47 @@ public sealed partial class MainWindow : AppWindow
         Closed += (_, _) => timer.Stop();
     }
 
-    /// <summary>Opens the Settings dialog over this window, in the app's theme, then syncs: the address may be new.</summary>
-    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    /// <summary>
+    /// Opens the Settings dialog over this window, in the app's theme, then syncs: the address may be new. The title bar's
+    /// gear, and the Vim command line's <c>:settings</c>.
+    /// </summary>
+    public bool OpenSettings()
     {
-        var window = new SettingsWindow(_settings) { Owner = this };
+        var window = new SettingsWindow(_settings, _keyboard) { Owner = this };
         SfSkinManager.SetTheme(window, new Theme("Windows11Light"));
         window.ShowDialog();
 
         Run(_sync.SyncQuietlyCommand);
+        return true;
     }
+
+    /// <summary>The Vim keys' <c>gt</c> and <c>gT</c>: the next screen's tab or the one before.</summary>
+    public void StepTab(int step) => VimTabs.Step(MainTabControl, step);
+
+    /// <summary>The command line's <c>:prepare</c>, <c>:plan</c> and the rest: the screen, with the keyboard on its tab.</summary>
+    public bool ShowScreen(AppScreen screen)
+    {
+        if (!_screenTabs.TryGetValue(screen, out var tab))
+        {
+            return false;
+        }
+
+        MainTabControl.SelectedItem = tab;
+        tab.Focus();
+        return true;
+    }
+
+    /// <summary>The command line's <c>:sync</c>, as the title bar's Sync.</summary>
+    public bool Sync()
+    {
+        Run(_sync.SyncCommand);
+        return true;
+    }
+
+    /// <summary>The screen on show, for a command given from the tab strip.</summary>
+    public FrameworkElement? CurrentScreen => (MainTabControl.SelectedItem as TabItemExt)?.Content as FrameworkElement;
 
     private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

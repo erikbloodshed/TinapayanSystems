@@ -60,4 +60,21 @@ public sealed class JsonSettingsStoreTests : IDisposable
         new JsonSettingsStore(_folder).LoadPlanDraft().Should().BeNull();
         new JsonSettingsStore(_folder).LoadRms().Key.Should().Be("s3cret");
     }
+
+    [Fact]
+    public void The_Vim_keys_start_off_and_are_kept_beside_the_rest()
+    {
+        var store = new JsonSettingsStore(_folder);
+        store.LoadVimKeys().Should().BeFalse();
+        store.SaveRms(new RmsSettings("http://office-pc:5290", null));
+
+        store.SaveVimKeys(true);
+        store.SavePlanDraft(new PlanDraft([], false, null, null, string.Empty, false));
+
+        var read = new JsonSettingsStore(_folder);
+        read.LoadVimKeys().Should().BeTrue("saving the plan's table kept it");
+        read.LoadRms().Address.Should().Be("http://office-pc:5290");
+        read.SaveVimKeys(false);
+        new JsonSettingsStore(_folder).LoadVimKeys().Should().BeFalse();
+    }
 }

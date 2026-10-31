@@ -16,9 +16,11 @@ using Syncfusion.Themes.Windows11Light.WPF;
 using Syncfusion.Windows.Controls.Input;
 using Syncfusion.Windows.Shared;
 using Syncfusion.Windows.Tools.Controls;
+using TinapayanPreweigh.ApplicationCore.Interfaces;
 using TinapayanPreweigh.Infrastructure;
 using TinapayanPreweigh.UI.ViewModels;
 using TinapayanPreweigh.UI.Views;
+using TinapayanPreweigh.UI.Vim;
 
 namespace TinapayanPreweigh.UI;
 
@@ -78,6 +80,9 @@ public sealed partial class App : Application
         }
 
         EventManager.RegisterClassHandler(typeof(EditorBase), FrameworkElement.LoadedEvent, new RoutedEventHandler(AlignNumberRight));
+
+        // The Vim keys, on every window; they do nothing until turned on (OnStartup, Settings).
+        VimKeys.Register();
     }
 
     /// <summary>Right-aligns every number box's text, as figures line up in a column and as the grids show them.</summary>
@@ -107,6 +112,8 @@ public sealed partial class App : Application
 
         _host = CompositionRoot.CreateHostBuilder(e.Args).Build();
         _host.Start();
+
+        VimKeys.State.IsEnabled = _host.Services.GetRequiredService<ISettingsStore>().LoadVimKeys();
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         SfSkinManager.SetTheme(mainWindow, new Theme("Windows11Light"));

@@ -18,7 +18,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// the group its ingredient or category would give it anyway takes that assignment away again, so the line follows the
 /// ingredient from then on. Recipes are only read, from the copy the last sync made: they're changed in RMS.
 /// </summary>
-public sealed class MixesViewModel : ViewModelBase
+public sealed class MixesViewModel : ViewModelBase, IOpenByName
 {
     private readonly IRecipeCopyRepository _recipes;
     private readonly IComponentGroupRepository _groupRepository;
@@ -108,6 +108,18 @@ public sealed class MixesViewModel : ViewModelBase
 
     /// <summary>Takes the selected line's own assignment away, so it goes where its ingredient or category puts it.</summary>
     public ReactiveCommand<RxVoid, RxVoid> UseIngredientGroupCommand { get; }
+
+    /// <summary>The Vim command line's <c>:e name</c>: picks the mix the name means best, showing its lines as a click does.</summary>
+    public bool OpenByName(string text)
+    {
+        if (RecordNameMatch.Best(Mixes, mix => mix.Name, text) is not { } mix)
+        {
+            return false;
+        }
+
+        SelectedMix = mix;
+        return true;
+    }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

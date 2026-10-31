@@ -19,7 +19,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// a plan the Plan screen sends (TakePlanAsync). The worksheet shows each mix's lines in the groups they're weighed into;
 /// Record Packs saves its packs, each with a number, and opens their weighing sheet and labels to print.
 /// </summary>
-public sealed class PrepareViewModel : ViewModelBase
+public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
 {
     private readonly IRecipeCopyRepository _recipes;
     private readonly ISavedPlanRepository _savedPlans;

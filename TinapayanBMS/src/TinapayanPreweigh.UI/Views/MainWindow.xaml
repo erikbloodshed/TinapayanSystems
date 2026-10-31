@@ -8,6 +8,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
         xmlns:controls="clr-namespace:TinapayanPreweigh.UI.Controls"
+        xmlns:vim="clr-namespace:TinapayanPreweigh.UI.Vim"
         xmlns:skinManager="clr-namespace:Syncfusion.SfSkinManager;assembly=Syncfusion.SfSkinManager.WPF"
         xmlns:sfTheme="clr-namespace:Syncfusion.Themes.Windows11Light.WPF;assembly=Syncfusion.Themes.Windows11Light.WPF"
         xmlns:collections="clr-namespace:System.Collections;assembly=System.Runtime"
@@ -29,9 +30,11 @@
         Settings, built as TinapayanRMS's title-bar buttons are: a plain Button in the theme's WPFGlyphButtonStyle, fetched
         by ThemeKey as a DynamicResource, with the template ChromelessWindow gives its own buttons, so it hovers as they do.
         IsHitTestVisibleInChrome, or the title bar takes the mouse.
+        Before them, the Vim keys' mode ("NORMAL", "INSERT"), there only while the keys are on (Settings, Keyboard).
     -->
     <controls:AppWindow.RightHeaderItemsSource>
         <collections:ArrayList>
+            <vim:VimModeIndicator />
             <TextBlock Text="{Binding SyncedText}"
                        Style="{StaticResource CaptionStyle}"
                        VerticalAlignment="Center"

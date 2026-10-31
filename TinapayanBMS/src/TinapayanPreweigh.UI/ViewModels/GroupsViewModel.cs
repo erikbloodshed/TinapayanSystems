@@ -17,7 +17,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// category's group, and each ingredient's group, its own or its category's. A mix can still pick a group of its own for an
 /// ingredient, on the Mixes screen; the ingredient list counts the mixes that do.
 /// </summary>
-public sealed class GroupsViewModel : ViewModelBase
+public sealed class GroupsViewModel : ViewModelBase, IRecordScreen, IOpenByName
 {
     private readonly IRecipeCopyRepository _recipes;
     private readonly IComponentGroupRepository _groupRepository;
@@ -166,6 +166,18 @@ public sealed class GroupsViewModel : ViewModelBase
 
     /// <summary>Saves the group an ingredient's picker was set to (its OwnGroupId).</summary>
     public ReactiveCommand<IngredientRow, RxVoid> PickIngredientGroupCommand { get; }
+
+    /// <summary>The Vim command line's <c>:e name</c>: picks the group the name means best, putting it in the form as a click does.</summary>
+    public bool OpenByName(string text)
+    {
+        if (RecordNameMatch.Best(Groups, group => group.Name, text) is not { } group)
+        {
+            return false;
+        }
+
+        SelectedGroup = group;
+        return true;
+    }
 
     private async Task LoadAsync()
     {

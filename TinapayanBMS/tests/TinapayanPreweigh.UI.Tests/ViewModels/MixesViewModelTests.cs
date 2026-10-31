@@ -78,6 +78,22 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     private static MixLineRow Line(MixesViewModel viewModel, int ingredientId) => viewModel.Lines.Single(l => l.IngredientId == ingredientId);
 
     [Fact]
+    public async Task OpenByName_picks_the_mix_a_name_means_best_as_the_Vim_command_line_asks()
+    {
+        await AddShopAsync();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+
+        viewModel.OpenByName("ube").Should().BeTrue();
+        await WaitUntilAsync(() => viewModel.Lines.Count == 2 && viewModel.Title == "Ube Filling");
+
+        viewModel.OpenByName("dough").Should().BeTrue();
+        viewModel.SelectedMix!.Name.Should().Be("Brioche Dough", "both doughs hold it, and Brioche comes first by name");
+        viewModel.OpenByName("croissant").Should().BeFalse();
+        viewModel.SelectedMix!.Name.Should().Be("Brioche Dough");
+    }
+
+    [Fact]
     public async Task The_mixes_are_listed_under_their_roles_in_RMSs_order()
     {
         await AddShopAsync();

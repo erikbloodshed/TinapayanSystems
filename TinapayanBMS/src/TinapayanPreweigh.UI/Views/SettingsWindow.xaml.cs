@@ -6,10 +6,11 @@ namespace TinapayanPreweigh.UI.Views;
 
 public sealed partial class SettingsWindow : AppWindow
 {
-    public SettingsWindow(SettingsViewModel viewModel)
+    public SettingsWindow(SettingsViewModel viewModel, KeyboardSettingsViewModel keyboard)
     {
         InitializeComponent();
         DataContext = viewModel;
+        KeyboardCard.DataContext = keyboard;
         viewModel.LoadCommand.Execute().Subscribe();
     }
 

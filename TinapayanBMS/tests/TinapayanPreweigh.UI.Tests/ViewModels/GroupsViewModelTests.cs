@@ -59,6 +59,21 @@ public class GroupsViewModelTests(DatabaseFixture fixture) : PersistenceTestBase
     private static IngredientRow Ingredient(GroupsViewModel viewModel, int id) => viewModel.Ingredients.Single(i => i.Id == id);
 
     [Fact]
+    public async Task OpenByName_puts_the_group_a_name_means_best_in_the_form_as_the_Vim_command_line_asks()
+    {
+        await AddShopAsync();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+
+        viewModel.OpenByName("we").Should().BeTrue();
+
+        viewModel.SelectedGroup!.Name.Should().Be("Wet");
+        viewModel.FormTitle.Should().Be("Edit Wet");
+        viewModel.OpenByName("filling").Should().BeFalse();
+        viewModel.FormTitle.Should().Be("Edit Wet");
+    }
+
+    [Fact]
     public async Task The_groups_categories_and_ingredients_are_listed_with_where_each_ingredient_goes()
     {
         await AddShopAsync();

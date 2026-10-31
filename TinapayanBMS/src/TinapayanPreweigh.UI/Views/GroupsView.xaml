@@ -10,6 +10,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
              xmlns:controls="clr-namespace:TinapayanPreweigh.UI.Controls"
+             xmlns:vim="clr-namespace:TinapayanPreweigh.UI.Vim"
              mc:Ignorable="d"
              d:DesignHeight="800" d:DesignWidth="1400">
     <Grid Background="{StaticResource PageBackgroundBrush}" Margin="4">
@@ -189,6 +190,7 @@
                               Margin="12,0,0,0" />
                     <syncfusion:SfTextBoxExt Text="{Binding IngredientSearch, UpdateSourceTrigger=PropertyChanged}"
                                              Watermark="Search ingredients and categories"
+                                             vim:VimKeys.IsSearchBox="True"
                                              AutomationProperties.Name="Search ingredients" />
                 </DockPanel>
 

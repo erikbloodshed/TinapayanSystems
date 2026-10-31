@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
+using Syncfusion.Licensing;
 
 namespace TinapayanPreweigh.UI.Tests.Fixtures;
 
@@ -35,5 +36,21 @@ public static class StaThread
         {
             ExceptionDispatchInfo.Capture(failure).Throw();
         }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="test"/> on an STA thread with the Syncfusion license registered, as the app has it. Skipped
+    /// without SYNCFUSION_LICENSE_KEY: an unlicensed Syncfusion control shows a dialog.
+    /// </summary>
+    public static void RunLicensed(Action test)
+    {
+        var licenseKey = Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY", EnvironmentVariableTarget.Process)
+            ?? Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY", EnvironmentVariableTarget.User);
+        Assert.SkipWhen(licenseKey is null, "SYNCFUSION_LICENSE_KEY isn't set, and an unlicensed Syncfusion control shows a dialog.");
+        Run(() =>
+        {
+            SyncfusionLicenseProvider.RegisterLicense(licenseKey);
+            test();
+        });
     }
 }

@@ -12,6 +12,7 @@ using TinapayanPreweigh.Infrastructure.Rms;
 using TinapayanPreweigh.Infrastructure.Services;
 using TinapayanPreweigh.UI.ViewModels;
 using TinapayanPreweigh.UI.Views;
+using TinapayanPreweigh.UI.Vim;
 
 namespace TinapayanPreweigh.UI;
 
@@ -61,6 +62,10 @@ public static class CompositionRoot
                 services.AddSingleton(TimeProvider.System);
 
                 services.AddSingleton<SettingsViewModel>();
+
+                // Ticking the box turns the keys on in the running app as well as keeping the choice.
+                services.AddSingleton(provider => new KeyboardSettingsViewModel(
+                    provider.GetRequiredService<ISettingsStore>(), on => VimKeys.State.IsEnabled = on));
                 services.AddSingleton<SyncViewModel>();
                 services.AddSingleton<PlanViewModel>();
                 services.AddSingleton<MixesViewModel>();

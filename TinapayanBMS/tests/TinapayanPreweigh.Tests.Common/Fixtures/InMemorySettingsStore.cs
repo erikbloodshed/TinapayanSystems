@@ -18,4 +18,10 @@ public sealed class InMemorySettingsStore(RmsSettings? rms = null) : ISettingsSt
     public PlanDraft? LoadPlanDraft() => Plan;
 
     public void SavePlanDraft(PlanDraft? draft) => Plan = draft;
+
+    public bool VimKeys { get; private set; }
+
+    public bool LoadVimKeys() => VimKeys;
+
+    public void SaveVimKeys(bool on) => VimKeys = on;
 }

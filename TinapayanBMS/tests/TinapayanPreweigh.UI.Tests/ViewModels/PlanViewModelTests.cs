@@ -62,6 +62,33 @@ public class PlanViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(f
     }
 
     [Fact]
+    public async Task OpenByName_opens_the_saved_plan_a_name_means_best_as_the_Vim_command_line_asks()
+    {
+        await AddShopAsync();
+        var plans = new SavedPlanRepository(CreateDbContextFactory());
+        await plans.SaveAsync(new SavedPlan { Name = "Weekday", SavedAt = Now, Lines = [new() { ProductId = CheeseRoll, ProductName = "Cheese Roll", Units = 40m }] }, Cancellation);
+        await plans.SaveAsync(new SavedPlan { Name = "Saturday", SavedAt = Now, Lines = [new() { ProductId = PlainRoll, ProductName = "Plain Roll", Units = 80m }] }, Cancellation);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+
+        viewModel.OpenByName("sat").Should().BeTrue();
+
+        await WaitUntilAsync(() => viewModel.Title == "Saturday");
+        viewModel.Lines.Select(l => (l.ProductName, l.Units)).Should().Equal(("Plain Roll", 80m));
+        viewModel.OpenByName("sunday").Should().BeFalse();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        condition().Should().BeTrue("the screen should have settled");
+    }
+
+    [Fact]
     public async Task The_sheet_is_worked_out_as_products_are_added_and_their_units_typed_over()
     {
         await AddShopAsync();
