@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BatchFlow.Infrastructure\BatchFlow.Infrastructure.csproj" />
+    <ProjectReference Include="..\BatchFlow.Tests.Common\BatchFlow.Tests.Common.csproj" />
+  </ItemGroup>
+
+</Project>

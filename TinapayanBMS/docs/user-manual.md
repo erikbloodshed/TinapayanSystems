@@ -1,8 +1,8 @@
-# TinapayanPreweigh — User Manual
+# BatchFlow — User Manual
 
-TinapayanPreweigh plans what to make, helps you weigh a mix's ingredients ahead of time, and keeps track of the packs. Each batch of a mix is weighed into a few packs, one for each **component group**, such as Main (flour, water, yeast), Dry and Wet. Each pack gets a label. The app remembers when it was weighed, when it should be used by, and whether it was used or thrown away.
+BatchFlow plans what to make, helps you weigh a mix's ingredients ahead of time, and keeps track of the packs. Each batch of a mix is weighed into a few packs, one for each **component group**, such as Main (flour, water, yeast), Dry and Wet. Each pack gets a label. The app remembers when it was weighed, when it should be used by, and whether it was used or thrown away.
 
-The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Preweigh keeps a copy of them, and brings it up to date from TinapayanRMS when it opens and whenever you press **Sync**. So it keeps working when TinapayanRMS's PC is off. Preweigh never changes a recipe. To change one, change it in TinapayanRMS, then sync.
+The recipes come from **TinapayanRMS**, the shop's recipe and costing app. BatchFlow keeps a copy of them, and brings it up to date from TinapayanRMS when it opens and whenever you press **Sync**. So it keeps working when TinapayanRMS's PC is off. BatchFlow never changes a recipe. To change one, change it in TinapayanRMS, then sync.
 
 ## Contents
 
@@ -23,9 +23,9 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 ## 1. Key ideas
 
 - **Mix**: a recipe from TinapayanRMS's Sub-Assemblies, such as Pandesal Dough, a filling or a topping, with the grams of each ingredient in one batch.
-- **The copy**: Preweigh's own copy of TinapayanRMS's mixes, ingredients and packaging, and its products with each one's recipe, packaging, price and cost. Every screen reads it. A sync replaces it with what TinapayanRMS has now. Every PC running Preweigh shares the one copy.
-- **Plan**: the products to make and how many of each. Preweigh works out the mixes and batches they take, what to buy for them and what they sell for. Planning moved here from TinapayanRMS, whose Production Plan screen is gone.
-- **Component group**: a part of a batch weighed into a pack of its own. Preweigh starts with **Main**, **Dry** and **Wet**. You can rename them, add more, or delete them.
+- **The copy**: BatchFlow's own copy of TinapayanRMS's mixes, ingredients and packaging, and its products with each one's recipe, packaging, price and cost. Every screen reads it. A sync replaces it with what TinapayanRMS has now. Every PC running BatchFlow shares the one copy.
+- **Plan**: the products to make and how many of each. BatchFlow works out the mixes and batches they take, what to buy for them and what they sell for. Planning moved here from TinapayanRMS, whose Production Plan screen is gone.
+- **Component group**: a part of a batch weighed into a pack of its own. BatchFlow starts with **Main**, **Dry** and **Wet**. You can rename them, add more, or delete them.
 - **Dividing a mix**: on the [Mixes](#8-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
 - **Pack**: one group of one batch of one mix, for example *Pandesal Dough, batch 1 of 2, Dry*. Its number is printed on its label.
 - **Use-by**: how many hours a group's packs keep after weighing. A Wet pack might keep 12 hours, and a Dry one might have no limit.
@@ -33,12 +33,12 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 ## 2. First-time setup
 
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanPreweigh* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
-2. **Set up Preweigh's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanPreweigh folder.
-3. **Open TinapayanPreweigh**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)). Closing Settings syncs, so the screens fill with TinapayanRMS's recipes.
+2. **Set up BatchFlow's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the BatchFlow folder.
+3. **Open BatchFlow**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)). Closing Settings syncs, so the screens fill with TinapayanRMS's recipes.
 4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#9-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#8-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
-5. **More than one PC?** All of them share one Preweigh database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanPreweigh folder:
+5. **More than one PC?** All of them share one BatchFlow database, on the PC that holds it. Whoever looks after the shop's computers runs, from the BatchFlow folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
-   - on each other PC: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanpreweigh` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points Preweigh there, and checks that it answers.
+   - on each other PC: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `batchflow` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points BatchFlow there, and checks that it answers.
 
 ## 3. Settings
 
@@ -50,12 +50,12 @@ The gear at the top right of the window opens **Settings**. Each PC keeps its ow
   - Left empty, it's `http://localhost:5290`.
 - **Key**: leave it empty, unless the Recipe API was given a key. If it was, type the same key here.
 
-Press **Save and Test**. The settings are saved, and Preweigh asks TinapayanRMS whether it answers:
+Press **Save and Test**. The settings are saved, and BatchFlow asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
 - *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#11-troubleshooting).
 
-When Settings closes, Preweigh syncs from the address it now has.
+When Settings closes, BatchFlow syncs from the address it now has.
 
 Under **Keyboard**, tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#10-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
 
@@ -63,7 +63,7 @@ Under **Keyboard**, tick **Vim keys** to move round the app and run its commands
 
 The top right of the window says when the copy was last brought up to date, for example *Synced today, 7:42 AM · 84 mixes*. Before the first sync it says *Never synced from TinapayanRMS*.
 
-- **When Preweigh opens**, it syncs by itself, and again every half hour while it's open. The screens show the copy at once, then show what the sync brought once it's done.
+- **When BatchFlow opens**, it syncs by itself, and again every half hour while it's open. The screens show the copy at once, then show what the sync brought once it's done.
 - **The Sync button** (the two circling arrows beside the gear) syncs again: press it after changing a recipe in TinapayanRMS. It says what it copied, for example *"Synced from TinapayanRMS: 84 mixes, 120 ingredients and 69 products."*
 - **A sync copies** every mix and its ingredients; every ingredient with its category (what a made ingredient is made from, and what a linked one is cut from); every ingredient and packaging material with its cost and what it's bought in, at its brand's price; and every product with its recipe, its packaging, its price and cost, and the Wastage % it's priced with.
 - **If TinapayanRMS can't be reached**, the sync says why, and the screens keep the copy they had. Everything still works: only the copy is as old as the time at the top right says.
@@ -84,7 +84,7 @@ The **Plan** tab is the shop's production plan. It was TinapayanRMS's Production
 - **Half batches**: rounds each mix up to the next half batch rather than a whole one, for a kitchen that can mix half a batch.
 - **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
 
-The table stays as you left it, changes and all, when Preweigh is closed and opened again on this PC. With nothing in it, the saved plan made for today opens by itself.
+The table stays as you left it, changes and all, when BatchFlow is closed and opened again on this PC. With nothing in it, the saved plan made for today opens by itself.
 
 ### The mixing sheet
 
@@ -126,7 +126,7 @@ The **Production Results** tab adds up every saved plan with **Made** typed in, 
 
 - **Save** keeps the plan under the **Name** typed, such as *Saturday*. With a saved plan open, it saves over it.
 - **Save as New** keeps it as a new plan under the name typed, and leaves the open one as it was.
-- **Plan** lists the saved plans, the newest first. Pick one and press **Open**: its products replace the plan's. If the plan on screen has changes not saved, Preweigh asks first.
+- **Plan** lists the saved plans, the newest first. Pick one and press **Open**: its products replace the plan's. If the plan on screen has changes not saved, BatchFlow asks first.
 - **Delete** removes the open saved plan, after asking. Its products stay on screen.
 
 The title over the products says which saved plan is open, with *(changed)* once it has changes not saved, or *New plan*.
@@ -146,7 +146,7 @@ The **Prepare** tab is where packs are weighed. Put together a **worksheet** of 
 Pick where it comes from in **From**, at the top left, or press **Weigh this Plan** on the [Plan](#5-plan) tab.
 
 - **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add to Worksheet**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
-- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. Preweigh works out the mixes and batches those units take, as the Plan tab does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
+- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. BatchFlow works out the mixes and batches those units take, as the Plan tab does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
 - **A saved plan**: pick a plan saved on the Plan tab, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
 
 The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#8-mixes) screen, each with its grams for one batch. Under each group are the ingredients, and an ingredient split between groups is under each of them with its part:
@@ -295,14 +295,14 @@ A command that can't be used where you are says why at the bottom of the window.
 | What you see | What to do |
 |---|---|
 | "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at …" | The screens keep working from the copy, as old as the time at the top right. To bring it up to date, check that the TinapayanRMS PC is on and someone is signed in to Windows on it, since the Recipe API runs only while someone is signed in. Then check the address in Settings, and press **Sync**. From another PC, check that the Recipe API was installed by an administrator, which lets the network in. |
-| "Never synced from TinapayanRMS", and the screens are empty | Preweigh hasn't copied the recipes yet. Connect it in [Settings](#3-settings), then press **Sync**. |
+| "Never synced from TinapayanRMS", and the screens are empty | BatchFlow hasn't copied the recipes yet. Connect it in [Settings](#3-settings), then press **Sync**. |
 | "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |
-| "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this Preweigh. Install the new one there: `scripts\Install-RecipeApi.ps1` in the TinapayanRMS folder. |
+| "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this BatchFlow. Install the new one there: `scripts\Install-RecipeApi.ps1` in the TinapayanRMS folder. |
 | A recipe changed in TinapayanRMS doesn't show | Press **Sync** at the top right. |
 | "That mix is no longer in the copy from TinapayanRMS" | The mix was taken out of TinapayanRMS, and a sync since took it out of the copy. Pick another mix. |
-| "Couldn't reach the database" | Preweigh's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#2-first-time-setup)). |
-| "The database is out of date for this version" | Preweigh was updated, but its database wasn't. Run `scripts\Setup-Database.ps1` again. |
+| "Couldn't reach the database" | BatchFlow's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#2-first-time-setup)). |
+| "The database is out of date for this version" | BatchFlow was updated, but its database wasn't. Run `scripts\Setup-Database.ps1` again. |
 | "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
 | "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in the print window, and print again. The packs are already recorded: **Print** on the Prepare tab opens the window again. |
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |

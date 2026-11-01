@@ -1,0 +1,68 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using BatchFlow.Infrastructure.CompiledModels;
+
+namespace BatchFlow.Infrastructure.Tests.CompiledModels;
+
+/// <summary>
+/// The app runs on the compiled model in Infrastructure/CompiledModels (made by `dotnet ef dbcontext optimize`). Nothing
+/// regenerates it when the configurations change, and a stale one still compiles and runs, mapping the model as it was.
+/// These fail until it's generated again. No database.
+/// </summary>
+public class CompiledModelTests
+{
+    private const string RegenerateIt =
+        "the compiled model is stale: run `dotnet ef dbcontext optimize --project src/BatchFlow.Infrastructure --output-dir CompiledModels --namespace BatchFlow.Infrastructure.CompiledModels`";
+
+    private static BatchFlowDbContext CreateDbContext() => new(BatchFlowDbContext.CreateOptions("Host=unused"));
+
+    [Fact]
+    public void The_context_uses_the_compiled_model()
+    {
+        using var dbContext = CreateDbContext();
+
+        dbContext.Model.Should().BeSameAs(BatchFlowDbContextModel.Instance);
+    }
+
+    [Fact]
+    public void The_compiled_model_has_the_configured_entities()
+    {
+        using var dbContext = CreateDbContext();
+        var configured = dbContext.GetService<IDesignTimeModel>().Model;
+
+        BatchFlowDbContextModel.Instance.ToDebugString(MetadataDebugStringOptions.ShortDefault).Should().Be(
+            configured.ToDebugString(MetadataDebugStringOptions.ShortDefault), RegenerateIt);
+    }
+
+    [Fact]
+    public void The_compiled_model_maps_the_configured_tables()
+    {
+        using var dbContext = CreateDbContext();
+        var configured = dbContext.GetService<IDesignTimeModel>().Model;
+
+        Tables(BatchFlowDbContextModel.Instance).Should().Equal(Tables(configured), RegenerateIt);
+    }
+
+    /// <summary>
+    /// The tables each model maps to: columns with their types and nullability, and the keys, foreign keys and indexes.
+    /// Not the check constraints, which the compiled model doesn't keep; the migrations hold those.
+    /// </summary>
+    private static List<string> Tables(IModel model) =>
+    [
+        .. model.GetRelationalModel().Tables.OrderBy(t => t.Name).SelectMany(table => (IEnumerable<string>)
+        [
+            $"table {table.Name}",
+            .. table.Columns.OrderBy(c => c.Name)
+                .Select(c => $"  column {c.Name} {c.StoreType} {(c.IsNullable ? "null" : "not null")}"),
+            .. table.PrimaryKey is { } key ? [$"  primary key {key.Name} ({Names(key.Columns)})"] : Array.Empty<string>(),
+            .. table.ForeignKeyConstraints.OrderBy(f => f.Name)
+                .Select(f => $"  foreign key {f.Name} ({Names(f.Columns)}) -> {f.PrincipalTable.Name} ({Names(f.PrincipalColumns)}) on delete {f.OnDeleteAction}"),
+            .. table.Indexes.OrderBy(i => i.Name)
+                .Select(i => $"  index {i.Name} ({Names(i.Columns)}){(i.IsUnique ? " unique" : "")} {i.Filter}"),
+        ]),
+    ];
+
+    private static string Names(IEnumerable<IColumn> columns) => string.Join(", ", columns.Select(c => c.Name));
+}

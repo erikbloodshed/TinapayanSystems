@@ -1,6 +1,6 @@
-name: TinapayanPreweigh
+name: BatchFlow
 version: 1.0.0
-description: APM project for TinapayanPreweigh
+description: APM project for BatchFlow
 author: erikbloodshed
 # Which agent platforms to deploy to.
 # Resolution order: --target flag > this field > auto-detect from filesystem.

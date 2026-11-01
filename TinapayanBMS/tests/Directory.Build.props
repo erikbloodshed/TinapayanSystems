@@ -2,7 +2,7 @@
 
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-  <!-- Every test project (a name ending in .Tests). TinapayanPreweigh.Tests.Common is a plain library its
+  <!-- Every test project (a name ending in .Tests). BatchFlow.Tests.Common is a plain library its
        fixtures live in: referencing xunit.v3 would make it a test executable of its own. -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsPackable>false</IsPackable>

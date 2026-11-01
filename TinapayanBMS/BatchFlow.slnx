@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BatchFlow.ApplicationCore/BatchFlow.ApplicationCore.csproj" />
+    <Project Path="src/BatchFlow.Domain/BatchFlow.Domain.csproj" />
+    <Project Path="src/BatchFlow.Infrastructure/BatchFlow.Infrastructure.csproj" />
+    <Project Path="src/BatchFlow.UI/BatchFlow.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BatchFlow.ApplicationCore.Tests/BatchFlow.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/BatchFlow.Infrastructure.Tests/BatchFlow.Infrastructure.Tests.csproj" />
+    <Project Path="tests/BatchFlow.Tests.Common/BatchFlow.Tests.Common.csproj" />
+    <Project Path="tests/BatchFlow.UI.Tests/BatchFlow.UI.Tests.csproj" />
+  </Folder>
+</Solution>

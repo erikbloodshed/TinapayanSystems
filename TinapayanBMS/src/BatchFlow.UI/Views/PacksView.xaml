@@ -1,0 +1,189 @@
+<!--
+    The Packs screen (PacksViewModel): the weighed packs by mix on the left, the expired and due soon marked in their
+    Use by cell; the pack picked on the right, with what it was weighed with and what can be done with it.
+-->
+<UserControl x:Class="BatchFlow.UI.Views.PacksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+             xmlns:controls="clr-namespace:BatchFlow.UI.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="800" d:DesignWidth="1400">
+    <Grid Background="{StaticResource PageBackgroundBrush}" Margin="4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="400" />
+        </Grid.ColumnDefinitions>
+
+        <!--
+            ErrorMessage and SuccessMessage as toasts, in the packs card's bottom-right corner rather than the page's, where
+            they would cover the Reason and Discard under the pack picked.
+        -->
+        <controls:ErrorToast Grid.Column="0" />
+        <controls:SuccessToast Grid.Column="0" />
+
+        <!-- The packs, under their mix, the mix's heading counting its complete batches -->
+        <Border Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Show" Style="{StaticResource FormLabelStyle}" />
+                        <syncfusion:ComboBoxAdv ItemsSource="{Binding Statuses}"
+                                                SelectedItem="{Binding SelectedStatus, Mode=TwoWay}"
+                                                DisplayMemberPath="Label"
+                                                Width="140"
+                                                Margin="0,0,8,0"
+                                                AutomationProperties.Name="Show" />
+                        <syncfusion:ButtonAdv Label="Undo"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource UndoIconTemplate}"
+                                              Command="{Binding UndoCommand}"
+                                              ToolTip="Puts the packs the last Use, Use Batch or Discard changed back on hand."
+                                              Margin="0,0,8,0" />
+                        <syncfusion:ButtonAdv Label="Refresh"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource RefreshIconTemplate}"
+                                              Command="{Binding LoadCommand}"
+                                              ToolTip="Reads the packs again, with what other PCs changed." />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Packs" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <syncfusion:SfDataGrid Grid.Row="1"
+                                       ItemsSource="{Binding Packs}"
+                                       SelectedItem="{Binding SelectedPack, Mode=TwoWay}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="False"
+                                       AllowSorting="False"
+                                       SelectionMode="Single"
+                                       NavigationMode="Row"
+                                       GridLinesVisibility="Horizontal"
+                                       ColumnSizer="Star"
+                                       ShowColumnWhenGrouped="False"
+                                       GroupCaptionTextFormat="{}{Key}"
+                                       AutoExpandGroups="True"
+                                       AutomationProperties.Name="Packs">
+                    <syncfusion:SfDataGrid.GroupColumnDescriptions>
+                        <syncfusion:GroupColumnDescription ColumnName="Mix" />
+                    </syncfusion:SfDataGrid.GroupColumnDescriptions>
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Mix" HeaderText="Mix" />
+                        <syncfusion:GridTextColumn MappingName="Number" HeaderText="Pack" Width="70" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="BatchText" HeaderText="Batch" Width="90" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="Group" HeaderText="Group" />
+                        <syncfusion:GridNumericColumn MappingName="Grams" HeaderText="Grams" Width="90" NumberDecimalDigits="1" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="WeighedText" HeaderText="Weighed" Width="160" ColumnSizer="None" />
+                        <!-- Red when it's expired, yellow when it's due soon, saying which -->
+                        <syncfusion:GridTemplateColumn MappingName="UseByText" HeaderText="Use by" Width="230" ColumnSizer="None">
+                            <syncfusion:GridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding Urgency, Converter={StaticResource UrgencyBackgroundConverter}}" Padding="4,0">
+                                        <DockPanel VerticalAlignment="Center">
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Text="{Binding UrgencyText}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{Binding Urgency, Converter={StaticResource UrgencyForegroundConverter}}" />
+                                            <TextBlock Text="{Binding UseByText}"
+                                                       Foreground="{Binding Urgency, Converter={StaticResource UrgencyForegroundConverter}}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </syncfusion:GridTemplateColumn.CellTemplate>
+                        </syncfusion:GridTemplateColumn>
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+            </Grid>
+        </Border>
+
+        <!-- The pack picked: its details, its lines, and what can be done with it -->
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Margin="0,0,0,2" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding SelectedPack.Number, Mode=OneWay, FallbackValue='Pick a pack'}" />
+                        <Run Text="{Binding SelectedPack.MixName, Mode=OneWay, FallbackValue=''}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding SelectedPack.DetailsText}" Style="{StaticResource CaptionStyle}"
+                               Visibility="{Binding SelectedPack, Converter={StaticResource NotNullToVisibilityConverter}}" />
+                    <TextBlock Text="{Binding SelectedPack.StateText}" Style="{StaticResource CaptionStyle}"
+                               Visibility="{Binding SelectedPack, Converter={StaticResource NotNullToVisibilityConverter}}" />
+                </StackPanel>
+
+                <syncfusion:SfDataGrid Grid.Row="1"
+                                       Margin="0,10,0,10"
+                                       ItemsSource="{Binding Lines}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="False"
+                                       AllowSorting="False"
+                                       SelectionMode="None"
+                                       GridLinesVisibility="Horizontal"
+                                       ColumnSizer="Star"
+                                       AutomationProperties.Name="Pack lines">
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="IngredientName" HeaderText="Ingredient" />
+                        <syncfusion:GridNumericColumn MappingName="Grams" HeaderText="Grams" Width="96" NumberDecimalDigits="1" ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+
+                <StackPanel Grid.Row="2">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <syncfusion:ButtonAdv Label="Use"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource SaveIconTemplate}"
+                                              Command="{Binding UseCommand}"
+                                              ToolTip="Marks the pack used."
+                                              Margin="0,0,8,0" />
+                        <syncfusion:ButtonAdv Label="Use Batch"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource SaveIconTemplate}"
+                                              Command="{Binding UseBatchCommand}"
+                                              ToolTip="Marks the pack used, with every other pack of its batch still on hand: the Main, Dry and Wet of one batch, mixed together."
+                                              Margin="0,0,8,0" />
+                        <syncfusion:ButtonAdv Label="Put Back"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource UndoIconTemplate}"
+                                              Command="{Binding PutBackCommand}"
+                                              ToolTip="Puts a used or thrown-away pack back on hand." />
+                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Reason" Style="{StaticResource FormLabelStyle}" />
+                        <syncfusion:SfTextBoxExt Grid.Column="1"
+                                                 Text="{Binding DiscardReason, UpdateSourceTrigger=PropertyChanged}"
+                                                 Watermark="Why it's thrown away"
+                                                 Margin="0,0,8,0"
+                                                 AutomationProperties.Name="Discard reason" />
+                        <syncfusion:ButtonAdv Grid.Column="2"
+                                              Label="Discard"
+                                              SizeMode="Normal"
+                                              IconTemplate="{StaticResource DeleteIconTemplate}"
+                                              Command="{Binding DiscardCommand}"
+                                              ToolTip="Marks the pack thrown away, for the reason typed beside it." />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

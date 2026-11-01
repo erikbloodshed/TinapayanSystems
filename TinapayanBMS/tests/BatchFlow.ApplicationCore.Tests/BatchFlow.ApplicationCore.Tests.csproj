@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BatchFlow.ApplicationCore\BatchFlow.ApplicationCore.csproj" />
+  </ItemGroup>
+
+</Project>

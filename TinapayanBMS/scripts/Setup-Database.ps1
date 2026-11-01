@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-    Creates TinapayanPreweigh's PostgreSQL role and database on this PC, and brings the database up to date.
+    Creates BatchFlow's PostgreSQL role and database on this PC, and brings the database up to date.
 
 .DESCRIPTION
-    Run once on the PC whose PostgreSQL 18 server holds Preweigh's database (the same server as TinapayanRMS's is fine).
+    Run once on the PC whose PostgreSQL 18 server holds BatchFlow's database (the same server as TinapayanRMS's is fine).
     It's safe to run again: what's already there is left alone, and the migrations are applied again.
 
       1. As the postgres superuser (from pgpass.conf, or psql asks for its password), creates the login role
-         tinapayanpreweigh (LOGIN CREATEDB: the tests make databases of their own) with a new random password, unless the
+         batchflow (LOGIN CREATEDB: the tests make databases of their own) with a new random password, unless the
          role is there already.
       2. Adds that password to this Windows user's %APPDATA%\postgresql\pgpass.conf, which Npgsql, psql and dotnet ef read,
          so no connection string carries it. A role already there keeps its password and its line.
-      3. Creates the database tinapayanpreweigh, owned by the role, unless it's there already.
+      3. Creates the database batchflow, owned by the role, unless it's there already.
       4. Applies the migrations (dotnet ef database update).
 
 .PARAMETER PsqlFolder
@@ -25,8 +25,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $psql = Join-Path $PsqlFolder 'psql.exe'
-$role = 'tinapayanpreweigh'
-$database = 'tinapayanpreweigh'
+$role = 'batchflow'
+$database = 'batchflow'
 $pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
 
 function Invoke-AsPostgres([string]$Sql) {
@@ -75,7 +75,7 @@ else {
 Write-Host 'Applying the migrations...'
 Push-Location $repo
 try {
-    dotnet ef database update --project src/TinapayanPreweigh.Infrastructure
+    dotnet ef database update --project src/BatchFlow.Infrastructure
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet ef database update failed with exit code $LASTEXITCODE."
     }

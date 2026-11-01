@@ -1,0 +1,98 @@
+<!--
+    The main window: chromeless, as TinapayanRMS's, with the app's name on the left of the title bar, and on its right when
+    the copy of RMS's recipes was made, Sync and Settings; the screens in a tab strip under it. Its DataContext is the
+    SyncViewModel, which the title bar and the toasts here bind to; each tab's screen has its own.
+-->
+<controls:AppWindow x:Class="BatchFlow.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+        xmlns:controls="clr-namespace:BatchFlow.UI.Controls"
+        xmlns:vim="clr-namespace:BatchFlow.UI.Vim"
+        xmlns:skinManager="clr-namespace:Syncfusion.SfSkinManager;assembly=Syncfusion.SfSkinManager.WPF"
+        xmlns:sfTheme="clr-namespace:Syncfusion.Themes.Windows11Light.WPF;assembly=Syncfusion.Themes.Windows11Light.WPF"
+        xmlns:collections="clr-namespace:System.Collections;assembly=System.Runtime"
+        Title="BatchFlow" Height="800" Width="1280"
+        ShowTitle="False"
+        ShowIcon="False"
+        TitleBarHeight="30"
+        TitleBarBackground="{StaticResource CardBackgroundBrush}"
+        TitleBarForeground="{StaticResource HeadingForegroundBrush}"
+        skinManager:SfSkinManager.SizeMode="Default">
+
+    <controls:AppWindow.LeftHeaderItemsSource>
+        <collections:ArrayList>
+            <TextBlock Text="BatchFlow" Style="{StaticResource AppTitleStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
+        </collections:ArrayList>
+    </controls:AppWindow.LeftHeaderItemsSource>
+
+    <!--
+        Settings, built as TinapayanRMS's title-bar buttons are: a plain Button in the theme's WPFGlyphButtonStyle, fetched
+        by ThemeKey as a DynamicResource, with the template ChromelessWindow gives its own buttons, so it hovers as they do.
+        IsHitTestVisibleInChrome, or the title bar takes the mouse.
+        Before them, the Vim keys' mode ("NORMAL", "INSERT"), there only while the keys are on (Settings, Keyboard).
+    -->
+    <controls:AppWindow.RightHeaderItemsSource>
+        <collections:ArrayList>
+            <vim:VimModeIndicator />
+            <TextBlock Text="{Binding SyncedText}"
+                       Style="{StaticResource CaptionStyle}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,4,0"
+                       ToolTip="When the copy of TinapayanRMS's recipes the screens read was made, on any PC." />
+            <Button Width="40"
+                    Height="32"
+                    Focusable="False"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
+                    Style="{DynamicResource {skinManager:ThemeKey Key=WPFGlyphButtonStyle, Theme={x:Type sfTheme:Windows11LightSkinHelper}}}"
+                    Template="{DynamicResource WPFGlyphWindowButtonTemplate}"
+                    Command="{Binding SyncCommand}"
+                    ToolTip="Sync from TinapayanRMS: copies its recipes and ingredients here again"
+                    AutomationProperties.Name="Sync from TinapayanRMS">
+                <TextBlock Text="&#xE895;" Style="{StaticResource IconGlyphStyle}" FontSize="12" />
+            </Button>
+            <Button Width="40"
+                    Height="32"
+                    Focusable="False"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
+                    Style="{DynamicResource {skinManager:ThemeKey Key=WPFGlyphButtonStyle, Theme={x:Type sfTheme:Windows11LightSkinHelper}}}"
+                    Template="{DynamicResource WPFGlyphWindowButtonTemplate}"
+                    ToolTip="Settings"
+                    AutomationProperties.Name="Settings"
+                    Click="SettingsButton_Click">
+                <TextBlock Text="&#xE713;" Style="{StaticResource IconGlyphStyle}" FontSize="12" />
+            </Button>
+        </collections:ArrayList>
+    </controls:AppWindow.RightHeaderItemsSource>
+
+    <!--
+        The screens, one tab each, coloured as TinapayanRMS's tab strip. They stay open: no close buttons, context menus,
+        renaming or dragging. Each tab's screen loads again whenever it's shown (MainWindow.xaml.cs), and its content stays
+        loaded meanwhile (IsDisableUnloadTabItemExtContent), so its picks and scroll position are still there.
+    -->
+    <Grid Background="{StaticResource PageBackgroundBrush}">
+        <syncfusion:TabControlExt x:Name="MainTabControl"
+                                  Margin="0"
+                                  CloseButtonType="Hide"
+                                  ShowTabItemContextMenu="False"
+                                  ShowTabListContextMenu="False"
+                                  EnableLabelEdit="False"
+                                  AllowDragDrop="False"
+                                  Background="{StaticResource PageBackgroundBrush}"
+                                  TabPanelBackground="{StaticResource PageTabStripBrush}"
+                                  TabItemSelectedBackground="{StaticResource PageBackgroundBrush}"
+                                  TabItemHoverBackground="{StaticResource PageTabHoverBrush}"
+                                  IsDisableUnloadTabItemExtContent="True"
+                                  SelectionChanged="MainTabControl_SelectionChanged">
+            <syncfusion:TabItemExt x:Name="PrepareTab" Header="Prepare" />
+            <syncfusion:TabItemExt x:Name="PlanTab" Header="Plan" />
+            <syncfusion:TabItemExt x:Name="PacksTab" Header="Packs" />
+            <syncfusion:TabItemExt x:Name="MixesTab" Header="Mixes" />
+            <syncfusion:TabItemExt x:Name="GroupsTab" Header="Groups" />
+        </syncfusion:TabControlExt>
+
+        <!-- The sync's ErrorMessage and SuccessMessage, over the screens -->
+        <controls:ErrorToast />
+        <controls:SuccessToast />
+    </Grid>
+</controls:AppWindow>

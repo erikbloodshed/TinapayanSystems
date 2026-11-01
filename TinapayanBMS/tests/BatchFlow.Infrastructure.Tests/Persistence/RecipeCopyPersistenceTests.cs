@@ -1,0 +1,125 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using BatchFlow.ApplicationCore.Interfaces;
+using BatchFlow.ApplicationCore.Planning;
+using BatchFlow.ApplicationCore.Rms;
+using BatchFlow.ApplicationCore.Rules;
+using BatchFlow.Domain.Entities;
+using BatchFlow.Domain.Enums;
+using BatchFlow.Infrastructure.Repositories;
+using BatchFlow.Infrastructure.Tests.Fixtures;
+using BatchFlow.Tests.Common.Fixtures;
+
+namespace BatchFlow.Infrastructure.Tests.Persistence;
+
+/// <summary>The copy of RMS's recipes as a sync leaves it (RmsSync over RecipeCopyRepository), read back as the screens read it.</summary>
+[Collection(DatabaseCollection.Name)]
+public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private const int Flour = 1, Water = 2, Custard = 50;
+    private const int PandesalDough = 10, TartFilling = 20;
+    private const int Pandesal = 100, EggTart = 101;
+
+    private RecipeCopyRepository CreateRepository() => new(CreateDbContextFactory());
+
+    /// <summary>Flour, water and a made custard; Pandesal Dough and an Egg Tart's own filling; a product of each.</summary>
+    private static FakeRmsRecipeSource Shop()
+    {
+        var rms = new FakeRmsRecipeSource();
+        rms.Categories.AddRange([new(1, "Flour", "Ingredient"), new(9, "In-House", "Made")]);
+        rms.Ingredients.AddRange(
+        [
+            new(Flour, "Bread Flour", 1, "Flour", "Purchased"),
+            new(Water, "Water", 1, "Flour", "Purchased"),
+            new(Custard, "Custard", 9, "In-House", "Made", 5m, null, null, 77),
+        ]);
+        rms.Boms.AddRange([new(Custard, Water, 300m, false), new(Custard, Flour, 100m, false)]);
+        rms.Mixes[PandesalDough] = new(new(PandesalDough, "Pandesal Dough", 1, "Dough", 1, 1600m, null), [new(Flour, "Bread Flour", 1000m, true), new(Water, "Water", 600m, false)]);
+        rms.Mixes[TartFilling] = new(new(TartFilling, "Egg Tart Filling", 2, "Filling", 2, 1000m, "Egg Tart"), [new(Custard, "Custard", 1000m, false)]);
+        rms.AddProduct(Pandesal, "Pandesal", PandesalDough, 40m);
+        rms.AddProduct(EggTart, "Egg Tart", TartFilling, 50m, addIns: [new(Water, "Water", 10m)]);
+        return rms;
+    }
+
+    [Fact]
+    public async Task The_copy_reads_back_as_RMS_gave_it()
+    {
+        await SyncAsync(Shop());
+        var repository = CreateRepository();
+
+        (await repository.GetCategoriesAsync(Cancellation)).Select(c => c.Name).Should().Equal("Flour", "In-House");
+        (await repository.GetIngredientsAsync(Cancellation)).Should().ContainEquivalentOf(new RmsIngredient(Custard, "Custard", 9, "In-House", "Made", 5m, null, null, 77));
+        (await repository.GetMixesAsync(Cancellation)).Select(m => m.Name).Should().Equal("Pandesal Dough", "Egg Tart Filling");
+        var dough = await repository.GetMixAsync(PandesalDough, Cancellation);
+        dough.Lines.Should().Equal(new RmsMixLine(Flour, "Bread Flour", 1000m, true), new RmsMixLine(Water, "Water", 600m, false));
+        (await repository.GetProductsAsync(Cancellation)).Select(p => p.Name).Should().Equal("Egg Tart", "Pandesal");
+    }
+
+    [Fact]
+    public async Task The_planning_data_has_the_recipes_add_ins_and_boms_in_order()
+    {
+        await SyncAsync(Shop());
+
+        var data = await CreateRepository().GetPlanningDataAsync(Cancellation);
+
+        var tart = data.Recipes[EggTart].Sections.Should().ContainSingle().Subject;
+        tart.Should().Match<PlanSection>(s => s.SubAssemblyId == TartFilling && s.AuthoredField == UsageAuthoredField.WeightPerPiece && s.AuthoredValue == 50m);
+        tart.Lines.Should().Equal((Custard, 1000m));
+        tart.AddIns.Should().Equal((Water, 10m));
+        data.Products[EggTart].Sections.Single().LinkedName.Should().BeNull("it's the tart's own filling");
+        data.Products[Pandesal].Sections.Single().LinkedName.Should().Be("Pandesal Dough");
+        data.Boms[Custard].Should().Equal((Water, 300m), (Flour, 100m));
+        data.Ingredients[Custard].Should().Be(new PlanIngredient(Custard, IngredientSource.Made, 5m, null, null));
+        data.MadeFrom[Custard].Should().Be(77);
+    }
+
+    [Fact]
+    public async Task A_second_sync_drops_what_RMS_no_longer_has_and_leaves_the_mixes_division_and_packs_alone()
+    {
+        var rms = Shop();
+        await SyncAsync(rms);
+        var main = await AddGroupAsync("Main", 1);
+        await new MixLinePartRepository(CreateDbContextFactory()).SetAsync(PandesalDough, Water, [new(main.Id, null)], "Pandesal Dough: Water", Cancellation);
+        await new PackRepository(CreateDbContextFactory()).RecordAsync(
+            new PrepSession
+            {
+                PreparedAt = new DateTime(2026, 10, 31, 5, 0, 0),
+                Source = PrepSource.Mixes,
+                SourceDescription = "Egg Tart Filling × 1",
+                Packs = [.. PackRules.PacksFor(
+                    new WorksheetMix(TartFilling, "Egg Tart Filling", "Filling", 1m, [new(Custard, "Custard", 1000m)]),
+                    [new(main, [new(Custard, "Custard", 1000m)])],
+                    new DateTime(2026, 10, 31, 5, 0, 0))],
+            },
+            Cancellation);
+
+        rms.Mixes.Remove(TartFilling);
+        rms.Products.RemoveAll(p => p.Id == EggTart);
+        rms.Recipes.RemoveAll(r => r.ProductId == EggTart);
+        await SyncAsync(rms);
+
+        var repository = CreateRepository();
+        (await repository.GetMixesAsync(Cancellation)).Select(m => m.Id).Should().Equal(PandesalDough);
+        (await repository.GetProductsAsync(Cancellation)).Select(p => p.Id).Should().Equal(Pandesal);
+        var gone = () => repository.GetMixAsync(TartFilling, Cancellation);
+        await gone.Should().ThrowAsync<BusinessRuleException>().WithMessage(RecipeCopyRepository.MixGoneText);
+        await using var dbContext = CreateDbContext();
+        (await dbContext.MixLineParts.CountAsync(Cancellation)).Should().Be(1);
+        (await dbContext.Packs.Select(p => p.MixName).ToListAsync(Cancellation)).Should().Equal("Egg Tart Filling");
+    }
+
+    [Fact]
+    public async Task The_last_sync_says_when_and_how_much_and_is_one_row()
+    {
+        var repository = CreateRepository();
+        (await repository.GetLastSyncAsync(Cancellation)).Should().BeNull();
+
+        await SyncAsync(Shop(), new DateTime(2026, 10, 31, 6, 0, 0));
+        await SyncAsync(Shop(), new DateTime(2026, 10, 31, 7, 30, 0));
+
+        var last = await repository.GetLastSyncAsync(Cancellation);
+        last.Should().Match<RecipeSync>(s => s.SyncedAt == new DateTime(2026, 10, 31, 7, 30, 0) && s.MixCount == 2 && s.IngredientCount == 3 && s.ProductCount == 2);
+        await using var dbContext = CreateDbContext();
+        (await dbContext.RecipeSyncs.CountAsync(Cancellation)).Should().Be(1);
+    }
+}

@@ -1,6 +1,6 @@
-# TinapayanPreweigh — Developer Manual
+# BatchFlow — Developer Manual
 
-How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). TinapayanPreweigh follows [TinapayanRMS](../../TinapayanRMS)'s conventions, and its developer manual explains the shared ones at length.
+How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). BatchFlow follows [TinapayanRMS](../../TinapayanRMS)'s conventions, and its developer manual explains the shared ones at length.
 
 ## Contents
 
@@ -28,22 +28,22 @@ How the code is put together and how to work on it. The design decisions and the
 ## 2. Getting started
 
 1. **The database**: `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1`.
-   - It creates the `tinapayanpreweigh` role (`LOGIN CREATEDB`, with a random password) and puts that password in your pgpass.conf.
-   - It creates the `tinapayanpreweigh` database and applies the migrations.
+   - It creates the `batchflow` role (`LOGIN CREATEDB`, with a random password) and puts that password in your pgpass.conf.
+   - It creates the `batchflow` database and applies the migrations.
    - Running it again is safe.
 2. **The Recipe API**: in `../TinapayanRMS`, run `dotnet run --project src/TinapayanRMS.RecipeApi`, then check it with `curl http://localhost:5290/api/v1/status`.
 3. **Build, test, run**: see the commands below. In the app, Settings → Save and Test should say TinapayanRMS answered.
 
 | Task | Command |
 |---|---|
-| Build | `dotnet build TinapayanPreweigh.slnx` |
-| Run | `dotnet run --project src/TinapayanPreweigh.UI` |
-| All tests | `dotnet test --solution TinapayanPreweigh.slnx` |
-| One test class | `dotnet test --project tests/TinapayanPreweigh.ApplicationCore.Tests --filter-class "*PackRulesTests"` |
-| Add a migration | `dotnet ef migrations add <Name> --project src/TinapayanPreweigh.Infrastructure` |
-| Apply migrations | `dotnet ef database update --project src/TinapayanPreweigh.Infrastructure` |
-| Regenerate the compiled model | `dotnet ef dbcontext optimize --project src/TinapayanPreweigh.Infrastructure --output-dir CompiledModels --namespace TinapayanPreweigh.Infrastructure.CompiledModels` |
-| Query the database | `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U tinapayanpreweigh -d tinapayanpreweigh` |
+| Build | `dotnet build BatchFlow.slnx` |
+| Run | `dotnet run --project src/BatchFlow.UI` |
+| All tests | `dotnet test --solution BatchFlow.slnx` |
+| One test class | `dotnet test --project tests/BatchFlow.ApplicationCore.Tests --filter-class "*PackRulesTests"` |
+| Add a migration | `dotnet ef migrations add <Name> --project src/BatchFlow.Infrastructure` |
+| Apply migrations | `dotnet ef database update --project src/BatchFlow.Infrastructure` |
+| Regenerate the compiled model | `dotnet ef dbcontext optimize --project src/BatchFlow.Infrastructure --output-dir CompiledModels --namespace BatchFlow.Infrastructure.CompiledModels` |
+| Query the database | `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U batchflow -d batchflow` |
 
 **A change is done** when:
 
@@ -58,14 +58,14 @@ How the code is put together and how to work on it. The design decisions and the
 
 | Project | Target | References | Contents |
 |---|---|---|---|
-| `src/TinapayanPreweigh.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
-| `src/TinapayanPreweigh.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Planning/`, `Rms/`, `Rules/` |
-| `src/TinapayanPreweigh.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
-| `src/TinapayanPreweigh.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Exporting/`, `Printing/`, `Vim/`, `Themes/`, `Assets/Icons/` |
-| `tests/TinapayanPreweigh.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules and the planning (`Rules/`, `Planning/`), no database |
-| `tests/TinapayanPreweigh.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
-| `tests/TinapayanPreweigh.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database, `StaThread`, `OffscreenGrid`), `ViewModels/`, `Printing/`, `Vim/` |
-| `tests/TinapayanPreweigh.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
+| `src/BatchFlow.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
+| `src/BatchFlow.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Planning/`, `Rms/`, `Rules/` |
+| `src/BatchFlow.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
+| `src/BatchFlow.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Exporting/`, `Printing/`, `Vim/`, `Themes/`, `Assets/Icons/` |
+| `tests/BatchFlow.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules and the planning (`Rules/`, `Planning/`), no database |
+| `tests/BatchFlow.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
+| `tests/BatchFlow.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database, `StaThread`, `OffscreenGrid`), `ViewModels/`, `Printing/`, `Vim/` |
+| `tests/BatchFlow.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
 
 **Folders are namespaces**, grouped by kind. Only app-startup plumbing (`App`, `CompositionRoot`, `ReactiveUIBootstrapper`, `UnhandledErrorGuard`) and the DbContext pair sit at a project root.
 
@@ -75,7 +75,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 - `scripts/Setup-Database.ps1`
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
-- `.claude/skills/` (Syncfusion's WPF skills, and `run-tinapayanpreweigh` for driving the app)
+- `.claude/skills/` (Syncfusion's WPF skills, and `run-batchflow` for driving the app)
 - `apm.yml` and `skills-lock.json`, which install and pin those skills.
 
 ## 4. Architecture
@@ -91,7 +91,7 @@ How the code is put together and how to work on it. The design decisions and the
   - Serilog's logger, the ViewModels and the main window.
   - Everything is a singleton, as ViewModels outlive any screen.
 - **Startup** (`App`):
-  - The Serilog file log (`logs/tinapayanpreweigh-*.log` beside the exe) and the Syncfusion licence (compiled in, else the environment variable).
+  - The Serilog file log (`logs/batchflow-*.log` beside the exe) and the Syncfusion licence (compiled in, else the environment variable).
   - The control defaults: text centred, boxes 24px tall, numbers right-aligned.
   - The theme, then the host and the main window.
   - A warning when migrations are missing.
@@ -142,7 +142,7 @@ How the code is put together and how to work on it. The design decisions and the
   - `PrintPaneFit` and `PrintPaneTemplates` are RMS's, unchanged: they fit the pane to the app's 14 px text.
   - The job goes on the printer's own ticket (`JobTicket`), which RMS found Microsoft Print to PDF needs.
   - The window is themed before the pane goes into it. A `PrintPreview` already in a window when it's themed throws.
-- **The Vim keys** (`Vim/`), TinapayanRMS's, less what Preweigh has nothing for (undo, adding rows, `dd`, folders, Back and Forward):
+- **The Vim keys** (`Vim/`), TinapayanRMS's, less what BatchFlow has nothing for (undo, adding rows, `dd`, folders, Back and Forward):
   - **On or off**: `VimKeys.State.IsEnabled`. `App` registers the keys at startup (`VimKeys.Register`) and sets the state from `ISettingsStore.LoadVimKeys`. The Settings dialog's Keyboard card is `KeyboardSettingsViewModel`, which saves the choice and sets the state through the callback `CompositionRoot` gives it. While it's off, every handler returns at once.
   - **Where keys are caught**: class handlers on `Window`, so they run before any control, Syncfusion's number boxes included, and work in every window the app opens. Letters come from `PreviewTextInput`, already in the keyboard layout's characters, which beats a grid starting a cell edit for a letter. Keys that type nothing (Esc, Ctrl+R) come from `PreviewKeyDown`.
   - **How a key acts**: in a grid, most keys are raised as the key they stand for (`j` is Down), PreviewKeyDown then KeyDown, as a real press is, so the grid does its own thing. `gg`, `G`, `0` and `$` use the grid's own moves, through `MoveTo`. In a list that picks whole rows (`NavigationMode="Row"`), Syncfusion's `MoveCurrentCell` does nothing at all, so there `MoveTo` sets `SelectedItem` to the row's record, and the current cell follows. `gg` and `G` pass over group headings, and a row's hint uses `MoveTo` too. In a form, `j` and `k` move focus, since an arrow would step a number box. `GridCurrentCell` gives a grid a current cell before a key acts on it, except that a list that opens a row in a form is only given one on its selected row.
@@ -162,7 +162,7 @@ How the code is put together and how to work on it. The design decisions and the
     - a connection refused, a timeout, a 401, another error status, or an answer that isn't the API's JSON is `RmsUnavailableException`;
     - a 400 or 404 with RMS's `{ error }` is a `BusinessRuleException` with RMS's message;
     - an address that isn't an http(s) URL is refused before anything is sent.
-- **The settings** are `%LocalAppData%\TinapayanPreweigh\settings.json` (`JsonSettingsStore`), per Windows user and per PC: the Recipe API's address and key, the Plan screen's table (`PlanDraft`) and whether the Vim keys are on. Each save keeps the other parts. A missing or unreadable file gives `RmsSettings.Default`, which is `http://localhost:5290` with no key, and the Vim keys off.
+- **The settings** are `%LocalAppData%\BatchFlow\settings.json` (`JsonSettingsStore`), per Windows user and per PC: the Recipe API's address and key, the Plan screen's table (`PlanDraft`) and whether the Vim keys are on. Each save keeps the other parts. A missing or unreadable file gives `RmsSettings.Default`, which is `http://localhost:5290` with no key, and the Vim keys off.
 - **The copy** (2026-10-31). The screens read RMS's recipes from this database, never from RMS:
   - `RmsSync` reads everything first: `/categories`, `/ingredients`, `/boms`, `/materials`, `/mixes/details` (every mix with its lines in one call), `/products` and `/products/recipes` (with each product's packaging, price, cost and Wastage %). Only then does it hand the lot (`RmsRecipeCopy`) to `IRecipeCopyRepository.ReplaceAsync`, so RMS failing part way leaves the last copy whole.
   - `RecipeCopyRepository.ReplaceAsync` is one transaction under `pg_advisory_xact_lock`: two PCs syncing at once take turns. It empties the `recipe_*` tables with `ExecuteDeleteAsync`, adds the new rows and keeps the one `recipe_sync` row (when, and the counts). Saved plans are this app's own and aren't touched.
@@ -173,7 +173,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 ## 6. Data access
 
-- **The DbContext** is `TinapayanPreweighDbContext`. Every caller, from the app and `dotnet ef` to the tests, goes through `Configure`, which sets up:
+- **The DbContext** is `BatchFlowDbContext`. Every caller, from the app and `dotnet ef` to the tests, goes through `Configure`, which sets up:
   - PostgreSQL 18 on Npgsql;
   - snake_case names;
   - the ICU `case_insensitive` collation on every string;
@@ -196,7 +196,7 @@ How the code is put together and how to work on it. The design decisions and the
 ## 7. Testing
 
 - **Real database, nothing mocked but RMS.**
-  - Each database-backed project has its own database: `tinapayanpreweigh_test_infrastructure` and `tinapayanpreweigh_test_ui`, each with its own `DatabaseFixture` and `DatabaseCollection`.
+  - Each database-backed project has its own database: `batchflow_test_infrastructure` and `batchflow_test_ui`, each with its own `DatabaseFixture` and `DatabaseCollection`.
   - The database is migrated once per run, and Respawn empties it before each test, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
   - Every database test class inherits `PersistenceTestBase` and carries `[Collection(DatabaseCollection.Name)]`.
 - **RMS is the one stand-in.**
