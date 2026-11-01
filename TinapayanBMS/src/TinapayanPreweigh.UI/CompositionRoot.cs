@@ -42,7 +42,7 @@ public static class CompositionRoot
                 services.AddDbContextFactory<TinapayanPreweighDbContext>(options => TinapayanPreweighDbContext.Configure(options, connectionString));
 
                 services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
-                services.AddSingleton<IGroupAssignmentRepository, GroupAssignmentRepository>();
+                services.AddSingleton<IMixLinePartRepository, MixLinePartRepository>();
                 services.AddSingleton<IPackRepository, PackRepository>();
                 services.AddSingleton<IRecipeCopyRepository, RecipeCopyRepository>();
                 services.AddSingleton<ISavedPlanRepository, SavedPlanRepository>();

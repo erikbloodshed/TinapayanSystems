@@ -51,14 +51,16 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Fact]
-    public async Task A_group_with_anything_in_it_cant_be_deleted()
+    public async Task A_group_any_mix_weighs_into_cant_be_deleted()
     {
         var dry = await AddGroupAsync("Dry", 2);
-        await new GroupAssignmentRepository(CreateDbContextFactory()).SetAsync(AssignmentKey.ForIngredient(5), dry.Id, "Salt", Cancellation);
+        var parts = new MixLinePartRepository(CreateDbContextFactory());
+        await parts.SetAsync(7, 5, [new(dry.Id, null)], "Pandesal Dough: Salt", Cancellation);
+        await parts.SetAsync(7, 6, [new(dry.Id, null)], "Pandesal Dough: Sugar", Cancellation);
 
         var refused = () => CreateRepository().DeleteAsync(dry.Id, Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("Dry has 1 ingredient or category in it. Put them in another group first.");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("1 mix weighs part of a batch into Dry. Move those parts to another group on the Mixes screen first.");
     }
 
     [Fact]

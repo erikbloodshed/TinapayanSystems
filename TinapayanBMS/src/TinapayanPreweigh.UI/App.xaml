@@ -16,6 +16,7 @@
 
             <sys:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <converters:NotNullToVisibilityConverter x:Key="NotNullToVisibilityConverter" />
+            <converters:DecimalValueConverter x:Key="DecimalValueConverter" />
 
             <!-- Segoe Fluent Icons (Windows 11), falling back to Segoe MDL2 Assets (Windows 10): no icon package needed. -->
             <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -55,6 +56,10 @@
 
             <DataTemplate x:Key="UndoIconTemplate">
                 <TextBlock Text="&#xE10E;" Style="{StaticResource IconGlyphStyle}" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="MoveIconTemplate">
+                <TextBlock Text="&#xE72A;" Style="{StaticResource IconGlyphStyle}" />
             </DataTemplate>
 
             <DataTemplate x:Key="TestConnectionIconTemplate">

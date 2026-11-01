@@ -12,9 +12,9 @@ public class PackRulesTests
     private static readonly ComponentGroup Main = new() { Id = 1, Name = "Main", SortOrder = 1 };
     private static readonly ComponentGroup Wet = new() { Id = 3, Name = "Wet", SortOrder = 3, UseByHours = 12 };
 
-    private static readonly WeighLine Flour = new(1, "Flour", null, 1000m);
-    private static readonly WeighLine Yeast = new(2, "Yeast", null, 15m);
-    private static readonly WeighLine Milk = new(3, "Milk", null, 450m);
+    private static readonly WeighLine Flour = new(1, "Flour", 1000m);
+    private static readonly WeighLine Yeast = new(2, "Yeast", 15m);
+    private static readonly WeighLine Milk = new(3, "Milk", 450m);
 
     public static TheoryData<decimal, decimal[]> Fractions => new()
     {
@@ -73,13 +73,15 @@ public class PackRulesTests
     }
 
     [Fact]
-    public void A_mix_with_an_ingredient_in_no_group_is_refused_naming_it()
+    public void An_ingredient_split_between_groups_is_in_each_of_their_packs()
     {
-        var mix = new WorksheetMix(7, "Pandesal Dough", "Dough", 1m, [Flour, Yeast, Milk]);
+        var mix = new WorksheetMix(7, "Pandesal Dough", "Dough", 1m, [Flour, Milk]);
 
-        var refused = () => PackRules.PacksFor(mix, [new(Main, [Flour]), new(null, [Yeast, Milk])], Weighed);
+        var packs = PackRules.PacksFor(mix, [new(Main, [Flour, Milk with { Grams = 300m }]), new(Wet, [Milk with { Grams = 150m }])], Weighed);
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("Pandesal Dough: put Yeast, Milk in a group before recording its packs.");
+        packs.Select(p => p.Lines.Select(l => (l.IngredientName, l.Grams)).ToList()).Should().BeEquivalentTo(
+            [new[] { ("Flour", 1000m), ("Milk", 300m) }, new[] { ("Milk", 150m) }], options => options.WithStrictOrdering());
+        packs.Select(p => p.TotalGrams).Should().Equal(1300m, 150m);
     }
 
     [Theory]

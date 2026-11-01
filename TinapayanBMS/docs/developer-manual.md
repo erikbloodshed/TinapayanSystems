@@ -82,7 +82,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 - **Layers** as in RMS:
   - Domain entities.
-  - The rules in ApplicationCore. They're pure and throw `BusinessRuleException`. `GroupResolver` is a class because it indexes the assignments once.
+  - The rules in ApplicationCore. They're pure and throw `BusinessRuleException`. `MixDivider` is a class because it indexes the mixes' parts once.
   - The repositories in Infrastructure.
   - The ViewModels and Views in UI.
 - **Dependency injection** (`CompositionRoot`):
@@ -105,17 +105,21 @@ How the code is put together and how to work on it. The design decisions and the
   - `MainWindow` runs a tab's `LoadCommand` whenever the tab is shown, and again after every sync. On `Loaded` it loads the shown tab from the copy, then syncs quietly (`SyncQuietlyCommand`); a `DispatcherTimer` syncs quietly again every `SyncEvery` (30 minutes); closing Settings syncs quietly too, since the address may be new. The content stays loaded between visits (`IsDisableUnloadTabItemExtContent`), and a load keeps what the screen has picked.
   - `PlanViewModel.WeighRequested` is answered there: the sheet goes to `PrepareViewModel.TakePlanAsync`, and the Prepare tab is shown.
 - **Grids grouped in an order of their own** (Mixes): a row's group key is a `ListSection(Order, Title)`. It sorts by `Order` and shows `Title`, so the grid's grouping puts the roles and component groups in their own order rather than alphabetically.
-- **A pick saved as it's made** (the group pickers on Mixes and Groups): set `controls:GridPickSaving.Command` on an `SfDataGrid`, and `Controls/GridPickSaving` does three things:
+- **A pick saved as it's made** (the group picker on Mixes): set `controls:GridPickSaving.Command` on an `SfDataGrid`, and `Controls/GridPickSaving` does three things:
   - it opens a `GridComboBoxColumn`'s list on the first click (the column's own `StaysOpenOnEdit` does so only for a list that can be typed in);
   - it ends the edit when a pick is made;
   - on `CurrentCellEndEdit`, it runs the command with the row.
 
-  The command compares the row's picked value with its saved one and saves only a change. It puts the old value back if the save fails. A picker whose choices include "none" uses `GroupOption.NoneId` (0) for it rather than null, since a ComboBox doesn't match a null value among its items reliably.
+  The command compares the row's picked value with its saved one and saves only a change. It puts the old value back if the save fails.
+- **A mix divided into groups** (Mixes): a `MixLinePart` is part of one ingredient of one mix in one group. A part with `Grams` takes that much of a batch; the line's one part without them takes the rest, so a recipe changed in RMS changes the rest only. A line with no parts goes whole into the first group, so a mix nobody divided weighs as one pack a batch.
+  - `MixDivider.Divide` turns a mix's lines into `GroupedLines` per group, each line carrying its part's grams, and lists the over-split lines (parts taking more than the recipe has).
+  - `MixLinePartRules.Move` works out a line's new parts when a part, or some grams of it, moves to another group; the screen saves them with `IMixLinePartRepository.SetAsync`, which replaces the line's parts in one `SaveChanges`. A split line saves its rest part even in the first group, so reordering the groups doesn't move it.
+  - The Move box is a `DoubleTextBox` bound to a `decimal?` through `DecimalValueConverter` (RMS's), which goes through the number's shortest text, so 28.35 typed is 28.35.
 - **Confirmations**: a view calls `RegisterNativeMessageBoxHandler()` (`ConfirmDeleteHandlerRegistration`, from RMS) to answer its ViewModel's `ConfirmDelete` with a message box. Tests register a handler that answers at once.
 - **The worksheet and Record Packs** (Prepare):
   - `WorksheetRules` builds `WorksheetMix`es from a mix picked (`FromMix`) or from a `PlanSheet` (`FromPlan`: its mixes in their batches, then each made ingredient once, as role `PackRules.MadeIngredientRole`). The Product and Saved Plan sources build the sheet with `PlanSheetBuilder` over the copy's `PlanningData`, read at each load.
-  - `WorksheetRules.SessionFor` splits each mix through `GroupResolver` and makes its packs with `PackRules.PacksFor`. It's refused while any line of any mix is Unassigned, naming them all.
-  - `PrepareViewModel` reads the groups and assignments again just before recording, since another PC may have changed them, and stamps the time from the injected `TimeProvider`.
+  - `WorksheetRules.SessionFor` divides each mix through `MixDivider` and makes its packs with `PackRules.PacksFor`. It's refused while there are no groups, or while any line of any mix is split into more grams than it has (`OverSplitNote`, naming them all). A made ingredient's `WorksheetMix.PartScale` is its lines' grams over its mix's batch weight, so its parts, which are per batch, scale with it.
+  - `PrepareViewModel` reads the groups and the mixes' parts again just before recording, since another PC may have changed them, and stamps the time from the injected `TimeProvider`.
   - The repository saves the session in one `SaveChanges`. Then the ViewModel asks its `ShowPrintout` interaction, which the view answers by opening `PrintPreviewWindow`.
 - **The Packs screen**:
   - `PacksViewModel` reads `GetShelfAsync(status)` (2026-10-31; it read every pack ever weighed): every pack of each session's mix that has a pack on hand or in the status picked, since `PackRules.CompleteBatches` and the batch counts need a batch's used and thrown-away packs too. Picking another status reads again. It filters the status picked in memory.
@@ -162,7 +166,7 @@ How the code is put together and how to work on it. The design decisions and the
 - **The copy** (2026-10-31). The screens read RMS's recipes from this database, never from RMS:
   - `RmsSync` reads everything first: `/categories`, `/ingredients`, `/boms`, `/materials`, `/mixes/details` (every mix with its lines in one call), `/products` and `/products/recipes` (with each product's packaging, price, cost and Wastage %). Only then does it hand the lot (`RmsRecipeCopy`) to `IRecipeCopyRepository.ReplaceAsync`, so RMS failing part way leaves the last copy whole.
   - `RecipeCopyRepository.ReplaceAsync` is one transaction under `pg_advisory_xact_lock`: two PCs syncing at once take turns. It empties the `recipe_*` tables with `ExecuteDeleteAsync`, adds the new rows and keeps the one `recipe_sync` row (when, and the counts). Saved plans are this app's own and aren't touched.
-  - Nothing points into the copy: assignments keep RMS's ids, and packs are snapshots. So a mix taken out of RMS just drops out.
+  - Nothing points into the copy: the mixes' parts keep RMS's ids, and packs are snapshots. So a mix taken out of RMS just drops out.
   - Its reads give the `Rms*` records, so the screens and `WorksheetRules.FromMix` read the copy as they read the API.
   - Only Settings (`/status`) and the sync talk to RMS.
 - **Snapshots.** What a pack was weighed with, `Pack` and `PackLine` keep for good, whatever later syncs bring.
@@ -179,7 +183,7 @@ How the code is put together and how to work on it. The design decisions and the
   - lengths;
   - enums stored by name;
   - the seeded Main, Dry and Wet groups;
-  - the group assignments' filtered unique indexes and their scope check;
+  - the mix line parts' unique indexes (a part per group, and one rest part, filtered on `grams IS NULL`) and their grams check;
   - the packs' check constraints, and `Version` as `xmin` (`IsRowVersion`), as on saved plans;
   - the copy's tables, keyed by RMS's own ids (`ValueGeneratedNever`), their lines by their parent and order.
 - **Repositories**:
@@ -204,8 +208,8 @@ How the code is put together and how to work on it. The design decisions and the
 
 | Project | What it tests | Needs |
 |---|---|---|
-| `ApplicationCore.Tests` | `Rules/` (`GroupResolver`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
-| `Infrastructure.Tests` | `Persistence/` (groups, assignments, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/JsonSettingsStoreTests` (the address, the kept plan table and the Vim keys), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
+| `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
+| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/JsonSettingsStoreTests` (the address, the kept plan table and the Vim keys), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
 | `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`, `KeyboardSettingsViewModelTests`, `RecordNameMatchTests`; `SyncViewModelTests`, `PlanViewModelTests`, `MixesViewModelTests`, `GroupsViewModelTests`, `PrepareViewModelTests` and `PacksViewModelTests`, on the database, RMS stood in for and synced from, the clock a `TestClock`; Plan's, Mixes' and Groups' test `:e name` too); `Printing/` (`PackPrintLayoutTests`, `PlanPrintLayoutTests`), on an STA thread (`StaThread`); `Vim/` (the keymap, key sequences, the command line, sums, hint labels, the mode kept across a dialog, and the keys driven through a real table, list and picker in an offscreen window, `OffscreenGrid`, on an STA thread, skipped without `SYNCFUSION_LICENSE_KEY`) | PostgreSQL for the ViewModel tests but Settings, Keyboard and `RecordNameMatch` |
 
 ## 8. Common changes

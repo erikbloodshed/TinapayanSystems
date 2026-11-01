@@ -20,8 +20,8 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var main = await AddGroupAsync("Main", 1);
         var wet = await AddGroupAsync("Wet", 3, useByHours: 12);
-        WeighLine flour = new(1, "Flour", null, 1000m);
-        WeighLine water = new(2, "Water", null, 600m);
+        WeighLine flour = new(1, "Flour", 1000m);
+        WeighLine water = new(2, "Water", 600m);
         var packs = PackRules.PacksFor(new WorksheetMix(7, "Pandesal Dough", "Dough", 2m, [flour, water]), [new(main, [flour]), new(wet, [water])], Weighed);
         return await CreateRepository().RecordAsync(
             new PrepSession { PreparedAt = Weighed, Source = PrepSource.Mixes, SourceDescription = "Pandesal Dough × 2", Packs = [.. packs] },

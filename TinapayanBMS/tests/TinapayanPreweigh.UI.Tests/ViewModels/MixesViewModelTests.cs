@@ -1,10 +1,8 @@
 using System.Reactive.Linq;
 using AwesomeAssertions;
 using Serilog;
-using TinapayanPreweigh.ApplicationCore.Interfaces;
 using TinapayanPreweigh.ApplicationCore.Rms;
 using TinapayanPreweigh.Domain.Entities;
-using TinapayanPreweigh.Domain.Enums;
 using TinapayanPreweigh.Infrastructure.Repositories;
 using TinapayanPreweigh.Tests.Common.Fixtures;
 using TinapayanPreweigh.UI.Tests.Fixtures;
@@ -13,8 +11,8 @@ using TinapayanPreweigh.UI.ViewModels;
 namespace TinapayanPreweigh.UI.Tests.ViewModels;
 
 /// <summary>
-/// The Mixes screen against a real database, RMS stood in for: the mixes by role, a mix's lines in their groups, and a
-/// line's group picked for that mix only.
+/// The Mixes screen against a real database, RMS stood in for: the mixes by role, a mix's batch divided into its groups,
+/// a line moved to another group, or some grams of it, and a line put back together.
 /// </summary>
 [Collection(DatabaseCollection.Name)]
 public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -27,10 +25,7 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
 
     private ComponentGroup _main = null!, _dry = null!, _wet = null!;
 
-    /// <summary>
-    /// Main, Dry and Wet; flour goes in Main and liquids in Wet by their categories, sugar in Dry by the ingredient, and salt
-    /// in nothing. Pandesal and Brioche are doughs, Ube Filling a filling.
-    /// </summary>
+    /// <summary>Main, Dry and Wet, nothing divided yet. Pandesal and Brioche are doughs, Ube Filling a filling.</summary>
     private async Task AddShopAsync()
     {
         _main = await AddGroupAsync("Main", 0);
@@ -47,11 +42,6 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         AddMix(PandesalDough, "Pandesal Dough", "Dough", 1, [(BreadFlour, "Bread Flour", 1000m), (Water, "Water", 600m), (Sugar, "Sugar", 120m), (Salt, "Salt", 20m)]);
         AddMix(BriocheDough, "Brioche Dough", "Dough", 1, [(BreadFlour, "Bread Flour", 500m), (Sugar, "Sugar", 80m)]);
         AddMix(UbeFilling, "Ube Filling", "Filling", 2, [(Sugar, "Sugar", 300m), (Water, "Water", 100m)]);
-
-        var assignments = Assignments();
-        await assignments.SetAsync(AssignmentKey.ForCategory(FlourCategory), _main.Id, "Flour", Cancellation);
-        await assignments.SetAsync(AssignmentKey.ForCategory(LiquidsCategory), _wet.Id, "Liquids", Cancellation);
-        await assignments.SetAsync(AssignmentKey.ForIngredient(Sugar), _dry.Id, "Sugar", Cancellation);
         await SyncAsync(_rms);
     }
 
@@ -60,13 +50,16 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
             new RmsMix(id, name, roleOrder, role, roleOrder, lines.Sum(l => l.Grams), null),
             [.. lines.Select(l => new RmsMixLine(l.Id, l.Name, l.Grams, false))]);
 
-    private GroupAssignmentRepository Assignments() => new(CreateDbContextFactory());
+    private MixLinePartRepository Parts() => new(CreateDbContextFactory());
+
+    private async Task<List<(int Mix, int Ingredient, int Group, decimal? Grams)>> SavedPartsAsync() =>
+        [.. (await Parts().GetAllAsync(Cancellation)).Select(p => (p.RmsSubAssemblyId, p.RmsIngredientId, p.GroupId, p.Grams))];
 
     private MixesViewModel CreateViewModel()
     {
         ReactiveUIBootstrapper.EnsureInitialized();
         var factory = CreateDbContextFactory();
-        return new MixesViewModel(new RecipeCopyRepository(factory), new ComponentGroupRepository(factory), new GroupAssignmentRepository(factory), new LoggerConfiguration().CreateLogger());
+        return new MixesViewModel(new RecipeCopyRepository(factory), new ComponentGroupRepository(factory), new MixLinePartRepository(factory), new LoggerConfiguration().CreateLogger());
     }
 
     private static async Task PickAsync(MixesViewModel viewModel, int mixId, int lineCount)
@@ -75,7 +68,8 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         await WaitUntilAsync(() => viewModel.Lines.Count == lineCount && viewModel.Title == viewModel.SelectedMix.Name);
     }
 
-    private static MixLineRow Line(MixesViewModel viewModel, int ingredientId) => viewModel.Lines.Single(l => l.IngredientId == ingredientId);
+    private static MixLineRow Line(MixesViewModel viewModel, int ingredientId, ComponentGroup group) =>
+        viewModel.Lines.Single(l => l.IngredientId == ingredientId && l.SavedGroupId == group.Id);
 
     [Fact]
     public async Task OpenByName_picks_the_mix_a_name_means_best_as_the_Vim_command_line_asks()
@@ -94,6 +88,20 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Fact]
+    public async Task OpenByName_finds_a_mix_the_search_hides_and_clears_the_search()
+    {
+        await AddShopAsync();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+        viewModel.MixSearch = "brio";
+
+        viewModel.OpenByName("ube").Should().BeTrue();
+
+        viewModel.MixSearch.Should().BeEmpty();
+        viewModel.SelectedMix!.Name.Should().Be("Ube Filling");
+    }
+
+    [Fact]
     public async Task The_mixes_are_listed_under_their_roles_in_RMSs_order()
     {
         await AddShopAsync();
@@ -109,7 +117,24 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Fact]
-    public async Task A_mixs_lines_are_split_into_their_groups_in_order_with_the_unassigned_last_and_named()
+    public async Task The_search_narrows_the_mixes_to_those_whose_name_or_role_holds_it()
+    {
+        await AddShopAsync();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+
+        viewModel.MixSearch = "brio";
+        viewModel.Mixes.Select(m => m.Name).Should().Equal("Brioche Dough");
+
+        viewModel.MixSearch = "fill";
+        viewModel.Mixes.Select(m => m.Name).Should().Equal("Ube Filling");
+
+        viewModel.MixSearch = "";
+        viewModel.Mixes.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task A_mix_nobody_divided_is_all_in_the_first_group()
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
@@ -118,91 +143,113 @@ public class MixesViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
         await PickAsync(viewModel, PandesalDough, 4);
 
         viewModel.Caption.Should().Be("Dough · 1,740 g a batch");
-        viewModel.Lines.Select(l => (l.Ingredient, l.Section.Title, l.FromText)).Should().Equal(
-            ("Bread Flour", "Main · 1,000 g", "Its category"),
-            ("Sugar", "Dry · 120 g", "The ingredient"),
-            ("Water", "Wet · 600 g", "Its category"),
-            ("Salt", "Unassigned", "Nothing yet"));
-        viewModel.Lines.Select(l => l.Section).Should().BeInAscendingOrder();
-        Line(viewModel, Salt).GroupId.Should().BeNull();
-        viewModel.UnassignedNote.Should().Be("1 ingredient has no group: Salt. Pick one for each before this mix is weighed.");
+        viewModel.Lines.Select(l => (l.Ingredient, l.Section.Title, l.Grams, l.SplitText)).Should().Equal(
+            ("Bread Flour", "Main · 1,740 g", 1000m, ""),
+            ("Water", "Main · 1,740 g", 600m, ""),
+            ("Sugar", "Main · 1,740 g", 120m, ""),
+            ("Salt", "Main · 1,740 g", 20m, ""));
+        viewModel.Lines.Should().AllSatisfy(l => l.GroupId.Should().Be(_main.Id));
+        viewModel.OverSplitNote.Should().BeNull();
     }
 
     [Fact]
-    public async Task Picking_a_lines_group_puts_it_there_in_that_mix_only()
+    public async Task Picking_a_lines_group_moves_it_there_in_that_mix_only()
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.Execute();
         await PickAsync(viewModel, UbeFilling, 2);
 
-        var sugar = Line(viewModel, Sugar);
+        var sugar = Line(viewModel, Sugar, _main);
         sugar.GroupId = _wet.Id;
         await viewModel.PickGroupCommand.Execute(sugar);
 
         viewModel.ErrorMessage.Should().BeNull();
-        viewModel.SuccessMessage.Should().Be("Sugar goes in Wet in Ube Filling only.");
-        Line(viewModel, Sugar).Should().Match<MixLineRow>(l => l.SavedGroupId == _wet.Id && l.From == AssignmentScope.MixLine);
-        viewModel.Lines.Select(l => l.Section.Title).Should().Equal("Wet · 400 g", "Wet · 400 g");
-        (await Assignments().GetAllAsync(Cancellation)).Should().ContainSingle(a => a.Scope == AssignmentScope.MixLine)
-            .Which.Should().Match<GroupAssignment>(a => a.RmsSubAssemblyId == UbeFilling && a.RmsIngredientId == Sugar && a.CachedName == "Ube Filling: Sugar");
+        viewModel.SuccessMessage.Should().Be("300 g of Sugar a batch goes in Wet in Ube Filling now.");
+        viewModel.Lines.Select(l => (l.Ingredient, l.Section.Title)).Should().Equal(("Water", "Main · 100 g"), ("Sugar", "Wet · 300 g"));
+        viewModel.SelectedLine.Should().Match<MixLineRow>(l => l.IngredientId == Sugar && l.SavedGroupId == _wet.Id);
+        (await SavedPartsAsync()).Should().Equal((UbeFilling, Sugar, _wet.Id, (decimal?)null));
+        (await Parts().GetAllAsync(Cancellation)).Single().CachedName.Should().Be("Ube Filling: Sugar");
 
-        // Sugar in the doughs is still Dry.
+        // Sugar in the doughs is still in Main.
         await PickAsync(viewModel, BriocheDough, 2);
-        Line(viewModel, Sugar).SavedGroupId.Should().Be(_dry.Id);
+        Line(viewModel, Sugar, _main).Grams.Should().Be(80m);
     }
 
     [Fact]
-    public async Task Picking_the_group_the_ingredient_gives_takes_the_lines_own_away()
-    {
-        await AddShopAsync();
-        await Assignments().SetAsync(AssignmentKey.ForMixLine(UbeFilling, Sugar), _wet.Id, "Ube Filling: Sugar", Cancellation);
-        var viewModel = CreateViewModel();
-        await viewModel.LoadCommand.Execute();
-        await PickAsync(viewModel, UbeFilling, 2);
-
-        var sugar = Line(viewModel, Sugar);
-        sugar.GroupId = _dry.Id;
-        await viewModel.PickGroupCommand.Execute(sugar);
-
-        viewModel.SuccessMessage.Should().Be("Sugar goes in Dry in Ube Filling, as it does everywhere.");
-        Line(viewModel, Sugar).From.Should().Be(AssignmentScope.Ingredient);
-        (await Assignments().GetAllAsync(Cancellation)).Should().NotContain(a => a.Scope == AssignmentScope.MixLine);
-    }
-
-    [Fact]
-    public async Task Use_Ingredients_Group_takes_a_lines_own_group_away()
-    {
-        await AddShopAsync();
-        await Assignments().SetAsync(AssignmentKey.ForMixLine(UbeFilling, Sugar), _wet.Id, "Ube Filling: Sugar", Cancellation);
-        var viewModel = CreateViewModel();
-        await viewModel.LoadCommand.Execute();
-        await PickAsync(viewModel, UbeFilling, 2);
-
-        viewModel.SelectedLine = Line(viewModel, Water);
-        (await viewModel.UseIngredientGroupCommand.CanExecute.FirstAsync()).Should().BeFalse("Water's group comes from its category");
-        viewModel.SelectedLine = Line(viewModel, Sugar);
-        await viewModel.UseIngredientGroupCommand.Execute();
-
-        viewModel.SuccessMessage.Should().Be("Sugar goes in Dry in Ube Filling, as it does everywhere.");
-        viewModel.SelectedLine.Should().Match<MixLineRow>(l => l.IngredientId == Sugar && l.SavedGroupId == _dry.Id && l.From == AssignmentScope.Ingredient);
-        (await Assignments().GetAllAsync(Cancellation)).Should().NotContain(a => a.Scope == AssignmentScope.MixLine);
-    }
-
-    [Fact]
-    public async Task Giving_the_unassigned_line_a_group_clears_the_note()
+    public async Task Moving_some_grams_of_a_line_splits_it_between_two_groups()
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.Execute();
         await PickAsync(viewModel, PandesalDough, 4);
 
-        var salt = Line(viewModel, Salt);
-        salt.GroupId = _dry.Id;
-        await viewModel.PickGroupCommand.Execute(salt);
+        viewModel.SelectedLine = Line(viewModel, Sugar, _main);
+        viewModel.MoveCaption.Should().Be("Sugar: 120 g a batch in Main");
+        viewModel.MoveToGroupId.Should().Be(_dry.Id, "the first group other than its own");
+        viewModel.MoveGrams = 30m;
+        viewModel.MoveToGroupId = _wet.Id;
+        await viewModel.MoveCommand.Execute();
 
-        viewModel.UnassignedNote.Should().BeNull();
-        viewModel.Lines.Select(l => l.Section.Title).Distinct().Should().Equal("Main · 1,000 g", "Dry · 140 g", "Wet · 600 g");
+        viewModel.ErrorMessage.Should().BeNull();
+        viewModel.SuccessMessage.Should().Be("30 g of Sugar a batch goes in Wet in Pandesal Dough now.");
+        viewModel.Lines.Select(l => (l.Ingredient, l.Section.Title, l.Grams, l.SplitText)).Should().Equal(
+            ("Bread Flour", "Main · 1,710 g", 1000m, ""),
+            ("Water", "Main · 1,710 g", 600m, ""),
+            ("Sugar", "Main · 1,710 g", 90m, "Part of 120 g"),
+            ("Salt", "Main · 1,710 g", 20m, ""),
+            ("Sugar", "Wet · 30 g", 30m, "Part of 120 g"));
+        viewModel.SelectedLine.Should().Match<MixLineRow>(l => l.IngredientId == Sugar && l.SavedGroupId == _main.Id && l.Grams == 90m);
+        (await SavedPartsAsync()).Should().BeEquivalentTo([(PandesalDough, Sugar, _main.Id, (decimal?)null), (PandesalDough, Sugar, _wet.Id, (decimal?)30m)]);
+    }
+
+    [Fact]
+    public async Task Moving_more_than_the_part_holds_is_refused_and_nothing_is_saved()
+    {
+        await AddShopAsync();
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+        await PickAsync(viewModel, PandesalDough, 4);
+
+        viewModel.SelectedLine = Line(viewModel, Sugar, _main);
+        viewModel.MoveGrams = 150m;
+        await viewModel.MoveCommand.Execute();
+
+        viewModel.ErrorMessage.Should().Be("That group has only 120 g of Sugar to move.");
+        (await SavedPartsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Put_Back_Together_puts_a_divided_line_back_whole_in_the_first_group()
+    {
+        await AddShopAsync();
+        await Parts().SetAsync(PandesalDough, Sugar, [new(_dry.Id, null), new(_wet.Id, 30m)], "Pandesal Dough: Sugar", Cancellation);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+        await PickAsync(viewModel, PandesalDough, 5);
+
+        viewModel.SelectedLine = Line(viewModel, Water, _main);
+        (await viewModel.PutBackTogetherCommand.CanExecute.FirstAsync()).Should().BeFalse("Water was never divided");
+        viewModel.SelectedLine = Line(viewModel, Sugar, _wet);
+        await viewModel.PutBackTogetherCommand.Execute();
+
+        viewModel.SuccessMessage.Should().Be("All of Sugar goes in Main in Pandesal Dough again.");
+        viewModel.Lines.Select(l => l.Section.Title).Distinct().Should().Equal("Main · 1,740 g");
+        viewModel.SelectedLine.Should().Match<MixLineRow>(l => l.IngredientId == Sugar && l.Grams == 120m);
+        (await SavedPartsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_line_split_into_more_than_RMSs_recipe_now_has_is_named()
+    {
+        await AddShopAsync();
+        await Parts().SetAsync(PandesalDough, Sugar, [new(_main.Id, null), new(_dry.Id, 100m), new(_wet.Id, 50m)], "Pandesal Dough: Sugar", Cancellation);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+
+        await PickAsync(viewModel, PandesalDough, 5);
+
+        viewModel.OverSplitNote.Should().StartWith("Some ingredients are split into more than the recipe has: Pandesal Dough (Sugar: 150 g of 120 g).");
     }
 
     [Fact]

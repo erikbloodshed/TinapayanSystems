@@ -16,7 +16,7 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261031065234_AddPlanMoneyAndResults";
+    public override string LastMigrationId => "20261101092656_DivideMixesIntoParts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -85,7 +85,7 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.GroupAssignment", b =>
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.MixLinePart", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -101,52 +101,41 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("cached_name")
                     .UseCollation("case_insensitive");
 
+                b.Property<decimal?>("Grams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("grams");
+
                 b.Property<int>("GroupId")
                     .HasColumnType("integer")
                     .HasColumnName("group_id");
 
-                b.Property<int?>("RmsCategoryId")
-                    .HasColumnType("integer")
-                    .HasColumnName("rms_category_id");
-
-                b.Property<int?>("RmsIngredientId")
+                b.Property<int>("RmsIngredientId")
                     .HasColumnType("integer")
                     .HasColumnName("rms_ingredient_id");
 
-                b.Property<int?>("RmsSubAssemblyId")
+                b.Property<int>("RmsSubAssemblyId")
                     .HasColumnType("integer")
                     .HasColumnName("rms_sub_assembly_id");
 
-                b.Property<string>("Scope")
-                    .IsRequired()
-                    .HasMaxLength(20)
-                    .HasColumnType("character varying(20)")
-                    .HasColumnName("scope");
-
                 b.HasKey("Id")
-                    .HasName("pk_group_assignments");
+                    .HasName("pk_mix_line_parts");
 
                 b.HasIndex("GroupId")
-                    .HasDatabaseName("ix_group_assignments_group_id");
-
-                b.HasIndex("RmsCategoryId")
-                    .IsUnique()
-                    .HasDatabaseName("ix_group_assignments_category")
-                    .HasFilter("scope = 'Category'");
-
-                b.HasIndex("RmsIngredientId")
-                    .IsUnique()
-                    .HasDatabaseName("ix_group_assignments_ingredient")
-                    .HasFilter("scope = 'Ingredient'");
+                    .HasDatabaseName("ix_mix_line_parts_group_id");
 
                 b.HasIndex("RmsSubAssemblyId", "RmsIngredientId")
                     .IsUnique()
-                    .HasDatabaseName("ix_group_assignments_mix_line")
-                    .HasFilter("scope = 'MixLine'");
+                    .HasDatabaseName("ix_mix_line_parts_rest")
+                    .HasFilter("grams IS NULL");
 
-                b.ToTable("group_assignments", t =>
+                b.HasIndex("RmsSubAssemblyId", "RmsIngredientId", "GroupId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_mix_line_parts_line_group");
+
+                b.ToTable("mix_line_parts", t =>
                     {
-                        t.HasCheckConstraint("ck_group_assignments_scope_ids", "(scope = 'Category' AND rms_category_id IS NOT NULL AND rms_ingredient_id IS NULL AND rms_sub_assembly_id IS NULL)\nOR (scope = 'Ingredient' AND rms_category_id IS NULL AND rms_ingredient_id IS NOT NULL AND rms_sub_assembly_id IS NULL)\nOR (scope = 'MixLine' AND rms_category_id IS NULL AND rms_ingredient_id IS NOT NULL AND rms_sub_assembly_id IS NOT NULL)");
+                        t.HasCheckConstraint("ck_mix_line_parts_grams", "grams IS NULL OR grams > 0");
                     });
             });
 
@@ -993,14 +982,14 @@ partial class TinapayanPreweighDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.GroupAssignment", b =>
+        modelBuilder.Entity("TinapayanPreweigh.Domain.Entities.MixLinePart", b =>
             {
                 b.HasOne("TinapayanPreweigh.Domain.Entities.ComponentGroup", "Group")
                     .WithMany()
                     .HasForeignKey("GroupId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
-                    .HasConstraintName("fk_group_assignments_component_groups_group_id");
+                    .HasConstraintName("fk_mix_line_parts_component_groups_group_id");
 
                 b.Navigation("Group");
             });

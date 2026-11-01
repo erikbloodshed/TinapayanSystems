@@ -36,9 +36,10 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     private ComponentGroup _main = null!, _dry = null!, _wet = null!;
 
     /// <summary>
-    /// Main, Dry and Wet (12 hours); flour in Main, liquids in Wet and sugars in Dry by their categories; salt in nothing.
-    /// Pandesal Dough is flour, water and sugar; Ube Filling is sugar and salt. The product Pandesal has a dough of its own,
-    /// 2,000 g of flour, water and a sugar syrup made from sugar and water, at 12 g a piece.
+    /// Main, Dry and Wet (12 hours). Pandesal Dough is flour, water and sugar, divided flour in Main, sugar in Dry and water
+    /// in Wet; Ube Filling is sugar and salt, not divided. The product Pandesal has a dough of its own, 2,000 g of flour,
+    /// water and a sugar syrup, divided as Pandesal Dough is, at 12 g a piece; the syrup is made from Syrup Base's 400 g a
+    /// batch of sugar and water, its sugar in Dry but for 50 g a batch in Wet, and its water in Wet.
     /// </summary>
     private async Task AddShopAsync()
     {
@@ -61,6 +62,9 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
         _rms.Mixes[UbeFilling] = new RmsMixDetail(
             new RmsMix(UbeFilling, "Ube Filling", 2, "Filling", 2, 305m, null),
             [new(Sugar, "Sugar", 300m, false), new(Salt, "Salt", 5m, false)]);
+        _rms.Mixes[SyrupBase] = new RmsMixDetail(
+            new RmsMix(SyrupBase, "Syrup Base", 3, "Syrup", 3, 400m, null),
+            [new(Sugar, "Sugar", 250m, false), new(Water, "Water", 150m, false)]);
         _rms.Products.Add(new RmsProduct(Pandesal, "Pandesal", "Bread", "Production", false, 1));
         _rms.Recipes.Add(new RmsProductRecipe(
             Pandesal,
@@ -68,12 +72,19 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
             [],
             [new RmsSection(PandesalOwnDough, "Dough", null, "Dough", "WeightPerPiece", 12m, [new(Flour, "Flour", 1000m), new(Water, "Water", 600m), new(SugarSyrup, "Sugar Syrup", 400m)], [])]));
 
-        var assignments = new GroupAssignmentRepository(CreateDbContextFactory());
-        await assignments.SetAsync(AssignmentKey.ForCategory(FlourCategory), _main.Id, "Flour", Cancellation);
-        await assignments.SetAsync(AssignmentKey.ForCategory(LiquidsCategory), _wet.Id, "Liquids", Cancellation);
-        await assignments.SetAsync(AssignmentKey.ForCategory(SugarsCategory), _dry.Id, "Sugars", Cancellation);
+        var parts = Parts();
+        foreach (var dough in (int[])[PandesalDough, PandesalOwnDough])
+        {
+            await parts.SetAsync(dough, Water, [new(_wet.Id, null)], "Dough: Water", Cancellation);
+            await parts.SetAsync(dough, dough == PandesalDough ? Sugar : SugarSyrup, [new(_dry.Id, null)], "Dough: Sugar", Cancellation);
+        }
+
+        await parts.SetAsync(SyrupBase, Sugar, [new(_dry.Id, null), new(_wet.Id, 50m)], "Syrup Base: Sugar", Cancellation);
+        await parts.SetAsync(SyrupBase, Water, [new(_wet.Id, null)], "Syrup Base: Water", Cancellation);
         await SyncAsync(_rms);
     }
+
+    private MixLinePartRepository Parts() => new(CreateDbContextFactory());
 
     private PrepareViewModel CreateViewModel(bool confirm = true)
     {
@@ -83,7 +94,7 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
             new RecipeCopyRepository(factory),
             new SavedPlanRepository(factory),
             new ComponentGroupRepository(factory),
-            new GroupAssignmentRepository(factory),
+            new MixLinePartRepository(factory),
             new PackRepository(factory),
             new TestClock(Now),
             new LoggerConfiguration().CreateLogger());
@@ -130,7 +141,7 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
         await viewModel.LoadCommand.Execute();
 
         viewModel.ErrorMessage.Should().BeNull();
-        viewModel.Mixes.Select(m => m.Name).Should().Equal("Pandesal Dough", "Ube Filling");
+        viewModel.Mixes.Select(m => m.Name).Should().Equal("Pandesal Dough", "Ube Filling", "Syrup Base");
         viewModel.Products.Select(p => p.Name).Should().Equal("Pandesal");
         viewModel.Plans.Single().Should().Match<PlanOption>(p => p.Label.StartsWith("Saturday · ", StringComparison.Ordinal) && p.Details.StartsWith("1 product, half batches allowed", StringComparison.Ordinal));
     }
@@ -152,7 +163,7 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
             ("Pandesal Dough · 2½ batches", "Main · 1,000 g a batch", "Flour", 1000m, 2500m),
             ("Pandesal Dough · 2½ batches", "Dry · 120 g a batch", "Sugar", 120m, 300m),
             ("Pandesal Dough · 2½ batches", "Wet · 600 g a batch", "Water", 600m, 1500m));
-        viewModel.UnassignedNote.Should().BeNull();
+        viewModel.BlockedNote.Should().BeNull();
     }
 
     [Fact]
@@ -214,20 +225,53 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     }
 
     [Fact]
-    public async Task A_worksheet_with_an_ingredient_in_no_group_names_it_and_isnt_recorded()
+    public async Task A_mix_nobody_divided_is_one_pack_a_batch_in_the_first_group()
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.Execute();
+        await AddAsync(viewModel, UbeFilling, 2);
+
+        viewModel.Summary.Should().Be("1 mix · 2 packs");
+        viewModel.Lines.Select(l => (l.Group.Title, l.Ingredient)).Should().Equal(("Main · 305 g a batch", "Sugar"), ("Main · 305 g a batch", "Salt"));
+        viewModel.BlockedNote.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_ingredient_split_between_groups_is_recorded_in_each_of_their_packs()
+    {
+        await AddShopAsync();
+        await Parts().SetAsync(UbeFilling, Sugar, [new(_main.Id, null), new(_wet.Id, 100m)], "Ube Filling: Sugar", Cancellation);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
+        await AddAsync(viewModel, UbeFilling, 0, half: true);
+
+        viewModel.Lines.Select(l => (l.Group.Title, l.Ingredient, l.PerBatch, l.Total)).Should().Equal(
+            ("Main · 205 g a batch", "Sugar", 200m, 100m), ("Main · 205 g a batch", "Salt", 5m, 2.5m), ("Wet · 100 g a batch", "Sugar", 100m, 50m));
+        await viewModel.RecordCommand.Execute();
+
+        viewModel.ErrorMessage.Should().BeNull();
+        var packs = await SavedPacksAsync();
+        packs.Select(p => (p.GroupName, p.TotalGrams)).Should().Equal(("Main", 102.5m), ("Wet", 50m));
+        packs[0].Lines.Select(l => (l.IngredientName, l.Grams)).Should().Equal(("Sugar", 100m), ("Salt", 2.5m));
+        packs[1].Lines.Select(l => (l.IngredientName, l.Grams)).Should().Equal(("Sugar", 50m));
+    }
+
+    [Fact]
+    public async Task A_worksheet_with_a_line_split_into_more_than_the_recipe_has_names_it_and_isnt_recorded()
+    {
+        await AddShopAsync();
+        await Parts().SetAsync(UbeFilling, Sugar, [new(_main.Id, null), new(_dry.Id, 400m)], "Ube Filling: Sugar", Cancellation);
+        var viewModel = CreateViewModel();
+        await viewModel.LoadCommand.Execute();
         await AddAsync(viewModel, UbeFilling, 1);
 
-        viewModel.UnassignedNote.Should().Be(
-            "Some ingredients have no group: Ube Filling (Salt). Give them one on the Groups or Mixes screen before recording.");
-        viewModel.Lines.Select(l => l.Group.Title).Should().Equal("Dry · 300 g a batch", "Unassigned");
+        viewModel.BlockedNote.Should().Be(
+            "Some ingredients are split into more than the recipe has: Ube Filling (Sugar: 400 g of 300 g). Move grams back on the Mixes screen, then record again.");
 
         await viewModel.RecordCommand.Execute();
 
-        viewModel.ErrorMessage.Should().Be(viewModel.UnassignedNote);
+        viewModel.ErrorMessage.Should().Be(viewModel.BlockedNote);
         (await SavedPacksAsync()).Should().BeEmpty();
     }
 
@@ -254,8 +298,11 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
 
         await viewModel.RecordCommand.Execute();
         var packs = await SavedPacksAsync();
+        // The syrup's 800 g are 2 of Syrup Base's 400 g batches, so 100 g of its sugar goes in Wet.
         packs.Where(p => p.MixName == "Sugar Syrup").Select(p => (p.RoleName, p.GroupName, p.TotalGrams, p.RmsSubAssemblyId)).Should().Equal(
-            (PackRules.MadeIngredientRole, "Dry", 500m, SyrupBase), (PackRules.MadeIngredientRole, "Wet", 300m, SyrupBase));
+            (PackRules.MadeIngredientRole, "Dry", 400m, SyrupBase), (PackRules.MadeIngredientRole, "Wet", 400m, SyrupBase));
+        packs.Single(p => p is { MixName: "Sugar Syrup", GroupName: "Wet" }).Lines.Select(l => (l.IngredientName, l.Grams)).Should().Equal(
+            ("Sugar", 100m), ("Water", 300m));
         packs.Where(p => p.MixName == "Pandesal Dough" && p.BatchNumber == 1).Select(p => (p.GroupName, p.TotalGrams, p.RmsSubAssemblyId)).Should().Equal(
             ("Main", 1000m, PandesalOwnDough), ("Dry", 400m, PandesalOwnDough), ("Wet", 600m, PandesalOwnDough));
         packs[0].PrepSession!.Source.Should().Be(PrepSource.Product);
@@ -288,15 +335,17 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
     {
         await AddShopAsync();
         var data = await new RecipeCopyRepository(CreateDbContextFactory()).GetPlanningDataAsync(Cancellation);
-        var sheet = PlanSheetBuilder.Build([(Pandesal, 100m)], data);
+        var sheet = PlanSheetBuilder.Build([(Pandesal, 300m)], data);
         var viewModel = CreateViewModel();
 
-        await viewModel.TakePlanAsync(sheet, "Pandesal × 100", new DateOnly(2026, 11, 7));
+        await viewModel.TakePlanAsync(sheet, "Pandesal × 300", new DateOnly(2026, 11, 7));
 
         viewModel.ErrorMessage.Should().BeNull();
-        viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal × 100");
-        viewModel.Lines.Select(l => l.Mix.Title).Distinct().Should().Equal("Pandesal Dough · 1 batch", "Sugar Syrup · 1 batch");
-        viewModel.UnassignedNote.Should().BeNull("the categories were read for it, though the screen hadn't loaded");
+        viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal × 300");
+        viewModel.Lines.Select(l => l.Mix.Title).Distinct().Should().Equal("Pandesal Dough · 2 batches", "Sugar Syrup · 1 batch");
+        viewModel.BlockedNote.Should().BeNull();
+        viewModel.Lines.Where(l => l.Mix.Title == "Sugar Syrup · 1 batch").Select(l => (l.Group.Title, l.Ingredient, l.PerBatch)).Should().Contain(
+            ("Wet · 400 g a batch", "Sugar", 100m), "the syrup's 800 g are 2 of Syrup Base's batches, which were read for it, though the screen hadn't loaded");
     }
 
     [Fact]
@@ -313,7 +362,7 @@ public class PrepareViewModelTests(DatabaseFixture fixture) : PersistenceTestBas
 
         viewModel.SuccessMessage.Should().Be("Ube Filling was taken off the worksheet.");
         viewModel.Lines.Select(l => l.Mix.Title).Distinct().Should().Equal("Pandesal Dough · 1 batch");
-        viewModel.UnassignedNote.Should().BeNull();
+        viewModel.BlockedNote.Should().BeNull();
         viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal Dough × 1 batch");
     }
 }

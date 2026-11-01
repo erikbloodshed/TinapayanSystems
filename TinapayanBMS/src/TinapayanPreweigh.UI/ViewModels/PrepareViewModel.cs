@@ -24,13 +24,13 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
     private readonly IRecipeCopyRepository _recipes;
     private readonly ISavedPlanRepository _savedPlans;
     private readonly IComponentGroupRepository _groupRepository;
-    private readonly IGroupAssignmentRepository _assignmentRepository;
+    private readonly IMixLinePartRepository _partRepository;
     private readonly IPackRepository _packs;
     private readonly TimeProvider _clock;
 
     private IReadOnlyList<ComponentGroup> _groups = [];
-    private GroupResolver _resolver = new([]);
-    private Dictionary<int, int> _categoryOf = [];
+    private MixDivider _divider = new([]);
+    private Dictionary<int, decimal> _batchWeightOf = [];
     private PlanningData _planning = PlanningData.Empty;
 
     // The worksheet: its mixes, where they came from, and what that's called on the session.
@@ -43,7 +43,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         IRecipeCopyRepository recipes,
         ISavedPlanRepository savedPlans,
         IComponentGroupRepository groups,
-        IGroupAssignmentRepository assignments,
+        IMixLinePartRepository parts,
         IPackRepository packs,
         TimeProvider clock,
         ILogger logger)
@@ -52,7 +52,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         _recipes = recipes;
         _savedPlans = savedPlans;
         _groupRepository = groups;
-        _assignmentRepository = assignments;
+        _partRepository = parts;
         _packs = packs;
         _clock = clock;
         _selectedSource = Sources[0];
@@ -188,12 +188,15 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         private set => this.RaiseAndSetIfChanged(ref _summary, value);
     }
 
-    private string? _unassignedNote;
-    /// <summary>The worksheet's ingredients in no group, by mix, which keep it from being recorded; null when there are none.</summary>
-    public string? UnassignedNote
+    private string? _blockedNote;
+    /// <summary>
+    /// What keeps the worksheet from being recorded: no groups to weigh into, or lines split into more than the recipe has,
+    /// by mix; null when nothing does.
+    /// </summary>
+    public string? BlockedNote
     {
-        get => _unassignedNote;
-        private set => this.RaiseAndSetIfChanged(ref _unassignedNote, value);
+        get => _blockedNote;
+        private set => this.RaiseAndSetIfChanged(ref _blockedNote, value);
     }
 
     private string? _issuesNote;
@@ -215,7 +218,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
     /// <summary>Input: a recorded session. The View opens its weighing sheet and labels to print.</summary>
     public Interaction<PrepSession, RxVoid> ShowPrintout { get; } = new();
 
-    /// <summary>Reads the mixes, products and ingredients from the copy of RMS, the saved plans, and the groups and assignments.</summary>
+    /// <summary>Reads the mixes and products from the copy of RMS, the saved plans, and the groups and the mixes' division.</summary>
     public ReactiveCommand<RxVoid, RxVoid> LoadCommand { get; }
 
     /// <summary>Puts the picked mix on the worksheet in the batches given, in place of its batches there if it's on it already.</summary>
@@ -246,7 +249,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         var mixes = await _recipes.GetMixesAsync(CancellationToken.None);
         var products = await _recipes.GetProductsAsync(CancellationToken.None);
         var plans = await _savedPlans.GetAllAsync(CancellationToken.None);
-        await ReadIngredientsAsync();
+        _batchWeightOf = mixes.ToDictionary(m => m.Id, m => m.BatchWeight);
         _planning = await _recipes.GetPlanningDataAsync(CancellationToken.None);
 
         ApplyRefresh(() =>
@@ -264,20 +267,17 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
     private async Task ReadGroupsAsync()
     {
         _groups = await _groupRepository.GetAllAsync(CancellationToken.None);
-        _resolver = new GroupResolver(await _assignmentRepository.GetAllAsync(CancellationToken.None));
+        _divider = new MixDivider(await _partRepository.GetAllAsync(CancellationToken.None));
     }
-
-    /// <summary>Each ingredient's RMS category, which a worksheet line's group can come from.</summary>
-    private async Task ReadIngredientsAsync() =>
-        _categoryOf = (await _recipes.GetIngredientsAsync(CancellationToken.None)).ToDictionary(i => i.Id, i => i.CategoryId);
 
     /// <summary>
     /// Makes the worksheet the plan the Plan screen worked out (its Weigh this plan), called <paramref name="description"/>,
-    /// for <paramref name="forDate"/>. The ingredients' categories are read for it, as this screen may not have loaded yet.
+    /// for <paramref name="forDate"/>. The mixes' batch weights, which a made ingredient's parts are scaled by, are read
+    /// for it, as this screen may not have loaded yet.
     /// </summary>
     public Task TakePlanAsync(PlanSheet plan, string description, DateOnly? forDate) => RunSafelyAsync(async () =>
     {
-        await ReadIngredientsAsync();
+        _batchWeightOf = (await _recipes.GetMixesAsync(CancellationToken.None)).ToDictionary(m => m.Id, m => m.BatchWeight);
         ShowPlan(plan, PrepSource.Plan, description, forDate);
         await ReadGroupsAsync();
         ShowWorksheet();
@@ -291,7 +291,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         }
 
         var batches = BatchesToAdd + (AddHalfBatch ? 0.5m : 0m);
-        var mix = WorksheetRules.FromMix(await _recipes.GetMixAsync(picked.Id, CancellationToken.None), batches, _categoryOf);
+        var mix = WorksheetRules.FromMix(await _recipes.GetMixAsync(picked.Id, CancellationToken.None), batches);
         if (_worksheetSource != PrepSource.Mixes)
         {
             StartWorksheet(PrepSource.Mixes, null);
@@ -343,7 +343,7 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
     private void ShowPlan(PlanSheet plan, PrepSource source, string description, DateOnly? forDate)
     {
         StartWorksheet(source, forDate);
-        _worksheet.AddRange(WorksheetRules.FromPlan(plan, _categoryOf));
+        _worksheet.AddRange(WorksheetRules.FromPlan(plan, _batchWeightOf));
         _description = description;
         IssuesNote = plan.Notes.Count == 0 ? null : $"The plan noted: {string.Join(" ", plan.Notes)}";
         SuccessMessage = _worksheet.Count == 0
@@ -385,48 +385,43 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
         ShowWorksheet();
     }
 
-    /// <summary>The worksheet's lines in their mixes and groups as the assignments are now, its packs counted, its gaps named.</summary>
+    /// <summary>The worksheet's lines in their mixes and groups as the mixes are divided now, its packs counted, what keeps it from being recorded named.</summary>
     private void ShowWorksheet()
     {
         Lines.Clear();
         var packs = 0;
-        List<string> unassigned = [];
+        List<(string Mix, MixDivision Division)> divisions = [];
         for (var m = 0; m < _worksheet.Count; m++)
         {
             var mix = _worksheet[m];
             var mixSection = new ListSection(m, $"{mix.Name} · {BatchText.Of(mix.Batches)}");
-            var split = _resolver.Split(mix.SubAssemblyId, mix.LinesPerBatch, _groups);
-            for (var g = 0; g < split.Count; g++)
+            var division = _divider.Divide(mix.SubAssemblyId, mix.LinesPerBatch, mix.PartScale, _groups);
+            for (var g = 0; g < division.Groups.Count; g++)
             {
-                var (group, lines) = (split[g].Group, split[g].Lines);
-                var groupSection = new ListSection(
-                    g, group is null ? "Unassigned" : string.Create(CultureInfo.CurrentCulture, $"{group.Name} · {lines.Sum(l => l.Grams):#,0.#} g a batch"));
+                var (group, lines) = (division.Groups[g].Group, division.Groups[g].Lines);
+                var groupSection = new ListSection(g, string.Create(CultureInfo.CurrentCulture, $"{group.Name} · {lines.Sum(l => l.Grams):#,0.#} g a batch"));
                 foreach (var line in lines)
                 {
                     Lines.Add(new WorksheetLineRow(m, mixSection, groupSection, line.Ingredient, line.Grams, line.Grams * mix.Batches));
                 }
             }
 
-            var batches = (int)decimal.Ceiling(mix.Batches);
-            packs += batches * split.Count(s => s.Group is not null);
-            var missing = split.Where(s => s.Group is null).SelectMany(s => s.Lines).Select(l => l.Ingredient).Distinct().ToList();
-            if (missing.Count > 0)
-            {
-                unassigned.Add($"{mix.Name} ({string.Join(", ", missing)})");
-            }
+            packs += (int)decimal.Ceiling(mix.Batches) * division.Groups.Count;
+            divisions.Add((mix.Name, division));
         }
 
         WorksheetTitle = _worksheet.Count == 0 ? "Worksheet" : $"Worksheet: {_description}";
         Summary = _worksheet.Count == 0
             ? "Nothing on the worksheet yet. Pick where it comes from on the left."
             : $"{_worksheet.Count} {(_worksheet.Count == 1 ? "mix" : "mixes")} · {packs} {(packs == 1 ? "pack" : "packs")}";
-        UnassignedNote = unassigned.Count == 0 ? null
-            : $"Some ingredients have no group: {string.Join("; ", unassigned)}. Give them one on the Groups or Mixes screen before recording.";
+        BlockedNote = _worksheet.Count > 0 && _groups.Count == 0
+            ? "There are no groups to weigh into. Add one on the Groups screen first."
+            : WorksheetRules.OverSplitNote(divisions);
     }
 
     private Task RecordWithConfirmationAsync()
     {
-        if (UnassignedNote is { } note)
+        if (BlockedNote is { } note)
         {
             return RunSafelyAsync(() => Task.FromException(new BusinessRuleException(note)));
         }
@@ -435,14 +430,14 @@ public sealed class PrepareViewModel : ViewModelBase, IPrintScreen
     }
 
     /// <summary>
-    /// Saves the session, its packs made from the groups and assignments as they are at this moment (another PC may have
+    /// Saves the session, its packs made from the groups and the mixes' division as they are at this moment (another PC may have
     /// changed them since the worksheet was shown), then empties the worksheet and opens the printout.
     /// </summary>
     private async Task RecordAsync()
     {
         await ReadGroupsAsync();
         var session = WorksheetRules.SessionFor(
-            _worksheet, _resolver, _groups, _clock.GetLocalNow().DateTime, _worksheetSource, _description, _forDate);
+            _worksheet, _divider, _groups, _clock.GetLocalNow().DateTime, _worksheetSource, _description, _forDate);
         await _packs.RecordAsync(session, CancellationToken.None);
 
         LastRecorded = session;

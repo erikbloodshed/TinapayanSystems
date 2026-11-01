@@ -112,7 +112,7 @@ public static class VimKeymap
         new("Ctrl+P", VimAction.None, VimContexts.Anywhere, "Up an open dropdown or suggestion list, as in Vim"),
         new("Ctrl+R =", VimAction.None, VimContexts.Field | VimContexts.Table, "While typing: work out a sum such as 5*(2+3), Enter types the answer"),
         new("f", VimAction.Hints, VimContexts.Anywhere, "Label what can be clicked; type a label to click it"),
-        new("/", VimAction.Search, VimContexts.Anywhere, "Search the screen's list (Groups' ingredients)"),
+        new("/", VimAction.Search, VimContexts.Anywhere, "Search the screen's list (Mixes' mixes)"),
         new("gt", VimAction.NextTab, VimContexts.Anywhere, "Next screen"),
         new("gT", VimAction.PreviousTab, VimContexts.Anywhere, "Previous screen"),
         new(":", VimAction.CommandLine, VimContexts.Anywhere, "Type a command (Save, open by name, sync…)"),

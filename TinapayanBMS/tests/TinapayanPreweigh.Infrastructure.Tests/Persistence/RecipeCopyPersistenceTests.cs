@@ -74,12 +74,12 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Fact]
-    public async Task A_second_sync_drops_what_RMS_no_longer_has_and_leaves_assignments_and_packs_alone()
+    public async Task A_second_sync_drops_what_RMS_no_longer_has_and_leaves_the_mixes_division_and_packs_alone()
     {
         var rms = Shop();
         await SyncAsync(rms);
         var main = await AddGroupAsync("Main", 1);
-        await new GroupAssignmentRepository(CreateDbContextFactory()).SetAsync(AssignmentKey.ForIngredient(Water), main.Id, "Water", Cancellation);
+        await new MixLinePartRepository(CreateDbContextFactory()).SetAsync(PandesalDough, Water, [new(main.Id, null)], "Pandesal Dough: Water", Cancellation);
         await new PackRepository(CreateDbContextFactory()).RecordAsync(
             new PrepSession
             {
@@ -87,8 +87,8 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
                 Source = PrepSource.Mixes,
                 SourceDescription = "Egg Tart Filling × 1",
                 Packs = [.. PackRules.PacksFor(
-                    new WorksheetMix(TartFilling, "Egg Tart Filling", "Filling", 1m, [new(Custard, "Custard", null, 1000m)]),
-                    [new(main, [new(Custard, "Custard", null, 1000m)])],
+                    new WorksheetMix(TartFilling, "Egg Tart Filling", "Filling", 1m, [new(Custard, "Custard", 1000m)]),
+                    [new(main, [new(Custard, "Custard", 1000m)])],
                     new DateTime(2026, 10, 31, 5, 0, 0))],
             },
             Cancellation);
@@ -104,7 +104,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var gone = () => repository.GetMixAsync(TartFilling, Cancellation);
         await gone.Should().ThrowAsync<BusinessRuleException>().WithMessage(RecipeCopyRepository.MixGoneText);
         await using var dbContext = CreateDbContext();
-        (await dbContext.GroupAssignments.CountAsync(Cancellation)).Should().Be(1);
+        (await dbContext.MixLineParts.CountAsync(Cancellation)).Should().Be(1);
         (await dbContext.Packs.Select(p => p.MixName).ToListAsync(Cancellation)).Should().Equal("Egg Tart Filling");
     }
 

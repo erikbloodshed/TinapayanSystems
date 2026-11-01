@@ -3,7 +3,7 @@ namespace TinapayanPreweigh.UI.ViewModels;
 /// <summary>
 /// A grid's group heading: a mix's role on the Mixes list, a component group on a mix's lines. The grid groups its rows by
 /// it and sorts the headings by <see cref="Order"/>, not by their text, so the roles come in RMS's order and the groups in
-/// theirs, Unassigned last; the heading shows <see cref="Title"/>.
+/// theirs; the heading shows <see cref="Title"/>.
 /// </summary>
 public sealed record ListSection(int Order, string Title) : IComparable<ListSection>, IComparable
 {

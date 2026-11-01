@@ -8,9 +8,11 @@ namespace TinapayanPreweigh.ApplicationCore.Rules;
 /// A mix on the worksheet: what one batch of it takes, and how many batches to weigh out. A made ingredient to prepare
 /// is one of 1 batch, its lines in all.
 /// </summary>
-/// <param name="SubAssemblyId">The RMS sub-assembly it is, or a made ingredient is made from: what its lines' own group assignments are kept under.</param>
+/// <param name="SubAssemblyId">The RMS sub-assembly it is, or a made ingredient is made from: what its division into groups is kept under.</param>
 /// <param name="Batches">Whole batches, or a half one on top (2.5).</param>
-public sealed record WorksheetMix(int? SubAssemblyId, string Name, string Role, decimal Batches, IReadOnlyList<WeighLine> LinesPerBatch);
+/// <param name="PartScale">What its parts' grams, which are per batch of the mix, are multiplied by for these lines: 1 for a mix, and for a made ingredient how many of its mix's batches its lines weigh.</param>
+public sealed record WorksheetMix(
+    int? SubAssemblyId, string Name, string Role, decimal Batches, IReadOnlyList<WeighLine> LinesPerBatch, decimal PartScale = 1m);
 
 /// <summary>
 /// How weighed mixes become packs: one pack for each component group of each batch, a half batch weighing half of every
@@ -38,17 +40,11 @@ public static class PackRules
     public static DateTime? UseBy(DateTime preparedAt, int? useByHours) => useByHours is { } hours ? preparedAt.AddHours(hours) : null;
 
     /// <summary>
-    /// The packs of <paramref name="mix"/>, split as <paramref name="split"/> splits its lines: batch by batch, each
-    /// batch's groups in their order. Refused while any line is in no group, naming them.
+    /// The packs of <paramref name="mix"/>, divided as <paramref name="split"/> divides its lines (MixDivider.Divide): batch
+    /// by batch, each batch's groups in their order, an ingredient split between groups in each of their packs.
     /// </summary>
     public static IReadOnlyList<Pack> PacksFor(WorksheetMix mix, IReadOnlyList<GroupedLines> split, DateTime preparedAt)
     {
-        if (split.FirstOrDefault(g => g.Group is null) is { } unassigned)
-        {
-            throw new BusinessRuleException(
-                $"{mix.Name}: put {string.Join(", ", unassigned.Lines.Select(l => l.Ingredient).Distinct())} in a group before recording its packs.");
-        }
-
         var fractions = BatchFractions(mix.Name, mix.Batches);
         return
         [
@@ -59,7 +55,7 @@ public static class PackRules
                 RoleName = mix.Role,
                 BatchNumber = index + 1,
                 BatchFraction = fraction,
-                GroupId = part.Group!.Id,
+                GroupId = part.Group.Id,
                 GroupName = part.Group.Name,
                 TotalGrams = part.Lines.Sum(l => l.Grams * fraction),
                 PreparedAt = preparedAt,

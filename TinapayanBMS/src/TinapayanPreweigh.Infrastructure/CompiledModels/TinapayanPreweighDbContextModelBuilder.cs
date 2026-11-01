@@ -12,14 +12,14 @@ namespace TinapayanPreweigh.Infrastructure.CompiledModels;
 public partial class TinapayanPreweighDbContextModel
 {
     private TinapayanPreweighDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("a1bd23a9-be48-4e74-930a-da0218165e68"), entityTypeCount: 19)
+        : base(skipDetectChanges: false, modelId: new Guid("b670a7b4-9944-4b66-a6a8-3e5c15ee8467"), entityTypeCount: 19)
     {
     }
 
     partial void Initialize()
     {
         var componentGroup = ComponentGroupEntityType.Create(this);
-        var groupAssignment = GroupAssignmentEntityType.Create(this);
+        var mixLinePart = MixLinePartEntityType.Create(this);
         var pack = PackEntityType.Create(this);
         var packLine = PackLineEntityType.Create(this);
         var prepSession = PrepSessionEntityType.Create(this);
@@ -38,7 +38,7 @@ public partial class TinapayanPreweighDbContextModel
         var savedPlan = SavedPlanEntityType.Create(this);
         var savedPlanLine = SavedPlanLineEntityType.Create(this);
 
-        GroupAssignmentEntityType.CreateForeignKey1(groupAssignment, componentGroup);
+        MixLinePartEntityType.CreateForeignKey1(mixLinePart, componentGroup);
         PackEntityType.CreateForeignKey1(pack, componentGroup);
         PackEntityType.CreateForeignKey2(pack, prepSession);
         PackLineEntityType.CreateForeignKey1(packLine, pack);
@@ -50,7 +50,7 @@ public partial class TinapayanPreweighDbContextModel
         SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
 
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
-        GroupAssignmentEntityType.CreateAnnotations(groupAssignment);
+        MixLinePartEntityType.CreateAnnotations(mixLinePart);
         PackEntityType.CreateAnnotations(pack);
         PackLineEntityType.CreateAnnotations(packLine);
         PrepSessionEntityType.CreateAnnotations(prepSession);

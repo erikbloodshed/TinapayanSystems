@@ -43,11 +43,11 @@ public sealed class ComponentGroupRepository(IDbContextFactory<TinapayanPreweigh
             return;
         }
 
-        var assigned = await dbContext.GroupAssignments.CountAsync(a => a.GroupId == id, cancellationToken);
-        if (assigned > 0)
+        var mixes = await dbContext.MixLineParts.Where(p => p.GroupId == id).Select(p => p.RmsSubAssemblyId).Distinct().CountAsync(cancellationToken);
+        if (mixes > 0)
         {
             throw new BusinessRuleException(
-                $"{group.Name} has {assigned} {(assigned == 1 ? "ingredient or category" : "ingredients or categories")} in it. Put them in another group first.");
+                $"{(mixes == 1 ? "1 mix weighs" : $"{mixes} mixes weigh")} part of a batch into {group.Name}. Move those parts to another group on the Mixes screen first.");
         }
 
         dbContext.ComponentGroups.Remove(group);

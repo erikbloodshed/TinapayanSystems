@@ -32,7 +32,7 @@ public sealed class TinapayanPreweighDbContext : DbContext
 
     public DbSet<ComponentGroup> ComponentGroups => Set<ComponentGroup>();
 
-    public DbSet<GroupAssignment> GroupAssignments => Set<GroupAssignment>();
+    public DbSet<MixLinePart> MixLineParts => Set<MixLinePart>();
 
     public DbSet<PrepSession> PrepSessions => Set<PrepSession>();
 

@@ -20,9 +20,9 @@ public class PacksViewModelTests(DatabaseFixture fixture) : PersistenceTestBase(
 {
     private static readonly DateTime Weighed = new(2026, 11, 2, 5, 30, 0);
 
-    private static readonly WeighLine Flour = new(1, "Flour", null, 1000m);
-    private static readonly WeighLine Water = new(2, "Water", null, 600m);
-    private static readonly WeighLine Sugar = new(3, "Sugar", null, 300m);
+    private static readonly WeighLine Flour = new(1, "Flour", 1000m);
+    private static readonly WeighLine Water = new(2, "Water", 600m);
+    private static readonly WeighLine Sugar = new(3, "Sugar", 300m);
 
     private readonly TestClock _clock = new(Weighed.AddHours(1));
 

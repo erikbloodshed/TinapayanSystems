@@ -212,8 +212,8 @@
                         CornerRadius="6"
                         Padding="10,6"
                         Margin="0,0,0,8"
-                        Visibility="{Binding UnassignedNote, Converter={StaticResource NotNullToVisibilityConverter}}">
-                    <TextBlock Text="{Binding UnassignedNote}" Foreground="{StaticResource WarningForegroundBrush}" TextWrapping="Wrap" />
+                        Visibility="{Binding BlockedNote, Converter={StaticResource NotNullToVisibilityConverter}}">
+                    <TextBlock Text="{Binding BlockedNote}" Foreground="{StaticResource WarningForegroundBrush}" TextWrapping="Wrap" />
                 </Border>
 
                 <Border Grid.Row="2"
