@@ -30,6 +30,13 @@ public class VimKeysGridTests
         public decimal Grams { get; set; }
     }
 
+    public sealed class Mix
+    {
+        public string Role { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+    }
+
     [Fact]
     public void J_and_k_move_the_current_cell_down_and_up_a_line()
     {
@@ -63,6 +70,54 @@ public class VimKeysGridTests
 
             Type(grid, "gg");
             CurrentRow(grid).Should().Be(grid.ResolveToRowIndex(lines[0]));
+        });
+    }
+
+    [Fact]
+    public void G_and_gg_pick_the_last_and_first_mix_of_a_list()
+    {
+        RunWithVimKeys(MixList, grid =>
+        {
+            var mixes = (ObservableCollection<Mix>)grid.ItemsSource;
+            grid.SelectedItem = mixes[1];
+            GridCurrentCell.Place(grid);
+
+            Type(grid, "G");
+            grid.SelectedItem.Should().BeSameAs(mixes[^1], "G picks the last mix, as j picks the next");
+
+            Type(grid, "gg");
+            grid.SelectedItem.Should().BeSameAs(mixes[0], "gg passes over the role's heading to its first mix");
+
+            Type(grid, "j");
+            grid.SelectedItem.Should().BeSameAs(mixes[1], "j goes on from the mix gg picked");
+        });
+    }
+
+    [Fact]
+    public void A_hint_on_a_lists_row_picks_it()
+    {
+        RunWithVimKeys(MixList, grid =>
+        {
+            var mixes = (ObservableCollection<Mix>)grid.ItemsSource;
+            grid.SelectedItem = mixes[0];
+
+            VimKeys.OpenGridRow(grid, grid.ResolveToRowIndex(mixes[2]));
+
+            grid.SelectedItem.Should().BeSameAs(mixes[2]);
+            grid.IsKeyboardFocusWithin.Should().BeTrue();
+        });
+    }
+
+    [Fact]
+    public void A_hint_on_a_tables_row_puts_the_current_cell_there()
+    {
+        RunWithVimKeys(() => LinesGrid(lineCount: 3), grid =>
+        {
+            var lines = (ObservableCollection<Line>)grid.ItemsSource;
+
+            VimKeys.OpenGridRow(grid, grid.ResolveToRowIndex(lines[2]));
+
+            CurrentRow(grid).Should().Be(grid.ResolveToRowIndex(lines[2]));
         });
     }
 
@@ -516,6 +571,27 @@ public class VimKeysGridTests
         grid.Columns.Add(new GridNumericColumn { MappingName = nameof(Line.Grams), NumberDecimalDigits = 2, ParsingMode = ParseMode.Decimal });
         return grid;
     }
+
+    /// <summary>
+    /// A list of mixes grouped by role, which picks whole rows, as the Mixes screen's is: picking one opens it in the form.
+    /// </summary>
+    private static SfDataGrid MixList() => new()
+    {
+        ItemsSource = new ObservableCollection<Mix>(
+        [
+            new Mix { Role = "Dough", Name = "Asado Roll Dough" },
+            new Mix { Role = "Dough", Name = "Pandesal Dough" },
+            new Mix { Role = "Filling", Name = "Ube Filling" },
+        ]),
+        AutoGenerateColumns = false,
+        AllowEditing = false,
+        SelectionMode = GridSelectionMode.Single,
+        NavigationMode = NavigationMode.Row,
+        AutoExpandGroups = true,
+        Height = 300,
+        Columns = { new GridTextColumn { MappingName = nameof(Mix.Name) } },
+        GroupColumnDescriptions = { new GroupColumnDescription { ColumnName = nameof(Mix.Role) } },
+    };
 
     /// <summary>A read-only table whose Name column filters from a funnel in its heading.</summary>
     private static SfDataGrid FilteredGrid() => new()

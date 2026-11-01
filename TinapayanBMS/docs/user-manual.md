@@ -15,7 +15,8 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Prewe
 7. [Packs](#7-packs)
 8. [Mixes](#8-mixes)
 9. [Groups](#9-groups)
-10. [Troubleshooting](#10-troubleshooting)
+10. [Vim keys](#10-vim-keys)
+11. [Troubleshooting](#11-troubleshooting)
 
 ---
 
@@ -51,9 +52,11 @@ The gear at the top right of the window opens **Settings**. Each PC keeps its ow
 Press **Save and Test**. The settings are saved, and Preweigh asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
-- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#10-troubleshooting).
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#11-troubleshooting).
 
 When Settings closes, Preweigh syncs from the address it now has.
+
+Under **Keyboard**, tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#10-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
 
 ## 4. Sync from TinapayanRMS
 
@@ -248,7 +251,70 @@ The list on the right has TinapayanRMS's ingredients.
 
 Type in the search box to find ingredients by name or category. Tick **Unassigned only** to see just the ingredients that still need a group. The count at the top right says how many are left.
 
-## 10. Troubleshooting
+## 10. Vim keys
+
+With **Vim keys** ticked in [Settings](#3-settings), the keyboard works much as it does in the Vim editor. They're off at first, and while they're off every key does what it always did.
+
+The keys are in one of two **modes**, shown at the top right of the window:
+
+- **NORMAL**: letters move round and act instead of typing.
+- **INSERT**: every key types, as usual.
+
+Clicking into a field or a cell, or pressing **i**, switches to INSERT. **Esc** switches back to NORMAL and keeps what you typed. Half of a two-key command typed so far, such as **g**, shows beside the mode. Closing Settings puts you back where you were, in the mode you were in.
+
+### Moving round
+
+| Key | In a table | In a form |
+|---|---|---|
+| **j**, **k** | Down a row, up a row | Next field, previous field, as Tab and Shift+Tab |
+| **h**, **l** | Left a cell, right a cell | Caret left, right (on a tab: the tab before, the next tab) |
+| **gg**, **G** | First row, last row | |
+| **0**, **$** | First column, last column | Caret to the start, to the end |
+| **J**, **K** | Leave the table, for the next control or the one before | Next control, previous control |
+
+In a list you pick from, such as the mixes on the Mixes screen, moving to a row picks it, as clicking it does: **j**, **k**, **gg**, **G** and a row's **f** label all open that row.
+
+Anywhere:
+
+- **gt** and **gT**: the next screen, the screen before.
+- **f**: puts a label of a letter or two on everything you can click, rows included. Type a label to click it.
+- **/**: goes to the screen's search box (the Groups screen's ingredients).
+- **?**: lists every key that works where you are.
+- **Ctrl+N** and **Ctrl+P**: down and up an open dropdown list.
+
+### Typing
+
+| Key | In a table | In a field |
+|---|---|---|
+| **i** | Type in the cell, from its start | Type at the caret |
+| **a** | Type in the cell, from its end | Type after the caret |
+| **I** | Type in the row's first column | Type at the start |
+| **A** | Type in the row's last column | Type at the end |
+| **cc** | Type over the cell | Type over the field |
+
+In a table, INSERT carries on from cell to cell (Tab, Enter, an arrow key) until you press **Esc**.
+
+**Ctrl+R =** while typing works out a sum: type it, such as `5*(2+3)` or `1,250/4`, and press **Enter** to type the answer. It knows `+ - * /`, `%` for the remainder, and brackets. `7/2` is 3.5.
+
+### Commands
+
+Press **:**, type a command, and press **Enter**. Each one does what its button does, asking first where the button asks. A command can be shortened, for example **:w** for **:write**.
+
+| Command | What it does |
+|---|---|
+| **:w** | Saves the plan (Plan) or the group (Groups) |
+| **:new** | Clears the plan (Plan), or starts a new group (Groups) |
+| **:delete** | Deletes the open saved plan or group, after asking |
+| **:e** and a name | Opens the saved plan (Plan), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
+| **:print** | Prints the plan (Plan), or the packs Prepare recorded last |
+| **:sync** | Syncs from TinapayanRMS |
+| **:prepare**, **:plan**, **:packs**, **:mixes**, **:groups** | Shows that screen |
+| **:settings** | Opens Settings |
+| **:help** | Lists every key and command |
+
+A command that can't be used where you are says why at the bottom of the window.
+
+## 11. Troubleshooting
 
 | What you see | What to do |
 |---|---|
@@ -266,3 +332,4 @@ Type in the search box to find ingredients by name or category. Tick **Unassigne
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |
 | "Another PC changed this plan since it was opened" | Someone saved or deleted the plan on another PC first. Open it again from **Plan**, then make the change. |
 | "Say why the pack is being thrown away" | Type the reason in **Reason** under the pack, then press **Discard**. |
+| Letters move round the screen or do things instead of typing, and the top right says NORMAL | The Vim keys are on. Click into the field, or press **i**, to type. To turn them off, clear **Vim keys** in [Settings](#3-settings). |

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Serilog;
+using Syncfusion.Data;
 using Syncfusion.UI.Xaml.Grid;
 using Syncfusion.UI.Xaml.Grid.Helpers;
 using Syncfusion.UI.Xaml.ScrollAxis;
@@ -60,6 +62,11 @@ public static class VimKeys
 
     private static readonly VimKeySequence Sequence = new();
     private static readonly List<WeakReference<TextBoxBase>> SearchBoxes = [];
+
+    // Where the keyboard was in each window it left for another (a dialog), and the mode it was in there: WPF gives the
+    // keyboard back to that element when the dialog closes, and it comes back in the same mode (2026-11-01). Before, it
+    // came back as a field reached afresh, in Insert, so a command typed after closing Settings went into the field.
+    private static readonly ConditionalWeakTable<Window, LeftWindow> LeftWindows = [];
 
     private static bool _registered;
 
@@ -117,6 +124,9 @@ public static class VimKeys
     /// <summary>The kind of thing the keyboard is on, and the grid it's in.</summary>
     private readonly record struct Place(PlaceKind Kind, UIElement? Container);
 
+    /// <summary>Where the keyboard was in a window when another window took it, and the mode it was in there.</summary>
+    private sealed record LeftWindow(DependencyObject Focused, bool FieldIsNormal, bool GridIsInsert);
+
     /// <summary>Wires the keys up for every window in the app. Called once, from App's static constructor.</summary>
     public static void Register()
     {
@@ -148,6 +158,7 @@ public static class VimKeys
         _focused = null;
         _place = default;
         _gridIsInsert = false;
+        LeftWindows.Clear();
         State.Mode = VimMode.Normal;
         if (State.IsEnabled)
         {
@@ -175,12 +186,38 @@ public static class VimKeys
         var focused = e.NewFocus as DependencyObject;
         if (!ReferenceEquals(focused, _focused))
         {
-            // A field reached by j or k stays in Normal, so they can go on walking the form. Any other way in — a click,
-            // Tab, a hint, the app putting the keyboard there — is to type.
-            Arrive(focused, fieldIsNormal: _movingFocus);
+            var from = WindowOf(_focused);
+            var to = WindowOf(focused);
+            if (_focused is not null && from is not null && !ReferenceEquals(from, to))
+            {
+                LeftWindows.AddOrUpdate(from, new LeftWindow(_focused, _fieldIsNormal, _gridIsInsert));
+            }
+
+            if (to is not null && !ReferenceEquals(from, to) && LeftWindows.TryGetValue(to, out var left) && ReferenceEquals(left.Focused, focused))
+            {
+                Return(left);
+            }
+            else
+            {
+                // A field reached by j or k stays in Normal, so they can go on walking the form. Any other way in — a
+                // click, Tab, a hint, the app putting the keyboard there — is to type.
+                Arrive(focused, fieldIsNormal: _movingFocus);
+            }
         }
 
         ShowMode();
+    }
+
+    private static Window? WindowOf(DependencyObject? element) =>
+        VisualTreeWalk.SelfAndAncestors(element).OfType<Window>().FirstOrDefault();
+
+    /// <summary>The keyboard is back where it was in a window another window took it from, in the mode it was in there.</summary>
+    private static void Return(LeftWindow left)
+    {
+        _focused = left.Focused;
+        _place = PlaceOf(left.Focused);
+        _fieldIsNormal = left.FieldIsNormal;
+        _gridIsInsert = left.GridIsInsert;
     }
 
     private static void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -403,10 +440,17 @@ public static class VimKeys
                 RaiseKey(focused, ArrowFor(action));
                 break;
             case VimAction.First:
-                MoveTo(grid, grid.GetFirstDataRowIndex(), CurrentColumn(grid));
+                MoveTo(grid, PickableRowFrom(grid, grid.GetFirstDataRowIndex(), step: 1), CurrentColumn(grid));
+
+                // The top of the list in view, as Vim shows the top of the file: a first mix's role heading included.
+                if (grid.GetFirstDataRowIndex() is var top and >= 0)
+                {
+                    grid.ScrollInView(new RowColumnIndex(top, CurrentColumn(grid)));
+                }
+
                 break;
             case VimAction.Last:
-                MoveTo(grid, grid.GetLastDataRowIndex(), CurrentColumn(grid));
+                MoveTo(grid, PickableRowFrom(grid, grid.GetLastDataRowIndex(), step: -1), CurrentColumn(grid));
                 break;
             case VimAction.LineStart:
                 MoveTo(grid, CurrentRow(grid), grid.GetFirstColumnIndex());
@@ -681,7 +725,12 @@ public static class VimKeys
             ? Math.Max(cells.CurrentRowColumnIndex.ColumnIndex, grid.GetFirstColumnIndex())
             : grid.GetFirstColumnIndex();
 
-    /// <summary>Puts the grid's current cell on <paramref name="row"/> and <paramref name="column"/>, and in view.</summary>
+    /// <summary>
+    /// Puts the grid's current cell on <paramref name="row"/> and <paramref name="column"/>, and in view. In a list that
+    /// picks whole rows (NavigationMode Row) it picks the row's record instead, as <c>j</c> does, and the current cell
+    /// comes with it: there MoveCurrentCell does nothing at all, so <c>G</c>, <c>gg</c> and a row's hint only scrolled
+    /// (2026-11-01). A group's heading has no record, and is only scrolled to.
+    /// </summary>
     private static void MoveTo(SfDataGrid grid, int row, int column)
     {
         if (row < 0 || column < 0)
@@ -690,8 +739,56 @@ public static class VimKeys
         }
 
         var cell = new RowColumnIndex(row, column);
-        grid.MoveCurrentCell(cell);
+        if (grid.NavigationMode == NavigationMode.Row)
+        {
+            if (RecordAt(grid, row) is { } record)
+            {
+                grid.SelectedItem = record;
+            }
+        }
+        else
+        {
+            grid.MoveCurrentCell(cell);
+        }
+
         grid.ScrollInView(cell);
+    }
+
+    /// <summary>
+    /// <paramref name="row"/>, or in a list that picks whole rows, the first row from it on, by <paramref name="step"/>,
+    /// that shows a record: a group's heading can't be picked, so <c>gg</c> picks the first mix, not its role's heading.
+    /// -1 when there's none.
+    /// </summary>
+    private static int PickableRowFrom(SfDataGrid grid, int row, int step)
+    {
+        if (grid.NavigationMode != NavigationMode.Row)
+        {
+            return row;
+        }
+
+        for (int first = grid.GetFirstDataRowIndex(), last = grid.GetLastDataRowIndex(); row >= first && row <= last; row += step)
+        {
+            if (RecordAt(grid, row) is not null)
+            {
+                return row;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The item <paramref name="row"/> shows, or null for a group's heading or a row that shows none.</summary>
+    private static object? RecordAt(SfDataGrid grid, int row)
+    {
+        var index = grid.ResolveToRecordIndex(row);
+        if (index < 0 || grid.View is not { } view)
+        {
+            return null;
+        }
+
+        // Grouped, the index counts the groups' headings with the records, in the order they're shown.
+        var entry = view.TopLevelGroup is { } top ? top.DisplayElements[index] : view.Records[index];
+        return (entry as RecordEntry)?.Data;
     }
 
     /// <summary>A hint on a grid's row: the keyboard on the grid, and its current cell on the row (picking it, in a list).</summary>
