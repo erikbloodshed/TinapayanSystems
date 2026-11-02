@@ -1,37 +1,37 @@
 <#
 .SYNOPSIS
-    Lets several PCs share BatchFlow's one database: opens it to the shop's network on the PC that holds it, and
-    points another PC's BatchFlow at it.
+    Lets several PCs share TinapayanBMS's one database: opens it to the shop's network on the PC that holds it, and
+    points another PC's TinapayanBMS at it.
 
 .DESCRIPTION
     Run it twice: once with -Server on the PC whose PostgreSQL 18 server holds the database (where Setup-Database.ps1 ran),
-    then once with -Client on each other PC that runs BatchFlow. It's safe to run again: what's already set is left alone.
+    then once with -Client on each other PC that runs TinapayanBMS. It's safe to run again: what's already set is left alone.
 
     -Server, in an administrator PowerShell (it changes PostgreSQL's settings and Windows Firewall):
       1. Has PostgreSQL listen on every address, not only this PC's own (listen_addresses = '*', by ALTER SYSTEM).
-      2. Lets the batchflow role reach the batchflow database from the local subnet, with its password
+      2. Lets the tinapayanbms role reach the tinapayanbms database from the local subnet, with its password
          (a "host ... samenet scram-sha-256" line in pg_hba.conf).
       3. Opens TCP port 5432 to the local subnet on private networks (a Windows Firewall rule).
       4. Restarts the PostgreSQL service, which listen_addresses needs, and says this PC's name and addresses.
-    The role's password is in this PC's %APPDATA%\postgresql\pgpass.conf (the batchflow line); each client needs it.
+    The role's password is in this PC's %APPDATA%\postgresql\pgpass.conf (the tinapayanbms line); each client needs it.
 
     -Client, on another PC:
       1. Asks for the role's password, and adds it to this Windows user's pgpass.conf for the server's name, so no
          connection string carries it.
-      2. Points BatchFlow's appsettings.json at the server (Host=), the one given by -AppSettings.
+      2. Points TinapayanBMS's appsettings.json at the server (Host=), the one given by -AppSettings.
       3. Checks that the database answers.
 
 .PARAMETER Server
     This PC holds the database: open it to the network.
 
 .PARAMETER Client
-    This PC runs BatchFlow against the database on -ServerHost.
+    This PC runs TinapayanBMS against the database on -ServerHost.
 
 .PARAMETER ServerHost
     With -Client: the name or address of the PC holding the database, as this PC reaches it ("office-pc", "192.168.1.20").
 
 .PARAMETER AppSettings
-    With -Client: the appsettings.json BatchFlow runs with. Defaults to the repo's, which every build copies beside the app.
+    With -Client: the appsettings.json TinapayanBMS runs with. Defaults to the repo's, which every build copies beside the app.
 
 .PARAMETER PsqlFolder
     Where psql.exe is. Defaults to PostgreSQL 18's install folder.
@@ -51,7 +51,7 @@ param(
     [string]$ServerHost,
 
     [Parameter(ParameterSetName = 'Client')]
-    [string]$AppSettings = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\BatchFlow.UI\appsettings.json'),
+    [string]$AppSettings = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\TinapayanBMS.UI\appsettings.json'),
 
     [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\18\bin',
 
@@ -61,8 +61,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $psql = Join-Path $PsqlFolder 'psql.exe'
-$role = 'batchflow'
-$database = 'batchflow'
+$role = 'tinapayanbms'
+$database = 'tinapayanbms'
 $port = 5432
 $pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
 
@@ -100,12 +100,12 @@ if ($Server) {
         Write-Host "pg_hba.conf lets $role in from the local subnet already."
     }
     else {
-        Add-Content -Path $hba -Value @('', '# BatchFlow: its role, to its database, from the shop''s network (scripts/Setup-Network.ps1).', $line) -Encoding ascii
+        Add-Content -Path $hba -Value @('', '# TinapayanBMS: its role, to its database, from the shop''s network (scripts/Setup-Network.ps1).', $line) -Encoding ascii
         Write-Host "Added to ${hba}: $line"
     }
 
     # 3. The port, to the local subnet, on private networks only.
-    $ruleName = 'BatchFlow database (PostgreSQL)'
+    $ruleName = 'TinapayanBMS database (PostgreSQL)'
     if (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue) {
         Write-Host "The firewall rule '$ruleName' is there already."
     }
@@ -139,7 +139,7 @@ Set-Content -Path $pgpass -Value ($kept + "${ServerHost}:${port}:*:${role}:$pass
 Write-Host "Added $role's password for $ServerHost to $pgpass."
 
 if (-not (Test-Path $AppSettings)) {
-    throw "There's no appsettings.json at $AppSettings. Pass -AppSettings with the one BatchFlow runs with."
+    throw "There's no appsettings.json at $AppSettings. Pass -AppSettings with the one TinapayanBMS runs with."
 }
 
 $settings = Get-Content $AppSettings -Raw | ConvertFrom-Json

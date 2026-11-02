@@ -1,6 +1,6 @@
-name: BatchFlow
+name: TinapayanBMS
 version: 1.0.0
-description: APM project for BatchFlow
+description: APM project for TinapayanBMS
 author: erikbloodshed
 # Which agent platforms to deploy to.
 # Resolution order: --target flag > this field > auto-detect from filesystem.

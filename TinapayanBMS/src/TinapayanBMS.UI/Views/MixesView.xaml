@@ -1,0 +1,192 @@
+<!--
+    The Mixes screen (MixesViewModel): TinapayanRMS's mixes by role on the left, and the picked one's batch on the right,
+    divided into the component groups it's weighed into. Only how the lines are divided can be changed here: a row's group
+    picker moves that part, and Move moves some grams of it. The recipe is RMS's.
+-->
+<UserControl x:Class="TinapayanBMS.UI.Views.MixesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+             xmlns:controls="clr-namespace:TinapayanBMS.UI.Controls"
+             xmlns:vim="clr-namespace:TinapayanBMS.UI.Vim"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="1200">
+    <Grid Background="{StaticResource PageBackgroundBrush}" Margin="4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ErrorMessage and SuccessMessage as toasts, over the cards, in the Grid's bottom-right corner -->
+        <controls:ErrorToast Grid.ColumnSpan="3" />
+        <controls:SuccessToast Grid.ColumnSpan="3" />
+
+        <!--
+            The mixes under their roles, in RMS's order of roles (MixRow.Role, a ListSection). Grouping sorts the roles by
+            their own order rather than their names; the mixes keep RMS's order, by name, within each.
+        -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,8">
+                    <syncfusion:ButtonAdv DockPanel.Dock="Right"
+                                          Label="Refresh"
+                                          SizeMode="Normal"
+                                          IconTemplate="{StaticResource RefreshIconTemplate}"
+                                          Command="{Binding LoadCommand}"
+                                          ToolTip="Reads the mixes from the copy of TinapayanRMS again, and the groups. Sync, in the title bar, brings RMS's latest."
+                                          VerticalAlignment="Center" />
+                    <TextBlock Text="Mixes" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <syncfusion:SfTextBoxExt Grid.Row="1"
+                                         Text="{Binding MixSearch, UpdateSourceTrigger=PropertyChanged}"
+                                         Watermark="Search mixes and roles"
+                                         vim:VimKeys.IsSearchBox="True"
+                                         Margin="0,0,0,8"
+                                         AutomationProperties.Name="Search mixes" />
+
+                <syncfusion:SfDataGrid Grid.Row="2"
+                                       ItemsSource="{Binding Mixes}"
+                                       SelectedItem="{Binding SelectedMix, Mode=TwoWay}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="False"
+                                       AllowSorting="False"
+                                       SelectionMode="Single"
+                                       NavigationMode="Row"
+                                       GridLinesVisibility="Horizontal"
+                                       ColumnSizer="Star"
+                                       ShowColumnWhenGrouped="False"
+                                       GroupCaptionTextFormat="{}{Key}"
+                                       AutoExpandGroups="True"
+                                       AutomationProperties.Name="Mixes">
+                    <syncfusion:SfDataGrid.GroupColumnDescriptions>
+                        <syncfusion:GroupColumnDescription ColumnName="Role" />
+                    </syncfusion:SfDataGrid.GroupColumnDescriptions>
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Role" HeaderText="Role" />
+                        <syncfusion:GridTextColumn MappingName="Name" HeaderText="Mix" />
+                        <syncfusion:GridNumericColumn MappingName="BatchWeight" HeaderText="Batch (g)" Width="88" NumberDecimalDigits="0" ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+            </Grid>
+        </Border>
+
+        <!-- The picked mix: its name and batch, its lines' parts under the groups they're weighed into, then Move -->
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,8">
+                    <syncfusion:ButtonAdv DockPanel.Dock="Right"
+                                          Label="Put Back Together"
+                                          SizeMode="Normal"
+                                          IconTemplate="{StaticResource UndoIconTemplate}"
+                                          Command="{Binding PutBackTogetherCommand}"
+                                          ToolTip="Puts all of the selected line back in the first group, however it was split or moved."
+                                          VerticalAlignment="Top" />
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Title}"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource HeadingForegroundBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Caption}" Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="1"
+                        Background="{StaticResource WarningBackgroundBrush}"
+                        CornerRadius="6"
+                        Padding="10,6"
+                        Margin="0,0,0,8"
+                        Visibility="{Binding OverSplitNote, Converter={StaticResource NotNullToVisibilityConverter}}">
+                    <TextBlock Text="{Binding OverSplitNote}" Foreground="{StaticResource WarningForegroundBrush}" TextWrapping="Wrap" />
+                </Border>
+
+                <!--
+                    Only Group is edited: one click opens its list (EditTrigger OnTap, and GridPickSaving drops it down), and a pick
+                    moves the part at once (GridPickSaving ends the edit and runs PickGroupCommand). Grouped by MixLineRow.Section,
+                    whose order is the groups' own, and whose heading carries the group's grams.
+                -->
+                <syncfusion:SfDataGrid x:Name="LinesGrid"
+                                       Grid.Row="2"
+                                       ItemsSource="{Binding Lines}"
+                                       SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
+                                       AutoGenerateColumns="False"
+                                       AllowEditing="True"
+                                       AllowSorting="False"
+                                       EditTrigger="OnTap"
+                                       SelectionMode="Single"
+                                       GridLinesVisibility="Both"
+                                       CurrentCellBorderBrush="{StaticResource AccentBrush}"
+                                       CurrentCellBorderThickness="1"
+                                       ColumnSizer="Star"
+                                       ShowColumnWhenGrouped="False"
+                                       GroupCaptionTextFormat="{}{Key}"
+                                       AutoExpandGroups="True"
+                                       controls:GridPickSaving.Command="{Binding PickGroupCommand}"
+                                       AutomationProperties.Name="Lines">
+                    <syncfusion:SfDataGrid.GroupColumnDescriptions>
+                        <syncfusion:GroupColumnDescription ColumnName="Section" />
+                    </syncfusion:SfDataGrid.GroupColumnDescriptions>
+                    <syncfusion:SfDataGrid.Columns>
+                        <syncfusion:GridTextColumn MappingName="Section" HeaderText="Group" AllowEditing="False" />
+                        <syncfusion:GridTextColumn MappingName="Ingredient" HeaderText="Ingredient" AllowEditing="False" />
+                        <syncfusion:GridTextColumn MappingName="Category" HeaderText="Category" AllowEditing="False" Width="150" ColumnSizer="None" />
+                        <syncfusion:GridNumericColumn MappingName="Grams" HeaderText="Grams" AllowEditing="False" Width="96" NumberDecimalDigits="1" ColumnSizer="None" />
+                        <syncfusion:GridTextColumn MappingName="SplitText" HeaderText="Split" AllowEditing="False" Width="120" ColumnSizer="None" />
+                        <syncfusion:GridComboBoxColumn MappingName="GroupId"
+                                                       HeaderText="Group"
+                                                       ItemsSource="{Binding Groups}"
+                                                       DisplayMemberPath="Name"
+                                                       SelectedValuePath="Id"
+                                                       Width="140"
+                                                       ColumnSizer="None" />
+                    </syncfusion:SfDataGrid.Columns>
+                </syncfusion:SfDataGrid>
+
+                <!-- Move: some grams of the selected part, or all of it, to another group. Labels on the left of their fields. -->
+                <DockPanel Grid.Row="3" Margin="0,10,0,0" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding MoveCaption}" Style="{StaticResource CaptionStyle}" Margin="0,0,0,6" />
+                    <TextBlock Text="Move" Style="{StaticResource FormLabelStyle}" VerticalAlignment="Center" />
+                    <syncfusion:DoubleTextBox Value="{Binding MoveGrams, Converter={StaticResource DecimalValueConverter}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              UseNullOption="True"
+                                              MinValue="0"
+                                              NumberDecimalDigits="1"
+                                              WatermarkText="All of it"
+                                              WatermarkTextIsVisible="True"
+                                              Width="110"
+                                              ToolTip="Grams a batch to move. Leave it empty to move all of the selected part."
+                                              AutomationProperties.Name="Grams to move" />
+                    <TextBlock Text="g to" Style="{StaticResource FormLabelStyle}" Margin="8,0,8,0" VerticalAlignment="Center" />
+                    <syncfusion:ComboBoxAdv ItemsSource="{Binding Groups}"
+                                            SelectedValue="{Binding MoveToGroupId, Mode=TwoWay}"
+                                            SelectedValuePath="Id"
+                                            DisplayMemberPath="Name"
+                                            Width="140"
+                                            AutomationProperties.Name="Move to group" />
+                    <syncfusion:ButtonAdv Label="Move"
+                                          SizeMode="Normal"
+                                          IconTemplate="{StaticResource MoveIconTemplate}"
+                                          Command="{Binding MoveCommand}"
+                                          ToolTip="Moves the grams to the group. The group holding the rest of the line keeps whatever is left, and takes any change to the recipe in RMS."
+                                          Margin="8,0,0,0" />
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

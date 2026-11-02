@@ -1,0 +1,91 @@
+using TinapayanBMS.UI.ViewModels;
+
+namespace TinapayanBMS.UI.Vim;
+
+/// <summary>What a command typed after <c>:</c> asks for.</summary>
+public enum VimCommandKind
+{
+    Save,
+    New,
+    Delete,
+    Open,
+    Print,
+    Sync,
+    Screen,
+    Settings,
+    Help,
+}
+
+/// <summary>A command read from the command line: what it asks for, the name typed after it, and the screen it shows.</summary>
+public sealed record VimCommand(VimCommandKind Kind, string Text = "", AppScreen Screen = default);
+
+/// <summary>
+/// One command the command line knows: its name, how short it may be typed (as Vim's own, <c>:w</c> is
+/// <c>:write</c>), and how the cheat sheet shows it.
+/// </summary>
+public sealed record VimCommandDefinition(string Name, int ShortestLength, VimCommandKind Kind, AppScreen Screen, bool TakesText, string Usage, string Description)
+{
+    /// <summary>Whether <paramref name="typed"/> names this command: its name, or the start of it at least as long as allowed.</summary>
+    public bool IsNamedBy(string typed) =>
+        typed.Length >= ShortestLength && typed.Length <= Name.Length && Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Reads what's typed after <c>:</c> into a command, or says why it can't.</summary>
+public static class VimCommandLine
+{
+    public static IReadOnlyList<VimCommandDefinition> Commands { get; } =
+    [
+        new("write", 1, VimCommandKind.Save, default, false, ":w", "Save the plan (Plan) or the group (Groups)"),
+        new("new", 3, VimCommandKind.New, default, false, ":new", "Clear the plan (Plan), or start a new group (Groups)"),
+        new("delete", 3, VimCommandKind.Delete, default, false, ":delete", "Delete the saved plan or group open, asking first"),
+        new("edit", 1, VimCommandKind.Open, default, true, ":e name", "Open the saved plan, mix or group whose name matches"),
+        new("print", 3, VimCommandKind.Print, default, false, ":print", "Print the plan (Plan), or what Prepare last recorded"),
+        new("sync", 2, VimCommandKind.Sync, default, false, ":sync", "Sync from TinapayanRMS"),
+        new("prepare", 3, VimCommandKind.Screen, AppScreen.Prepare, false, ":prepare", "Prepare"),
+        new("plan", 2, VimCommandKind.Screen, AppScreen.Plan, false, ":plan", "Plan"),
+        new("packs", 2, VimCommandKind.Screen, AppScreen.Packs, false, ":packs", "Packs"),
+        new("mixes", 2, VimCommandKind.Screen, AppScreen.Mixes, false, ":mixes", "Mixes"),
+        new("groups", 2, VimCommandKind.Screen, AppScreen.Groups, false, ":groups", "Groups"),
+        new("settings", 3, VimCommandKind.Settings, default, false, ":settings", "Settings"),
+        new("help", 1, VimCommandKind.Help, default, false, ":help", "These keys"),
+    ];
+
+    /// <summary>
+    /// The command <paramref name="line"/> asks for, or null with <paramref name="error"/> saying why: nothing typed, a
+    /// name that's no command, or a command missing the name it needs (or given one it doesn't take).
+    /// </summary>
+    public static VimCommand? Parse(string line, out string error)
+    {
+        var text = line.Trim().TrimStart(':').TrimStart();
+        var split = text.IndexOfAny([' ', '\t']);
+        var name = split < 0 ? text : text[..split];
+        var argument = split < 0 ? string.Empty : text[(split + 1)..].Trim();
+        error = string.Empty;
+
+        if (name.Length == 0)
+        {
+            error = "Type a command: :w saves, :e name opens one, :help lists them all.";
+            return null;
+        }
+
+        if (Commands.FirstOrDefault(command => command.IsNamedBy(name)) is not { } definition)
+        {
+            error = $"Not a command: {name}. :help lists them all.";
+            return null;
+        }
+
+        if (definition.TakesText && argument.Length == 0)
+        {
+            error = $"Say which one: {definition.Usage}";
+            return null;
+        }
+
+        if (!definition.TakesText && argument.Length > 0)
+        {
+            error = $"{definition.Usage} takes nothing after it.";
+            return null;
+        }
+
+        return new VimCommand(definition.Kind, argument, definition.Screen);
+    }
+}

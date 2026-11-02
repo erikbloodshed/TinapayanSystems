@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanBMS.UI\TinapayanBMS.UI.csproj" />
+    <ProjectReference Include="..\TinapayanBMS.Tests.Common\TinapayanBMS.Tests.Common.csproj" />
+  </ItemGroup>
+
+</Project>
