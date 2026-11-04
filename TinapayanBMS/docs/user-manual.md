@@ -32,7 +32,7 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 
 ## 2. First-time setup
 
-1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with BatchFlow* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
+1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
 2. **Set up TinapayanBMS's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder.
 3. **Open TinapayanBMS**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)). Closing Settings syncs, so the screens fill with TinapayanRMS's recipes.
 4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#9-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#8-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
