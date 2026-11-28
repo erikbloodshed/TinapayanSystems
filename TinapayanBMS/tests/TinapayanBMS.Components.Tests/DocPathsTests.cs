@@ -6,7 +6,8 @@ namespace TinapayanBMS.Components.Tests;
 
 /// <summary>
 /// Every file the guides name is there: a path in backticks, or a link, in PLAN.md, the CLAUDE.md files, the README, the
-/// manuals. PLAN.md's build plan is left out, since its log tells of files that have gone (the WPF app's among them). As
+/// manuals. PLAN.md's build plan is left out, since its log tells of files that have gone (the WPF app's among them). So is
+/// a link out of the repository, to TinapayanRMS beside it: CI checks out this one alone. As
 /// TinapayanRMS's, whose build plan is a file of its own.
 /// </summary>
 public partial class DocPathsTests
@@ -44,7 +45,9 @@ public partial class DocPathsTests
         var linked = Link().Matches(text)
             .Select(match => match.Groups[1].Value)
             .Where(target => !target.Contains(':', StringComparison.Ordinal))
-            .Select(target => Path.Combine(Path.GetDirectoryName(guide)!, target));
+            .Select(target => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(guide)!, target)))
+            // A link out of the repository (TinapayanRMS, beside it) is there only where both are checked out, never on CI.
+            .Where(path => path.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
         return named.Concat(linked)
             .Where(path => !Path.Exists(path))
