@@ -19,7 +19,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 - **Knowledge**: C#, WPF and XAML, ReactiveUI, EF Core, and PostgreSQL basics.
 - **Software**:
-  - the .NET 11 SDK pinned in `global.json` (11.0.100-rc.3.26522.148);
+  - the .NET 11 SDK pinned in `global.json` (11.0.100);
   - PostgreSQL 18 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
   - the `SYNCFUSION_LICENSE_KEY` user environment variable;
@@ -40,9 +40,9 @@ How the code is put together and how to work on it. The design decisions and the
 | Run | `dotnet run --project src/TinapayanBMS.UI` |
 | All tests | `dotnet test --solution TinapayanBMS.slnx` |
 | One test class | `dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --filter-class "*PackRulesTests"` |
-| Add a migration | `dotnet ef migrations add <Name> --project src/TinapayanBMS.Infrastructure` |
-| Apply migrations | `dotnet ef database update --project src/TinapayanBMS.Infrastructure` |
-| Regenerate the compiled model | `dotnet ef dbcontext optimize --project src/TinapayanBMS.Infrastructure --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels` |
+| Add a migration | `dotnet ef migrations add <Name>` |
+| Apply migrations | `dotnet ef database update` |
+| Regenerate the compiled model | `dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels` |
 | Query the database | `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U tinapayanbms -d tinapayanbms` |
 
 **A change is done** when:

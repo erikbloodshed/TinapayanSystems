@@ -10,7 +10,7 @@ TinapayanBMS is a desktop app for a bakeshop. It keeps a copy of TinapayanRMS's 
 
 ## Commands
 
-Run everything from the repo root. The .NET 11 SDK (11.0.100-rc.3.26522.148, a preview) is pinned in `global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
+Run everything from the repo root. The .NET 11 SDK (11.0.100, the release, as TinapayanRMS) is pinned in `global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
 
 ```sh
 dotnet build TinapayanBMS.slnx
@@ -18,10 +18,10 @@ dotnet test --solution TinapayanBMS.slnx                                        
 dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --filter-class "*PackRulesTests"
 dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --filter-method "*SomeTestName"
 
-dotnet ef migrations add <Name> --project src/TinapayanBMS.Infrastructure
-dotnet ef database update --project src/TinapayanBMS.Infrastructure
-dotnet ef migrations has-pending-model-changes --project src/TinapayanBMS.Infrastructure
-dotnet ef dbcontext optimize --project src/TinapayanBMS.Infrastructure --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels
+dotnet ef migrations add <Name>
+dotnet ef database update
+dotnet ef migrations has-pending-model-changes
+dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels
 ```
 
 - **Migrations come only from `dotnet ef migrations add`.** Never write or edit one by hand. `TinapayanBMSDbContextFactory` provides the design-time DbContext.

@@ -3,45 +3,73 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Lets a PackageVersion below override a vulnerable transitive dependency. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <!-- Npgsql.EntityFrameworkCore.PostgreSQL asks for exactly this EF Core: move both together. -->
-    <EFCoreVersion>11.0.0-rc.3.26522.148</EFCoreVersion>
+    <!-- EF Core, which Npgsql.EntityFrameworkCore.PostgreSQL and EFCore.NamingConventions build on: each asks for EF Core
+         [11.0.0, 12.0.0), so move them together within a major release, and dotnet-ef with them. TinapayanRMS is on the same. -->
+    <EFCoreVersion>11.0.0</EFCoreVersion>
     <!-- Microsoft.Extensions.* ships with the .NET runtime: keep it on the same release. -->
-    <MicrosoftExtensionsVersion>11.0.0-rc.3.26522.148</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+    <!-- MAUI's packages (Controls, BlazorWebView): MAUI ships as these, and the maui-windows workload only builds with them,
+         so they can be ahead of it (11.0.10 over the 11.0.0 workload). Keep both on TinapayanRMS's release. -->
+    <MauiPackagesVersion>11.0.10</MauiPackagesVersion>
     <!-- Every Syncfusion package must be on the same version: upgrade them together. TinapayanRMS is on the same one. -->
-    <SyncfusionVersion>35.1.42</SyncfusionVersion>
+    <SyncfusionVersion>35.2.12</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
     <PackageVersion Include="DynamicData" Version="9.5.0" />
-    <!-- 10.0.1 works on EF Core 11: it's a convention plugin and doesn't pin EF Core's version. -->
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
-    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <!-- The snake_case table and column names (UseSnakeCaseNamingConvention): on EF Core's major release, as EFCoreVersion says. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <!-- Blazor, for the window's screens (TinapayanBMS.Components): it ships with the .NET runtime, so it's on its release. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiPackagesVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Ini" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0-rc.3" />
-    <PackageVersion Include="ReactiveUI.WPF" Version="26.0.1" />
-    <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiPackagesVersion)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
   <ItemGroup Label="Transitive pins">
-    <!-- EFCore.NamingConventions asks for EF Core 10: every project runs the one EF Core, Npgsql's. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EFCoreVersion)" />
+    <!-- MAUI's BlazorWebView asks for the runtime's own release, 11.0.0 with MAUI 11.0.x: this keeps Blazor's web view on the
+         runtime's (MicrosoftExtensionsVersion) when a later MAUI trails it. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView" Version="$(MicrosoftExtensionsVersion)" />
   </ItemGroup>
   <ItemGroup Label="Syncfusion">
-    <PackageVersion Include="Syncfusion.DataGridExcelExport.WPF" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Buttons" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.DropDowns" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Grid" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Inputs" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Navigations" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Notifications" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Popups" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.SplitButtons" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Themes" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.XlsIO.Net.Core" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Licensing" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfGrid.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfInput.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.SfSkinManager.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Themes.Windows11Light.WPF" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Tools.WPF" Version="$(SyncfusionVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Build">
+    <!-- Refuses the APIs listed in BannedSymbols.txt (Directory.Build.props). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <!-- Renders the window's Blazor components in a test, without a web view (TinapayanBMS.Components.Tests). -->
+    <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <!-- PageScripts.Tests drives the Edge installed: a new version drives a newer Edge, so check it against the one installed. -->
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.87.12): move them together. It does
+         nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
+    <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures library needs): the TUnit
+         package would add its own assertions beside AwesomeAssertions. Move both together. -->
+    <PackageVersion Include="TUnit.Core" Version="1.87.12" />
+    <PackageVersion Include="TUnit.Engine" Version="1.87.12" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />

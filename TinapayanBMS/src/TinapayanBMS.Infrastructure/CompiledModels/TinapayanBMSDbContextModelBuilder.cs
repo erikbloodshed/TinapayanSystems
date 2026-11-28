@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("00ff8944-aa34-442f-be3a-deee448b2d33"), entityTypeCount: 19)
+        : base(skipDetectChanges: false, modelId: new Guid("4abd728d-f651-4d9a-ac95-fa40fd5fd3b5"), entityTypeCount: 19)
     {
     }
 
@@ -71,7 +71,7 @@ public partial class TinapayanBMSDbContextModel
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
-        AddAnnotation("ProductVersion", "11.0.0-rc.3.26522.148");
+        AddAnnotation("ProductVersion", "11.0.0");
         AddAnnotation("Relational:MaxIdentifierLength", 63);
     }
 }
