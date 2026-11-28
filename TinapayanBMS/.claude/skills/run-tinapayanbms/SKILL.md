@@ -1,36 +1,45 @@
 ---
 name: run-tinapayanbms
-description: Build, launch, run, drive and screenshot the TinapayanBMS WPF desktop app on the secondary monitor, click through its screens and Settings dialog, and check a UI change in the real app without writing to the dev database. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check that a view's bindings work.
+description: Build, launch, run, drive and screenshot the TinapayanBMS app (its .NET MAUI Blazor Hybrid window) on the secondary monitor, click through its screens (Prepare, Plan, Packs, Mixes, Groups, Settings) and check a UI change in the real app without writing to the dev database. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check a screen, the title bar, Sync or the Vim keys in its window.
 ---
 
 # Run TinapayanBMS
 
-A Windows WPF app (`src/TinapayanBMS.UI`) over the local PostgreSQL dev database `tinapayanbms`, reading its
-recipes from TinapayanRMS's Recipe API. It's driven by `.claude/skills/run-tinapayanbms/driver.ps1`, a PowerShell
-script (adapted from TinapayanRMS's) that places the window on the secondary monitor, clicks at window coordinates,
-types, and captures the window or the whole monitor to `%TEMP%\tinapayanbms-shots\`. Read each capture: it's how
-you see what the click did. Paths here are relative to the repo root.
+A .NET MAUI Blazor Hybrid window (`src/TinapayanBMS.Maui`, its screens in `src/TinapayanBMS.Components`) over the
+local PostgreSQL dev database `tinapayanbms`, reading its recipes from TinapayanRMS's Recipe API. It's driven by
+`.claude/skills/run-tinapayanbms/driver.ps1`, TinapayanRMS's driver: it starts the app with WebView2's remote debugging
+on (port 9223, so a check of TinapayanRMS on 9222 can run beside it), moves the window to the secondary monitor, and
+drives its page through `driver.js` (Node's `playwright-core`, installed on first use into
+`%LOCALAPPDATA%\TinapayanBMS\dev\playwright`). Clicks, keys and shots go to the page, not to the mouse or the screen, so
+nothing the user has open is touched. Captures go to `%TEMP%\tinapayanbms-shots\<name>.png`: read each one, it's how you
+see what an action did. Paths here are relative to the repo root.
 
-**The dev database holds the shop's packs. Never record packs, use, discard or delete anything unless the user asked
-for it.** Saving Settings only writes this Windows user's settings file, but put back what was there before you finish.
+**The dev database holds the shop's packs. Never record packs, use, discard, save, delete or move anything unless the
+user asked for it.** Every start syncs the copy of RMS's recipes (the `recipe_*` tables), as the app always does: that's
+the one write a check makes. The user's `view-state.json` is kept aside as `launch` starts a copy and put back by
+`close` once it has gone, so Settings → Recipe API and Keyboard can be tried; `restore` puts it back for a window closed
+some other way.
 
 ## Prerequisites
 
-- The `SYNCFUSION_LICENSE_KEY` user environment variable (the build compiles it in; without it the app won't start).
+- The .NET MAUI workload (`maui-windows`), Node.js, and the `SYNCFUSION_LICENSE_KEY` user environment variable
+  (compiled into the build; without it the window shows Syncfusion's licence notice).
 - PostgreSQL 18 running, with the `tinapayanbms` database (see CLAUDE.md).
-- For anything that reads recipes, TinapayanRMS's Recipe API running: `dotnet run --project src/TinapayanRMS.RecipeApi`
-  in `../TinapayanRMS`, or the installed copy. Check it with `curl http://localhost:5290/api/v1/status`.
+- For anything that reads recipes afresh, TinapayanRMS's Recipe API running: `dotnet run --project
+  src/TinapayanRMS.RecipeApi` in `../TinapayanRMS` (run it in the background), or the installed copy. Check it with
+  `curl http://localhost:5290/api/v1/status`. Without it the screens read the last copy, and the start says it couldn't
+  sync.
 
 Close any copy of the app the user has open first:
 
 ```bash
-powershell -NoProfile -Command "Get-Process TinapayanBMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,MainWindowTitle"
+powershell -NoProfile -Command "Get-Process TinapayanBMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
 ```
 
 ## Build
 
 ```bash
-dotnet build src/TinapayanBMS.UI
+dotnet build src/TinapayanBMS.Maui
 ```
 
 ## Run (agent path)
@@ -39,44 +48,78 @@ One command per call, from the repo root:
 
 ```bash
 P=.claude/skills/run-tinapayanbms/driver.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File $P launch               # start (unless running), maximize on the secondary monitor, shot "launch"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P tab Packs packs      # click a main tab by its title, then shot "packs"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click 184 207 picked # real click at window x,y (pixels of a shot), then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P screen dialog        # capture the whole monitor: popups and dialogs show
-powershell -NoProfile -ExecutionPolicy Bypass -File $P type "Pandesal" search   # SendKeys into the focused control, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P rect                 # the window's screen rectangle
-powershell -NoProfile -ExecutionPolicy Bypass -File $P close                # CloseMainWindow; says so if it's still open
+powershell -NoProfile -ExecutionPolicy Bypass -File $P launch                       # start (unless running), move it to the secondary monitor, shot "launch"
+powershell -NoProfile -ExecutionPolicy Bypass -File $P go settings/recipe-api api   # open an address, then shot "api"
+powershell -NoProfile -ExecutionPolicy Bypass -File $P click "button[aria-label='Sync']" synced   # click what a Playwright selector finds, then shot
+powershell -NoProfile -ExecutionPolicy Bypass -File $P click "#rms-address"         # click with no shot
+powershell -NoProfile -ExecutionPolicy Bypass -File $P type "http://office-pc:5290" typed   # type into what has the cursor, then shot
+powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape                 # a key: Enter, Escape, Tab, Shift+Semicolon (:), Shift+Slash (?)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"        # run JavaScript in the page, print the result
+powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
+powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P hit 900 20 1453 20           # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
+powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings page (--quiet: failures only)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close, then the view state put back
 ```
 
-Then read the PNG it printed (`%TEMP%\tinapayanbms-shots\<name>.png`). Take coordinates from the latest shot: the
-window is maximized at the monitor's origin, so a shot's pixel is the click's coordinate.
+**`smoke` visits every address** and fails (exit 1) on the page's error bar, a screen's error panel, a red toast or an
+error in the page's console (the favicon request aside). With the Recipe API stopped, the start's own "Couldn't sync"
+toast is one. It saves nothing. As each record view comes with the port, it's added to `smoke`'s `recordScreens`, whose
+first record it then opens too.
 
-Before you finish, check nothing was recorded (the newest session should predate yours):
+Addresses: `prepare`, `plan`, `packs`, `mixes`, `groups` (each "Not here yet" until the port brings its screen),
+`settings` (`settings/recipe-api`, `settings/keyboard`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
+(the title bar's buttons are named: Sync, Back, Forward, Minimize, Maximize, Close), `.titlebar-sync` (when the copy was
+made), `.activity-item[aria-label='Packs']` (the activity bar's icons, down the left edge, the only way between screens),
+`.e-toast-danger .e-toast-content` (a red toast's text), `.e-dialog .e-footer-content button:has-text('No')` (a dialog's
+button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).
+
+To find data worth looking at, query the dev database read-only, e.g. the groups:
 
 ```bash
-"/c/Program Files/PostgreSQL/18/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT max(prepared_at) FROM prep_sessions;"
+"/c/Program Files/PostgreSQL/18/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT id, name, sort_order, use_by_hours FROM component_groups ORDER BY sort_order;"
+```
+
+Before you start, and again once the window has closed, check nothing was recorded or saved (the same both times):
+
+```bash
+"/c/Program Files/PostgreSQL/18/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT max(prepared_at) FROM prep_sessions; SELECT count(*), max(saved_at) FROM saved_plans; SELECT count(*) FROM packs;"
 ```
 
 ## Run (human path)
 
-`dotnet run --project src/TinapayanBMS.UI` opens the window on whichever monitor Windows picks, and holds the
-terminal until it's closed.
+`dotnet run --project src/TinapayanBMS.Maui` opens the window on the monitor the mouse is on.
+
+## Test
+
+```bash
+dotnet test --solution TinapayanBMS.slnx
+```
 
 ## Gotchas
 
-- **The tests never load a view.** A wrong `{Binding}` path fails silently at runtime (a blank field, a dead button), so
-  a ViewModel or XAML change is only checked once a shot shows the field filled.
-- **Popups and dialogs aren't in a window shot.** `shot` uses PrintWindow on the main window, which leaves out drop-downs
-  and the Settings dialog. Use `screen`.
-- **A click can only take focus.** With a toast showing, the first click on a button may just move focus. Shoot after
-  each click and click again if nothing changed.
-- **Coordinates are physical pixels.** The driver is per-monitor DPI aware.
-- **Finding the main window:** its title is "TinapayanBMS", and `Process.MainWindowHandle` can be a hidden window;
-  the driver looks for the `HwndWrapper[…]` window with that title.
-- **Editing the driver:** PowerShell variable names are case-insensitive, so a local `$b` overwrites the `$B` argument.
+- **The page's shot leaves out the window's frame and its title bar's caption**; `window` captures them. Shots of the
+  page are of the page as drawn, popups and dialogs included.
+- **A load takes a moment.** An action's shot waits 1.2 s, but the first visit to a screen after a start (a Debug build
+  compiling as it goes) can take longer, and a sync with RMS stopped takes a few seconds to fail. Shoot again before
+  deciding nothing happened, or `eval` for what should be there.
+- **The user may minimize the window** when it opens. A minimized web view doesn't draw, so clicks and shots wait and
+  time out, though `eval` still works. Leave it minimized: check the page through `eval`, clicking from script
+  (`element.click()`), and close it with `WM_CLOSE` (PowerShell: `(Get-Process TinapayanBMS.Maui).CloseMainWindow()`),
+  then `restore`.
+- **`launch` reuses a copy it started**, and refuses one started without the debugging port (a `dotnet run`, or the
+  user's): close that first.
+- **`close` asks, as the user's Close does.** With unsaved changes the window asks Save, Don't Save (No) or Cancel and
+  stays: shot, then click No. Never Yes.
+- **Vim keys**: with them on (the title bar shows NORMAL), letters typed while no field has the cursor are commands, `:`
+  opens the command line (`press Shift+Semicolon`, then `type packs`, `press Enter`) and `?` the cheat sheet. Click a
+  field before `type`.
 
 ## Troubleshooting
 
-- **`launch` throws "not built"** - run the build above.
-- **Every screen says it can't reach TinapayanRMS** - the Recipe API isn't running, or Settings has another address.
-- **Nothing seems to happen after a click** - it was a focus click (click again), or it opened a dialog only `screen` shows.
+- **`launch` throws "Not built"**: run the build above.
+- **`launch` times out**: the app may have failed as it started; read `%LocalAppData%\TinapayanBMS\Maui\logs\`.
+- **Every start says it couldn't sync**: the Recipe API isn't running, or Settings → Recipe API has another address.
+- **A click times out**: the selector found nothing showing; `shot` to see the page, `eval` to look for the element. If
+  the shot times out too, the window is minimized (see Gotchas).
+- **`close` says it's still open**: the window is asking about unsaved changes; `shot`, then click No.

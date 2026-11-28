@@ -1,6 +1,6 @@
 # TinapayanBMS — Developer Manual
 
-How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). TinapayanBMS follows [TinapayanRMS](../../TinapayanRMS)'s conventions, and its developer manual explains the shared ones at length.
+How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). TinapayanBMS follows [TinapayanRMS](../../TinapayanRMS)'s conventions, and is being ported to the window TinapayanRMS has (PLAN.md, "The port to .NET MAUI Blazor Hybrid"): RMS's developer manual explains the shared parts at length, its "The UI layer" above all.
 
 ## Contents
 
@@ -17,12 +17,13 @@ How the code is put together and how to work on it. The design decisions and the
 
 ## 1. Prerequisites
 
-- **Knowledge**: C#, WPF and XAML, ReactiveUI, EF Core, and PostgreSQL basics.
+- **Knowledge**: C#, Blazor components and Razor, EF Core, and PostgreSQL basics. .NET MAUI only as far as the window's host (`src/TinapayanBMS.Maui`), which is TinapayanRMS's.
 - **Software**:
-  - the .NET 11 SDK pinned in `global.json` (11.0.100);
+  - the .NET 11 SDK pinned in `global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
   - PostgreSQL 18 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
-  - the `SYNCFUSION_LICENSE_KEY` user environment variable;
+  - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
+  - Microsoft Edge, which `PageScripts.Tests` drives, and Node.js, which the `run-tinapayanbms` skill drives the window with;
   - a checkout of `../TinapayanRMS`, to run its Recipe API.
 
 ## 2. Getting started
@@ -32,12 +33,14 @@ How the code is put together and how to work on it. The design decisions and the
    - It creates the `tinapayanbms` database and applies the migrations.
    - Running it again is safe.
 2. **The Recipe API**: in `../TinapayanRMS`, run `dotnet run --project src/TinapayanRMS.RecipeApi`, then check it with `curl http://localhost:5290/api/v1/status`.
-3. **Build, test, run**: see the commands below. In the app, Settings → Save and Test should say TinapayanRMS answered.
+3. **Build, test, run**: see the commands below. In the app, Settings → Recipe API's **Save and Test** should say TinapayanRMS answered.
 
 | Task | Command |
 |---|---|
 | Build | `dotnet build TinapayanBMS.slnx` |
+| Run the app | `dotnet run --project src/TinapayanBMS.Maui` |
 | All tests | `dotnet test --solution TinapayanBMS.slnx` |
+| The tests a change reaches | `powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
 | One test class | `dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"` |
 | Add a migration | `dotnet ef migrations add <Name>` |
 | Apply migrations | `dotnet ef database update` |
@@ -50,6 +53,7 @@ How the code is put together and how to work on it. The design decisions and the
 - every test passes;
 - a new migration applies cleanly;
 - the compiled model is regenerated after a model change;
+- a screen it changed was checked in the app's window (the `run-tinapayanbms` skill);
 - the user manual follows a change users can see;
 - this manual follows a change to anything it describes.
 
@@ -59,15 +63,22 @@ How the code is put together and how to work on it. The design decisions and the
 |---|---|---|---|
 | `src/TinapayanBMS.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
 | `src/TinapayanBMS.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Planning/`, `Rms/`, `Rules/` |
-| `src/TinapayanBMS.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
-| `src/TinapayanBMS.Maui` | (being ported) | | Until the window arrives, only `appsettings.json` (Tests.Common links it) and `Resources/AppIcon/`. The WPF app (`src/TinapayanBMS.UI`) is at the tag `wpf-final`: PLAN.md, "The port to .NET MAUI Blazor Hybrid" |
+| `src/TinapayanBMS.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair, `DatabaseHost` and `InstallationSettings` at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
+| `src/TinapayanBMS.Presentation` | `net11.0` | Domain, ApplicationCore; DynamicData, System.Reactive | The screens' states: `App/` (`MainWindowState`, `SyncState`), `Settings/` (`RecipeApiState`, `KeyboardState`), `Shared/` (TinapayanRMS's `ObservableState`, `ScreenState`, `ScreenCommand`, `TableRows`, `UndoHistory`, `RecordTabs` and the rest; `AppScreen`, `AppIcon`) |
+| `src/TinapayanBMS.Components` | `net11.0`, a Razor class library | Presentation, Infrastructure; Syncfusion Blazor | The screens: `Pages/`, `Layout/`, `Shared/`, `Vim/`, `wwwroot/` (`app.css`, `css/`, `app.js`, `vim.js`, `syncfusion.js`); `ServiceRegistration` and `StartupTasks` at the root |
+| `src/TinapayanBMS.Maui` | `net11.0-windows10.0.19041.0` | Components; .NET MAUI | The window: `MauiProgram`, `App`, `MainPage`, `Platforms/Windows/`, `Services/BackgroundWork`, `wwwroot/index.html`, `appsettings.json` (built in, and linked by Tests.Common), `Resources/AppIcon/` |
 | `tests/TinapayanBMS.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules and the planning (`Rules/`, `Planning/`), no database |
-| `tests/TinapayanBMS.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
-| `tests/TinapayanBMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
+| `tests/TinapayanBMS.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/`, `InstallationSettingsTests` |
+| `tests/TinapayanBMS.Presentation.Tests` | `net11.0` | Presentation, Tests.Common | The screen states, on their own database: `App/`, `Settings/`, `Shared/`, `Fixtures/` (`UiThread`, `Settle`) |
+| `tests/TinapayanBMS.Components.Tests` | `net11.0` | Components, Tests.Common; bUnit | The components rendered with bUnit, no database: `Architecture/`, `Layout/`, `Shared/`, `Vim/`, `Fixtures/` (`AppServices`, `FakeAppWindow`) |
+| `tests/TinapayanBMS.PageScripts.Tests` | `net11.0` | Components; Playwright | `app.js` and `vim.js` in headless Edge |
+| `tests/TinapayanBMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemoryViewStateStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
+
+The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the tag `wpf-final`: read it with `git show wpf-final:<path>`.
 
 **Folders are namespaces**, grouped by kind. Only app-startup plumbing and the DbContext pair sit at a project root.
 
-**Build settings** are in `Directory.Build.props` (target frameworks, analyzers, runtime async), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `Directory.Packages.props` (every package version, on TinapayanRMS's versions). `.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
+**Build settings** are in `Directory.Build.props` (target frameworks, analyzers, runtime async, code style and doc comments checked in the build, the banned APIs of `BannedSymbols.txt`), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `Directory.Packages.props` (every package version, on TinapayanRMS's versions). `.editorconfig` and `.globalconfig` are RMS's; `.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
 
 **Other files**:
 
@@ -75,81 +86,110 @@ How the code is put together and how to work on it. The design decisions and the
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
 - `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): TinapayanRMS's.
 - `.github/workflows/build.yml` (GitHub CI on every push to `main` and every pull request: the build with warnings as errors, the missing-migration check and the whole suite, on a runner with its own PostgreSQL 18) and `.github/dependabot.yml` (the weekly updates, grouped as the packages must move): TinapayanRMS's.
-- `.claude/skills/` (`run-tinapayanbms` for driving the app; Syncfusion's Blazor skills, installed by `apm install` from `apm.yml` and kept out of git) and `.mcp.json` (Syncfusion's Blazor documentation server, `syncfusion-blazor`).
+- `.claude/skills/` (`run-tinapayanbms` for driving the window: TinapayanRMS's driver, on port 9223, with the window on the secondary monitor and the user's view state put back after; Syncfusion's Blazor skills, installed by `apm install` from `apm.yml` and kept out of git) and `.mcp.json` (Syncfusion's Blazor documentation server, `syncfusion-blazor`).
 
 ## 4. Architecture
 
-- **Layers** as in RMS:
-  - Domain entities.
-  - The rules in ApplicationCore. They're pure and throw `BusinessRuleException`. `MixDivider` is a class because it indexes the mixes' parts once.
-  - The repositories in Infrastructure.
-  - The ViewModels and Views in UI.
-- **Dependency injection**: `DatabaseHost.AddTinapayanBMSDatabase` (Infrastructure) registers the database, the repositories and what reaches TinapayanRMS, the one way, as RMS's `DatabaseHost` does; the window's own come with the port. Under the WPF app (`CompositionRoot`, at `wpf-final`):
-  - `AddDbContextFactory`, with each repository call making its own short-lived context.
-  - The repositories and one `HttpClient`, with `IRmsRecipeSource` (`RmsRecipeClient`) on it and `RmsSync` over that and `IRecipeCopyRepository`.
-  - Serilog's logger, the ViewModels and the main window.
-  - Everything is a singleton, as ViewModels outlive any screen.
-- **Startup** (`App`):
-  - The Serilog file log (`logs/tinapayanbms-*.log` beside the exe) and the Syncfusion licence (compiled in, else the environment variable).
-  - The control defaults: text centred, boxes 24px tall, numbers right-aligned.
-  - The theme, then the host and the main window.
-  - A warning when migrations are missing.
-- **Failures** never escape a screen:
-  - A ViewModel acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest` (`ViewModelBase`, copied from RMS).
-  - `Failure.Of` (`ApplicationCore/Rules`, TinapayanRMS's since 2026-11-28) words what went wrong: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE, read through .NET's own `DbException` (its `SqlState` and the fields Npgsql copies into its `Data`), so the screens need no Infrastructure. `FailureTests` checks each case against real errors.
-- **The window**:
-  - `MainWindow` is a chromeless `AppWindow`, as in RMS.
-  - The app's name is on the left of its title bar; on the right, when the copy was made (`SyncViewModel.SyncedText`), Sync and Settings, the buttons built as RMS's title-bar buttons are. The window's DataContext is `SyncViewModel`, and its own toast pair shows the sync's messages.
-  - The screens are in a `TabControlExt` under the title bar, coloured as RMS's tab strip. Tabs can't be closed, renamed or dragged.
-  - `MainWindow` runs a tab's `LoadCommand` whenever the tab is shown, and again after every sync. On `Loaded` it loads the shown tab from the copy, then syncs quietly (`SyncQuietlyCommand`); a `DispatcherTimer` syncs quietly again every `SyncEvery` (30 minutes); closing Settings syncs quietly too, since the address may be new. The content stays loaded between visits (`IsDisableUnloadTabItemExtContent`), and a load keeps what the screen has picked.
-  - `PlanViewModel.WeighRequested` is answered there: the sheet goes to `PrepareViewModel.TakePlanAsync`, and the Prepare tab is shown.
-- **Grids grouped in an order of their own** (Mixes): a row's group key is a `ListSection(Order, Title)`. It sorts by `Order` and shows `Title`, so the grid's grouping puts the roles and component groups in their own order rather than alphabetically.
-- **A pick saved as it's made** (the group picker on Mixes): set `controls:GridPickSaving.Command` on an `SfDataGrid`, and `Controls/GridPickSaving` does three things:
-  - it opens a `GridComboBoxColumn`'s list on the first click (the column's own `StaysOpenOnEdit` does so only for a list that can be typed in);
-  - it ends the edit when a pick is made;
-  - on `CurrentCellEndEdit`, it runs the command with the row.
+### Layers
 
-  The command compares the row's picked value with its saved one and saves only a change. It puts the old value back if the save fails.
+As TinapayanRMS's, without its UseCases and Pricing layers (the user's choice for the port): the screen states hold ApplicationCore's interfaces.
+
+- **Domain**: the entities.
+- **ApplicationCore**: the rules, pure, throwing `BusinessRuleException` (`MixDivider` is a class because it indexes the mixes' parts once); the repository interfaces; the planning; the Recipe API's records, `IRmsRecipeSource` and `RmsSync`.
+- **Infrastructure**: the DbContext, the repositories, the view-state file, the Recipe API client.
+- **Presentation**: the screens' states, plain classes with no UI framework.
+- **Components**: the Blazor pages, the layout and what the screens share, and `ServiceRegistration`, the composition root, the one place above Infrastructure that sees it.
+- **Maui**: the window.
+
+`LayerTests` holds the references there, and checks that no layer below Components uses a UI framework, nor one below Presentation the screens' Rx or DynamicData.
+
+### Startup
+
+TinapayanRMS's (its developer manual, "Startup"). Windows starts the WinUI app (`Platforms/Windows/App.xaml.cs`), which claims the one copy (below) and hooks the window thread's unhandled exceptions, then `MauiProgram.CreateMauiApp`:
+
+1. turns Syncfusion's telemetry off, and gives the app its number culture (`NumberCulture.Apply`);
+2. starts the Serilog log in `%LocalAppData%\TinapayanBMS\Maui\logs\tinapayanbms-<day>.log` (31 days kept), and watches what fails with nothing to catch it (`UnhandledFailures.Watch`);
+3. points WebView2 at a folder of this copy's own, `%LocalAppData%\TinapayanBMS\Maui\WebView2\<the copy's key>`;
+4. registers the Syncfusion licence, the key the build compiled in, else `SYNCFUSION_LICENSE_KEY`;
+5. reads the configuration: `appsettings.json`, built into the app; then `installation.ini` beside the app, whose `[Database] Name=` and `Server=` go over its connection string (`InstallationSettings`; the MSI will write it); then environment variables (`ConnectionStrings__Default`) over both;
+6. registers the services (below), and the window's own: the file dialogs (`IFileDialogs`) and its frame (`AppWindowChrome`, as `IAppWindow`); and hooks the window's creation and messages (`WindowsWindow`: chromeless, 1400 × 800 in the middle of the monitor the mouse is on, and asking about unsaved changes before it closes);
+7. starts the background work (`BackgroundWork`), the hosted services a web host would start: `StartupTasks` (below).
+
+A failure in any of that is logged, a message box says why and where the log is (`StartupMessage`), and the app ends. The window is `App`'s, over `MainPage`, a `BlazorWebView` filling it with `wwwroot/index.html`, which links the screens' styles and scripts from `_content/TinapayanBMS.Components/`. Blazor starts once Syncfusion's scripts for the screens' components are in: `syncfusion.js` lists them, and the screens' JS initializer (`TinapayanBMS.Components.lib.module.js`) holds Blazor's start for them. As the window closes, `App` stops the background work, flushes the log and ends the process.
+
+**One copy at a time**, as in RMS: one copy per folder within a Windows sign-in (`SingleInstance`, a named mutex: a second copy brings the first one's window forward and exits), and one for the PC across sign-ins (`OneCopyPerPc`: the app open in another Windows session refuses the start, saying so). A copy built from source runs beside an installed one.
+
+### Services, scopes and lifetimes
+
+`ServiceRegistration.AddTinapayanBMS`:
+
+- **The database** through `DatabaseHost.AddTinapayanBMSDatabase` (Infrastructure): the DbContext factory, the repositories, one `HttpClient` (its connections renewed every 5 minutes) with `IRmsRecipeSource` (`RmsRecipeClient`) on it, `RmsSync`, and `TimeProvider.System`. Each repository call makes its own short-lived context from the factory: a screen state outlives any one call, and two screens loading at once would otherwise share a context.
+- **The view state** (`IViewStateStore`, `JsonViewStateStore`), seeded once from the WPF app's settings (`ViewStateSeed`), and Serilog's logger: singletons.
+- **`SyncState` and `AppStatus`**: singletons, so the title bar of any page shows the one sync, and the database's banner the one status.
+- **The screen states**, scoped: in Blazor Hybrid a scope is a page the web view loads, so a screen keeps its state from one visit to the next until the page is loaded again.
+- **The page's hosts**, scoped: `Notices` (toasts), `Confirmations`, `Prompts`, `ScreenReloads`, `UnsavedChangesGuard`, and `IPagePrinter`.
+- **`StartupTasks`**, a hosted service, started once the app is built.
+
+`ServiceRegistrationTests` resolves each one, so a missing registration fails a test rather than the window. The components run on the window's UI thread, and so do the screen states; what changes on another thread (`SyncState`'s `Finished`, raised on the sync's thread) is handled through `InvokeAsync`, or a `RedrawGate`.
+
+### Failures
+
+A failure never escapes a screen, as in RMS:
+
+- A screen state acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest` (`ScreenState`): what went wrong shows on its screen, worded by `Failure.Of`, and is logged, a refusal as a warning and anything else as an error.
+- `Failure.Of` (`ApplicationCore/Rules`, TinapayanRMS's) words it: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE, read through .NET's own `DbException`, so the screens need no Infrastructure. `FailureTests` checks each case against real errors.
+- A component that throws as it draws is caught by `ScreenErrorBoundary`, around each screen, which says so in the screen's place; the window goes on. What nothing catches is logged (`UnhandledFailures`).
+
+### The window
+
+`Layout/MainLayout` wraps every screen:
+
+- **The title bar** (`TitleBar`), drawn by the page, as the window is chromeless: the heading (`MainWindowState.Heading`) on the left; on the right, the Vim keys' mode while they're on, when the copy of RMS's recipes was made (`SyncState.SyncedText`), **Sync**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. `app.js` (`watchTitleBar`) tells the window where the bar and its buttons are, and the window makes the rest of the bar its caption, which Windows itself drags, snaps and double-clicks. So anything clickable added to the bar must be a `button`, `a` or `input`, and nothing else on it shows a tooltip.
+- **The activity bar** (`ActivityBar`): an icon a screen down the left edge, **Prepare**, **Plan**, **Packs**, **Mixes**, **Groups**, then **Settings** at the foot, each a `NavLink` matched by the address's start, its name in a tooltip read from its `data-title`.
+- **The banner** for the database (`AppStatus`), and **the hosts** for what any screen can show: `NoticeHost`, `ConfirmationHost`, `PromptHost`, and the tooltips (`Tooltips`).
+
+**Every screen is an address** (`prepare`, `plan`, `packs`, `mixes`, `groups`; `/` opens Prepare), and Back and Forward are the web view's history: the title bar's arrows, Alt+Left and Alt+Right, and the Vim keys' `H` and `L`. **Settings** is a screen too, under the gear: `SettingsTabs` is a row of links, each tab a page of its own (`settings/recipe-api`, `settings/keyboard`). A screen the port hasn't brought yet shows `Pages/NotPortedYet.razor` at its address.
+
+**Closing the window** asks `UnsavedChangesGuard` first (`WindowsWindow`): about each record tab with changes, and it stays open while work that closing would cut short runs (`IBusyWork`). Windows' own shutdown gets the same answer.
+
+### The sync
+
+- **`SyncState`** (Presentation, one for the app) runs `RmsSync`, one sync at a time: a sync asked for while one runs is the one running. It keeps the last sync (`Last`, read with `LoadAsync`) and says what each one came to through `Finished`: what an announced one copied, or why any one failed. A failure no page heard of, such as the start's, before the window has drawn, it keeps for the first page that asks (`TakeUnshownFailure`).
+- **When**: `StartupTasks` reads when the copy was last made, syncs quietly at the start, then every 30 minutes (`SyncEvery`); the title bar's **Sync** and the Vim keys' `:sync` sync and say what they copied (`SyncCommand`); Settings → Recipe API's **Save and Test** syncs quietly after saving, as the address may be new.
+- **After each sync**, `MainLayout` shows its message as a toast, then asks `ScreenReloads` to reload the screen showing (`ScreenBase` runs its `LoadCommand`), so a recipe changed in RMS shows.
+
+### Screen states and pages
+
+- **A screen's state** is a `ScreenState` (Presentation/Shared, TinapayanRMS's), with RMS's rules (its developer manual, "Screen state"): a property's setter only does what follows a write; the user's edit is a method the page calls; a load fetches, then merges into what's shown; an `SfGrid`'s rows are a `TableRows` filled with `ReplaceWith`, inside a `SelfDrawn`. A part with a job of its own is a class of its own over `IScreenPartHost`, so a state takes at most 6 things through its constructor and a file is at most 700 lines (`ConstructorDependencyTests`, `FileSizeTests`).
+- **A screen's page** inherits `ScreenBase<TState>`, which injects the state as `State`, redraws when it says it changed (through a `RedrawGate`, which takes a burst of changes as one redraw), runs its `LoadCommand` as the page first draws and after each sync, and tells the Vim keys it's the screen on show.
+- **What the screens type into** is RMS's shared components (`TextField`, `NumberField`, `PickField`, `LineGrid`), never a Syncfusion input or an `<input>` of the page's own; buttons are `CommandButton`s over a `ScreenCommand`. CLAUDE.md's "UI work" has the rules.
+
+### The rules beneath the screens
+
+The screens come back one phase at a time (PLAN.md); the WPF app's, at `wpf-final`, show how each behaved. What they stand on is here already:
+
 - **A mix divided into groups** (Mixes): a `MixLinePart` is part of one ingredient of one mix in one group. A part with `Grams` takes that much of a batch; the line's one part without them takes the rest, so a recipe changed in RMS changes the rest only. A line with no parts goes whole into the first group, so a mix nobody divided weighs as one pack a batch.
   - `MixDivider.Divide` turns a mix's lines into `GroupedLines` per group, each line carrying its part's grams, and lists the over-split lines (parts taking more than the recipe has).
-  - `MixLinePartRules.Move` works out a line's new parts when a part, or some grams of it, moves to another group; the screen saves them with `IMixLinePartRepository.SetAsync`, which replaces the line's parts in one `SaveChanges`. A split line saves its rest part even in the first group, so reordering the groups doesn't move it.
-  - The Move box is a `DoubleTextBox` bound to a `decimal?` through `DecimalValueConverter` (RMS's), which goes through the number's shortest text, so 28.35 typed is 28.35.
-- **Confirmations**: a view calls `RegisterNativeMessageBoxHandler()` (`ConfirmDeleteHandlerRegistration`, from RMS) to answer its ViewModel's `ConfirmDelete` with a message box. Tests register a handler that answers at once.
+  - `MixLinePartRules.Move` works out a line's new parts when a part, or some grams of it, moves to another group; `IMixLinePartRepository.SetAsync` replaces the line's parts in one `SaveChanges`. A split line saves its rest part even in the first group, so reordering the groups doesn't move it.
 - **The worksheet and Record Packs** (Prepare):
-  - `WorksheetRules` builds `WorksheetMix`es from a mix picked (`FromMix`) or from a `PlanSheet` (`FromPlan`: its mixes in their batches, then each made ingredient once, as role `PackRules.MadeIngredientRole`). The Product and Saved Plan sources build the sheet with `PlanSheetBuilder` over the copy's `PlanningData`, read at each load.
+  - `WorksheetRules` builds `WorksheetMix`es from a mix picked (`FromMix`) or from a `PlanSheet` (`FromPlan`: its mixes in their batches, then each made ingredient once, as role `PackRules.MadeIngredientRole`). The Product and Saved Plan sources build the sheet with `PlanSheetBuilder` over the copy's `PlanningData`.
   - `WorksheetRules.SessionFor` divides each mix through `MixDivider` and makes its packs with `PackRules.PacksFor`. It's refused while there are no groups, or while any line of any mix is split into more grams than it has (`OverSplitNote`, naming them all). A made ingredient's `WorksheetMix.PartScale` is its lines' grams over its mix's batch weight, so its parts, which are per batch, scale with it.
-  - `PrepareViewModel` reads the groups and the mixes' parts again just before recording, since another PC may have changed them, and stamps the time from the injected `TimeProvider`.
-  - The repository saves the session in one `SaveChanges`. Then the ViewModel asks its `ShowPrintout` interaction, which the view answers by opening `PrintPreviewWindow`.
-- **The Packs screen**:
-  - `PacksViewModel` reads `GetShelfAsync(status)` (2026-10-31; it read every pack ever weighed): every pack of each session's mix that has a pack on hand or in the status picked, since `PackRules.CompleteBatches` and the batch counts need a batch's used and thrown-away packs too. Picking another status reads again. It filters the status picked in memory.
-  - Urgency (`PackRules.UrgencyOf`) is worked out from the injected `TimeProvider` at each read.
-  - Each change goes through `SetStatusAsync` with the version the list read, one pack at a time. Use Batch stops at the first one refused. The list is read again after every change, failed or not. `_lastChange` keeps the versions saved, for Undo.
-  - The Use by cell is a `GridTemplateColumn` coloured by `PackUrgencyBrushConverter`, whose brushes App.xaml sets from the palette's error and warning tokens. The grid itself isn't restyled.
+  - The groups and the mixes' parts are read again just before recording, since another PC may have changed them. `PackRepository.RecordAsync` saves the session, its packs and their lines in one `SaveChanges`.
+- **The packs** (Packs): `GetShelfAsync(status)` reads every pack of each session's mix that has a pack on hand or in the status picked, since `PackRules.CompleteBatches` and the batch counts need a batch's used and thrown-away packs too. Urgency (`PackRules.UrgencyOf`) is worked out from the injected `TimeProvider` at each read. Each change goes through `SetStatusAsync` with the version the list read, so one made over another PC's is refused.
 - **Planning** (`ApplicationCore/Planning/`), moved here from RMS on 2026-10-31, whose Production Plan screen and `POST /plan` were then retired:
   - `ProductionPlanRules` and the parts of `RecipeScalingRules` it uses are RMS's, copied with their dated comments, packaging and sales included; RMS's `ProductionPlanRulesTests` came over with them, every case. Before RMS's was retired, 175 orders planned through RMS's `POST /plan` and 71 through its `ProductionPlanBuilder` (the requisition and sales) came out the same here, on the shop's data.
   - `PlanningData.From` turns the copy's records into the rules' terms. A piece size or source with a name it doesn't know is taken as none, so it shows as a note rather than failing the plan.
   - `PlanSheetBuilder` is RMS's `ProductionPlanBuilder`: the mixes named as RMS's Mixing Sheet names them (`MixName`, `ForText`), the spare, the Use the spare units (`UnitsFromSpare`), the notes, and the purchase requisition priced from the copy's `RecipeMaterial`s (`RequisitionRowOf`). `MoneyOf` gives each line's sales and profit (`ProductionPlanRules.SalesOf`, at the Current Price or else the worked-out one) and the totals.
   - `ProductionResults.Analyse` is RMS's Reports' Production Results, over this app's saved plans and the copy's categories and Wastage %.
-  - `PlanViewModel` works the sheet out again after every edit of the table, over `PlanningData` read at load. Saved plans go through `ISavedPlanRepository`, each save checked against the `Version` it opened (`xmin`). The table is kept for the Windows user after every edit (`ISettingsStore.SavePlanDraft`, a `PlanDraft` in settings.json) and put back on the first load; with nothing kept, the first load opens the saved plan whose `MakeOn` is today.
-- **Exporting** (`Exporting/`, RMS's): `ExcelExport` writes grids as they're shown through Syncfusion's grid converter (`Syncfusion.DataGridExcelExport.WPF`). A ViewModel asks through `ViewModelBase.ExportToExcel`; its view answers (`RegisterExcelExport`) with the grids to write.
-- **Printing** (`Printing/`), as in RMS:
-  - Syncfusion's `PrintPreview` pane runs over a `PrintManager` subclass (`LayoutPrintManager`), which lays the printout out again for every change of paper, margins or orientation. A printout is an `IPrintLayout`; `PrintPreviewWindow` offers one or more (`PrintChoice`), picked under the pane.
-  - `PlanPrintLayout` is the Plan screen's, as RMS printed its Production Plan: what to make with its sales, the mixing sheet, the purchase requisition, the notes.
-  - `PackPrintLayout` builds a session's pages:
-    - The weighing sheet is blocks paginated by `PrintPagination` (copied from RMS). A mix's heading stays with its first table, and a table continued on a new page repeats its heading and header row.
-    - The labels are a 3 × 7 grid per page.
-  - `PrintPaneFit` and `PrintPaneTemplates` are RMS's, unchanged: they fit the pane to the app's 14 px text.
-  - The job goes on the printer's own ticket (`JobTicket`), which RMS found Microsoft Print to PDF needs.
-  - The window is themed before the pane goes into it. A `PrintPreview` already in a window when it's themed throws.
-- **The Vim keys** (`Vim/`), TinapayanRMS's, less what TinapayanBMS has nothing for (undo, adding rows, `dd`, folders, Back and Forward):
-  - **On or off**: `VimKeys.State.IsEnabled`. `App` registers the keys at startup (`VimKeys.Register`) and sets the state from `ISettingsStore.LoadVimKeys`. The Settings dialog's Keyboard card is `KeyboardSettingsViewModel`, which saves the choice and sets the state through the callback `CompositionRoot` gives it. While it's off, every handler returns at once.
-  - **Where keys are caught**: class handlers on `Window`, so they run before any control, Syncfusion's number boxes included, and work in every window the app opens. Letters come from `PreviewTextInput`, already in the keyboard layout's characters, which beats a grid starting a cell edit for a letter. Keys that type nothing (Esc, Ctrl+R) come from `PreviewKeyDown`.
-  - **How a key acts**: in a grid, most keys are raised as the key they stand for (`j` is Down), PreviewKeyDown then KeyDown, as a real press is, so the grid does its own thing. `gg`, `G`, `0` and `$` use the grid's own moves, through `MoveTo`. In a list that picks whole rows (`NavigationMode="Row"`), Syncfusion's `MoveCurrentCell` does nothing at all, so there `MoveTo` sets `SelectedItem` to the row's record, and the current cell follows. `gg` and `G` pass over group headings, and a row's hint uses `MoveTo` too. In a form, `j` and `k` move focus, since an arrow would step a number box. `GridCurrentCell` gives a grid a current cell before a key acts on it, except that a list that opens a row in a form is only given one on its selected row.
-  - **The keymap** (`VimKeymap.Bindings`) is the one table: `VimKeySequence` reads keys from it and the cheat sheet (`?`, `:help`) is drawn from it. Where the keyboard is (`Place`) is worked out once per focus change, not per key. A field the keyboard arrives at is in Insert unless `j` or `k` brought it there. The one exception: when the keyboard leaves a window for another, such as a dialog, `VimKeys` remembers the element and its mode for that window (`LeftWindows`). When WPF gives that element the keyboard back as the dialog closes, it gets that mode back.
-  - **The overlay** (`VimOverlay`) is one adorner on the window content's adorner layer: the link hints (`HintTargets` finds what's visible, a grid's rows read from its row axis; `HintLabels` makes the labels as Vimium does), the command line and the cheat sheet. `VisualTreeWalk` steps out of popups through `PlacementTarget`, so a cell's dropdown still counts as inside its grid.
-  - **The command line**: `VimCommandLine.Parse` reads `:` commands, each with the shortest form it may be typed in. `VimCommands.Run` finds the screen's ViewModel by walking up the DataContexts from where the keyboard was, else from the tab showing (`IVimHost.CurrentScreen`), and runs its own command, so it asks and checks as the button does. A screen opts in through `ViewModels/IRecordScreen.cs`: `IRecordScreen` (`:w`, `:new`, `:delete`: Plan, Groups), `IPrintScreen` (`:print`: Prepare, Plan) and `IOpenByName` (`:e name`: Plan, Mixes, Groups, through `RecordNameMatch`: an exact name, then a start, then a part, ignoring case). `MainWindow` is the `IVimHost`: `gt`/`gT` (`VimTabs`), `:prepare` and the other screens (`AppScreen`), `:settings` and `:sync`.
-  - **`VimExpression`** works out Ctrl+R `=`'s sum. Division keeps its decimals, unlike Vim's.
-  - **The mode** (`VimModeIndicator`, bound to `VimState`) sits in each window's title bar while the keys are on.
+  - Saved plans go through `ISavedPlanRepository`, each save checked against the `Version` it opened (`xmin`).
+
+### The Vim keys
+
+TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Windows user ticks them on in Settings → Keyboard (`KeyboardState`, kept in the view state as `vim-keys`):
+
+- **`vim.js` reads the keys** in the page, before any control sees them, in NORMAL and INSERT, with the link hints (`f`), the command line (`:`), the cheat sheet (`?`) and Ctrl+R `=` sums. Keys stand for what a hand would do: `j` in a list is the Down arrow on it, so the control does its own thing.
+- **`Vim/`** is the C# side: the key table (`VimKeymap`), which the cheat sheet is drawn from; the commands (`VimCommandLine`); the hint labels (`HintLabels`); the sums (`VimExpression`); and `VimKeysState`, which runs a command line on the screen on show. `Layout/VimKeys` joins the two, handing `vim.js` the table, the commands and the screens as the keys are turned on.
+- **A command runs the screen's own command**, as its button does: `:w`, `:new`, `:delete` and `:e name` on a screen of records (`IRecordScreen`); `:print` on a screen that prints (`IPrintScreen`: Prepare, Plan); `:sync` the title bar's Sync; `:prepare`, `:plan`, `:packs`, `:mixes`, `:groups` and `:settings` an address. RMS's `:revert`, which only its Products form had, isn't here.
 
 ## 5. Talking to TinapayanRMS
 
@@ -168,7 +208,7 @@ How the code is put together and how to work on it. The design decisions and the
   - `RecipeCopyRepository.ReplaceAsync` is one transaction under `pg_advisory_xact_lock`: two PCs syncing at once take turns. It empties the `recipe_*` tables with `ExecuteDeleteAsync`, adds the new rows and keeps the one `recipe_sync` row (when, and the counts). Saved plans are this app's own and aren't touched.
   - Nothing points into the copy: the mixes' parts keep RMS's ids, and packs are snapshots. So a mix taken out of RMS just drops out.
   - Its reads give the `Rms*` records, so the screens and `WorksheetRules.FromMix` read the copy as they read the API.
-  - Only Settings (`/status`) and the sync talk to RMS.
+  - Only Settings → Recipe API's Save and Test (`/status`) and the sync talk to RMS.
 - **Snapshots.** What a pack was weighed with, `Pack` and `PackLine` keep for good, whatever later syncs bring.
 
 ## 6. Data access
@@ -198,7 +238,7 @@ How the code is put together and how to work on it. The design decisions and the
 - **TUnit, as TinapayanRMS's tests are** (since 2026-11-28; xUnit v3 before), with AwesomeAssertions, on Microsoft.Testing.Platform. `tests/Directory.Build.props` gives every `*.Tests` project `TUnit.Engine` and compiles in `tests/TestRunSettings.cs` (at most as many tests at once as processors, no HTML report) and `tests/HotReloadReruns.cs`; `Tests.Common` takes `TUnit.Core` only, staying a library. `tests/CLAUDE.md` has the rules for writing one.
 - **TUnit runs every test in parallel**, a class's own tests included, unless a `[NotInParallel]` key holds them apart.
 - **Real database, nothing mocked but RMS.**
-  - Each database-backed project has its own database: `tinapayanbms_test_infrastructure` (and, with the port's screens, `tinapayanbms_test_presentation`), each with its own `DatabaseFixture` and `DatabaseCollection`.
+  - Each database-backed project has its own database, `tinapayanbms_test_infrastructure` and `tinapayanbms_test_presentation`, each with its own `DatabaseFixture` and `DatabaseCollection`.
   - The database is migrated once per run, and Respawn empties it before each test with a DELETE of each table, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
   - Every database test class inherits `PersistenceTestBase` and carries `[NotInParallel(DatabaseCollection.Name)]` and `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`.
 - **RMS is the one stand-in.**
@@ -206,14 +246,20 @@ How the code is put together and how to work on it. The design decisions and the
   - A test fills it, then calls `PersistenceTestBase.SyncAsync`, which runs `RmsSync` into the test database as the app does. The screens then read the copy, so a test sets `Unavailable` after syncing to show a screen working with RMS off.
   - `RmsRecipeClientTests` answer through an `HttpMessageHandler` exactly as the Recipe API writes its JSON, and RMS's own `RecipeApiTests` check that side.
   - One test connects to a port where nothing listens.
+- **Screen states** are driven as the window drives them, in `Presentation.Tests`: on `UiThread.RunAsync`, a thread that runs one thing at a time, as the window's does, and waiting for what a screen started in the background with `Settle.UntilAsync` (the screen's own count of its work, `ScreenState.WhenIdleAsync`), over real repositories.
+- **Components** are rendered with bUnit in `Components.Tests`, over the app's own registrations (`AppServices.NewContext`): no database (the connection string is never opened), the view state in memory (`InMemoryViewStateStore`) and the window stood in for (`FakeAppWindow`). A test that syncs registers a `FakeRmsRecipeSource` as `IRmsRecipeSource` before the first render. `Architecture/` holds the codebase's rules: the layers, no `double` below the screens and none turned into a decimal (the app's IL read from its build), every rounding naming its midpoint mode, and the size limits.
+- **The page's own scripts** run in `PageScripts.Tests`: `app.js` and `vim.js` loaded into a page of a few lines of markup shaped as the components draw it, in headless Edge (the one installed, through Playwright's msedge channel), with keys, clicks and typing as a person's.
 - **Decimals** in a test's data come from a `[MethodDataSource]` method as `m` literals, never from an attribute's doubles; a set holding an array comes through a `Func<…>` (TUnit0046).
 
 | Project | What it tests | Needs |
 |---|---|---|
 | `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
-| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/` (`JsonViewStateStoreTests`, `ViewStateSeedTests`: the WPF app's settings.json brought over once, and the Recipe API kept in the view state; `FailureTests`, on the database), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
+| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/` (`JsonViewStateStoreTests`, `ViewStateSeedTests`: the WPF app's settings.json brought over once, and the Recipe API kept in the view state; `FailureTests`, on the database), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database), `InstallationSettingsTests` | PostgreSQL for `Persistence/`, `FailureTests` and `RmsSyncTests` |
+| `Presentation.Tests` | `App/SyncStateTests` (the title bar's Sync: what it copied, its failure, the start's failure kept for the page), `Settings/` (`RecipeApiStateTests`, `KeyboardStateTests`), `Shared/` (TinapayanRMS's tests of the screen states' machinery: `ScreenCommand`, `TableRows`, `CollectionMerge`, `Derived`, `UndoHistory`, `BackgroundWork`, `RecordNameMatch`) | PostgreSQL for `SyncStateTests` and `RecipeApiStateTests` |
+| `Components.Tests` | `Architecture/` (`LayerTests`, `DecimalNumbersTests`, `RoundingModeTests`, `ConstructorDependencyTests`, `FileSizeTests`), `Layout/` (the title bar, Sync among it, and the activity bar), `Shared/` (the fields, `LineGrid`, `ScreenBase`, `RedrawGate`, `SelfDrawn`, `UnsavedChangesGuard`, and the rest of what the screens share), `Vim/`, `ServiceRegistrationTests`, `SyncfusionScriptsTests` (the page loads the scripts of every Syncfusion component the screens use), `DocPathsTests` (every path the guides name is there), `OneCopyPerPcTests`, `UnhandledFailuresTests` | Nothing |
+| `PageScripts.Tests` | `app.js` (the title bar's caption, number boxes, select on focus, shortcuts, undo keys, drags, printed pages) and `vim.js` (the keys, lists, the command line) | Microsoft Edge |
 
-The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the screen states' in `Presentation.Tests`, the printouts' and the Vim keys' C# in `Components.Tests`, the page's scripts in `PageScripts.Tests`.
+The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the Settings and Sync ViewModels' are `RecipeApiStateTests` and `SyncStateTests`, and TinapayanRMS's own Vim tests took the Vim keys'; the screens' and the printouts' come with their phases.
 
 ## 8. Common changes
 
@@ -227,8 +273,12 @@ The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are wri
   3. Keep it in the copy: a column on its `Recipe*` entity, set in `RecipeCopyRepository.ReplaceAsync` and read back into the record. Then add the migration and regenerate the compiled model.
   4. Then use it. The screens read it from the copy after the next sync.
 - **Add a screen**:
-  1. Write a ViewModel on `ViewModelBase` with a `LoadCommand`, and a `UserControl` view whose constructor takes it and which holds an `ErrorToast` and a `SuccessToast`.
-  2. Register the ViewModel in `CompositionRoot`. Add a `TabItemExt` to `MainWindow.xaml`. In `MainWindow`'s constructor, set the tab's content to the view and register its `LoadCommand` in `_loadCommands`.
-  3. Add it to `AppScreen`, `MainWindow._screenTabs` and a `:` command in `VimCommandLine.Commands`. If it has something to save, print or open by name, implement `IRecordScreen`, `IPrintScreen` or `IOpenByName`.
-  4. Write ViewModel tests, update the user manual, and check it in the app through the run skill.
-- **Add a Vim key**: add its binding to `VimKeymap.Bindings`, which also puts it in the cheat sheet, and handle its `VimAction` in `VimKeys`. Add a test in `tests/…UI.Tests/Vim/` and a line in the user manual's Vim keys section.
+  1. Write its state in Presentation, in a folder of its own: a `ScreenState` with a `LoadCommand`, following RMS's rules for screen states. A part with a job of its own is a class of its own over `IScreenPartHost`.
+  2. Write its page in `Components/Pages/`: `@page "/<address>"`, `@inherits ScreenBase<TState>`, with `LoadCommand` the state's. A screen the port brings takes its address from `NotPortedYet.razor`.
+  3. Register the state, scoped, in `ServiceRegistration`, and add it to `ServiceRegistrationTests`.
+  4. A screen new to the app also needs an `AppScreen`, an `AppIcon` and its `AppIcons` mapping, an item on `ActivityBar`, a command in `VimCommandLine.Commands` and its address in `VimKeysState.UrlOf`, and its address in the run skill's `smoke` (`.claude/skills/run-tinapayanbms/driver.js`).
+  5. If it has something to save, start, delete or open by name, implement `IRecordScreen`; if it prints, `IPrintScreen`.
+  6. A Syncfusion component new to the screens goes in `wwwroot/syncfusion.js`'s list, or it fails in the window (`SyncfusionScriptsTests` checks).
+  7. Write its state's tests in `Presentation.Tests` and its page's in `Components.Tests`, update the user manual, and check it in the window through the run skill.
+- **Add a Vim key**: add a `VimKeyBinding` to `VimKeymap` (and a `VimAction` if it's a new one), which also puts it in the cheat sheet, and handle it in `vim.js`. Add tests in `Components.Tests/Vim/` and `PageScripts.Tests`, and a line in the user manual's Vim keys section.
+- **Add a Vim command**: add a `VimCommandDefinition` to `VimCommandLine.Commands` and handle its kind in `VimKeysState.Run`, with tests in `VimCommandLineTests` and `VimKeysStateTests`, and a line in the user manual's commands.

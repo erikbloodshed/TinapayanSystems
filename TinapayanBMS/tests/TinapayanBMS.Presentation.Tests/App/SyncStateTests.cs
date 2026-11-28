@@ -1,0 +1,106 @@
+using AwesomeAssertions;
+using Serilog;
+using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.Infrastructure.Repositories;
+using TinapayanBMS.Presentation.App;
+using TinapayanBMS.Presentation.Tests.Fixtures;
+using TinapayanBMS.Tests.Common.Fixtures;
+
+namespace TinapayanBMS.Presentation.Tests.App;
+
+/// <summary>
+/// The title bar's Sync against a real database, RMS stood in for: what it says it copied, when the copy was made, and
+/// a failure, which is said even when it came before any page listened. The WPF app's SyncViewModelTests, ported.
+/// </summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private static readonly DateTime Now = new(2026, 10, 31, 7, 42, 0);
+
+    private readonly FakeRmsRecipeSource _rms = new();
+
+    private SyncState CreateState()
+    {
+        var copy = new RecipeCopyRepository(CreateDbContextFactory());
+        var clock = new TestClock(Now);
+        return new SyncState(new RmsSync(_rms, copy, clock), copy, clock, new LoggerConfiguration().CreateLogger());
+    }
+
+    private void AddShop()
+    {
+        _rms.Ingredients.Add(new(1, "Flour", 1, "Flour", "Purchased"));
+        _rms.Mixes[10] = new(new(10, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(1, "Flour", 1000m, true)]);
+        _rms.AddProduct(100, "Plain Roll", 10, 25m);
+    }
+
+    [Test]
+    public async Task Before_the_first_sync_it_says_so()
+    {
+        var state = CreateState();
+
+        await state.LoadAsync();
+
+        state.SyncedText.Should().Be("Never synced from TinapayanRMS");
+    }
+
+    [Test]
+    public async Task Sync_says_what_it_copied_and_when()
+    {
+        AddShop();
+        var state = CreateState();
+        var told = new List<SyncFinished>();
+        state.Finished += told.Add;
+
+        await state.SyncCommand.ExecuteAsync();
+
+        told.Should().Equal(new SyncFinished(true, "Synced from TinapayanRMS: 1 mix, 1 ingredient and 1 product."));
+        state.SyncedText.Should().StartWith("Synced today, ").And.EndWith(" · 1 mix");
+        state.IsSyncing.Should().BeFalse();
+        state.SyncCommand.CanExecute().Should().BeTrue("Sync can be pressed again once it's done");
+    }
+
+    [Test]
+    public async Task A_quiet_sync_says_nothing_unless_it_fails()
+    {
+        AddShop();
+        var state = CreateState();
+        var told = new List<SyncFinished>();
+        state.Finished += told.Add;
+
+        await state.SyncQuietlyAsync();
+
+        told.Should().Equal(new SyncFinished(true, null));
+        state.Last.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task A_sync_that_fails_says_why_and_keeps_the_last_copys_time()
+    {
+        AddShop();
+        await SyncAsync(_rms, Now.AddDays(-1));
+        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        var state = CreateState();
+        var told = new List<SyncFinished>();
+        state.Finished += told.Add;
+        await state.LoadAsync();
+
+        await state.SyncQuietlyAsync();
+
+        told.Should().Equal(new SyncFinished(false, "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://localhost:5290."));
+        state.SyncedText.Should().StartWith("Synced yesterday, ");
+        state.TakeUnshownFailure().Should().BeNull("a page heard of it");
+    }
+
+    [Test]
+    public async Task A_failure_before_any_page_listened_is_kept_for_the_first_that_does_once()
+    {
+        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        var state = CreateState();
+
+        await state.SyncQuietlyAsync();
+
+        state.TakeUnshownFailure().Should().Be("Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://localhost:5290.");
+        state.TakeUnshownFailure().Should().BeNull("it's shown once, by the page that took it");
+    }
+}

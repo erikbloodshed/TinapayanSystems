@@ -1,0 +1,99 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppStatus Status
+@inject SyncState Sync
+@inject Notices Notices
+@inject ScreenReloads Reloads
+@inject NavigationManager Navigation
+@inject Serilog.ILogger Logger
+
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws.Drawn();
+}
+@* The page's tooltips, each element's data-title, in the activity bar's look (a dialog has its own: Tooltips). As
+   TinapayanRMS's, without its sign-in gate and backup banners, which come with them. *@
+<Tooltips>
+<div class="app-shell">
+    @* The window's title bar, which the page draws: the window has none of Windows' own. *@
+    <TitleBar />
+
+    @if (Status.DatabaseWarning is { } warning)
+    {
+        <div class="app-banner" role="alert">
+            <Icon Of="AppIcon.Warning" />
+            <span>@warning</span>
+        </div>
+    }
+
+    <div class="app-body">
+        @* The activity bar down the left edge, always out, the one way between the screens, and the screen beside it. *@
+        <ActivityBar />
+
+        <div class="app-screen">
+            <main class="app-page">
+                @* A screen that fails gives way to a panel saying so, rather than taking the window's page with it. *@
+                <ScreenErrorBoundary>
+                    @Body
+                </ScreenErrorBoundary>
+            </main>
+        </div>
+    </div>
+</div>
+
+<NoticeHost />
+<ConfirmationHost />
+<PromptHost />
+</Tooltips>
+
+@code {
+    private RedrawGate _redraws = null!;
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        Status.Restored += OnRestored;
+        Status.Changed += OnStatusChanged;
+        Sync.Finished += OnSyncFinished;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // The start's sync runs before this page is drawn: what it couldn't do is said now, as the WPF app's window said it.
+        if (firstRender && Sync.TakeUnshownFailure() is { } failure)
+        {
+            Notices.ShowError(failure);
+        }
+    }
+
+    // After any sync, on whichever thread it ran: what it has to say, then the screen showing reads the copy again, as
+    // the WPF app's tab did, so a recipe changed in TinapayanRMS shows.
+    private void OnSyncFinished(SyncFinished finished) => InvokeAsync(() =>
+    {
+        if (finished.Message is { } message)
+        {
+            if (finished.Succeeded)
+            {
+                Notices.ShowSuccess(message);
+            }
+            else
+            {
+                Notices.ShowError(message);
+            }
+        }
+
+        Reloads.Request();
+    }).Forget(Logger);
+
+    private void OnStatusChanged() => _redraws.Request();
+
+    // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh.
+    private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo(Navigation.Uri, forceLoad: true)).Forget(Logger);
+
+    public void Dispose()
+    {
+        Status.Restored -= OnRestored;
+        Status.Changed -= OnStatusChanged;
+        Sync.Finished -= OnSyncFinished;
+    }
+}

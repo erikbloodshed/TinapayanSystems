@@ -7,16 +7,17 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 ## Contents
 
 1. [Key ideas](#1-key-ideas)
-2. [First-time setup](#2-first-time-setup)
-3. [Settings](#3-settings)
-4. [Sync from TinapayanRMS](#4-sync-from-tinapayanrms)
-5. [Plan](#5-plan)
-6. [Prepare](#6-prepare)
-7. [Packs](#7-packs)
-8. [Mixes](#8-mixes)
-9. [Groups](#9-groups)
-10. [Vim keys](#10-vim-keys)
-11. [Troubleshooting](#11-troubleshooting)
+2. [Getting around the app](#2-getting-around-the-app)
+3. [First-time setup](#3-first-time-setup)
+4. [Settings](#4-settings)
+5. [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)
+6. [Plan](#6-plan)
+7. [Prepare](#7-prepare)
+8. [Packs](#8-packs)
+9. [Mixes](#9-mixes)
+10. [Groups](#10-groups)
+11. [Vim keys](#11-vim-keys)
+12. [Troubleshooting](#12-troubleshooting)
 
 ---
 
@@ -26,23 +27,36 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **The copy**: TinapayanBMS's own copy of TinapayanRMS's mixes, ingredients and packaging, and its products with each one's recipe, packaging, price and cost. Every screen reads it. A sync replaces it with what TinapayanRMS has now. Every PC running TinapayanBMS shares the one copy.
 - **Plan**: the products to make and how many of each. TinapayanBMS works out the mixes and batches they take, what to buy for them and what they sell for. Planning moved here from TinapayanRMS, whose Production Plan screen is gone.
 - **Component group**: a part of a batch weighed into a pack of its own. TinapayanBMS starts with **Main**, **Dry** and **Wet**. You can rename them, add more, or delete them.
-- **Dividing a mix**: on the [Mixes](#8-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
+- **Dividing a mix**: on the [Mixes](#9-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
 - **Pack**: one group of one batch of one mix, for example *Pandesal Dough, batch 1 of 2, Dry*. Its number is printed on its label.
 - **Use-by**: how many hours a group's packs keep after weighing. A Wet pack might keep 12 hours, and a Dry one might have no limit.
 
-## 2. First-time setup
+## 2. Getting around the app
+
+- **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanBMS opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open.
+- **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
+- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens you've shown, Settings' tabs included, like a web browser.
+- **Closing the window** closes the app. What you've saved is kept.
+
+> **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
+
+## 3. First-time setup
 
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
 2. **Set up TinapayanBMS's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder.
-3. **Open TinapayanBMS**, press the gear at the top right, and connect it to TinapayanRMS (see [Settings](#3-settings)). Closing Settings syncs, so the screens fill with TinapayanRMS's recipes.
-4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#9-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#8-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
+3. **Open TinapayanBMS**, press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
+4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#10-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#9-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
 5. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
    - on each other PC: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points TinapayanBMS there, and checks that it answers.
 
-## 3. Settings
+## 4. Settings
 
-The gear at the top right of the window opens **Settings**. Each PC keeps its own settings.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API** and **Keyboard**. Each Windows user keeps their own settings on each PC.
+
+On the **Recipe API** tab:
 
 - **Address**: where TinapayanRMS's Recipe API is.
   - On the PC that holds the TinapayanRMS database, it's `http://localhost:5290`.
@@ -53,24 +67,24 @@ The gear at the top right of the window opens **Settings**. Each PC keeps its ow
 Press **Save and Test**. The settings are saved, and TinapayanBMS asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
-- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#11-troubleshooting).
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#12-troubleshooting).
 
-When Settings closes, TinapayanBMS syncs from the address it now has.
+Then TinapayanBMS syncs from the address it now has. If that fails too, it says so in a red notice at the bottom right.
 
-Under **Keyboard**, tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#10-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+On the **Keyboard** tab, tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
 
-## 4. Sync from TinapayanRMS
+## 5. Sync from TinapayanRMS
 
 The top right of the window says when the copy was last brought up to date, for example *Synced today, 7:42 AM · 84 mixes*. Before the first sync it says *Never synced from TinapayanRMS*.
 
 - **When TinapayanBMS opens**, it syncs by itself, and again every half hour while it's open. The screens show the copy at once, then show what the sync brought once it's done.
-- **The Sync button** (the two circling arrows beside the gear) syncs again: press it after changing a recipe in TinapayanRMS. It says what it copied, for example *"Synced from TinapayanRMS: 84 mixes, 120 ingredients and 69 products."*
+- **The Sync button** (the two circling arrows at the top right, after the time of the last sync) syncs again: press it after changing a recipe in TinapayanRMS. While it syncs, the top right says *Syncing from TinapayanRMS…* and the button can't be pressed. Then it says what it copied, for example *"Synced from TinapayanRMS: 84 mixes, 120 ingredients and 69 products."*, and the screen showing reads the copy again.
 - **A sync copies** every mix and its ingredients; every ingredient with its category (what a made ingredient is made from, and what a linked one is cut from); every ingredient and packaging material with its cost and what it's bought in, at its brand's price; and every product with its recipe, its packaging, its price and cost, and the Wastage % it's priced with.
-- **If TinapayanRMS can't be reached**, the sync says why, and the screens keep the copy they had. Everything still works: only the copy is as old as the time at the top right says.
+- **If TinapayanRMS can't be reached**, the sync says why in a red notice at the bottom right, and the screens keep the copy they had. When it's the sync as TinapayanBMS opens, the notice shows once the window is open. Everything still works: only the copy is as old as the time at the top right says.
 
 A mix or product taken out of TinapayanRMS is gone from the copy after the next sync. Packs already weighed from it keep what they were weighed with.
 
-## 5. Plan
+## 6. Plan
 
 The **Plan** tab is the shop's production plan. It was TinapayanRMS's Production Plan screen, which moved here whole: the same batches, shared doughs, half batches and spare, the purchase requisition, what the plan sells for and earns, and what was made and left over. Its prices and costs are TinapayanRMS's, as of the last sync.
 
@@ -137,19 +151,19 @@ If another PC saved the same plan after you opened it, your save is refused: ope
 
 **Weigh this Plan** puts the mixing sheet on the **Prepare** tab's worksheet and shows it, ready to record. The packs are recorded as being for the plan's **Make on** day.
 
-## 6. Prepare
+## 7. Prepare
 
 The **Prepare** tab is where packs are weighed. Put together a **worksheet** of the mixes to weigh, check it, then press **Record Packs**. Every pack gets a number, and the weighing sheet and labels open for printing.
 
 ### Put the worksheet together
 
-Pick where it comes from in **From**, at the top left, or press **Weigh this Plan** on the [Plan](#5-plan) tab.
+Pick where it comes from in **From**, at the top left, or press **Weigh this Plan** on the [Plan](#6-plan) tab.
 
 - **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add to Worksheet**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
 - **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanBMS works out the mixes and batches those units take, as the Plan tab does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
 - **A saved plan**: pick a plan saved on the Plan tab, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
 
-The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#8-mixes) screen, each with its grams for one batch. Under each group are the ingredients, and an ingredient split between groups is under each of them with its part:
+The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#9-mixes) screen, each with its grams for one batch. Under each group are the ingredients, and an ingredient split between groups is under each of them with its part:
 
 - **A batch (g)**: what goes into a whole batch's pack.
 - **In all (g)**: across all the batches.
@@ -161,7 +175,7 @@ The line under the title counts the mixes and the packs they make: one pack for 
 
 A made ingredient, such as a syrup, is divided as the mix it's made from is. An ingredient's grams moved to another group are scaled to how much of it is made: a syrup made in twice its mix's batch weighs twice the grams into each group.
 
-A yellow note names any ingredient split into more grams than its recipe now has, which happens when its grams are cut in TinapayanRMS after it was split. Move grams back on the [Mixes](#8-mixes) screen, and the worksheet updates. The note also says when there are no groups to weigh into. A blue note shows anything the plan pointed out, such as a product whose recipe has no weight per piece yet.
+A yellow note names any ingredient split into more grams than its recipe now has, which happens when its grams are cut in TinapayanRMS after it was split. Move grams back on the [Mixes](#9-mixes) screen, and the worksheet updates. The note also says when there are no groups to weigh into. A blue note shows anything the plan pointed out, such as a product whose recipe has no weight per piece yet.
 
 ### Record Packs
 
@@ -174,7 +188,7 @@ The worksheet then empties, and the print window opens on the **weighing sheet**
 
 Switch between them with **Print** at the bottom of the window. Pick the printer, paper and copies on the left, and press **Print**. **Print** on the Prepare tab opens the same window again for the packs recorded last.
 
-## 7. Packs
+## 8. Packs
 
 The **Packs** tab shows the weighed packs, grouped by mix. It reads them again each time you open the tab, or when you press **Refresh**, so you also see what other PCs changed.
 
@@ -193,7 +207,7 @@ Pick a pack to see its details on the right: its batch and group, when it was we
 
 If another PC changed a pack after your list was read, your change is refused: *"Another PC changed this pack since the list was read."* The list is read again, so it shows the other PC's change. Look, then try again if it's still needed.
 
-## 8. Mixes
+## 9. Mixes
 
 The **Mixes** tab shows TinapayanRMS's mixes, from the copy, and how each mix's batch is divided into groups, one pack for each. It reads them again each time you open the tab, or when you press **Refresh**.
 
@@ -213,9 +227,9 @@ When an ingredient is split, the grams you moved stay as you typed them, and the
 
 > The recipe itself can't be changed here: its ingredients and grams are TinapayanRMS's. Change them in TinapayanRMS, then press **Sync** at the top right.
 
-## 9. Groups
+## 10. Groups
 
-The **Groups** tab sets up the component groups that every mix's batch is divided into. Which ingredient goes in which group, and how much of it, is set mix by mix on the [Mixes](#8-mixes) screen.
+The **Groups** tab sets up the component groups that every mix's batch is divided into. Which ingredient goes in which group, and how much of it, is set mix by mix on the [Mixes](#9-mixes) screen.
 
 The list shows the groups in their order, and how long each one's packs keep. Pick a group to change it in the form beside the list.
 
@@ -227,54 +241,57 @@ Press **Save** to keep the changes. Press **New** to empty the form for a new gr
 
 **Delete** removes the picked group, after asking. It's refused while any mix has an ingredient moved into it: move those to another group on the Mixes screen first. Packs already weighed into a deleted group keep its name.
 
-## 10. Vim keys
+## 11. Vim keys
 
-With **Vim keys** ticked in [Settings](#3-settings), the keyboard works much as it does in the Vim editor. They're off at first, and while they're off every key does what it always did.
+If you'd rather keep your hands on the keyboard, the app can be driven with keys like those of the Vim text editor, the same as TinapayanRMS's. They're off until you tick **Vim keys** in [Settings](#4-settings) → **Keyboard**, and the setting is only for you, on this computer. While they're off, every key does what it always did.
 
-The keys are in one of two **modes**, shown at the top right of the window:
+With them on, the keys work in two modes. The mode shows at the top right of the window, before the time of the last sync:
 
-- **NORMAL**: letters move round and act instead of typing.
-- **INSERT**: every key types, as usual.
+- **NORMAL**: letters move around the app and run commands. They don't type.
+- **INSERT**: what you type goes into the field or table cell, as usual.
 
-Clicking into a field or a cell, or pressing **i**, switches to INSERT. **Esc** switches back to NORMAL and keeps what you typed. Half of a two-key command typed so far, such as **g**, shows beside the mode. Closing Settings puts you back where you were, in the mode you were in.
+Clicking a field or cell, tabbing into it, or picking it by its label (**f**, below) puts you in INSERT, ready to type. **Esc** stops typing and goes back to NORMAL, keeping what you typed. In a picker with its list open, that Esc closes the list and puts back what the picker had, as Esc does there with the keys off. The cursor stays in the field, but in NORMAL **Backspace** and **Delete** don't rub out any more than letters type: click the field to type into it again.
 
-### Moving round
+**Ctrl+[** does everything Esc does, as in Vim, so you don't have to reach for the Esc key.
 
-| Key | In a table | In a form |
-|---|---|---|
-| **j**, **k** | Down a row, up a row | Next field, previous field, as Tab and Shift+Tab |
-| **h**, **l** | Left a cell, right a cell | Caret left, right (on a tab: the tab before, the next tab) |
-| **gg**, **G** | First row, last row | |
-| **0**, **$** | First column, last column | Caret to the start, to the end |
-| **J**, **K** | Leave the table, for the next control or the one before | Next control, previous control |
+While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, like the Down and Up arrows. **Ctrl+P** moves up too, as in Vim. (Vim's Ctrl+N belongs to the window, which opens a new window with it.)
 
-In a list you pick from, such as the mixes on the Mixes screen, moving to a row picks it, as clicking it does: **j**, **k**, **gg**, **G** and a row's **f** label all open that row.
+- **Tab** takes you to the next field or cell still in INSERT, so just keep typing. Press **Esc** when you're done, and the letters move around again.
+- In a small window that asks for a name or a Yes or No, the first Esc stops typing, and a second Esc closes the window. While such a window is open, **j** and **k** move between its buttons.
 
-Anywhere:
+**Moving around**
 
-- **gt** and **gT**: the next screen, the screen before.
-- **f**: puts a label of a letter or two on everything you can click, rows included. Type a label to click it.
-- **/**: goes to the screen's search box (the Mixes screen's mixes).
-- **?**: lists every key that works where you are.
-- **Ctrl+N** and **Ctrl+P**: down and up an open dropdown list.
+- **j** and **k**: down and up. In a list or table that's a row. In a form, it's the next or previous field, like Tab and Shift+Tab.
+- **h** and **l**: left and right. In a table that's a cell. In a list in folders, **h** closes a folder and **l** opens it. In a field, they move the cursor.
+- **gg** and **G**: the first and last row.
+- **0** and **$**: the first and last column of a table, or the start and end of a field.
+- **J** and **K**: leave the list or table, for the control after it or before it.
+- **gt** and **gT**: the next and previous screen down the activity bar, round from the last to the first. They pass over **Settings**, because in Settings they move through its own tabs instead.
+- **H** and **L**: Back and Forward, like **Alt+Left** and **Alt+Right**.
+- **/**: the search box of the list on screen.
+- **f**: puts a small yellow label on everything you can click. Type a label to click its item. Esc takes the labels away.
 
-### Typing
+**Typing and changing**
 
-| Key | In a table | In a field |
-|---|---|---|
-| **i** | Type in the cell, from its start | Type at the caret |
-| **a** | Type in the cell, from its end | Type after the caret |
-| **I** | Type in the row's first column | Type at the start |
-| **A** | Type in the row's last column | Type at the end |
-| **cc** | Type over the cell | Type over the field |
+- **i** or **a**: start typing in the field or cell. **I** and **A** start at the beginning or end of a field. In a table, they start in the row's first or last column.
+- **cc**: type over a field or cell. Its text is selected, so what you type replaces it.
+- **o**: start a new line in a table, in the empty row at the bottom.
+- **dd**: delete the table line under the cursor. In a list, it deletes the row, as the row's menu does, and asks first.
+- **r**: rename the list row, as the row's menu does.
+- **u**: undo. **Ctrl+R**: redo. While the Vim keys are on, Ctrl+R doesn't reload the window as it otherwise does; use **F5** for that.
 
-In a table, INSERT carries on from cell to cell (Tab, Enter, an arrow key) until you press **Esc**.
+**Working out a sum while you type**
 
-**Ctrl+R =** while typing works out a sum: type it, such as `5*(2+3)` or `1,250/4`, and press **Enter** to type the answer. It knows `+ - * /`, `%` for the remainder, and brackets. `7/2` is 3.5.
+While you're typing in a table cell or a field (INSERT), press **Ctrl+R**, then **=**. A bar opens at the bottom of the window with an **=** in it. Type a sum and press **Enter**, and the answer goes into the cell, as if you'd typed it. For example, **5*(2+3)** types **25**.
 
-### Commands
+- Use **+** and **-**, **\*** to multiply, **/** to divide, **%** for the remainder, and brackets. Use a dot for decimals, as in **1.5**. Commas in figures such as **1,250** are fine.
+- Division keeps the decimals: **7/2** is 3.5.
+- In a number cell or box, the answer is rounded to the number of decimals that cell or box takes.
+- If the sum can't be worked out, for example **5*(2+3** with its closing bracket missing, the bar says why and stays open, so you can fix it. **Esc** closes the bar and leaves the cell as it was.
 
-Press **:**, type a command, and press **Enter**. Each one does what its button does, asking first where the button asks. A command can be shortened, for example **:w** for **:write**.
+**Commands**
+
+Type **:**, then a command, then **Enter**. A bar opens at the bottom of the window for it, and Esc closes it. Each command does what its button does, asking first where the button asks. A command can be shortened as long as it stays clear, as in **:w** for **:write**, **:del** and **:pa**.
 
 | Command | What it does |
 |---|---|
@@ -288,24 +305,26 @@ Press **:**, type a command, and press **Enter**. Each one does what its button 
 | **:settings** | Opens Settings |
 | **:help** | Lists every key and command |
 
-A command that can't be used where you are says why at the bottom of the window.
+A command that can't be used where you are says why in a bar at the bottom of the window, which goes at your next key or click, or after a few seconds.
 
-## 11. Troubleshooting
+**?** shows the keys for wherever you are, and the commands. **Esc**, **q** or **?** closes the list.
+
+## 12. Troubleshooting
 
 | What you see | What to do |
 |---|---|
 | "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at …" | The screens keep working from the copy, as old as the time at the top right. To bring it up to date, check that the TinapayanRMS PC is on and someone is signed in to Windows on it, since the Recipe API runs only while someone is signed in. Then check the address in Settings, and press **Sync**. From another PC, check that the Recipe API was installed by an administrator, which lets the network in. |
-| "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#3-settings), then press **Sync**. |
+| "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |
 | "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |
-| "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this TinapayanBMS. Install the new one there: `scripts\Install-RecipeApi.ps1` in the TinapayanRMS folder. |
+| "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this TinapayanBMS. Install the new one there, with TinapayanRMS's own `Install-RecipeApi.ps1`, in the `scripts` folder of its folder. |
 | A recipe changed in TinapayanRMS doesn't show | Press **Sync** at the top right. |
 | "That mix is no longer in the copy from TinapayanRMS" | The mix was taken out of TinapayanRMS, and a sync since took it out of the copy. Pick another mix. |
-| "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#2-first-time-setup)). |
+| "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#3-first-time-setup)). |
 | "The database is out of date for this version" | TinapayanBMS was updated, but its database wasn't. Run `scripts\Setup-Database.ps1` again. |
 | "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
 | "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in the print window, and print again. The packs are already recorded: **Print** on the Prepare tab opens the window again. |
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |
 | "Another PC changed this plan since it was opened" | Someone saved or deleted the plan on another PC first. Open it again from **Plan**, then make the change. |
 | "Say why the pack is being thrown away" | Type the reason in **Reason** under the pack, then press **Discard**. |
-| Letters move round the screen or do things instead of typing, and the top right says NORMAL | The Vim keys are on. Click into the field, or press **i**, to type. To turn them off, clear **Vim keys** in [Settings](#3-settings). |
+| Letters move round the screen or do things instead of typing, and the top right says NORMAL | The Vim keys are on. Click into the field, or press **i**, to type. To turn them off, clear **Vim keys** in [Settings](#4-settings). |

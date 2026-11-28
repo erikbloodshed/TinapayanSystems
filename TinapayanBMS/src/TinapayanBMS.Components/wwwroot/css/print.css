@@ -1,0 +1,557 @@
+/* Printouts: the preview on screen (sheets of paper on the page, one for each part that starts a page), and the printed
+   pages. On paper only the document prints; app.js works out where each page breaks as it's printed, writing
+   "Continued on page n" under a table that goes on, and the browser breaks them there, repeats each table's heading, and
+   numbers the pages in the bottom margin. */
+
+/* The Print dialog (Printing/PrintDialog): nearly the whole window, its content the print pane, whose stage scrolls. */
+.print-dialog .e-dlg-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* A flex item is no shorter than its content unless told otherwise: without min-height 0 the pane grew past the dialog's
+   content, which hides what spills over, so the stage never scrolled and the foot of the pages was out of reach. */
+.print-pane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.print-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+}
+
+/* The picker sets its own width in its style attribute (100%), which would push Include and Print off the bar. */
+.print-bar .print-scope {
+    width: 320px !important;
+    flex: none;
+}
+
+.print-bar-space {
+    flex: 1;
+}
+
+.print-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--page-background);
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 16px;
+}
+
+/* ---- The document. ---- */
+
+/* Its line height is the Print dialog's (Syncfusion's .e-dlg-content), which it was laid out under, so Export to PDF's
+   pages (PdfExport), drawn outside the dialog, have the same rows and break where Print's do. */
+.print-document {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: calc(10.5pt * var(--type-scale, 1));
+    line-height: 21px;
+    color: #1f2233;
+}
+
+/* A part that starts a page: a set's title and contents, then each of its products. The preview shows each as a sheet
+   of its own, as long as the part is: the pages within one are worked out only as it's printed. Its paper and margins are
+   Settings → Printing's, which PrintDocument sets on the document (A4 and 14 mm until then), so what's printed is laid out
+   at the page's width on the screen too. */
+.print-sheet {
+    width: var(--paper-width, 210mm);
+    min-height: var(--paper-height, 297mm);
+    margin: 0 auto 16px;
+    padding: var(--margin-top, 14mm) var(--margin-side, 14mm) var(--margin-bottom, 16mm);
+    box-sizing: border-box;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(76, 79, 105, 0.25);
+}
+
+.print-sheet + .print-sheet {
+    break-before: page;
+}
+
+.print-document h1 {
+    margin: 0;
+    font-size: calc(17pt * var(--type-scale, 1));
+    font-weight: 600;
+}
+
+.print-title {
+    margin-bottom: 10px;
+}
+
+/* The shop's heading at the top of each part (Settings → Printing): its logo, then its name over its address line, over
+   a rule. */
+.print-shop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ccd0da;
+    break-inside: avoid;
+}
+
+.print-shop-logo {
+    max-height: 16mm;
+    max-width: 40mm;
+    object-fit: contain;
+}
+
+.print-shop-name {
+    font-size: calc(14pt * var(--type-scale, 1));
+    font-weight: 600;
+}
+
+.print-shop-address {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+}
+
+/* A production copy (PrintDocument.ProductionCopy): said under the title; a box to tick at the end of each line, under
+   "Done"; and lines to sign at the end. */
+.print-production {
+    margin: 4px 0 0;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.print-table .print-tick {
+    width: 1%;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.print-tick-box {
+    display: inline-block;
+    width: 4mm;
+    height: 4mm;
+    border: 1px solid #1f2233;
+    border-radius: 1px;
+    vertical-align: middle;
+}
+
+.print-signoff {
+    margin: 18px 0 0;
+    white-space: nowrap;
+    break-inside: avoid;
+}
+
+.print-signoff span {
+    display: inline-block;
+    width: 28mm;
+    margin: 0 10px 0 4px;
+    border-bottom: 1px solid #1f2233;
+}
+
+/* A draft (unsaved changes, or never saved): a red banner under the title, and on paper "Draft" faintly across the middle
+   of every page, as a fixed box is printed on each. */
+.print-draft {
+    margin: 4px 0 10px;
+    padding: 4px 8px;
+    border: 1.5px solid #bd0e33;
+    border-radius: 3px;
+    color: #bd0e33;
+    font-weight: 600;
+    break-inside: avoid;
+}
+
+.print-draft-mark {
+    display: none;
+}
+
+/* Settings → Printing's logo, beside its buttons, and its tick boxes, one under another. */
+.print-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.print-logo-preview {
+    max-height: 40px;
+    max-width: 120px;
+    object-fit: contain;
+}
+
+.print-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.print-title p {
+    margin: 2px 0 0;
+}
+
+.print-muted {
+    color: #5c5f77;
+}
+
+.print-small {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+    margin: 4px 0 0;
+}
+
+.print-warning {
+    color: #915c13;
+}
+
+.print-error {
+    color: #bd0e33;
+}
+
+.print-part {
+    margin: 16px 0 6px;
+    padding-bottom: 3px;
+    border-bottom: 1.5px solid #1f2233;
+    font-size: calc(13pt * var(--type-scale, 1));
+    font-weight: 600;
+    break-after: avoid;
+}
+
+.print-section {
+    margin: 12px 0 4px;
+    font-size: calc(11pt * var(--type-scale, 1));
+    font-weight: 600;
+    break-after: avoid;
+}
+
+.print-source {
+    margin-left: 8px;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-weight: 400;
+    color: #5c5f77;
+}
+
+.print-figures {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+
+/* Each figure centred in its tile, as the Products header's tiles are. */
+.print-figures > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 6px 8px;
+    border: 1px solid #ccd0da;
+    border-radius: 4px;
+}
+
+.print-figures span {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+}
+
+.print-figures strong {
+    font-size: calc(13pt * var(--type-scale, 1));
+    font-weight: 600;
+}
+
+.print-figures em {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-style: normal;
+}
+
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-table th,
+.print-table td {
+    padding: 3px 6px;
+    border-bottom: 1px solid #ccd0da;
+    text-align: left;
+    vertical-align: top;
+}
+
+.print-table th {
+    font-weight: 600;
+    background: #e6e9ef;
+    border-bottom: 1px solid #9ca0b0;
+}
+
+.print-table .n {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.print-table .c {
+    text-align: center;
+}
+
+/* A date, which reads badly broken over two lines. */
+.print-table .nw {
+    white-space: nowrap;
+}
+
+/* A table's totals once, after its last row: as a footer the browser repeated them at the foot of each page. */
+.print-table tfoot {
+    display: table-row-group;
+}
+
+.print-table tfoot td {
+    font-weight: 600;
+    border-top: 1px solid #9ca0b0;
+    border-bottom: none;
+}
+
+/* What app.js puts in where a page breaks: "Continued on page n" under a table's last row on a page; the part's name at
+   the top of the next ("Asado Roll 60g (continued)", in the table when it goes on, with its section), and the table's
+   column headings again, as the browser's own repeat of them is turned off once the pages are worked out
+   (print-paged), since it would come above the name. */
+.print-paged .print-table thead {
+    display: table-row-group;
+}
+
+.print-running-head,
+.print-table .print-running-row td {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-style: italic;
+}
+
+.print-running-head {
+    margin-bottom: 6px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #ccd0da;
+}
+
+.print-table .print-running-row td {
+    padding: 0 6px 4px;
+    border-bottom: none;
+}
+
+/* On the screen, each page after a part's first starts under a dashed line saying its number. */
+@media screen {
+    .print-running-head,
+    .print-table .print-running-row td {
+        position: relative;
+        padding-top: 10mm;
+        background-image: repeating-linear-gradient(to right, #9ca0b0 0 4px, transparent 4px 8px);
+        background-size: 100% 1px;
+        background-position: 0 5mm;
+        background-repeat: no-repeat;
+    }
+
+    .print-running-head::before,
+    .print-table .print-running-row td::before {
+        content: attr(data-page);
+        position: absolute;
+        top: calc(5mm - 0.7em);
+        right: 0;
+        padding: 0 6px;
+        background: #fff;
+        color: #7c7f93;
+        font-size: 8pt;
+        font-style: normal;
+    }
+}
+
+.print-table .print-continued td {
+    padding: 4px 6px 2px;
+    border-bottom: none;
+    text-align: right;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-style: italic;
+    color: #5c5f77;
+}
+
+.print-table .print-subheading td {
+    font-weight: 600;
+    color: #5c5f77;
+    padding-top: 6px;
+}
+
+.print-table .print-part-row td {
+    padding: 1px 6px 1px 20px;
+    border-bottom: none;
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+}
+
+.print-table .print-band td {
+    background: #d8e9f3;
+    font-weight: 600;
+    border-bottom: none;
+}
+
+.print-table .print-total td {
+    font-size: calc(11.5pt * var(--type-scale, 1));
+    padding: 6px;
+}
+
+/* Include's Sub-assembly total, in place of the costing: one line under the recipe. */
+.print-sub-assembly-total {
+    margin-top: 14px;
+}
+
+/* A product's suggested price beside its current one, in the costing's table under its base cost, after a blank row:
+   Suggested Price in line with the amounts, Current Price with % of Price. */
+.print-table .print-gap td {
+    height: 10px;
+    padding: 0;
+    border-bottom: none;
+}
+
+.print-price-comparison th.n {
+    white-space: nowrap;
+}
+
+/* Each markup's percentage, before its amount, lighter than it, as the Costing tab has it; the current price's keeps
+   its amber or red. */
+.print-price-comparison td:not(.print-warning, .print-error) > .print-percent {
+    color: #5c5f77;
+}
+
+/* The suggested price rounded up, under the price row, in line with the rows above it. */
+.print-price-comparison .print-part-row td {
+    padding-left: 6px;
+}
+
+.print-table thead {
+    display: table-header-group;
+}
+
+.print-table tr,
+.print-keep,
+.print-figures {
+    break-inside: avoid;
+}
+
+/* Export to PDF's pages (PdfExport), out of sight on the screen while the file is written: just past the window's left
+   edge, as wide as its paper. */
+.pdf-export {
+    position: fixed;
+    top: 0;
+    right: 100%;
+    width: max-content;
+}
+
+/* ---- On paper. ---- */
+
+/* A4 with normal margins, until PrintDocument's own @page sets Settings → Printing's paper and margins. */
+@page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+
+    @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", sans-serif;
+        font-size: 8.5pt;
+        color: #5c5f77;
+    }
+}
+
+@media print {
+    html, body {
+        height: auto;
+        background: #fff;
+    }
+
+    .app-titlebar,
+    .app-banner,
+    .activity-bar,
+    .record-tabs,
+    .no-print,
+    .e-toast-container,
+    #blazor-error-ui,
+    #components-reconnect-modal,
+    .e-tooltip-wrap {
+        display: none !important;
+    }
+
+    .app-shell,
+    .app-body,
+    .app-screen,
+    .app-page,
+    .print-pane,
+    .print-stage {
+        display: block;
+        height: auto;
+        overflow: visible;
+        padding: 0;
+        margin: 0;
+        border: none;
+        background: #fff;
+    }
+
+    .print-sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    /* Where app.js found each page starts. */
+    [data-page-break] {
+        break-before: page;
+    }
+
+    .print-draft-mark {
+        display: block;
+        position: fixed;
+        top: 40%;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 110pt;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(189, 14, 51, 0.08);
+        transform: rotate(-30deg);
+    }
+
+    /* The Print dialog (Printing/PrintDialog) prints its document alone: the window's shell under it goes, and so does
+       its own frame, its heading, ✕ and the shade over the window, its box laid out as the page's own. */
+    body:has(.print-dialog.e-popup-open) .app-shell,
+    .print-dialog .e-dlg-header-content,
+    .e-dlg-overlay {
+        display: none !important;
+    }
+
+    .e-dlg-container:has(.print-dialog.e-popup-open),
+    .print-dialog.e-dialog,
+    .print-dialog .e-dlg-content {
+        position: static !important;
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+        transform: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    /* Export to PDF's pages (PdfExport, drawn outside the shell, MainLayout) print alone, as the Print dialog's do. */
+    body:has(.pdf-export) .app-shell {
+        display: none !important;
+    }
+
+    .pdf-export {
+        position: static;
+        width: auto;
+    }
+}

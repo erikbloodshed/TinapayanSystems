@@ -5,17 +5,19 @@ are (`../TinapayanRMS/tests/CLAUDE.md`): when in doubt, see how they do it.
 
 Tests (TUnit, AwesomeAssertions) use a real database.
 
-- There is one test project per src project:
+- There is one test project per src project, but Domain's and Maui's:
   - `ApplicationCore.Tests`: the rules and the planning, with no database.
-  - `Infrastructure.Tests`: the repositories, the sync, the compiled model, the settings and the Recipe API client.
-  - With the port's screens come `Presentation.Tests` (the screen states), `Components.Tests` (the DI wiring, the page's
-    list of Syncfusion scripts, the Vim keys' C#, the components rendered with bUnit, and the architecture's rules in
-    `Architecture/`, with no database and no MAUI) and `PageScripts.Tests` (the page's own scripts in headless Edge,
-    as TinapayanRMS's ADR 0020 has it).
+  - `Infrastructure.Tests`: the repositories, the sync, the compiled model, the view state, `installation.ini` and the
+    Recipe API client.
+  - `Presentation.Tests`: the screen states, on their own database.
+  - `Components.Tests`: the DI wiring, the page's list of Syncfusion scripts, the Vim keys' C#, the components rendered
+    with bUnit, and the architecture's rules in `Architecture/`, with no database and no MAUI.
+  - `PageScripts.Tests`: the page's own scripts (`app.js`, `vim.js`) in headless Edge, as TinapayanRMS's ADR 0020 has
+    it.
 
-  The database-backed projects share their fixtures through `tests/TinapayanBMS.Tests.Common`, a plain library.
+  They share their fixtures through `tests/TinapayanBMS.Tests.Common`, a plain library.
 - **Each database-backed project runs against its own database** on the PostgreSQL server, never the dev
-  `tinapayanbms` one: `tinapayanbms_test_infrastructure`, and with the port's screens `tinapayanbms_test_presentation`.
+  `tinapayanbms` one: `tinapayanbms_test_infrastructure` and `tinapayanbms_test_presentation`.
   - `dotnet test --solution` runs the projects side by side, so they can't share one.
   - Respawn resets it before each test, with a DELETE of each table. That includes the component groups the
     migration seeds, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
@@ -26,6 +28,13 @@ Tests (TUnit, AwesomeAssertions) use a real database.
   - `[NotInParallel(DatabaseCollection.Name)]`, without which its tests run side by side against one database;
   - `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`, without which
     TUnit can't construct it.
+- **A screen state is driven as the window drives it** (`Presentation.Tests`): the test's body runs in
+  `UiThread.RunAsync`, one thing at a time as the window's UI thread does, and waits for what the screen started in
+  the background with `Settle.UntilAsync` (or `WhenIdleAsync`), never with a delay.
+- **A component is rendered over the app's own registrations** (`Components.Tests`): `AppServices.NewContext()`, whose
+  connection string is never opened, with the view state in memory and the window stood in for (`FakeAppWindow`).
+  Register a stand-in (a `FakeRmsRecipeSource` as `IRmsRecipeSource`) before `RenderingAsTheWebView` or the first
+  render: once the renderer is asked for, the services are built.
 - **TUnit runs every test in parallel, a class's own tests included**, unless a `[NotInParallel]` key holds them apart.
   - A test that shares state with another test needs one.
   - Each test gets a new instance of its class, made on one thread and often run on another: set a thread's state (a

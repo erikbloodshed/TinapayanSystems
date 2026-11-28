@@ -1,7 +1,7 @@
 namespace TinapayanBMS.Presentation.Shared;
 
 /// <summary>
-/// A screen of records with a list and a form (Raw Materials, Sub-Assemblies, Products): what the Vim command line
+/// A screen of records with a list and a form (Groups, Mixes, Plan): what the Vim command line
 /// (<c>:w</c>, <c>:new</c>, <c>:delete</c>, <c>:e name</c>) runs, on the screen
 /// showing (VimKeysState, which each screen tells as it shows and goes).
 /// </summary>
@@ -21,9 +21,9 @@ public interface IRecordScreen
 }
 
 /// <summary>
-/// A screen of records with an address each (products/42): what its page (RecordViewBase) opens the record in the address
-/// through. The three record views, each opening it in its tab or the preview tab; each form, through RecordScreenState,
-/// opens one in itself.
+/// A screen of records with an address each (mixes/42): what its page (RecordViewBase) opens the record in the address
+/// through. The record views, each opening it in its tab or the preview tab; each form, through RecordScreenState, opens
+/// one in itself.
 /// </summary>
 public interface IRecordOpener
 {
@@ -34,10 +34,10 @@ public interface IRecordOpener
     void OpenRecordOnLoad(int id);
 }
 
-/// <summary>A screen whose form can throw away its changes since the last Save (Products): <c>:revert</c>.</summary>
-public interface IRevertScreen
+/// <summary>A screen with something to print (Prepare, Plan): <c>:print</c>, as its Print button does. TinapayanBMS's.</summary>
+public interface IPrintScreen
 {
-    ScreenCommand RevertCommand { get; }
+    ScreenCommand PrintCommand { get; }
 }
 
 /// <summary>

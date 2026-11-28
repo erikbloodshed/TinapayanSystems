@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tests of the screens' state classes, on plain net11.0 as those are: each test that drives a screen runs on
+       UiThread, a thread that runs one thing at a time, as the window's UI thread does. Those that read or write go to
+       this project's own database, tinapayanbms_test_presentation. As TinapayanRMS's. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanBMS.Presentation\TinapayanBMS.Presentation.csproj" />
+    <ProjectReference Include="..\TinapayanBMS.Tests.Common\TinapayanBMS.Tests.Common.csproj" />
+  </ItemGroup>
+
+</Project>

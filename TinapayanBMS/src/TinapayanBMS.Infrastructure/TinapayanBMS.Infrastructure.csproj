@@ -8,6 +8,8 @@
     </PackageReference>
     <!-- The configuration and DI the app's host reads DatabaseHost from (IConfiguration, IServiceCollection), as TinapayanRMS's. -->
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- installation.ini beside the installed app: the database's name and server (InstallationSettings). -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Ini" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 

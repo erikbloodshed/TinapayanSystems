@@ -1,12 +1,18 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
+    <Project Path="src/TinapayanBMS.Components/TinapayanBMS.Components.csproj" />
     <Project Path="src/TinapayanBMS.Domain/TinapayanBMS.Domain.csproj" />
     <Project Path="src/TinapayanBMS.Infrastructure/TinapayanBMS.Infrastructure.csproj" />
+    <Project Path="src/TinapayanBMS.Maui/TinapayanBMS.Maui.csproj" />
+    <Project Path="src/TinapayanBMS.Presentation/TinapayanBMS.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TinapayanBMS.ApplicationCore.Tests/TinapayanBMS.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/TinapayanBMS.Components.Tests/TinapayanBMS.Components.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Infrastructure.Tests/TinapayanBMS.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TinapayanBMS.PageScripts.Tests/TinapayanBMS.PageScripts.Tests.csproj" />
+    <Project Path="tests/TinapayanBMS.Presentation.Tests/TinapayanBMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Tests.Common/TinapayanBMS.Tests.Common.csproj" />
   </Folder>
 </Solution>

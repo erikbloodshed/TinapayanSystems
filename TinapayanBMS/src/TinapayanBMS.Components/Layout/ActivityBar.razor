@@ -1,0 +1,40 @@
+@* The activity bar, down the window's left edge beside the screens, as Visual Studio Code's: an icon for each screen, its
+   name in a tooltip to its right, the one showing marked (NavLink's active, by the address's start, so a record's address
+   marks its screen), and Settings on its own at the bottom. As TinapayanRMS's, with TinapayanBMS's screens, in the order
+   the WPF app's tabs had them.
+
+   One SfTooltip serves every icon (Target): Syncfusion's script reads the name from the icon's data-title, the way its
+   own multi-target tooltips do. A title attribute would also bring up the browser's own tooltip. WindowCollision: with
+   a Target and without it, the script takes the SfTooltip's own element (the 32px bar) as the edge a tooltip mustn't
+   cross, so one to the right of an icon collides and moves above it. The host holds the
+   SfTooltip's element and its popup's placeholder, so the bar is still one item in the window's row. *@
+<div class="activity-bar-host">
+    <SfTooltip Target=".activity-item" Position="Position.RightCenter" WindowCollision="true" CssClass="activity-tooltip">
+        <nav class="activity-bar" aria-label="Screens">
+            @foreach (var item in Items)
+            {
+                <NavLink class="activity-item" href="@item.Href" Match="NavLinkMatch.Prefix" data-title="@item.Label" aria-label="@item.Label">
+                    <Icon Of="item.Icon" />
+                </NavLink>
+            }
+
+            <span class="activity-fill"></span>
+            <NavLink class="activity-item" href="settings" Match="NavLinkMatch.Prefix" data-title="Settings" aria-label="Settings">
+                <Icon Of="AppIcon.Settings" />
+            </NavLink>
+        </nav>
+    </SfTooltip>
+</div>
+
+@code {
+    private sealed record NavItem(string Label, AppIcon Icon, string Href);
+
+    private static readonly NavItem[] Items =
+    [
+        new("Prepare", AppIcon.Prepare, "prepare"),
+        new("Plan", AppIcon.Plan, "plan"),
+        new("Packs", AppIcon.Packs, "packs"),
+        new("Mixes", AppIcon.Mixes, "mixes"),
+        new("Groups", AppIcon.Groups, "groups"),
+    ];
+}
