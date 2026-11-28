@@ -21,6 +21,7 @@ const components = [
     "sfdropdownlist",
     "sfgrid",
     "sftoast",
+    "sftimepicker",
     "sftooltip",
 ];
 

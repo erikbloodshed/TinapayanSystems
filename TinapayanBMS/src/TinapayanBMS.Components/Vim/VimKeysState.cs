@@ -80,6 +80,7 @@ public sealed class VimKeysState(IViewStateStore viewState, SyncState sync)
         AppScreen.Packs => "packs",
         AppScreen.Mixes => "mixes",
         AppScreen.Groups => "groups",
+        AppScreen.Products => "products",
         _ => "settings",
     };
 

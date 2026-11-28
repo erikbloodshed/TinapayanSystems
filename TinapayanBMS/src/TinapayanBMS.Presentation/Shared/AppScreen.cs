@@ -11,5 +11,6 @@ public enum AppScreen
     Packs,
     Mixes,
     Groups,
+    Products,
     Settings,
 }

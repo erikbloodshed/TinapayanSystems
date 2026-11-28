@@ -42,6 +42,9 @@ public enum AppIcon
     Packs,
     Mixes,
     Groups,
+    Products,
+    Orders,
+    StandingOrders,
 
     /// <summary>Copies TinapayanRMS's recipes into this database again: the title bar's Sync.</summary>
     Sync,

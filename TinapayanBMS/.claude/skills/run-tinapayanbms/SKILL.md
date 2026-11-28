@@ -72,7 +72,7 @@ first record it then opens too.
 Addresses: `prepare`, `plan` (a record view: `plan/<id>` a saved plan, `plan/new/<n>` a new plan's tab), `packs` (`packs/<id>` picks a pack, by its number), `groups` (a record
 view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new/<n>` shows a new group's tab), `mixes`
 (a record view too: `mixes/<id>` opens a mix, by RMS's id),
-`settings` (`settings/recipe-api`, `settings/keyboard`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
+`products` (a record view: `products/<id>` opens a product, by RMS's id), `settings` (`settings/recipe-api`, `settings/keyboard`, `settings/orders`, `settings/printing`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
 (the title bar's buttons are named: Sync, Lock, Back, Forward, Minimize, Maximize, Close), `.titlebar-sync` (when the copy was
 made), `.activity-item[aria-label='Packs']` (the activity bar's icons, down the left edge, the only way between screens),
 `#tree-group-<id>` (a group's row: a click opens the preview tab, a double-click a tab that stays, a second click on the

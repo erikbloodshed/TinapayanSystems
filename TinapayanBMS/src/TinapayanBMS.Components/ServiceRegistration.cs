@@ -9,6 +9,7 @@ using TinapayanBMS.Presentation.Mixes;
 using TinapayanBMS.Presentation.Packs;
 using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
+using TinapayanBMS.Presentation.Products;
 using TinapayanBMS.Components.Printing;
 using TinapayanBMS.Presentation.Printing;
 using TinapayanBMS.Presentation.Settings;
@@ -81,12 +82,15 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<GroupsState>());
         services.AddScoped<MixesState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MixesState>());
+        services.AddScoped<ProductsState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
         services.AddScoped<PacksState>();
         services.AddScoped<PrepareState>();
         services.AddScoped<PlanState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PlanState>());
         services.AddScoped<PrintPage>();
         services.AddScoped<PrintingState>();
+        services.AddScoped<OrderSettingsState>();
         services.AddScoped<PrintPreviews>();
         services.AddScoped<ScreenLinks>();
 

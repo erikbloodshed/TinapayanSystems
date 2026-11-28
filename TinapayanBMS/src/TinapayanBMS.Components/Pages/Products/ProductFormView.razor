@@ -1,0 +1,69 @@
+@inherits FormBase<ProductForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Products view: what Production asks of an order for the product (SOP-PRD-001, steps 2 and 3). The
+   product's name is RMS's, on its tab. QA's limits show only for a product on the High-Risk Product List. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the product's rule." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+            </div>
+        </div>
+        <p class="caption">@State!.Caption</p>
+
+        <div class="section-divider"></div>
+
+        <h3 class="section-header">Orders</h3>
+        <div class="rule-fields">
+            <FormRow Label="Minimum Notice (Hours)" For="product-notice">
+                <NumberField ID="product-notice" TValue="int?" @bind-Value="State!.MinimumNoticeHours" Format="N0" Min="0" Max="8784" Placeholder="None"
+                             Tooltip="The fewest hours between an order reaching Production and its pickup or delivery. Empty: no minimum." />
+            </FormRow>
+            <FormRow Label="Most a Day" For="product-capacity">
+                <NumberField ID="product-capacity" TValue="decimal?" @bind-Value="State!.DailyCapacity" Format="N0" Min="1" Placeholder="No limit"
+                             Tooltip="The most the shop can make of it in a day, all orders together. An order that would go over it can't be accepted." />
+            </FormRow>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <h3 class="section-header">Food Safety</h3>
+        <SfCheckBox Label="On QA's High-Risk Product List" Checked="State!.IsHighRisk" CheckedChanged="(bool risky) => Record(() => State!.IsHighRisk = risky)" />
+        @if (State!.IsHighRisk)
+        {
+            <div class="rule-fields form-extra">
+                <FormRow Label="QA's Most a Day" For="product-max-per-day">
+                    <NumberField ID="product-max-per-day" TValue="decimal?" @bind-Value="State!.MaxPerDay" Format="N0" Min="1" Placeholder="None"
+                                 Tooltip="QA's limit on how many are made in a day. An order that goes over it is referred to QA, who decides." />
+                </FormRow>
+                <FormRow Label="Hours to Customer" For="product-hours">
+                    <NumberField ID="product-hours" TValue="int?" @bind-Value="State!.MaxHoursToCustomer" Format="N0" Min="1" Max="8784" Placeholder="None"
+                                 Tooltip="QA's limit on the hours from production to the customer." />
+                </FormRow>
+                <FormRow Label="Held At" For="product-temperature">
+                    <TextField ID="product-temperature" @bind-Value="State!.HoldingTemperature" Placeholder="0–5 °C" />
+                </FormRow>
+                <FormRow Label="Chiller Space" For="product-chiller">
+                    <TextField ID="product-chiller" @bind-Value="State!.ChillerSpace" Placeholder="1 tray per 12" />
+                </FormRow>
+                <FormRow Label="Transport" For="product-transport">
+                    <TextField ID="product-transport" @bind-Value="State!.TransportNeeds" Placeholder="Chilled van" />
+                </FormRow>
+                <FormRow Label="For the Customer" For="product-storage">
+                    <TextField ID="product-storage" @bind-Value="State!.StorageInstructions" Placeholder="Keep chilled; eat within 24 hours"
+                               Tooltip="The storage and consume-by instruction written on the acceptance, for the store to pass to the customer." />
+                </FormRow>
+            </div>
+        }
+        <p class="caption form-extra">An order is checked against these before it's accepted. A high-risk product over QA's most a day goes to QA, who decides; QA's other limits are shown for the Production Planner to check.</p>
+    </section>
+</CascadingValue>
+
+@code {
+    // A tick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+}

@@ -1,0 +1,33 @@
+@page "/products"
+@page "/products/{Id:int}"
+@inherits RecordViewBase<ProductsState, ProductForm>
+
+<PageTitle>@(State!.Form?.SelectedRow?.Name ?? "Products") · TinapayanBMS</PageTitle>
+
+@* The Products view: TinapayanRMS's production-stage products, the current product list an order is checked against, in
+   folders by category beside a strip of tabs; under it, the form of the tab showing (ProductFormView), with what
+   Production asks of an order for the product: its notice, what the shop makes in a day, and QA's limits. *@
+<div class="record-screen">
+    <ProductsListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Products open" />
+
+        @if (State!.Form is { } form)
+        {
+            <ProductFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No product is open. Pick one in the list to set its minimum notice, what the shop can make in a day, and whether it's on QA's High-Risk Product List.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "products";
+}

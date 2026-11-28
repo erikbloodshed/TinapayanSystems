@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
@@ -114,6 +115,7 @@ public sealed class QuickFindState : ScreenState
     {
         var groups = await _groups.GetAllAsync(CancellationToken.None);
         var mixes = await _recipes.GetMixesAsync(CancellationToken.None);
+        var products = await _recipes.GetProductsAsync(CancellationToken.None);
         var packs = await _packs.GetAsync(null, CancellationToken.None);
         var plans = await _plans.GetAllAsync(CancellationToken.None);
         _records =
@@ -121,6 +123,8 @@ public sealed class QuickFindState : ScreenState
             .. groups.Select(g => new QuickFindResult(
                 AppScreen.Groups, g.Id, g.Name, "Group", g.UseByHours is { } hours ? $"Use by {hours} h" : "Keeps")),
             .. mixes.Select(m => new QuickFindResult(AppScreen.Mixes, m.Id, m.Name, "Mix", m.Role)),
+            .. products.Where(p => p.Stage == RmsStages.Production)
+                .Select(p => new QuickFindResult(AppScreen.Products, p.Id, p.Name, "Product", p.Category)),
             .. plans.Select(p => new QuickFindResult(
                 AppScreen.Plan, p.Id, p.Name, "Plan", p.MakeOn?.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) ?? "Any day")),
             .. packs.Select(p => new QuickFindResult(AppScreen.Packs, p.Id, $"#{p.Id}", "Pack", $"{p.MixName} · {p.GroupName} · {StatusOf(p.Status)}")),

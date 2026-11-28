@@ -16,8 +16,9 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 8. [Packs](#8-packs)
 9. [Mixes](#9-mixes)
 10. [Groups](#10-groups)
-11. [Vim keys](#11-vim-keys)
-12. [Troubleshooting](#12-troubleshooting)
+11. [Products](#11-products)
+12. [Vim keys](#12-vim-keys)
+13. [Troubleshooting](#13-troubleshooting)
 
 ---
 
@@ -38,21 +39,21 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanBMS opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open.
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
-- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups, mixes, packs and plans you've shown, Settings' tabs included, like a web browser.
-- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group, a mix or a saved plan by name, or a pack by its number (*#41*), and opens it on its screen. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
+- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes**, **Groups** and **Products** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups, mixes, products, packs and plans you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group, a mix, a product or a saved plan by name, or a pack by its number (*#41*), and opens it on its screen. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
 - **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 
 ### Signing in and locking
 
 The app has one password, for whoever uses it: there's no user name.
 
-- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#12-troubleshooting)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed.
+- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#13-troubleshooting)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed.
 - **Lock** (the padlock at the top right, after **Sync**) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
 - **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A sync or a backup carries on while it's locked; if a sync fails meanwhile, its red notice shows once you sign in.
 - **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
 - **Closing a locked window** still asks about changes you haven't saved, as it always does.
-- The password is kept in the app's data, so it's the same for every Windows user and every PC on the database, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user on the PC that holds the database can clear it (see [Troubleshooting](#12-troubleshooting)), so keep that Windows sign-in to yourself too.
+- The password is kept in the app's data, so it's the same for every Windows user and every PC on the database, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user on the PC that holds the database can clear it (see [Troubleshooting](#13-troubleshooting)), so keep that Windows sign-in to yourself too.
 
 ### What an update does
 
@@ -82,7 +83,7 @@ If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the dat
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Printing and Security are kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Orders**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Orders, Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -95,13 +96,20 @@ The gear at the bottom of the activity bar, down the window's left edge, opens *
 Press **Save and Test**. The settings are saved, and TinapayanBMS asks TinapayanRMS whether it answers:
 
 - *"Saved. TinapayanRMS answered at …"*: the connection works.
-- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#12-troubleshooting).
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#13-troubleshooting).
 
 Then TinapayanBMS syncs from the address it now has. If that fails too, it says so in a red notice at the bottom right.
 
 ### Keyboard
 
-Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#12-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+
+### Orders
+
+What the order procedure works with, kept in the app's data for every PC. It has two cards:
+
+- **Stores**: the stores whose Sales Orders and replenishment orders reach Production through the **Main Store**, which is there to start with. Type a name under **New Store** and press **Add**. Change a store's name, or untick **Active** so it's no longer offered for new orders, then press its **Save**. **Delete** removes a store after asking; it's refused while the store has orders in the register, which keep it: untick Active instead.
+- **Cut-Off**: an order received after this time on the day before it's needed goes into the next production cycle, unless the Production Supervisor agrees. Its checks say so. Pick the time and press **Save**; clear it for no cut-off.
 
 ### Printing
 
@@ -343,7 +351,24 @@ In the list:
 - **Right-click** a group for its menu: **Open**, **Rename** and **Delete**.
 - **Delete** (or **Del**) removes the picked group, after asking, and closes its tab. It's refused while any mix has an ingredient moved into it: move those to another group on the Mixes screen first. Packs already weighed into a deleted group keep its name.
 
-## 11. Vim keys
+## 11. Products
+
+The **Products** screen keeps what Production asks of an order for each product, as the order procedure (SOP-PRD-001) has it: how much notice it needs, how many the shop can make in a day, and whether it's on QA's **High-Risk Product List**. The products themselves are TinapayanRMS's production-stage products, from the copy, so the list is the *current product list* an order is checked against: a product that isn't on it can't be accepted. A product is added or renamed in TinapayanRMS.
+
+The list on the left shows the products in a folder for each of TinapayanRMS's categories, with a search over their names and categories. A product on the High-Risk Product List shows **High-risk**. A product with nothing set yet says so in its tab, and an order for it is only checked for being on the list. Products open in tabs, as groups do (see [Groups](#10-groups)): click for the preview tab, double-click to keep it, the dot for unsaved changes, **Back**, **Forward** and **Find**.
+
+In a product's tab:
+
+- **Minimum Notice (Hours)**: the fewest hours between an order reaching Production and its pickup or delivery. An order with less is refused until an alternative is agreed. Empty: no minimum.
+- **Most a Day**: the most the shop can make of it in a day, all accepted orders together. An order that would go over it can't be accepted. Empty: no limit.
+- **On QA's High-Risk Product List**: cream puffs, chicken pies and other savory products, and anything else QA lists. Ticked, QA's limits show:
+  - **QA's Most a Day**: an order that takes the day over it is referred to QA, who decides before it's accepted.
+  - **Hours to Customer**, **Held At**, **Chiller Space** and **Transport**: QA's other limits. An order's checks list them, for the Production Planner to check.
+  - **For the Customer**: the storage and consume-by instruction, written on the acceptance for the store to give the customer.
+
+Press **Save** to keep them. **Undo** and **Redo** work as in a group's tab. If someone on another PC saved the same product's rule after you opened it, your Save is refused, as a group's is.
+
+## 12. Vim keys
 
 If you'd rather keep your hands on the keyboard, the app can be driven with keys like those of the Vim text editor, the same as TinapayanRMS's. They're off until you tick **Vim keys** in [Settings](#4-settings) → **Keyboard**, and the setting is only for you, on this computer. While they're off, every key does what it always did.
 
@@ -403,7 +428,7 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 | **:e** and a name | Opens the saved plan (Plan), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
 | **:print** | Opens the Print Preview: the plan in the tab showing (Plan), or the packs Prepare recorded last |
 | **:sync** | Syncs from TinapayanRMS |
-| **:prepare**, **:plan**, **:packs**, **:mixes**, **:groups** | Shows that screen |
+| **:prepare**, **:plan**, **:packs**, **:mixes**, **:groups**, **:products** | Shows that screen |
 | **:settings** | Opens Settings |
 | **:help** | Lists every key and command |
 
@@ -411,7 +436,7 @@ A command that can't be used where you are says why in a bar at the bottom of th
 
 **?** shows the keys for wherever you are, and the commands. **Esc**, **q** or **?** closes the list.
 
-## 12. Troubleshooting
+## 13. Troubleshooting
 
 | What you see | What to do |
 |---|---|

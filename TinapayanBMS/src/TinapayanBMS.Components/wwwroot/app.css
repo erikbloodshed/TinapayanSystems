@@ -955,3 +955,28 @@ input.e-input {
     margin-left: 12px;
     color: #d20f39; /* Latte Red */
 }
+
+/* A product's rule (Products): its fields one to a row, wide enough for their labels. */
+.rule-fields {
+    max-width: 680px;
+}
+
+.rule-fields .form-row {
+    grid-template-columns: 180px minmax(0, 1fr);
+}
+
+/* A settings card's table (Settings → Orders' stores): headings over their columns, rows a little apart. */
+.settings-table {
+    border-collapse: collapse;
+    margin-bottom: 12px;
+}
+
+.settings-table th {
+    text-align: left;
+    font-weight: 600;
+    padding: 0 8px 4px 0;
+}
+
+.settings-table td {
+    padding: 0 8px 6px 0;
+}

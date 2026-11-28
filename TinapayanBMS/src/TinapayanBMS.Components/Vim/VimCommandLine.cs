@@ -50,6 +50,7 @@ public static class VimCommandLine
         new("packs", 2, VimCommandKind.Screen, AppScreen.Packs, false, ":packs", "Packs"),
         new("mixes", 2, VimCommandKind.Screen, AppScreen.Mixes, false, ":mixes", "Mixes"),
         new("groups", 2, VimCommandKind.Screen, AppScreen.Groups, false, ":groups", "Groups"),
+        new("products", 3, VimCommandKind.Screen, AppScreen.Products, false, ":products", "Products"),
         new("print", 3, VimCommandKind.Print, default, false, ":print", "Print what the screen has to print (Prepare, Plan)"),
         new("sync", 2, VimCommandKind.Sync, default, false, ":sync", "Sync from TinapayanRMS"),
         new("settings", 3, VimCommandKind.Settings, default, false, ":settings", "Settings"),

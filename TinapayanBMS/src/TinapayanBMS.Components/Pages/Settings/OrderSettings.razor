@@ -1,0 +1,59 @@
+@page "/settings/orders"
+@using Syncfusion.Blazor.Calendars
+@inherits ScreenBase<OrderSettingsState>
+
+<PageTitle>Orders · Settings · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* What the Orders screen works with (SOP-PRD-001): the stores whose orders the Main Store forwards, and the cut-off time
+   after which an order received the day before its date goes into the next production cycle. Kept in the database, for
+   every PC. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Stores</h2>
+        <p class="caption">The stores whose Sales Orders and replenishment orders reach Production through the Main Store. A store with orders can't be deleted: untick Active and it's no longer offered for new orders.</p>
+
+        <table class="settings-table">
+            <thead>
+                <tr><th>Name</th><th>Active</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var store in State!.Stores)
+                {
+                    <tr @key="store.Id">
+                        <td><TextField ID="@($"store-{store.Id}")" @bind-Value="store.Name" /></td>
+                        <td><SfCheckBox @bind-Checked="store.IsActive" /></td>
+                        <td class="button-row">
+                            <ActionButton Icon="AppIcon.Save" Tooltip="Save this store" Flat="true" Disabled="!store.IsChanged" OnClick="() => State!.SaveStoreAsync(store)" />
+                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete this store, after asking. Refused while it has orders." Flat="true" OnClick="() => State!.DeleteStoreAsync(store)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <FormRow Label="New Store" For="new-store">
+            <TextField ID="new-store" @bind-Value="State!.NewStoreName" Placeholder="Branch 2" />
+        </FormRow>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.AddStoreCommand" Icon="AppIcon.Add" Label="Add" />
+        </div>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Cut-Off</h2>
+        <p class="caption">An order received after this time on the day before it's needed goes into the next production cycle, unless the Production Supervisor agrees. The order's checks say so. Leave it empty for no cut-off.</p>
+
+        <FormRow Label="Cut-Off Time" For="cut-off">
+            <SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" />
+        </FormRow>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.SaveCutOffCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}
