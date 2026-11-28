@@ -1,20 +1,34 @@
+using System.Reactive.Linq;
+using Microsoft.AspNetCore.Components;
 using TinapayanBMS.Components.Printing;
+using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
 
 namespace TinapayanBMS.Components.Shared;
 
 /// <summary>
 /// One screen's request answered by the window, whatever screen shows by the time it comes: Record Packs, and Prepare's
-/// Print, open the Print dialog on the session's weighing sheet and labels. One per page the window loads, started by the
-/// layout. As TinapayanRMS's; Plan's Weigh this Plan and its printout join it with the Plan screen.
+/// Print, open the Print dialog on the session's weighing sheet and labels; Plan's Print opens it on the plan; and Weigh
+/// this Plan puts the plan on Prepare's worksheet and shows Prepare. One per page the window loads, started by the layout.
+/// As TinapayanRMS's.
 /// </summary>
 public sealed class ScreenLinks : IDisposable
 {
     private readonly List<IDisposable> _subscriptions = [];
 
-    public ScreenLinks(PrepareState prepare, PrintPreviews previews)
+    public ScreenLinks(NavigationManager navigation, PrepareState prepare, PlanState plan, PrintPreviews previews)
     {
         _subscriptions.Add(prepare.PrintRequests.Subscribe(session => previews.Show(SessionPrintouts.For(session))));
+        _subscriptions.Add(plan.PrintRequests.Subscribe(printout => previews.Show([PlanPrintouts.For(printout)])));
+        // Prepare reads the batch weights it needs itself, so it takes the plan before its screen has loaded.
+        _subscriptions.Add(plan.WeighRequests
+            .Select(weigh => Observable.FromAsync(async () =>
+            {
+                await prepare.TakePlanAsync(weigh.Sheet, weigh.Description, weigh.MakeOn);
+                navigation.NavigateTo("prepare");
+            }))
+            .Concat()
+            .Subscribe());
     }
 
     public void Dispose()

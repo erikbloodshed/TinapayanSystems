@@ -71,6 +71,20 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     [Test]
+    public Task A_saved_plan_is_found_by_name_with_its_day() => UiThread.RunAsync(async () =>
+    {
+        var saturday = await new SavedPlanRepository(CreateDbContextFactory()).SaveAsync(
+            new SavedPlan { Name = "Saturday Big", SavedAt = new DateTime(2026, 11, 6), MakeOn = new DateOnly(2026, 11, 7), Lines = [new() { ProductId = 1, ProductName = "Pandesal", Units = 100m }] },
+            Cancellation);
+        var find = Create();
+        await find.LoadCommand.ExecuteAsync();
+
+        find.Query = "big";
+
+        find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind, r.Group)).Should().Equal((AppScreen.Plan, saturday.Id, "Saturday Big", "Plan", "Sat 7 Nov 2026"));
+    });
+
+    [Test]
     public void Every_word_is_matched_ignoring_case_and_accents_with_the_closest_names_first()
     {
         QuickFindResult[] records =
@@ -105,5 +119,5 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     private QuickFindState Create() =>
-        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new PackRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
+        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new PackRepository(CreateDbContextFactory()), new SavedPlanRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
 }

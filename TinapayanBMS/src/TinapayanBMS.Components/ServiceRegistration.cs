@@ -7,6 +7,7 @@ using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Groups;
 using TinapayanBMS.Presentation.Mixes;
 using TinapayanBMS.Presentation.Packs;
+using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
 using TinapayanBMS.Components.Printing;
 using TinapayanBMS.Presentation.Printing;
@@ -66,6 +67,7 @@ public static class ServiceRegistration
 
             return viewState;
         });
+        services.AddSingleton<IKeptPlanTable, KeptPlanTable>();
         services.AddSingleton(Log.Logger);
         services.AddSingleton<SyncState>();
 
@@ -81,6 +83,8 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MixesState>());
         services.AddScoped<PacksState>();
         services.AddScoped<PrepareState>();
+        services.AddScoped<PlanState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PlanState>());
         services.AddScoped<PrintPage>();
         services.AddScoped<PrintingState>();
         services.AddScoped<PrintPreviews>();

@@ -86,8 +86,8 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         var save = () => repository.SaveAsync(Saturday(opened.Id, opened.Version), Cancellation);
         var delete = () => repository.DeleteAsync(opened.Id, opened.Version, Cancellation);
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedPlanRepository.ChangedElsewhereText);
-        await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedPlanRepository.ChangedElsewhereText);
+        await save.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Saturday"));
+        await delete.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Saturday"));
     }
 
     [Test]

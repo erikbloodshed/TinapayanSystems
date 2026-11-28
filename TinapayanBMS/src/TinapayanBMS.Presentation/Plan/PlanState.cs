@@ -1,0 +1,214 @@
+using System.Reactive.Subjects;
+using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Planning;
+using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Presentation.Shared;
+using TinapayanBMS.Presentation.Trees;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanBMS.Presentation.Plan;
+
+/// <summary>
+/// The Plan view: the saved plans (<see cref="List"/>) beside a strip of tabs, each a plan's form (<see cref="PlanForm"/>):
+/// a saved plan, or a new one, each with its changes and undo. A plan picked opens in the preview tab; New starts one in a
+/// tab of its own. Production Results add up every saved plan. The first time it's shown it opens the WPF app's Plan table
+/// in a tab, if this PC has one, or else today's saved plan, as RMS's Production Plan opened it by itself; and otherwise a
+/// new plan. As TinapayanRMS's record views, the port's Phase 8.
+/// </summary>
+public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost
+{
+    public const string ExportTitle = "Production Plan";
+    public const string ResultsExportTitle = "Production Results";
+    private readonly IRecipeCopyRepository _recipes;
+    private readonly ISavedPlanRepository _plans;
+    private readonly IKeptPlanTable _keptTable;
+    private readonly TimeProvider _clock;
+    private readonly ILogger _logger;
+    private readonly Subject<PlanToWeigh> _weighRequests = new();
+    private readonly Subject<PlanPrintout> _printRequests = new();
+    private bool _opened;
+
+    public PlanState(IRecipeCopyRepository recipes, ISavedPlanRepository plans, IKeptPlanTable keptTable, TimeProvider clock, ILogger logger)
+        : base(logger)
+    {
+        _recipes = recipes;
+        _plans = plans;
+        _keptTable = keptTable;
+        _clock = clock;
+        _logger = logger;
+        List = new PlansList(this);
+        LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
+        NewCommand = ScreenCommand.Of(() => OpenDraft(form => form.StartNew()));
+        ExportResultsCommand = new ScreenCommand(() => ExportToExcelAsync(ResultsExportTitle), () => Results.Count > 0);
+    }
+
+    /// <summary>The saved plans, the newest saved first.</summary>
+    public PlansList List { get; }
+
+    public override ScreenCommand LoadCommand { get; }
+
+    /// <summary>New, from the list, a form or the Vim keys' <c>:new</c>: a new plan in a tab of its own.</summary>
+    public override ScreenCommand NewCommand { get; }
+
+    /// <summary>Production Results to an Excel workbook, as the table shows them.</summary>
+    public ScreenCommand ExportResultsCommand { get; }
+
+    private IReadOnlyList<RmsProduct> _products = [];
+
+    /// <summary>The products in the copy of RMS, by name: what a form's picker offers.</summary>
+    public IReadOnlyList<RmsProduct> Products
+    {
+        get => _products;
+        private set => RaiseAndSetIfChanged(ref _products, value);
+    }
+
+    /// <summary>The copy of RMS's recipes as planning reads it, as the last load found it.</summary>
+    public PlanningData Planning { get; private set; } = PlanningData.Empty;
+
+    private IReadOnlyList<ProductionResultRow> _results = [];
+
+    /// <summary>Production Results: every saved plan with what was made typed in, by product category.</summary>
+    public IReadOnlyList<ProductionResultRow> Results
+    {
+        get => _results;
+        private set => RaiseAndSetIfChanged(ref _results, value);
+    }
+
+    /// <summary>A plan to weigh: ScreenLinks puts it on the Prepare screen's worksheet and shows it.</summary>
+    public IObservable<PlanToWeigh> WeighRequests => _weighRequests;
+
+    /// <summary>A plan to print: ScreenLinks opens the Print dialog on it.</summary>
+    public IObservable<PlanPrintout> PrintRequests => _printRequests;
+
+    internal Task Weigh(PlanToWeigh plan)
+    {
+        _weighRequests.OnNext(plan);
+        return Task.CompletedTask;
+    }
+
+    internal void Print(PlanPrintout printout) => _printRequests.OnNext(printout);
+
+    protected override RecordList ViewList => List;
+
+    protected override PlanForm NewForm() => new(this, _plans, _clock, _logger);
+
+    private async Task LoadAsync()
+    {
+        var products = await _recipes.GetProductsAsync(CancellationToken.None);
+        var planning = await _recipes.GetPlanningDataAsync(CancellationToken.None);
+        var plans = await _plans.GetAllAsync(CancellationToken.None);
+        Planning = planning;
+        var forms = Tabs.All.Select(tab => tab.Form).ToList();
+        var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
+        RefreshingEach(forms, () =>
+        {
+            ApplyRefresh(() =>
+            {
+                Products = [.. products.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+                List.TakeRows(plans);
+                Results = ProductionResults.Analyse(plans, planning.Products);
+            });
+            foreach (var (form, load) in loads)
+            {
+                form.TakeLoad(load);
+            }
+        });
+        foreach (var (form, load) in loads)
+        {
+            form.EndLoad(load);
+        }
+
+        if (!_opened)
+        {
+            _opened = true;
+            OpenFirst(plans);
+        }
+
+        OpenRecordWaiting();
+    }
+
+    /// <summary>
+    /// The first load: the WPF app's table in a tab, its saved plan with it, if this PC kept one; or, with no plan asked for
+    /// by an address, today's saved plan; or a new plan.
+    /// </summary>
+    private void OpenFirst(IReadOnlyList<SavedPlan> plans)
+    {
+        if (_keptTable.Take() is { } table)
+        {
+            var open = table.OpenPlanId is { } id ? plans.FirstOrDefault(p => p.Id == id) : null;
+            OpenInTab(open?.Id ?? 0, keep: true, form => form.StartFrom(table, open));
+            return;
+        }
+
+        if (RecordToOpen is not null || Tabs.All.Count > 0)
+        {
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
+        if (plans.FirstOrDefault(p => p.MakeOn == today) is { } todays)
+        {
+            OpenFromList(todays);
+            Form!.Say($"{todays.Name}, the plan for today, is open.");
+            return;
+        }
+
+        OpenDraft(form => form.StartNew());
+    }
+
+    private void OpenFromList(SavedPlan plan, bool keep = false) => OpenInTab(plan.Id, keep, form => form.Pick(plan));
+
+    public override void OpenRecord(int id)
+    {
+        RecordToOpen = null;
+        if (List.Rows.FirstOrDefault(p => p.Id == id) is not { } plan)
+        {
+            RecordToOpen = id;
+            return;
+        }
+
+        OpenFromList(plan);
+    }
+
+    /// <summary>The Vim command line's <c>:e name</c>: opens the saved plan the name means best.</summary>
+    public override bool OpenByName(string text)
+    {
+        if (RecordNameMatch.Best(List.Rows, p => p.Name, text) is not { } plan)
+        {
+            return false;
+        }
+
+        OpenRecord(plan.Id);
+        return true;
+    }
+
+    /// <summary>Deletes <paramref name="plan"/> once it's confirmed; its tab closes.</summary>
+    internal Task DeleteAsync(SavedPlan plan, PlanForm? asker) =>
+        DeleteRecordAsync(
+            plan.Id,
+            asker,
+            $"Delete the saved plan {plan.Name}?",
+            () => _plans.DeleteAsync(plan.Id, asker?.SelectedRow?.Id == plan.Id ? asker.SelectedRow.Version : plan.Version, CancellationToken.None));
+
+    SavedPlan? IPlansListHost.SelectedRow => Form?.SelectedRow;
+
+    void IPlansListHost.Pick(SavedPlan plan) => OpenFromList(plan);
+
+    void IPlansListHost.KeepOpen(SavedPlan plan) => OpenFromList(plan, keep: true);
+
+    void IPlansListHost.StartNew() => OpenDraft(form => form.StartNew());
+
+    Task IPlansListHost.DeleteAsync(SavedPlan plan) => DeleteAsync(plan, Form);
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _weighRequests.Dispose();
+            _printRequests.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+}

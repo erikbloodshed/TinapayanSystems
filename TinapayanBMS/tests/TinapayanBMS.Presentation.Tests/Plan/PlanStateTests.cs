@@ -1,0 +1,383 @@
+using AwesomeAssertions;
+using Serilog;
+using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Planning;
+using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Infrastructure.Repositories;
+using TinapayanBMS.Presentation.Plan;
+using TinapayanBMS.Presentation.Tests.Fixtures;
+using TinapayanBMS.Tests.Common.Fixtures;
+
+namespace TinapayanBMS.Presentation.Tests.Plan;
+
+/// <summary>
+/// The Plan view against a real database, its recipes synced from RMS stood in for: a plan's products, the mixing sheet
+/// worked out as they change, the spare, saved plans, Production Results, Weigh this Plan and Print, as the WPF app's Plan
+/// screen had them (its PlanViewModelTests, ported); and the record view's own: a tab for each plan and for each new one,
+/// undo, a Save refused over another PC's, and the WPF app's table opening in a tab.
+/// </summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private const int Flour = 1, Water = 2, Cheese = 3;
+    private const int SweetDough = 10;
+    private const int CheeseRoll = 100, PlainRoll = 101;
+    private static readonly DateTime Now = new(2026, 11, 6, 17, 0, 0);
+
+    private readonly FakeRmsRecipeSource _rms = new();
+    private readonly List<PlanToWeigh> _weighed = [];
+    private readonly List<PlanPrintout> _printed = [];
+    private readonly StubKeptTable _kept = new();
+
+    [Test]
+    public Task OpenByName_opens_the_saved_plan_a_name_means_best_as_the_Vim_command_line_asks() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await SavePlanAsync("Weekday", CheeseRoll, 40m);
+        await SavePlanAsync("Saturday", PlainRoll, 80m);
+        var view = await LoadedViewAsync();
+
+        view.OpenByName("sat").Should().BeTrue();
+        view.Form!.HeaderTitle.Should().Be("Saturday");
+        view.Form.Lines.Select(l => (l.ProductName, l.Units)).Should().Equal(("Plain Roll", 80m));
+        view.OpenByName("sunday").Should().BeFalse();
+    });
+
+    [Test]
+    public Task The_view_opens_on_a_new_plan_whose_sheet_is_worked_out_as_products_are_added_and_typed_over() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+
+        form.HeaderTitle.Should().Be(PlanForm.NewTitle);
+        await AddAsync(form, PlainRoll, 30);
+
+        form.ErrorMessage.Should().BeNull();
+        form.Sheet.Should().ContainSingle().Which.Should().Match<SheetRow>(r =>
+            r.Name == "Sweet Dough" && r.For == "Plain Roll 30 pcs" && r.Batches == 1m && r.Grams == 1000m && r.Spare == "10 pcs");
+        form.Sheet[0].Ingredients.Should().Equal(new SheetIngredientRow("Flour", 600m, 600m), new SheetIngredientRow("Water", 400m, 400m));
+        form.Summary.Should().Be("1 mix to make");
+        form.HasUnsavedChanges.Should().BeTrue();
+        form.Lines.Single().Units = 50;
+        form.Sheet.Single().Batches.Should().Be(2m, "50 pieces of a 40-piece batch take 2");
+    });
+
+    [Test]
+    public Task A_product_with_add_ins_of_its_own_is_a_mix_of_its_own_and_half_batches_round_to_halves() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+
+        await AddAsync(form, PlainRoll, 50);
+        await AddAsync(form, CheeseRoll, 20);
+        form.HalfBatches = true;
+
+        form.Sheet.Select(r => (r.Name, r.Batches)).Should().Equal(("Sweet Dough", 1.5m), ("Sweet Dough + Cheese", 0.5m));
+    });
+
+    [Test]
+    public Task Use_the_spare_adds_the_units_the_batches_have_room_for() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+        await AddAsync(form, PlainRoll, 30);
+
+        var spare = form.SpareUses.Should().ContainSingle().Subject;
+        spare.Text.Should().Be("10 Plain Roll");
+        await form.UseSpareCommand.ExecuteAsync(spare);
+
+        form.Lines.Single().Units.Should().Be(40m);
+        form.Sheet.Single().Batches.Should().Be(1m);
+        form.SpareUses.Should().BeEmpty();
+    });
+
+    [Test]
+    public Task A_plan_is_saved_opened_again_and_saved_over() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+        await AddAsync(form, PlainRoll, 30);
+        form.MakeOn = new DateOnly(2026, 11, 7);
+        form.PlanName = "Saturday";
+
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("Saturday was saved.");
+        (form.HasUnsavedChanges, form.HeaderTitle).Should().Be((false, "Saturday"));
+        view.List.Rows.Should().ContainSingle().Which.Name.Should().Be("Saturday");
+        view.List.Nodes.Single().DayText.Should().Be("Sat 7 Nov");
+
+        await view.NewCommand.ExecuteAsync();
+        view.Form!.Lines.Should().BeEmpty();
+        view.OpenRecord(view.List.Rows.Single().Id);
+        form = view.Form!;
+        form.Lines.Select(l => (l.ProductName, l.Units)).Should().Equal(("Plain Roll", 30m));
+        form.MakeOn.Should().Be(new DateOnly(2026, 11, 7));
+        form.Lines.Single().Units = 80;
+        form.HasUnsavedChanges.Should().BeTrue();
+        await form.SaveCommand.ExecuteAsync();
+
+        var saved = (await Plans().GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
+        saved.Lines.Single().Units.Should().Be(80m);
+        saved.MakeOn.Should().Be(new DateOnly(2026, 11, 7));
+    });
+
+    [Test]
+    public Task Save_as_New_saves_a_copy_and_leaves_the_plan_opened_as_it_was() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
+        var view = await LoadedViewAsync();
+        view.OpenRecord(saturday.Id);
+        var form = view.Form!;
+        form.PlanName = "Sunday";
+        form.Lines.Single().Units = 60;
+
+        await form.SaveAsNewCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        (await Plans().GetAllAsync(Cancellation)).Select(p => (p.Name, p.Lines.Single().Units)).Should().BeEquivalentTo([("Saturday", 30m), ("Sunday", 60m)]);
+        form.HeaderTitle.Should().Be("Sunday", "the tab shows the copy now");
+    });
+
+    [Test]
+    public Task Delete_takes_the_saved_plan_away_and_closes_its_tab() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
+        var view = await LoadedViewAsync();
+        view.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
+        view.OpenRecord(saturday.Id);
+
+        await view.Form!.DeleteCommand.ExecuteAsync();
+
+        view.List.Rows.Should().BeEmpty();
+        view.Tabs.Holding(saturday.Id).Should().BeNull();
+        (await Plans().GetAllAsync(Cancellation)).Should().BeEmpty();
+    });
+
+    [Test]
+    public Task A_plan_without_a_name_isnt_saved() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        await AddAsync(view.Form!, PlainRoll, 30);
+
+        await view.Form!.SaveCommand.ExecuteAsync();
+
+        view.Form.ErrorMessage.Should().Be(SavedPlanRules.NameRequiredText);
+        view.List.Rows.Should().BeEmpty();
+    });
+
+    [Test]
+    public Task Weigh_this_Plan_hands_the_sheet_over_named_for_its_products_or_its_saved_name() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+        form.WeighCommand.CanExecute().Should().BeFalse("there's nothing to weigh yet");
+        await AddAsync(form, PlainRoll, 30);
+
+        await form.WeighCommand.ExecuteAsync();
+        form.PlanName = "Saturday";
+        form.MakeOn = new DateOnly(2026, 11, 7);
+        await form.SaveCommand.ExecuteAsync();
+        await form.WeighCommand.ExecuteAsync();
+
+        _weighed.Should().HaveCount(2);
+        _weighed[0].Description.Should().Be("Plain Roll × 30");
+        _weighed[1].Description.Should().Be("Saturday · Sat 7 Nov");
+        _weighed[1].MakeOn.Should().Be(new DateOnly(2026, 11, 7));
+        _weighed[1].Sheet.Mixes.Single().Name.Should().Be("Sweet Dough");
+    });
+
+    [Test]
+    public Task The_plan_says_what_it_sells_for_and_what_to_buy() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+
+        await AddAsync(form, PlainRoll, 30);
+
+        // 30 at 12.00 sell for 360.00, 321.43 before VAT; at a base cost of 5.00 that's 171.43 profit.
+        form.Lines.Single().Sales.Should().Be(360m);
+        form.Lines.Single().PiecesText.Should().Be("30 pcs");
+        form.MoneyText.Should().StartWith("Sales 360.00 · Profit 171.43");
+        form.SalesNote.Should().BeNull("it has a Current Price");
+        form.Requisition.Select(r => (r.Name, r.Needed, r.Buy)).Should().Equal(("Flour", 600m, 1m), ("Water", 400m, (decimal?)null));
+        form.RequisitionText.Should().Be("Cost 30.00 · Buy cost 1,250.00");
+    });
+
+    [Test]
+    public Task What_was_made_is_saved_with_the_plan_and_adds_up_in_Production_Results() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+        await AddAsync(form, PlainRoll, 30);
+
+        form.Lines.Single().MadeUnits = 28;
+        form.Lines.Single().LeftoverUnits = 2;
+        form.PlanName = "Saturday";
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        var result = view.Results.Should().ContainSingle().Subject;
+        result.Should().Match<ProductionResultRow>(r => r.Category == "Bread" && r.PlannedPieces == 30m && r.MadePieces == 28m && r.LeftoverPieces == 2m);
+        result.Note.Should().Be("Short by more than its Wastage %", "2 of 30 short is 6.7%, over its 3%");
+    });
+
+    [Test]
+    public Task The_WPF_apps_table_opens_in_a_tab_of_its_own_once_with_its_changes_unsaved() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
+        _kept.Table = new PlanDraft([new(PlainRoll, "Plain Roll", 50m, null, null)], HalfBatches: true, new DateOnly(2026, 11, 7), saturday.Id, "Saturday", HasChanges: true);
+
+        var view = await LoadedViewAsync();
+
+        var form = view.Form!;
+        (form.HeaderTitle, form.HalfBatches, form.HasUnsavedChanges).Should().Be(("Saturday", true, true));
+        form.Lines.Single().Units.Should().Be(50m);
+        form.Sheet.Single().Batches.Should().Be(1.5m);
+        _kept.Table.Should().BeNull("it's taken once");
+        await view.LoadCommand.ExecuteAsync();
+        view.Tabs.All.Should().ContainSingle();
+    });
+
+    [Test]
+    public Task With_nothing_kept_the_plan_for_today_opens_by_itself() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await SavePlanAsync("Friday", PlainRoll, 80m, makeOn: DateOnly.FromDateTime(Now));
+
+        var view = await LoadedViewAsync();
+
+        view.Form!.HeaderTitle.Should().Be("Friday");
+        view.Form.Lines.Single().Units.Should().Be(80m);
+        view.Form.SuccessMessage.Should().Be("Friday, the plan for today, is open.");
+    });
+
+    [Test]
+    public Task Print_hands_over_the_plan_as_the_tables_show_it() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+        await AddAsync(form, PlainRoll, 30);
+
+        await form.PrintCommand.ExecuteAsync();
+
+        var printed = _printed.Should().ContainSingle().Subject;
+        printed.Orders.Single().Should().Be(new PlanPrintLine("Plain Roll", 30m, "30 pcs", 360m, form.Lines.Single().Profit));
+        printed.Mixes.Single().Name.Should().Be("Sweet Dough");
+        printed.Sheet.Requisition.Should().HaveCount(2);
+        printed.Title.Should().Be("Production Plan");
+    });
+
+    [Test]
+    public Task Undo_takes_an_added_product_back_and_Redo_puts_it_back() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var form = (await LoadedViewAsync()).Form!;
+        await AddAsync(form, PlainRoll, 30);
+
+        await form.UndoCommand.ExecuteAsync();
+        (form.Lines.Count, form.HasUnsavedChanges, form.Sheet.Count).Should().Be((0, false, 0));
+
+        await form.RedoCommand.ExecuteAsync();
+        form.Lines.Single().Units.Should().Be(30m);
+        form.Sheet.Should().ContainSingle();
+    });
+
+    [Test]
+    public Task A_Save_over_another_pcs_save_is_refused_and_what_is_typed_stays() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
+        var view = await LoadedViewAsync();
+        view.OpenRecord(saturday.Id);
+        var form = view.Form!;
+        form.Lines.Single().Units = 40;
+
+        var stored = (await Plans().GetAllAsync(Cancellation)).Single();
+        stored.Name = "Saturday Big";
+        await Plans().SaveAsync(stored, Cancellation);
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Saturday Big"));
+        (form.Lines.Single().Units, form.HasUnsavedChanges).Should().Be((40m, true));
+    });
+
+    [Test]
+    public Task New_opens_a_tab_of_its_own_beside_a_plan_with_changes() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        await AddAsync(view.Form!, PlainRoll, 30);
+
+        await view.NewCommand.ExecuteAsync();
+
+        view.Tabs.All.Should().HaveCount(2, "the plan with changes keeps its tab");
+        view.Form!.Lines.Should().BeEmpty();
+    });
+
+    /// <summary>A 1,000 g Sweet Dough at 25 g a piece, 40 a batch: plain rolls of it, and cheese rolls with 100 g of cheese in each batch.</summary>
+    private async Task AddShopAsync()
+    {
+        _rms.Ingredients.AddRange([new(Flour, "Flour", 1, "Flour", "Purchased"), new(Water, "Water", 2, "Liquids", "Purchased"), new(Cheese, "Cheese", 3, "Dairy", "Purchased")]);
+        _rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(Flour, "Flour", 600m, true), new(Water, "Water", 400m, false)]);
+        _rms.Materials.AddRange([new(Flour, "Flour", "Ingredient", "g", 0.05m, "sack", 25000m, 1250m), new(Water, "Water", "Ingredient", "g", 0m, null, 1m, null)]);
+        _rms.AddProduct(PlainRoll, "Plain Roll", SweetDough, 25m, category: "Bread", costing: new(12m, 10m, 12m, 5m), wastagePercent: 3m);
+        _rms.AddProduct(CheeseRoll, "Cheese Roll", SweetDough, 27.5m, addIns: [new(Cheese, "Cheese", 100m)]);
+        await SyncAsync(_rms);
+    }
+
+    private SavedPlanRepository Plans() => new(CreateDbContextFactory());
+
+    private Task<SavedPlan> SavePlanAsync(string name, int productId, decimal units, DateOnly? makeOn = null) =>
+        Plans().SaveAsync(
+            new SavedPlan
+            {
+                Name = name,
+                SavedAt = Now,
+                MakeOn = makeOn,
+                Lines = [new() { ProductId = productId, ProductName = productId == PlainRoll ? "Plain Roll" : "Cheese Roll", Units = units }],
+            },
+            Cancellation);
+
+    private async Task<PlanState> LoadedViewAsync()
+    {
+        var factory = CreateDbContextFactory();
+        var view = new PlanState(new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new TestClock(Now), new LoggerConfiguration().CreateLogger());
+        view.WeighRequests.Subscribe(_weighed.Add);
+        view.PrintRequests.Subscribe(_printed.Add);
+        await view.LoadCommand.ExecuteAsync();
+        return view;
+    }
+
+    private static async Task AddAsync(PlanForm form, int productId, int units)
+    {
+        form.ProductToAdd = form.View.Products.Single(p => p.Id == productId);
+        form.UnitsToAdd = units;
+        await form.AddLineCommand.ExecuteAsync();
+    }
+
+    /// <summary>The WPF app's table on this PC, or none.</summary>
+    private sealed class StubKeptTable : IKeptPlanTable
+    {
+        public PlanDraft? Table { get; set; }
+
+        public PlanDraft? Take()
+        {
+            var table = Table;
+            Table = null;
+            return table;
+        }
+    }
+}

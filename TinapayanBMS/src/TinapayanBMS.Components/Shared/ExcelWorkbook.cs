@@ -14,6 +14,12 @@ public sealed record ExcelCell(object? Value, string? Format = null, bool Bold =
 /// <summary>One sheet of an exported workbook: its name, and its heading row over its rows' values, column by column.</summary>
 public sealed record ExcelSheet(string Name, IReadOnlyList<string> Headers, IReadOnlyList<string?> Formats, IReadOnlyList<object?[]> Rows)
 {
+    /// <summary>
+    /// The rows (by their index in <see cref="Rows"/>) that are another's details, such as a mix's ingredients under it on the
+    /// Mixing Sheet: grouped, so Excel can fold each run of them away under the row before it.
+    /// </summary>
+    public IReadOnlySet<int> DetailRows { get; init; } = new HashSet<int>();
+
     public static ExcelSheet Of<TRow>(string name, IEnumerable<TRow> rows, params ExcelColumn<TRow>[] columns) => new(
         name,
         [.. columns.Select(c => c.Header)],
@@ -22,8 +28,8 @@ public sealed record ExcelSheet(string Name, IReadOnlyList<string> Headers, IRea
 }
 
 /// <summary>
-/// A workbook of several sheets, written with Syncfusion XlsIO (which the licence key covers): the Price Simulator's
-/// products and price changes.
+/// A workbook of several sheets, written with Syncfusion XlsIO (which the licence key covers): the Plan's
+/// plan, mixing sheet and purchase requisition, and Production Results.
 /// Each sheet has a bold heading row, numbers as numbers in the screen's decimals, and columns as wide as their text.
 /// </summary>
 public static class ExcelWorkbook
@@ -64,6 +70,8 @@ public static class ExcelWorkbook
                 }
             }
 
+            GroupDetails(worksheet, sheet);
+
             if (sheet.Headers.Count > 0)
             {
                 worksheet.UsedRange.AutofitColumns();
@@ -74,6 +82,26 @@ public static class ExcelWorkbook
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return stream.ToArray();
+    }
+
+    /// <summary>Each run of detail rows grouped under the row above it, which Excel shows open, with its fold.</summary>
+    private static void GroupDetails(IWorksheet worksheet, ExcelSheet sheet)
+    {
+        for (var r = 0; r < sheet.Rows.Count; r++)
+        {
+            if (!sheet.DetailRows.Contains(r))
+            {
+                continue;
+            }
+
+            var first = r;
+            while (r + 1 < sheet.Rows.Count && sheet.DetailRows.Contains(r + 1))
+            {
+                r++;
+            }
+
+            worksheet.Range[first + 2, 1, r + 2, Math.Max(1, sheet.Headers.Count)].Group(ExcelGroupBy.ByRows);
+        }
     }
 
     private static void Write(IRange cell, object? value, string? format)

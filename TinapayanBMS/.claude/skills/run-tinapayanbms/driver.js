@@ -98,7 +98,7 @@ async function smoke(page, quiet) {
     'settings/recipe-api', 'settings/keyboard', 'settings/printing', 'settings/security', 'settings/database',
   ];
   // The record views, each with its list of records: its first record is opened at its own address.
-  const recordScreens = ['groups', 'mixes'];
+  const recordScreens = ['groups', 'mixes', 'plan'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];

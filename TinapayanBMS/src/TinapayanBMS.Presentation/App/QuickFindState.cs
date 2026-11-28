@@ -17,7 +17,7 @@ public sealed record QuickFindResult(AppScreen Screen, int Id, string Name, stri
 /// Find (Ctrl+K): one box over the names of every record with a screen of its own, whatever screen is showing, and the
 /// record picked opened on its screen as a link from another screen opens one, by its address. The records are read each
 /// time the dialog opens (<see cref="LoadCommand"/>), so a name saved since is found. TinapayanRMS's, over TinapayanBMS's
-/// records: the groups, the mixes, and the packs by their number ("#41"); the saved plans join it as the port brings their screen.
+/// records: the groups, the mixes, the saved plans, and the packs by their number ("#41").
 /// </summary>
 public sealed class QuickFindState : ScreenState
 {
@@ -29,14 +29,16 @@ public sealed class QuickFindState : ScreenState
     private readonly IComponentGroupRepository _groups;
     private readonly IRecipeCopyRepository _recipes;
     private readonly IPackRepository _packs;
+    private readonly ISavedPlanRepository _plans;
     private IReadOnlyList<QuickFindResult> _records = [];
 
-    public QuickFindState(IComponentGroupRepository groups, IRecipeCopyRepository recipes, IPackRepository packs, ILogger logger)
+    public QuickFindState(IComponentGroupRepository groups, IRecipeCopyRepository recipes, IPackRepository packs, ISavedPlanRepository plans, ILogger logger)
         : base(logger)
     {
         _groups = groups;
         _recipes = recipes;
         _packs = packs;
+        _plans = plans;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
     }
 
@@ -113,11 +115,14 @@ public sealed class QuickFindState : ScreenState
         var groups = await _groups.GetAllAsync(CancellationToken.None);
         var mixes = await _recipes.GetMixesAsync(CancellationToken.None);
         var packs = await _packs.GetAsync(null, CancellationToken.None);
+        var plans = await _plans.GetAllAsync(CancellationToken.None);
         _records =
         [
             .. groups.Select(g => new QuickFindResult(
                 AppScreen.Groups, g.Id, g.Name, "Group", g.UseByHours is { } hours ? $"Use by {hours} h" : "Keeps")),
             .. mixes.Select(m => new QuickFindResult(AppScreen.Mixes, m.Id, m.Name, "Mix", m.Role)),
+            .. plans.Select(p => new QuickFindResult(
+                AppScreen.Plan, p.Id, p.Name, "Plan", p.MakeOn?.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) ?? "Any day")),
             .. packs.Select(p => new QuickFindResult(AppScreen.Packs, p.Id, $"#{p.Id}", "Pack", $"{p.MixName} · {p.GroupName} · {StatusOf(p.Status)}")),
         ];
         Filter();

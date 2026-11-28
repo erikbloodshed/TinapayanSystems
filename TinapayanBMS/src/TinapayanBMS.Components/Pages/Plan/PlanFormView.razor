@@ -1,0 +1,193 @@
+@inherits FormBase<PlanForm>
+@using System.Globalization
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Planning
+@using TinapayanBMS.ApplicationCore.Rms
+@inject IFileDialogs Dialogs
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Plan view: a plan's buttons (icons named by their tooltips), its name, day and half batches, then its
+   parts, one showing at a time: the plan's products (an add strip over a table typed into: units, made, left over), the
+   mixing sheet (each mix opening on its ingredients), the purchase requisition, and Production Results over every saved
+   plan. Drawn afresh each time its tab shows (keyed by its form), which keeps everything typed. As the WPF app's Plan
+   screen's parts. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <p class="caption mix-caption">@State!.Summary@(State!.MoneyText.Length > 0 ? " · " + State!.MoneyText : "")</p>
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the plan under its name." />
+                <CommandButton Command="State!.SaveAsNewCommand" Label="Save as New" Tooltip="Saves the plan as a new one under its name, leaving the one opened as it was saved." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this saved plan, after asking, and closes its tab." />
+                <CommandButton Command="State!.WeighCommand" Label="Weigh this Plan" Tooltip="Puts the mixing sheet on the Prepare screen's worksheet, to weigh." />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print: the plan, the mixing sheet, the purchase requisition and the notes." />
+                <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel: the plan, the mixing sheet and the purchase requisition." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="header-fields">
+            <label class="form-label" for="plan-name">Name</label>
+            <TextField ID="plan-name" @bind-Value="State!.PlanName" Placeholder="Name it to save it" CssClass="field-wide" />
+            <label class="form-label" for="plan-day">Make On</label>
+            <div class="plan-day">
+                <SfDatePicker ID="plan-day" TValue="DateTime?" Value="Day" ValueChanged="PickDay" Format="ddd d MMM yyyy" Placeholder="Any day" ShowClearButton="true" />
+            </div>
+            <SfCheckBox Label="Half batches" Checked="State!.HalfBatches" CheckedChanged="(bool half) => Record(() => State!.HalfBatches = half)" />
+        </div>
+        @if (State!.SalesNote is { } salesNote)
+        {
+            <p class="caption form-extra">@salesNote</p>
+        }
+        @foreach (var note in State!.Notes)
+        {
+            <p class="warning-text form-extra">@note</p>
+        }
+    </section>
+
+    <div class="plan-parts">
+        @foreach (var part in Parts)
+        {
+            <button type="button" class="plan-part @(part == _part ? "active" : null)" @onclick="() => _part = part">@part</button>
+        }
+    </div>
+
+    <section class="card plan-part-card">
+        @switch (_part)
+        {
+            case "Plan":
+                <div class="move-strip">
+                    <label class="form-label" for="plan-product">Product</label>
+                    <div class="plan-product">
+                        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                            <PickField ID="plan-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                        </CascadingValue>
+                    </div>
+                    <label class="form-label" for="plan-units">Units</label>
+                    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                        <NumberField ID="plan-units" TValue="int" @bind-Value="State!.UnitsToAdd" Format="N0" Min="1" Max="99999" Tooltip="How many to make: pieces, or boxes for a box." />
+                    </CascadingValue>
+                    <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
+                    <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off the plan." />
+                </div>
+                <div class="plan-lines">
+                <LineGrid TRow="PlanLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products to make, and how many.">
+                    <Header>
+                        <th>Product</th>
+                        <th class="col-number">Units</th>
+                        <th class="col-number">Pieces</th>
+                        <th class="col-number">Made</th>
+                        <th class="col-number">Left Over</th>
+                        <th class="col-number">Sales</th>
+                        <th class="col-number">Profit</th>
+                    </Header>
+                    <Row Context="line">
+                        <td class="cell-text">@line.ProductName</td>
+                        <td><NumberField TValue="decimal" Value="line.Units" ValueChanged="v => line.Units = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-number">@line.PiecesText</td>
+                        <td><NumberField TValue="decimal?" Value="line.MadeUnits" ValueChanged="v => line.MadeUnits = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal?" Value="line.LeftoverUnits" ValueChanged="v => line.LeftoverUnits = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-number">@Money(line.Sales)</td>
+                        <td class="cell-number">@Money(line.Profit)</td>
+                    </Row>
+                </LineGrid>
+                </div>
+                @if (State!.SpareUses.Count > 0)
+                {
+                    <div class="spare-uses">
+                        <span class="caption">The mixes have room for more, with no more mixing:</span>
+                        @foreach (var spare in State!.SpareUses)
+                        {
+                            <ActionButton Label="@($"Use the spare: {spare.Text}")" OnClick="() => State!.UseSpareCommand.ExecuteAsync(spare)" />
+                        }
+                    </div>
+                }
+                break;
+            case "Mixing Sheet":
+                @if (State!.Sheet.Count == 0)
+                {
+                    <p class="muted">Nothing to mix yet.</p>
+                }
+                @foreach (var mix in State!.Sheet)
+                {
+                    <details class="sheet-mix">
+                        <summary>
+                            <span class="sheet-mix-name">@mix.Name</span>
+                            <span class="muted">@mix.For</span>
+                            <span class="sheet-mix-figures">@mix.BatchesText@(mix.BatchesText.Length > 0 ? " · " : "")@Grams(mix.Grams) g@(mix.Spare.Length > 0 ? " · spare " + mix.Spare : "")</span>
+                        </summary>
+                        <table class="line-grid sheet-ingredients">
+                            <thead><tr><th>Ingredient</th><th class="col-number">A Batch (g)</th><th class="col-number">In All (g)</th></tr></thead>
+                            <tbody>
+                                @foreach (var ingredient in mix.Ingredients)
+                                {
+                                    <tr><td class="cell-text">@ingredient.Name</td><td class="cell-number">@(ingredient.PerBatch is { } perBatch ? Grams(perBatch) : "")</td><td class="cell-number">@Grams(ingredient.Grams)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </details>
+                }
+                break;
+            case "Purchase Requisition":
+                <p class="caption">@State!.RequisitionText</p>
+                <table class="line-grid">
+                    <thead>
+                        <tr><th>Raw Material</th><th>Type</th><th class="col-number">Needed</th><th>Unit</th><th class="col-number">Buy</th><th>Buy In</th><th class="col-number">Cost</th><th class="col-number">Buy Cost</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in State!.Requisition)
+                        {
+                            <tr><td class="cell-text">@row.Name</td><td class="cell-text">@row.Type</td><td class="cell-number">@Grams(row.Needed)</td><td class="cell-text">@row.Unit</td><td class="cell-number">@row.Buy?.ToString("#,0", CultureInfo.CurrentCulture)</td><td class="cell-text">@row.BuyUnit</td><td class="cell-number">@Money(row.Cost)</td><td class="cell-number">@Money(row.BuyCost)</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+            default:
+                <div class="header-title-row">
+                    <p class="caption">Every saved plan with what was made typed in, by product category.</p>
+                    <CommandButton Command="State!.View.ExportResultsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                </div>
+                <table class="line-grid">
+                    <thead>
+                        <tr><th>Category</th><th class="col-number">Plans</th><th class="col-number">Planned</th><th class="col-number">Made</th><th class="col-number">Short %</th><th class="col-number">Left Over</th><th class="col-number">Left Over %</th><th class="col-number">Wastage %</th><th>Note</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in State!.View.Results)
+                        {
+                            <tr class="@(row.IsShortOverWastage ? "warning-text" : null)"><td class="cell-text">@row.Category</td><td class="cell-number">@row.Plans</td><td class="cell-number">@Grams(row.PlannedPieces)</td><td class="cell-number">@Grams(row.MadePieces)</td><td class="cell-number">@row.ShortPercent.ToString("N1", CultureInfo.CurrentCulture)</td><td class="cell-number">@Grams(row.LeftoverPieces)</td><td class="cell-number">@row.LeftoverPercent.ToString("N1", CultureInfo.CurrentCulture)</td><td class="cell-number">@row.WastagePercent.ToString("N1", CultureInfo.CurrentCulture)</td><td class="cell-text">@row.Note</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+        }
+    </section>
+</CascadingValue>
+
+@code {
+    private static readonly string[] Parts = ["Plan", "Mixing Sheet", "Purchase Requisition", "Production Results"];
+
+    private string _part = Parts[0];
+
+    private DateTime? Day => State!.MakeOn?.ToDateTime(TimeOnly.MinValue);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        // Export to Excel: the plan, the mixing sheet and the purchase requisition, as the tables show them.
+        AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind, PlanWorkbook.Plan(State!)))));
+    }
+
+    // The day picked, as one undo step.
+    private void PickDay(DateTime? day) => Record(() => State!.MakeOn = day is { } picked ? DateOnly.FromDateTime(picked) : null);
+
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+
+    private static string Money(decimal? amount) => amount?.ToString("#,0.00", CultureInfo.CurrentCulture) ?? string.Empty;
+
+    private static string Grams(decimal grams) => grams.ToString("#,0.#", CultureInfo.CurrentCulture);
+}

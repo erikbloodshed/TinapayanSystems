@@ -69,7 +69,7 @@ error in the page's console (the favicon request aside). With the Recipe API sto
 toast is one. It saves nothing. As each record view comes with the port, it's added to `smoke`'s `recordScreens`, whose
 first record it then opens too.
 
-Addresses: `prepare`, `plan` (each "Not here yet" until the port brings its screen), `packs` (`packs/<id>` picks a pack, by its number), `groups` (a record
+Addresses: `prepare`, `plan` (a record view: `plan/<id>` a saved plan, `plan/new/<n>` a new plan's tab), `packs` (`packs/<id>` picks a pack, by its number), `groups` (a record
 view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new/<n>` shows a new group's tab), `mixes`
 (a record view too: `mixes/<id>` opens a mix, by RMS's id),
 `settings` (`settings/recipe-api`, `settings/keyboard`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`

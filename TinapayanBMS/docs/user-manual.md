@@ -39,11 +39,9 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups, mixes and packs you've shown, Settings' tabs included, like a web browser.
-- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group or a mix by name, or a pack by its number (*#41*), and opens it on its screen; the saved plans join it as their screen moves into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups, mixes, packs and plans you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group, a mix or a saved plan by name, or a pack by its number (*#41*), and opens it on its screen. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
 - **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
-
-> **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
 
 ### Signing in and locking
 
@@ -167,70 +165,70 @@ A mix or product taken out of TinapayanRMS is gone from the copy after the next 
 
 ## 6. Plan
 
-The **Plan** tab is the shop's production plan. It was TinapayanRMS's Production Plan screen, which moved here whole: the same batches, shared doughs, half batches and spare, the purchase requisition, what the plan sells for and earns, and what was made and left over. Its prices and costs are TinapayanRMS's, as of the last sync.
+The **Plan** screen is the shop's production plan. It was TinapayanRMS's Production Plan screen, which moved here whole: the same batches, shared doughs, half batches and spare, the purchase requisition, what the plan sells for and earns, and what was made and left over. Its prices and costs are TinapayanRMS's, as of the last sync.
+
+The saved plans are listed on the left, the newest saved first, each with its day. Beside them, each plan you open has a **tab** of its own, as on the [Groups](#10-groups) screen: click a plan to open it in the preview tab (its name in *italics*), double-click it to keep its tab. **+** (New Plan) opens a new plan in a tab of its own; you can have several new plans open at once. A tab with changes you haven't saved has a dot after its name, and closing it, or the window, asks whether to save them. Each saved plan has an address of its own, so **Back** and **Forward** step through the plans you've opened.
+
+The first time the screen opens, it opens the saved plan made for today by itself, or else a new plan. On a PC that ran the old version of TinapayanBMS, the plan it was left with opens instead, in a tab of its own, its changes still to save.
+
+At the top of a plan's tab are its buttons, its **Name**, **Make On** and **Half batches**, and a line with what it comes to (*1 mix to make · Sales 1,000.00 · Profit 378.06 · Profit margin 42.3%*). Under them, four buttons pick what shows: **Plan**, **Mixing Sheet**, **Purchase Requisition** and **Production Results**.
 
 ### The plan
 
-- **Product** and **Units**: pick a product (type part of its name to find it), type how many to make (pieces, or boxes for a product sold by the box), and press **Add to Plan**. Add every product the day needs. The same product can be on two lines; their units are added together.
+- **Product** and **Units**: pick a product (type part of its name to find it), type how many to make (pieces, or boxes for a product sold by the box), and press **Add**. Add every product the day needs. The same product can be on two lines; their units are added together.
 - **Pieces**: the pieces the units come to, for a product sold by the box.
-- **Sales** and **Profit**: what the units sell for, with VAT, at the product's Current Price in TinapayanRMS, and what they earn over its base cost once the VAT is out. A product with no Current Price is counted at the selling price its costing works out, and a note under the table says so. The line under the table adds them up, with the profit margin.
-- Click a line's **Units** to type a new number. **Remove** takes the selected line out; **Clear** empties the plan, after asking if it has changes not saved.
-- **Make on**: the day the plan is for, saved with it. **No Day** takes it away, for a plan for any day.
+- **Sales** and **Profit**: what the units sell for, with VAT, at the product's Current Price in TinapayanRMS, and what they earn over its base cost once the VAT is out. A product with no Current Price is counted at the selling price its costing works out, and a note under the heading says so.
+- Click a line's **Units** to type a new number. **Remove** takes the line you clicked out.
+- **Make On**: the day the plan is for, saved with it. Its **✕** takes it away, for a plan for any day.
 - **Half batches**: rounds each mix up to the next half batch rather than a whole one, for a kitchen that can mix half a batch.
 - **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
+- **Use the spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
 
-The table stays as you left it, changes and all, when TinapayanBMS is closed and opened again on this PC. With nothing in it, the saved plan made for today opens by itself.
+**Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back.
 
 ### The mixing sheet
 
-On the right, under **Mixing Sheet**, the plan's mixes are worked out again as soon as anything changes:
+**Mixing Sheet** shows the plan's mixes, worked out again as soon as anything changes:
 
 - **Mix**: what to mix. A dough that several products use is mixed once, in batches enough for them all. A product that adds something of its own to a dough, such as a flavour, makes a mix of its own: *Sweet Dough + Ube Flavour*.
-- **For**: the products it's for, and the pieces each takes.
-- **Batches** and **Weight (g)**: the batches to mix and what they weigh.
-- **Spare**: the pieces the batches make beyond the plan.
+- Beside it, the products it's for and the pieces each takes; at the right, the batches to mix, what they weigh, and the **spare**: the pieces the batches make beyond the plan.
 - **Made ingredients**, such as a custard or a syrup the mixes take, come last, with the grams to prepare.
 
-Click the arrow beside a row to see what goes into it: each ingredient's grams in a batch and in all, or for a made ingredient, what it's made from.
+Click a mix to see what goes into it: each ingredient's grams in a batch and in all, or for a made ingredient, what it's made from.
 
-**Use the spare** buttons, under the sheet, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
-
-Notes in yellow say what couldn't be planned: a product whose recipe has no weight per piece or yield yet, for example. Fix it in TinapayanRMS, then sync.
+Notes in yellow, under the plan's heading, say what couldn't be planned: a product whose recipe has no weight per piece or yield yet, for example. Fix it in TinapayanRMS, then sync.
 
 ### Purchase requisition
 
-The **Purchase Requisition** tab lists what to buy for the plan: every purchased ingredient, made ingredients opened into what they're made of, then the packaging.
+**Purchase Requisition** lists what to buy for the plan: every purchased ingredient, made ingredients opened into what they're made of, then the packaging.
 
 - **Needed** and **Unit**: how much, in grams for an ingredient, or pieces or metres for packaging.
 - **Buy** and **Buy In**: whole purchase units to buy, such as *2 sack*. A material with no price in TinapayanRMS has none.
 - **Cost**: what the amount needed costs, at its buffered cost.
 - **Buy Cost**: what the whole units to buy cost, at their brand's price: the money to take to the market.
 
-The line under the table adds up Cost and Buy cost.
+The line over the table adds up Cost and Buy cost.
 
 ### Production Results
 
-The **Production Results** tab adds up every saved plan with **Made** typed in, by product category, in pieces: how many were planned and made, how far short they fell, and how many were left over. *Short by more than its Wastage %* marks a category that fell short by more than the Wastage % its products are priced with in TinapayanRMS: the wastage may be set too low. **Export to Excel** saves the table.
+**Production Results** adds up every saved plan with **Made** typed in, by product category, in pieces: how many were planned and made, how far short they fell, and how many were left over. *Short by more than its Wastage %* marks a category that fell short by more than the Wastage % its products are priced with in TinapayanRMS: the wastage may be set too low. **Export to Excel** saves the table.
 
 ### Print and export
 
-- **Print** opens the plan on paper: what to make with its sales and profit, the mixing sheet with what goes into each mix, the purchase requisition with its costs, and the notes. Pick the printer and paper on the left of the print window.
-- **Export to Excel** saves the plan, the mixing sheet with each mix's ingredients, and the purchase requisition, as the tables show them, to a workbook, each on a sheet of its own.
+- **Print** opens the Print Preview on the plan: what to make with its sales and profit, the mixing sheet with what goes into each mix, the purchase requisition with its costs, and the notes, on the paper in [Settings → Printing](#printing). **Print** there opens Windows' print window; **Export to PDF** saves the pages as a PDF file.
+- **Export to Excel** saves the plan, the mixing sheet with each mix's ingredients folded under it, and the purchase requisition, as the tables show them, to a workbook, each on a sheet of its own.
 
 ### Saved plans
 
-- **Save** keeps the plan under the **Name** typed, such as *Saturday*. With a saved plan open, it saves over it.
-- **Save as New** keeps it as a new plan under the name typed, and leaves the open one as it was.
-- **Plan** lists the saved plans, the newest first. Pick one and press **Open**: its products replace the plan's. If the plan on screen has changes not saved, TinapayanBMS asks first.
-- **Delete** removes the open saved plan, after asking. Its products stay on screen.
+- **Save** keeps the plan under the **Name** typed, such as *Saturday*. A saved plan's tab saves over it.
+- **Save as New** keeps it as a new plan under the name typed; the tab then shows the new plan, and the one it opened stays as it was saved.
+- **Delete** removes the saved plan, after asking, and closes its tab. Its **Del** key and right-click menu in the list do the same.
 
-The title over the products says which saved plan is open, with *(changed)* once it has changes not saved, or *New plan*.
-
-If another PC saved the same plan after you opened it, your save is refused: open it again, then make the change.
+If another PC saved the same plan after you opened it, your Save is refused, and your changes stay on the screen: note them, close the tab without saving, open the plan again, and make them again.
 
 ### Weigh this plan
 
-**Weigh this Plan** puts the mixing sheet on the **Prepare** tab's worksheet and shows it, ready to record. The packs are recorded as being for the plan's **Make on** day.
+**Weigh this Plan** puts the mixing sheet on the **Prepare** screen's worksheet and shows it, ready to record. The worksheet is named for the saved plan, or for its products, and the packs are recorded as being for the plan's **Make On** day.
 
 ## 7. Prepare
 

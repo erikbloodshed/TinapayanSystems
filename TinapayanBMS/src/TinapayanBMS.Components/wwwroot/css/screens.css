@@ -1206,3 +1206,80 @@
     font-size: 13px;
     font-weight: 600;
 }
+
+/* Plan: its parts, one showing at a time, under the form's heading; the mixing sheet's mixes opening on their ingredients. */
+.plan-day {
+    width: 190px;
+    flex: none;
+}
+
+.plan-product {
+    width: 280px;
+}
+
+.plan-parts {
+    display: flex;
+    gap: 4px;
+    margin: 4px 0;
+}
+
+.plan-part {
+    border: 1px solid var(--card-border);
+    background: var(--list-background);
+    border-radius: 4px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.plan-part.active {
+    background: var(--tile-sky);
+    font-weight: 600;
+}
+
+.plan-part-card {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.plan-part-card .move-strip {
+    margin-bottom: 8px;
+}
+
+.spare-uses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.sheet-mix {
+    border-bottom: 1px solid var(--card-border);
+    padding: 4px 0;
+}
+
+.sheet-mix summary {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    cursor: pointer;
+}
+
+.sheet-mix-name {
+    font-weight: 600;
+}
+
+.sheet-mix-figures {
+    margin-left: auto;
+}
+
+.sheet-ingredients {
+    margin: 6px 0 6px 24px;
+    width: calc(100% - 24px);
+}
+
+.plan-lines .line-grid th.col-number {
+    width: 110px;
+}

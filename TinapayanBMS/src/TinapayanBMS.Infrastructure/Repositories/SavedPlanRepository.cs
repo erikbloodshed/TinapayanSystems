@@ -8,8 +8,6 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 
 public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : ISavedPlanRepository
 {
-    public const string ChangedElsewhereText = "Another PC changed this plan since it was opened. Open it again, then make the change.";
-
     public const string GoneText = "That plan is no longer there. It may have been deleted on another PC.";
 
     public async Task<IReadOnlyList<SavedPlan>> GetAllAsync(CancellationToken cancellationToken)
@@ -41,6 +39,8 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         SavedPlan saved;
+        // A refusal names the plan as it's saved now, as a record view's does: another PC may have renamed it.
+        var storedName = plan.Name.Trim();
         if (plan.Id == 0)
         {
             saved = new SavedPlan();
@@ -54,6 +54,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             // The copy the user opened is the one the save is checked against, and the plan's row is always written (its
             // SavedAt at least), so the check happens even when only its lines changed.
             dbContext.Entry(saved).Property(p => p.Version).OriginalValue = plan.Version;
+            storedName = saved.Name;
             dbContext.Entry(saved).Property(p => p.SavedAt).IsModified = true;
             dbContext.SavedPlanLines.RemoveRange(saved.Lines);
             saved.Lines.Clear();
@@ -71,7 +72,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw new BusinessRuleException(ChangedElsewhereText, ex);
+            throw SavedVersionRules.SavedSince(storedName, ex);
         }
 
         return saved;
@@ -94,7 +95,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw new BusinessRuleException(ChangedElsewhereText, ex);
+            throw SavedVersionRules.SavedSince(saved.Name, ex);
         }
     }
 }
