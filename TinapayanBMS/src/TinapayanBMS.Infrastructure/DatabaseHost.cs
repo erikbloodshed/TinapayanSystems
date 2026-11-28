@@ -28,6 +28,7 @@ public static class DatabaseHost
         services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
         services.AddSingleton<IMixLinePartRepository, MixLinePartRepository>();
         services.AddSingleton<IPackRepository, PackRepository>();
+        services.AddSingleton<IPrintSettingsRepository, PrintSettingsRepository>();
         services.AddSingleton<IRecipeCopyRepository, RecipeCopyRepository>();
         services.AddSingleton<ISavedPlanRepository, SavedPlanRepository>();
 

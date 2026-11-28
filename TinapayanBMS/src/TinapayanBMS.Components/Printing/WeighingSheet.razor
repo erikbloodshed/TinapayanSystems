@@ -1,0 +1,109 @@
+@using System.Globalization
+
+@* A recorded session's weighing sheet: each mix, with its role and batches, then a table for each group it's weighed
+   into, headed by the packs it makes and when they're used by, with every ingredient's grams in a whole batch's pack and
+   a half batch's, and their total. As the WPF app's (PackPrintLayout), on RMS's printed document: app.js breaks its pages,
+   keeping a group's heading with its table and repeating a table's column headings on the next page. *@
+<PrintDocument>
+    <section class="print-sheet print-weighing-sheet">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>Weighing Sheet: @Session.SourceDescription</h1>
+            <p class="print-muted">@Weighed</p>
+        </header>
+
+        @foreach (var mix in Packs.GroupBy(p => (p.RmsSubAssemblyId, p.MixName)))
+        {
+            var mixPacks = mix.ToList();
+            <h2 class="print-section">@mix.Key.MixName · @mixPacks[0].RoleName · @BatchText.Of(mixPacks.GroupBy(p => p.BatchNumber).Sum(b => b.First().BatchFraction))</h2>
+            @foreach (var group in mixPacks.GroupBy(p => p.GroupName))
+            {
+                @GroupTable(group.ToList())
+            }
+        }
+    </section>
+</PrintDocument>
+
+@code {
+    /// <summary>The session recorded, with its packs and their lines.</summary>
+    [Parameter, EditorRequired] public PrepSession Session { get; set; } = null!;
+
+    private IReadOnlyList<Pack> Packs => [.. Session.Packs.OrderBy(p => p.Id)];
+
+    // "Weighed Mon 2 Nov 2026, 5:30 AM · for Sat 7 Nov 2026 · packs #41 to #52".
+    private string Weighed
+    {
+        get
+        {
+            var weighed = Session.PreparedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture);
+            var forDay = Session.ForDate is { } day ? $" · for {day.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)}" : string.Empty;
+            var numbers = Packs.Count == 0 ? string.Empty : $" · packs #{Packs[0].Id} to #{Packs[^1].Id}";
+            return $"Weighed {weighed}{forDay}{numbers}";
+        }
+    }
+
+    // One group of one mix: its heading (the packs it makes and when they're used by), a row per ingredient with its grams
+    // in a whole batch's pack and a half batch's, and their total.
+    private RenderFragment GroupTable(List<Pack> packs)
+    {
+        var whole = packs.Where(p => p.BatchFraction == 1m).ToList();
+        var half = packs.Where(p => p.BatchFraction != 1m).ToList();
+        var lines = (whole.FirstOrDefault() ?? half[0]).Lines.OrderBy(l => l.SortOrder).ToList();
+        var halfLines = half.FirstOrDefault()?.Lines.OrderBy(l => l.SortOrder).ToList();
+        var packText = string.Join(" · ", new[]
+        {
+            whole.Count > 0 ? $"{(whole.Count == 1 ? "Pack" : "Packs")} {string.Join(", ", whole.Select(p => $"#{p.Id}"))}" : null,
+            half.Count > 0 ? $"½ batch #{half[0].Id}" : null,
+        }.OfType<string>());
+        var useBy = packs[0].UseBy is { } at ? $"use by {at.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture)}" : "keeps";
+        return @<section class="print-block">
+            <h3>@packs[0].GroupName <span class="print-muted print-group-packs">@packText · @useBy</span></h3>
+            <table class="print-table">
+                <thead>
+                    <tr>
+                        <th>Ingredient</th>
+                        @if (whole.Count > 0)
+                        {
+                            <th class="n">A Batch (g)</th>
+                        }
+                        @if (half.Count > 0)
+                        {
+                            <th class="n">½ Batch (g)</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < lines.Count; i++)
+                    {
+                        <tr>
+                            <td>@lines[i].IngredientName</td>
+                            @if (whole.Count > 0)
+                            {
+                                <td class="n">@Grams(lines[i].Grams)</td>
+                            }
+                            @if (half.Count > 0)
+                            {
+                                <td class="n">@Grams(halfLines is not null && i < halfLines.Count ? halfLines[i].Grams : null)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>Total</td>
+                        @if (whole.Count > 0)
+                        {
+                            <td class="n">@Grams(whole[0].TotalGrams)</td>
+                        }
+                        @if (half.Count > 0)
+                        {
+                            <td class="n">@Grams(half[0].TotalGrams)</td>
+                        }
+                    </tr>
+                </tfoot>
+            </table>
+        </section>;
+    }
+
+    private static string Grams(decimal? grams) => grams is { } value ? value.ToString("#,0.#", CultureInfo.CurrentCulture) : string.Empty;
+}

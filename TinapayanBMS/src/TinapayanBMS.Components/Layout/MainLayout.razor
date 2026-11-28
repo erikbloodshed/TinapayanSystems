@@ -10,6 +10,8 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject Serilog.ILogger Logger
+@inject ScreenLinks Links
+@inject PrintPreviews Previews
 
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
@@ -86,6 +88,7 @@
 <NoticeHost />
 <ConfirmationHost />
 <PromptHost />
+<PrintDialog />
 </Tooltips>
 
 @code {
@@ -172,6 +175,7 @@
         (_locked, _signedIn) = (Lock.IsLocked, Lock.HasSignedIn);
         if (_locked)
         {
+            Previews.Close();
             Window.ClosePrintDialog();
         }
         else if (_heldSyncFailure is { } held)

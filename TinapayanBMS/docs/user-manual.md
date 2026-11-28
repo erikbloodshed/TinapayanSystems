@@ -77,7 +77,7 @@ A new version of the app sometimes needs to add to how the data is kept, such as
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Security is kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -97,6 +97,27 @@ Then TinapayanBMS syncs from the address it now has. If that fails too, it says 
 ### Keyboard
 
 Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+
+### Printing
+
+How the weighing sheet, the labels and the plan are laid out, printed or exported to PDF. It has two cards, and either card's **Save** keeps both.
+
+**Paper**:
+
+- **Paper**: **A4 (210 × 297 mm)**, **Letter, short (8.5 × 11 in)**, **Long (8.5 × 13 in)** (long bond) or **Legal (8.5 × 14 in)**.
+- **Orientation**: **Portrait**, or **Landscape** for the paper on its side.
+- **Margins**: **Normal (14 mm)**, **Narrow (8 mm)** or **Wide (20 mm)**. The foot's margin is a little deeper, as the page number is printed in it.
+
+Under them, a line says how much of the paper each page prints on, such as *Each page prints on 182 × 267 mm of the paper*. The labels fill exactly that, 3 across and 7 down, so pick the paper and margins your label sheets are made for, and they line up with the sheet's labels. Choose the same paper in the print window when you print.
+
+**On Each Printout**:
+
+- **Shop Name** and **Address Line**: a heading at the top of each printout. Leave both empty for no heading.
+- **Logo**: press **Choose…** to pick a PNG or JPEG picture of at most 512 KB, printed at the heading's left. **Remove** takes it away. Either takes effect when you press **Save**.
+- **Note at the Foot**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
+- **Type Size**: **Compact**, **Normal** or **Large**.
+
+These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, and no heading or note.
 
 ### Security
 
@@ -241,12 +262,12 @@ A yellow note names any ingredient split into more grams than its recipe now has
 
 **Record Packs** asks first, then saves the packs. It's refused while the yellow note shows. Each pack gets the next number, which goes on its label. A half batch's packs hold half of every ingredient, split ones too. A pack's use-by is its group's hours after it was recorded; a group without hours makes packs that keep.
 
-The worksheet then empties, and a message gives the packs' numbers.
-
-> The weighing sheet and labels are still being moved into this window: until they are, write the numbers on the packs. They'll hold:
+The worksheet then empties, a message gives the packs' numbers, and the **Print Preview** opens over the screen on the **weighing sheet**:
 
 - **Weighing sheet**: each mix's groups, with the grams of every ingredient in a whole batch's pack and a half batch's, the numbers of the packs each makes, and when they're used by.
-- **Labels**: one per pack, 21 to an A4 page (3 across, 7 down), as A4 label sheets come. Each shows the pack's number and grams, its mix, its batch and group, when it was weighed, and its use-by.
+- **Labels**: one per pack, 21 to a page (3 across, 7 down the printed area), as A4 label sheets come; the margins in [Settings → Printing](#printing) line them up with the sheet. Each shows the pack's number and grams, its mix, its batch and group, when it was weighed, and its use-by.
+
+Pick between them in **Print**, at the top left of the preview. **Print** at the top right opens Windows' print window, where you pick the printer and copies; **Export to PDF** saves the pages as a PDF file, named after the worksheet, the printout and the day. Its **✕** or **Esc** closes it. Both print on the paper in [Settings → Printing](#printing), with the shop's heading. **Print** beside Record Packs opens the preview again for the packs recorded last, while the app stays open.
 
 ## 8. Packs
 

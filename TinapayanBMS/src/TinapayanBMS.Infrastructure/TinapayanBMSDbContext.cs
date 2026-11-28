@@ -36,6 +36,8 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<DividedMix> DividedMixes => Set<DividedMix>();
 
+    public DbSet<PrintSettings> PrintSettings => Set<PrintSettings>();
+
     public DbSet<PrepSession> PrepSessions => Set<PrepSession>();
 
     public DbSet<Pack> Packs => Set<Pack>();

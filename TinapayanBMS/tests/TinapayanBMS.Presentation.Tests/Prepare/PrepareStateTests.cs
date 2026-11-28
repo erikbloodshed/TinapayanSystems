@@ -15,12 +15,14 @@ namespace TinapayanBMS.Presentation.Tests.Prepare;
 
 /// <summary>
 /// The Prepare screen against a real database, RMS stood in for and synced from: a worksheet from each of its three
-/// sources and from the Plan screen, and Record Packs saving its packs. The WPF app's PrepareViewModelTests, ported.
+/// sources and from the Plan screen, and Record Packs saving its packs and asking for their printout. The WPF app's PrepareViewModelTests, ported.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
+    private readonly List<PrepSession> _printouts = [];
+
     private const int FlourCategory = 1, LiquidsCategory = 2, SugarsCategory = 3, SeasoningsCategory = 4;
     private const int Flour = 101, Water = 102, Sugar = 103, Salt = 104;
     private const int SugarSyrup = 900, SyrupBase = 77;
@@ -94,6 +96,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             new TestClock(Now),
             new LoggerConfiguration().CreateLogger());
         viewModel.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(confirm));
+        viewModel.PrintRequests.Subscribe(_printouts.Add);
         return viewModel;
     }
 
@@ -170,7 +173,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     });
 
     [Test]
-    public Task Record_Packs_saves_a_numbered_pack_per_group_per_batch_and_keeps_its_session() => UiThread.RunAsync(async () =>
+    public Task Record_Packs_saves_a_numbered_pack_per_group_per_batch_and_asks_for_their_printout() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();
         var viewModel = CreateViewModel();
@@ -194,7 +197,10 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         packs.Single(p => p is { BatchNumber: 1, GroupName: "Main" }).UseBy.Should().BeNull();
 
         viewModel.SuccessMessage.Should().Be($"Recorded 6 packs, numbered #{packs[0].Id} to #{packs[^1].Id}.");
-        viewModel.LastRecorded!.Packs.Should().HaveCount(6);
+        _printouts.Should().ContainSingle().Which.Packs.Should().HaveCount(6);
+        viewModel.LastRecorded.Should().BeSameAs(_printouts[0]);
+        await viewModel.PrintCommand.ExecuteAsync();
+        _printouts.Should().HaveCount(2, "Print opens the printout of the packs recorded last again");
         viewModel.Lines.Should().BeEmpty("the worksheet is emptied once it's recorded");
     });
 
@@ -210,6 +216,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         (await SavedPacksAsync()).Should().BeEmpty();
         viewModel.Lines.Should().NotBeEmpty();
+        _printouts.Should().BeEmpty();
     });
 
     [Test]

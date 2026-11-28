@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128042146_AddDividedMixes";
+    public override string LastMigrationId => "20261128143115_AddPrintSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -403,6 +403,87 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_prep_sessions");
 
                 b.ToTable("prep_sessions");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.PrintSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<string>("FooterNote")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)")
+                    .HasColumnName("footer_note")
+                    .UseCollation("case_insensitive");
+
+                b.Property<byte[]>("Logo")
+                    .HasColumnType("bytea")
+                    .HasColumnName("logo");
+
+                b.Property<string>("LogoContentType")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("logo_content_type")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Margins")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("margins");
+
+                b.Property<string>("Orientation")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("orientation");
+
+                b.Property<string>("PaperSize")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("paper_size");
+
+                b.Property<string>("ShopAddress")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("shop_address")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("ShopName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("shop_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("TypeSize")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Normal")
+                    .HasColumnName("type_size");
+
+                b.HasKey("Id")
+                    .HasName("pk_print_settings");
+
+                b.ToTable("print_settings", t =>
+                    {
+                        t.HasCheckConstraint("ck_print_settings_logo_size", "logo IS NULL OR octet_length(logo) <= 524288");
+
+                        t.HasCheckConstraint("ck_print_settings_logo_whole", "(logo IS NULL AND logo_content_type IS NULL) OR (logo IS NOT NULL AND logo_content_type IS NOT NULL AND logo_content_type IN ('image/png', 'image/jpeg'))");
+
+                        t.HasCheckConstraint("ck_print_settings_margins", "margins IN ('Normal', 'Narrow', 'Wide')");
+
+                        t.HasCheckConstraint("ck_print_settings_one_row", "id = 1");
+
+                        t.HasCheckConstraint("ck_print_settings_orientation", "orientation IN ('Portrait', 'Landscape')");
+
+                        t.HasCheckConstraint("ck_print_settings_paper_size", "paper_size IN ('A4', 'Letter', 'LongBond', 'Legal')");
+
+                        t.HasCheckConstraint("ck_print_settings_type_size", "type_size IN ('Normal', 'Compact', 'Large')");
+                    });
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.RecipeBomLine", b =>

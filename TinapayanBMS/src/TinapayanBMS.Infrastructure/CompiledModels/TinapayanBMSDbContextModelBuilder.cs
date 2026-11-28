@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("84400b0e-7362-4ffc-a3ee-96ab54fcdbbc"), entityTypeCount: 21)
+        : base(skipDetectChanges: false, modelId: new Guid("88597f10-867d-4148-a192-8778961be84a"), entityTypeCount: 22)
     {
     }
 
@@ -25,6 +25,7 @@ public partial class TinapayanBMSDbContextModel
         var pack = PackEntityType.Create(this);
         var packLine = PackLineEntityType.Create(this);
         var prepSession = PrepSessionEntityType.Create(this);
+        var printSettings = PrintSettingsEntityType.Create(this);
         var recipeBomLine = RecipeBomLineEntityType.Create(this);
         var recipeCategory = RecipeCategoryEntityType.Create(this);
         var recipeIngredient = RecipeIngredientEntityType.Create(this);
@@ -58,6 +59,7 @@ public partial class TinapayanBMSDbContextModel
         PackEntityType.CreateAnnotations(pack);
         PackLineEntityType.CreateAnnotations(packLine);
         PrepSessionEntityType.CreateAnnotations(prepSession);
+        PrintSettingsEntityType.CreateAnnotations(printSettings);
         RecipeBomLineEntityType.CreateAnnotations(recipeBomLine);
         RecipeCategoryEntityType.CreateAnnotations(recipeCategory);
         RecipeIngredientEntityType.CreateAnnotations(recipeIngredient);

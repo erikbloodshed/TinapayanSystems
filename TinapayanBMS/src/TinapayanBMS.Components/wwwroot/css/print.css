@@ -555,3 +555,61 @@
         width: auto;
     }
 }
+
+/* ---- TinapayanBMS's printouts. ---- */
+
+/* The weighing sheet: a group's packs and use-by beside its name. */
+.print-group-packs {
+    font-weight: normal;
+    font-size: 0.9em;
+    margin-left: 8px;
+}
+
+/* The labels: each page a grid of 3 across and 7 down filling the printed area (PrintDocument's --printed-height), as A4
+   label sheets come, each label cut along its dashed edge. */
+.print-labels .print-label-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(7, 1fr);
+    /* A hair short of it, so rounding never spills a page onto a second one. */
+    height: calc(var(--printed-height, 267mm) - 0.5mm);
+}
+
+.print-labels .print-label {
+    border: 0.5px dashed #bcc0cc;
+    padding: 1.5mm 3mm;
+    overflow: hidden;
+    line-height: 1.3;
+    font-size: 9pt;
+}
+
+.print-label-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.print-label-number {
+    font-size: 16pt;
+    font-weight: 700;
+}
+
+.print-label-grams {
+    font-size: 10.5pt;
+    font-weight: 600;
+}
+
+.print-label-mix {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.print-label-weighed {
+    color: #5c5f77;
+}
+
+.print-label-use-by {
+    font-weight: 600;
+}

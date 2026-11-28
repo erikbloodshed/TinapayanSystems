@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reactive.Subjects;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
@@ -14,10 +15,10 @@ namespace TinapayanBMS.Presentation.Prepare;
 /// The Prepare screen: a worksheet of mixes to weigh, from mixes picked with their batches, a product and how many of it,
 /// or a saved plan (the last two planned here, over the copy of RMS's recipes), or a plan the Plan screen sends
 /// (<see cref="TakePlanAsync"/>). The worksheet shows each mix's lines in the groups they're weighed into; Record Packs
-/// saves its packs, each with a number. As the WPF app's Prepare screen, in TinapayanRMS's window. The worksheet lives as
+/// saves its packs, each with a number, and opens their weighing sheet and labels to print. As the WPF app's Prepare screen, in TinapayanRMS's window. The worksheet lives as
 /// long as the window, so it's there when the screen is shown again.
 /// </summary>
-public sealed class PrepareState : ScreenState
+public sealed class PrepareState : ScreenState, IDisposable
 {
     private const string EmptySummary = "Nothing on the worksheet yet. Pick where it comes from on the left.";
     private readonly IRecipeCopyRepository _recipes;
@@ -25,6 +26,7 @@ public sealed class PrepareState : ScreenState
     private readonly IMixLinePartRepository _parts;
     private readonly IPackRepository _packs;
     private readonly TimeProvider _clock;
+    private readonly Subject<PrepSession> _printRequests = new();
     private IReadOnlyList<ComponentGroup> _groups = [];
     private MixDivider _divider = new([]);
     private Dictionary<int, decimal> _batchWeightOf = [];
@@ -58,6 +60,7 @@ public sealed class PrepareState : ScreenState
         RemoveMixCommand = new ScreenCommand(() => RunSafelyAsync(RemoveMix), () => SelectedLine is not null);
         ClearCommand = new ScreenCommand(() => RunSafelyAsync(ClearWorksheet), () => _worksheet.Count > 0);
         RecordCommand = new ScreenCommand(RecordWithConfirmationAsync, () => _worksheet.Count > 0);
+        PrintCommand = ScreenCommand.Of(() => _printRequests.OnNext(LastRecorded!), () => LastRecorded is not null);
     }
 
     public IReadOnlyList<SourceOption> Sources { get; } =
@@ -245,8 +248,17 @@ public sealed class PrepareState : ScreenState
 
     public ScreenCommand ClearCommand { get; }
 
-    /// <summary>Saves the worksheet's packs once confirmed.</summary>
+    /// <summary>Saves the worksheet's packs once confirmed, then opens their printout.</summary>
     public ScreenCommand RecordCommand { get; }
+
+    /// <summary>Opens the printout of the packs recorded last again.</summary>
+    public ScreenCommand PrintCommand { get; }
+
+    /// <summary>
+    /// A recorded session whose weighing sheet and labels are to be printed: after Record Packs, and Print. The window's
+    /// ScreenLinks opens the Print dialog on them, whatever screen is showing by then.
+    /// </summary>
+    public IObservable<PrepSession> PrintRequests => _printRequests;
 
     private async Task LoadAsync()
     {
@@ -453,5 +465,8 @@ public sealed class PrepareState : ScreenState
         SuccessMessage = session.Packs.Count == 1
             ? $"Recorded 1 pack, number #{first}."
             : $"Recorded {session.Packs.Count} packs, numbered #{first} to #{last}.";
+        _printRequests.OnNext(session);
     }
+
+    public void Dispose() => _printRequests.Dispose();
 }

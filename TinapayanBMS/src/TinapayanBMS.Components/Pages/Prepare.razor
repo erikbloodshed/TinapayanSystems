@@ -64,7 +64,8 @@
                 <CommandButton Command="State!.RemoveMixCommand" Label="Remove Mix" Tooltip="Takes the picked line's mix off the worksheet." />
                 <CommandButton Command="State!.ClearCommand" Label="Clear" Tooltip="Empties the worksheet." />
                 <CommandButton Command="State!.RecordCommand" Label="Record Packs" Primary="true"
-                               Tooltip="Saves a pack for each group of each batch, each with a number, after asking." />
+                               Tooltip="Saves a pack for each group of each batch, numbered, after asking, then opens their weighing sheet and labels to print." />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print" Tooltip="Opens the weighing sheet and labels of the packs recorded last again." />
             </div>
         </div>
 

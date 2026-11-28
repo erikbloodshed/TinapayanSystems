@@ -8,6 +8,7 @@
 //   node driver.js <port> type <text> [name]           into what has the cursor
 //   node driver.js <port> press <key> [name]           Enter, Escape, Control+k, ...
 //   node driver.js <port> eval <javascript>            prints what it returns, as JSON
+//   node driver.js <port> pdf [name]                   the page printed to <name>.pdf (Page.printToPDF), as Print prints it
 //   node driver.js <port> smoke [--quiet]              every screen and Settings page, then a record of each record
 //                                                      screen: fails (exit 1) on the error bar, a screen's error panel,
 //                                                      a red toast or an error in the page's console; --quiet prints
@@ -64,6 +65,16 @@ const [port, command, ...args] = process.argv.slice(2);
     case 'eval':
       console.log(JSON.stringify(await page.evaluate(args[0]), null, 1));
       break;
+    case 'pdf': {
+      // The page printed as Print and Export to PDF print it (print.css, @page), through Chromium's own Page.printToPDF:
+      // what a printout's pages come to, written to <name>.pdf beside the shots.
+      const cdp = await page.context().newCDPSession(page);
+      const { data } = await cdp.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true });
+      const file = path.join(process.env.SHOTS, `${args[0] || 'printout'}.pdf`);
+      require('fs').writeFileSync(file, Buffer.from(data, 'base64'));
+      console.log(file);
+      break;
+    }
     case 'smoke':
       process.exitCode = await smoke(page, args.includes('--quiet'));
       break;
@@ -84,7 +95,7 @@ const [port, command, ...args] = process.argv.slice(2);
 async function smoke(page, quiet) {
   const screens = [
     'prepare', 'plan', 'packs', 'mixes', 'groups',
-    'settings/recipe-api', 'settings/keyboard', 'settings/security', 'settings/database',
+    'settings/recipe-api', 'settings/keyboard', 'settings/printing', 'settings/security', 'settings/database',
   ];
   // The record views, each with its list of records: its first record is opened at its own address.
   const recordScreens = ['groups', 'mixes'];
