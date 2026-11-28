@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Serilog;
-using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
