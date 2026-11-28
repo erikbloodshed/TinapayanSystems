@@ -83,7 +83,7 @@ How the code is put together and how to work on it. The design decisions and the
   - The rules in ApplicationCore. They're pure and throw `BusinessRuleException`. `MixDivider` is a class because it indexes the mixes' parts once.
   - The repositories in Infrastructure.
   - The ViewModels and Views in UI.
-- **Dependency injection** (`CompositionRoot`):
+- **Dependency injection**: `DatabaseHost.AddTinapayanBMSDatabase` (Infrastructure) registers the database, the repositories and what reaches TinapayanRMS, the one way, as RMS's `DatabaseHost` does; the window's own come with the port. Under the WPF app (`CompositionRoot`, at `wpf-final`):
   - `AddDbContextFactory`, with each repository call making its own short-lived context.
   - The repositories, `ISettingsStore` (`JsonSettingsStore`) and one `HttpClient`, with `IRmsRecipeSource` (`RmsRecipeClient`) on it and `RmsSync` over that and `IRecipeCopyRepository`.
   - Serilog's logger, the ViewModels and the main window.
@@ -95,7 +95,7 @@ How the code is put together and how to work on it. The design decisions and the
   - A warning when migrations are missing.
 - **Failures** never escape a screen:
   - A ViewModel acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest` (`ViewModelBase`, copied from RMS).
-  - `Failure.Of` words what went wrong: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE.
+  - `Failure.Of` (`ApplicationCore/Rules`, TinapayanRMS's since 2026-11-28) words what went wrong: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE, read through .NET's own `DbException` (its `SqlState` and the fields Npgsql copies into its `Data`), so the screens need no Infrastructure. `FailureTests` checks each case against real errors.
 - **The window**:
   - `MainWindow` is a chromeless `AppWindow`, as in RMS.
   - The app's name is on the left of its title bar; on the right, when the copy was made (`SyncViewModel.SyncedText`), Sync and Settings, the buttons built as RMS's title-bar buttons are. The window's DataContext is `SyncViewModel`, and its own toast pair shows the sync's messages.
