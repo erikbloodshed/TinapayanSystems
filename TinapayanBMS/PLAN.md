@@ -7,6 +7,7 @@ Preweighing for Tinapayan Festival Bakeshoppe: production planned, a mix's ingre
 - **What it is**: a Windows desktop app (WPF on .NET 11, Syncfusion, ReactiveUI) over PostgreSQL 18 through EF Core, started on 2026-10-31 at the user's request, in a repo of its own beside `../TinapayanRMS`.
 - **Where recipes come from**: a **copy** in TinapayanBMS's own database, which every screen reads, brought up to date at startup and with the title bar's Sync from TinapayanRMS's **Recipe API** (`src/TinapayanRMS.RecipeApi` in the RMS repo), a read-only HTTP API on port 5290 of the PC holding the RMS database. The same PC reaches it at `http://localhost:5290`; another PC on the LAN at that PC's name or address. Each PC keeps the address in its Settings.
 - **What it keeps**: its own database, `tinapayanbms`, on whichever PostgreSQL server the shop picks (`Host=` in `appsettings.json`), so several TinapayanBMS PCs can share one: the packs, the groups, the saved plans, and the copy of RMS's recipes. RMS's database is never touched.
+- **Being ported to .NET MAUI Blazor Hybrid** (since 2026-11-28), to be built and behave as TinapayanRMS is: "The port to .NET MAUI Blazor Hybrid", below. On branch `maui-port`, the WPF app is gone and the new window is on its way.
 - **Status**: Phases 1 to 7 done (2026-10-31): the scaffold, the domain model, the Recipe API client, the Settings dialog, the Prepare, Packs, Mixes and Groups screens, the copy of RMS's recipes, and the whole of RMS's Production Plan moved here (the Plan screen), RMS's own retired. Since then, RMS's Vim keys, turned on in Settings, and each mix's batch divided into groups by the user, an ingredient split between them, and the app renamed from TinapayanPreweigh to BatchFlow (2026-11-01), then TinapayanBMS (2026-11-03). What comes next is in Open items.
 
 ## Decisions
@@ -38,6 +39,45 @@ The user's choices on 2026-10-31, over the alternatives offered:
 - **Named TinapayanBMS** (2026-11-03, the user: "rename this codebase to TinapayanBMS"), over BatchFlow: the solution, projects, namespaces and DbContext, the window, the run skill (`run-tinapayanbms`), the PostgreSQL role and database (`tinapayanbms`, lower case as RMS's `tinapayanrms` is), the test databases (`tinapayanbms_test_*`) and the settings folder (`%LocalAppData%\TinapayanBMS`). TinapayanRMS's comments and manuals follow, and its manual's section is now *Share the recipes with TinapayanBMS*. The GitHub repo was renamed with it, from TinapayanPreweigh to `erikbloodshed/TinapayanBMS`.
 - **No user tracking yet**: who weighed or used a pack isn't recorded.
 - **One PC or several, the same PC as RMS or not**: undecided, so the design works either way. `scripts/Setup-Network.ps1` sets up several when the shop decides.
+
+## The port to .NET MAUI Blazor Hybrid
+
+The user's request (2026-11-28): "port codebase to .Net Maui Blazor Hybrid which Postgresql 18 (currently installed), .Net 11, C#15, Syncfusion Blazor Components, etc. see C:\Users\infotech\Codes\TinapayanProjects\TinapayanRMS for reference", and then "BMS should follow the RMS Behavior". The work is on branch `maui-port`. `main` keeps the WPF app until it merges, and the tag `wpf-final` marks the WPF app's last commit (`41b52e0`), for reading it with `git show wpf-final:<path>`.
+
+**Their choices, over the alternatives offered:**
+- **TUnit**, as RMS's tests are, over keeping xUnit v3.
+- **The UI port with RMS's quality gates**: BannedSymbols, code style and doc comments checked in the build, and the architecture tests. Over the UI alone, or with RMS's UseCases layer as well: screen states hold ApplicationCore's interfaces, as the ViewModels did.
+- **RMS's activity bar**, with Settings a page under its gear, over a tab strip.
+- **The WPF app deleted at the start**, over keeping it until the end.
+- **RMS's behaviour wherever the two apps differ**:
+  - sign-in and auto-lock;
+  - automatic backups and Settings → Database;
+  - the app applying its own migrations after a Before-update backup;
+  - Find, and Back and Forward over an address per record;
+  - one copy per PC;
+  - the close question;
+  - RMS's data folders and configuration;
+  - RMS's full Vim keys.
+
+  Asked, they also took four larger pieces: record tabs with undo, print settings with Export to PDF, the MSI and its scripts, and GitHub CI.
+
+**Defaults that follow from those:**
+- **Versions stay `xmin`.** A record's version stays PostgreSQL's `xmin`, as packs and saved plans have it, rather than RMS's `UpdatedAt`.
+- **The Plan table moves out of settings.json.** It's no longer kept there: an unsaved plan lives in its tab, and closing asks about it. The first start opens the old file's kept table in a New plan tab.
+- **BMS's own features keep their behaviour**, since RMS has none: the sync, Prepare, Packs' actions, today's plan opening by itself, and Weigh this Plan.
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Clear the ground: WPF out, RMS's versions, TUnit, `Failure` in ApplicationCore, the build's gates, Blazor tooling, CI | In progress |
+| 2 | The window: Presentation, Components and Maui; the title bar, activity bar, Sync, Settings (Recipe API, Keyboard), the view state, Find, Back and Forward, one copy per PC, the close question, the Vim keys; the run skill | |
+| 3 | Sign-in, the database updating itself, backups and Settings → Database | |
+| 4 | Groups, the first record view: tabs, undo, saved versions | |
+| 5 | Mixes, its division written by one Save | |
+| 6 | Packs | |
+| 7 | Prepare, its printouts, Settings → Printing, Export to PDF | |
+| 8 | Plan, its printout and Export to Excel | |
+| 9 | The MSI and its scripts | |
+| 10 | Finish | |
 
 ## Tech stack
 
@@ -129,6 +169,7 @@ TinapayanBMS.slnx
 | 2026-11-01 | **Each mix's batch divided by the user**, an ingredient split between groups (the user's request and choices, under Decisions). <ul><li>`MixLinePart` (`mix_line_parts`) replaces `GroupAssignment` and `AssignmentScope`, migration `DivideMixesIntoParts`; the dev database's 6 ingredient assignments went with `group_assignments`. `MixDivider` replaces `GroupResolver`, `MixLinePartRules.Move` works out a move, `IMixLinePartRepository.SetAsync` replaces a line's parts in one `SaveChanges`. `WeighLine` lost its category, and `PackRules.PacksFor` its Unassigned refusal; `WorksheetRules.SessionFor` refuses no groups and over-split lines instead. A made ingredient's parts scale by `WorksheetMix.PartScale`.</li><li>**Mixes**: a row per part, the row's picker moving the whole part, a Move strip (grams, group, Move) for a split, **Put Back Together**, an over-split note, and a search over the mixes, which `/` now goes to. RMS's `DecimalValueConverter` copied for the grams box.</li><li>**Groups**: the groups and their form only; the Categories and Ingredients cards, `CategoryRow`, `IngredientRow` and `GroupOption` went. A group any mix has a part in can't be deleted.</li><li>**Prepare**: the worksheet divided through `MixDivider`; its note (`BlockedNote`) names over-split lines, or says there are no groups.</li><li>367 tests pass (105 + 45 + 217).</li><li>**Checked in the app** with the run skill: the mixes' search; Pandesal Dough all in Main; 50 g of its 200 g of brown sugar moved to Dry (Main 150 g, Dry 50 g, both *Part of 200 g*); its water moved whole to Wet by the row's picker; on Prepare at 1½ batches, 6 packs with the sugar split in each batch; the trimmed Groups screen; then both lines put back together. Nothing was recorded, and the dev database holds no parts.</li></ul> |
 | 2026-11-01 | **Renamed BatchFlow** (under Decisions). <ul><li>The folders, the solution, the projects, the namespaces, `BatchFlowDbContext` and its factory, the icon file, the window title, the Serilog file (`logs/batchflow-*.log`) and the run skill (`run-batchflow`). The migrations' namespace and DbContext type were renamed with the rest, their contents otherwise unchanged; the compiled model was regenerated, and `has-pending-model-changes` reports none.</li><li>The dev database and its role renamed in place to `batchflow` (the role's SCRAM password kept), the pgpass line with them; the old test databases dropped for the tests to make `batchflow_test_infrastructure` and `batchflow_test_ui`; this PC's settings.json moved to `%LocalAppData%\BatchFlow`.</li><li>367 tests pass (105 + 45 + 217).</li></ul> |
 | 2026-11-03 | **Renamed TinapayanBMS** (under Decisions). <ul><li>The project folders, the solution, the projects, the namespaces, `TinapayanBMSDbContext` and its factory, the icon file, the window title, the Serilog file (`logs/tinapayanbms-*.log`) and the run skill (`run-tinapayanbms`). The migrations' namespace and DbContext type were renamed with the rest, their contents otherwise unchanged; the compiled model was regenerated, and `has-pending-model-changes` reports none.</li><li>The dev database and its role renamed in place to `tinapayanbms` (the role's SCRAM password kept), the pgpass line with them; the test databases renamed to `tinapayanbms_test_infrastructure` and `tinapayanbms_test_ui`; this PC's settings.json moved to `%LocalAppData%\TinapayanBMS`.</li><li>367 tests pass.</li><li>The repo's own folder is now `TinapayanBMS`, as `../TinapayanBMS` in these docs says.</li></ul> |
+| 2026-11-28 | **The port to .NET MAUI Blazor Hybrid begins** (under "The port to .NET MAUI Blazor Hybrid"). Phase 1, clearing the ground: <ul><li>Branch `maui-port`, and the tag `wpf-final` on the WPF app's last commit.</li><li>The WPF app and its tests deleted (`src/TinapayanBMS.UI`, and `tests/TinapayanBMS.UI.Tests`' 123 test methods, to be written again for the new screens), after `appsettings.json` and the icon moved to `src/TinapayanBMS.Maui`. Tests.Common, `Setup-Network.ps1` and the design-time factory's comment point there.</li><li>150 tests pass (105 + 45).</li></ul> |
 
 ### Open items
 

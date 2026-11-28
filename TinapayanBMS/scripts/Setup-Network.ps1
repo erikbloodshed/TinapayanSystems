@@ -51,7 +51,7 @@ param(
     [string]$ServerHost,
 
     [Parameter(ParameterSetName = 'Client')]
-    [string]$AppSettings = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\TinapayanBMS.UI\appsettings.json'),
+    [string]$AppSettings = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\TinapayanBMS.Maui\appsettings.json'),
 
     [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\18\bin',
 

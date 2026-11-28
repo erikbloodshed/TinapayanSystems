@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace TinapayanBMS.Infrastructure;
 
 /// <summary>
-/// Lets `dotnet ef` create a DbContext at design time without running the WPF host. The connection string here is only
-/// for migration authoring; the app itself gets its connection string from TinapayanBMS.UI's appsettings.json.
+/// Lets `dotnet ef` create a DbContext at design time without running the app. The connection string here is only
+/// for migration authoring; the app itself gets its connection string from TinapayanBMS.Maui's appsettings.json.
 /// </summary>
 public sealed class TinapayanBMSDbContextFactory : IDesignTimeDbContextFactory<TinapayanBMSDbContext>
 {

@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <!-- DatabaseFixtureBase reads the connection string from it. Copied on into each test project's output. -->
-    <Content Include="..\..\src\TinapayanBMS.UI\appsettings.json" Link="appsettings.json">
+    <Content Include="..\..\src\TinapayanBMS.Maui\appsettings.json" Link="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

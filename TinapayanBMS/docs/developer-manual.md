@@ -61,13 +61,12 @@ How the code is put together and how to work on it. The design decisions and the
 | `src/TinapayanBMS.Domain` | `net11.0` | Nothing | `Entities/`, `Enums/` |
 | `src/TinapayanBMS.ApplicationCore` | `net11.0` | Domain | `Interfaces/`, `Planning/`, `Rms/`, `Rules/` |
 | `src/TinapayanBMS.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core on Npgsql | The DbContext pair at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/`, `Rms/` |
-| `src/TinapayanBMS.UI` | `net11.0-windows10.0.19041.0` | All three; ReactiveUI.WPF, Syncfusion, Serilog, the Generic Host | App startup at the root; `Views/`, `ViewModels/`, `Controls/`, `Converters/`, `Exporting/`, `Printing/`, `Vim/`, `Themes/`, `Assets/Icons/` |
+| `src/TinapayanBMS.Maui` | (being ported) | | Until the window arrives, only `appsettings.json` (Tests.Common links it) and `Resources/AppIcon/`. The WPF app (`src/TinapayanBMS.UI`) is at the tag `wpf-final`: PLAN.md, "The port to .NET MAUI Blazor Hybrid" |
 | `tests/TinapayanBMS.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules and the planning (`Rules/`, `Planning/`), no database |
 | `tests/TinapayanBMS.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/` (database), `CompiledModels/`, `Services/`, `Rms/` |
-| `tests/TinapayanBMS.UI.Tests` | `net11.0-windows10.0.19041.0` | UI, Tests.Common | `Fixtures/` (its database, `StaThread`, `OffscreenGrid`), `ViewModels/`, `Printing/`, `Vim/` |
 | `tests/TinapayanBMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase`, `InMemorySettingsStore`, `FakeRmsRecipeSource`, `TestClock`. A plain library, not a test project. |
 
-**Folders are namespaces**, grouped by kind. Only app-startup plumbing (`App`, `CompositionRoot`, `ReactiveUIBootstrapper`, `UnhandledErrorGuard`) and the DbContext pair sit at a project root.
+**Folders are namespaces**, grouped by kind. Only app-startup plumbing and the DbContext pair sit at a project root.
 
 **Build settings** are in `Directory.Build.props` (target frameworks, analyzers, runtime async), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `Directory.Packages.props` (every package version, on TinapayanRMS's versions). `.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
 

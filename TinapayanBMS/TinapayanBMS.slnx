@@ -3,12 +3,10 @@
     <Project Path="src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
     <Project Path="src/TinapayanBMS.Domain/TinapayanBMS.Domain.csproj" />
     <Project Path="src/TinapayanBMS.Infrastructure/TinapayanBMS.Infrastructure.csproj" />
-    <Project Path="src/TinapayanBMS.UI/TinapayanBMS.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TinapayanBMS.ApplicationCore.Tests/TinapayanBMS.ApplicationCore.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Infrastructure.Tests/TinapayanBMS.Infrastructure.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Tests.Common/TinapayanBMS.Tests.Common.csproj" />
-    <Project Path="tests/TinapayanBMS.UI.Tests/TinapayanBMS.UI.Tests.csproj" />
   </Folder>
 </Solution>
