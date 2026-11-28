@@ -20,6 +20,8 @@ dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --treenode-filter 
 powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1               # only the test projects your changes reach, skipping those that passed on them (-Near, -List, -Class, -Since, -Rerun)
 powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 ApplicationCore -Class "*PackRulesTests"   # rerun a class on each save, by hot reload
 gh run list --branch main --limit 3                                                # GitHub CI's last runs (gh run watch <id>, gh run view <id> --log-failed)
+powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                    # the window's checks before a release: smoke, soak, the close question, the log (on a scratch copy)
+powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                # the MSI, into artifacts/installer (docs/developer-manual.md, "Releasing")
 
 dotnet ef migrations add <Name>
 dotnet ef database update

@@ -11,7 +11,7 @@ How the code is put together and how to work on it. The design decisions and the
 5. [Talking to TinapayanRMS](#5-talking-to-tinapayanrms)
 6. [Data access](#6-data-access)
 7. [Testing](#7-testing)
-8. [Common changes](#8-common-changes)
+. [Releasing](#9-releasing)
 
 ---
 
@@ -320,3 +320,14 @@ The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are wri
   7. Write its state's tests in `Presentation.Tests` and its page's in `Components.Tests`, update the user manual, and check it in the window through the run skill.
 - **Add a Vim key**: add a `VimKeyBinding` to `VimKeymap` (and a `VimAction` if it's a new one), which also puts it in the cheat sheet, and handle it in `vim.js`. Add tests in `Components.Tests/Vim/` and `PageScripts.Tests`, and a line in the user manual's Vim keys section.
 - **Add a Vim command**: add a `VimCommandDefinition` to `VimCommandLine.Commands` and handle its kind in `VimKeysState.Run`, with tests in `VimCommandLineTests` and `VimKeysStateTests`, and a line in the user manual's commands.
+
+## 9. Releasing
+
+As TinapayanRMS releases (its developer manual, "Releasing"), less its Recipe API:
+
+1. **Check the window**: `scripts\Test-Window.ps1`, with TinapayanRMS's Recipe API running (its sync's toast counts as a failure otherwise) and every copy of the app closed. It copies the app's database into `tinapayanbms_window` (`CREATE DATABASE … TEMPLATE`, so nothing may be connected to it), starts the Debug app on it signed in, on the secondary monitor, and runs the driver's `smoke`; then the soak rounds (`-Rounds`, 4 by default), which count the app's live objects with `dotnet-dump` and fail on any type that keeps growing; then the close question both ways over a group renamed (`closecheck`), checking No saved nothing; then the log. It puts the view state back and drops the copy and its backups.
+2. **Build the MSI**: `scripts\Build-Installer.ps1` publishes the app (Release) and builds `installer\TinapayanBMS.Installer.wixproj` (WiX 5, outside the solution, as its publish needs the Syncfusion licence key) into `artifacts\installer\TinapayanBMS-<version>-x64.msi`, its version the app's 1.0 and the commit count. The MSI is per-machine, into Program Files, with Start menu and Desktop shortcuts; it checks for the .NET 11 Runtime; its Database page writes the database's server and name to `installation.ini` beside the app (and keeps them in `HKLM\Software\TinapayanBMS` for the next update). Its UpgradeCode, `A1615E5E-2ADC-4177-9D93-53DB5DD4D464`, is the app's for good.
+3. **Try it**: `scripts\Install-TinapayanBMS.ps1 -InstallFolder <a folder> -NoDesktopShortcut -NoStartMenuShortcut` installs a Release copy for this Windows user only, which `Test-Window.ps1 -Exe <its TinapayanBMS.Maui.exe>` checks, signing it in through its panel with a password it sets on the copy.
+4. **Going back**: `scripts\Undo-Update.ps1`, on the PC that holds the database, restores the newest Before update backup (keeping the updated data aside), and with `-Msi` installs the older MSI, given the database's server and name the newer one had.
+
+`scripts\Setup-Network.ps1 -Client` points an installed copy at the database's PC by the same `installation.ini` and HKLM values, for a PC installed before the server was known. `scripts\Uninstall-TinapayanBMS.ps1` removes a copy `Install-TinapayanBMS.ps1` put in a folder of the user's own.

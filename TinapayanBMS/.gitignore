@@ -31,3 +31,6 @@ apm_modules/
 # Syncfusion's Blazor skills, which `apm install` puts in .claude/skills from apm.yml: installed per PC, as TinapayanRMS
 # keeps them, not committed.
 .claude/skills/syncfusion-blazor-*/
+
+# The MSI and the publishes it is built from (scripts/Build-Installer.ps1)
+artifacts/

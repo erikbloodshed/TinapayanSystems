@@ -18,8 +18,12 @@
     -Client, on another PC:
       1. Asks for the role's password, and adds it to this Windows user's pgpass.conf for the server's name, so no
          connection string carries it.
-      2. Points TinapayanBMS's appsettings.json at the server (Host=), the one given by -AppSettings.
+      2. Points the installed TinapayanBMS at the server: the Server line of the installation.ini the MSI wrote beside the
+         app (-InstallFolder), and the server the MSI keeps for its next update (HKLM\Software\TinapayanBMS). The MSI's
+         Database page sets the same on an install; this is for a PC installed before the server was known.
       3. Checks that the database answers.
+    -Client changes Program Files and HKLM, so it needs an administrator PowerShell, run as the Windows user who opens the
+    app (whose pgpass.conf gets the password).
 
 .PARAMETER Server
     This PC holds the database: open it to the network.
@@ -30,8 +34,8 @@
 .PARAMETER ServerHost
     With -Client: the name or address of the PC holding the database, as this PC reaches it ("office-pc", "192.168.1.20").
 
-.PARAMETER AppSettings
-    With -Client: the appsettings.json TinapayanBMS runs with. Defaults to the repo's, which every build copies beside the app.
+.PARAMETER InstallFolder
+    With -Client: where the MSI installed TinapayanBMS. Defaults to Program Files\TinapayanBMS.
 
 .PARAMETER PsqlFolder
     Where psql.exe is. Defaults to PostgreSQL 18's install folder.
@@ -51,7 +55,7 @@ param(
     [string]$ServerHost,
 
     [Parameter(ParameterSetName = 'Client')]
-    [string]$AppSettings = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\TinapayanBMS.Maui\appsettings.json'),
+    [string]$InstallFolder = (Join-Path $env:ProgramFiles 'TinapayanBMS'),
 
     [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\18\bin',
 
@@ -138,14 +142,29 @@ $kept = @($existing | Where-Object { $_ -notmatch "^$([regex]::Escape($ServerHos
 Set-Content -Path $pgpass -Value ($kept + "${ServerHost}:${port}:*:${role}:$password") -Encoding ascii
 Write-Host "Added $role's password for $ServerHost to $pgpass."
 
-if (-not (Test-Path $AppSettings)) {
-    throw "There's no appsettings.json at $AppSettings. Pass -AppSettings with the one TinapayanBMS runs with."
+if (-not (Test-Path (Join-Path $InstallFolder 'TinapayanBMS.Maui.exe'))) {
+    throw "TinapayanBMS isn't installed in $InstallFolder. Install its MSI (its Database page can name the server itself), or pass -InstallFolder."
 }
 
-$settings = Get-Content $AppSettings -Raw | ConvertFrom-Json
-$settings.ConnectionStrings.Default = "Host=$ServerHost;Database=$database;Username=$role"
-$settings | ConvertTo-Json -Depth 5 | Set-Content -Path $AppSettings -Encoding utf8
-Write-Host "Pointed $AppSettings at $ServerHost. Build or copy it beside the app for it to take effect."
+# The Server line under [Database], in place of any there was; the database's name as the MSI set it.
+$ini = Join-Path $InstallFolder 'installation.ini'
+$lines = @(if (Test-Path $ini) { Get-Content $ini } else { '[Database]' })
+$section = ''
+$kept = foreach ($line in $lines) {
+    if ($line -match '^\s*\[(.+)\]\s*$') { $section = $Matches[1] }
+    if ($section -eq 'Database' -and $line -match '^\s*Server\s*=') { continue }
+    $line
+}
+if (-not ($kept -match '^\s*\[Database\]\s*$')) { $kept = @($kept) + '[Database]' }
+$at = [array]::IndexOf(@($kept), ($kept -match '^\s*\[Database\]\s*$' | Select-Object -First 1))
+$kept = @($kept)[0..$at] + "Server=$ServerHost" + @($kept | Select-Object -Skip ($at + 1))
+Set-Content -Path $ini -Value $kept -Encoding ascii
+New-Item -Path 'HKLM:\Software\TinapayanBMS' -Force | Out-Null
+Set-ItemProperty -Path 'HKLM:\Software\TinapayanBMS' -Name DatabaseServer -Value $ServerHost
+if ($name = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanBMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) {
+    $database = $name
+}
+Write-Host "Pointed TinapayanBMS in $InstallFolder at $ServerHost ($ini). It takes effect the next time the app opens."
 
 $answer = & $psql -h $ServerHost -p $port -U $role -d $database -At -c 'SELECT count(*) FROM component_groups'
 if ($LASTEXITCODE -ne 0) {

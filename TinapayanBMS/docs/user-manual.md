@@ -67,11 +67,18 @@ A new version of the app sometimes needs to add to how the data is kept, such as
 
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
 2. **Set up PostgreSQL for TinapayanBMS once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder: it makes the app's sign-in to PostgreSQL and keeps its password for this Windows user. Given `-Backup` and a backup from another PC, it puts that data in place too.
-3. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
-4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#10-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#9-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
-5. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
+3. **Install TinapayanBMS** on each PC from its installer, `TinapayanBMS-<version>-x64.msi` (it asks for an administrator). It installs the app for every Windows user of the PC, with shortcuts in the Start menu and on the Desktop. It needs the .NET 11 Runtime (x64) and says where to get it if the PC hasn't got it. Its **Database** page asks for:
+   - **Database server**: the PC that holds the shop's TinapayanBMS database. Keep **localhost** on that PC itself; on the others, type its name or address.
+   - **Database name**: keep **tinapayanbms**.
+
+   An update is installed the same way, over the copy installed, and keeps what its Database page was given. To remove TinapayanBMS, use **Settings > Apps**; its data stays.
+4. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
+5. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#10-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#9-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
+6. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
-   - on each other PC: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points TinapayanBMS there, and checks that it answers.
+   - on each other PC, in an administrator PowerShell, as the Windows user who uses TinapayanBMS: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points the installed TinapayanBMS there (the same as typing the name on the installer's Database page), and checks that it answers.
+
+If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the database, puts the data back as it was just before the update and installs the older version: see its help (`Get-Help scripts\Undo-Update.ps1 -Full`).
 
 ## 4. Settings
 

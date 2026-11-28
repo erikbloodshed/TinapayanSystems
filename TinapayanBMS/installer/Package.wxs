@@ -1,0 +1,131 @@
+<!-- TinapayanBMS for every Windows user on the PC: the published app in Program Files\TinapayanBMS, with Start menu and
+     Desktop shortcuts for everyone. Each user's own data stays theirs, in %LocalAppData%\TinapayanBMS\Maui (the view
+     state, the log and the web view's folder), and the MSI never touches it, nor the database: the app brings the
+     database up to its version the first time it opens after an install, after a backup (IDatabaseUpdater). As
+     TinapayanRMS's, less its Recipe API, and with the database's server on its Database page, as the shop's PCs share
+     one database (Setup-Network.ps1). -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- The UpgradeCode is the app's for good: a new MSI with it replaces the copy installed. -->
+  <Package Name="TinapayanBMS"
+           Manufacturer="Tinapayan Festival Bakeshoppe"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="A1615E5E-2ADC-4177-9D93-53DB5DD4D464"
+           Scope="perMachine"
+           Language="1033">
+
+    <!-- The same version replaces too, so an MSI rebuilt from one commit still installs over its last build. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of TinapayanBMS is already installed. Uninstall it first to go back to this one." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AppIconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Production planning and preweighing for Tinapayan Festival Bakeshoppe." />
+    <!-- Its screens: WiX's feature-tree set but for its licence page, which has no licence of the shop's to show, with a
+         Database page of its own in its place: Welcome, Database, the features, Install. An update shows them again,
+         with the database's name and server as they were installed. -->
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="DatabaseDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="DatabaseDlg" Order="3" Condition="NOT Installed" />
+
+      <Dialog Id="DatabaseDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Database" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="The PostgreSQL database TinapayanBMS keeps its packs and plans in." />
+        <Control Id="Explanation" Type="Text" X="20" Y="52" Width="330" Height="30" NoPrefix="yes"
+                 Text="Every PC of the shop uses the one database. On the PC that holds it, keep localhost; on the others, type that PC's name or address." />
+        <Control Id="ServerLabel" Type="Text" X="20" Y="86" Width="330" Height="15" Text="Database &amp;server:" />
+        <Control Id="ServerEdit" Type="Edit" X="20" Y="102" Width="320" Height="18" Property="DATABASESERVER" Text="{63}" />
+        <Control Id="NameLabel" Type="Text" X="20" Y="130" Width="330" Height="15" Text="Database &amp;name:" />
+        <Control Id="NameEdit" Type="Edit" X="20" Y="146" Width="320" Height="18" Property="DATABASENAME" Text="{63}" />
+        <Control Id="NameHint" Type="Text" X="20" Y="172" Width="330" Height="45" NoPrefix="yes"
+                 Text="Keep tinapayanbms unless the shop's data is under another name: letters, digits and underscores. Left blank, they're localhost and tinapayanbms. If the database isn't there yet, the app makes it the first time it opens." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="WelcomeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="DATABASENAME" Value="tinapayanbms" Order="1" Condition="NOT DATABASENAME" />
+          <Publish Property="DATABASESERVER" Value="localhost" Order="2" Condition="NOT DATABASESERVER" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="3" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+    </UI>
+
+    <!-- The database's name and server (DATABASENAME, DATABASESERVER, also msiexec /i <msi> DATABASESERVER=<pc>): the ones
+         given, or else those installed before, kept in HKLM, or else tinapayanbms on localhost. They go into an
+         installation.ini beside the app, which it reads over its appsettings.json (InstallationSettings), and the scripts
+         read them from HKLM. -->
+    <Property Id="DATABASENAME" Secure="yes" />
+    <Property Id="DATABASESERVER" Secure="yes" />
+    <Property Id="REMEMBERED_DATABASENAME" Secure="yes">
+      <RegistrySearch Id="RememberedDatabaseName" Root="HKLM" Key="Software\TinapayanBMS" Name="DatabaseName" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="REMEMBERED_DATABASESERVER" Secure="yes">
+      <RegistrySearch Id="RememberedDatabaseServer" Root="HKLM" Key="Software\TinapayanBMS" Name="DatabaseServer" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="DATABASENAME" Action="RememberDatabaseName" Value="[REMEMBERED_DATABASENAME]" After="AppSearch" Sequence="first"
+                 Condition="NOT DATABASENAME AND REMEMBERED_DATABASENAME" />
+    <SetProperty Id="DATABASENAME" Action="DefaultDatabaseName" Value="tinapayanbms" After="RememberDatabaseName" Sequence="first"
+                 Condition="NOT DATABASENAME" />
+    <SetProperty Id="DATABASESERVER" Action="RememberDatabaseServer" Value="[REMEMBERED_DATABASESERVER]" After="DefaultDatabaseName" Sequence="first"
+                 Condition="NOT DATABASESERVER AND REMEMBERED_DATABASESERVER" />
+    <SetProperty Id="DATABASESERVER" Action="DefaultDatabaseServer" Value="localhost" After="RememberDatabaseServer" Sequence="first"
+                 Condition="NOT DATABASESERVER" />
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallationSettings">
+        <IniFile Id="AppDatabaseName" Name="installation.ini" Directory="INSTALLFOLDER" Section="Database" Key="Name" Value="[DATABASENAME]" Action="addLine" />
+        <IniFile Id="AppDatabaseServer" Name="installation.ini" Directory="INSTALLFOLDER" Section="Database" Key="Server" Value="[DATABASESERVER]" Action="addLine" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanBMS" Name="DatabaseName" Type="string" Value="[DATABASENAME]" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanBMS" Name="DatabaseServer" Type="string" Value="[DATABASESERVER]" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- The app is framework-dependent: it runs on the PC's .NET 11 (Microsoft.NETCore.App 11.x, x64), which the MSI
+         can't install. Not there, and the install stops before changing anything, saying where to get it. -->
+    <netfx:DotNetCompatibilityCheck Property="DOTNET_RUNTIME_CHECK" RuntimeType="core" Platform="x64" Version="11.0.0" RollForward="minor" />
+    <Launch Condition="Installed OR DOTNET_RUNTIME_CHECK=&quot;0&quot;"
+            Message="TinapayanBMS needs the .NET 11 Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/11.0, then run this installer again." />
+
+    <!-- A copy that's open holds its files: Windows Installer's Restart Manager asks it to close (InstallValidate), and
+         the app answers as its Close would: with a form's unsaved changes it stays open and asks about them. -->
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TinapayanBMS" />
+    </StandardDirectory>
+
+    <!-- Each shortcut is kept by a value of its own under HKLM, as a per-machine shortcut has no file to be kept by. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="TinapayanBMS" Description="Production planning and preweighing for Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanBMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanBMS" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut" Name="TinapayanBMS" Description="Production planning and preweighing for Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanBMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanBMS" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="TinapayanBMS" AllowAbsent="no" Display="expand"
+             Description="The app, for every Windows user of this PC, with its Start menu and Desktop shortcuts.">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="InstallationSettings" />
+    </Feature>
+
+  </Package>
+</Wix>

@@ -9,6 +9,10 @@
 //   node driver.js <port> press <key> [name]           Enter, Escape, Control+k, ...
 //   node driver.js <port> eval <javascript>            prints what it returns, as JSON
 //   node driver.js <port> pdf [name]                   the page printed to <name>.pdf (Page.printToPDF), as Print prints it
+//   node driver.js <port> signin <password>          signs a Release copy in, setting the password on a database with none
+//   node driver.js <port> closecheck                   an edit to a group's name, then the window's Close answered Cancel
+//                                                      (it stays, the edit kept) and then No (it goes): for a scratch
+//                                                      database only (scripts/Test-Window.ps1)
 //   node driver.js <port> smoke [--quiet]              every screen and Settings page, then a record of each record
 //                                                      screen: fails (exit 1) on the error bar, a screen's error panel,
 //                                                      a red toast or an error in the page's console; --quiet prints
@@ -75,6 +79,13 @@ const [port, command, ...args] = process.argv.slice(2);
       console.log(file);
       break;
     }
+    case 'signin':
+      await signIn(page, args[0]);
+      break;
+    case 'closecheck':
+      // The window goes as No is answered, and the page with it: nothing to detach from.
+      process.exit(await closeCheck(page, browser));
+      break;
     case 'smoke':
       process.exitCode = await smoke(page, args.includes('--quiet'));
       break;
@@ -173,4 +184,103 @@ async function smoke(page, quiet) {
 async function settled(page) {
   await page.waitForTimeout(1500);
   await page.waitForFunction(() => !document.querySelector('.details-pending'), null, { polling: 100, timeout: 15000 }).catch(() => {});
+}
+
+// Waits for what `query` (run in the page) returns to be truthy, polling by time; false when it never is.
+function waitInPage(page, query, arg, timeout = 15000) {
+  return page.waitForFunction(query, arg, { polling: 100, timeout }).then(() => true, () => false);
+}
+
+// Signs a Release copy in (it asks whatever TINAPAYANBMS_SIGNED_IN says): with the password given, setting it first on
+// a database that has none, as the sign-in panel offers. For a scratch database only (scripts/Test-Window.ps1).
+async function signIn(page, password) {
+  if (!(await waitInPage(page, () => !!document.getElementById('sign-in-password') || !!document.querySelector('.activity-bar'), null, 60000))) {
+    throw new Error('Neither the sign-in panel nor the window came up.');
+  }
+  const type = (id, text) => page.evaluate(([box, value]) => {
+    const input = document.getElementById(box);
+    input.focus();
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [id, text]);
+  if (await page.evaluate(() => !!document.getElementById('sign-in-password'))) {
+    await type('sign-in-password', password);
+    if (await page.evaluate(() => !!document.getElementById('sign-in-confirmation'))) {
+      await type('sign-in-confirmation', password);
+    }
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(b => ['Sign In', 'Set Password'].includes(b.textContent.trim())).click());
+  }
+  if (!(await waitInPage(page, () => !document.getElementById('sign-in-password') && !!document.querySelector('.activity-bar'), null, 30000))) {
+    throw new Error('Signing in didn\'t open the window.');
+  }
+  console.log(page.url());
+}
+
+// The window's close question, both ways, over an edit to a group's name: Close answered Cancel keeps the window and the
+// edit, and Close answered No lets the window go without saving. Clicks are the page's own (element.click()), as a web
+// view off the screen may not take Playwright's. Writes to the form, so only ever on a scratch database: the script that
+// runs it (scripts/Test-Window.ps1) checks afterwards that No saved nothing. Returns the exit code. As TinapayanRMS's,
+// over Groups where RMS's is over Raw Materials.
+async function closeCheck(page, browser) {
+  const fail = why => {
+    console.log(`FAIL the close question: ${why}`);
+    return 1;
+  };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+
+  await page.evaluate(() => window.Blazor.navigateTo('groups'));
+  await settled(page);
+  await page.evaluate(() => document.querySelector('[id^="tree-group-"]')?.click());
+  await settled(page);
+  const name = await page.evaluate(() => document.getElementById('group-name')?.value);
+  if (!name) {
+    return fail('no group opened to edit');
+  }
+  const edited = `${name} (close check)`;
+  await page.evaluate(text => {
+    const box = document.getElementById('group-name');
+    box.focus();
+    box.value = text;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    box.blur();
+  }, edited);
+  if (!(await waitInPage(page, () => !!document.querySelector('.record-tab.dirty'), null, 5000))) {
+    return fail(`renaming ${name} left no tab with unsaved changes`);
+  }
+  console.log(`ok   ${name} renamed, unsaved`);
+
+  const close = () => page.evaluate(() => document.querySelector("button[aria-label='Close']").click());
+  const asked = () => waitInPage(page, () => [...document.querySelectorAll('.e-dialog.e-popup-open .e-footer-content button')]
+    .some(b => b.textContent.trim() === 'Cancel'), null, 10000);
+  const answer = text => page.evaluate(label => [...document.querySelectorAll('.e-dialog.e-popup-open .e-footer-content button')]
+    .find(b => b.textContent.trim() === label).click(), text);
+
+  await close();
+  if (!(await asked())) {
+    return fail('Close asked nothing about the unsaved change');
+  }
+  await answer('Cancel');
+  const kept = await waitInPage(page, () => !document.querySelector('.e-dialog.e-popup-open'), null, 5000);
+  await page.waitForTimeout(1500);
+  const state = await page.evaluate(() => ({
+    dirty: !!document.querySelector('.record-tab.dirty'),
+    name: document.getElementById('group-name')?.value,
+  }));
+  if (!kept || !state.dirty || state.name !== edited) {
+    return fail(`Cancel didn't keep the window and the edit (dialog closed: ${kept}, unsaved: ${state.dirty}, name: ${state.name})`);
+  }
+  console.log('ok   Close answered Cancel: the window stays, the edit kept');
+
+  await close();
+  if (!(await asked())) {
+    return fail('Close asked nothing the second time');
+  }
+  // The page goes as the window closes: what the click returns may never come back.
+  await Promise.race([answer('No').catch(() => {}), page.waitForTimeout(2000)]);
+  console.log('ok   Close answered No');
+  await browser.close().catch(() => {});
+  return 0;
 }

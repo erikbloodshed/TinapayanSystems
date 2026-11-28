@@ -70,4 +70,13 @@
     <PackageVersion Include="TUnit.Core" Version="1.87.12" />
     <PackageVersion Include="TUnit.Engine" Version="1.87.12" />
   </ItemGroup>
+  <ItemGroup Label="Installer">
+    <!-- The MSI's WiX extensions (installer/TinapayanBMS.Installer.wixproj), at the WiX SDK's version in global.json
+         (msbuild-sdks): move them together. Held at 5.0.2, the last WiX under the plain MS-RL licence, as TinapayanRMS
+         holds them (its user's choice, 2026-11-15). -->
+    <PackageVersion Include="WixToolset.Heat" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.Netfx.wixext" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
 </Project>
