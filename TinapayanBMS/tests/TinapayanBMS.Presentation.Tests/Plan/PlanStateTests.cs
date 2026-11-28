@@ -340,6 +340,121 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         view.Form!.Lines.Should().BeEmpty();
     });
 
+    [Test]
+    public Task Take_the_orders_combines_the_days_accepted_orders_and_saving_numbers_the_schedule() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await AcceptedOrdersAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+
+        form.OrdersDay.Should().Be(Saturday, "it offers tomorrow's orders to start with");
+        await form.TakeOrdersCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("2 orders were taken into the plan.");
+        (form.MakeOn, form.HalfBatches, form.IsSchedule, form.PlanName).Should().Be((Saturday, false, true, "Sat 7 Nov 2026"));
+        form.Lines.Select(l => (l.ProductName, l.Units)).Should().Equal(("Plain Roll", 80m), ("Cheese Roll", 20m));
+        form.Orders.Select(o => o.OrderNumber).Should().Equal("SO-1", "SO-2");
+
+        form.Lines[0].Shift = "AM";
+        form.PreparedBy = "Ana Reyes";
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        (form.ScheduleNumber, form.HasUnsavedChanges).Should().Be(("PS-2026-0001", false));
+        form.ScheduleText.Should().StartWith("PS-2026-0001 · Draft");
+        form.Lines[0].Shift.Should().Be("AM");
+    });
+
+    [Test]
+    public Task A_schedule_is_approved_by_someone_else_then_fixed_until_revised() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await AcceptedOrdersAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+        await form.TakeOrdersCommand.ExecuteAsync();
+        form.PreparedBy = "Ana Reyes";
+        await form.SaveCommand.ExecuteAsync();
+        var approver = "ana reyes";
+        using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput(approver));
+
+        await form.ApproveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().StartWith("ana reyes prepared the schedule, so someone else approves it");
+
+        approver = "Ben Cruz";
+        await form.ApproveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("PS-2026-0001 was approved.");
+        (form.IsApproved, form.ApprovedBy).Should().Be((true, "Ben Cruz"));
+        (form.AddLineCommand.CanExecute(), form.TakeOrdersCommand.CanExecute(), form.ApproveCommand.CanExecute()).Should().Be((false, false, false));
+
+        await form.ReviseCommand.ExecuteAsync();
+
+        (form.IsApproved, form.Revision, form.TakeOrdersCommand.CanExecute()).Should().Be((false, 1, true));
+    });
+
+    [Test]
+    public Task The_schedule_prints_each_products_orders_and_ready_time() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await AcceptedOrdersAsync();
+        var view = await LoadedViewAsync();
+        var printed = new List<SchedulePrintout>();
+        using var printing = view.ScheduleRequests.Subscribe(printed.Add);
+        var form = view.Form!;
+        await form.TakeOrdersCommand.ExecuteAsync();
+
+        await form.PrintScheduleCommand.ExecuteAsync();
+
+        var schedule = printed.Should().ContainSingle().Subject;
+        schedule.Lines.Select(l => (l.Product, l.Units, l.Orders, l.ReadyBy)).Should().Equal(
+            ("Plain Roll", 80m, "SO-1, SO-2", "6:00 AM"), ("Cheese Roll", 20m, "SO-2", "8:00 AM"));
+        schedule.Mixes.Should().NotBeEmpty();
+        (schedule.ApprovedAt, schedule.RecipesAsOf).Should().Be((null, new DateTime(2026, 10, 31, 7, 0, 0)));
+    });
+
+    [Test]
+    public Task Take_the_orders_says_so_when_the_day_has_none() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+
+        await form.TakeOrdersCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().Be("There are no accepted orders for Sat 7 Nov that aren't on another plan.");
+        form.Lines.Should().BeEmpty();
+    });
+
+    private static readonly DateOnly Saturday = new(2026, 11, 7);
+
+    /// <summary>Two accepted orders for Saturday: 30 plain rolls at 6:00, and 50 plain and 20 cheese rolls at 8:00.</summary>
+    private async Task AcceptedOrdersAsync()
+    {
+        var store = await AddStoreAsync();
+        await using var dbContext = CreateDbContext();
+        dbContext.ProductionOrders.AddRange(
+            AcceptedOrder(store.Id, "SO-1", new TimeOnly(6, 0), (PlainRoll, "Plain Roll", 30m)),
+            AcceptedOrder(store.Id, "SO-2", new TimeOnly(8, 0), (PlainRoll, "Plain Roll", 50m), (CheeseRoll, "Cheese Roll", 20m)));
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
+
+    private static ProductionOrder AcceptedOrder(int storeId, string number, TimeOnly at, params (int Id, string Name, decimal Quantity)[] lines) => new()
+    {
+        Kind = Domain.Enums.OrderKind.Replenishment,
+        StoreId = storeId,
+        OrderNumber = number,
+        ReceivedAt = Now.AddDays(-2),
+        NeededOn = Saturday,
+        NeededAt = at,
+        Status = Domain.Enums.OrderStatus.Accepted,
+        AcceptedAt = Now.AddDays(-1),
+        Lines = [.. lines.Select((l, i) => new ProductionOrderLine { SortOrder = i + 1, ProductId = l.Id, ProductName = l.Name, Quantity = l.Quantity })],
+    };
+
     /// <summary>A 1,000 g Sweet Dough at 25 g a piece, 40 a batch: plain rolls of it, and cheese rolls with 100 g of cheese in each batch.</summary>
     private async Task AddShopAsync()
     {
@@ -367,7 +482,8 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private async Task<PlanState> LoadedViewAsync()
     {
         var factory = CreateDbContextFactory();
-        var view = new PlanState(new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new TestClock(Now), new LoggerConfiguration().CreateLogger());
+        var view = new PlanState(
+            new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new ProductionOrderRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
         view.WeighRequests.Subscribe(_weighed.Add);
         view.PrintRequests.Subscribe(_printed.Add);
         await view.LoadCommand.ExecuteAsync();

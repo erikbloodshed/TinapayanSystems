@@ -22,6 +22,7 @@ public sealed class ScreenLinks : IDisposable
         _subscriptions.Add(prepare.PrintRequests.Subscribe(session => previews.Show(SessionPrintouts.For(session))));
         _subscriptions.Add(plan.PrintRequests.Subscribe(printout => previews.Show([PlanPrintouts.For(printout)])));
         _subscriptions.Add(orders.PrintRequests.Subscribe(printout => previews.Show([OrderPrintouts.For(printout)])));
+        _subscriptions.Add(plan.ScheduleRequests.Subscribe(schedule => previews.Show([SchedulePrintouts.For(schedule)])));
         // Prepare reads the batch weights it needs itself, so it takes the plan before its screen has loaded.
         _subscriptions.Add(plan.WeighRequests
             .Select(weigh => Observable.FromAsync(async () =>

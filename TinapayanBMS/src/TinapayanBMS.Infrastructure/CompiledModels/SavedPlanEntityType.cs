@@ -20,8 +20,9 @@ public partial class SavedPlanEntityType
             "TinapayanBMS.Domain.Entities.SavedPlan",
             typeof(SavedPlan),
             baseEntityType,
-            propertyCount: 6,
-            navigationCount: 1,
+            propertyCount: 11,
+            navigationCount: 2,
+            unnamedIndexCount: 1,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -34,6 +35,26 @@ public partial class SavedPlanEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var approvedAt = runtimeEntityType.AddProperty(
+            "ApprovedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(SavedPlan).GetProperty("ApprovedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlan).GetField("<ApprovedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        approvedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        approvedAt.AddAnnotation("Relational:ColumnName", "approved_at");
+        approvedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var approvedBy = runtimeEntityType.AddProperty(
+            "ApprovedBy",
+            typeof(string),
+            propertyInfo: typeof(SavedPlan).GetProperty("ApprovedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlan).GetField("<ApprovedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        approvedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        approvedBy.AddAnnotation("Relational:ColumnName", "approved_by");
 
         var halfBatches = runtimeEntityType.AddProperty(
             "HalfBatches",
@@ -62,6 +83,25 @@ public partial class SavedPlanEntityType
         name.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         name.AddAnnotation("Relational:ColumnName", "name");
 
+        var preparedBy = runtimeEntityType.AddProperty(
+            "PreparedBy",
+            typeof(string),
+            propertyInfo: typeof(SavedPlan).GetProperty("PreparedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlan).GetField("<PreparedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        preparedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        preparedBy.AddAnnotation("Relational:ColumnName", "prepared_by");
+
+        var revision = runtimeEntityType.AddProperty(
+            "Revision",
+            typeof(int),
+            propertyInfo: typeof(SavedPlan).GetProperty("Revision", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlan).GetField("<Revision>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        revision.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        revision.AddAnnotation("Relational:ColumnName", "revision");
+
         var savedAt = runtimeEntityType.AddProperty(
             "SavedAt",
             typeof(DateTime),
@@ -71,6 +111,16 @@ public partial class SavedPlanEntityType
         savedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         savedAt.AddAnnotation("Relational:ColumnName", "saved_at");
         savedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var scheduleNumber = runtimeEntityType.AddProperty(
+            "ScheduleNumber",
+            typeof(string),
+            propertyInfo: typeof(SavedPlan).GetProperty("ScheduleNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlan).GetField("<ScheduleNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 20);
+        scheduleNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        scheduleNumber.AddAnnotation("Relational:ColumnName", "schedule_number");
 
         var version = runtimeEntityType.AddProperty(
             "Version",
@@ -89,6 +139,11 @@ public partial class SavedPlanEntityType
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
         key.AddAnnotation("Relational:Name", "pk_saved_plans");
+
+        var index = runtimeEntityType.AddIndex(
+            new[] { scheduleNumber },
+            unique: true);
+        index.AddAnnotation("Relational:Name", "ix_saved_plans_schedule_number");
 
         return runtimeEntityType;
     }

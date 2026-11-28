@@ -48,6 +48,12 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<SavedPlanLine> SavedPlanLines => Set<SavedPlanLine>();
 
+    /// <summary>The accepted orders a Production Schedule is made from.</summary>
+    public DbSet<SavedPlanOrder> SavedPlanOrders => Set<SavedPlanOrder>();
+
+    /// <summary>The next number of each pre-numbered form, a year at a time.</summary>
+    public DbSet<FormSeries> FormSeries => Set<FormSeries>();
+
     // The Order Register (SOP-PRD-001) and what it's checked against.
 
     public DbSet<Store> Stores => Set<Store>();

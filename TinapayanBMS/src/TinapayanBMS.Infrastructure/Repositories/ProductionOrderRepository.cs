@@ -29,7 +29,7 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
             .Select(o => new
             {
                 o.Id, o.Kind, StoreName = o.Store!.Name, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status, o.Version,
-                Lines = o.Lines.OrderBy(l => l.SortOrder).Select(l => new { l.ProductName, l.Quantity }).ToList(),
+                Lines = o.Lines.OrderBy(l => l.SortOrder).Select(l => new { l.ProductId, l.ProductName, l.Quantity }).ToList(),
             })
             .OrderBy(o => o.NeededOn).ThenBy(o => o.NeededAt).ThenBy(o => o.Id)
             .ToListAsync(cancellationToken);
@@ -37,7 +37,7 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         [
             .. orders.Select(o => new OrderSummary(
                 o.Id, o.Kind, o.StoreName, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status,
-                o.Lines.Sum(l => l.Quantity), string.Join(", ", o.Lines.Select(l => l.ProductName).Distinct()), o.Version)),
+                o.Lines.Sum(l => l.Quantity), string.Join(", ", o.Lines.Select(l => l.ProductName).Distinct()), [.. o.Lines.Select(l => l.ProductId).Distinct()], o.Version)),
         ];
     }
 
@@ -129,6 +129,23 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         return saved.Id;
     }
 
+    public async Task<IReadOnlyList<ProductionOrder>> GetForScheduleAsync(DateOnly day, int planId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var orders = await dbContext.ProductionOrders.AsNoTracking()
+            .Include(o => o.Lines)
+            .Where(o => o.NeededOn == day && o.Status == OrderStatus.Accepted
+                && !dbContext.SavedPlanOrders.Any(p => p.ProductionOrderId == o.Id && p.SavedPlanId != planId))
+            .OrderBy(o => o.NeededAt).ThenBy(o => o.OrderNumber)
+            .ToListAsync(cancellationToken);
+        foreach (var order in orders)
+        {
+            order.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        }
+
+        return orders;
+    }
+
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -159,6 +176,20 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
             && await dbContext.ProductionOrders.SingleOrDefaultAsync(o => o.Id == changedId, cancellationToken) is { } changed)
         {
             OrderStatusRules.EnsureCanMove(changed.Status, OrderStatus.Replaced);
+
+            // An approved schedule is fixed: the change waits until the schedule is revised (SOP-PRD-001, section 8).
+            var approved = await dbContext.SavedPlanOrders.AsNoTracking()
+                .Where(p => p.ProductionOrderId == changedId)
+                .Join(dbContext.SavedPlans, p => p.SavedPlanId, plan => plan.Id, (_, plan) => plan)
+                .Where(plan => plan.ApprovedAt != null)
+                .Select(plan => plan.ScheduleNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (approved is not null)
+            {
+                throw new BusinessRuleException(
+                    $"Order {changed.OrderNumber} is on the approved schedule {approved}. Revise the schedule before the change is accepted, then take the change into it.");
+            }
+
             changed.Status = OrderStatus.Replaced;
             changed.ClosedAt = order.AcceptedAt;
         }

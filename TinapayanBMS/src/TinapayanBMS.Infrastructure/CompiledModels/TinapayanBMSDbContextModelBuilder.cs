@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("a81c3b92-b999-424e-a5f7-2fa2e786334f"), entityTypeCount: 29)
+        : base(skipDetectChanges: false, modelId: new Guid("bb8f329a-24d3-4eaa-be28-848044681262"), entityTypeCount: 31)
     {
     }
 
@@ -21,6 +21,7 @@ public partial class TinapayanBMSDbContextModel
         var accessSettings = AccessSettingsEntityType.Create(this);
         var componentGroup = ComponentGroupEntityType.Create(this);
         var dividedMix = DividedMixEntityType.Create(this);
+        var formSeries = FormSeriesEntityType.Create(this);
         var mixLinePart = MixLinePartEntityType.Create(this);
         var orderSettings = OrderSettingsEntityType.Create(this);
         var pack = PackEntityType.Create(this);
@@ -44,6 +45,7 @@ public partial class TinapayanBMSDbContextModel
         var recipeSync = RecipeSyncEntityType.Create(this);
         var savedPlan = SavedPlanEntityType.Create(this);
         var savedPlanLine = SavedPlanLineEntityType.Create(this);
+        var savedPlanOrder = SavedPlanOrderEntityType.Create(this);
         var standingOrder = StandingOrderEntityType.Create(this);
         var standingOrderLine = StandingOrderLineEntityType.Create(this);
         var store = StoreEntityType.Create(this);
@@ -62,12 +64,15 @@ public partial class TinapayanBMSDbContextModel
         RecipeSectionEntityType.CreateForeignKey1(recipeSection, recipeProduct);
         RecipeSectionLineEntityType.CreateForeignKey1(recipeSectionLine, recipeSection);
         SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
+        SavedPlanOrderEntityType.CreateForeignKey1(savedPlanOrder, productionOrder);
+        SavedPlanOrderEntityType.CreateForeignKey2(savedPlanOrder, savedPlan);
         StandingOrderEntityType.CreateForeignKey1(standingOrder, store);
         StandingOrderLineEntityType.CreateForeignKey1(standingOrderLine, standingOrder);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
         DividedMixEntityType.CreateAnnotations(dividedMix);
+        FormSeriesEntityType.CreateAnnotations(formSeries);
         MixLinePartEntityType.CreateAnnotations(mixLinePart);
         OrderSettingsEntityType.CreateAnnotations(orderSettings);
         PackEntityType.CreateAnnotations(pack);
@@ -91,6 +96,7 @@ public partial class TinapayanBMSDbContextModel
         RecipeSyncEntityType.CreateAnnotations(recipeSync);
         SavedPlanEntityType.CreateAnnotations(savedPlan);
         SavedPlanLineEntityType.CreateAnnotations(savedPlanLine);
+        SavedPlanOrderEntityType.CreateAnnotations(savedPlanOrder);
         StandingOrderEntityType.CreateAnnotations(standingOrder);
         StandingOrderLineEntityType.CreateAnnotations(standingOrderLine);
         StoreEntityType.CreateAnnotations(store);

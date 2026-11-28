@@ -30,4 +30,10 @@ public sealed class SavedPlanLine
 
     /// <summary>Of <see cref="MadeUnits"/>, how many were left over unsold; null when not recorded.</summary>
     public decimal? LeftoverUnits { get; set; }
+
+    /// <summary>On a Production Schedule: the shift it's made in ("AM", "1st").</summary>
+    public string? Shift { get; set; }
+
+    /// <summary>On a Production Schedule: the line or oven it's made on.</summary>
+    public string? LineOrOven { get; set; }
 }

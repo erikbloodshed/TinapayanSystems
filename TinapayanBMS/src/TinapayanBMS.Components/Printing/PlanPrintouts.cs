@@ -15,3 +15,17 @@ public static class PlanPrintouts
             builder.CloseComponent();
         });
 }
+
+/// <summary>A Production Schedule, as the Print dialog's one choice.</summary>
+public static class SchedulePrintouts
+{
+    public static PrintChoice For(SchedulePrintout schedule) => new(
+        "Production Schedule",
+        $"{schedule.Number} {schedule.PrintedAt:yyyy-MM-dd}",
+        builder =>
+        {
+            builder.OpenComponent<ScheduleSheetPrintout>(0);
+            builder.AddComponentParameter(1, nameof(ScheduleSheetPrintout.Schedule), schedule);
+            builder.CloseComponent();
+        });
+}

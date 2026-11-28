@@ -303,6 +303,17 @@ The line over the table adds up Cost and Buy cost.
 
 If another PC saved the same plan after you opened it, your Save is refused, and your changes stay on the screen: note them, close the tab without saving, open the plan again, and make them again.
 
+### From orders: the Production Schedule
+
+A plan made from the accepted orders on the [Orders](#6-orders) screen is the order procedure's **Production Schedule** (SOP-PRD-001, steps 5, 9 and 10). The plan's **Orders** part makes one:
+
+- **Take the Orders** takes the accepted orders for the day picked beside it (tomorrow, to start with) that aren't on another plan, and combines them: each product's total across the orders becomes a line of the plan, and the plan is for that day, in whole batches (Half batches can't be ticked on a schedule). Taking them again brings in orders accepted since. The orders it covers are listed under it, and an order is on one plan at most, so nothing is made twice.
+- On the **Plan** part, a schedule's lines have **Shift** and **Line or Oven** to fill in; the order of the lines is the order they're made in.
+- **Prepared By**: the Production Planner who drafted it. **Save** gives the schedule its number, *PS-2026-0001*, the year's next.
+- **Approve** asks who approves it: the Production Supervisor, after checking it against the people, ovens, materials, chiller space, the allergens and the high-risk products' timing. It's refused from whoever prepared it, and needs the plan saved first. Once it's approved, what it makes can't change: its day, its orders, and its lines' products, units, shifts and lines. What was made and left over can still be typed in, and the plan renamed.
+- **Revise** unlocks an approved schedule as its next revision (*Revision 1*), to change and have approved again. An approved schedule can't be deleted until it's revised. If a store changes an order on an approved schedule, the change can't be accepted until the schedule is revised.
+- **Print Schedule** prints the schedule, or exports it to PDF. It lists the orders covered; each product with the orders it serves, how many, the earliest time they're needed, its shift and line or oven; the mixes in whole batches with the extra output rounding up makes, to tell the Main Store about; when the recipes were synced; and who prepared and approved it, with lines to sign. A draft says it isn't approved.
+
 ### Weigh this plan
 
 **Weigh this Plan** puts the mixing sheet on the **Prepare** screen's worksheet and shows it, ready to record. The worksheet is named for the saved plan, or for its products, and the packs are recorded as being for the plan's **Make On** day.

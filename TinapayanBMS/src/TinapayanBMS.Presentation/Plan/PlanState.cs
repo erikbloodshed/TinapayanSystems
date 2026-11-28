@@ -23,18 +23,23 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
     private readonly IRecipeCopyRepository _recipes;
     private readonly ISavedPlanRepository _plans;
     private readonly IKeptPlanTable _keptTable;
+    private readonly IProductionOrderRepository _orders;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
     private readonly Subject<PlanToWeigh> _weighRequests = new();
     private readonly Subject<PlanPrintout> _printRequests = new();
+    private readonly Subject<SchedulePrintout> _scheduleRequests = new();
+    private Dictionary<int, OrderSummary> _orderSummaries = [];
     private bool _opened;
 
-    public PlanState(IRecipeCopyRepository recipes, ISavedPlanRepository plans, IKeptPlanTable keptTable, TimeProvider clock, ILogger logger)
+    public PlanState(
+        IRecipeCopyRepository recipes, ISavedPlanRepository plans, IKeptPlanTable keptTable, IProductionOrderRepository orders, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _recipes = recipes;
         _plans = plans;
         _keptTable = keptTable;
+        _orders = orders;
         _clock = clock;
         _logger = logger;
         List = new PlansList(this);
@@ -93,6 +98,27 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
 
     internal void Print(PlanPrintout printout) => _printRequests.OnNext(printout);
 
+    /// <summary>When the copy of RMS's recipes was made: the recipes a schedule's batches are worked out from.</summary>
+    public DateTime? RecipesAsOf { get; private set; }
+
+    /// <summary>Asked to print a Production Schedule: the window's links show it in the Print dialog.</summary>
+    public IObservable<SchedulePrintout> ScheduleRequests => _scheduleRequests;
+
+    internal Task PrintSchedule(SchedulePrintout printout)
+    {
+        _scheduleRequests.OnNext(printout);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The accepted orders needed on <paramref name="day"/> that no other plan is made from.</summary>
+    internal Task<IReadOnlyList<ProductionOrder>> OrdersForScheduleAsync(DateOnly day, int planId) =>
+        _orders.GetForScheduleAsync(day, planId, CancellationToken.None);
+
+    /// <summary>An order a plan is made from, as the last load read it; one gone since shows by its number alone.</summary>
+    internal PlanOrderRow OrderRow(int id) => _orderSummaries.GetValueOrDefault(id) is { } o
+        ? new PlanOrderRow(o.Id, o.OrderNumber, o.StoreName, o.CustomerName, Orders.OrderText.NeededText(o.NeededOn, o.NeededAt), o.NeededAt, o.Units, o.Products, o.ProductIds)
+        : new PlanOrderRow(id, $"#{id}", string.Empty, null, string.Empty, null, 0m, string.Empty, []);
+
     protected override RecordList ViewList => List;
 
     protected override PlanForm NewForm() => new(this, _plans, _clock, _logger);
@@ -102,6 +128,9 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
         var products = await _recipes.GetProductsAsync(CancellationToken.None);
         var planning = await _recipes.GetPlanningDataAsync(CancellationToken.None);
         var plans = await _plans.GetAllAsync(CancellationToken.None);
+        var orders = await _orders.GetSummariesAsync(CancellationToken.None);
+        RecipesAsOf = (await _recipes.GetLastSyncAsync(CancellationToken.None))?.SyncedAt;
+        _orderSummaries = orders.ToDictionary(o => o.Id);
         Planning = planning;
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
@@ -211,6 +240,7 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
         {
             _weighRequests.Dispose();
             _printRequests.Dispose();
+            _scheduleRequests.Dispose();
         }
 
         base.Dispose(disposing);

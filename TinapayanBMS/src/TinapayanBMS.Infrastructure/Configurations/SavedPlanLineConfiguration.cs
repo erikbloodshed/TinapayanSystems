@@ -10,6 +10,8 @@ public sealed class SavedPlanLineConfiguration : IEntityTypeConfiguration<SavedP
     {
         builder.Property(l => l.ProductName).HasMaxLength(Pack.NameMaxLength).IsRequired();
         builder.HasIndex(l => new { l.SavedPlanId, l.SortOrder }).IsUnique();
+        builder.Property(l => l.Shift).HasMaxLength(40);
+        builder.Property(l => l.LineOrOven).HasMaxLength(40);
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("ck_saved_plan_lines_units", "units > 0");

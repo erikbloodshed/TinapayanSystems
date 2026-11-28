@@ -4,6 +4,7 @@
 @using TinapayanBMS.ApplicationCore.Planning
 @using TinapayanBMS.ApplicationCore.Rms
 @inject IFileDialogs Dialogs
+@inject Prompts Prompts
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -35,9 +36,9 @@
             <TextField ID="plan-name" @bind-Value="State!.PlanName" Placeholder="Name it to save it" CssClass="field-wide" />
             <label class="form-label" for="plan-day">Make On</label>
             <div class="plan-day">
-                <SfDatePicker ID="plan-day" TValue="DateTime?" Value="Day" ValueChanged="PickDay" Format="ddd d MMM yyyy" Placeholder="Any day" ShowClearButton="true" />
+                <SfDatePicker ID="plan-day" TValue="DateTime?" Value="Day" ValueChanged="PickDay" Format="ddd d MMM yyyy" Placeholder="Any day" ShowClearButton="true" Enabled="!State!.IsApproved" />
             </div>
-            <SfCheckBox Label="Half batches" Checked="State!.HalfBatches" CheckedChanged="(bool half) => Record(() => State!.HalfBatches = half)" />
+            <SfCheckBox Label="Half batches" Checked="State!.HalfBatches" Disabled="State!.IsSchedule" CheckedChanged="(bool half) => Record(() => State!.HalfBatches = half)" />
         </div>
         @if (State!.SalesNote is { } salesNote)
         {
@@ -82,15 +83,25 @@
                         <th class="col-number">Pieces</th>
                         <th class="col-number">Made</th>
                         <th class="col-number">Left Over</th>
+                        @if (State!.IsSchedule)
+                        {
+                            <th>Shift</th>
+                            <th>Line or Oven</th>
+                        }
                         <th class="col-number">Sales</th>
                         <th class="col-number">Profit</th>
                     </Header>
                     <Row Context="line">
                         <td class="cell-text">@line.ProductName</td>
-                        <td><NumberField TValue="decimal" Value="line.Units" ValueChanged="v => line.Units = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal" Value="line.Units" ValueChanged="v => line.Units = v" Format="N0" Min="0" CssClass="cell-field" ReadOnly="State!.IsApproved" /></td>
                         <td class="cell-number">@line.PiecesText</td>
                         <td><NumberField TValue="decimal?" Value="line.MadeUnits" ValueChanged="v => line.MadeUnits = v" Format="N0" Min="0" CssClass="cell-field" /></td>
                         <td><NumberField TValue="decimal?" Value="line.LeftoverUnits" ValueChanged="v => line.LeftoverUnits = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        @if (State!.IsSchedule)
+                        {
+                            <td><TextField Value="@line.Shift" ValueChanged="v => line.Shift = v" ReadOnly="State!.IsApproved" CssClass="cell-field" /></td>
+                            <td><TextField Value="@line.LineOrOven" ValueChanged="v => line.LineOrOven = v" ReadOnly="State!.IsApproved" CssClass="cell-field" /></td>
+                        }
                         <td class="cell-number">@Money(line.Sales)</td>
                         <td class="cell-number">@Money(line.Profit)</td>
                     </Row>
@@ -105,6 +116,42 @@
                             <ActionButton Label="@($"Use the spare: {spare.Text}")" OnClick="() => State!.UseSpareCommand.ExecuteAsync(spare)" />
                         }
                     </div>
+                }
+                break;
+            case "Orders":
+                <div class="move-strip">
+                    <span class="form-label">Take the accepted orders for</span>
+                    <div class="plan-day">
+                        <SfDatePicker ID="plan-orders-day" TValue="DateTime" Value="State!.OrdersDay.ToDateTime(TimeOnly.MinValue)"
+                                      ValueChanged="(DateTime day) => State!.OrdersDay = DateOnly.FromDateTime(day)" Format="ddd d MMM yyyy" Enabled="!State!.IsApproved" />
+                    </div>
+                    <CommandButton Command="State!.TakeOrdersCommand" Label="Take the Orders"
+                                   Tooltip="Combines the day's accepted orders, those on no other plan, into the plan's products, in whole batches, and makes the plan for that day." />
+                </div>
+                @if (State!.IsSchedule)
+                {
+                    <p class="caption form-extra">Production Schedule @State!.ScheduleText</p>
+                    <div class="move-strip">
+                        <label class="form-label" for="plan-prepared-by">Prepared By</label>
+                        <TextField ID="plan-prepared-by" @bind-Value="State!.PreparedBy" ReadOnly="State!.IsApproved" Placeholder="The Production Planner" />
+                        <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve"
+                                       Tooltip="Asks who approves the saved schedule: the Production Supervisor, not whoever prepared it. Nothing is weighed for it until it's approved." />
+                        <CommandButton Command="State!.ReviseCommand" Label="Revise" Tooltip="Unlocks the approved schedule as its next revision, to change and have approved again." />
+                        <CommandButton Command="State!.PrintScheduleCommand" Icon="AppIcon.Print" Label="Print Schedule" Tooltip="The Production Schedule on paper, for the Production Supervisor to sign and the floor to work to." />
+                    </div>
+                    <table class="sheet-table">
+                        <thead><tr><th>Order</th><th>Store</th><th>Customer</th><th>Needed</th><th>Products</th><th class="col-number">Units</th></tr></thead>
+                        <tbody>
+                            @foreach (var order in State!.Orders)
+                            {
+                                <tr @key="order.Id"><td class="cell-text">@order.OrderNumber</td><td class="cell-text">@order.Store</td><td class="cell-text">@order.Customer</td><td class="cell-text">@order.Needed</td><td class="cell-text">@order.Products</td><td class="cell-number">@Grams(order.Units)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="muted form-extra">A plan made from the accepted orders on the Orders screen is a Production Schedule: it's numbered as it's saved, and approved before anything is weighed for it.</p>
                 }
                 break;
             case "Mixing Sheet":
@@ -168,7 +215,7 @@
 </CascadingValue>
 
 @code {
-    private static readonly string[] Parts = ["Plan", "Mixing Sheet", "Purchase Requisition", "Production Results"];
+    private static readonly string[] Parts = ["Plan", "Orders", "Mixing Sheet", "Purchase Requisition", "Production Results"];
 
     private string _part = Parts[0];
 
@@ -180,6 +227,7 @@
         // Export to Excel: the plan, the mixing sheet and the purchase requisition, as the tables show them.
         AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
             interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind, PlanWorkbook.Plan(State!)))));
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
     }
 
     // The day picked, as one undo step.

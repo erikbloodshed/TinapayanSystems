@@ -22,7 +22,7 @@ public partial class SavedPlanLineEntityType
             "TinapayanBMS.Domain.Entities.SavedPlanLine",
             typeof(SavedPlanLine),
             baseEntityType,
-            propertyCount: 8,
+            propertyCount: 10,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -48,6 +48,16 @@ public partial class SavedPlanLineEntityType
             scale: 4);
         leftoverUnits.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         leftoverUnits.AddAnnotation("Relational:ColumnName", "leftover_units");
+
+        var lineOrOven = runtimeEntityType.AddProperty(
+            "LineOrOven",
+            typeof(string),
+            propertyInfo: typeof(SavedPlanLine).GetProperty("LineOrOven", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlanLine).GetField("<LineOrOven>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 40);
+        lineOrOven.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        lineOrOven.AddAnnotation("Relational:ColumnName", "line_or_oven");
 
         var madeUnits = runtimeEntityType.AddProperty(
             "MadeUnits",
@@ -86,6 +96,16 @@ public partial class SavedPlanLineEntityType
             sentinel: 0);
         savedPlanId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         savedPlanId.AddAnnotation("Relational:ColumnName", "saved_plan_id");
+
+        var shift = runtimeEntityType.AddProperty(
+            "Shift",
+            typeof(string),
+            propertyInfo: typeof(SavedPlanLine).GetProperty("Shift", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SavedPlanLine).GetField("<Shift>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 40);
+        shift.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        shift.AddAnnotation("Relational:ColumnName", "shift");
 
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",

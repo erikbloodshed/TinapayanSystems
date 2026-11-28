@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
-using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Infrastructure.Tests.Fixtures;
 using TinapayanBMS.Tests.Common.Fixtures;
@@ -86,12 +85,15 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
         await dbContext.Database.ExecuteSqlRawAsync(sql, Cancellation);
     }
 
-    /// <summary>A saved plan named <paramref name="name"/>: data the update must keep, in a table a new database has empty.</summary>
+    /// <summary>
+    /// A saved plan named <paramref name="name"/>: data the update must keep, in a table a new database has empty. Written
+    /// with the columns every version of the table has, as the database is a version behind the model.
+    /// </summary>
     private async Task AddPlanAsync(string name)
     {
         await using var dbContext = _database.CreateDbContext();
-        dbContext.SavedPlans.Add(new SavedPlan { Name = name, SavedAt = new DateTime(2026, 11, 28, 7, 0, 0) });
-        await dbContext.SaveChangesAsync(Cancellation);
+        await dbContext.Database.ExecuteSqlAsync(
+            $"INSERT INTO saved_plans (name, saved_at, half_batches) VALUES ({name}, TIMESTAMP '2026-11-28 07:00', false)", Cancellation);
     }
 
     private async Task<List<string>> PlanNamesAsync()

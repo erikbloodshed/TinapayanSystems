@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128221818_AddOrderRegister";
+    public override string LastMigrationId => "20261128231445_AddProductionSchedules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -158,6 +158,31 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_divided_mixes");
 
                 b.ToTable("divided_mixes");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.FormSeries", b =>
+            {
+                b.Property<string>("Series")
+                    .HasMaxLength(4)
+                    .HasColumnType("character varying(4)")
+                    .HasColumnName("series")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("Year")
+                    .HasColumnType("integer")
+                    .HasColumnName("year");
+
+                b.Property<int>("Next")
+                    .HasColumnType("integer")
+                    .HasColumnName("next");
+
+                b.HasKey("Series", "Year")
+                    .HasName("pk_form_series");
+
+                b.ToTable("form_series", t =>
+                    {
+                        t.HasCheckConstraint("ck_form_series_next", "next >= 1");
+                    });
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>
@@ -1326,6 +1351,16 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<DateTime?>("ApprovedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("approved_at");
+
+                b.Property<string>("ApprovedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("approved_by")
+                    .UseCollation("case_insensitive");
+
                 b.Property<bool>("HalfBatches")
                     .HasColumnType("boolean")
                     .HasColumnName("half_batches");
@@ -1341,9 +1376,25 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("name")
                     .UseCollation("case_insensitive");
 
+                b.Property<string>("PreparedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("prepared_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("integer")
+                    .HasColumnName("revision");
+
                 b.Property<DateTime>("SavedAt")
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("saved_at");
+
+                b.Property<string>("ScheduleNumber")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("schedule_number")
+                    .UseCollation("case_insensitive");
 
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()
@@ -1354,7 +1405,16 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_saved_plans");
 
-                b.ToTable("saved_plans");
+                b.HasIndex("ScheduleNumber")
+                    .IsUnique()
+                    .HasDatabaseName("ix_saved_plans_schedule_number");
+
+                b.ToTable("saved_plans", t =>
+                    {
+                        t.HasCheckConstraint("ck_saved_plans_approved", "(approved_by IS NULL) = (approved_at IS NULL)");
+
+                        t.HasCheckConstraint("ck_saved_plans_revision", "revision >= 0");
+                    });
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlanLine", b =>
@@ -1370,6 +1430,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("leftover_units");
+
+                b.Property<string>("LineOrOven")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("line_or_oven")
+                    .UseCollation("case_insensitive");
 
                 b.Property<decimal?>("MadeUnits")
                     .HasPrecision(18, 4)
@@ -1390,6 +1456,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("SavedPlanId")
                     .HasColumnType("integer")
                     .HasColumnName("saved_plan_id");
+
+                b.Property<string>("Shift")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("shift")
+                    .UseCollation("case_insensitive");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
@@ -1415,6 +1487,26 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_saved_plan_lines_units", "units > 0");
                     });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlanOrder", b =>
+            {
+                b.Property<int>("SavedPlanId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_plan_id");
+
+                b.Property<int>("ProductionOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("production_order_id");
+
+                b.HasKey("SavedPlanId", "ProductionOrderId")
+                    .HasName("pk_saved_plan_orders");
+
+                b.HasIndex("ProductionOrderId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_saved_plan_orders_production_order_id");
+
+                b.ToTable("saved_plan_orders");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
@@ -1720,6 +1812,23 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_saved_plan_lines_saved_plans_saved_plan_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlanOrder", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.ProductionOrder", null)
+                    .WithMany()
+                    .HasForeignKey("ProductionOrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_saved_plan_orders_production_orders_production_order_id");
+
+                b.HasOne("TinapayanBMS.Domain.Entities.SavedPlan", null)
+                    .WithMany("Orders")
+                    .HasForeignKey("SavedPlanId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_saved_plan_orders_saved_plans_saved_plan_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.Store", "Store")
@@ -1779,6 +1888,8 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlan", b =>
             {
                 b.Navigation("Lines");
+
+                b.Navigation("Orders");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>

@@ -67,6 +67,43 @@ public sealed class PlanLineRow(int productId, string productName, decimal units
         }
     }
 
+
+    private string _shift = string.Empty;
+
+    /// <summary>On a Production Schedule: the shift it's made in.</summary>
+    public string Shift
+    {
+        get => _shift;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _shift, value ?? string.Empty))
+            {
+                changed();
+            }
+        }
+    }
+
+    private string _lineOrOven = string.Empty;
+
+    /// <summary>On a Production Schedule: the line or oven it's made on.</summary>
+    public string LineOrOven
+    {
+        get => _lineOrOven;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _lineOrOven, value ?? string.Empty))
+            {
+                changed();
+            }
+        }
+    }
+
+    /// <summary>Sets the shift and line or oven as read, telling no one: a plan put into the form.</summary>
+    internal void TakeSchedule(string? shift, string? lineOrOven)
+    {
+        _shift = shift ?? string.Empty;
+        _lineOrOven = lineOrOven ?? string.Empty;
+    }
     /// <summary>Sets what was made and left over as read, telling no one: a plan put into the form.</summary>
     internal void TakeResults(decimal? made, decimal? leftover)
     {
@@ -163,3 +200,34 @@ public sealed record PlanPrintout(
     public string Title => (Name ?? "Production Plan")
         + (MakeOn is { } day ? " · " + day.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) : string.Empty);
 }
+
+/// <summary>An accepted order a Production Schedule is made from, as its Orders table shows it.</summary>
+/// <param name="Needed">"Sat 5 Dec 2026, 8:00 AM".</param>
+public sealed record PlanOrderRow(int Id, string OrderNumber, string Store, string? Customer, string Needed, TimeOnly? NeededAt, decimal Units, string Products, IReadOnlyList<int> ProductIds);
+
+/// <summary>A line of a Production Schedule on paper: a product, how many, for whom, when, and where it's made.</summary>
+/// <param name="Orders">The orders it serves: "SO-12, R-4".</param>
+/// <param name="ReadyBy">The earliest pickup or delivery time among them; blank with none.</param>
+public sealed record SchedulePrintLine(string Product, decimal Units, string Orders, string ReadyBy, string Shift, string LineOrOven);
+
+/// <summary>A mix on a Production Schedule on paper: its batches and the extra output rounding up gives.</summary>
+public sealed record ScheduleMixLine(string Mix, decimal Batches, string For, string Extra);
+
+/// <summary>
+/// A Production Schedule on paper (SOP-PRD-001, section 5): its number, revision and date; the orders it covers; for each
+/// product, the orders it serves, how many, when they're needed, the shift and the line or oven; the mixes and their whole
+/// batches with the extra output; the recipes as of the last sync; and who prepared and approved it.
+/// </summary>
+public sealed record SchedulePrintout(
+    string Number,
+    int Revision,
+    string Name,
+    DateOnly? MakeOn,
+    IReadOnlyList<PlanOrderRow> Orders,
+    IReadOnlyList<SchedulePrintLine> Lines,
+    IReadOnlyList<ScheduleMixLine> Mixes,
+    DateTime? RecipesAsOf,
+    string? PreparedBy,
+    string? ApprovedBy,
+    DateTime? ApprovedAt,
+    DateTime PrintedAt);

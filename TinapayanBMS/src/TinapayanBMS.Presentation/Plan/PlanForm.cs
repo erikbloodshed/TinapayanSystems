@@ -11,14 +11,17 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanBMS.Presentation.Plan;
 
 /// <summary>A line of a plan's form as it stands.</summary>
-public sealed record PlanLineSnapshot(int ProductId, string ProductName, decimal Units, decimal? MadeUnits, decimal? LeftoverUnits);
+public sealed record PlanLineSnapshot(
+    int ProductId, string ProductName, decimal Units, decimal? MadeUnits, decimal? LeftoverUnits, string? Shift = null, string? LineOrOven = null);
 
 /// <summary>A plan's form as it stands: what an undo step puts back, and what Save compares.</summary>
-public sealed record PlanFormSnapshot(int EditingId, string Name, DateOnly? MakeOn, bool HalfBatches, ImmutableArray<PlanLineSnapshot> Lines)
+public sealed record PlanFormSnapshot(
+    int EditingId, string Name, DateOnly? MakeOn, bool HalfBatches, ImmutableArray<PlanLineSnapshot> Lines, string PreparedBy, ImmutableArray<int> OrderIds)
     : IFormSnapshot<PlanFormSnapshot>
 {
     public bool ShowsSameAs(PlanFormSnapshot other) =>
-        (EditingId, Name, MakeOn, HalfBatches) == (other.EditingId, other.Name, other.MakeOn, other.HalfBatches) && Lines.SequenceEqual(other.Lines);
+        (EditingId, Name, MakeOn, HalfBatches, PreparedBy) == (other.EditingId, other.Name, other.MakeOn, other.HalfBatches, other.PreparedBy)
+        && Lines.SequenceEqual(other.Lines) && OrderIds.SequenceEqual(other.OrderIds);
 }
 
 /// <summary>
@@ -29,7 +32,7 @@ public sealed record PlanFormSnapshot(int EditingId, string Name, DateOnly? Make
 /// another PC's, its xmin), Save as New and Delete; Weigh this Plan hands the sheet to Prepare, and Print and Export to
 /// Excel take it as its tables show it. As the WPF app's Plan screen, in a record view as TinapayanRMS's.
 /// </summary>
-public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable, IRecordScreen, ITabForm
+public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable, IRecordScreen, ITabForm
 {
     public const string NewTitle = "New plan";
     private readonly PlanState _view;
@@ -61,13 +64,14 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         SaveCommand = new ScreenCommand(() => RunSaveAsync(() => SaveAsync(asNew: false)), () => History.IsDirty || EditingId == 0);
         SaveAsNewCommand = new ScreenCommand(() => RunSaveAsync(() => SaveAsync(asNew: true)), () => EditingId != 0);
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(SelectedRow!, this), () => SelectedRow is not null);
-        AddLineCommand = new ScreenCommand(() => RunSafelyAsync(AddLine), () => ProductToAdd is not null && UnitsToAdd > 0);
-        RemoveLineCommand = new ScreenCommand(() => RunSafelyAsync(RemoveLine), () => SelectedLine is not null);
-        UseSpareCommand = new ScreenCommand<SpareUse>(spare => RunSafelyAsync(() => UseSpare(spare)));
+        AddLineCommand = new ScreenCommand(() => RunSafelyAsync(AddLine), () => !IsApproved && ProductToAdd is not null && UnitsToAdd > 0);
+        RemoveLineCommand = new ScreenCommand(() => RunSafelyAsync(RemoveLine), () => !IsApproved && SelectedLine is not null);
+        UseSpareCommand = new ScreenCommand<SpareUse>(spare => RunSafelyAsync(() => UseSpare(spare)), _ => !IsApproved);
         ClearMakeOnCommand = ScreenCommand.Of(() => AsUndoStep(() => MakeOn = null), () => MakeOn is not null);
         WeighCommand = new ScreenCommand(() => RunSafelyAsync(Weigh), () => HasSheet);
         PrintCommand = new ScreenCommand(() => RunSafelyAsync(() => _view.Print(Printout())), () => Lines.Count > 0);
         ExportCommand = new ScreenCommand(() => ExportToExcelAsync(PlanState.ExportTitle), () => Lines.Count > 0);
+        StartSchedule();
         ClearForm();
     }
 
@@ -350,6 +354,7 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         var product = _view.Planning.Products.GetValueOrDefault(line.ProductId);
         var row = new PlanLineRow(line.ProductId, product?.Name ?? line.ProductName, line.Units, product is { IsComposite: false } ? product.QuantityRequired : 0, Replan);
         row.TakeResults(line.MadeUnits, line.LeftoverUnits);
+        row.TakeSchedule(line.Shift, line.LineOrOven);
         return row;
     }
 
@@ -435,8 +440,12 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
                     Units = l.Units,
                     MadeUnits = l.MadeUnits,
                     LeftoverUnits = l.LeftoverUnits,
+                    Shift = l.Shift,
+                    LineOrOven = l.LineOrOven,
                 }),
             ],
+            PreparedBy = PreparedBy,
+            Orders = [.. Orders.Select(o => new SavedPlanOrder { ProductionOrderId = o.Id })],
         };
         var saved = await _plans.SaveAsync(plan, CancellationToken.None);
         await LoadCommand.ExecuteAsync();
@@ -459,6 +468,7 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         _halfBatches = false;
         RaisePropertyChanged(nameof(HalfBatches));
         ReplaceLines([]);
+        LoadSchedule(null);
         Replan();
         History.MarkClean();
     }
@@ -485,7 +495,8 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         MakeOn = plan.MakeOn;
         _halfBatches = plan.HalfBatches;
         RaisePropertyChanged(nameof(HalfBatches));
-        ReplaceLines(plan.Lines.OrderBy(l => l.SortOrder).Select(l => new PlanLineSnapshot(l.ProductId, l.ProductName, l.Units, l.MadeUnits, l.LeftoverUnits)));
+        ReplaceLines(plan.Lines.OrderBy(l => l.SortOrder).Select(l => new PlanLineSnapshot(l.ProductId, l.ProductName, l.Units, l.MadeUnits, l.LeftoverUnits, l.Shift, l.LineOrOven)));
+        LoadSchedule(plan);
         Replan();
         History.MarkClean();
     }
@@ -529,7 +540,9 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         PlanName,
         MakeOn,
         HalfBatches,
-        [.. Lines.Select(l => new PlanLineSnapshot(l.ProductId, l.ProductName, l.Units, l.MadeUnits, l.LeftoverUnits))]);
+        [.. Lines.Select(l => new PlanLineSnapshot(l.ProductId, l.ProductName, l.Units, l.MadeUnits, l.LeftoverUnits, l.Shift, l.LineOrOven))],
+        PreparedBy,
+        [.. Orders.Select(o => o.Id)]);
 
     protected override void RestoreSnapshot(PlanFormSnapshot snapshot, PlanFormSnapshot? settledThen)
     {
@@ -539,6 +552,8 @@ public sealed class PlanForm : RecordScreenState<PlanFormSnapshot>, IDisposable,
         _halfBatches = snapshot.HalfBatches;
         RaisePropertyChanged(nameof(HalfBatches));
         ReplaceLines(snapshot.Lines);
+        PreparedBy = snapshot.PreparedBy;
+        ReplaceOrders(snapshot.OrderIds);
         Replan();
     }
 
