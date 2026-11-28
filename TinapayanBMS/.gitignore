@@ -27,3 +27,7 @@ _ReSharper*/
 
 # APM dependencies
 apm_modules/
+
+# Syncfusion's Blazor skills, which `apm install` puts in .claude/skills from apm.yml: installed per PC, as TinapayanRMS
+# keeps them, not committed.
+.claude/skills/syncfusion-blazor-*/

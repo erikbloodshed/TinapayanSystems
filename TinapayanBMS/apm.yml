@@ -9,7 +9,7 @@ targets:
   - claude
 dependencies:
   apm:
-    - syncfusion/wpf-ui-builder
+    - syncfusion/blazor-ui-components-skills
   mcp: []
 includes: auto
 scripts: {}

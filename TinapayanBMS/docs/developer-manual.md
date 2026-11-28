@@ -73,8 +73,9 @@ How the code is put together and how to work on it. The design decisions and the
 
 - `scripts/Setup-Database.ps1`
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
-- `.claude/skills/` (Syncfusion's WPF skills, and `run-tinapayanbms` for driving the app)
-- `apm.yml` and `skills-lock.json`, which install and pin those skills.
+- `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): TinapayanRMS's.
+- `.github/workflows/build.yml` (GitHub CI on every push to `main` and every pull request: the build with warnings as errors, the missing-migration check and the whole suite, on a runner with its own PostgreSQL 18) and `.github/dependabot.yml` (the weekly updates, grouped as the packages must move): TinapayanRMS's.
+- `.claude/skills/` (`run-tinapayanbms` for driving the app; Syncfusion's Blazor skills, installed by `apm install` from `apm.yml` and kept out of git) and `.mcp.json` (Syncfusion's Blazor documentation server, `syncfusion-blazor`).
 
 ## 4. Architecture
 

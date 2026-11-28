@@ -17,6 +17,9 @@ dotnet build TinapayanBMS.slnx
 dotnet test --solution TinapayanBMS.slnx                                          # all tests
 dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"
 dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --treenode-filter "/*/*/*/*SomeTestName*"   # /assembly/namespace/class/test
+powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1               # only the test projects your changes reach, skipping those that passed on them (-Near, -List, -Class, -Since, -Rerun)
+powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 ApplicationCore -Class "*PackRulesTests"   # rerun a class on each save, by hot reload
+gh run list --branch main --limit 3                                                # GitHub CI's last runs (gh run watch <id>, gh run view <id> --log-failed)
 
 dotnet ef migrations add <Name>
 dotnet ef database update
@@ -26,6 +29,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBM
 
 - **Migrations come only from `dotnet ef migrations add`.** Never write or edit one by hand. `TinapayanBMSDbContextFactory` provides the design-time DbContext.
 - **The app runs on a compiled EF Core model** (`Infrastructure/CompiledModels/`). Regenerate it with `dotnet ef dbcontext optimize` (above) after any model change, and never edit it by hand. `CompiledModelTests` fail while it's stale.
+- **While developing, run what a change reaches:** `scripts/Test-Changed.ps1` picks the test projects from the project references. The full suite still decides when work is done, and GitHub CI (`.github/workflows/build.yml`, RMS's) runs it on every push to `main` and every pull request, with warnings as errors and the missing-migration check. Neither script runs while that project's tests already are: stop any `Watch-Tests.ps1` first.
 - **Work counts as done** when the solution builds with no warnings, all tests pass, and any new migration applies cleanly to the local database. A change users can see also updates `docs/user-manual.md` in the same change. A change to anything `docs/developer-manual.md` describes also updates it in the same change.
 - **The app, the database tests and `dotnet ef` need the local PostgreSQL 18 server** (`localhost:5432`), reached as the `tinapayanbms` role, whose password is in `%APPDATA%\postgresql\pgpass.conf`. `scripts/Setup-Database.ps1` creates the role, the dev database `tinapayanbms` and the pgpass line, and applies the migrations. Query it with `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U tinapayanbms -d tinapayanbms`. Names are snake_case. Never print `pgpass.conf`.
 - **Recipes come from TinapayanRMS's Recipe API**, by default at `http://localhost:5290`: run `dotnet run --project src/TinapayanRMS.RecipeApi` in `../TinapayanRMS`. `RmsSync` copies them into the `recipe_*` tables at startup, every 30 minutes and on Sync, and every screen reads that copy (`IRecipeCopyRepository`), never RMS. Its JSON records are copied in `ApplicationCore/Rms/RmsContracts.cs`; when RMS's `Contracts/RecipeContracts.cs` gains a field TinapayanBMS needs, copy it here and into the copy's tables too.
@@ -45,5 +49,10 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBM
 
 ## UI work
 
-- **Prefer a Syncfusion control over its native WPF equivalent**, styled only through the theme (Windows11Light, recoloured to Catppuccin Latte Sky, as RMS). The `syncfusion-wpf-*` skills in `.claude/skills/` and the `syncfusion-wpf` MCP server (`.mcp.json`, keyed from the `SYNCFUSION_API_KEY` environment variable) come first, then the Sample Browser source at `C:\Users\Public\Documents\Syncfusion\WPF\34.2.2\SampleBrowser\`, then `ilspycmd`.
-- **Before launching the app**, close any copy the user has open, and run it on the secondary monitor through the `run-tinapayanbms` skill.
+The screens are built as TinapayanRMS's are: its CLAUDE.md "UI work", its `docs/plan/maui-app.md` ("How it's built") and its developer manual's "The UI layer" say why each rule below exists.
+
+- **Prefer a Syncfusion Blazor component over a plain HTML control where one fits.** All Syncfusion packages share one version, `SyncfusionVersion` in `Directory.Packages.props`. The theme is Syncfusion Blazor's Fluent 2 (`fluent2-lite.css`), recoloured to Catppuccin Latte Sky in `Components/wwwroot/app.css`; icons are Syncfusion's own, drawn by `SfIcon` through `AppIcons`. **The page loads the scripts of only the Syncfusion components named in `Components/wwwroot/syncfusion.js`**: a component new to the screens goes there too, or it fails in the window (`SyncfusionScriptsTests` checks the list).
+- **To learn how a Syncfusion Blazor component is meant to be used**, the `syncfusion-blazor-*` skills in `.claude/skills/` (installed by `apm install` from `apm.yml`, kept out of git) and the `syncfusion-blazor` MCP server (`.mcp.json`, keyed from the `SYNCFUSION_API_KEY` environment variable) come first, then how RMS uses it, then `ilspycmd` on `~/.nuget/packages/syncfusion.blazor.*/<version>/lib/net10.0/`.
+- **Use RMS's shared components for what the screens type into** (`TextField`, `NumberField`, `PickField`, `LineGrid`), never a Syncfusion input or an `<input>` of your own. **Never write into a box that has the cursor**, **bind a picker by index**, **key a table's rows** (`@key`), and **make a repeated row's handlers once**. **A tooltip is an element's `data-title`**, never a `title`.
+- **A component that redraws on a screen state's events asks a `RedrawGate`**, and lets go of whatever it hooked into something that outlives it in its `Dispose`: the screen states last as long as the window. An `SfGrid`'s rows are a `TableRows` filled with `ReplaceWith`, inside a `SelfDrawn`.
+- **Check a screen in the app's window before calling it done**: bUnit has no web view, so focus, typing, printing, the dialogs, the Vim keys and the title bar only show there. Close any copy the user has open first, and run it on the secondary monitor through the `run-tinapayanbms` skill (rewritten for the MAUI window in the port's Phase 2).
