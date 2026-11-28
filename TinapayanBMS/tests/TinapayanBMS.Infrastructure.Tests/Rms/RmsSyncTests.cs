@@ -8,7 +8,8 @@ using TinapayanBMS.Tests.Common.Fixtures;
 namespace TinapayanBMS.Infrastructure.Tests.Rms;
 
 /// <summary>A sync from RMS (stood in for) into a real database: all of it or none of it.</summary>
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private const int Flour = 1, Box = 50, PandesalDough = 10, SweetDough = 11, Pandesal = 100;
@@ -35,7 +36,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         return rms;
     }
 
-    [Fact]
+    [Test]
     public async Task A_sync_copies_the_recipes_materials_prices_and_packaging()
     {
         var synced = await SyncAsync(Shop(), new DateTime(2026, 10, 31, 6, 0, 0));
@@ -48,7 +49,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
             p.Category == "Bread" && p.WastagePercent == 5m && p.Costing == new RmsProductCosting(null, 7.5m, 12m, 4.2m));
     }
 
-    [Fact]
+    [Test]
     public async Task RMS_going_away_part_way_leaves_the_last_copy_whole()
     {
         var rms = Shop();
@@ -64,7 +65,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         (await copy.GetLastSyncAsync(Cancellation))!.SyncedAt.Should().Be(new DateTime(2026, 10, 31, 6, 0, 0));
     }
 
-    [Fact]
+    [Test]
     public async Task Saved_plans_are_left_as_they_are()
     {
         await SyncAsync(Shop());

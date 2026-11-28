@@ -8,7 +8,8 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private SavedPlanRepository CreateRepository() => new(CreateDbContextFactory());
@@ -28,7 +29,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         ],
     };
 
-    [Fact]
+    [Test]
     public async Task A_plan_is_saved_with_its_lines_in_order_and_read_back_newest_first()
     {
         var repository = CreateRepository();
@@ -46,7 +47,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         plans[0].Lines.Select(l => (l.ProductName, l.Units)).Should().Equal(("Pandesal", 300m), ("Ube Roll", 40m));
     }
 
-    [Fact]
+    [Test]
     public async Task Saving_over_a_plan_replaces_its_lines()
     {
         var repository = CreateRepository();
@@ -60,7 +61,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         plan.Lines.Select(l => (l.ProductId, l.Units)).Should().Equal((101, 80m));
     }
 
-    [Fact]
+    [Test]
     public async Task What_was_made_and_left_over_is_saved_with_the_lines()
     {
         var repository = CreateRepository();
@@ -75,7 +76,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         (await repository.GetAllAsync(Cancellation)).Single().Lines[1].MadeUnits.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task A_save_or_delete_over_another_PCs_change_is_refused()
     {
         var repository = CreateRepository();
@@ -89,7 +90,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedPlanRepository.ChangedElsewhereText);
     }
 
-    [Fact]
+    [Test]
     public async Task A_plan_is_deleted_with_its_lines_and_one_already_gone_is_no_error()
     {
         var repository = CreateRepository();
@@ -101,7 +102,7 @@ public class SavedPlanPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         (await repository.GetAllAsync(Cancellation)).Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task A_plan_that_cant_be_saved_is_refused_before_anything_is_written()
     {
         var empty = Saturday();

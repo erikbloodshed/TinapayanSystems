@@ -18,13 +18,13 @@ public sealed class JsonSettingsStoreTests : IDisposable
         }
     }
 
-    [Fact]
+    [Test]
     public void With_nothing_saved_the_Recipe_API_is_looked_for_on_this_PC()
     {
         new JsonSettingsStore(_folder).LoadRms().Should().Be(RmsSettings.Default);
     }
 
-    [Fact]
+    [Test]
     public void What_was_saved_is_read_back()
     {
         new JsonSettingsStore(_folder).SaveRms(new RmsSettings("http://office-pc:5290", "s3cret"));
@@ -32,7 +32,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         new JsonSettingsStore(_folder).LoadRms().Should().Be(new RmsSettings("http://office-pc:5290", "s3cret"));
     }
 
-    [Fact]
+    [Test]
     public void A_file_that_cant_be_read_gives_the_defaults()
     {
         Directory.CreateDirectory(_folder);
@@ -41,7 +41,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         new JsonSettingsStore(_folder).LoadRms().Should().Be(RmsSettings.Default);
     }
 
-    [Fact]
+    [Test]
     public void The_plan_table_is_kept_beside_the_address_and_neither_save_loses_the_other()
     {
         var store = new JsonSettingsStore(_folder);
@@ -61,7 +61,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         new JsonSettingsStore(_folder).LoadRms().Key.Should().Be("s3cret");
     }
 
-    [Fact]
+    [Test]
     public void The_Vim_keys_start_off_and_are_kept_beside_the_rest()
     {
         var store = new JsonSettingsStore(_folder);

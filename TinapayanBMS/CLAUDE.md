@@ -15,8 +15,8 @@ Run everything from the repo root. The .NET 11 SDK (11.0.100, the release, as Ti
 ```sh
 dotnet build TinapayanBMS.slnx
 dotnet test --solution TinapayanBMS.slnx                                          # all tests
-dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --filter-class "*PackRulesTests"
-dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --filter-method "*SomeTestName"
+dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"
+dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --treenode-filter "/*/*/*/*SomeTestName*"   # /assembly/namespace/class/test
 
 dotnet ef migrations add <Name>
 dotnet ef database update
@@ -40,7 +40,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBM
 - **Each repository call makes its own short-lived context** from `IDbContextFactory`. A write that must be all or nothing is one `SaveChanges` (Record Packs). There's no unit of work across repositories yet.
 - **Packs are snapshots**: a pack keeps the mix's name and its lines' names and grams, so it doesn't depend on RMS afterwards. A pack's `Version` is PostgreSQL's `xmin`, so a change saved over another PC's is refused.
 - **A failure never escapes a screen**, as in RMS: rules throw `BusinessRuleException`; RMS out of reach is `RmsUnavailableException`; a screen state runs actions in `RunSafelyAsync` and loads in `LoadSafelyAsync` or `LoadLatest`; `Failure` words them.
-- **Tests (xUnit v3, AwesomeAssertions) use a real database**, `tinapayanbms_test_infrastructure`, reset by Respawn. Database test classes inherit `PersistenceTestBase` and carry `[Collection(DatabaseCollection.Name)]`. The only stand-in is for RMS itself: `FakeRmsRecipeSource`, synced into the test database with `PersistenceTestBase.SyncAsync`, and a handler answering as the Recipe API in `RmsRecipeClientTests`.
+- **Tests (TUnit, AwesomeAssertions) use a real database**, `tinapayanbms_test_infrastructure`, reset by Respawn. How to write one (the two attributes every database test class needs, TUnit's parallelism, decimals in test data) is in `tests/CLAUDE.md`, which loads when you work under `tests/`. The only stand-in is for RMS itself: `FakeRmsRecipeSource`, synced into the test database with `PersistenceTestBase.SyncAsync`, and a handler answering as the Recipe API in `RmsRecipeClientTests`.
 - **Grams are `decimal`** (`numeric(18,4)`), never turned from a `double`.
 
 ## UI work

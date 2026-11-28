@@ -15,7 +15,7 @@ public class ProductionResultsTests
         [13] = new PlanProduct(13, "Cookie", [], null, QuantityRequired: 1, WastagePercent: 3m),
     };
 
-    [Fact]
+    [Test]
     public void Results_add_up_by_category_in_pieces_and_leave_out_lines_with_nothing_made_typed()
     {
         SavedPlan[] plans =
@@ -39,7 +39,7 @@ public class ProductionResultsTests
         rows[1].Note.Should().Be("Short by more than its Wastage %");
     }
 
-    [Fact]
+    [Test]
     public void A_category_making_more_than_planned_is_short_by_less_than_0_and_not_over_its_wastage()
     {
         var rows = ProductionResults.Analyse([Plan(1, Line(10, 100m, made: 104m))], Products);
@@ -49,7 +49,7 @@ public class ProductionResultsTests
         rows.Single().Note.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void A_product_the_copy_no_longer_has_is_left_out()
     {
         ProductionResults.Analyse([Plan(1, Line(99, 100m, made: 80m))], Products).Should().BeEmpty();

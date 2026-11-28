@@ -14,9 +14,9 @@ namespace TinapayanBMS.Infrastructure.Tests.Rms;
 /// </summary>
 public class RmsRecipeClientTests
 {
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+    private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    [Fact]
+    [Test]
     public async Task It_asks_at_the_address_in_settings_with_the_key_and_reads_the_answer()
     {
         HttpRequestMessage? asked = null;
@@ -37,7 +37,7 @@ public class RmsRecipeClientTests
         mix.Lines.Should().Equal(new RmsMixLine(1, "Flour", 1000m, true));
     }
 
-    [Fact]
+    [Test]
     public async Task A_products_recipe_comes_with_its_sections_lines_and_add_ins()
     {
         Uri? asked = null;
@@ -63,7 +63,7 @@ public class RmsRecipeClientTests
         section.AddIns.Should().Equal(new RmsPlanLine(9, "Ube Flavour", 15m));
     }
 
-    [Fact]
+    [Test]
     public async Task The_boms_and_an_ingredients_planning_fields_are_read()
     {
         var client = Client(RmsSettings.Default, request => request.RequestUri!.AbsolutePath.EndsWith("/boms", StringComparison.Ordinal)
@@ -79,7 +79,7 @@ public class RmsRecipeClientTests
         ingredients.Should().Equal(new RmsIngredient(50, "Custard", 4, "In-House", "Made", 10m, null, null, 9));
     }
 
-    [Fact]
+    [Test]
     public async Task The_materials_come_with_their_unit_cost_and_what_they_are_bought_in()
     {
         var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.OK, """
@@ -91,7 +91,7 @@ public class RmsRecipeClientTests
         materials.Should().Equal(new RmsMaterial(7, "Bread Flour", "Ingredient", "g", 0.052m, "sack", 25000m, 1300m));
     }
 
-    [Fact]
+    [Test]
     public async Task A_refusal_comes_back_in_RMSs_own_words()
     {
         var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.BadRequest, """{"error":"Give at least one product to make."}"""));
@@ -101,7 +101,7 @@ public class RmsRecipeClientTests
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("Give at least one product to make.");
     }
 
-    [Fact]
+    [Test]
     public async Task A_key_RMS_doesnt_take_says_to_check_it()
     {
         var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.Unauthorized, """{"error":"Send the Recipe API's key in the X-Api-Key header."}"""));
@@ -111,7 +111,7 @@ public class RmsRecipeClientTests
         await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("TinapayanRMS didn't accept the key.*");
     }
 
-    [Fact]
+    [Test]
     public async Task Something_else_answering_at_the_address_is_said_to_be_not_the_Recipe_API()
     {
         var client = Client(RmsSettings.Default, _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>router</html>", Encoding.UTF8, "text/html") });
@@ -121,7 +121,7 @@ public class RmsRecipeClientTests
         await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("What answered at http://localhost:5290 isn't TinapayanRMS's Recipe API.*");
     }
 
-    [Fact]
+    [Test]
     public async Task An_address_that_isnt_a_web_address_is_refused_before_anything_is_sent()
     {
         var client = Client(new RmsSettings("office pc", null), _ => throw new InvalidOperationException("Nothing should be sent."));
@@ -131,7 +131,7 @@ public class RmsRecipeClientTests
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("\"office pc\" isn't a web address.*");
     }
 
-    [Fact]
+    [Test]
     public async Task An_address_where_nothing_listens_says_to_check_RMS_is_running()
     {
         // Port 1 on this PC: nothing listens there, so the connection is refused at once.

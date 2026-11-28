@@ -40,7 +40,7 @@ public class PlanSheetBuilderTests
         ],
         [new(Custard, Egg, 100m, false), new(Custard, Milk, 300m, false)]);
 
-    [Fact]
+    [Test]
     public void A_linked_dough_is_named_for_itself_and_a_products_own_section_for_the_product_and_its_tab()
     {
         var sheet = PlanSheetBuilder.Build([(CheeseRoll, 30m), (EggTart, 20m)], Shop());
@@ -52,7 +52,7 @@ public class PlanSheetBuilderTests
         sheet.Notes.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void A_products_own_add_ins_make_a_mix_of_their_own_named_with_them()
     {
         var sheet = PlanSheetBuilder.Build([(UbeRoll, 30m), (CheeseRoll, 30m)], Shop());
@@ -62,7 +62,7 @@ public class PlanSheetBuilderTests
         sheet.Mixes[1].BatchWeight.Should().Be(1100m);
     }
 
-    [Fact]
+    [Test]
     public void A_made_ingredient_is_prepared_from_its_bom_scaled_to_the_grams_the_mixes_take()
     {
         var sheet = PlanSheetBuilder.Build([(EggTart, 20m)], Shop());
@@ -72,7 +72,7 @@ public class PlanSheetBuilderTests
         custard.Lines.Should().Equal(new SheetLine(Egg, "Egg", 250m), new SheetLine(Milk, "Milk", 750m));
     }
 
-    [Fact]
+    [Test]
     public void A_mix_says_what_its_batches_make_spare_and_offers_it_to_the_plan()
     {
         // 30 rolls from a 40-piece batch leave 10 spare, which can go into the plan with no more mixing.
@@ -83,7 +83,7 @@ public class PlanSheetBuilderTests
         sheet.SpareUses.Select(s => s.Text).Should().Contain("10 Cheese Roll");
     }
 
-    [Fact]
+    [Test]
     public void What_it_couldnt_work_out_is_said_in_a_sentence()
     {
         var data = PlanningData.From(
@@ -100,7 +100,7 @@ public class PlanSheetBuilderTests
             "A product in the plan is no longer there, so it isn't planned.");
     }
 
-    [Fact]
+    [Test]
     public void A_piece_size_this_app_doesnt_know_is_taken_as_none()
     {
         var data = PlanningData.From(
@@ -112,7 +112,7 @@ public class PlanSheetBuilderTests
         PlanSheetBuilder.Build([(1, 10m)], data).Notes.Should().ContainSingle().Which.Should().Contain("no weight per piece or yield");
     }
 
-    [Fact]
+    [Test]
     public void Half_batches_round_each_mix_up_to_the_next_half()
     {
         var sheet = PlanSheetBuilder.Build([(CheeseRoll, 50m)], Shop(), halfBatches: true);
@@ -138,7 +138,7 @@ public class PlanSheetBuilderTests
         [],
         [new(Flour, "Flour", "Ingredient", "g", 0.05m, "sack", 25000m, 1250m), new(50, "Pandesal Bag", "Packaging", "pc", 1.5m, "pack", 100m, 150m)]);
 
-    [Fact]
+    [Test]
     public void The_requisition_buys_ingredients_then_packaging_in_whole_purchase_units()
     {
         // 60 pieces take 1.5 batches, so 2: 2,000 g of flour, and a bag each.
@@ -151,7 +151,7 @@ public class PlanSheetBuilderTests
         sheet.TotalBuyCost.Should().Be(1400m);
     }
 
-    [Fact]
+    [Test]
     public void A_lines_sales_are_at_its_worked_out_price_with_no_current_price_and_say_so()
     {
         var money = PlanSheetBuilder.MoneyOf([(1, 60m), (99, 5m)], Priced());
@@ -164,7 +164,7 @@ public class PlanSheetBuilderTests
         money.Note.Should().Be("No Current Price for Pandesal, so its sales are at the selling price its costing works out.");
     }
 
-    [Fact]
+    [Test]
     public void Nothing_planned_is_an_empty_sheet()
     {
         PlanSheetBuilder.Build([], Shop()).Should().BeSameAs(PlanSheet.Empty);

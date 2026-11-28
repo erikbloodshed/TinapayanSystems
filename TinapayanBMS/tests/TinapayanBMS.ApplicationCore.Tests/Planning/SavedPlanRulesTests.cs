@@ -9,7 +9,7 @@ public class SavedPlanRulesTests
 {
     private static readonly SavedPlanLine[] OneLine = [new() { ProductId = 1, ProductName = "Pandesal", Units = 300m }];
 
-    [Fact]
+    [Test]
     public void A_plan_with_a_name_and_units_to_make_can_be_saved()
     {
         var check = () => SavedPlanRules.EnsureValid("Saturday", OneLine);
@@ -17,9 +17,9 @@ public class SavedPlanRulesTests
         check.Should().NotThrow();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
+    [Test]
+    [Arguments("")]
+    [Arguments("   ")]
     public void A_plan_needs_a_name(string name)
     {
         var check = () => SavedPlanRules.EnsureValid(name, OneLine);
@@ -27,7 +27,7 @@ public class SavedPlanRulesTests
         check.Should().Throw<BusinessRuleException>().WithMessage(SavedPlanRules.NameRequiredText);
     }
 
-    [Fact]
+    [Test]
     public void A_name_too_long_is_refused()
     {
         var check = () => SavedPlanRules.EnsureValid(new string('x', SavedPlan.NameMaxLength + 1), OneLine);
@@ -35,7 +35,7 @@ public class SavedPlanRulesTests
         check.Should().Throw<BusinessRuleException>().WithMessage(SavedPlanRules.NameTooLongText);
     }
 
-    [Fact]
+    [Test]
     public void A_plan_of_nothing_or_of_no_units_is_refused()
     {
         var empty = () => SavedPlanRules.EnsureValid("Saturday", []);
@@ -45,7 +45,7 @@ public class SavedPlanRulesTests
         none.Should().Throw<BusinessRuleException>().WithMessage(SavedPlanRules.UnitsText);
     }
 
-    [Fact]
+    [Test]
     public void Results_that_cant_be_are_refused()
     {
         SavedPlanLine Line(decimal? made, decimal? left) => new() { ProductId = 1, Units = 300m, MadeUnits = made, LeftoverUnits = left };

@@ -32,7 +32,7 @@ public class ProductionPlanRulesTests
         (Made: Glaze, Line: (EggWhite, 500m)),
     }.ToLookup(b => b.Made, b => b.Line);
 
-    [Fact]
+    [Test]
     public void One_product_needs_the_whole_batches_its_pieces_take()
     {
         // 85 pieces at 60 g from a 1,700 g dough are exactly 3 batches, not a hair over and so 4.
@@ -46,7 +46,7 @@ public class ProductionPlanRulesTests
         plan.Issues.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void Products_sharing_a_dough_share_its_batches_before_they_are_rounded_up()
     {
         // Each takes 40 pieces of 10 g from a 1,000 g dough: 0.4 of a batch each, so 1 batch between them, not 2.
@@ -65,7 +65,7 @@ public class ProductionPlanRulesTests
         plan.Purchases[Flour].Should().Be(1000m);
     }
 
-    [Fact]
+    [Test]
     public void A_use_with_add_ins_of_its_own_is_a_mix_of_its_own_and_its_add_ins_go_in_every_batch()
     {
         // The ube loaf adds 100 g of ube to the 1,000 g dough: 1,100 g a batch, 110 g a piece from its 11 pieces.
@@ -86,7 +86,7 @@ public class ProductionPlanRulesTests
         plan.Purchases[Flour].Should().Be(3000m);
     }
 
-    [Fact]
+    [Test]
     public void A_typed_weight_and_a_typed_yield_count_as_the_Scaling_tab_counts_them()
     {
         var plan = Plan(
@@ -104,7 +104,7 @@ public class ProductionPlanRulesTests
         plan.Mixes.Single(m => m.SubAssemblyId == Filling).Batches.Should().Be(3m);
     }
 
-    [Fact]
+    [Test]
     public void A_section_with_no_piece_size_or_no_lines_is_left_out_and_said()
     {
         var plan = Plan(
@@ -117,7 +117,7 @@ public class ProductionPlanRulesTests
             new PlanIssue.NoLines(1, Filling));
     }
 
-    [Fact]
+    [Test]
     public void A_composite_makes_its_products_times_their_quantity_and_brings_their_packaging_only_when_it_includes_it()
     {
         var single = Recipe(Section(Dough, [(Flour, 1000m)], weightPerPiece: 10m)) with { PackagingPerUnit = [(Bag, 1m)] };
@@ -133,7 +133,7 @@ public class ProductionPlanRulesTests
         bagged.Purchases[Bag].Should().Be(60m);
     }
 
-    [Fact]
+    [Test]
     public void Packaging_is_its_quantity_per_unit_times_the_units()
     {
         var pack = Recipe(Section(Dough, [(Flour, 1000m)], weightPerPiece: 10m)) with { QuantityRequired = 8, PackagingPerUnit = [(Box, 1m), (Bag, 8m)] };
@@ -145,7 +145,7 @@ public class ProductionPlanRulesTests
         plan.Mixes.Single().Uses.Single().Pieces.Should().Be(160m);
     }
 
-    [Fact]
+    [Test]
     public void A_made_ingredient_is_bought_as_what_it_is_made_of_to_any_depth()
     {
         // 400 g of glaze takes 200 g of syrup and 200 g of egg white; 200 g of syrup takes 250 g of sugar (20% boils off).
@@ -157,7 +157,7 @@ public class ProductionPlanRulesTests
         plan.Purchases.Should().NotContainKeys(Glaze, Syrup, EggWhite);
     }
 
-    [Fact]
+    [Test]
     public void Parts_of_one_ingredient_take_the_largest_share_with_its_own_use_on_top()
     {
         // 300 g of white (60%) is 500 g of eggs and 120 g of yolk (30%) is 400 g: the same 500 g give both. 50 g whole on top.
@@ -168,7 +168,7 @@ public class ProductionPlanRulesTests
         plan.Purchases.Should().Equal(new Dictionary<int, decimal> { [Egg] = 550m });
     }
 
-    [Fact]
+    [Test]
     public void A_made_ingredient_with_no_bom_and_a_broken_link_are_bought_as_they_are_and_said()
     {
         var ingredients = new Dictionary<int, PlanIngredient>(Ingredients)
@@ -188,7 +188,7 @@ public class ProductionPlanRulesTests
             [new PlanIssue.MadeWithoutBom(Syrup), new PlanIssue.BrokenLink(EggWhite)], o => o.ComparingByValue<PlanIssue>());
     }
 
-    [Fact]
+    [Test]
     public void A_product_gone_and_a_composite_holding_itself_are_said_not_planned()
     {
         var plan = Plan([(9, 1m), (2, 1m)], new() { [2] = new PlanRecipe(1, [], [], [(2, 1)], false) });
@@ -197,7 +197,7 @@ public class ProductionPlanRulesTests
         plan.Mixes.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void A_mix_lists_what_goes_into_a_batch_its_lines_then_its_add_ins()
     {
         var plan = Plan(
@@ -207,7 +207,7 @@ public class ProductionPlanRulesTests
         plan.Mixes.Single().Lines.Should().Equal((Flour, 1000m), (Sugar, 100m), (Ube, 100m));
     }
 
-    [Fact]
+    [Test]
     public void With_half_batches_a_mix_is_rounded_up_to_the_next_half_batch()
     {
         // 120 pieces of 10 g from a 1,000 g dough are 1.2 batches: 1.5 in half batches, where whole ones make 2.
@@ -221,7 +221,7 @@ public class ProductionPlanRulesTests
         half.Purchases[Flour].Should().Be(1500m);
     }
 
-    [Fact]
+    [Test]
     public void The_batches_rounded_up_leave_spare_pieces_for_each_product_the_mix_is_for()
     {
         // 40 pieces of 10 g and 40 of 20 g from a 1,000 g dough are 1.2 batches between them: 2 are made, and the 800 g
@@ -241,7 +241,7 @@ public class ProductionPlanRulesTests
         ProductionPlanRules.SparePieces(mix, 3).Should().Be(0m, "the mix isn't for it");
     }
 
-    [Fact]
+    [Test]
     public void Exact_batches_leave_nothing_spare_and_a_part_of_a_piece_isnt_one()
     {
         // 85 pieces at 60 g from 1,700 g are exactly 3 batches; 7 pieces at 350 g are 2.45 batches of 1,000 g, so 3 are made
@@ -253,7 +253,7 @@ public class ProductionPlanRulesTests
         ProductionPlanRules.SparePieces(rounded.Mixes.Single(), 1).Should().Be(1m);
     }
 
-    [Fact]
+    [Test]
     public void A_made_ingredient_to_prepare_lists_its_bom_scaled_to_the_grams_to_prepare()
     {
         // 400 g of glaze takes 200 g of syrup and 200 g of egg white; 200 g of syrup takes 250 g of sugar.
@@ -263,7 +263,7 @@ public class ProductionPlanRulesTests
         plan.PreparedLines[Syrup].Should().Equal((Sugar, 250m));
     }
 
-    [Fact]
+    [Test]
     public void A_lines_sales_are_its_units_at_the_price_and_its_profit_is_over_the_base_cost_once_vat_is_out()
     {
         // 10 at 56 with 12% VAT sell for 560, 500 before VAT; at a base cost of 40 they cost 400, so 100 is profit.
@@ -274,7 +274,7 @@ public class ProductionPlanRulesTests
         sales.Profit.Should().Be(100m);
     }
 
-    [Fact]
+    [Test]
     public void The_spare_of_a_mix_for_one_product_goes_to_it_whole()
     {
         // 70 pieces of 10 g from a 1,000 g dough: 1 batch of 100, so 30 more need no more mixing.
@@ -283,7 +283,7 @@ public class ProductionPlanRulesTests
         UnitsFromSpare([(1, 70m)], recipes, productId: 1).Should().Be(30);
     }
 
-    [Fact]
+    [Test]
     public void The_spare_goes_no_further_than_every_one_of_its_mixes_has_room_for()
     {
         // The dough has room for 30 more, but the filling, 70 of 40 a batch, only for 10 before it needs a third batch.
@@ -295,7 +295,7 @@ public class ProductionPlanRulesTests
         UnitsFromSpare([(1, 70m)], recipes, productId: 1).Should().Be(10);
     }
 
-    [Fact]
+    [Test]
     public void The_spare_goes_in_whole_sellable_units()
     {
         // 8 boxes of 8 are 64 pieces of a 100-piece batch: the 36 spare make 4 more boxes, with 4 pieces over.
@@ -307,7 +307,7 @@ public class ProductionPlanRulesTests
         UnitsFromSpare([(1, 8m)], recipes, productId: 1).Should().Be(4);
     }
 
-    [Fact]
+    [Test]
     public void A_shared_mix_has_room_for_its_spare_in_either_product_and_none_for_a_product_not_planned()
     {
         var recipes = new Dictionary<int, PlanRecipe>

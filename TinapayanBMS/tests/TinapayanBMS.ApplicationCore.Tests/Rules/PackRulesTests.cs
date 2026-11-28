@@ -16,25 +16,27 @@ public class PackRulesTests
     private static readonly WeighLine Yeast = new(2, "Yeast", 15m);
     private static readonly WeighLine Milk = new(3, "Milk", 450m);
 
-    public static TheoryData<decimal, decimal[]> Fractions => new()
-    {
-        { 1m, [1m] },
-        { 2m, [1m, 1m] },
-        { 2.5m, [1m, 1m, 0.5m] },
-        { 0.5m, [0.5m] },
-    };
+    // Each row a new array, through a Func: TUnit hands one test's arguments to no other (TUnit0046). Decimals as m
+    // literals, never doubles an attribute would carry.
+    public static IEnumerable<Func<(decimal Batches, decimal[] Expected)>> Fractions() =>
+    [
+        () => (1m, [1m]),
+        () => (2m, [1m, 1m]),
+        () => (2.5m, [1m, 1m, 0.5m]),
+        () => (0.5m, [0.5m]),
+    ];
 
-    [Theory]
-    [MemberData(nameof(Fractions))]
+    [Test]
+    [MethodDataSource(nameof(Fractions))]
     public void Batches_are_weighed_whole_with_a_half_batch_last(decimal batches, decimal[] expected)
     {
         PackRules.BatchFractions("Pandesal Dough", batches).Should().Equal(expected);
     }
 
-    public static TheoryData<decimal> NotBatches => new() { 0m, -1m, 1.25m };
+    public static IEnumerable<decimal> NotBatches() => [0m, -1m, 1.25m];
 
-    [Theory]
-    [MemberData(nameof(NotBatches))]
+    [Test]
+    [MethodDataSource(nameof(NotBatches))]
     public void Anything_but_whole_batches_and_a_half_is_refused(decimal batches)
     {
         var refused = () => PackRules.BatchFractions("Pandesal Dough", batches);
@@ -42,7 +44,7 @@ public class PackRulesTests
         refused.Should().Throw<BusinessRuleException>().WithMessage("Pandesal Dough: weigh whole batches, or a half batch on top, *");
     }
 
-    [Fact]
+    [Test]
     public void Each_batch_has_a_pack_for_each_group_a_half_batch_weighing_half_of_every_line()
     {
         var mix = new WorksheetMix(7, "Pandesal Dough", "Dough", 1.5m, [Flour, Yeast, Milk]);
@@ -63,7 +65,7 @@ public class PackRulesTests
         });
     }
 
-    [Fact]
+    [Test]
     public void A_pack_is_used_by_its_groups_hours_after_weighing_or_never_runs_out_without_them()
     {
         var packs = PackRules.PacksFor(
@@ -72,7 +74,7 @@ public class PackRulesTests
         packs.Select(p => p.UseBy).Should().Equal(null, new DateTime(2026, 11, 2, 17, 30, 0));
     }
 
-    [Fact]
+    [Test]
     public void An_ingredient_split_between_groups_is_in_each_of_their_packs()
     {
         var mix = new WorksheetMix(7, "Pandesal Dough", "Dough", 1m, [Flour, Milk]);
@@ -84,9 +86,9 @@ public class PackRulesTests
         packs.Select(p => p.TotalGrams).Should().Equal(1300m, 150m);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("   ")]
+    [Test]
+    [Arguments(null)]
+    [Arguments("   ")]
     public void A_discard_needs_a_reason(string? reason)
     {
         var refused = () => PackRules.DiscardReason(reason);
@@ -94,25 +96,25 @@ public class PackRulesTests
         refused.Should().Throw<BusinessRuleException>().WithMessage("Say why the pack is being thrown away.");
     }
 
-    [Fact]
+    [Test]
     public void A_discards_reason_is_trimmed()
     {
         PackRules.DiscardReason("  dropped on the floor ").Should().Be("dropped on the floor");
     }
 
-    public static TheoryData<PackStatus, int?, int, PackUrgency> Urgencies => new()
-    {
+    public static IEnumerable<(PackStatus Status, int? UseByHours, int HoursLater, PackUrgency Expected)> Urgencies() =>
+    [
         // A 12-hour pack weighed at 5:30, looked at so many hours later.
-        { PackStatus.OnHand, 12, 1, PackUrgency.None },
-        { PackStatus.OnHand, 12, 10, PackUrgency.DueSoon },
-        { PackStatus.OnHand, 12, 12, PackUrgency.Expired },
-        { PackStatus.OnHand, 12, 20, PackUrgency.Expired },
-        { PackStatus.OnHand, null, 200, PackUrgency.None },
-        { PackStatus.Used, 12, 20, PackUrgency.None },
-    };
+        (PackStatus.OnHand, 12, 1, PackUrgency.None),
+        (PackStatus.OnHand, 12, 10, PackUrgency.DueSoon),
+        (PackStatus.OnHand, 12, 12, PackUrgency.Expired),
+        (PackStatus.OnHand, 12, 20, PackUrgency.Expired),
+        (PackStatus.OnHand, null, 200, PackUrgency.None),
+        (PackStatus.Used, 12, 20, PackUrgency.None),
+    ];
 
-    [Theory]
-    [MemberData(nameof(Urgencies))]
+    [Test]
+    [MethodDataSource(nameof(Urgencies))]
     public void A_pack_on_hand_is_due_soon_in_its_last_two_hours_and_expired_after(PackStatus status, int? useByHours, int hoursLater, PackUrgency expected)
     {
         var pack = new Pack { Status = status, PreparedAt = Weighed, UseBy = PackRules.UseBy(Weighed, useByHours) };
@@ -120,7 +122,7 @@ public class PackRulesTests
         PackRules.UrgencyOf(pack, Weighed.AddHours(hoursLater)).Should().Be(expected);
     }
 
-    [Fact]
+    [Test]
     public void A_batch_counts_as_complete_only_while_every_one_of_its_packs_is_on_hand()
     {
         static Pack Of(int session, int batch, decimal fraction, PackStatus status) =>

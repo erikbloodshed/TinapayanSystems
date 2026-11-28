@@ -27,7 +27,7 @@ public class WorksheetRulesTests
         new RmsMix(7, "Pandesal Dough", 1, "Dough", 1, 1465m, null),
         [new(1, "Flour", 1000m, true), new(2, "Yeast", 15m, false), new(3, "Milk", 450m, false)]);
 
-    [Fact]
+    [Test]
     public void A_mix_picked_by_hand_brings_its_lines()
     {
         var mix = WorksheetRules.FromMix(Pandesal, 2.5m);
@@ -36,7 +36,7 @@ public class WorksheetRulesTests
         mix.LinesPerBatch.Should().Equal(new WeighLine(1, "Flour", 1000m), new WeighLine(2, "Yeast", 15m), new WeighLine(3, "Milk", 450m));
     }
 
-    [Fact]
+    [Test]
     public void A_mix_picked_by_hand_is_refused_batches_that_arent_whole_or_a_half()
     {
         var refused = () => WorksheetRules.FromMix(Pandesal, 1.25m);
@@ -44,7 +44,7 @@ public class WorksheetRulesTests
         refused.Should().Throw<BusinessRuleException>().WithMessage("Pandesal Dough: weigh whole batches*");
     }
 
-    [Fact]
+    [Test]
     public void A_plan_brings_its_mixes_in_their_batches_then_its_made_ingredients_once_their_parts_scaled_to_their_mixs_batches()
     {
         var plan = new PlanSheet(
@@ -66,7 +66,7 @@ public class WorksheetRulesTests
         mixes[1].LinesPerBatch.Should().Equal(new WeighLine(3, "Milk", 500m), new WeighLine(4, "Sugar", 100m));
     }
 
-    [Fact]
+    [Test]
     public void The_session_has_every_mixs_packs_batch_by_batch_and_group_by_group()
     {
         var mixes = new[]
@@ -88,7 +88,7 @@ public class WorksheetRulesTests
             ("Custard", 1, "Wet", 200m));
     }
 
-    [Fact]
+    [Test]
     public void A_worksheet_with_lines_split_into_more_than_they_have_is_refused_naming_every_one_of_every_mix()
     {
         var mixes = new[]
@@ -103,7 +103,7 @@ public class WorksheetRulesTests
             "Some ingredients are split into more than the recipe has: Custard (Milk: 100 g of 80 g). *");
     }
 
-    [Fact]
+    [Test]
     public void An_empty_worksheet_is_refused()
     {
         var refused = () => WorksheetRules.SessionFor([], Divider, Groups, Weighed, PrepSource.Mixes, "Picked", null);
@@ -111,7 +111,7 @@ public class WorksheetRulesTests
         refused.Should().Throw<BusinessRuleException>().WithMessage("There's nothing to record*");
     }
 
-    [Fact]
+    [Test]
     public void A_worksheet_with_no_groups_to_weigh_into_is_refused()
     {
         var refused = () => WorksheetRules.SessionFor(

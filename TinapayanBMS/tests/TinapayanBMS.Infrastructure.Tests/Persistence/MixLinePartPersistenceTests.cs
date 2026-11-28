@@ -8,7 +8,8 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private const int Dough = 10;
@@ -17,7 +18,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
 
     private MixLinePartRepository CreateRepository() => new(CreateDbContextFactory());
 
-    [Fact]
+    [Test]
     public async Task Setting_a_lines_parts_replaces_that_lines_parts_only()
     {
         var main = await AddGroupAsync("Main", 1);
@@ -37,7 +38,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
         ]);
     }
 
-    [Fact]
+    [Test]
     public async Task Setting_no_parts_puts_the_line_back_together()
     {
         var main = await AddGroupAsync("Main", 1);
@@ -50,7 +51,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
         (await repository.GetAllAsync(Cancellation)).Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task A_group_that_isnt_there_is_refused()
     {
         var refused = () => CreateRepository().SetAsync(Dough, Sugar, [new(999, null)], "Dough: Sugar", Cancellation);
@@ -58,7 +59,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("That group is no longer there.*");
     }
 
-    [Fact]
+    [Test]
     public async Task A_line_has_one_part_per_group_one_rest_and_no_part_without_grams_above_0()
     {
         var main = await AddGroupAsync("Main", 1);
@@ -74,7 +75,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
         await noGrams.Should().ThrowAsync<DbUpdateException>();
     }
 
-    [Fact]
+    [Test]
     public async Task A_part_keeps_its_grams_to_four_places()
     {
         var main = await AddGroupAsync("Main", 1);

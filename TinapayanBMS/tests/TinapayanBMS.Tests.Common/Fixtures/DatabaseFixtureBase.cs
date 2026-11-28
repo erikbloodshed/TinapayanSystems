@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Respawn;
+using TUnit.Core.Interfaces;
 using TinapayanBMS.Infrastructure;
 
 namespace TinapayanBMS.Tests.Common.Fixtures;
@@ -13,10 +15,20 @@ namespace TinapayanBMS.Tests.Common.Fixtures;
 /// since `dotnet test --solution` runs the test projects side by side and a shared database
 /// would be reset under another project's running test. Every table is emptied, the component
 /// groups the migration seeds (Main, Dry, Wet) included, so a test adds the groups it needs.
+/// <para>
+/// TUnit makes one for each key a class's keyed ClassDataSource names (its DatabaseCollection), so a project with several
+/// database collections has one of these for each, and each takes a database of its own: the first the project's name,
+/// the next ones that name with _2, _3 and so on. The collections then run side by side, where one database would make
+/// every database test of a project run after the other. TUnit initializes it before its first test. As
+/// TinapayanRMS's.
+/// </para>
 /// </summary>
-public abstract class DatabaseFixtureBase : IAsyncLifetime
+public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
 {
     private static readonly string[] TablesExcludedFromReset = ["__EFMigrationsHistory"];
+
+    /// <summary>How many fixtures of this run have taken each project's database name.</summary>
+    private static readonly ConcurrentDictionary<string, int> FixturesByName = new();
 
     private Respawner _respawner = null!;
 
@@ -24,6 +36,12 @@ public abstract class DatabaseFixtureBase : IAsyncLifetime
 
     protected DatabaseFixtureBase(string databaseName)
     {
+        var number = FixturesByName.AddOrUpdate(databaseName, 1, (_, taken) => taken + 1);
+        if (number > 1)
+        {
+            databaseName = $"{databaseName}_{number}";
+        }
+
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false)
@@ -37,28 +55,46 @@ public abstract class DatabaseFixtureBase : IAsyncLifetime
         ConnectionString = builder.ConnectionString;
     }
 
-    public async ValueTask InitializeAsync()
+    public async Task InitializeAsync()
     {
         await using (var dbContext = new TinapayanBMSDbContext(TinapayanBMSDbContext.CreateOptions(ConnectionString)))
         {
+            // A database an earlier run left is emptied before it's migrated, so a migration that brings data in finds
+            // the same empty tables it would on a new PC, not the rows the last run's last test left (TinapayanRMS's data
+            // upgrades broke a unique index on them, 2026-11-18).
+            if (await dbContext.Database.CanConnectAsync() && (await dbContext.Database.GetAppliedMigrationsAsync()).Any())
+            {
+                await using var leftover = new NpgsqlConnection(ConnectionString);
+                await leftover.OpenAsync();
+                await (await CreateRespawnerAsync(leftover)).ResetAsync(leftover);
+            }
+
             await dbContext.Database.MigrateAsync();
         }
 
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
+        _respawner = await CreateRespawnerAsync(connection);
+    }
 
-        _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
+    /// <summary>
+    /// What empties every table of the database as it now is, but the migrations' history: a DELETE of each, in the order
+    /// their foreign keys allow, not Respawn's one TRUNCATE of them all. A test leaves a handful of rows, which a DELETE
+    /// clears in about a millisecond, where a TRUNCATE gives each table new files and took about 0.3 s a test in
+    /// TinapayanRMS (2026-11-23). Neither restarts the ids.
+    /// </summary>
+    private static Task<Respawner> CreateRespawnerAsync(NpgsqlConnection connection) =>
+        Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
             SchemasToInclude = ["public"],
             TablesToIgnore = [.. TablesExcludedFromReset.Select(t => new Respawn.Graph.Table(t))],
+            FormatDeleteStatement = table => $"DELETE FROM {table.GetFullName('"')};",
         });
-    }
 
     /// <summary>
-    /// Empties every table. Respawn truncates them, which waits for the locks any read still running holds, such as a
-    /// background load the last test left going; PostgreSQL ends one of the two as a deadlock when they cross, so it's
-    /// tried again.
+    /// Empties every table. The deletes wait for the locks any write still running holds, such as a background save the
+    /// last test left going; PostgreSQL ends one of the two as a deadlock when they cross, so it's tried again.
     /// </summary>
     public async Task ResetAsync()
     {

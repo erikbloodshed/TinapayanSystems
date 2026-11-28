@@ -13,7 +13,8 @@ using TinapayanBMS.Tests.Common.Fixtures;
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
 /// <summary>The copy of RMS's recipes as a sync leaves it (RmsSync over RecipeCopyRepository), read back as the screens read it.</summary>
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private const int Flour = 1, Water = 2, Custard = 50;
@@ -41,7 +42,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         return rms;
     }
 
-    [Fact]
+    [Test]
     public async Task The_copy_reads_back_as_RMS_gave_it()
     {
         await SyncAsync(Shop());
@@ -55,7 +56,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         (await repository.GetProductsAsync(Cancellation)).Select(p => p.Name).Should().Equal("Egg Tart", "Pandesal");
     }
 
-    [Fact]
+    [Test]
     public async Task The_planning_data_has_the_recipes_add_ins_and_boms_in_order()
     {
         await SyncAsync(Shop());
@@ -73,7 +74,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         data.MadeFrom[Custard].Should().Be(77);
     }
 
-    [Fact]
+    [Test]
     public async Task A_second_sync_drops_what_RMS_no_longer_has_and_leaves_the_mixes_division_and_packs_alone()
     {
         var rms = Shop();
@@ -108,7 +109,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         (await dbContext.Packs.Select(p => p.MixName).ToListAsync(Cancellation)).Should().Equal("Egg Tart Filling");
     }
 
-    [Fact]
+    [Test]
     public async Task The_last_sync_says_when_and_how_much_and_is_one_row()
     {
         var repository = CreateRepository();

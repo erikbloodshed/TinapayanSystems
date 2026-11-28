@@ -58,7 +58,6 @@
     <!-- Renders the window's Blazor components in a test, without a web view (TinapayanBMS.Components.Tests). -->
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <!-- PageScripts.Tests drives the Edge installed: a new version drives a newer Edge, so check it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
@@ -70,8 +69,5 @@
          package would add its own assertions beside AwesomeAssertions. Move both together. -->
     <PackageVersion Include="TUnit.Core" Version="1.87.12" />
     <PackageVersion Include="TUnit.Engine" Version="1.87.12" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />
   </ItemGroup>
 </Project>

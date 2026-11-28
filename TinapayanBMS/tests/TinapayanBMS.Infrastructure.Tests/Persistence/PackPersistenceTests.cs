@@ -8,7 +8,8 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private static readonly DateTime Weighed = new(2026, 11, 2, 5, 30, 0);
@@ -28,7 +29,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
             Cancellation);
     }
 
-    [Fact]
+    [Test]
     public async Task A_session_is_recorded_with_its_packs_and_their_lines()
     {
         await RecordPandesalAsync();
@@ -41,7 +42,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
         (await repository.GetLinesAsync(packs[1].Id, Cancellation)).Select(l => (l.IngredientName, l.Grams)).Should().Equal(("Water", 600m));
     }
 
-    [Fact]
+    [Test]
     public async Task A_session_with_no_packs_is_refused()
     {
         var refused = () => CreateRepository().RecordAsync(new PrepSession { PreparedAt = Weighed, SourceDescription = "Nothing" }, Cancellation);
@@ -49,7 +50,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's nothing to record: the worksheet has no packs.");
     }
 
-    [Fact]
+    [Test]
     public async Task A_pack_is_used_discarded_with_its_reason_and_put_back_on_hand()
     {
         await RecordPandesalAsync();
@@ -70,7 +71,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
         (back.Status, back.ClosedAt, back.DiscardReason).Should().Be((PackStatus.OnHand, (DateTime?)null, (string?)null));
     }
 
-    [Fact]
+    [Test]
     public async Task A_change_made_over_another_PCs_change_is_refused()
     {
         await RecordPandesalAsync();
@@ -83,7 +84,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage(PackRepository.ChangedElsewhereText);
     }
 
-    [Fact]
+    [Test]
     public async Task The_shelf_reads_only_batches_with_a_pack_on_hand_or_in_the_status_shown_with_all_their_packs()
     {
         await RecordPandesalAsync();

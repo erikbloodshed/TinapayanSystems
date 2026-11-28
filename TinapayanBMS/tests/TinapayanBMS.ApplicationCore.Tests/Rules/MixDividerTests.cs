@@ -28,7 +28,7 @@ public class MixDividerTests
     private static IEnumerable<(string Group, string Ingredient, decimal Grams)> Flatten(MixDivision division) =>
         division.Groups.SelectMany(g => g.Lines.Select(l => (g.Group.Name, l.Ingredient, l.Grams)));
 
-    [Fact]
+    [Test]
     public void A_mix_nobody_divided_goes_whole_into_the_first_group()
     {
         var division = new MixDivider([]).Divide(Dough, [FlourLine, SugarLine, WaterLine], 1m, Groups);
@@ -37,7 +37,7 @@ public class MixDividerTests
         division.OverSplit.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void A_split_line_puts_its_parts_grams_in_their_groups_and_the_rest_in_its_rest_group_the_groups_in_their_order()
     {
         var divider = new MixDivider(
@@ -53,7 +53,7 @@ public class MixDividerTests
             ("Main", "Flour", 1000m), ("Main", "Sugar", 900m), ("Wet", "Sugar", 300m), ("Wet", "Water", 600m));
     }
 
-    [Fact]
+    [Test]
     public void A_recipe_changed_in_rms_changes_the_rest_only()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Main, null), Part(Dough, Sugar, Dry, 300m)]);
@@ -63,7 +63,7 @@ public class MixDividerTests
         Flatten(division).Should().Equal(("Main", "Sugar", 1000m), ("Dry", "Sugar", 300m));
     }
 
-    [Fact]
+    [Test]
     public void Parts_that_take_the_whole_line_leave_its_rest_group_none_of_it()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Main, null), Part(Dough, Sugar, Dry, 400m), Part(Dough, Sugar, Wet, 800m)]);
@@ -74,7 +74,7 @@ public class MixDividerTests
         division.OverSplit.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void Parts_that_take_more_than_the_recipe_now_has_are_over_split()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Main, null), Part(Dough, Sugar, Dry, 900m), Part(Dough, Sugar, Wet, 500m)]);
@@ -85,7 +85,7 @@ public class MixDividerTests
         Flatten(division).Should().Equal(("Dry", "Sugar", 900m), ("Wet", "Sugar", 500m));
     }
 
-    [Fact]
+    [Test]
     public void A_mixs_division_is_its_own_and_no_other_mixs()
     {
         var divider = new MixDivider([Part(Syrup, Sugar, Wet, null)]);
@@ -95,7 +95,7 @@ public class MixDividerTests
         Flatten(divider.Divide(null, [SugarLine], 1m, Groups)).Should().Equal(("Main", "Sugar", 1200m));
     }
 
-    [Fact]
+    [Test]
     public void A_made_ingredients_parts_are_scaled_with_its_lines()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Main, null), Part(Dough, Sugar, Dry, 300m)]);
@@ -105,7 +105,7 @@ public class MixDividerTests
         Flatten(division).Should().Equal(("Main", "Sugar", 450m), ("Dry", "Sugar", 150m));
     }
 
-    [Fact]
+    [Test]
     public void A_part_in_a_group_thats_gone_leaves_its_grams_to_the_rest_and_a_rest_there_goes_to_the_first_group()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Wet, null), Part(Dough, Sugar, Dry, 300m)]);
@@ -116,13 +116,13 @@ public class MixDividerTests
         Flatten(divider.Divide(Dough, [SugarLine], 1m, [Main, Dry])).Should().Equal(("Main", "Sugar", 900m), ("Dry", "Sugar", 300m));
     }
 
-    [Fact]
+    [Test]
     public void With_no_groups_nothing_is_divided()
     {
         new MixDivider([]).Divide(Dough, [FlourLine], 1m, []).Groups.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void Parts_of_reads_a_lines_parts_as_saved()
     {
         var divider = new MixDivider([Part(Dough, Sugar, Main, null), Part(Dough, Sugar, Dry, 300m)]);

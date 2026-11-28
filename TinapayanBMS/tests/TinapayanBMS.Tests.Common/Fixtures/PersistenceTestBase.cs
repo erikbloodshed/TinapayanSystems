@@ -8,20 +8,21 @@ namespace TinapayanBMS.Tests.Common.Fixtures;
 
 /// <summary>
 /// The base of every test class on a database: the database is emptied before each test (Respawn), and contexts, a
-/// factory and seeding helpers are made on it. Each concrete class must also carry [Collection(DatabaseCollection.Name)]:
-/// xUnit isn't guaranteed to honour it on a base class, and without it tests could run side by side on the one database.
+/// factory and seeding helpers are made on it.
+/// <para>
+/// Each concrete class names its collection itself, as TinapayanRMS's do: [NotInParallel(DatabaseCollection.Name)] and
+/// [ClassDataSource&lt;DatabaseFixture&gt;(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]. Without NotInParallel
+/// the class's tests would run side by side against one database, each resetting it under the others; without the keyed
+/// ClassDataSource, TUnit has no fixture to construct it with.
+/// </para>
 /// </summary>
-public abstract class PersistenceTestBase(DatabaseFixtureBase fixture) : IAsyncLifetime
+public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
 {
-    protected static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+    protected static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public ValueTask InitializeAsync() => new(fixture.ResetAsync());
-
-    public ValueTask DisposeAsync()
-    {
-        GC.SuppressFinalize(this);
-        return ValueTask.CompletedTask;
-    }
+    /// <summary>Empties the test database before each test.</summary>
+    [Before(Test)]
+    public Task ResetDatabaseAsync() => fixture.ResetAsync();
 
     protected TinapayanBMSDbContext CreateDbContext() => new(TinapayanBMSDbContext.CreateOptions(fixture.ConnectionString));
 

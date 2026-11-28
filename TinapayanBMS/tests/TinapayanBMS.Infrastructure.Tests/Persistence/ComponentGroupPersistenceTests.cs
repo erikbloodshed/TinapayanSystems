@@ -10,12 +10,13 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
-[Collection(DatabaseCollection.Name)]
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private ComponentGroupRepository CreateRepository() => new(CreateDbContextFactory());
 
-    [Fact]
+    [Test]
     public async Task Groups_come_in_their_order_then_by_name()
     {
         await AddGroupAsync("Wet", 3);
@@ -28,7 +29,7 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
         groups.Select(g => g.Name).Should().Equal("Main", "Bowl", "Dry", "Wet");
     }
 
-    [Fact]
+    [Test]
     public async Task A_group_is_added_and_then_updated()
     {
         var repository = CreateRepository();
@@ -40,7 +41,7 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
         (saved.Id, saved.Name, saved.SortOrder, saved.UseByHours).Should().Be((id, "Liquids", 4, 12));
     }
 
-    [Fact]
+    [Test]
     public async Task A_name_taken_in_another_case_is_refused_by_the_database()
     {
         await AddGroupAsync("Dry", 2);
@@ -50,7 +51,7 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
         await refused.Should().ThrowAsync<DbUpdateException>();
     }
 
-    [Fact]
+    [Test]
     public async Task A_group_any_mix_weighs_into_cant_be_deleted()
     {
         var dry = await AddGroupAsync("Dry", 2);
@@ -63,7 +64,7 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
         await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("1 mix weighs part of a batch into Dry. Move those parts to another group on the Mixes screen first.");
     }
 
-    [Fact]
+    [Test]
     public async Task Deleting_a_group_leaves_its_packs_with_its_name()
     {
         var wet = await AddGroupAsync("Wet", 3);

@@ -37,9 +37,8 @@ How the code is put together and how to work on it. The design decisions and the
 | Task | Command |
 |---|---|
 | Build | `dotnet build TinapayanBMS.slnx` |
-| Run | `dotnet run --project src/TinapayanBMS.UI` |
 | All tests | `dotnet test --solution TinapayanBMS.slnx` |
-| One test class | `dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --filter-class "*PackRulesTests"` |
+| One test class | `dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"` |
 | Add a migration | `dotnet ef migrations add <Name>` |
 | Apply migrations | `dotnet ef database update` |
 | Regenerate the compiled model | `dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels` |
@@ -194,22 +193,25 @@ How the code is put together and how to work on it. The design decisions and the
 
 ## 7. Testing
 
+- **TUnit, as TinapayanRMS's tests are** (since 2026-11-28; xUnit v3 before), with AwesomeAssertions, on Microsoft.Testing.Platform. `tests/Directory.Build.props` gives every `*.Tests` project `TUnit.Engine` and compiles in `tests/TestRunSettings.cs` (at most as many tests at once as processors, no HTML report) and `tests/HotReloadReruns.cs`; `Tests.Common` takes `TUnit.Core` only, staying a library. `tests/CLAUDE.md` has the rules for writing one.
+- **TUnit runs every test in parallel**, a class's own tests included, unless a `[NotInParallel]` key holds them apart.
 - **Real database, nothing mocked but RMS.**
-  - Each database-backed project has its own database: `tinapayanbms_test_infrastructure` and `tinapayanbms_test_ui`, each with its own `DatabaseFixture` and `DatabaseCollection`.
-  - The database is migrated once per run, and Respawn empties it before each test, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
-  - Every database test class inherits `PersistenceTestBase` and carries `[Collection(DatabaseCollection.Name)]`.
+  - Each database-backed project has its own database: `tinapayanbms_test_infrastructure` (and, with the port's screens, `tinapayanbms_test_presentation`), each with its own `DatabaseFixture` and `DatabaseCollection`.
+  - The database is migrated once per run, and Respawn empties it before each test with a DELETE of each table, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
+  - Every database test class inherits `PersistenceTestBase` and carries `[NotInParallel(DatabaseCollection.Name)]` and `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`.
 - **RMS is the one stand-in.**
   - `FakeRmsRecipeSource` holds RMS's data in memory and can be made unreachable, all of it or only the product recipes (RMS going away part way through a sync). `AddProduct` makes a product of one section of a mix it holds.
   - A test fills it, then calls `PersistenceTestBase.SyncAsync`, which runs `RmsSync` into the test database as the app does. The screens then read the copy, so a test sets `Unavailable` after syncing to show a screen working with RMS off.
   - `RmsRecipeClientTests` answer through an `HttpMessageHandler` exactly as the Recipe API writes its JSON, and RMS's own `RecipeApiTests` check that side.
   - One test connects to a port where nothing listens.
-- **Decimals** in theory data are `TheoryData<decimal>` with `m` literals.
+- **Decimals** in a test's data come from a `[MethodDataSource]` method as `m` literals, never from an attribute's doubles; a set holding an array comes through a `Func<…>` (TUnit0046).
 
 | Project | What it tests | Needs |
 |---|---|---|
 | `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
 | `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/JsonSettingsStoreTests` (the address, the kept plan table and the Vim keys), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
-| `UI.Tests` | `ViewModels/` (`SettingsViewModelTests`, `KeyboardSettingsViewModelTests`, `RecordNameMatchTests`; `SyncViewModelTests`, `PlanViewModelTests`, `MixesViewModelTests`, `GroupsViewModelTests`, `PrepareViewModelTests` and `PacksViewModelTests`, on the database, RMS stood in for and synced from, the clock a `TestClock`; Plan's, Mixes' and Groups' test `:e name` too); `Printing/` (`PackPrintLayoutTests`, `PlanPrintLayoutTests`), on an STA thread (`StaThread`); `Vim/` (the keymap, key sequences, the command line, sums, hint labels, the mode kept across a dialog, and the keys driven through a real table, list and picker in an offscreen window, `OffscreenGrid`, on an STA thread, skipped without `SYNCFUSION_LICENSE_KEY`) | PostgreSQL for the ViewModel tests but Settings, Keyboard and `RecordNameMatch` |
+
+The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the screen states' in `Presentation.Tests`, the printouts' and the Vim keys' C# in `Components.Tests`, the page's scripts in `PageScripts.Tests`.
 
 ## 8. Common changes
 

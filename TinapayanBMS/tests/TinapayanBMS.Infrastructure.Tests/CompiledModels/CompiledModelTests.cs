@@ -18,7 +18,7 @@ public class CompiledModelTests
 
     private static TinapayanBMSDbContext CreateDbContext() => new(TinapayanBMSDbContext.CreateOptions("Host=unused"));
 
-    [Fact]
+    [Test]
     public void The_context_uses_the_compiled_model()
     {
         using var dbContext = CreateDbContext();
@@ -26,7 +26,7 @@ public class CompiledModelTests
         dbContext.Model.Should().BeSameAs(TinapayanBMSDbContextModel.Instance);
     }
 
-    [Fact]
+    [Test]
     public void The_compiled_model_has_the_configured_entities()
     {
         using var dbContext = CreateDbContext();
@@ -36,7 +36,7 @@ public class CompiledModelTests
             configured.ToDebugString(MetadataDebugStringOptions.ShortDefault), RegenerateIt);
     }
 
-    [Fact]
+    [Test]
     public void The_compiled_model_maps_the_configured_tables()
     {
         using var dbContext = CreateDbContext();
