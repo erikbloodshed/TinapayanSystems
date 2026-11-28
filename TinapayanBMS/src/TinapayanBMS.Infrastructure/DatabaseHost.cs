@@ -4,7 +4,6 @@ using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Infrastructure.Rms;
-using TinapayanBMS.Infrastructure.Services;
 
 namespace TinapayanBMS.Infrastructure;
 
@@ -30,7 +29,6 @@ public static class DatabaseHost
         services.AddSingleton<IPackRepository, PackRepository>();
         services.AddSingleton<IRecipeCopyRepository, RecipeCopyRepository>();
         services.AddSingleton<ISavedPlanRepository, SavedPlanRepository>();
-        services.AddSingleton<ISettingsStore>(new JsonSettingsStore(JsonSettingsStore.DefaultFolder));
 
         // One HttpClient for the app's life, as HttpClient is meant to be used; its connections are renewed every few
         // minutes, so a change of the RMS PC's address on the network is picked up. Each call has its own timeout

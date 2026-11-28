@@ -3,7 +3,7 @@ namespace TinapayanBMS.ApplicationCore.Planning;
 /// <summary>
 /// The Plan screen's table as it was left (RMS kept its Production Plan's the same way, 2026-10-29): its lines, half
 /// batches, day, and the saved plan open with the name typed, so a restart opens on the same plan, changes and all.
-/// Kept with this Windows user's settings on this PC (ISettingsStore).
+/// The WPF app kept it in this Windows user's settings.json; the window opens it once in a New plan tab (ViewStateSeed).
 /// </summary>
 /// <param name="OpenPlanId">The saved plan open in the table; null when none is.</param>
 /// <param name="HasChanges">The table had changes the open plan hasn't saved.</param>

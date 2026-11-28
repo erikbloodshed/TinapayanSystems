@@ -11,7 +11,7 @@ namespace TinapayanBMS.Infrastructure.Rms;
 /// What goes wrong is put in words the screen can show: RMS not running or not reachable, too slow, refusing the key, or
 /// not the Recipe API at all (RmsUnavailableException); a request RMS refuses, in RMS's own words (BusinessRuleException).
 /// </summary>
-public sealed class RmsRecipeClient(HttpClient http, ISettingsStore settings) : IRmsRecipeSource
+public sealed class RmsRecipeClient(HttpClient http, IViewStateStore viewState) : IRmsRecipeSource
 {
     public const string ApiKeyHeader = "X-Api-Key";
 
@@ -46,7 +46,7 @@ public sealed class RmsRecipeClient(HttpClient http, ISettingsStore settings) : 
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
-        var (address, key) = settings.LoadRms();
+        var (address, key) = RmsSettings.ReadFrom(viewState);
         if (!Uri.TryCreate(address.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var baseUri) || baseUri.Scheme is not ("http" or "https"))
         {
             throw new BusinessRuleException(

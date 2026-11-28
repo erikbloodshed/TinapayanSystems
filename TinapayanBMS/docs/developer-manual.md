@@ -86,7 +86,7 @@ How the code is put together and how to work on it. The design decisions and the
   - The ViewModels and Views in UI.
 - **Dependency injection**: `DatabaseHost.AddTinapayanBMSDatabase` (Infrastructure) registers the database, the repositories and what reaches TinapayanRMS, the one way, as RMS's `DatabaseHost` does; the window's own come with the port. Under the WPF app (`CompositionRoot`, at `wpf-final`):
   - `AddDbContextFactory`, with each repository call making its own short-lived context.
-  - The repositories, `ISettingsStore` (`JsonSettingsStore`) and one `HttpClient`, with `IRmsRecipeSource` (`RmsRecipeClient`) on it and `RmsSync` over that and `IRecipeCopyRepository`.
+  - The repositories and one `HttpClient`, with `IRmsRecipeSource` (`RmsRecipeClient`) on it and `RmsSync` over that and `IRecipeCopyRepository`.
   - Serilog's logger, the ViewModels and the main window.
   - Everything is a singleton, as ViewModels outlive any screen.
 - **Startup** (`App`):
@@ -155,13 +155,14 @@ How the code is put together and how to work on it. The design decisions and the
 
 - **The contract.** `ApplicationCore/Rms/RmsContracts.cs` copies RMS's `Contracts/RecipeContracts.cs`, the records under `/api/v1`, as JSON in camelCase. A field RMS adds is ignored until it's copied here. RMS promises to add rather than rename or remove, and to start `/api/v2` otherwise. The endpoints are listed in RMS's developer manual, under "The Recipe API".
 - **The client** (`Infrastructure/Rms/RmsRecipeClient`):
-  - Reads the address and key from `ISettingsStore` at every call, and sends the key as `X-Api-Key`.
+  - Reads the address and key from the view state (`RmsSettings.ReadFrom`) at every call, and sends the key as `X-Api-Key`.
   - Gives each call 20 seconds.
   - Turns what goes wrong into words for the screen:
     - a connection refused, a timeout, a 401, another error status, or an answer that isn't the API's JSON is `RmsUnavailableException`;
     - a 400 or 404 with RMS's `{ error }` is a `BusinessRuleException` with RMS's message;
     - an address that isn't an http(s) URL is refused before anything is sent.
-- **The settings** are `%LocalAppData%\TinapayanBMS\settings.json` (`JsonSettingsStore`), per Windows user and per PC: the Recipe API's address and key, the Plan screen's table (`PlanDraft`) and whether the Vim keys are on. Each save keeps the other parts. A missing or unreadable file gives `RmsSettings.Default`, which is `http://localhost:5290` with no key, and the Vim keys off.
+- **The settings** are the Windows user's view state on this PC, TinapayanRMS's `IViewStateStore` (`JsonViewStateStore`, since 2026-11-28): `%LocalAppData%\TinapayanBMS\Maui\view-state.json`, string lists by key, read once and written whole. The Recipe API's address and key are `recipe-api` (`RmsSettings.ReadFrom` and `WriteTo`), the Vim keys `vim-keys`. A missing or unreadable file reads as empty, which gives `RmsSettings.Default` (`http://localhost:5290` with no key) and the Vim keys off.
+  - `ViewStateSeed` copies the WPF app's `%LocalAppData%\TinapayanBMS\settings.json` in once, at the first start: its address and key, its Vim keys, and its Plan table (`kept-plan-table`, a `PlanDraft`), which the Plan screen opens in a New plan tab the first time. The old file is left as it was.
 - **The copy** (2026-10-31). The screens read RMS's recipes from this database, never from RMS:
   - `RmsSync` reads everything first: `/categories`, `/ingredients`, `/boms`, `/materials`, `/mixes/details` (every mix with its lines in one call), `/products` and `/products/recipes` (with each product's packaging, price, cost and Wastage %). Only then does it hand the lot (`RmsRecipeCopy`) to `IRecipeCopyRepository.ReplaceAsync`, so RMS failing part way leaves the last copy whole.
   - `RecipeCopyRepository.ReplaceAsync` is one transaction under `pg_advisory_xact_lock`: two PCs syncing at once take turns. It empties the `recipe_*` tables with `ExecuteDeleteAsync`, adds the new rows and keeps the one `recipe_sync` row (when, and the counts). Saved plans are this app's own and aren't touched.
@@ -210,7 +211,7 @@ How the code is put together and how to work on it. The design decisions and the
 | Project | What it tests | Needs |
 |---|---|---|
 | `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
-| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/JsonSettingsStoreTests` (the address, the kept plan table and the Vim keys), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
+| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/` (`JsonViewStateStoreTests`, `ViewStateSeedTests`: the WPF app's settings.json brought over once, and the Recipe API kept in the view state; `FailureTests`, on the database), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database) | PostgreSQL for `Persistence/` and `RmsSyncTests` |
 
 The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the screen states' in `Presentation.Tests`, the printouts' and the Vim keys' C# in `Components.Tests`, the page's scripts in `PageScripts.Tests`.
 

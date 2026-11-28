@@ -136,7 +136,7 @@ public class RmsRecipeClientTests
     {
         // Port 1 on this PC: nothing listens there, so the connection is refused at once.
         using var http = new HttpClient();
-        var client = new RmsRecipeClient(http, new InMemorySettingsStore(new RmsSettings("http://127.0.0.1:1", null)));
+        var client = new RmsRecipeClient(http, ViewStateWith(new RmsSettings("http://127.0.0.1:1", null)));
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
@@ -144,7 +144,15 @@ public class RmsRecipeClientTests
     }
 
     private static RmsRecipeClient Client(RmsSettings settings, Func<HttpRequestMessage, HttpResponseMessage> answer) =>
-        new(new HttpClient(new AnsweringHandler(answer)), new InMemorySettingsStore(settings));
+        new(new HttpClient(new AnsweringHandler(answer)), ViewStateWith(settings));
+
+    /// <summary>A view state holding <paramref name="settings"/>, as Settings → Recipe API keeps them.</summary>
+    private static InMemoryViewStateStore ViewStateWith(RmsSettings settings)
+    {
+        var viewState = new InMemoryViewStateStore();
+        settings.WriteTo(viewState);
+        return viewState;
+    }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string json) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
