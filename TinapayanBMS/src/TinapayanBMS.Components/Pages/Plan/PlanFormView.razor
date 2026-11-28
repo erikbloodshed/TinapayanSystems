@@ -138,7 +138,9 @@
                                        Tooltip="Asks who approves the saved schedule: the Production Supervisor, not whoever prepared it. Nothing is weighed for it until it's approved." />
                         <CommandButton Command="State!.ReviseCommand" Label="Revise" Tooltip="Unlocks the approved schedule as its next revision, to change and have approved again." />
                         <CommandButton Command="State!.PrintScheduleCommand" Icon="AppIcon.Print" Label="Print Schedule" Tooltip="The Production Schedule on paper, for the Production Supervisor to sign and the floor to work to." />
+                        <CommandButton Command="State!.IssueSheetsCommand" Label="Issue Batch Sheets" Tooltip="Issues a numbered Batch Sheet for each whole batch of each mix on the approved schedule, once for each revision." />
                     </div>
+                    <p class="caption form-extra">@State!.SheetsText</p>
                     <table class="sheet-table">
                         <thead><tr><th>Order</th><th>Store</th><th>Customer</th><th>Needed</th><th>Products</th><th class="col-number">Units</th></tr></thead>
                         <tbody>

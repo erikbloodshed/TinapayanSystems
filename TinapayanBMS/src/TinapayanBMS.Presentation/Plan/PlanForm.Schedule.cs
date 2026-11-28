@@ -101,6 +101,26 @@ public sealed partial class PlanForm
     /// <summary>Print Schedule: the Production Schedule on paper.</summary>
     public ScreenCommand PrintScheduleCommand { get; private set; } = null!;
 
+    /// <summary>Issue Batch Sheets: a numbered sheet for each whole batch of each mix on the approved schedule (step 11).</summary>
+    public ScreenCommand IssueSheetsCommand { get; private set; } = null!;
+
+    private readonly System.Reactive.Subjects.Subject<int> _sheetRequests = new();
+
+    private IReadOnlyList<BatchSheet> _sheets = [];
+
+    /// <summary>The schedule's Batch Sheets, voided ones too, by number.</summary>
+    public IReadOnlyList<BatchSheet> Sheets
+    {
+        get => _sheets;
+        private set => RaiseAndSetIfChanged(ref _sheets, value);
+    }
+
+    /// <summary>"Batch Sheets BS-2026-0001 to BS-2026-0011: 11 issued. …", or what the sheets are waiting for.</summary>
+    public string SheetsText => Sheets.Where(s => s.VoidedAt is null).ToList() is { Count: > 0 } standing
+        ? $"Batch Sheets {standing[0].Number}" + (standing.Count > 1 ? $" to {standing[^1].Number}" : string.Empty)
+            + $": {standing.Count} issued. Weigh them on Prepare, from the schedule's Batch Sheets, which prints them."
+        : IsApproved ? "No Batch Sheets yet: Issue Batch Sheets." : "Batch Sheets are issued once the schedule is approved.";
+
     /// <summary>Asked who approves the schedule; null when cancelled.</summary>
     public Interaction<TextPromptRequest, string?> AskText { get; } = new();
 
@@ -111,6 +131,18 @@ public sealed partial class PlanForm
         ApproveCommand = new ScreenCommand(() => RunSaveAsync(ApproveAsync), () => ScheduleNumber is not null && !IsApproved && !History.IsDirty);
         ReviseCommand = new ScreenCommand(() => RunSaveAsync(ReviseAsync), () => IsApproved && !History.IsDirty);
         PrintScheduleCommand = new ScreenCommand(() => RunSafelyAsync(() => _view.PrintSchedule(SchedulePrintout())), () => IsSchedule && Lines.Count > 0);
+        IssueSheetsCommand = new ScreenCommand(
+            () => RunSaveAsync(IssueSheetsAsync),
+            () => IsApproved && !History.IsDirty && !Sheets.Any(s => s.VoidedAt is null && s.ScheduleRevision == Revision));
+        LoadLatest(_sheetRequests, async (id, cancellation) => Sheets = await _plans.GetSheetsAsync(id, cancellation));
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Sheets))
+            {
+                RaisePropertyChanged(nameof(SheetsText));
+                IssueSheetsCommand.Refresh();
+            }
+        };
     }
 
     private async Task TakeOrdersAsync()
@@ -162,8 +194,20 @@ public sealed partial class PlanForm
 
     private async Task ReviseAsync()
     {
-        var saved = await _plans.ReviseAsync(EditingId, SavedVersionToSend ?? 0, CancellationToken.None);
+        var saved = await _plans.ReviseAsync(EditingId, SavedVersionToSend ?? 0, _clock.GetLocalNow().DateTime, CancellationToken.None);
         await ShowSavedAsync(saved, $"{saved.ScheduleNumber} is revision {saved.Revision}: change it, save it, and have it approved again.");
+    }
+
+    private async Task IssueSheetsAsync()
+    {
+        var drafts = BatchSheetRules.Drafts(
+            _sheet.Mixes.Select(m => new MixToIssue(m.SubAssemblyId, m.Name, m.Batches, m.For, m.ProductIds ?? [])),
+            [.. Orders.Select(o => new OrderServed(o.OrderNumber, o.ProductIds))]);
+        var issued = await _plans.IssueSheetsAsync(EditingId, SavedVersionToSend ?? 0, drafts, _clock.GetLocalNow().DateTime, CancellationToken.None);
+        Sheets = await _plans.GetSheetsAsync(EditingId, CancellationToken.None);
+        SuccessMessage = issued.Count == 1
+            ? $"Batch Sheet {issued[0].Number} was issued. Weigh it on Prepare, which prints it."
+            : $"Batch Sheets {issued[0].Number} to {issued[^1].Number} were issued. Weigh them on Prepare, which prints them.";
     }
 
     private async Task ShowSavedAsync(SavedPlan saved, string said)
@@ -187,6 +231,15 @@ public sealed partial class PlanForm
         if (plan?.MakeOn is { } day)
         {
             OrdersDay = day;
+        }
+
+        if (plan?.ScheduleNumber is not null)
+        {
+            _sheetRequests.OnNext(plan.Id);
+        }
+        else
+        {
+            Sheets = [];
         }
 
         RaisePropertyChanged(nameof(ScheduleText));

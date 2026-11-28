@@ -397,6 +397,32 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task An_approved_schedule_issues_its_batch_sheets_once_a_revision() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await AcceptedOrdersAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+        await form.TakeOrdersCommand.ExecuteAsync();
+        form.PreparedBy = "Ana Reyes";
+        await form.SaveCommand.ExecuteAsync();
+        form.IssueSheetsCommand.CanExecute().Should().BeFalse("it isn't approved");
+        using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput("Ben Cruz"));
+        await form.ApproveCommand.ExecuteAsync();
+
+        await form.IssueSheetsCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("Batch Sheets BS-2026-0001 to BS-2026-0003 were issued. Weigh them on Prepare, which prints them.");
+        form.SheetsText.Should().StartWith("Batch Sheets BS-2026-0001 to BS-2026-0003: 3 issued.");
+        form.IssueSheetsCommand.CanExecute().Should().BeFalse("its revision's sheets are issued");
+
+        await form.ReviseCommand.ExecuteAsync();
+        await Settle.UntilAsync(form, () => form.Sheets.All(s => s.VoidedAt is not null) && form.Sheets.Count == 3, () => form.SheetsText);
+        form.SheetsText.Should().Be("Batch Sheets are issued once the schedule is approved.");
+    });
+
+    [Test]
     public Task The_schedule_prints_each_products_orders_and_ready_time() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();

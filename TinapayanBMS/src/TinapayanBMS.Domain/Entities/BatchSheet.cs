@@ -1,0 +1,47 @@
+namespace TinapayanBMS.Domain.Entities;
+
+/// <summary>
+/// A Batch Sheet (SOP-PRD-001, step 11): one batch of one mix on an approved Production Schedule, pre-numbered
+/// BS-YYYY-####, issued for the pre-weigh department to weigh its kits against (the component groups: Dry, Wet, …). It
+/// keeps what it was issued with, so a later revision of the schedule changes no sheet: revising voids the sheets, which
+/// keep their numbers, and the new revision's are issued afresh.
+/// </summary>
+public sealed class BatchSheet
+{
+    public const int NumberMaxLength = 20;
+    public const int TextMaxLength = 500;
+
+    public int Id { get; set; }
+
+    /// <summary>BS-YYYY-####.</summary>
+    public string Number { get; set; } = string.Empty;
+
+    public int SavedPlanId { get; set; }
+
+    /// <summary>The schedule's revision it was issued for.</summary>
+    public int ScheduleRevision { get; set; }
+
+    /// <summary>The mix, by RMS's id, and its name on the mixing sheet.</summary>
+    public int RmsSubAssemblyId { get; set; }
+
+    public string MixName { get; set; } = string.Empty;
+
+    /// <summary>Which batch of the mix it is, from 1, of <see cref="BatchCount"/>.</summary>
+    public int BatchNumber { get; set; }
+
+    public int BatchCount { get; set; }
+
+    /// <summary>The products the mix is for and the pieces each takes: "Pandesal 40g 320 pcs".</summary>
+    public string ForText { get; set; } = string.Empty;
+
+    /// <summary>The orders it serves: "SO-2001, R-77".</summary>
+    public string OrdersServed { get; set; } = string.Empty;
+
+    /// <summary>The production date, the schedule's day.</summary>
+    public DateOnly? MakeOn { get; set; }
+
+    public DateTime IssuedAt { get; set; }
+
+    /// <summary>When the schedule's revision voided it; null while it stands.</summary>
+    public DateTime? VoidedAt { get; set; }
+}

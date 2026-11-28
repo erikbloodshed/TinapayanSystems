@@ -81,7 +81,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         (await deleted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is approved: revise it before it's deleted.");
 
         var current = (await Plans().GetAllAsync(Cancellation)).Single();
-        var revised = await Plans().ReviseAsync(current.Id, current.Version, Cancellation);
+        var revised = await Plans().ReviseAsync(current.Id, current.Version, Now, Cancellation);
         revised.Lines[0].Units = 60m;
         var saved = await Plans().SaveAsync(revised, Cancellation);
 
@@ -123,6 +123,57 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
 
         (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-1 is on the approved schedule PS-2026-0001*");
     }
+
+    [Test]
+    public async Task An_approved_schedules_sheets_are_numbered_issued_once_and_voided_by_a_revision()
+    {
+        var store = await AddStoreAsync();
+        var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
+        BatchSheet[] drafts = [Draft(1, 2), Draft(2, 2)];
+
+        var unapproved = () => Plans().IssueSheetsAsync(plan.Id, plan.Version, drafts, Now, Cancellation);
+        await unapproved.Should().ThrowAsync<BusinessRuleException>();
+
+        var approved = await Plans().ApproveAsync(plan.Id, plan.Version, "Ben Cruz", Now, Cancellation);
+        var issued = await Plans().IssueSheetsAsync(approved.Id, approved.Version, drafts, Now, Cancellation);
+        var twice = () => Plans().IssueSheetsAsync(approved.Id, approved.Version, drafts, Now, Cancellation);
+
+        issued.Select(s => (s.Number, s.BatchNumber, s.MakeOn, s.ScheduleRevision)).Should().Equal(
+            ("BS-2026-0001", 1, (DateOnly?)Saturday, 0), ("BS-2026-0002", 2, (DateOnly?)Saturday, 0));
+        (await twice.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001's Batch Sheets are issued already*");
+        (await Plans().GetSheetsToWeighAsync(Cancellation)).Select(s => (s.Sheet.Number, s.ScheduleNumber, s.IsWeighed)).Should().Equal(
+            ("BS-2026-0001", "PS-2026-0001", false), ("BS-2026-0002", "PS-2026-0001", false));
+
+        var revised = await Plans().ReviseAsync(approved.Id, approved.Version, Now.AddHours(1), Cancellation);
+        var deleted = () => Plans().DeleteAsync(revised.Id, revised.Version, Cancellation);
+
+        (await Plans().GetSheetsAsync(plan.Id, Cancellation)).Should().AllSatisfy(s => s.VoidedAt.Should().Be(Now.AddHours(1)));
+        (await Plans().GetSheetsToWeighAsync(Cancellation)).Should().BeEmpty();
+        (await deleted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 has had Batch Sheets issued*");
+
+        var reapproved = await Plans().ApproveAsync(revised.Id, revised.Version, "Ben Cruz", Now, Cancellation);
+        var reissued = await Plans().IssueSheetsAsync(reapproved.Id, reapproved.Version, [Draft(1, 1)], Now, Cancellation);
+        (reissued.Single().Number, reissued.Single().ScheduleRevision).Should().Be(("BS-2026-0003", 1));
+    }
+
+    [Test]
+    public async Task Issuing_over_a_save_made_since_is_refused()
+    {
+        var store = await AddStoreAsync();
+        var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
+        var approved = await Plans().ApproveAsync(plan.Id, plan.Version, "Ben Cruz", Now, Cancellation);
+        approved.Name = "Renamed elsewhere";
+        await Plans().SaveAsync(approved, Cancellation);
+
+        var stale = () => Plans().IssueSheetsAsync(approved.Id, plan.Version, [Draft(1, 1)], Now, Cancellation);
+
+        await stale.Should().ThrowAsync<SavedSinceException>();
+    }
+
+    private static BatchSheet Draft(int batch, int count) => new()
+    {
+        RmsSubAssemblyId = 10, MixName = "Pandesal Dough", BatchNumber = batch, BatchCount = count, ForText = "Pandesal 40 pcs", OrdersServed = "SO-1",
+    };
 
     private async Task<int> AcceptedAsync(int storeId, string number, DateOnly day)
     {

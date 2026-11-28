@@ -18,7 +18,7 @@ namespace TinapayanBMS.Presentation.Prepare;
 /// saves its packs, each with a number, and opens their weighing sheet and labels to print. As the WPF app's Prepare screen, in TinapayanRMS's window. The worksheet lives as
 /// long as the window, so it's there when the screen is shown again.
 /// </summary>
-public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
+public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposable
 {
     private const string EmptySummary = "Nothing on the worksheet yet. Pick where it comes from on the left.";
     private readonly IRecipeCopyRepository _recipes;
@@ -60,6 +60,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
         RemoveMixCommand = new ScreenCommand(() => RunSafelyAsync(RemoveMix), () => SelectedLine is not null);
         ClearCommand = new ScreenCommand(() => RunSafelyAsync(ClearWorksheet), () => _worksheet.Count > 0);
         RecordCommand = new ScreenCommand(RecordWithConfirmationAsync, () => _worksheet.Count > 0);
+        StartSchedules();
         PrintCommand = ScreenCommand.Of(() => _printRequests.OnNext(LastRecorded!), () => LastRecorded is not null);
     }
 
@@ -68,6 +69,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
         new(PrepSource.Mixes, "Mixes I pick"),
         new(PrepSource.Product, "A product"),
         new(PrepSource.Plan, "A saved plan"),
+        new(PrepSource.Schedule, "A schedule's Batch Sheets"),
     ];
 
     private SourceOption _selectedSource;
@@ -279,6 +281,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
             ProductToPlan = Products.FirstOrDefault(p => p.Id == product);
             PlanToUse = Plans.FirstOrDefault(p => p.Plan.Id == plan);
         });
+        await LoadSchedulesAsync();
     }
 
     private async Task ReadDivisionAsync()
@@ -372,6 +375,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
     private void StartWorksheet(PrepSource source, DateOnly? forDate)
     {
         _worksheet.Clear();
+        _worksheetSheets.Clear();
         _worksheetSource = source;
         _forDate = forDate;
         _description = string.Empty;
@@ -413,7 +417,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
         for (var m = 0; m < _worksheet.Count; m++)
         {
             var mix = _worksheet[m];
-            var mixTitle = $"{mix.Name} · {BatchText.Of(mix.Batches)}";
+            var mixTitle = MixTitleOf(mix);
             var division = _divider.Divide(mix.SubAssemblyId, mix.LinesPerBatch, mix.PartScale, _groups);
             var index = m;
             sections.Add(new WorksheetMixSection(
@@ -461,6 +465,7 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
         await _packs.RecordAsync(session, CancellationToken.None);
         LastRecorded = session;
         ClearWorksheet();
+        await LoadSchedulesAsync();
         var (first, last) = (session.Packs.Min(p => p.Id), session.Packs.Max(p => p.Id));
         SuccessMessage = session.Packs.Count == 1
             ? $"Recorded 1 pack, number #{first}."
@@ -468,5 +473,9 @@ public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
         _printRequests.OnNext(session);
     }
 
-    public void Dispose() => _printRequests.Dispose();
+    public void Dispose()
+    {
+        _printRequests.Dispose();
+        _sheetRequests.Dispose();
+    }
 }

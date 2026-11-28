@@ -35,7 +35,8 @@ public static class PlanSheetBuilder
                     mix.Batches,
                     mix.BatchWeight,
                     SpareText(mix, data.Products),
-                    LinesOf(mix.Lines)))
+                    LinesOf(mix.Lines),
+                    [.. mix.Uses.Select(u => u.ProductId).Distinct()]))
                 .OrderBy(mix => mix.Name, StringComparer.CurrentCultureIgnoreCase),
         ];
         List<SheetPrepared> prepared =

@@ -11,4 +11,7 @@ public enum PrepSource
 
     /// <summary>A saved Production Plan in TinapayanRMS.</summary>
     Plan,
+
+    /// <summary>An approved Production Schedule's Batch Sheets, each pack carrying its sheet (SOP-PRD-001, step 14).</summary>
+    Schedule,
 }

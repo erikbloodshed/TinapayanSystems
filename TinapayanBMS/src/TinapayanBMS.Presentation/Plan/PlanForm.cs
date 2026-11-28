@@ -588,7 +588,5 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
 
     bool IRecordScreen.OpenByName(string text) => _view.OpenByName(text);
 
-    public void Dispose()
-    {
-    }
+    public void Dispose() => _sheetRequests.Dispose();
 }

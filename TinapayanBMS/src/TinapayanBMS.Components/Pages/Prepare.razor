@@ -42,6 +42,16 @@
                     <CommandButton Command="State!.PlanProductCommand" Label="Plan" Primary="true"
                                    Tooltip="Works out the mixes and batches these units take, as the Plan screen does, and makes them the worksheet." />
                     break;
+                case PrepSource.Schedule:
+                    <label class="form-label" for="prepare-schedule">Schedule</label>
+                    <PickField ID="prepare-schedule" TItem="ScheduleOption" Items="State!.Schedules" TextField="Label" @bind-Value="State!.ScheduleToUse"
+                               Placeholder="Pick an approved schedule" />
+                    <p class="caption">Only an approved Production Schedule's Batch Sheets are offered: nothing is weighed without one.</p>
+                    <CommandButton Command="State!.UseScheduleCommand" Label="Use Batch Sheets" Primary="true"
+                                   Tooltip="Puts a batch for each of the schedule's Batch Sheets not weighed yet on the worksheet, its packs to carry their sheet." />
+                    <CommandButton Command="State!.PrintSheetsCommand" Icon="AppIcon.Print" Label="Print Batch Sheets"
+                                   Tooltip="The worksheet's Batch Sheets on paper, each with its kits: one table for each group, to weigh against and sign." />
+                    break;
                 default:
                     <label class="form-label" for="prepare-plan">Plan</label>
                     <PickField ID="prepare-plan" TItem="PlanOption" Items="State!.Plans" TextField="Label" @bind-Value="State!.PlanToUse"

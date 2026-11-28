@@ -23,10 +23,10 @@ public partial class PackEntityType
             "TinapayanBMS.Domain.Entities.Pack",
             typeof(Pack),
             baseEntityType,
-            propertyCount: 16,
-            navigationCount: 3,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 3,
+            propertyCount: 17,
+            navigationCount: 4,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -59,6 +59,15 @@ public partial class PackEntityType
             sentinel: 0);
         batchNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         batchNumber.AddAnnotation("Relational:ColumnName", "batch_number");
+
+        var batchSheetId = runtimeEntityType.AddProperty(
+            "BatchSheetId",
+            typeof(int?),
+            propertyInfo: typeof(Pack).GetProperty("BatchSheetId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Pack).GetField("<BatchSheetId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        batchSheetId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        batchSheetId.AddAnnotation("Relational:ColumnName", "batch_sheet_id");
 
         var closedAt = runtimeEntityType.AddProperty(
             "ClosedAt",
@@ -195,21 +204,43 @@ public partial class PackEntityType
         key.AddAnnotation("Relational:Name", "pk_packs");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { groupId });
-        index.AddAnnotation("Relational:Name", "ix_packs_group_id");
+            new[] { batchSheetId });
+        index.AddAnnotation("Relational:Name", "ix_packs_batch_sheet_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { prepSessionId });
-        index0.AddAnnotation("Relational:Name", "ix_packs_prep_session_id");
+            new[] { groupId });
+        index0.AddAnnotation("Relational:Name", "ix_packs_group_id");
 
         var index1 = runtimeEntityType.AddIndex(
+            new[] { prepSessionId });
+        index1.AddAnnotation("Relational:Name", "ix_packs_prep_session_id");
+
+        var index2 = runtimeEntityType.AddIndex(
             new[] { status });
-        index1.AddAnnotation("Relational:Name", "ix_packs_status");
+        index2.AddAnnotation("Relational:Name", "ix_packs_status");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("BatchSheetId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.SetNull);
+
+        var batchSheet = declaringEntityType.AddNavigation("BatchSheet",
+            runtimeForeignKey,
+            onDependent: true,
+            typeof(BatchSheet),
+            propertyInfo: typeof(Pack).GetProperty("BatchSheet", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Pack).GetField("<BatchSheet>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_packs_batch_sheets_batch_sheet_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("GroupId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -227,7 +258,7 @@ public partial class PackEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PrepSessionId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

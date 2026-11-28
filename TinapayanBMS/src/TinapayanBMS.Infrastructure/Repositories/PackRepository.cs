@@ -55,7 +55,7 @@ public sealed class PackRepository(IDbContextFactory<TinapayanBMSDbContext> dbCo
 
     /// <summary>By mix, then when weighed, then batch, then group.</summary>
     private static IQueryable<Pack> Ordered(IQueryable<Pack> packs) =>
-        packs
+        packs.Include(p => p.BatchSheet)
             .OrderBy(p => p.MixName)
             .ThenBy(p => p.PreparedAt)
             .ThenBy(p => p.BatchNumber)

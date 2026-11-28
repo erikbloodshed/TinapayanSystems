@@ -1,0 +1,59 @@
+@using System.Globalization
+
+@* Batch Sheets on paper (SOP-PRD-001, section 5), one to a page: the sheet's number, the mix and the products and orders
+   it serves, its batch, the schedule and the day, the recipes as synced; then the ingredients in a table for each kit (a
+   component group: Dry, Wet, …), each with its target grams and blanks for the actual weight, lot, expiry and the
+   initials of whoever weighed and check-weighed it; and the boxes and signatures down to the line's receipt. *@
+<PrintDocument>
+    @foreach (var sheet in Sheets)
+    {
+        <section class="print-sheet print-batch-sheet">
+            <ShopHeading />
+            <header class="print-title">
+                <h1>Batch Sheet @sheet.Number</h1>
+                <p class="print-muted">
+                    @sheet.MixName · batch @sheet.BatchNumber of @sheet.BatchCount · Schedule @sheet.ScheduleNumber
+                    @(sheet.MakeOn is { } day ? " · " + day.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) : "")
+                    · Recipes as synced @(sheet.RecipesAsOf?.ToString("d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture) ?? "—")
+                </p>
+                <p class="print-small">For @sheet.ForText@(sheet.OrdersServed.Length > 0 ? " · Orders " + sheet.OrdersServed : "")</p>
+            </header>
+
+            <table class="print-table">
+                <tbody>
+                    <tr><th>Line or oven</th><td>____________</td><th>Scale used</th><td>____________</td></tr>
+                    <tr><th>Allergens in the batch</th><td>____________</td><th>Area cleaned before it (QA)</th><td>____________</td></tr>
+                </tbody>
+            </table>
+
+            @foreach (var kit in sheet.Kits)
+            {
+                <section class="print-block">
+                    <h2 class="print-section">@kit.Group Kit · @Grams(kit.Lines.Sum(l => l.Grams)) g</h2>
+                    <table class="print-table print-batch-kit">
+                        <thead><tr><th>Ingredient</th><th class="n">Target (g)</th><th>Tolerance</th><th>Actual (g)</th><th>Lot</th><th>Expiry</th><th>Weighed</th><th>Checked</th></tr></thead>
+                        <tbody>
+                            @foreach (var line in kit.Lines)
+                            {
+                                <tr><td>@line.Ingredient</td><td class="n">@Grams(line.Grams)</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="print-small">@kit.Group kit weighed by: ______________________ &nbsp; Date and time: ____________</p>
+                </section>
+            }
+
+            <section class="print-block print-signatures">
+                <p>Check-weighed by (QA): ______________________ &nbsp; Date and time: ____________</p>
+                <p>Released to the line by (Production Supervisor): ______________________ &nbsp; Date and time: ____________</p>
+                <p>Received on the line by (Line Lead): ______________________ &nbsp; Date and time: ____________</p>
+            </section>
+        </section>
+    }
+</PrintDocument>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BatchSheetPrint> Sheets { get; set; } = [];
+
+    private static string Grams(decimal grams) => grams.ToString("#,0.#", CultureInfo.CurrentCulture);
+}

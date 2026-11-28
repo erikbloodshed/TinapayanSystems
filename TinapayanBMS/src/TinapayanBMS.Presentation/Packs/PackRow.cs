@@ -49,8 +49,8 @@ public sealed class PackRow(Pack pack, int batches, PackUrgency urgency)
     /// <summary>When it should be used by, or "Keeps".</summary>
     public string UseByText => Pack.UseBy is { } at ? at.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture) : "Keeps";
 
-    /// <summary>The details' line: "Batch 1 of 2 · Wet · weighed Mon 2 Nov, 5:30 AM".</summary>
-    public string DetailsText => $"Batch {BatchText} · {Group} · weighed {WeighedText}";
+    /// <summary>The details' line: "Batch 1 of 2 · Wet · weighed Mon 2 Nov, 5:30 AM", and its Batch Sheet's number.</summary>
+    public string DetailsText => $"Batch {BatchText} · {Group} · weighed {WeighedText}" + (Pack.BatchSheet is { } sheet ? $" · {sheet.Number}" : string.Empty);
 
     /// <summary>The details' second line: "Use by Mon 2 Nov, 5:30 PM · On hand", or "Keeps · Used …".</summary>
     public string StateText => $"{(Pack.UseBy is null ? "Keeps" : $"Use by {UseByText}")} · {StatusText}";

@@ -25,6 +25,12 @@ public sealed class Pack
     /// <summary>As RMS's plan names it: "Pandesal Dough", "Sweet Dough + Ube Flavour", "Custard".</summary>
     public string MixName { get; set; } = string.Empty;
 
+    /// <summary>The Batch Sheet it was weighed against (Prepare from a schedule); null for a pack weighed otherwise.</summary>
+    public int? BatchSheetId { get; set; }
+
+    /// <summary>The Batch Sheet, read with the packs for its number.</summary>
+    public BatchSheet? BatchSheet { get; set; }
+
     /// <summary>The mix's role in RMS (Dough, Filling, …), or "Made ingredient".</summary>
     public string RoleName { get; set; } = string.Empty;
 

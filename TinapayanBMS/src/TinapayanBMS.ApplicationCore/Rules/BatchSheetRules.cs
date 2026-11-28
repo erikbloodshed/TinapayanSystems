@@ -1,0 +1,58 @@
+using TinapayanBMS.Domain.Entities;
+
+namespace TinapayanBMS.ApplicationCore.Rules;
+
+/// <summary>A mix on a schedule's mixing sheet, as its Batch Sheets need it.</summary>
+public sealed record MixToIssue(int SubAssemblyId, string Name, decimal Batches, string For, IReadOnlyList<int> ProductIds);
+
+/// <summary>An order on a schedule, as its Batch Sheets name it.</summary>
+public sealed record OrderServed(string OrderNumber, IReadOnlyList<int> ProductIds);
+
+/// <summary>
+/// Batch Sheets (SOP-PRD-001, step 11): issued only from an approved Production Schedule, a sheet for each whole batch
+/// of each mix on it, once for each revision. Nothing is weighed without an approved schedule.
+/// </summary>
+public static class BatchSheetRules
+{
+    /// <summary>Refuses an issue from a schedule that isn't approved, of nothing, or of a revision whose sheets are issued already.</summary>
+    public static void EnsureCanIssue(SavedPlan plan, IReadOnlyCollection<BatchSheet> drafts, bool issuedAlready)
+    {
+        if (plan.ScheduleNumber is null || plan.ApprovedAt is null)
+        {
+            throw new BusinessRuleException("Batch Sheets are issued from an approved Production Schedule: have it approved first.");
+        }
+
+        if (issuedAlready)
+        {
+            throw new BusinessRuleException(
+                $"{plan.ScheduleNumber}'s Batch Sheets are issued already. Print them again; revise the schedule to issue new ones.");
+        }
+
+        if (drafts.Count == 0)
+        {
+            throw new BusinessRuleException("The schedule has no mixes to weigh, so there are no Batch Sheets to issue.");
+        }
+    }
+
+    /// <summary>
+    /// The sheets for a schedule's mixing sheet: one for each whole batch of each mix (a part batch rounds up), each naming
+    /// the products it's for and the orders that take any of them.
+    /// </summary>
+    public static IReadOnlyList<BatchSheet> Drafts(IEnumerable<MixToIssue> mixes, IReadOnlyList<OrderServed> orders) =>
+    [
+        .. mixes.SelectMany(m =>
+        {
+            var count = (int)decimal.Ceiling(m.Batches);
+            var served = string.Join(", ", orders.Where(o => o.ProductIds.Intersect(m.ProductIds).Any()).Select(o => o.OrderNumber));
+            return Enumerable.Range(1, count).Select(b => new BatchSheet
+            {
+                RmsSubAssemblyId = m.SubAssemblyId,
+                MixName = m.Name,
+                BatchNumber = b,
+                BatchCount = count,
+                ForText = m.For,
+                OrdersServed = served,
+            });
+        }),
+    ];
+}

@@ -31,6 +31,7 @@ public sealed record PlanSheet(
 /// <param name="BatchWeight">What a batch weighs: its lines and add-ins.</param>
 /// <param name="Spare">The pieces the batches make on top of what's planned: "30 pcs", or "Ube Roll 30 pcs or Cheese Roll 25 pcs"; blank with none.</param>
 /// <param name="LinesPerBatch">The sub-assembly's lines, then the add-ins, grams per batch.</param>
+/// <param name="ProductIds">The products it's for, by RMS's id: what a Batch Sheet serves.</param>
 public sealed record SheetMix(
     int SubAssemblyId,
     string Name,
@@ -39,7 +40,8 @@ public sealed record SheetMix(
     decimal Batches,
     decimal BatchWeight,
     string Spare,
-    IReadOnlyList<SheetLine> LinesPerBatch);
+    IReadOnlyList<SheetLine> LinesPerBatch,
+    IReadOnlyList<int>? ProductIds = null);
 
 /// <summary>A made ingredient the mixes take, and what to make the grams they need from.</summary>
 /// <param name="SubAssemblyId">The RMS sub-assembly it's made from; null when the copy doesn't say.</param>

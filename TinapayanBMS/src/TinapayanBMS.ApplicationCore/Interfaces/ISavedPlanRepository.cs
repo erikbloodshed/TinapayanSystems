@@ -27,7 +27,29 @@ public interface ISavedPlanRepository
 
     /// <summary>
     /// Revises an approved Production Schedule: its revision goes up one and its approval goes, to be given again once
-    /// it's changed. Checked against the Version it was read at. Returns it as saved.
+    /// it's changed; its Batch Sheets are voided, keeping their numbers. Checked against the Version it was read at.
+    /// Returns it as saved.
     /// </summary>
-    Task<SavedPlan> ReviseAsync(int id, uint version, CancellationToken cancellationToken);
+    Task<SavedPlan> ReviseAsync(int id, uint version, DateTime revisedAt, CancellationToken cancellationToken);
+
+    /// <summary>A schedule's Batch Sheets, voided ones too, by number.</summary>
+    Task<IReadOnlyList<BatchSheet>> GetSheetsAsync(int planId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The Batch Sheets standing on approved schedules (none voided), by day then number, with whether packs were weighed
+    /// against each: what Prepare weighs from.
+    /// </summary>
+    Task<IReadOnlyList<SheetToWeigh>> GetSheetsToWeighAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Issues <paramref name="drafts"/> for the approved schedule <paramref name="planId"/> (SOP-PRD-001, step 11), each
+    /// numbered BS-YYYY-#### in sequence, in one transaction holding the schedule's row. Refused when the schedule isn't
+    /// approved, has been saved since <paramref name="planVersion"/>, or has its revision's sheets issued already
+    /// (BatchSheetRules.EnsureCanIssue). Returns the sheets as issued.
+    /// </summary>
+    Task<IReadOnlyList<BatchSheet>> IssueSheetsAsync(
+        int planId, uint planVersion, IReadOnlyList<BatchSheet> drafts, DateTime issuedAt, CancellationToken cancellationToken);
 }
+
+/// <summary>A standing Batch Sheet Prepare can weigh: its schedule's number, and whether packs were weighed against it already.</summary>
+public sealed record SheetToWeigh(BatchSheet Sheet, string ScheduleNumber, bool IsWeighed);

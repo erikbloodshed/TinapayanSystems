@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128231445_AddProductionSchedules";
+    public override string LastMigrationId => "20261128234312_AddBatchSheets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -66,6 +66,91 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_access_settings_one_row", "id = 1");
 
                         t.HasCheckConstraint("ck_access_settings_password_whole", "(password_hash IS NULL AND password_salt IS NULL) OR (password_hash IS NOT NULL AND password_salt IS NOT NULL AND password_iterations > 0)");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.BatchSheet", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("BatchCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("batch_count");
+
+                b.Property<int>("BatchNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("batch_number");
+
+                b.Property<string>("ForText")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("for_text")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("IssuedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("issued_at");
+
+                b.Property<DateOnly?>("MakeOn")
+                    .HasColumnType("date")
+                    .HasColumnName("make_on");
+
+                b.Property<string>("MixName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("mix_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("OrdersServed")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("orders_served")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsSubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_sub_assembly_id");
+
+                b.Property<int>("SavedPlanId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_plan_id");
+
+                b.Property<int>("ScheduleRevision")
+                    .HasColumnType("integer")
+                    .HasColumnName("schedule_revision");
+
+                b.Property<DateTime?>("VoidedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("voided_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_batch_sheets");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_batch_sheets_number");
+
+                b.HasIndex("SavedPlanId")
+                    .HasDatabaseName("ix_batch_sheets_saved_plan_id");
+
+                b.ToTable("batch_sheets", t =>
+                    {
+                        t.HasCheckConstraint("ck_batch_sheets_batch", "batch_number >= 1 AND batch_number <= batch_count");
                     });
             });
 
@@ -276,6 +361,10 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("batch_number");
 
+                b.Property<int?>("BatchSheetId")
+                    .HasColumnType("integer")
+                    .HasColumnName("batch_sheet_id");
+
                 b.Property<DateTime?>("ClosedAt")
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("closed_at");
@@ -346,6 +435,9 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_packs");
+
+                b.HasIndex("BatchSheetId")
+                    .HasDatabaseName("ix_packs_batch_sheet_id");
 
                 b.HasIndex("GroupId")
                     .HasDatabaseName("ix_packs_group_id");
@@ -1676,6 +1768,16 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.BatchSheet", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.SavedPlan", null)
+                    .WithMany()
+                    .HasForeignKey("SavedPlanId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_batch_sheets_saved_plans_saved_plan_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.ComponentGroup", "Group")
@@ -1690,6 +1792,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>
             {
+                b.HasOne("TinapayanBMS.Domain.Entities.BatchSheet", null)
+                    .WithMany()
+                    .HasForeignKey("BatchSheetId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_packs_batch_sheets_batch_sheet_id");
+
                 b.HasOne("TinapayanBMS.Domain.Entities.ComponentGroup", "Group")
                     .WithMany()
                     .HasForeignKey("GroupId")

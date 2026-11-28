@@ -11,8 +11,17 @@ namespace TinapayanBMS.ApplicationCore.Rules;
 /// <param name="SubAssemblyId">The RMS sub-assembly it is, or a made ingredient is made from: what its division into groups is kept under.</param>
 /// <param name="Batches">Whole batches, or a half one on top (2.5).</param>
 /// <param name="PartScale">What its parts' grams, which are per batch of the mix, are multiplied by for these lines: 1 for a mix, and for a made ingredient how many of its mix's batches its lines weigh.</param>
+/// <param name="BatchSheetId">The Batch Sheet it's weighed against (Prepare from a schedule): one batch, its packs carrying the sheet.</param>
+/// <param name="FirstBatch">The batch number its first batch is: the Batch Sheet's, for one weighed from a sheet.</param>
 public sealed record WorksheetMix(
-    int? SubAssemblyId, string Name, string Role, decimal Batches, IReadOnlyList<WeighLine> LinesPerBatch, decimal PartScale = 1m);
+    int? SubAssemblyId,
+    string Name,
+    string Role,
+    decimal Batches,
+    IReadOnlyList<WeighLine> LinesPerBatch,
+    decimal PartScale = 1m,
+    int? BatchSheetId = null,
+    int FirstBatch = 1);
 
 /// <summary>
 /// How weighed mixes become packs: one pack for each component group of each batch, a half batch weighing half of every
@@ -53,7 +62,8 @@ public static class PackRules
                 RmsSubAssemblyId = mix.SubAssemblyId,
                 MixName = mix.Name,
                 RoleName = mix.Role,
-                BatchNumber = index + 1,
+                BatchNumber = mix.FirstBatch + index,
+                BatchSheetId = mix.BatchSheetId,
                 BatchFraction = fraction,
                 GroupId = part.Group.Id,
                 GroupName = part.Group.Name,

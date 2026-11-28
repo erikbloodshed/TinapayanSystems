@@ -1,4 +1,5 @@
 using TinapayanBMS.Presentation.Plan;
+using TinapayanBMS.Presentation.Prepare;
 
 namespace TinapayanBMS.Components.Printing;
 
@@ -26,6 +27,20 @@ public static class SchedulePrintouts
         {
             builder.OpenComponent<ScheduleSheetPrintout>(0);
             builder.AddComponentParameter(1, nameof(ScheduleSheetPrintout.Schedule), schedule);
+            builder.CloseComponent();
+        });
+}
+
+/// <summary>The Batch Sheets Prepare weighs, as the Print dialog's one choice.</summary>
+public static class BatchSheetPrintouts
+{
+    public static PrintChoice For(IReadOnlyList<BatchSheetPrint> sheets) => new(
+        "Batch Sheets",
+        sheets.Count == 1 ? $"{sheets[0].Number} {sheets[0].PrintedAt:yyyy-MM-dd}" : $"{sheets[0].Number} to {sheets[^1].Number} {sheets[0].PrintedAt:yyyy-MM-dd}",
+        builder =>
+        {
+            builder.OpenComponent<BatchSheetPrintout>(0);
+            builder.AddComponentParameter(1, nameof(BatchSheetPrintout.Sheets), sheets);
             builder.CloseComponent();
         });
 }

@@ -24,6 +24,7 @@ public sealed class PackConfiguration : IEntityTypeConfiguration<Pack>
 
         // The Packs screen reads by status, the packs on hand most of all.
         builder.HasIndex(p => p.Status);
+        builder.HasOne(p => p.BatchSheet).WithMany().HasForeignKey(p => p.BatchSheetId).OnDelete(DeleteBehavior.SetNull);
 
         builder.ToTable(t =>
         {

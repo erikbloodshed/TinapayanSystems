@@ -126,7 +126,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         return saved;
     }
 
-    public async Task<SavedPlan> ReviseAsync(int id, uint version, CancellationToken cancellationToken)
+    public async Task<SavedPlan> ReviseAsync(int id, uint version, DateTime revisedAt, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var saved = await LoadAsync(dbContext, id, version, cancellationToken);
@@ -135,6 +135,10 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         saved.ApprovedBy = null;
         saved.ApprovedAt = null;
         await SaveOrRefuseAsync(dbContext, saved, cancellationToken);
+
+        // Once the revision is saved: its sheets no longer stand, though they keep their numbers (section 5).
+        await dbContext.BatchSheets.Where(s => s.SavedPlanId == id && s.VoidedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.VoidedAt, revisedAt), cancellationToken);
         return saved;
     }
 
@@ -152,6 +156,11 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             throw new BusinessRuleException($"{saved.ScheduleNumber} is approved: revise it before it's deleted.");
         }
 
+        if (await dbContext.BatchSheets.AnyAsync(s => s.SavedPlanId == id, cancellationToken))
+        {
+            throw new BusinessRuleException($"{saved.ScheduleNumber} has had Batch Sheets issued, which keep it in the records.");
+        }
+
         dbContext.Entry(saved).Property(p => p.Version).OriginalValue = version;
         dbContext.SavedPlans.Remove(saved);
         try
@@ -163,6 +172,68 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             throw SavedVersionRules.SavedSince(saved.Name, ex);
         }
     }
+
+    public async Task<IReadOnlyList<BatchSheet>> GetSheetsAsync(int planId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.BatchSheets.AsNoTracking().Where(s => s.SavedPlanId == planId).OrderBy(s => s.Number).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SheetToWeigh>> GetSheetsToWeighAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var sheets = await dbContext.BatchSheets.AsNoTracking()
+            .Where(s => s.VoidedAt == null)
+            .Join(dbContext.SavedPlans.Where(p => p.ApprovedAt != null), s => s.SavedPlanId, p => p.Id, (s, p) => new { Sheet = s, Number = p.ScheduleNumber! })
+            .Select(x => new { x.Sheet, x.Number, Weighed = dbContext.Packs.Any(p => p.BatchSheetId == x.Sheet.Id) })
+            .OrderBy(x => x.Sheet.MakeOn).ThenBy(x => x.Sheet.Number)
+            .ToListAsync(cancellationToken);
+        return [.. sheets.Select(x => new SheetToWeigh(x.Sheet, x.Number, x.Weighed))];
+    }
+
+    public async Task<IReadOnlyList<BatchSheet>> IssueSheetsAsync(
+        int planId, uint planVersion, IReadOnlyList<BatchSheet> drafts, DateTime issuedAt, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // The schedule's row held until the sheets are in, so two PCs can't issue its revision's sheets twice.
+        var plan = await dbContext.SavedPlans.FromSql($"SELECT *, xmin FROM saved_plans WHERE id = {planId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ?? throw new BusinessRuleException(GoneText);
+        if (plan.Version != planVersion)
+        {
+            throw new SavedSinceException(SavedVersionRules.SavedSinceText(plan.ScheduleNumber ?? plan.Name));
+        }
+
+        var issuedAlready = await dbContext.BatchSheets.AnyAsync(
+            s => s.SavedPlanId == planId && s.ScheduleRevision == plan.Revision && s.VoidedAt == null, cancellationToken);
+        BatchSheetRules.EnsureCanIssue(plan, drafts, issuedAlready);
+        List<BatchSheet> issued = [];
+        foreach (var draft in drafts)
+        {
+            issued.Add(new BatchSheet
+            {
+                Number = await TakeNumberAsync(dbContext, ScheduleRules.BatchSheetSeries, issuedAt.Year, cancellationToken),
+                SavedPlanId = planId,
+                ScheduleRevision = plan.Revision,
+                RmsSubAssemblyId = draft.RmsSubAssemblyId,
+                MixName = Cut(draft.MixName, Pack.NameMaxLength),
+                BatchNumber = draft.BatchNumber,
+                BatchCount = draft.BatchCount,
+                ForText = Cut(draft.ForText, BatchSheet.TextMaxLength),
+                OrdersServed = Cut(draft.OrdersServed, BatchSheet.TextMaxLength),
+                MakeOn = plan.MakeOn,
+                IssuedAt = issuedAt,
+            });
+        }
+
+        dbContext.BatchSheets.AddRange(issued);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return issued;
+    }
+
+    private static string Cut(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 
     /// <summary>Refuses orders that aren't accepted, or that another plan is made from already.</summary>
     private static async Task EnsureSchedulableAsync(TinapayanBMSDbContext dbContext, List<int> orderIds, int planId, CancellationToken cancellationToken)

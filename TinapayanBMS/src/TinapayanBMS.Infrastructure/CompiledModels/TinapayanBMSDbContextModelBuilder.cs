@@ -12,13 +12,14 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("bb8f329a-24d3-4eaa-be28-848044681262"), entityTypeCount: 31)
+        : base(skipDetectChanges: false, modelId: new Guid("b650a3ef-6a32-47b7-8ddc-016b1eb85035"), entityTypeCount: 32)
     {
     }
 
     partial void Initialize()
     {
         var accessSettings = AccessSettingsEntityType.Create(this);
+        var batchSheet = BatchSheetEntityType.Create(this);
         var componentGroup = ComponentGroupEntityType.Create(this);
         var dividedMix = DividedMixEntityType.Create(this);
         var formSeries = FormSeriesEntityType.Create(this);
@@ -50,9 +51,11 @@ public partial class TinapayanBMSDbContextModel
         var standingOrderLine = StandingOrderLineEntityType.Create(this);
         var store = StoreEntityType.Create(this);
 
+        BatchSheetEntityType.CreateForeignKey1(batchSheet, savedPlan);
         MixLinePartEntityType.CreateForeignKey1(mixLinePart, componentGroup);
-        PackEntityType.CreateForeignKey1(pack, componentGroup);
-        PackEntityType.CreateForeignKey2(pack, prepSession);
+        PackEntityType.CreateForeignKey1(pack, batchSheet);
+        PackEntityType.CreateForeignKey2(pack, componentGroup);
+        PackEntityType.CreateForeignKey3(pack, prepSession);
         PackLineEntityType.CreateForeignKey1(packLine, pack);
         ProductionOrderEntityType.CreateForeignKey1(productionOrder, productionOrder);
         ProductionOrderEntityType.CreateForeignKey2(productionOrder, standingOrder);
@@ -70,6 +73,7 @@ public partial class TinapayanBMSDbContextModel
         StandingOrderLineEntityType.CreateForeignKey1(standingOrderLine, standingOrder);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
+        BatchSheetEntityType.CreateAnnotations(batchSheet);
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
         DividedMixEntityType.CreateAnnotations(dividedMix);
         FormSeriesEntityType.CreateAnnotations(formSeries);

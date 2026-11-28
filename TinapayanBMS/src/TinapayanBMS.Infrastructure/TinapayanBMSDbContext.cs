@@ -54,6 +54,9 @@ public sealed class TinapayanBMSDbContext : DbContext
     /// <summary>The next number of each pre-numbered form, a year at a time.</summary>
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 
+    /// <summary>The Batch Sheets issued from approved Production Schedules.</summary>
+    public DbSet<BatchSheet> BatchSheets => Set<BatchSheet>();
+
     // The Order Register (SOP-PRD-001) and what it's checked against.
 
     public DbSet<Store> Stores => Set<Store>();
