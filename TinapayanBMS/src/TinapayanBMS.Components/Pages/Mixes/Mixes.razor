@@ -1,0 +1,34 @@
+@page "/mixes"
+@page "/mixes/{Id:int}"
+@inherits RecordViewBase<MixesState, MixForm>
+
+<PageTitle>@(State!.Form?.SelectedRow?.Name ?? "Mixes") · TinapayanBMS</PageTitle>
+
+@* The Mixes view: TinapayanRMS's mixes in folders by role beside a strip of tabs, a mix open in each, as Visual Studio
+   Code's editors are; under it, the form of the tab showing (MixFormView), where the mix's batch is divided into the
+   groups. A mix picked in the list opens in the preview tab, which the next one picked replaces while it holds nothing
+   unsaved. As TinapayanRMS's record views. *@
+<div class="record-screen">
+    <MixesListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="MixForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Mixes open" />
+
+        @if (State!.Form is { } form)
+        {
+            <MixFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No mix is open. Pick one in the list to see how its batch is divided into the groups.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "mixes";
+}

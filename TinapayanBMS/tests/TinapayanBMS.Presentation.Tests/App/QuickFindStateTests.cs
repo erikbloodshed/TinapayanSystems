@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Shared;
@@ -8,7 +9,7 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Presentation.Tests.App;
 
-/// <summary>Find (Ctrl+K): every group by name, best first, opened on Groups. TinapayanRMS's tests, over BMS's records.</summary>
+/// <summary>Find (Ctrl+K): every group and mix by name, best first, opened on its screen. TinapayanRMS's tests, over BMS's records.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -27,6 +28,24 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         find.SelectedResult.Should().Be(find.Results[0], "Enter opens the best match");
         find.Query = "wet";
         find.Results.Single().Group.Should().Be("Use by 12 h");
+    });
+
+    [Test]
+    public Task Every_mix_from_the_copy_of_RMS_is_found_by_name_with_its_role() => UiThread.RunAsync(async () =>
+    {
+        var rms = new FakeRmsRecipeSource();
+        rms.Mixes[10] = new RmsMixDetail(new RmsMix(10, "Pandesal Dough", 1, "Dough", 1, 1740m, null), []);
+        rms.Mixes[20] = new RmsMixDetail(new RmsMix(20, "Ube Filling", 2, "Filling", 2, 400m, null), []);
+        await SyncAsync(rms);
+        await AddGroupAsync("Dough Extras", 1);
+        var find = Create();
+        await find.LoadCommand.ExecuteAsync();
+
+        find.Query = "dough";
+
+        find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind, r.Group)).Should().Equal(
+            (AppScreen.Groups, find.Results[0].Id, "Dough Extras", "Group", "Keeps"),
+            (AppScreen.Mixes, 10, "Pandesal Dough", "Mix", "Dough"));
     });
 
     [Test]
@@ -60,9 +79,9 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Results.Should().BeEmpty();
         find.SelectedResult.Should().BeNull();
-        find.ResultsNote.Should().Be("No group is named anything like \"zzz\".");
+        find.ResultsNote.Should().Be("No group or mix is named anything like \"zzz\".");
     });
 
     private QuickFindState Create() =>
-        new(new ComponentGroupRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
+        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
 }

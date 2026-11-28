@@ -39,8 +39,8 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the groups you've shown, Settings' tabs included, like a web browser.
-- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group by name and opens it on the Groups screen; the mixes, saved plans and packs join it as their screens move into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups and mixes you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group or a mix by name and opens it on its screen; the saved plans and packs join it as their screens move into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
 - **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 
 > **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
@@ -269,19 +269,22 @@ If another PC changed a pack after your list was read, your change is refused: *
 
 ## 9. Mixes
 
-The **Mixes** tab shows TinapayanRMS's mixes, from the copy, and how each mix's batch is divided into groups, one pack for each. It reads them again each time you open the tab, or when you press **Refresh**.
+The **Mixes** screen shows TinapayanRMS's mixes, from the copy, and how each mix's batch is divided into groups, one pack for each. It reads them again each time you open the screen, and after every sync.
 
-- **The list on the left** has every mix, under its role (Dough, Filling, Topping, …), with the grams in one batch. Type in the search box above it to find mixes by name or role.
-- **Pick a mix** to see its ingredients on the right, under the group each one goes in, with the group's grams for one batch beside its name. A mix nobody has divided yet has everything in the first group.
+- **The list on the left** has every mix in a folder for its role (Dough, Filling, Topping, …), with the grams in one batch. Type in the search box above it to find mixes by name or role. Click a folder's arrow to close or open it; the list remembers which you left closed. **Expand All** and **Collapse All** open or close every folder.
+- **Click a mix** to open it in a tab beside the list, as on the [Groups](#10-groups) screen: it opens in the tab whose name is in *italics*, the preview tab, which the next mix you click takes over. **Double-click** a mix, or its tab, to keep its tab open. A tab with changes you haven't saved has a dot after its name and stays open. Each mix has an address of its own, so **Back**, **Forward** and **Find** open it too.
+- **In a mix's tab**, its role and grams a batch are at the top, then a card for each group it's weighed into, with the group's grams for one batch beside its name and its ingredients under it. A mix nobody has divided yet has everything in the first group.
 - **Split** says *Part of 1,200 g* on an ingredient split between groups: the row holds only its part, and the ingredient is listed under each of its groups.
 
 ### Divide a batch into groups
 
-What you change here is for **this mix only**. Sugar can go in Wet in a syrup and in Dry in a dough. Each change is saved at once.
+What you change here is for **this mix only**. Sugar can go in Wet in a syrup and in Dry in a dough.
 
-- **Move a whole ingredient**: click its **Group** cell and pick a group.
-- **Split an ingredient**: select it, type the grams a batch to move in the **Move** box under the list, pick the group, and press **Move**. For example, with 1,200 g of sugar in Main, move 300 g to Wet: Main keeps 900 g and Wet gets 300 g. Leave the box empty to move all of it.
-- **Put it back**: select any of an ingredient's rows and press **Put Back Together**. All of it goes back in the first group.
+- **Move a whole ingredient**: pick another group in its row's **Group** box.
+- **Split an ingredient**: click its row, type the grams a batch to move in the **Move** box at the top, pick the group after **g to**, and press **Move**. For example, with 1,200 g of sugar in Main, move 300 g to Wet: Main keeps 900 g and Wet gets 300 g. Leave the box empty to move all of it.
+- **Put it back**: click any of an ingredient's rows and press **Put Back Together**. All of it goes back in the first group.
+
+Each change shows at once, and **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take it back and put it back. Nothing is kept until you press **Save**, which saves the whole mix's division at once. If someone on another PC saved the same mix after you opened it, your Save is refused and says so, and your changes stay on the screen: note them, close the tab without saving, open the mix again to see what was saved, then make your changes again. Closing a tab, or the window, with changes you haven't saved asks whether to save them.
 
 When an ingredient is split, the grams you moved stay as you typed them, and the group holding the rest keeps whatever is left. If TinapayanRMS changes the recipe's 1,200 g of sugar to 1,300 g, Main gets 1,000 g and Wet still gets 300 g. If the recipe is cut below what you moved, a yellow note names the ingredient, and the mix can't be weighed until you move grams back.
 

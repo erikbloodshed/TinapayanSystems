@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128034522_AddComponentGroupVersion";
+    public override string LastMigrationId => "20261128042146_AddDividedMixes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -133,6 +133,31 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                         SortOrder = 3,
                         Version = 0u
                     });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.DividedMix", b =>
+            {
+                b.Property<int>("RmsSubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_sub_assembly_id");
+
+                b.Property<string>("CachedName")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("cached_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("RmsSubAssemblyId")
+                    .HasName("pk_divided_mixes");
+
+                b.ToTable("divided_mixes");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>

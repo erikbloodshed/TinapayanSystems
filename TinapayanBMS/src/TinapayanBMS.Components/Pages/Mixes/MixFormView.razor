@@ -1,0 +1,84 @@
+@inherits FormBase<MixForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Mixes view: the mix's role and batch, its buttons (icons named by their tooltips), the over-split warning,
+   the Move strip, then a card for each group it weighs into, its parts of the lines in a table whose Group picker moves a
+   part. Drawn afresh each time its tab shows (keyed by its form). No box here records undo steps of its own: a move is
+   one step, which the form records (MixForm.PickGroupAsync, MoveCommand, PutBackTogetherCommand). *@
+<section class="card header-card">
+    <div class="header-title-row">
+        <p class="caption mix-caption">@State!.Caption</p>
+        <div class="button-row">
+            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves how the mix's batch is divided into the groups." />
+            <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+            <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+        </div>
+    </div>
+
+    @if (State!.OverSplitNote is { } note)
+    {
+        <p id="mix-over-split" class="warning-text" role="alert">@note</p>
+    }
+
+    <div class="section-divider"></div>
+
+    <p class="caption">@State!.MoveCaption</p>
+    <div class="move-strip">
+        <label class="form-label" for="mix-move-grams">Move</label>
+        <NumberField ID="mix-move-grams" TValue="decimal?" @bind-Value="State!.MoveGrams" Format="N1" Min="0" Placeholder="All of it"
+                     Tooltip="Grams a batch to move. Leave it empty to move all of the picked part." />
+        <span class="form-label">g to</span>
+        <div class="move-to">
+            <PickField ID="mix-move-to" TItem="ComponentGroup" Items="State!.Groups" TextField="Name"
+                       Value="MoveTo" ValueChanged="g => State!.MoveToGroupId = g?.Id" />
+        </div>
+        <CommandButton Command="State!.MoveCommand" Label="Move"
+                       Tooltip="Moves the grams to the group. The group holding the rest of the line keeps whatever is left, and takes any change to the recipe in RMS." />
+        <CommandButton Command="State!.PutBackTogetherCommand" Label="Put Back Together"
+                       Tooltip="Puts all of the picked line back in the first group, however it was split or moved." />
+    </div>
+</section>
+
+@foreach (var section in State!.Sections)
+{
+    <section @key="section.Group.Id" class="card mix-group">
+        <h3 class="section-header">@section.Title</h3>
+        <LineGrid TRow="MixLineRow" Items="section.Lines" SelectedItem="SelectedIn(section)" SelectedItemChanged="SelectLine">
+            <Header>
+                <th class="col-group">Group</th>
+                <th>Ingredient</th>
+                <th>Category</th>
+                <th class="col-number">Grams</th>
+                <th>Split</th>
+            </Header>
+            <Row Context="row">
+                <td>
+                    <PickField TItem="ComponentGroup" Items="State!.Groups" TextField="Name" CssClass="cell-field"
+                               Value="row.Group" ValueChanged="g => State!.PickGroupAsync(row, g)" />
+                </td>
+                <td class="cell-text">@row.Ingredient</td>
+                <td class="cell-text">@row.Category</td>
+                <td class="cell-number">@row.Grams.ToString("#,0.####")</td>
+                <td class="cell-text">@row.SplitText</td>
+            </Row>
+        </LineGrid>
+    </section>
+}
+
+@code {
+    private ComponentGroup? MoveTo => State!.Groups.FirstOrDefault(g => g.Id == State!.MoveToGroupId);
+
+    // Each group's table shows the picked part only when it's one of its own.
+    private MixLineRow? SelectedIn(MixGroupSection section) =>
+        State!.SelectedLine is { } line && section.Lines.Contains(line) ? line : null;
+
+    // A table that lets go of its row (another table's was picked) changes nothing: the part picked is the one clicked.
+    private void SelectLine(MixLineRow? row)
+    {
+        if (row is not null)
+        {
+            State!.SelectedLine = row;
+        }
+    }
+}

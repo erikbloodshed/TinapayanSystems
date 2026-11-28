@@ -16,7 +16,7 @@ public sealed record QuickFindResult(AppScreen Screen, int Id, string Name, stri
 /// Find (Ctrl+K): one box over the names of every record with a screen of its own, whatever screen is showing, and the
 /// record picked opened on its screen as a link from another screen opens one, by its address. The records are read each
 /// time the dialog opens (<see cref="LoadCommand"/>), so a name saved since is found. TinapayanRMS's, over TinapayanBMS's
-/// records: the groups for now; the mixes, saved plans and packs join it as the port brings their screens.
+/// records: the groups and the mixes for now; the saved plans and packs join it as the port brings their screens.
 /// </summary>
 public sealed class QuickFindState : ScreenState
 {
@@ -26,12 +26,14 @@ public sealed class QuickFindState : ScreenState
     private const CompareOptions Loose = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
 
     private readonly IComponentGroupRepository _groups;
+    private readonly IRecipeCopyRepository _recipes;
     private IReadOnlyList<QuickFindResult> _records = [];
 
-    public QuickFindState(IComponentGroupRepository groups, ILogger logger)
+    public QuickFindState(IComponentGroupRepository groups, IRecipeCopyRepository recipes, ILogger logger)
         : base(logger)
     {
         _groups = groups;
+        _recipes = recipes;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
     }
 
@@ -106,10 +108,12 @@ public sealed class QuickFindState : ScreenState
     private async Task LoadAsync()
     {
         var groups = await _groups.GetAllAsync(CancellationToken.None);
+        var mixes = await _recipes.GetMixesAsync(CancellationToken.None);
         _records =
         [
             .. groups.Select(g => new QuickFindResult(
                 AppScreen.Groups, g.Id, g.Name, "Group", g.UseByHours is { } hours ? $"Use by {hours} h" : "Keeps")),
+            .. mixes.Select(m => new QuickFindResult(AppScreen.Mixes, m.Id, m.Name, "Mix", m.Role)),
         ];
         Filter();
     }
@@ -125,7 +129,7 @@ public sealed class QuickFindState : ScreenState
 
         SelectedResult = Results.FirstOrDefault();
         ResultsNote = Query.Trim().Length == 0 ? "Type part of a name."
-            : matches.Count == 0 ? $"No group is named anything like \"{Query.Trim()}\"."
+            : matches.Count == 0 ? $"No group or mix is named anything like \"{Query.Trim()}\"."
             : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
             : null;
     }

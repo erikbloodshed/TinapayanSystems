@@ -1029,3 +1029,38 @@
     font-size: 12px;
     color: var(--muted-foreground);
 }
+
+/* Mixes: the mix's role and batch where a form's name would be, the Move strip, and a card for each group's parts. */
+.mix-caption {
+    margin: 0;
+    align-self: center;
+}
+
+.move-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.move-strip > .field {
+    flex: none;
+    width: 120px;
+}
+
+.move-strip > .move-to {
+    flex: none;
+    width: 180px;
+}
+
+.move-strip .form-label {
+    white-space: nowrap;
+}
+
+.mix-group .section-header {
+    margin: 0 0 8px;
+}
+
+.line-grid th.col-group {
+    width: 180px;
+}

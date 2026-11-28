@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Repositories;
@@ -49,6 +50,71 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
         await repository.SetAsync(Dough, Sugar, [], "Dough: Sugar", Cancellation);
 
         (await repository.GetAllAsync(Cancellation)).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Saving_a_mix_replaces_the_parts_of_the_lines_given_and_leaves_a_line_gone_from_the_recipe_as_it_was()
+    {
+        const int Flour = 1, Butter = 3;
+        var main = await AddGroupAsync("Main", 1);
+        var wet = await AddGroupAsync("Wet", 3);
+        var repository = CreateRepository();
+        await repository.SetAsync(Dough, Butter, [new(wet.Id, null)], "Dough: Butter", Cancellation);
+        var opened = await repository.GetMixAsync(Dough, Cancellation);
+
+        await repository.SaveMixAsync(
+            Dough, " Sweet Dough ", [new(Flour, "Flour", []), new(Sugar, "Sugar", [new(main.Id, null), new(wet.Id, 30m)])], opened.Version, Cancellation);
+
+        var saved = await repository.GetMixAsync(Dough, Cancellation);
+        saved.Parts.Select(p => (p.RmsIngredientId, p.GroupId, p.Grams, p.CachedName)).Should().BeEquivalentTo(
+        [
+            (Butter, wet.Id, (decimal?)null, "Dough: Butter"),
+            (Sugar, main.Id, (decimal?)null, "Sweet Dough: Sugar"),
+            (Sugar, wet.Id, (decimal?)30m, "Sweet Dough: Sugar"),
+        ]);
+        saved.Version.Should().NotBe(opened.Version, "every Save moves the mix's version on");
+        (await repository.GetVersionsAsync(Cancellation)).Should().Equal(new Dictionary<int, uint> { [Dough] = saved.Version!.Value });
+    }
+
+    [Test]
+    public async Task A_mix_never_divided_has_no_version_until_its_first_Save()
+    {
+        var wet = await AddGroupAsync("Wet", 3);
+        var repository = CreateRepository();
+
+        (await repository.GetMixAsync(Dough, Cancellation)).Should().Match<SavedMixDivision>(d => d.Parts.Count == 0 && d.Version == null);
+        await repository.SaveMixAsync(Dough, "Dough", [new(Sugar, "Sugar", [new(wet.Id, null)])], null, Cancellation);
+
+        (await repository.GetMixAsync(Dough, Cancellation)).Version.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task A_Save_over_one_made_since_the_mix_was_opened_is_refused_and_changes_nothing()
+    {
+        var main = await AddGroupAsync("Main", 1);
+        var wet = await AddGroupAsync("Wet", 3);
+        var repository = CreateRepository();
+        await repository.SetAsync(Dough, Sugar, [new(wet.Id, null)], "Dough: Sugar", Cancellation);
+        var opened = (await repository.GetMixAsync(Dough, Cancellation)).Version;
+        await repository.SaveMixAsync(Dough, "Dough", [new(Sugar, "Sugar", [new(main.Id, null), new(wet.Id, 50m)])], opened, Cancellation);
+
+        var stale = () => repository.SaveMixAsync(Dough, "Dough", [new(Sugar, "Sugar", [])], opened, Cancellation);
+
+        (await stale.Should().ThrowAsync<SavedSinceException>()).WithMessage(SavedVersionRules.SavedSinceText("Dough"));
+        (await repository.GetAllAsync(Cancellation)).Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task A_first_Save_over_a_first_Save_made_since_is_refused()
+    {
+        var wet = await AddGroupAsync("Wet", 3);
+        var repository = CreateRepository();
+        await repository.SaveMixAsync(Dough, "Dough", [new(Sugar, "Sugar", [new(wet.Id, null)])], null, Cancellation);
+
+        var alsoFirst = () => repository.SaveMixAsync(Dough, "Dough", [new(Sugar, "Sugar", [])], null, Cancellation);
+
+        await alsoFirst.Should().ThrowAsync<SavedSinceException>();
+        (await repository.GetAllAsync(Cancellation)).Should().ContainSingle();
     }
 
     [Test]
