@@ -85,6 +85,7 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
     /// Every copy table emptied and filled again, in one transaction held under an advisory lock: a second PC syncing meanwhile waits for this one, then replaces what it saved. Nothing
     /// points into the copy (packs are snapshots, assignments keep RMS's ids), so emptying it takes nothing else with it.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506", Justification = "It writes every table of the copy in one transaction under one lock, and so names each of their entities; split, the statements of one transaction would be spread over methods that each mean nothing alone.")]
     public async Task<RecipeSync> ReplaceAsync(RmsRecipeCopy copy, DateTime syncedAt, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

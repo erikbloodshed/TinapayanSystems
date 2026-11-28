@@ -223,7 +223,7 @@ public static class ProductionPlanRules
         }
 
         var spare = (mix.Batches - mix.BatchesNeeded) * uses.Sum(u => u.Pieces) / batchesNeeded;
-        return Math.Max(0m, Math.Floor(Math.Round(spare, SpareDecimals)));
+        return Math.Max(0m, Math.Floor(Math.Round(spare, SpareDecimals, MidpointRounding.ToEven)));
     }
 
     /// <summary>

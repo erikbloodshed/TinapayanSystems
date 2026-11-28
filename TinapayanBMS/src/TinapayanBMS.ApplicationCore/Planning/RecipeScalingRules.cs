@@ -43,14 +43,14 @@ public static class RecipeScalingRules
     /// places), so an exact 3 that comes out a hair over isn't 4. Anything at all needs one: a need too small to survive
     /// the noise rounding is still a need.
     /// </summary>
-    public static decimal WholeBatches(decimal ratio) => ratio > 0m ? Math.Max(1m, Math.Ceiling(Math.Round(ratio, RatioDecimals))) : 0m;
+    public static decimal WholeBatches(decimal ratio) => ratio > 0m ? Math.Max(1m, Math.Ceiling(Math.Round(ratio, RatioDecimals, MidpointRounding.ToEven))) : 0m;
 
     /// <summary>
     /// <paramref name="ratio"/> rounded up to half batches, as <see cref="WholeBatches"/> rounds to whole ones (RMS,
     /// 2026-10-24, for the Production Plan's Half batches): 1.2 is 1.5 and 1.6 is 2. Anything at all needs half a batch.
     /// </summary>
     public static decimal HalfBatches(decimal ratio) =>
-        ratio > 0m ? Math.Max(HalfBatch, Math.Ceiling(Math.Round(ratio, RatioDecimals) / HalfBatch) * HalfBatch) : 0m;
+        ratio > 0m ? Math.Max(HalfBatch, Math.Ceiling(Math.Round(ratio, RatioDecimals, MidpointRounding.ToEven) / HalfBatch) * HalfBatch) : 0m;
 
     /// <summary><paramref name="ratio"/> rounded up to half batches when <paramref name="halfBatches"/>, or else to whole ones.</summary>
     public static decimal BatchesToMake(decimal ratio, bool halfBatches) => halfBatches ? HalfBatches(ratio) : WholeBatches(ratio);

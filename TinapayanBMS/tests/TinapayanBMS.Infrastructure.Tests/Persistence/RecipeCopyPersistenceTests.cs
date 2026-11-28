@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
-using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;

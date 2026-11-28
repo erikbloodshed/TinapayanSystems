@@ -27,7 +27,7 @@ public sealed record ProductionResultRow(
     public decimal LeftoverPercent => MadePieces == 0m ? 0m : LeftoverPieces / MadePieces * 100m;
 
     /// <summary>More fell short than the Wastage % allows for, by a tenth of a point or more: the wastage may be set too low.</summary>
-    public bool IsShortOverWastage => Math.Round(ShortPercent - WastagePercent, 1) > 0m;
+    public bool IsShortOverWastage => Math.Round(ShortPercent - WastagePercent, 1, MidpointRounding.ToEven) > 0m;
 
     /// <summary>The table's Note: says so when more fell short than the Wastage % allows for.</summary>
     public string Note => IsShortOverWastage ? "Short by more than its Wastage %" : string.Empty;
