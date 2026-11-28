@@ -37,9 +37,10 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 
 - **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanBMS opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open.
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
-- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens you've shown, Settings' tabs included, like a web browser.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the groups you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group by name and opens it on the Groups screen; the mixes, saved plans and packs join it as their screens move into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
 - **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 
 > **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
@@ -288,17 +289,29 @@ When an ingredient is split, the grams you moved stay as you typed them, and the
 
 ## 10. Groups
 
-The **Groups** tab sets up the component groups that every mix's batch is divided into. Which ingredient goes in which group, and how much of it, is set mix by mix on the [Mixes](#9-mixes) screen.
+The **Groups** screen sets up the component groups that every mix's batch is divided into. Which ingredient goes in which group, and how much of it, is set mix by mix on the [Mixes](#9-mixes) screen.
 
-The list shows the groups in their order, and how long each one's packs keep. Pick a group to change it in the form beside the list.
+The list on the left shows the groups in their order, and how long each one's packs keep (*Keeps* for packs that don't run out). Beside it, each group you open has a **tab** of its own, as in TinapayanRMS:
+
+- **Click** a group to open it. It opens in the tab whose name is in *italics*, the preview tab, which the next group you click takes over, so clicking down the list doesn't leave a tab for each one. **Double-click** a group, or its tab, to keep its tab open.
+- A tab with changes you haven't saved has a dot after its name, and stays open when you click another group. Each tab keeps what's typed into it while another shows.
+- Close a tab with its **✕**. If it has changes you haven't saved, you're asked whether to save them first: **Yes** saves them, **No** throws them away, **Cancel** keeps the tab open.
+- Each group has an address of its own, so **Back** and **Forward** step through the groups you've opened, and **Find** opens one by name.
+
+In a group's tab:
 
 - **Name**: what the group is called on the screens and on the labels. Two groups can't share a name.
-- **Order**: where it comes among the others, smallest first, on the Mixes screen, the weighing sheet and the labels. The **first** group is where a mix's ingredients go until it's divided.
-- **Use by (hours)**: how long its packs keep once weighed, from 1 to 8,784 hours (a year). Leave it empty for packs that keep, such as a pack of dry ingredients. Its packs then show *Keeps*.
+- **Order**: where it comes among the others, smallest first, on the Mixes screen, the weighing sheet and the labels. The **first** group is where a mix's ingredients go until it's divided. A new group starts after the last one.
+- **Use By (Hours)**: how long its packs keep once weighed, from 1 to 8,784 hours (a year). Leave it empty for packs that keep, such as a pack of dry ingredients. Its packs then show *Keeps*.
 
-Press **Save** to keep the changes. Press **New** to empty the form for a new group, then **Save**.
+Press **Save** to keep the changes. **Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back. If someone on another PC saved the same group after you opened it, your Save is refused and says so, and what you typed stays on the form: note it, close the tab without saving, open the group again to see what was saved, then make your change again.
 
-**Delete** removes the picked group, after asking. It's refused while any mix has an ingredient moved into it: move those to another group on the Mixes screen first. Packs already weighed into a deleted group keep its name.
+In the list:
+
+- **+** (New Group) adds a row at the bottom for the new group's name: type it and press **Enter**, then fill in the rest in its tab and press **Save**. **Esc** drops it.
+- **Rename** a group in place: press **F2**, or click the picked group's name again, type the new name and press **Enter**. It's saved at once.
+- **Right-click** a group for its menu: **Open**, **Rename** and **Delete**.
+- **Delete** (or **Del**) removes the picked group, after asking, and closes its tab. It's refused while any mix has an ingredient moved into it: move those to another group on the Mixes screen first. Packs already weighed into a deleted group keep its name.
 
 ## 11. Vim keys
 

@@ -10,6 +10,7 @@ public sealed class ComponentGroupConfiguration : IEntityTypeConfiguration<Compo
     {
         builder.Property(g => g.Name).HasMaxLength(ComponentGroup.NameMaxLength).IsRequired();
         builder.HasIndex(g => g.Name).IsUnique();
+        builder.Property(g => g.Version).IsRowVersion();
         builder.ToTable(t => t.HasCheckConstraint("ck_component_groups_use_by_hours", "use_by_hours IS NULL OR use_by_hours > 0"));
 
         // The three a bakery starts with (the user's examples). Each can be renamed or deleted like one added later.

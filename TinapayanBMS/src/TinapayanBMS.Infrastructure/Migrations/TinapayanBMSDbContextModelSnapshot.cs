@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128031203_AddAccessSettings";
+    public override string LastMigrationId => "20261128034522_AddComponentGroupVersion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -93,6 +93,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("use_by_hours");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.HasKey("Id")
                     .HasName("pk_component_groups");
 
@@ -110,19 +116,22 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 1,
                         Name = "Main",
-                        SortOrder = 1
+                        SortOrder = 1,
+                        Version = 0u
                     },
                     new
                     {
                         Id = 2,
                         Name = "Dry",
-                        SortOrder = 2
+                        SortOrder = 2,
+                        Version = 0u
                     },
                     new
                     {
                         Id = 3,
                         Name = "Wet",
-                        SortOrder = 3
+                        SortOrder = 3,
+                        Version = 0u
                     });
             });
 

@@ -6,12 +6,12 @@
 @inject IJSRuntime JS
 
 @* The window's title bar, drawn by the page: the window has none of Windows' (IAppWindow). On the left, the heading;
-   on the right, the Vim keys' mode, when the copy of TinapayanRMS's recipes was made and Sync, Lock, Back and Forward,
-   then Minimize, Maximize (Restore while maximized) and Close. The rest of the bar is the window's caption, which Windows
-   itself drags, double-clicks and right-clicks (wwwroot/app.js, watchTitleBar). The screens are reached from the activity
+   on the right, the Vim keys' mode, when the copy of TinapayanRMS's recipes was made and Sync, Find, Lock, Back and
+   Forward, then Minimize, Maximize (Restore while maximized) and Close. The rest of the bar is the window's caption, which
+   Windows itself drags, double-clicks and right-clicks (wwwroot/app.js, watchTitleBar). The screens are reached from the activity
    bar down the left edge (ActivityBar). Lock puts the sign-in panel over the window (AppLock); while it's locked the bar
    keeps only the app's name and the window's own buttons, so the window can still be moved, sized and closed. As
-   TinapayanRMS's, with BMS's Sync, as the WPF app's title bar had it; Find comes with the records it finds. *@
+   TinapayanRMS's, with BMS's Sync, as the WPF app's title bar had it. *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
@@ -61,8 +61,8 @@
     /// <summary>Whether the window is locked (AppLock): the bar keeps only the app's name and the window's buttons.</summary>
     [Parameter] public bool Locked { get; set; }
 
-    // The Vim keys' mode, the last sync and Sync, Lock, Back and Forward, which a locked window leaves out: the Vim keys go
-    // with their component.
+    // The Vim keys' mode, the last sync and Sync, Find, Lock, Back and Forward, which a locked window leaves out: the Vim
+    // keys and Find's key go with their components.
     private RenderFragment RightOfHeading => __builder =>
     {
         <VimKeys />
@@ -73,6 +73,7 @@
                 aria-label="Sync" disabled="@(!Sync.SyncCommand.CanExecute())" @onclick="SyncAsync">
             <Icon Of="AppIcon.Sync" />
         </button>
+        <FindHost />
         <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Lock: cover the window until the password is entered"
                 aria-label="Lock" @onclick="Lock.Lock">
             <Icon Of="AppIcon.Lock" />

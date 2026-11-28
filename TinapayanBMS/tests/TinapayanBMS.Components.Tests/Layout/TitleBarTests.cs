@@ -25,7 +25,7 @@ public class TitleBarTests
 
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — PLANNING & PREWEIGHING");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
-            "Sync", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
+            "Sync", "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
     }
 
     [Test]

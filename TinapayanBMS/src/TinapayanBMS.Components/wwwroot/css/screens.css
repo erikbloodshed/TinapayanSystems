@@ -354,6 +354,15 @@
     color: var(--muted-foreground);
 }
 
+/* What a row adds after its title, at the row's far end: a group's use-by hours (GroupsListCard). TinapayanBMS's. */
+.tree-note {
+    margin-left: auto;
+    padding-left: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
 /* A row's name typed in place (TreeNameBox): the box takes the rest of the row, inside its height, so the row doesn't jump. */
 .tree-name-box {
     flex: 1;

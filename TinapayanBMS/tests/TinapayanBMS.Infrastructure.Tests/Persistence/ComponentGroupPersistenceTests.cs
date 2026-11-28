@@ -34,10 +34,39 @@ public class ComponentGroupPersistenceTests(DatabaseFixture fixture) : Persisten
         var repository = CreateRepository();
 
         var id = await repository.SaveAsync(new ComponentGroup { Name = " Wet ", SortOrder = 3 }, Cancellation);
-        await repository.SaveAsync(new ComponentGroup { Id = id, Name = "Liquids", SortOrder = 4, UseByHours = 12 }, Cancellation);
+        var opened = (await repository.GetAllAsync(Cancellation)).Single();
+        await repository.SaveAsync(new ComponentGroup { Id = id, Name = "Liquids", SortOrder = 4, UseByHours = 12, Version = opened.Version }, Cancellation);
 
         var saved = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
         (saved.Id, saved.Name, saved.SortOrder, saved.UseByHours).Should().Be((id, "Liquids", 4, 12));
+    }
+
+    [Test]
+    public async Task An_update_over_a_save_made_since_the_version_it_opened_is_refused_and_changes_nothing()
+    {
+        var repository = CreateRepository();
+        var wet = await AddGroupAsync("Wet", 3);
+        var opened = (await repository.GetAllAsync(Cancellation)).Single();
+        await repository.SaveAsync(new ComponentGroup { Id = wet.Id, Name = "Liquids", SortOrder = 3, Version = opened.Version }, Cancellation);
+
+        var stale = () => repository.SaveAsync(new ComponentGroup { Id = wet.Id, Name = "Wet", SortOrder = 9, Version = opened.Version }, Cancellation);
+
+        (await stale.Should().ThrowAsync<SavedSinceException>()).WithMessage(SavedVersionRules.SavedSinceText("Liquids"));
+        (await repository.GetAllAsync(Cancellation)).Single().Should().Match<ComponentGroup>(g => g.Name == "Liquids" && g.SortOrder == 3);
+    }
+
+    [Test]
+    public async Task A_rename_is_checked_only_against_a_version_a_form_holding_changes_opened()
+    {
+        var repository = CreateRepository();
+        var wet = await AddGroupAsync("Wet", 3);
+        var opened = (await repository.GetAllAsync(Cancellation)).Single();
+        await repository.RenameAsync(wet.Id, " Liquids ", [], Cancellation);
+
+        var refused = () => repository.RenameAsync(wet.Id, "Wet Mix", [new SavedVersionCheck(wet.Id, opened.Version)], Cancellation);
+
+        await refused.Should().ThrowAsync<SavedSinceException>();
+        (await repository.GetAllAsync(Cancellation)).Single().Name.Should().Be("Liquids", "no form held it, so the first rename went through, trimmed");
     }
 
     [Test]

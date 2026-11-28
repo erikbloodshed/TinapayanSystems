@@ -1,0 +1,36 @@
+@page "/groups"
+@page "/groups/{Id:int}"
+@page "/groups/new/{Number:int}"
+@inherits RecordViewBase<GroupsState, GroupForm>
+
+<PageTitle>@(State!.Form?.SelectedRow?.Name ?? "Groups") · TinapayanBMS</PageTitle>
+
+@* The Groups view: the component groups in their order, a flat list, beside a strip of tabs, a group open in each, as
+   Visual Studio Code's editors are; under it, the form of the tab showing (GroupFormView), drawn afresh as another tab
+   shows, each keeping what's typed into it. A group picked in the list opens in the preview tab, which the next one picked
+   replaces while it holds nothing unsaved. As TinapayanRMS's record views. *@
+<div class="record-screen">
+    <GroupsListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="GroupForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Groups open" />
+
+        @if (State!.Form is { } form)
+        {
+            <GroupFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No group is open. Pick one in the list, or start a new one.</p>
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "groups";
+}

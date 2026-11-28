@@ -69,10 +69,14 @@ error in the page's console (the favicon request aside). With the Recipe API sto
 toast is one. It saves nothing. As each record view comes with the port, it's added to `smoke`'s `recordScreens`, whose
 first record it then opens too.
 
-Addresses: `prepare`, `plan`, `packs`, `mixes`, `groups` (each "Not here yet" until the port brings its screen),
+Addresses: `prepare`, `plan`, `packs`, `mixes` (each "Not here yet" until the port brings its screen), `groups` (a record
+view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new/<n>` shows a new group's tab),
 `settings` (`settings/recipe-api`, `settings/keyboard`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
 (the title bar's buttons are named: Sync, Lock, Back, Forward, Minimize, Maximize, Close), `.titlebar-sync` (when the copy was
 made), `.activity-item[aria-label='Packs']` (the activity bar's icons, down the left edge, the only way between screens),
+`#tree-group-<id>` (a group's row: a click opens the preview tab, a double-click a tab that stays, a second click on the
+picked row renames it in place), `.record-tab` (a record view's tabs, classed `active`, `preview` and `dirty`;
+`.record-tab-close` closes one),
 `.e-toast-danger .e-toast-content` (a red toast's text), `.e-dialog .e-footer-content button:has-text('No')` (a dialog's
 button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).
 
@@ -118,6 +122,9 @@ dotnet test --solution TinapayanBMS.slnx
   user's): close that first.
 - **`close` asks, as the user's Close does.** With unsaved changes the window asks Save, Don't Save (No) or Cancel and
   stays: shot, then click No. Never Yes.
+- **Edits stay in their tab.** Another record, New or another screen asks nothing and leaves an edit where it was: close
+  the tab (`.record-tab.dirty .record-tab-close`) and answer No, so nothing is left to save by accident. On the dev database
+  never press Save, Delete or Enter in a row's name box: try those on a copy.
 - **Vim keys**: with them on (the title bar shows NORMAL), letters typed while no field has the cursor are commands, `:`
   opens the command line (`press Shift+Semicolon`, then `type packs`, `press Enter`) and `?` the cheat sheet. Click a
   field before `type`.

@@ -20,7 +20,7 @@ public partial class ComponentGroupEntityType
             "TinapayanBMS.Domain.Entities.ComponentGroup",
             typeof(ComponentGroup),
             baseEntityType,
-            propertyCount: 4,
+            propertyCount: 5,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -61,6 +61,19 @@ public partial class ComponentGroupEntityType
             nullable: true);
         useByHours.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         useByHours.AddAnnotation("Relational:ColumnName", "use_by_hours");
+
+        var version = runtimeEntityType.AddProperty(
+            "Version",
+            typeof(uint),
+            propertyInfo: typeof(ComponentGroup).GetProperty("Version", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ComponentGroup).GetField("<Version>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            concurrencyToken: true,
+            valueGenerated: ValueGenerated.OnAddOrUpdate,
+            beforeSaveBehavior: PropertySaveBehavior.Ignore,
+            afterSaveBehavior: PropertySaveBehavior.Ignore,
+            sentinel: 0u);
+        version.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        version.AddAnnotation("Relational:ColumnName", "xmin");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

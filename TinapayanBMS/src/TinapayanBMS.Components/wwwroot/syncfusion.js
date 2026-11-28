@@ -13,6 +13,7 @@
 // against the components the screens name and against the loader.
 const components = [
     "sfcheckbox",
+    "sfcontextmenu",
     "sfcombobox",
     "sfdialog",
     "sfdropdownbutton",

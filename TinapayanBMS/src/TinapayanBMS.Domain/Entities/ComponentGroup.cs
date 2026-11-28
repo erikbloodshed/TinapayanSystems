@@ -18,4 +18,10 @@ public sealed class ComponentGroup
 
     /// <summary>How long a pack of this group keeps once weighed, in hours; null when it doesn't run out.</summary>
     public int? UseByHours { get; set; }
+
+    /// <summary>
+    /// PostgreSQL's xmin: the version a form opened, so a save over one made since, on another PC or in another tab, is
+    /// refused (SavedVersionRules).
+    /// </summary>
+    public uint Version { get; set; }
 }

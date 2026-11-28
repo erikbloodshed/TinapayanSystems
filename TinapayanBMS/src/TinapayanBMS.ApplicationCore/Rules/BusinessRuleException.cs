@@ -5,9 +5,10 @@ namespace TinapayanBMS.ApplicationCore.Rules;
 /// written. Every rule check throws it: the Rules classes, the repositories' checks, and the screens' own form checks.
 /// It derives from InvalidOperationException, as TinapayanRMS's does; what it adds is that a screen can tell a refusal
 /// from a bug. EF Core, Npgsql and the framework throw plain InvalidOperationExceptions too ("Sequence contains no
-/// elements", a connection pool that ran out), and those are bugs or failures, not something the user can put right.
+/// elements", a connection pool that ran out), and those are bugs or failures, not something the user can put right. Not
+/// sealed, as RMS's isn't: SavedSinceException is one.
 /// </summary>
-public sealed class BusinessRuleException : InvalidOperationException
+public class BusinessRuleException : InvalidOperationException
 {
     public BusinessRuleException()
     {
