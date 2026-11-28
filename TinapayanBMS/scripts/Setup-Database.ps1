@@ -1,89 +1,181 @@
 <#
 .SYNOPSIS
-    Creates TinapayanBMS's PostgreSQL role and database on this PC, and brings the database up to date.
+    Sets PostgreSQL up for TinapayanBMS on a new PC: the app's role, this Windows user's password file, and, from a backup,
+    the shop's data.
 
 .DESCRIPTION
-    Run once on the PC whose PostgreSQL 18 server holds TinapayanBMS's database (the same server as TinapayanRMS's is fine).
-    It's safe to run again: what's already there is left alone, and the migrations are applied again.
+    Run it on the PC that will hold TinapayanBMS's database, once PostgreSQL 18 is installed (EDB's installer), as the
+    Windows user who'll use the app. Then install the app (the MSI) and open it. It's safe to run again: what's there
+    already is left as it is.
 
-      1. As the postgres superuser (from pgpass.conf, or psql asks for its password), creates the login role
-         tinapayanbms (LOGIN CREATEDB: the tests make databases of their own) with a new random password, unless the
-         role is there already.
-      2. Adds that password to this Windows user's %APPDATA%\postgresql\pgpass.conf, which Npgsql, psql and dotnet ef read,
-         so no connection string carries it. A role already there keeps its password and its line.
-      3. Creates the database tinapayanbms, owned by the role, unless it's there already.
-      4. Applies the migrations (dotnet ef database update).
+      1. As PostgreSQL's postgres superuser (from pgpass.conf, or psql asks for the password chosen when PostgreSQL was
+         installed), it creates the app's login role, tinapayanbms, with a new random password and the right to create
+         databases (CREATEDB: a restore and the weekly check of a backup make databases of their own), unless it's there.
+      2. It puts the role's password in this Windows user's %APPDATA%\postgresql\pgpass.conf, which the app, psql,
+         pg_dump and pg_restore read, so no setting holds it. A role made by an earlier run, or for another Windows user,
+         keeps its password: this asks for it once, when this user's file has none, and checks it.
+      3. With -Backup, it restores that backup as the app's database: a backup copied from the old PC, by Also Copy To or
+         Copy To.... Only onto a PC where the app's database isn't there yet; on one where it is, restore from the app's
+         Settings > Database instead. A backup from an earlier version of the app is brought up to date the first time
+         the app opens, after a backup of its own. Without -Backup, the app makes the database, empty, the first time it
+         opens, and asks for a password to set.
 
-.PARAMETER PsqlFolder
-    Where psql.exe is. Defaults to PostgreSQL 18's install folder.
+    Every other Windows user of the PC who uses the app runs it too, for their own password file. Another PC on the same
+    database runs Setup-Network.ps1 -Client instead. TinapayanRMS's, from which it was copied (2026-11-28): before the
+    port, this script made the database and applied its migrations itself, which the app now does as it opens.
+
+.PARAMETER Backup
+    A TinapayanBMS backup to restore as the app's database.
+
+.PARAMETER Database
+    The app's database. Defaults to the one the MSI's Database page set on this PC (HKLM\Software\TinapayanBMS,
+    DatabaseName), or else tinapayanbms (src\TinapayanBMS.Maui\appsettings.json).
+
+.PARAMETER Role
+    The app's role. Defaults to tinapayanbms.
+
+.PARAMETER PgPassFile
+    The password file the role's password goes in. Defaults to this Windows user's, %APPDATA%\postgresql\pgpass.conf.
+
+.PARAMETER PostgresBin
+    PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 18's.
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\Setup-Database.ps1 -Backup E:\Backups\tinapayanbms_20261124_000512_auto.backup
 #>
 [CmdletBinding()]
 param(
-    [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\18\bin'
+    [string]$Backup,
+    [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanBMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanbms' }),
+    [string]$Role = 'tinapayanbms',
+    [string]$Server = 'localhost',
+    [int]$Port = 5432,
+    [string]$PgPassFile = (Join-Path $env:APPDATA 'postgresql\pgpass.conf'),
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin'
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path -Parent $PSScriptRoot
-$psql = Join-Path $PsqlFolder 'psql.exe'
-$role = 'tinapayanbms'
-$database = 'tinapayanbms'
-$pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
+
+if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
+    throw 'A database or role name here is letters, digits and underscores.'
+}
+$psql = Join-Path $PostgresBin 'psql.exe'
+$pgRestore = Join-Path $PostgresBin 'pg_restore.exe'
+foreach ($tool in $psql, $pgRestore) {
+    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Install PostgreSQL 18, or pass -PostgresBin with its bin folder." }
+}
+if ($Backup) { $Backup = (Resolve-Path -LiteralPath $Backup).Path }
+$PgPassFile = [IO.Path]::GetFullPath($PgPassFile)
+
+# A command line tool run with what it writes kept: Windows PowerShell turns a native tool's error output into errors.
+# As the app's role, the tools read -PgPassFile (PGPASSFILE); as postgres, the user's own password file, or psql asks.
+function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
+    $previous = $ErrorActionPreference
+    $previousFile = $env:PGPASSFILE
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($AsRole) { $env:PGPASSFILE = $PgPassFile }
+        $output = @(& $File @Arguments 2>&1 | ForEach-Object { "$_" })
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+        $env:PGPASSFILE = $previousFile
+    }
+    [pscustomobject]@{ ExitCode = $exitCode; Output = $output }
+}
 
 function Invoke-AsPostgres([string]$Sql) {
-    $result = & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
-    if ($LASTEXITCODE -ne 0) {
-        throw "psql failed (exit code $LASTEXITCODE) running: $Sql"
+    # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
+    $result = & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
+    if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE) running: $Sql" }
+    $result
+}
+
+function Invoke-AsRole([string]$Sql) {
+    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $Role, '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql) -AsRole
+    if ($run.ExitCode -ne 0) { throw "psql as $Role failed: $($run.Output -join ' ')" }
+    $run.Output
+}
+
+# The role's line in the password file, in place of any other for the same server, port and role; every other line kept.
+function Set-PasswordLine([string]$Password) {
+    New-Item -ItemType Directory -Force (Split-Path -Parent $PgPassFile) | Out-Null
+    $existing = if (Test-Path -LiteralPath $PgPassFile) { @(Get-Content -LiteralPath $PgPassFile) } else { @() }
+    $kept = @($existing | Where-Object { $_ -notmatch "^$([regex]::Escape($Server)):$($Port):\*:$([regex]::Escape($Role)):" })
+    Set-Content -LiteralPath $PgPassFile -Value ($kept + "${Server}:${Port}:*:${Role}:$Password") -Encoding ascii
+}
+
+function Test-PasswordLine {
+    (Test-Path -LiteralPath $PgPassFile) -and
+        [bool](Get-Content -LiteralPath $PgPassFile | Where-Object { $_ -match "^($([regex]::Escape($Server))|\*):($Port|\*):\*:$([regex]::Escape($Role)):" })
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The role, and this user's password for it.
+
+if ((Invoke-AsPostgres "SELECT count(*) FROM pg_roles WHERE rolname = '$Role'") -eq '1') {
+    Write-Host "The role $Role is there already: its password stays as it is."
+    if (-not (Test-PasswordLine)) {
+        $secure = Read-Host "Type $Role's password (it's in pgpass.conf of the Windows user who first ran this)" -AsSecureString
+        $typed = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+        if ($typed -match '[:\\]') { throw 'A password with : or \ in it needs escaping in pgpass.conf: add its line by hand.' }
+        Set-PasswordLine $typed
+        Write-Host "Put it in $PgPassFile."
     }
-    return $result
-}
-
-if (-not (Test-Path $psql)) {
-    throw "psql.exe isn't in $PsqlFolder. Pass -PsqlFolder with the folder PostgreSQL 18's bin is in."
-}
-
-if ((Invoke-AsPostgres "SELECT 1 FROM pg_roles WHERE rolname = '$role'") -eq '1') {
-    Write-Host "The role $role is there already: its password is left as it is."
 }
 else {
-    # Letters and digits only, so it needs no quoting in SQL or in pgpass.conf.
+    # Letters and digits only, so it needs no quoting in SQL or in pgpass.conf. Create().GetBytes, which Windows
+    # PowerShell's .NET Framework has.
     $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
     $bytes = [byte[]]::new(32)
-    # Create().GetBytes rather than Fill, which Windows PowerShell's .NET Framework doesn't have.
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $rng.GetBytes($bytes)
-    $rng.Dispose()
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $random.GetBytes($bytes)
+    $random.Dispose()
     $password = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
 
-    Invoke-AsPostgres "CREATE ROLE $role LOGIN CREATEDB PASSWORD '$password'" | Out-Null
-    Write-Host "Created the role $role."
-
-    New-Item -ItemType Directory -Force (Split-Path $pgpass) | Out-Null
-    $existing = if (Test-Path $pgpass) { Get-Content $pgpass } else { @() }
-    $kept = @($existing | Where-Object { $_ -notmatch "^localhost:5432:\*:${role}:" })
-    Set-Content -Path $pgpass -Value ($kept + "localhost:5432:*:${role}:$password") -Encoding ascii
-    Write-Host "Added its password to $pgpass."
+    Invoke-AsPostgres "CREATE ROLE $Role LOGIN CREATEDB PASSWORD '$password'" | Out-Null
+    Set-PasswordLine $password
+    Write-Host "Created the role $Role, and put its password in $PgPassFile."
 }
 
-if ((Invoke-AsPostgres "SELECT 1 FROM pg_database WHERE datname = '$database'") -eq '1') {
-    Write-Host "The database $database is there already."
-}
-else {
-    Invoke-AsPostgres "CREATE DATABASE $database OWNER $role" | Out-Null
-    Write-Host "Created the database $database."
-}
-
-Write-Host 'Applying the migrations...'
-Push-Location $repo
+# The password file's line works: the app will get in as this user.
 try {
-    dotnet ef database update --project src/TinapayanBMS.Infrastructure
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet ef database update failed with exit code $LASTEXITCODE."
-    }
+    Invoke-AsRole 'SELECT 1' | Out-Null
 }
-finally {
-    Pop-Location
+catch {
+    throw "$Role couldn't sign in to PostgreSQL with the password in $PgPassFile. Put the right one in its line, then run this again. ($($_.Exception.Message))"
+}
+Write-Host "$Role signs in to PostgreSQL with the password in $PgPassFile."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The data, from a backup.
+
+if ($Backup) {
+    if ((Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -eq '1') {
+        throw "The database $Database is there already, so the backup wasn't restored. To replace its data, open TinapayanBMS and use Restore from File... in Settings > Database, which takes a safety backup first."
+    }
+
+    # A file pg_restore can't read is refused before anything is made, as the app refuses it.
+    $listing = Invoke-Tool $pgRestore @('--list', $Backup)
+    if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
+        throw "$Backup isn't a backup of a whole database, so nothing was restored."
+    }
+
+    Write-Host "Restoring $Backup as $Database..."
+    Invoke-AsRole "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
+    # As the app restores one: all or nothing, its objects the role's own, whoever owned them where it was taken.
+    $restore = Invoke-Tool $pgRestore @('-h', $Server, '-p', "$Port", '-U', $Role, '--no-password', '--no-owner', '--no-privileges',
+        '--exit-on-error', '--single-transaction', '--dbname', $Database, $Backup) -AsRole
+    if ($restore.ExitCode -ne 0) {
+        Invoke-AsRole "DROP DATABASE IF EXISTS `"$Database`"" | Out-Null
+        throw "The backup couldn't be restored, so no database was left: $($restore.Output -join ' ')"
+    }
+    Write-Host "Restored. The first time TinapayanBMS opens, it brings the data up to its version if the backup is from an earlier one."
 }
 
 Write-Host ''
-Write-Host 'The database is ready. Check it with:'
-Write-Host "  & `"$psql`" -h localhost -U $role -d $database -c `"SELECT name FROM component_groups ORDER BY sort_order`""
+Write-Host 'PostgreSQL is ready for TinapayanBMS. Install the app (open its MSI) and open it.'
+if (-not $Backup) {
+    Write-Host 'It makes its database, empty, the first time it opens, and asks for a password to set.'
+}

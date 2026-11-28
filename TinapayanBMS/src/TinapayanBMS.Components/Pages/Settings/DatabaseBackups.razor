@@ -1,0 +1,95 @@
+@page "/settings/database"
+@using TinapayanBMS.ApplicationCore.Rules
+@inherits ScreenBase<DatabaseBackupsState>
+
+<PageTitle>Database · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* Settings → Database, with the computer's own dialogs: Open Folder shows the backups folder in File Explorer, Copy
+   To… saves the picked backup where the Save dialog says, and Restore from File… opens one, which the screen state copies
+   into the backups folder and restores. Also Copy To is a folder each automatic backup is copied to as well (a USB stick
+   left in, or a synced cloud folder). Last Proved says when the weekly check last restored the newest backup into a
+   scratch copy. What went wrong with the last automatic backup, its copy, or the check, shows in amber. *@
+<section class="card list-card">
+    <h2 class="section-header">Database Backups</h2>
+    <p class="caption">Copies of all of the app's data. One is taken automatically each day: as the app starts, and within the hour after midnight while it runs. The newest 14 of those are kept. Set Also Copy To, or copy one to a USB stick now and then, so a broken computer doesn't take every copy with it.</p>
+
+    <FormRow Label="Folder">
+        <span class="read-only-text" data-title="@State!.Folder">@State!.Folder</span>
+        <CommandButton Command="State!.OpenFolderCommand" Icon="AppIcon.FolderOpen" Label="Open Folder" Tooltip="Shows the backups folder in File Explorer." />
+    </FormRow>
+    @if (State!.BackupProblemText is { } backupProblem)
+    {
+        <p class="warning-text">@backupProblem The app tries again within the hour.</p>
+    }
+    <FormRow Label="Also Copy To">
+        <span class="read-only-text" data-title="Each automatic backup is also copied here; the newest 14 are kept. Nothing else is touched.">@State!.CopyFolderText</span>
+        <CommandButton Command="State!.ChooseCopyFolderCommand" Icon="AppIcon.FolderOpen" Label="Choose…"
+                       Tooltip="A folder each automatic backup is also copied to, such as a USB stick or OneDrive. The newest is copied now." />
+        <CommandButton Command="State!.ClearCopyFolderCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Stops copying automatic backups to the folder. What was copied stays." />
+    </FormRow>
+    @if (State!.CopyProblemText is { } copyProblem)
+    {
+        <p class="warning-text">@copyProblem</p>
+    }
+    <FormRow Label="Last Proved">
+        <span id="backup-proof" class="read-only-text" data-title="Once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it would bring the data back. Your data isn't touched.">@State!.ProofText</span>
+    </FormRow>
+    @if (State!.ProofProblemText is { } proofProblem)
+    {
+        <p class="warning-text">@proofProblem The app tries again tomorrow.</p>
+    }
+    <FormRow Label="App Version">
+        <span id="app-version" class="read-only-text" data-title="Which build of TinapayanBMS this is. Give it when reporting a problem.">@AppVersion.Current</span>
+    </FormRow>
+
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.BackUpNowCommand" Icon="AppIcon.Save" Label="Back Up Now" Primary="true" />
+        <CommandButton Command="State!.CopyToCommand" Icon="AppIcon.Download" Label="Copy To…"
+                       Tooltip="Saves a copy of the picked backup where you choose, such as a USB stick." />
+        <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
+        <CommandButton Command="State!.RestoreFromFileCommand" Icon="AppIcon.Upload" Label="Restore from File…"
+                       Tooltip="Restores a backup file from elsewhere, such as one copied to a USB stick." />
+        @if (State!.BusyText is { } busy)
+        {
+            <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>
+        }
+    </div>
+
+    <PickGrid TItem="DatabaseBackupRow" DataSource="State!.Backups" @bind-SelectedItem="State!.SelectedBackup">
+        <Columns>
+            <GridColumn Field="Backup.Path" IsPrimaryKey="true" Visible="false" />
+            <GridColumn Field="@nameof(DatabaseBackupRow.TakenAt)" HeaderText="Taken" Width="240" Format="MMM d, yyyy  h:mm tt" Type="ColumnType.DateTime" />
+            <GridColumn Field="@nameof(DatabaseBackupRow.Kind)" HeaderText="Kind" />
+            <GridColumn Field="@nameof(DatabaseBackupRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
+        </Columns>
+    </PickGrid>
+</section>
+
+@code {
+    private const string BackupKind = "TinapayanBMS backup";
+
+    [Inject] private IFileDialogs Dialogs { get; set; } = null!;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // Copy To…, Restore from File… and Also Copy To's Choose…: the computer's Save, Open and folder dialogs. Open
+        // Folder: File Explorer.
+        AddSubscription(State!.ShowFolder.RegisterHandler(interaction =>
+        {
+            Dialogs.ShowFolder(interaction.Input);
+            interaction.SetOutput(System.Reactive.Unit.Default);
+        }));
+        AddSubscription(State!.ChooseCopyDestination.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.ChooseSaveFileAsync(interaction.Input, BackupKind))));
+        AddSubscription(State!.ChooseBackupFile.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.ChooseFileToOpenAsync([BackupRules.Extension], BackupKind))));
+        AddSubscription(State!.ChooseCopyFolder.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.ChooseFolderAsync())));
+    }
+}

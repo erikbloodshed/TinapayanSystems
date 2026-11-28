@@ -1,0 +1,83 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TinapayanBMS.Infrastructure;
+
+namespace TinapayanBMS.Tests.Common.Fixtures;
+
+/// <summary>
+/// A database of a test's own, on the same server as its project's test database, migrated and dropped again when the
+/// test is done: for a test that backs up and restores a whole database, which mustn't be the shared one Respawn resets
+/// for every other test (a restore puts everyone out of it), nor the developer's.
+/// </summary>
+public sealed class ThrowawayDatabase : IAsyncDisposable
+{
+    private readonly string _maintenanceConnectionString;
+
+    private ThrowawayDatabase(string connectionString, string maintenanceConnectionString)
+    {
+        ConnectionString = connectionString;
+        _maintenanceConnectionString = maintenanceConnectionString;
+    }
+
+    public string ConnectionString { get; }
+
+    public string Name => new NpgsqlConnectionStringBuilder(ConnectionString).Database!;
+
+    /// <summary>A new, migrated database named tinapayanbms_test_backup_ and eight characters of a GUID, or <paramref name="name"/>. TinapayanRMS's.</summary>
+    /// <param name="like">A connection string to the server to make it on, such as the fixture's.</param>
+    /// <param name="name">
+    /// Its name, for a database whose name says whose it is (the benchmarks' tinapayanbms_bench_ copies, which their
+    /// script drops by name when a run was killed); it mustn't be there already.
+    /// </param>
+    public static async Task<ThrowawayDatabase> CreateAsync(string like, CancellationToken cancellationToken, string? name = null)
+    {
+        var database = Of(like, name ?? $"tinapayanbms_test_backup_{Guid.NewGuid():N}"[..33]);
+        await using var dbContext = database.CreateDbContext();
+        await dbContext.Database.MigrateAsync(cancellationToken);
+        return database;
+    }
+
+    /// <summary>
+    /// The database <paramref name="name"/> on <paramref name="like"/>'s server, made or not: to reach one a run made before,
+    /// and to drop it (<see cref="DisposeAsync"/>).
+    /// </summary>
+    public static ThrowawayDatabase Of(string like, string name)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(like) { Database = name };
+        // Dropping a database checkpoints first on Windows, which after a busy test run can outlast the default 30 seconds.
+        var maintenance = new NpgsqlConnectionStringBuilder(like) { Database = "postgres", Pooling = false, CommandTimeout = 600 };
+        return new ThrowawayDatabase(builder.ConnectionString, maintenance.ConnectionString);
+    }
+
+    public TinapayanBMSDbContext CreateDbContext() => new(TinapayanBMSDbContext.CreateOptions(ConnectionString));
+
+    public IDbContextFactory<TinapayanBMSDbContext> CreateDbContextFactory() => new TestDbContextFactory(ConnectionString);
+
+    /// <summary>
+    /// Ends this account's connections to the database, then drops it. Not WITH (FORCE), which also tries to end an
+    /// autovacuum worker in it, and an account that isn't a superuser may not.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        NpgsqlConnection.ClearAllPools();
+        await using var connection = new NpgsqlConnection(_maintenanceConnectionString);
+        await connection.OpenAsync();
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            await using var disconnect = new NpgsqlCommand(
+                "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity "
+                + "WHERE datname = @name AND pid <> pg_backend_pid() AND backend_type = 'client backend' AND usename = current_user",
+                connection);
+            disconnect.Parameters.AddWithValue("name", Name);
+            if ((long)(await disconnect.ExecuteScalarAsync())! == 0)
+            {
+                break;
+            }
+
+            await Task.Delay(100);
+        }
+
+        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{Name}\"", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}

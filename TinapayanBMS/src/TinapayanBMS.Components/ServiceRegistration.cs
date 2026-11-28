@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
+using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Vim;
 
@@ -38,6 +40,16 @@ public static class ServiceRegistration
         this IServiceCollection services, IConfiguration configuration, string viewStateFile, string? legacySettingsFile = null)
     {
         services.AddTinapayanBMSDatabase(configuration);
+
+        // Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for. The
+        // backups' own folder is one every Windows user on the PC shares (DatabaseBackups.DefaultFolder).
+        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+            provider.GetRequiredService<IDbContextFactory<TinapayanBMSDbContext>>(), DatabaseBackups.DefaultFolder, configuration["Backups:ToolsFolder"]));
+        // The database made ready for this version as the app opens, once, before the sign-in panel reads it and before the
+        // first sync writes the copy: a backup, and the updates it lacks.
+        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        services.AddSingleton<DatabaseReadiness>();
+
         services.AddSingleton<IViewStateStore>(_ =>
         {
             var viewState = new JsonViewStateStore(viewStateFile);
@@ -53,6 +65,12 @@ public static class ServiceRegistration
 
         services.AddScoped<MainWindowState>();
         services.AddScoped<RecipeApiState>();
+        services.AddScoped<SecurityState>();
+
+        // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
+        // sign-in panel's state is the page's.
+        services.AddSingleton(new AppLock(TimeProvider.System));
+        services.AddScoped<SignInState>();
 
         // The Vim keys, one for each page: their on or off, the screen on show, and what the command line runs on it.
         // Ticking Settings → Keyboard's box turns them on in the running app as well as keeping the choice.
@@ -60,8 +78,20 @@ public static class ServiceRegistration
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
 
-        // What the whole app is told (the database's banner), whichever page shows it.
+        // What the whole app is told (the banners, a restore), whichever page shows it. A restore replaces everything every
+        // screen holds, so the window starts again (AppStatus.Restored): a forced load of its page builds every screen afresh.
         services.AddSingleton<AppStatus>();
+
+        // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
+        // and the last problems are kept in the view state.
+        services.AddSingleton<AutomaticBackups>();
+        services.AddScoped(provider => new DatabaseBackupsState(
+            provider.GetRequiredService<IDatabaseBackups>(),
+            message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
+            provider.GetRequiredService<Serilog.ILogger>(),
+            provider.GetRequiredService<AutomaticBackups>()));
+        // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
+        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
 
         // Started by the MAUI app once it's built, as a web host starts its hosted services.
         services.AddHostedService<StartupTasks>();

@@ -16,17 +16,58 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261101092656_DivideMixesIntoParts";
+    public override string LastMigrationId => "20261128031203_AddAccessSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-            .HasAnnotation("ProductVersion", "11.0.0-rc.3.26522.148")
+            .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.AccessSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<int>("AutoLockMinutes")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(15)
+                    .HasColumnName("auto_lock_minutes");
+
+                b.Property<DateTime?>("PasswordChangedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("password_changed_at");
+
+                b.Property<byte[]>("PasswordHash")
+                    .HasColumnType("bytea")
+                    .HasColumnName("password_hash");
+
+                b.Property<int>("PasswordIterations")
+                    .HasColumnType("integer")
+                    .HasColumnName("password_iterations");
+
+                b.Property<byte[]>("PasswordSalt")
+                    .HasColumnType("bytea")
+                    .HasColumnName("password_salt");
+
+                b.HasKey("Id")
+                    .HasName("pk_access_settings");
+
+                b.ToTable("access_settings", t =>
+                    {
+                        t.HasCheckConstraint("ck_access_settings_auto_lock_minutes", "auto_lock_minutes >= 0 AND auto_lock_minutes <= 240");
+
+                        t.HasCheckConstraint("ck_access_settings_one_row", "id = 1");
+
+                        t.HasCheckConstraint("ck_access_settings_password_whole", "(password_hash IS NULL AND password_salt IS NULL) OR (password_hash IS NOT NULL AND password_salt IS NOT NULL AND password_iterations > 0)");
+                    });
+            });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.ComponentGroup", b =>
             {

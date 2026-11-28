@@ -44,4 +44,14 @@ public class ActivityBarTests
 
         await bar.WaitForAssertionAsync(() => Marked(bar).Should().Equal("Settings"));
     }
+
+    [Test]
+    public async Task Locked_it_takes_no_click()
+    {
+        await using var context = AppServices.NewContext();
+
+        var bar = context.Render<ActivityBar>(parameters => parameters.Add(b => b.Locked, true));
+
+        bar.Find(".activity-bar-host").HasAttribute("inert").Should().BeTrue();
+    }
 }

@@ -24,6 +24,7 @@ public static class DatabaseHost
         // disposes its own short-lived context instead, which also makes concurrent calls from different screens safe.
         services.AddDbContextFactory<TinapayanBMSDbContext>(options => TinapayanBMSDbContext.Configure(options, connectionString));
 
+        services.AddSingleton<IAccessSettingsRepository, AccessSettingsRepository>();
         services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
         services.AddSingleton<IMixLinePartRepository, MixLinePartRepository>();
         services.AddSingleton<IPackRepository, PackRepository>();

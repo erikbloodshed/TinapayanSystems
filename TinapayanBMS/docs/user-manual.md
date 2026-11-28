@@ -33,20 +33,42 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 
 ## 2. Getting around the app
 
+### The main window
+
 - **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanBMS opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open.
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
-- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens you've shown, Settings' tabs included, like a web browser.
-- **Closing the window** closes the app. What you've saved is kept.
+- **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 
 > **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
+
+### Signing in and locking
+
+The app has one password, for whoever uses it: there's no user name.
+
+- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#12-troubleshooting)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed.
+- **Lock** (the padlock at the top right, after **Sync**) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
+- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A sync or a backup carries on while it's locked; if a sync fails meanwhile, its red notice shows once you sign in.
+- **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
+- **Closing a locked window** still asks about changes you haven't saved, as it always does.
+- The password is kept in the app's data, so it's the same for every Windows user and every PC on the database, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user on the PC that holds the database can clear it (see [Troubleshooting](#12-troubleshooting)), so keep that Windows sign-in to yourself too.
+
+### What an update does
+
+A new version of the app sometimes needs to add to how the data is kept, such as the table for the password. You don't have to do anything for it:
+
+- **The first time the new version opens**, before it asks for the password, it sees the data is from an earlier version. It takes a backup of it, listed in **Settings → Database** as **Before update**, then brings the data up to the new version. The password box says so while it works; it takes a few seconds. This happens once: the next start opens as usual.
+- **On a PC where the app's data isn't there yet**, the app makes it, empty, and asks you to set a password. Then set things up as in [First-time setup](#3-first-time-setup), or restore a backup in Settings → Database.
+- **If several PCs use the same data**, update them all. The first one to open the new version updates the data, and a PC still on the older version then won't open, saying the data was updated by a newer version: install the newer version there too.
+- **If the backup can't be taken**, nothing is changed and the password box says why. Nothing is updated without a backup to go back to.
 
 ## 3. First-time setup
 
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
-2. **Set up TinapayanBMS's database once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder.
-3. **Open TinapayanBMS**, press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
+2. **Set up PostgreSQL for TinapayanBMS once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder: it makes the app's sign-in to PostgreSQL and keeps its password for this Windows user. Given `-Backup` and a backup from another PC, it puts that data in place too.
+3. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
 4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#10-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#9-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
 5. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
@@ -54,9 +76,9 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API** and **Keyboard**. Each Windows user keeps their own settings on each PC.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Security is kept in the app's data, the same for everyone.
 
-On the **Recipe API** tab:
+### Recipe API
 
 - **Address**: where TinapayanRMS's Recipe API is.
   - On the PC that holds the TinapayanRMS database, it's `http://localhost:5290`.
@@ -71,7 +93,44 @@ Press **Save and Test**. The settings are saved, and TinapayanBMS asks Tinapayan
 
 Then TinapayanBMS syncs from the address it now has. If that fails too, it says so in a red notice at the bottom right.
 
-On the **Keyboard** tab, tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+### Keyboard
+
+Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+
+### Security
+
+The app's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the app's data, not just for you.
+
+- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
+- **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**; it takes effect at once.
+
+### Database
+
+Backups of all of the app's data: the groups, the mixes' division, every pack, the saved plans, the copy of TinapayanRMS's recipes, and the password.
+
+- **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanBMS\Backups*. **Open Folder** shows it in File Explorer. Everyone who uses the app on this computer shares the folder.
+- The list shows every backup, newest first: when it was **Taken**, its **Kind** and its **Size (MB)**.
+  - **Manual**: taken with **Back Up Now**.
+  - **Automatic**: the app takes one by itself each day, while it's open: when it starts, and if it's left open overnight, within the hour after midnight. The newest 14 are kept, and older automatic ones are deleted.
+  - **Before restore**: the safety backup a restore takes of the data it replaces.
+  - **Before update**: the safety backup the app takes the first time a new version opens, before it brings the data up to that version (see [What an update does](#what-an-update-does)).
+  - **Copied in**: a backup brought in with **Restore from File…**.
+  - Only automatic backups are ever deleted by the app. Delete others in File Explorer when you no longer need them.
+- **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
+  - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanBMS starts again.
+- **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup into a scratch copy, counts the groups, packs, saved plans and copied mixes in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
+- **App Version** shows which build of TinapayanBMS this is. Give it when you report a problem.
+- If an automatic backup can't be taken, a note in amber under **Folder** says why, and the app tries again within the hour. The note stays until one is taken, even if you close the app and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Ask whoever set up the app to look into it.
+- A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It isn't listed, it can't be restored, and the app deletes one that's left behind after a day.
+- **Back Up Now** takes a backup straight away.
+- **Copy To…** saves a copy of the backup picked in the list where you choose, such as a USB stick. Do this now and then: backups kept only on this computer are lost with it if it breaks.
+- **Restore** puts the backup picked in the list back, in place of all of the app's data. It asks first, saying when the backup was taken. Then it takes a safety backup of the data as it is, puts the backup back, and every screen starts afresh with the restored data. Anything saved since the backup was taken is lost, and so is anything not yet saved on another screen. With several PCs on the data, the others see the restored data the next time they read it.
+  - A backup from an earlier version of TinapayanBMS is brought up to date as it's restored.
+  - A backup from a later version is refused, and nothing changes. Update the app first.
+  - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
+- **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
+
+A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
 
 ## 5. Sync from TinapayanRMS
 
@@ -321,7 +380,10 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | A recipe changed in TinapayanRMS doesn't show | Press **Sync** at the top right. |
 | "That mix is no longer in the copy from TinapayanRMS" | The mix was taken out of TinapayanRMS, and a sync since took it out of the copy. Pick another mix. |
 | "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#3-first-time-setup)). |
-| "The database is out of date for this version" | TinapayanBMS was updated, but its database wasn't. Run `scripts\Setup-Database.ps1` again. |
+| "The database has been updated by a newer version of TinapayanBMS than this one…" | Another PC, or another copy, with a newer version has already updated the data, and this copy can't use it. Nothing was changed. Install the newer version on this PC (see [What an update does](#what-an-update-does)). |
+| "The database the app is set to use isn't TinapayanBMS's…" | The app was pointed at another program's database, and left it alone. Ask whoever set up the app to check the database it's set to use. |
+| The password is forgotten | Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell, go to the TinapayanBMS folder, and run `powershell -ExecutionPolicy Bypass -File scripts\Reset-Password.ps1`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included. |
+| "Too many wrong tries: wait 30 seconds, then try again." | Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait. |
 | "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
 | "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in the print window, and print again. The packs are already recorded: **Print** on the Prepare tab opens the window again. |
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |

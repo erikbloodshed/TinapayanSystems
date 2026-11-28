@@ -1,5 +1,5 @@
 @* The Settings tabs. Each tab is a page of its own, so it has its own address and Back goes to the tab before. As
-   TinapayanRMS's; its Security, Printing and Database tabs come with the port's later phases. *@
+   TinapayanRMS's; its Printing tab comes with the printouts (the port's Phase 7). *@
 <nav class="settings-tabs" aria-label="Settings">
     @foreach (var (label, href) in Tabs)
     {
@@ -12,5 +12,7 @@
     [
         ("Recipe API", "settings/recipe-api"),
         ("Keyboard", "settings/keyboard"),
+        ("Security", "settings/security"),
+        ("Database", "settings/database"),
     ];
 }

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Tests.Fixtures;
+using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Presentation.Shared;
 
 namespace TinapayanBMS.Components.Tests.Shared;
@@ -148,5 +149,15 @@ public class UnsavedChangesGuardTests
         }
 
         app.KeepsWindowOpen.Should().BeNull("no page is loaded");
+    }
+
+    [Test]
+    public async Task Settings_Database_keeps_the_window_open_only_while_it_works()
+    {
+        await using var context = AppServices.NewContext();
+
+        context.Services.GetServices<IBusyWork>().Should().ContainSingle().Which.Should().BeOfType<DatabaseBackupsState>()
+            .Which.KeepsWindowOpen.Should().BeNull("it isn't backing up or restoring");
+        (await context.Services.GetRequiredService<UnsavedChangesGuard>().ResolveBeforeClosingAsync()).Should().BeTrue();
     }
 }

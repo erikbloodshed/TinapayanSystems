@@ -14,11 +14,13 @@ drives its page through `driver.js` (Node's `playwright-core`, installed on firs
 nothing the user has open is touched. Captures go to `%TEMP%\tinapayanbms-shots\<name>.png`: read each one, it's how you
 see what an action did. Paths here are relative to the repo root.
 
-**The dev database holds the shop's packs. Never record packs, use, discard, save, delete or move anything unless the
-user asked for it.** Every start syncs the copy of RMS's recipes (the `recipe_*` tables), as the app always does: that's
-the one write a check makes. The user's `view-state.json` is kept aside as `launch` starts a copy and put back by
-`close` once it has gone, so Settings → Recipe API and Keyboard can be tried; `restore` puts it back for a window closed
-some other way.
+**The dev database holds the shop's packs. Never record packs, use, discard, save, delete, move or restore anything
+unless the user asked for it, and never set or change the password there.** Every start syncs the copy of RMS's recipes
+(the `recipe_*` tables), as the app always does, and takes the day's automatic backup into
+`%ProgramData%\TinapayanBMS\Backups` when none was taken today; a build with a new migration applies it as it opens,
+after a Before-update backup there. Those are the writes a check makes. The user's `view-state.json` is kept aside as
+`launch` starts a copy and put back by `close` once it has gone, so Settings → Recipe API and Keyboard can be tried;
+`restore` puts it back for a window closed some other way.
 
 ## Prerequisites
 
@@ -68,8 +70,8 @@ toast is one. It saves nothing. As each record view comes with the port, it's ad
 first record it then opens too.
 
 Addresses: `prepare`, `plan`, `packs`, `mixes`, `groups` (each "Not here yet" until the port brings its screen),
-`settings` (`settings/recipe-api`, `settings/keyboard`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
-(the title bar's buttons are named: Sync, Back, Forward, Minimize, Maximize, Close), `.titlebar-sync` (when the copy was
+`settings` (`settings/recipe-api`, `settings/keyboard`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
+(the title bar's buttons are named: Sync, Lock, Back, Forward, Minimize, Maximize, Close), `.titlebar-sync` (when the copy was
 made), `.activity-item[aria-label='Packs']` (the activity bar's icons, down the left edge, the only way between screens),
 `.e-toast-danger .e-toast-content` (a red toast's text), `.e-dialog .e-footer-content button:has-text('No')` (a dialog's
 button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).
@@ -98,6 +100,11 @@ dotnet test --solution TinapayanBMS.slnx
 
 ## Gotchas
 
+- **It starts signed in.** `launch` sets `TINAPAYANBMS_SIGNED_IN=1`, which a Debug build honours: no sign-in panel and
+  no auto-lock, since a check can't know the user's password. To check the panel itself, set `TINAPAYANBMS_SIGN_IN=1`
+  and run against a copy of the dev database (`ConnectionStrings__Default=Host=localhost;Database=<copy>;Username=tinapayanbms`),
+  never the user's: setting a password there would lock them out. Don't click **Lock** on the dev database either way:
+  with no password set there, the panel offers to set one. A Release copy (`TINAPAYANBMS_EXE`) always asks.
 - **The page's shot leaves out the window's frame and its title bar's caption**; `window` captures them. Shots of the
   page are of the page as drawn, popups and dialogs included.
 - **A load takes a moment.** An action's shot waits 1.2 s, but the first visit to a screen after a start (a Debug build

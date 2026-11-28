@@ -28,9 +28,9 @@ How the code is put together and how to work on it. The design decisions and the
 
 ## 2. Getting started
 
-1. **The database**: `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1`.
-   - It creates the `tinapayanbms` role (`LOGIN CREATEDB`, with a random password) and puts that password in your pgpass.conf.
-   - It creates the `tinapayanbms` database and applies the migrations.
+1. **The database**: `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1`, TinapayanRMS's.
+   - It creates the `tinapayanbms` role (`LOGIN CREATEDB`, with a random password: a restore and a backup's proof make databases of their own) and puts that password in your pgpass.conf.
+   - The app makes the `tinapayanbms` database and applies the migrations itself the first time it opens (`DatabaseUpdater`), and asks for a password to set; `dotnet ef database update` does the migrations by hand.
    - Running it again is safe.
 2. **The Recipe API**: in `../TinapayanRMS`, run `dotnet run --project src/TinapayanRMS.RecipeApi`, then check it with `curl http://localhost:5290/api/v1/status`.
 3. **Build, test, run**: see the commands below. In the app, Settings → Recipe API's **Save and Test** should say TinapayanRMS answered.
@@ -82,7 +82,7 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 
 **Other files**:
 
-- `scripts/Setup-Database.ps1`
+- `scripts/Setup-Database.ps1` (the role and its pgpass line; with `-Backup`, a new PC's data from a backup) and `scripts/Reset-Password.ps1` (clears a forgotten password): TinapayanRMS's.
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
 - `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): TinapayanRMS's.
 - `.github/workflows/build.yml` (GitHub CI on every push to `main` and every pull request: the build with warnings as errors, the missing-migration check and the whole suite, on a runner with its own PostgreSQL 18) and `.github/dependabot.yml` (the weekly updates, grouped as the packages must move): TinapayanRMS's.
@@ -113,7 +113,8 @@ TinapayanRMS's (its developer manual, "Startup"). Windows starts the WinUI app (
 4. registers the Syncfusion licence, the key the build compiled in, else `SYNCFUSION_LICENSE_KEY`;
 5. reads the configuration: `appsettings.json`, built into the app; then `installation.ini` beside the app, whose `[Database] Name=` and `Server=` go over its connection string (`InstallationSettings`; the MSI will write it); then environment variables (`ConnectionStrings__Default`) over both;
 6. registers the services (below), and the window's own: the file dialogs (`IFileDialogs`) and its frame (`AppWindowChrome`, as `IAppWindow`); and hooks the window's creation and messages (`WindowsWindow`: chromeless, 1400 × 800 in the middle of the monitor the mouse is on, and asking about unsaved changes before it closes);
-7. starts the background work (`BackgroundWork`), the hosted services a web host would start: `StartupTasks` (below).
+7. in a Debug build, starts signed in when `TINAPAYANBMS_SIGNED_IN` is `1`, with no auto-lock, for a check driven by script (the run skill), which can't know the password; a Release build has no such path;
+8. starts the background work (`BackgroundWork`), the hosted services a web host would start: `StartupTasks`, which makes the database ready for this version, then syncs, and beside that takes the day's backup (below).
 
 A failure in any of that is logged, a message box says why and where the log is (`StartupMessage`), and the app ends. The window is `App`'s, over `MainPage`, a `BlazorWebView` filling it with `wwwroot/index.html`, which links the screens' styles and scripts from `_content/TinapayanBMS.Components/`. Blazor starts once Syncfusion's scripts for the screens' components are in: `syncfusion.js` lists them, and the screens' JS initializer (`TinapayanBMS.Components.lib.module.js`) holds Blazor's start for them. As the window closes, `App` stops the background work, flushes the log and ends the process.
 
@@ -125,8 +126,8 @@ A failure in any of that is logged, a message box says why and where the log is 
 
 - **The database** through `DatabaseHost.AddTinapayanBMSDatabase` (Infrastructure): the DbContext factory, the repositories, one `HttpClient` (its connections renewed every 5 minutes) with `IRmsRecipeSource` (`RmsRecipeClient`) on it, `RmsSync`, and `TimeProvider.System`. Each repository call makes its own short-lived context from the factory: a screen state outlives any one call, and two screens loading at once would otherwise share a context.
 - **The view state** (`IViewStateStore`, `JsonViewStateStore`), seeded once from the WPF app's settings (`ViewStateSeed`), and Serilog's logger: singletons.
-- **`SyncState` and `AppStatus`**: singletons, so the title bar of any page shows the one sync, and the database's banner the one status.
-- **The screen states**, scoped: in Blazor Hybrid a scope is a page the web view loads, so a screen keeps its state from one visit to the next until the page is loaded again.
+- **`SyncState`, `AppStatus`, `AppLock`, `DatabaseReadiness` and `AutomaticBackups`**: singletons, so every page shows the one sync, the one set of banners and the one lock, and the database is made ready once. So are `IDatabaseBackups` (`DatabaseBackups`, in `DatabaseBackups.DefaultFolder`, with pg_dump and pg_restore from `Backups:ToolsFolder` when it's set) and `IDatabaseUpdater` (`DatabaseUpdater`), registered here rather than in `DatabaseHost`, as RMS's are.
+- **The screen states**, scoped: in Blazor Hybrid a scope is a page the web view loads, so a screen keeps its state from one visit to the next until the page is loaded again. `DatabaseBackupsState` is an `IBusyWork` too, which keeps the window open while it works.
 - **The page's hosts**, scoped: `Notices` (toasts), `Confirmations`, `Prompts`, `ScreenReloads`, `UnsavedChangesGuard`, and `IPagePrinter`.
 - **`StartupTasks`**, a hosted service, started once the app is built.
 
@@ -144,9 +145,10 @@ A failure never escapes a screen, as in RMS:
 
 `Layout/MainLayout` wraps every screen:
 
-- **The title bar** (`TitleBar`), drawn by the page, as the window is chromeless: the heading (`MainWindowState.Heading`) on the left; on the right, the Vim keys' mode while they're on, when the copy of RMS's recipes was made (`SyncState.SyncedText`), **Sync**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. `app.js` (`watchTitleBar`) tells the window where the bar and its buttons are, and the window makes the rest of the bar its caption, which Windows itself drags, snaps and double-clicks. So anything clickable added to the bar must be a `button`, `a` or `input`, and nothing else on it shows a tooltip.
+- **The title bar** (`TitleBar`), drawn by the page, as the window is chromeless: the heading (`MainWindowState.Heading`) on the left; on the right, the Vim keys' mode while they're on, when the copy of RMS's recipes was made (`SyncState.SyncedText`), **Sync**, **Lock**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Locked, it keeps only the app's name and the window's buttons. `app.js` (`watchTitleBar`) tells the window where the bar and its buttons are, and the window makes the rest of the bar its caption, which Windows itself drags, snaps and double-clicks. So anything clickable added to the bar must be a `button`, `a` or `input`, and nothing else on it shows a tooltip.
 - **The activity bar** (`ActivityBar`): an icon a screen down the left edge, **Prepare**, **Plan**, **Packs**, **Mixes**, **Groups**, then **Settings** at the foot, each a `NavLink` matched by the address's start, its name in a tooltip read from its `data-title`.
-- **The banner** for the database (`AppStatus`), and **the hosts** for what any screen can show: `NoticeHost`, `ConfirmationHost`, `PromptHost`, and the tooltips (`Tooltips`).
+- **The banners** (`AppStatus`), shown once signed in: the database not ready, automatic backups failing, a backup that wouldn't prove, and the reminder to set Also Copy To. **The hosts** for what any screen can show: `NoticeHost`, `ConfirmationHost`, `PromptHost`, and the tooltips (`Tooltips`).
+- **The sign-in gate**: until the window has been signed in to, `MainLayout` draws no screen at all, only `SignInScreen`; locked again after that, the screens stay as they were but `inert`, under the panel, and no address can be moved to.
 
 **Every screen is an address** (`prepare`, `plan`, `packs`, `mixes`, `groups`; `/` opens Prepare), and Back and Forward are the web view's history: the title bar's arrows, Alt+Left and Alt+Right, and the Vim keys' `H` and `L`. **Settings** is a screen too, under the gear: `SettingsTabs` is a row of links, each tab a page of its own (`settings/recipe-api`, `settings/keyboard`). A screen the port hasn't brought yet shows `Pages/NotPortedYet.razor` at its address.
 
@@ -155,8 +157,26 @@ A failure never escapes a screen, as in RMS:
 ### The sync
 
 - **`SyncState`** (Presentation, one for the app) runs `RmsSync`, one sync at a time: a sync asked for while one runs is the one running. It keeps the last sync (`Last`, read with `LoadAsync`) and says what each one came to through `Finished`: what an announced one copied, or why any one failed. A failure no page heard of, such as the start's, before the window has drawn, it keeps for the first page that asks (`TakeUnshownFailure`).
-- **When**: `StartupTasks` reads when the copy was last made, syncs quietly at the start, then every 30 minutes (`SyncEvery`); the title bar's **Sync** and the Vim keys' `:sync` sync and say what they copied (`SyncCommand`); Settings → Recipe API's **Save and Test** syncs quietly after saving, as the address may be new.
-- **After each sync**, `MainLayout` shows its message as a toast, then asks `ScreenReloads` to reload the screen showing (`ScreenBase` runs its `LoadCommand`), so a recipe changed in RMS shows.
+- **When**: once the database is ready (`DatabaseReadiness`), `StartupTasks` reads when the copy was last made and syncs quietly, then every 30 minutes (`SyncEvery`), asking each time whether the database is ready, so nothing is synced into one a newer copy updated, and a Try Again on the sign-in panel that makes it ready lets the syncs start; the title bar's **Sync** and the Vim keys' `:sync` sync and say what they copied (`SyncCommand`); Settings → Recipe API's **Save and Test** syncs quietly after saving, as the address may be new.
+- **After each sync**, `MainLayout` shows its message as a toast, then asks `ScreenReloads` to reload the screen showing (`ScreenBase` runs its `LoadCommand`), so a recipe changed in RMS shows. A failure that comes while the window is locked is held, and shown once it's signed in to.
+
+### Signing in
+
+TinapayanRMS's (its developer manual, "Signing in"):
+
+- **One password for the app**, in `access_settings` (`AccessSettings`, one row), kept as a salted PBKDF2-HMAC-SHA256 hash with the iterations it was made with (`PasswordRules`: 600,000 now, so raising them leaves older hashes working), checked in constant time, off the UI thread. `AccessSettingsRepository` sets the first one, refuses a second "first", and changes it given the current one.
+- **`AppLock`**, one for the process, is whether the window is locked, and whether it was ever signed in to. The window opens locked; `SignInState` (the panel's state) waits for `DatabaseReadiness`, then asks for the password, or for one to be set while there's none. Five wrong tries make the next wait 30 seconds.
+- **Locking again**: the title bar's Lock, or the auto-lock: `MainLayout` hears of a key, click, scroll or mouse move every ten seconds at most (`app.js`, `watchActivity`), and checks every half minute whether the window has been idle for Settings → Security's minutes (`AutoLockMinutes`, 0 for never). While locked, `app.js`'s `lockKeys` lets no key reach the screens under the panel.
+- **A forgotten password** is cleared by `scripts/Reset-Password.ps1`, on the PC that holds the database.
+
+### The database updating itself, and backups
+
+TinapayanRMS's (its developer manual, "The app updates its own database" and "Backups"), without its data upgrades, which TinapayanBMS has none of:
+
+- **`DatabaseReadiness`** runs `IDatabaseUpdater` once per start, before anything reads the database: `DatabaseUpdater` puts back a restore cut short between its renames (`IDatabaseBackups.RecoverInterruptedRestoreAsync`), makes a database that isn't there with every migration, backs one that's behind up (`BackupKind.BeforeUpdate`) before it migrates it, and refuses one a newer copy updated, or another app's (`BackupRules`), with nothing changed. EF Core's migration lock keeps two PCs opening at once from both applying them. A failure shows in the sign-in panel, with Try Again, and in the banner.
+- **`DatabaseBackups`** runs pg_dump and pg_restore (`PostgresTools`) on connections of its own to the maintenance database, into `%ProgramData%\TinapayanBMS\Backups` (`BackupFolder`, open to every Windows user of the PC). A restore goes into a scratch database first, is checked and brought up to date there, and only then takes the database's place by two renames; a safety backup (Before restore) is taken first. Backups and copies out take turns.
+- **`AutomaticBackups`** takes the day's backup as the app starts and checks hourly (the newest 14 automatic ones kept), copies a new one to Also Copy To's folder (kept in the view state), and once a week proves the newest by restoring it into `<database>_proving` and counting its groups, packs, saved plans and copied mixes (`BackupProof`), under an advisory lock of its own ("TBMP"). What failed is kept in the view state, so a banner still says it after a restart.
+- **Settings → Database** is `DatabaseBackupsState`: Back Up Now, Copy To, Restore, Restore from File, Also Copy To. After a restore the page loads again (`AppStatus.AnnounceRestore`, `Restored`), so every screen is built afresh over the restored data.
 
 ### Screen states and pages
 
@@ -231,7 +251,7 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
   - A write is one `SaveChanges`, which is its own transaction. `PackRepository.RecordAsync` saves a session, its packs and their lines together.
   - `SetStatusAsync` sets the `Version` the user's list was read at as the original value, so a concurrent change surfaces as `DbUpdateConcurrencyException`. It's turned into a `BusinessRuleException` (`PackRepository.ChangedElsewhereText`). `SavedPlanRepository` does the same, always writing the plan's row so that a change to its lines alone is checked too.
   - `RecipeCopyRepository.ReplaceAsync` is the one write of several statements, in a transaction of its own (see [Talking to TinapayanRMS](#5-talking-to-tinapayanrms)).
-- **Migrations** come only from `dotnet ef migrations add`, never written or edited by hand. The **compiled model** comes only from `dotnet ef dbcontext optimize`, run after every model change. `CompiledModelTests` fail while it's stale.
+- **Migrations** come only from `dotnet ef migrations add`, never written or edited by hand. The app applies them itself as it opens, after a Before-update backup (`DatabaseUpdater`), on every PC, so an update is the app alone. The **compiled model** comes only from `dotnet ef dbcontext optimize`, run after every model change. `CompiledModelTests` fail while it's stale.
 
 ## 7. Testing
 
@@ -241,6 +261,7 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
   - Each database-backed project has its own database, `tinapayanbms_test_infrastructure` and `tinapayanbms_test_presentation`, each with its own `DatabaseFixture` and `DatabaseCollection`.
   - The database is migrated once per run, and Respawn empties it before each test with a DELETE of each table, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
   - Every database test class inherits `PersistenceTestBase` and carries `[NotInParallel(DatabaseCollection.Name)]` and `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`.
+  - A test that backs up or restores a whole database makes one of its own (`ThrowawayDatabase`, migrated, and dropped after), as a restore puts everyone out of the database it replaces. `TestDbContextFactory` is a context factory on any connection string. Their data goes in `saved_plans`, which a new database has empty.
 - **RMS is the one stand-in.**
   - `FakeRmsRecipeSource` holds RMS's data in memory and can be made unreachable, all of it or only the product recipes (RMS going away part way through a sync). `AddProduct` makes a product of one section of a mix it holds.
   - A test fills it, then calls `PersistenceTestBase.SyncAsync`, which runs `RmsSync` into the test database as the app does. The screens then read the copy, so a test sets `Unavailable` after syncing to show a screen working with RMS off.
@@ -253,10 +274,10 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
 
 | Project | What it tests | Needs |
 |---|---|---|
-| `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
-| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks), `CompiledModels/`, `Services/` (`JsonViewStateStoreTests`, `ViewStateSeedTests`: the WPF app's settings.json brought over once, and the Recipe API kept in the view state; `FailureTests`, on the database), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database), `InstallationSettingsTests` | PostgreSQL for `Persistence/`, `FailureTests` and `RmsSyncTests` |
-| `Presentation.Tests` | `App/SyncStateTests` (the title bar's Sync: what it copied, its failure, the start's failure kept for the page), `Settings/` (`RecipeApiStateTests`, `KeyboardStateTests`), `Shared/` (TinapayanRMS's tests of the screen states' machinery: `ScreenCommand`, `TableRows`, `CollectionMerge`, `Derived`, `UndoHistory`, `BackgroundWork`, `RecordNameMatch`) | PostgreSQL for `SyncStateTests` and `RecipeApiStateTests` |
-| `Components.Tests` | `Architecture/` (`LayerTests`, `DecimalNumbersTests`, `RoundingModeTests`, `ConstructorDependencyTests`, `FileSizeTests`), `Layout/` (the title bar, Sync among it, and the activity bar), `Shared/` (the fields, `LineGrid`, `ScreenBase`, `RedrawGate`, `SelfDrawn`, `UnsavedChangesGuard`, and the rest of what the screens share), `Vim/`, `ServiceRegistrationTests`, `SyncfusionScriptsTests` (the page loads the scripts of every Syncfusion component the screens use), `DocPathsTests` (every path the guides name is there), `OneCopyPerPcTests`, `UnhandledFailuresTests` | Nothing |
+| `ApplicationCore.Tests` | `Rules/` (`MixDivider`, `MixLinePartRules`, `PackRules`, `ComponentGroupRules`, `WorksheetRules`, `PasswordRules`, `BackupRules`); `Planning/` (`ProductionPlanRules` and `RecipeScalingRules`, ported from RMS's tests; `PlanSheetBuilder` with the requisition and money; `ProductionResults`, from RMS's `ProductionResultsAnalysisTests`; `SavedPlanRules`) | Nothing |
+| `Infrastructure.Tests` | `Persistence/` (groups, mix line parts, packs, the copy, saved plans, the concurrency checks, the password), `CompiledModels/`, `Services/` (`DatabaseBackupsTests`, `DatabaseUpdaterTests` and `PostgresToolsTests`, on throwaway databases; `JsonViewStateStoreTests`, `ViewStateSeedTests`: the WPF app's settings.json brought over once, and the Recipe API kept in the view state; `FailureTests`, on the database), `Rms/` (`RmsRecipeClientTests`; `RmsSyncTests`, on the database), `InstallationSettingsTests` | PostgreSQL for `Persistence/`, `FailureTests`, `RmsSyncTests` and the backups, which need pg_dump and pg_restore too |
+| `Presentation.Tests` | `App/SyncStateTests` (the title bar's Sync: what it copied, its failure, the start's failure kept for the page), `AppLockTests`, `SignInStateTests`, `DatabaseReadinessTests`, `AutomaticBackupsTests`, `Settings/` (`RecipeApiStateTests`, `KeyboardStateTests`, `SecurityStateTests`, `DatabaseBackupsStateTests`), `Shared/` (TinapayanRMS's tests of the screen states' machinery: `ScreenCommand`, `TableRows`, `CollectionMerge`, `Derived`, `UndoHistory`, `BackgroundWork`, `RecordNameMatch`) | PostgreSQL for the states that read or write, and pg_dump and pg_restore for `DatabaseBackupsStateTests` |
+| `Components.Tests` | `Architecture/` (`LayerTests`, `DecimalNumbersTests`, `RoundingModeTests`, `ConstructorDependencyTests`, `FileSizeTests`), `Layout/` (the title bar, Sync among it, the activity bar, the sign-in panel and the backup banners), `Shared/` (the fields, `LineGrid`, `ScreenBase`, `RedrawGate`, `SelfDrawn`, `UnsavedChangesGuard`, and the rest of what the screens share), `Vim/`, `ServiceRegistrationTests`, `SyncfusionScriptsTests` (the page loads the scripts of every Syncfusion component the screens use), `DocPathsTests` (every path the guides name is there), `OneCopyPerPcTests`, `UnhandledFailuresTests` | Nothing |
 | `PageScripts.Tests` | `app.js` (the title bar's caption, number boxes, select on focus, shortcuts, undo keys, drags, printed pages) and `vim.js` (the keys, lists, the command line) | Microsoft Edge |
 
 The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the Settings and Sync ViewModels' are `RecipeApiStateTests` and `SyncStateTests`, and TinapayanRMS's own Vim tests took the Vim keys'; the screens' and the printouts' come with their phases.

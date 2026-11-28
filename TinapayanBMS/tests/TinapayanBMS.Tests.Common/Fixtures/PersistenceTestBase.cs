@@ -46,9 +46,4 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         await dbContext.SaveChangesAsync(Cancellation);
         return group;
     }
-
-    private sealed class TestDbContextFactory(string connectionString) : IDbContextFactory<TinapayanBMSDbContext>
-    {
-        public TinapayanBMSDbContext CreateDbContext() => new(TinapayanBMSDbContext.CreateOptions(connectionString));
-    }
 }

@@ -30,6 +30,10 @@
     restore                 puts the user's view state back, for a window closed some other way
 
     TINAPAYANBMS_EXE, when set, is the copy to drive (a trial install, say) in place of the Debug build.
+
+    A check starts signed in, with no auto-lock (TINAPAYANBMS_SIGNED_IN, which only a Debug build honours): it can't know
+    the user's password. TINAPAYANBMS_SIGN_IN=1 starts it at the sign-in panel instead, to check that; a Release copy
+    (TINAPAYANBMS_EXE) always starts there.
 #>
 param(
     [Parameter(Mandatory, Position = 0)][string]$Command,
@@ -147,6 +151,8 @@ switch ($Command) {
             if (Test-Debugging) { throw "Port $port is taken by another web view: close it first." }
             Save-ViewState
             $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
+            # Signed in, with no auto-lock, unless the check is of the sign-in panel itself (a Debug build only honours it).
+            $env:TINAPAYANBMS_SIGNED_IN = if ($env:TINAPAYANBMS_SIGN_IN -eq '1') { '' } else { '1' }
             Start-Process -FilePath $exe | Out-Null
             $deadline = (Get-Date).AddSeconds(60)
             while (-not (Test-Debugging)) {

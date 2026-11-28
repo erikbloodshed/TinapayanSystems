@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
@@ -43,6 +44,15 @@ public class ServiceRegistrationTests
     [Arguments(typeof(SyncState))]
     [Arguments(typeof(RecipeApiState))]
     [Arguments(typeof(KeyboardState))]
+    [Arguments(typeof(SecurityState))]
+    [Arguments(typeof(DatabaseBackupsState))]
+    [Arguments(typeof(AppLock))]
+    [Arguments(typeof(SignInState))]
+    [Arguments(typeof(DatabaseReadiness))]
+    [Arguments(typeof(AutomaticBackups))]
+    [Arguments(typeof(IDatabaseBackups))]
+    [Arguments(typeof(IDatabaseUpdater))]
+    [Arguments(typeof(IAccessSettingsRepository))]
     [Arguments(typeof(AppStatus))]
     [Arguments(typeof(Notices))]
     [Arguments(typeof(Confirmations))]

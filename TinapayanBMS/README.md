@@ -15,7 +15,7 @@ TinapayanBMS is a desktop app on .NET 11 over PostgreSQL through EF Core. It's b
 Read the **[Developer Manual](docs/developer-manual.md)**, and [PLAN.md](PLAN.md) for the design decisions.
 
 ```sh
-powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1   # once: the role, the database and its migrations
+powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1   # once: the role and its password file (the app makes and updates its database)
 dotnet build TinapayanBMS.slnx
 dotnet test --solution TinapayanBMS.slnx
 ```

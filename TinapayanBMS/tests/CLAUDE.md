@@ -28,6 +28,10 @@ Tests (TUnit, AwesomeAssertions) use a real database.
   - `[NotInParallel(DatabaseCollection.Name)]`, without which its tests run side by side against one database;
   - `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`, without which
     TUnit can't construct it.
+- **A test that backs up or restores a whole database makes one of its own** (`ThrowawayDatabase`, migrated, and dropped
+  after), never the project's shared one, which a restore would put everyone out of. `TestDbContextFactory` is a context
+  factory on any connection string, a throwaway's or one a test changed. Their data goes in a table a new database has
+  empty, such as `saved_plans`: the migration seeds the groups.
 - **A screen state is driven as the window drives it** (`Presentation.Tests`): the test's body runs in
   `UiThread.RunAsync`, one thing at a time as the window's UI thread does, and waits for what the screen started in
   the background with `Settle.UntilAsync` (or `WhenIdleAsync`), never with a delay.

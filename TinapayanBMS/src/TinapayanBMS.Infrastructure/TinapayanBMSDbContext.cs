@@ -44,6 +44,9 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<SavedPlanLine> SavedPlanLines => Set<SavedPlanLine>();
 
+    /// <summary>The app's password and auto-lock: one row at most (AccessSettings.SingletonId).</summary>
+    public DbSet<AccessSettings> AccessSettings => Set<AccessSettings>();
+
     // The copy from TinapayanRMS (RecipeCopyRepository), every sync replacing it whole.
 
     public DbSet<RecipeCategory> RecipeCategories => Set<RecipeCategory>();

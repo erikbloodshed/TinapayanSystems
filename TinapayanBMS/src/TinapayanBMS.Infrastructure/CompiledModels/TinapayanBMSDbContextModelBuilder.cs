@@ -12,12 +12,13 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("4abd728d-f651-4d9a-ac95-fa40fd5fd3b5"), entityTypeCount: 19)
+        : base(skipDetectChanges: false, modelId: new Guid("707d7368-31e1-4544-9463-f4cd2d2f41fd"), entityTypeCount: 20)
     {
     }
 
     partial void Initialize()
     {
+        var accessSettings = AccessSettingsEntityType.Create(this);
         var componentGroup = ComponentGroupEntityType.Create(this);
         var mixLinePart = MixLinePartEntityType.Create(this);
         var pack = PackEntityType.Create(this);
@@ -49,6 +50,7 @@ public partial class TinapayanBMSDbContextModel
         RecipeSectionLineEntityType.CreateForeignKey1(recipeSectionLine, recipeSection);
         SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
 
+        AccessSettingsEntityType.CreateAnnotations(accessSettings);
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
         MixLinePartEntityType.CreateAnnotations(mixLinePart);
         PackEntityType.CreateAnnotations(pack);
