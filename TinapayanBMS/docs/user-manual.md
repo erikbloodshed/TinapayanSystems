@@ -397,11 +397,11 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 
 | Command | What it does |
 |---|---|
-| **:w** | Saves the plan (Plan) or the group (Groups) |
-| **:new** | Clears the plan (Plan), or starts a new group (Groups) |
-| **:delete** | Deletes the open saved plan or group, after asking |
+| **:w** | Saves the plan, mix or group in the tab showing (Plan, Mixes, Groups) |
+| **:new** | Starts a new plan (Plan) or a new group (Groups) |
+| **:delete** | Deletes the saved plan or group in the tab showing, after asking |
 | **:e** and a name | Opens the saved plan (Plan), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
-| **:print** | Prints the plan (Plan), or the packs Prepare recorded last |
+| **:print** | Opens the Print Preview: the plan in the tab showing (Plan), or the packs Prepare recorded last |
 | **:sync** | Syncs from TinapayanRMS |
 | **:prepare**, **:plan**, **:packs**, **:mixes**, **:groups** | Shows that screen |
 | **:settings** | Opens Settings |
@@ -428,8 +428,8 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | The password is forgotten | Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell, go to the TinapayanBMS folder, and run `powershell -ExecutionPolicy Bypass -File scripts\Reset-Password.ps1`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included. |
 | "Too many wrong tries: wait 30 seconds, then try again." | Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait. |
 | "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
-| "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in the print window, and print again. The packs are already recorded: **Print** on the Prepare tab opens the window again. |
+| "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in Windows' print window, and print again. The packs are already recorded: **Print** beside Record Packs on the Prepare screen opens the preview again, while the app stays open. |
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |
-| "Another PC changed this plan since it was opened" | Someone saved or deleted the plan on another PC first. Open it again from **Plan**, then make the change. |
+| "Someone else saved … after you opened it, so your changes weren't saved" | Someone saved the same plan, mix or group on another PC (or in another tab) first. Your changes stay on the screen: note them, close the tab without saving, open it again to see what was saved, then make them again. |
 | "Say why the pack is being thrown away" | Type the reason in **Reason** under the pack, then press **Discard**. |
 | Letters move round the screen or do things instead of typing, and the top right says NORMAL | The Vim keys are on. Click into the field, or press **i**, to type. To turn them off, clear **Vim keys** in [Settings](#4-settings). |

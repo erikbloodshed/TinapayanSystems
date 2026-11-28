@@ -203,11 +203,11 @@ TinapayanRMS's (its developer manual, "Pages and their parts" and "Editing, undo
 
 ### The rules beneath the screens
 
-The screens come back one phase at a time (PLAN.md); the WPF app's, at `wpf-final`, show how each behaved. What they stand on is here already:
+What the screens stand on (the WPF app's screens, at `wpf-final`, show how each behaved before the port):
 
 - **A mix divided into groups** (Mixes): a `MixLinePart` is part of one ingredient of one mix in one group. A part with `Grams` takes that much of a batch; the line's one part without them takes the rest, so a recipe changed in RMS changes the rest only. A line with no parts goes whole into the first group, so a mix nobody divided weighs as one pack a batch.
   - `MixDivider.Divide` turns a mix's lines into `GroupedLines` per group, each line carrying its part's grams, and lists the over-split lines (parts taking more than the recipe has).
-  - `MixLinePartRules.Move` works out a line's new parts when a part, or some grams of it, moves to another group; `IMixLinePartRepository.SetAsync` replaces the line's parts in one `SaveChanges`. A split line saves its rest part even in the first group, so reordering the groups doesn't move it.
+  - `MixLinePartRules.Move` works out a line's new parts when a part, or some grams of it, moves to another group; `IMixLinePartRepository.SaveMixAsync` replaces every recipe line's parts, and writes the mix's `DividedMix` row, in one `SaveChanges`. A split line saves its rest part even in the first group, so reordering the groups doesn't move it.
 - **The worksheet and Record Packs** (Prepare):
   - `WorksheetRules` builds `WorksheetMix`es from a mix picked (`FromMix`) or from a `PlanSheet` (`FromPlan`: its mixes in their batches, then each made ingredient once, as role `PackRules.MadeIngredientRole`). The Product and Saved Plan sources build the sheet with `PlanSheetBuilder` over the copy's `PlanningData`.
   - `WorksheetRules.SessionFor` divides each mix through `MixDivider` and makes its packs with `PackRules.PacksFor`. It's refused while there are no groups, or while any line of any mix is split into more grams than it has (`OverSplitNote`, naming them all). A made ingredient's `WorksheetMix.PartScale` is its lines' grams over its mix's batch weight, so its parts, which are per batch, scale with it.
@@ -297,7 +297,7 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
 | `Components.Tests` | `Architecture/` (`LayerTests`, `DecimalNumbersTests`, `RoundingModeTests`, `ConstructorDependencyTests`, `FileSizeTests`), `Printing/SessionPrintoutsTests` (the weighing sheet, the labels 21 to a page, the page and the shop's heading), `Printing/PlanWorkbookTests` (the plan's workbook read back), `Layout/` (the title bar, Sync among it, the activity bar, the sign-in panel and the backup banners), `Shared/` (the fields, `LineGrid`, `ScreenBase`, `RedrawGate`, `SelfDrawn`, `UnsavedChangesGuard`, `FolderTree`, `TreeNameBox`, `RecordTabStrip`, `RecordViewBase`, `UndoKeys`, and the rest of what the screens share), `Vim/`, `ServiceRegistrationTests`, `SyncfusionScriptsTests` (the page loads the scripts of every Syncfusion component the screens use), `DocPathsTests` (every path the guides name is there), `OneCopyPerPcTests`, `UnhandledFailuresTests` | Nothing |
 | `PageScripts.Tests` | `app.js` (the title bar's caption, number boxes, select on focus, shortcuts, undo keys, drags, printed pages) and `vim.js` (the keys, lists, the command line) | Microsoft Edge |
 
-The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours are written again as the port brings each screen: the Settings and Sync ViewModels' are `RecipeApiStateTests` and `SyncStateTests`, and TinapayanRMS's own Vim tests took the Vim keys'; the screens' and the printouts' come with their phases.
+The WPF app's `UI.Tests` went with it (at `wpf-final`). Their behaviours were written again as the port brought each screen: each screen state's tests (`GroupsStateTests`, `MixesStateTests`, `PacksStateTests`, `PrepareStateTests`, `PlanStateTests`, `RecipeApiStateTests`, `SyncStateTests`), the printouts' (`SessionPrintoutsTests`, `PlanWorkbookTests`), and TinapayanRMS's own Vim tests for the Vim keys.
 
 ## 8. Common changes
 

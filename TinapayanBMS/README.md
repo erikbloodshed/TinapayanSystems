@@ -10,7 +10,7 @@ Read the **[User Manual](docs/user-manual.md)**.
 
 ## Developing
 
-TinapayanBMS is a desktop app on .NET 11 over PostgreSQL through EF Core. It's being ported from WPF to a .NET MAUI Blazor Hybrid window with Syncfusion Blazor, built and behaving as TinapayanRMS's is ([PLAN.md](PLAN.md), "The port to .NET MAUI Blazor Hybrid"). The new window is on `main`, its screens coming into it one at a time; the WPF app is at the tag `wpf-final`. It follows TinapayanRMS's conventions, and parts of its plumbing were copied from it.
+TinapayanBMS is a desktop app on .NET 11 over PostgreSQL through EF Core. It was ported from WPF to a .NET MAUI Blazor Hybrid window with Syncfusion Blazor, built and behaving as TinapayanRMS's is ([PLAN.md](PLAN.md), "The port to .NET MAUI Blazor Hybrid", 2026-11-28 and 29); the WPF app is at the tag `wpf-final`. It installs from an MSI (`scripts/Build-Installer.ps1`). It follows TinapayanRMS's conventions, and parts of its plumbing were copied from it.
 
 Read the **[Developer Manual](docs/developer-manual.md)**, and [PLAN.md](PLAN.md) for the design decisions.
 

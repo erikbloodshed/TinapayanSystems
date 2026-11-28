@@ -16,7 +16,7 @@ namespace TinapayanBMS.Presentation.Plan;
 /// in a tab, if this PC has one, or else today's saved plan, as RMS's Production Plan opened it by itself; and otherwise a
 /// new plan. As TinapayanRMS's record views, the port's Phase 8.
 /// </summary>
-public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost
+public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrintScreen
 {
     public const string ExportTitle = "Production Plan";
     public const string ResultsExportTitle = "Production Results";
@@ -41,6 +41,7 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => OpenDraft(form => form.StartNew()));
         ExportResultsCommand = new ScreenCommand(() => ExportToExcelAsync(ResultsExportTitle), () => Results.Count > 0);
+        PrintCommand = new ScreenCommand(() => Form?.PrintCommand.ExecuteAsync() ?? Task.CompletedTask, () => Form?.PrintCommand.CanExecute() == true);
     }
 
     /// <summary>The saved plans, the newest saved first.</summary>
@@ -53,6 +54,9 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost
 
     /// <summary>Production Results to an Excel workbook, as the table shows them.</summary>
     public ScreenCommand ExportResultsCommand { get; }
+
+    /// <summary>IPrintScreen, for the Vim keys' <c>:print</c>: the plan in the tab showing, as its Print does.</summary>
+    public ScreenCommand PrintCommand { get; }
 
     private IReadOnlyList<RmsProduct> _products = [];
 

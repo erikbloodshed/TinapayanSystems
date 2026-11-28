@@ -281,6 +281,19 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task The_Vim_keys_print_prints_the_plan_in_the_tab_showing() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await LoadedViewAsync();
+        view.PrintCommand.CanExecute().Should().BeFalse("an empty plan has nothing to print");
+        await AddAsync(view.Form!, PlainRoll, 30);
+
+        await view.PrintCommand.ExecuteAsync();
+
+        _printed.Should().ContainSingle().Which.Orders.Single().Product.Should().Be("Plain Roll");
+    });
+
+    [Test]
     public Task Undo_takes_an_added_product_back_and_Redo_puts_it_back() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();

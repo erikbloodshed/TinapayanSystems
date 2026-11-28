@@ -18,7 +18,7 @@ namespace TinapayanBMS.Presentation.Prepare;
 /// saves its packs, each with a number, and opens their weighing sheet and labels to print. As the WPF app's Prepare screen, in TinapayanRMS's window. The worksheet lives as
 /// long as the window, so it's there when the screen is shown again.
 /// </summary>
-public sealed class PrepareState : ScreenState, IDisposable
+public sealed class PrepareState : ScreenState, IPrintScreen, IDisposable
 {
     private const string EmptySummary = "Nothing on the worksheet yet. Pick where it comes from on the left.";
     private readonly IRecipeCopyRepository _recipes;
