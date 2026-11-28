@@ -1,0 +1,190 @@
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Rms
+@using TinapayanBMS.ApplicationCore.Rules
+@using TinapayanBMS.Domain.Entities
+@using TinapayanBMS.Domain.Enums
+@inherits FormBase<OrderForm>
+@inject Prompts Prompts
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Orders view: an order in the Order Register (SOP-PRD-001). Its buttons, then what it is and when it's
+   needed, its checks against the products' rules and the day's other accepted orders, QA's decision where a high-risk
+   product needs one, and its lines. Its store, dates and products are read-only once it's accepted or closed. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the order as it is, without accepting it." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print: the acceptance for the Main Store, or the notice that it isn't accepted." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes an order logged by mistake, after asking. An order closed as not accepted stays in the register." />
+            </div>
+            <div class="button-row">
+                <CommandButton Command="State!.AcceptCommand" Icon="AppIcon.Apply" Label="Accept" Tooltip="Saves it as accepted, once every check passes and QA has decided where it must." />
+                <CommandButton Command="State!.OfferAlternativeCommand" Label="Offer Alternative" Tooltip="Asks what's offered instead, and waits for the customer's answer through the Main Store." />
+                <CommandButton Command="State!.CustomerAgreesCommand" Label="Customer Agrees" Tooltip="The customer took the alternative: change the lines to it, then Accept." />
+                <CommandButton Command="State!.NotAcceptedCommand" Label="Not Accepted" Tooltip="Asks the reason, and closes the order. It stays in the register." />
+                <CommandButton Command="State!.ChangeCommand" Label="Change" Tooltip="A change after acceptance is a new order: opens one holding this one's products, which replaces it once accepted." />
+                <CommandButton Command="State!.ReleaseCommand" Label="Release" Tooltip="Its Batch Sheets are back from the line: the order is done." />
+            </div>
+        </div>
+        <p class="caption">@State!.StatusText</p>
+
+        <div class="section-divider"></div>
+
+        <div class="order-fields">
+            <FormRow Label="Kind" For="order-kind">
+                <PickField ID="order-kind" TItem="OrderChoice<OrderKind>" Items="OrderText.Kinds" TextOf="k => k.Text" Disabled="!State!.CanEdit"
+                           Value="OrderText.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
+            </FormRow>
+            <FormRow Label="Store" For="order-store">
+                <PickField ID="order-store" TItem="Store" Items="StoreChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Pick the store"
+                           Value="StoreChoices.FirstOrDefault(s => s.Id == State!.StoreId)" ValueChanged="s => State!.StoreId = s?.Id" />
+            </FormRow>
+            <FormRow Label="Order Number" For="order-number">
+                <TextField ID="order-number" @bind-Value="State!.OrderNumber" ReadOnly="!State!.CanEdit" Placeholder="As the store wrote it" />
+            </FormRow>
+            @if (State!.Kind == OrderKind.SalesOrder)
+            {
+                <FormRow Label="Customer" For="order-customer">
+                    <TextField ID="order-customer" @bind-Value="State!.CustomerName" ReadOnly="!State!.CanEdit" />
+                </FormRow>
+            }
+            <FormRow Label="Received" For="order-received">
+                <SfDateTimePicker ID="order-received" TValue="DateTime" Value="State!.ReceivedAt" ValueChanged="(DateTime at) => Record(() => State!.ReceivedAt = at)"
+                                  Format="ddd d MMM yyyy, h:mm tt" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Needed On" For="order-needed-on">
+                <SfDatePicker ID="order-needed-on" TValue="DateTime?" Value="State!.NeededOn.ToDateTime(TimeOnly.MinValue)" ValueChanged="PickNeededOn"
+                              Format="ddd d MMM yyyy" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Needed At" For="order-needed-at">
+                <SfTimePicker ID="order-needed-at" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"
+                              Format="h:mm tt" Step="30" Placeholder="Any time" ShowClearButton="true" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Pickup or Delivery" For="order-fulfillment">
+                <PickField ID="order-fulfillment" TItem="OrderChoice<Fulfillment>" Items="OrderText.Fulfillments" TextOf="f => f.Text" Disabled="!State!.CanEdit"
+                           Value="OrderText.Fulfillments.FirstOrDefault(f => f.Value == State!.Fulfillment)" ValueChanged="f => { if (f is not null) State!.Fulfillment = f.Value; }" />
+            </FormRow>
+            <FormRow Label="Notes" For="order-notes">
+                <TextField ID="order-notes" @bind-Value="State!.Notes" />
+            </FormRow>
+        </div>
+    </section>
+
+    @if (State!.Checks.Count > 0)
+    {
+        <section class="card order-checks">
+            <h3 class="section-header">Checks</h3>
+            <ul>
+                @foreach (var check in State!.Checks)
+                {
+                    <li class="order-check @CheckClass(check.Outcome)"><span class="order-check-outcome">@CheckWord(check.Outcome)</span> @check.Text</li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (State!.ShowsQa)
+    {
+        <section class="card">
+            <h3 class="section-header">QA's Decision</h3>
+            <div class="order-fields">
+                <FormRow Label="Decision" For="order-qa-decision">
+                    <PickField ID="order-qa-decision" TItem="OrderChoice<QaDecision>" Items="OrderText.QaDecisions" TextOf="d => d.Text" Disabled="!State!.CanEdit"
+                               Value="OrderText.QaDecisions.FirstOrDefault(d => d.Value == State!.QaDecision)" ValueChanged="d => { if (d is not null) State!.QaDecision = d.Value; }" />
+                </FormRow>
+                <FormRow Label="Decided By" For="order-qa-by">
+                    <TextField ID="order-qa-by" @bind-Value="State!.QaDecidedBy" ReadOnly="!State!.CanEdit" Placeholder="Who in QA" />
+                </FormRow>
+                @if (State!.QaDecision == QaDecision.AcceptWithConditions)
+                {
+                    <FormRow Label="Conditions" For="order-qa-conditions">
+                        <TextField ID="order-qa-conditions" @bind-Value="State!.QaConditions" ReadOnly="!State!.CanEdit"
+                                   Placeholder="A later production time, a split delivery, a smaller quantity, chilled transport" />
+                    </FormRow>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="card">
+        <h3 class="section-header">Products</h3>
+        @if (State!.CanEdit)
+        {
+            <div class="move-strip">
+                <label class="form-label" for="order-product">Product</label>
+                <div class="plan-product">
+                    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                        <PickField ID="order-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                    </CascadingValue>
+                </div>
+                <label class="form-label" for="order-quantity">Quantity</label>
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <NumberField ID="order-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N0" Min="1" Max="99999" Tooltip="How many, in the unit of the recipe's yield: pieces." />
+                </CascadingValue>
+                <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
+                <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off the order." />
+            </div>
+        }
+        <div class="order-lines">
+            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products ordered, and how many of each.">
+                <Header>
+                    <th>Product</th>
+                    <th class="col-number">Quantity</th>
+                </Header>
+                <Row Context="line">
+                    <td class="cell-text">@line.ProductName</td>
+                    @if (State!.CanEdit)
+                    {
+                        <td><NumberField TValue="decimal" Value="line.Quantity" ValueChanged="v => line.Quantity = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                    }
+                    else
+                    {
+                        <td class="cell-number">@line.Quantity.ToString("#,0.##", System.Globalization.CultureInfo.CurrentCulture)</td>
+                    }
+                </Row>
+            </LineGrid>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    // The stores offered: the active ones, and the order's own if it's no longer active.
+    private IReadOnlyList<Store> StoreChoices => [.. State!.View.Stores.Where(s => s.IsActive || s.Id == State!.StoreId)];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+    }
+
+    private void PickNeededOn(DateTime? day)
+    {
+        if (day is { } picked)
+        {
+            Record(() => State!.NeededOn = DateOnly.FromDateTime(picked));
+        }
+    }
+
+    // A pick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+
+    private static string CheckClass(CheckOutcome outcome) => outcome switch
+    {
+        CheckOutcome.Failed => "failed",
+        CheckOutcome.NeedsQa => "needs-qa",
+        CheckOutcome.Warning => "warning",
+        _ => "passed",
+    };
+
+    private static string CheckWord(CheckOutcome outcome) => outcome switch
+    {
+        CheckOutcome.Failed => "Fails",
+        CheckOutcome.NeedsQa => "QA",
+        CheckOutcome.Warning => "Check",
+        _ => "OK",
+    };
+}

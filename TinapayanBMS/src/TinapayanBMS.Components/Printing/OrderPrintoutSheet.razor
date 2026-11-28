@@ -1,0 +1,61 @@
+@using System.Globalization
+
+@* What goes to the Main Store about an order (SOP-PRD-001, step 4): the written acceptance, what's accepted and when,
+   with QA's storage and consume-by instructions for a high-risk product and QA's conditions; or the notice that it isn't
+   accepted, with the reason. The store confirms to the customer only once it has the acceptance. *@
+<PrintDocument>
+    <section class="print-sheet print-order">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>@Order.Title</h1>
+            <p class="print-muted">@Order.Kind @Order.OrderNumber · @Order.Store@(Order.Customer is { } customer ? $" · {customer}" : "") · Printed @Order.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture)</p>
+        </header>
+
+        <section class="print-block">
+            <table class="print-table">
+                <tbody>
+                    <tr><th>@(Order.IsAccepted ? "Accepted" : "Closed")</th><td>@Order.DecidedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture)</td></tr>
+                    <tr><th>Needed</th><td>@Order.Needed</td></tr>
+                    <tr><th>Pickup or Delivery</th><td>@Order.Fulfillment</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        @if (Order.IsAccepted)
+        {
+            <section class="print-block">
+                <h2 class="print-section">What's Accepted</h2>
+                <table class="print-table">
+                    <thead><tr><th>Product</th><th class="n">Quantity</th><th>Storage and Consume-By</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Order.Lines)
+                        {
+                            <tr><td>@line.Product</td><td class="n">@line.Quantity.ToString("#,0.##", CultureInfo.CurrentCulture)</td><td>@line.Instructions</td></tr>
+                        }
+                    </tbody>
+                </table>
+                @if (Order.QaConditions is { } conditions)
+                {
+                    <p class="print-small">Accepted on QA's conditions: @conditions</p>
+                }
+                <p class="print-small">Pass the storage and consume-by instructions to the customer with the order.</p>
+            </section>
+        }
+        else
+        {
+            <section class="print-block">
+                <h2 class="print-section">Why</h2>
+                <p>@Order.Reason</p>
+                <p class="print-small">Nothing has been planned, bought or weighed for it. A different request from the customer is a new order.</p>
+            </section>
+        }
+
+        <section class="print-block print-signatures">
+            <p>Production Planner: ______________________________ &nbsp; Date and time: ____________________</p>
+        </section>
+    </section>
+</PrintDocument>
+
+@code {
+    [Parameter, EditorRequired] public OrderPrintout Order { get; set; } = null!;
+}

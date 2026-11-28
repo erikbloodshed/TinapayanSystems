@@ -15,6 +15,7 @@ const components = [
     "sfcheckbox",
     "sfcontextmenu",
     "sfdatepicker",
+    "sfdatetimepicker",
     "sfcombobox",
     "sfdialog",
     "sfdropdownbutton",

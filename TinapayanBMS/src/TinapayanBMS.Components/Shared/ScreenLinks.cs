@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using Microsoft.AspNetCore.Components;
 using TinapayanBMS.Components.Printing;
+using TinapayanBMS.Presentation.Orders;
 using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
 
@@ -16,10 +17,11 @@ public sealed class ScreenLinks : IDisposable
 {
     private readonly List<IDisposable> _subscriptions = [];
 
-    public ScreenLinks(NavigationManager navigation, PrepareState prepare, PlanState plan, PrintPreviews previews)
+    public ScreenLinks(NavigationManager navigation, PrepareState prepare, PlanState plan, OrdersState orders, PrintPreviews previews)
     {
         _subscriptions.Add(prepare.PrintRequests.Subscribe(session => previews.Show(SessionPrintouts.For(session))));
         _subscriptions.Add(plan.PrintRequests.Subscribe(printout => previews.Show([PlanPrintouts.For(printout)])));
+        _subscriptions.Add(orders.PrintRequests.Subscribe(printout => previews.Show([OrderPrintouts.For(printout)])));
         // Prepare reads the batch weights it needs itself, so it takes the plan before its screen has loaded.
         _subscriptions.Add(plan.WeighRequests
             .Select(weigh => Observable.FromAsync(async () =>

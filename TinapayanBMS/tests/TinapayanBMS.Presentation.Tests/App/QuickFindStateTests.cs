@@ -119,5 +119,6 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     private QuickFindState Create() =>
-        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new PackRepository(CreateDbContextFactory()), new SavedPlanRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
+        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new PackRepository(CreateDbContextFactory()), new SavedPlanRepository(CreateDbContextFactory()),
+            new ProductionOrderRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
 }

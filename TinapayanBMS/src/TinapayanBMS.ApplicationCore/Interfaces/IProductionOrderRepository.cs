@@ -17,7 +17,8 @@ public sealed record OrderSummary(
     TimeOnly? NeededAt,
     OrderStatus Status,
     decimal Units,
-    string Products);
+    string Products,
+    uint Version);
 
 /// <summary>The Order Register (SOP-PRD-001): the orders forwarded by the Main Store and what became of each.</summary>
 public interface IProductionOrderRepository

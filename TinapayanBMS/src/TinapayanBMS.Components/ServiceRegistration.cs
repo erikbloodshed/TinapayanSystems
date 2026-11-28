@@ -6,6 +6,7 @@ using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Groups;
 using TinapayanBMS.Presentation.Mixes;
+using TinapayanBMS.Presentation.Orders;
 using TinapayanBMS.Presentation.Packs;
 using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
@@ -82,6 +83,8 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<GroupsState>());
         services.AddScoped<MixesState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MixesState>());
+        services.AddScoped<OrdersState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<OrdersState>());
         services.AddScoped<ProductsState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
         services.AddScoped<PacksState>();

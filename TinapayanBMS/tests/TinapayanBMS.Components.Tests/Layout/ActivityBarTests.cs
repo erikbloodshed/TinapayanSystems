@@ -20,9 +20,9 @@ public class ActivityBarTests
         var bar = context.Render<ActivityBar>();
 
         bar.FindAll(".activity-item").Select(link => link.GetAttribute("aria-label")).Should().Equal(
-            "Prepare", "Plan", "Packs", "Mixes", "Groups", "Products", "Settings");
+            "Orders", "Prepare", "Plan", "Packs", "Mixes", "Groups", "Products", "Settings");
         bar.FindAll(".activity-item").Select(link => link.GetAttribute("data-title")).Should().Equal(
-            ["Prepare", "Plan", "Packs", "Mixes", "Groups", "Products", "Settings"],
+            ["Orders", "Prepare", "Plan", "Packs", "Mixes", "Groups", "Products", "Settings"],
             "the tooltip shows each icon's name from its data-title");
         bar.FindAll(".activity-item[title]").Should().BeEmpty("a title would bring up the browser's own tooltip as well");
         bar.Find(".activity-fill + .activity-item").GetAttribute("href").Should().Be("settings",

@@ -980,3 +980,54 @@ input.e-input {
 .settings-table td {
     padding: 0 8px 6px 0;
 }
+
+/* An order's form (Orders): its fields in two columns of label and field. */
+.order-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+}
+
+.order-fields .form-row {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+
+/* An order's checks, each with its outcome first, coloured as the theme colours a toast. */
+.order-checks ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-check {
+    padding: 4px 0;
+}
+
+.order-check-outcome {
+    display: inline-block;
+    min-width: 48px;
+    font-weight: 600;
+}
+
+.order-check.failed .order-check-outcome {
+    color: var(--color-danger, #d20f39);
+}
+
+.order-check.needs-qa .order-check-outcome,
+.order-check.warning .order-check-outcome {
+    color: var(--color-warning, #df8e1d);
+}
+
+.order-check.passed .order-check-outcome {
+    color: var(--color-success, #40a02b);
+}
+
+.order-lines {
+    max-width: 640px;
+}
+
+/* The Orders list's Show picker, at the toolbar's end. */
+.list-show {
+    margin-left: auto;
+    width: 150px;
+}

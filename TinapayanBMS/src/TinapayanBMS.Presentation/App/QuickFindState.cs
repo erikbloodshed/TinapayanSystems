@@ -31,15 +31,18 @@ public sealed class QuickFindState : ScreenState
     private readonly IRecipeCopyRepository _recipes;
     private readonly IPackRepository _packs;
     private readonly ISavedPlanRepository _plans;
+    private readonly IProductionOrderRepository _orders;
     private IReadOnlyList<QuickFindResult> _records = [];
 
-    public QuickFindState(IComponentGroupRepository groups, IRecipeCopyRepository recipes, IPackRepository packs, ISavedPlanRepository plans, ILogger logger)
+    public QuickFindState(
+        IComponentGroupRepository groups, IRecipeCopyRepository recipes, IPackRepository packs, ISavedPlanRepository plans, IProductionOrderRepository orders, ILogger logger)
         : base(logger)
     {
         _groups = groups;
         _recipes = recipes;
         _packs = packs;
         _plans = plans;
+        _orders = orders;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
     }
 
@@ -118,6 +121,7 @@ public sealed class QuickFindState : ScreenState
         var products = await _recipes.GetProductsAsync(CancellationToken.None);
         var packs = await _packs.GetAsync(null, CancellationToken.None);
         var plans = await _plans.GetAllAsync(CancellationToken.None);
+        var orders = await _orders.GetSummariesAsync(CancellationToken.None);
         _records =
         [
             .. groups.Select(g => new QuickFindResult(
@@ -127,6 +131,9 @@ public sealed class QuickFindState : ScreenState
                 .Select(p => new QuickFindResult(AppScreen.Products, p.Id, p.Name, "Product", p.Category)),
             .. plans.Select(p => new QuickFindResult(
                 AppScreen.Plan, p.Id, p.Name, "Plan", p.MakeOn?.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) ?? "Any day")),
+            .. orders.Select(o => new QuickFindResult(
+                AppScreen.Orders, o.Id, o.CustomerName is { } customer ? $"{o.OrderNumber} {customer}" : o.OrderNumber, "Order",
+                $"{o.StoreName} · {o.NeededOn.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)}")),
             .. packs.Select(p => new QuickFindResult(AppScreen.Packs, p.Id, $"#{p.Id}", "Pack", $"{p.MixName} · {p.GroupName} · {StatusOf(p.Status)}")),
         ];
         Filter();

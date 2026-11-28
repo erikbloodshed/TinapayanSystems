@@ -28,7 +28,7 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         var orders = await dbContext.ProductionOrders.AsNoTracking()
             .Select(o => new
             {
-                o.Id, o.Kind, StoreName = o.Store!.Name, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status,
+                o.Id, o.Kind, StoreName = o.Store!.Name, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status, o.Version,
                 Lines = o.Lines.OrderBy(l => l.SortOrder).Select(l => new { l.ProductName, l.Quantity }).ToList(),
             })
             .OrderBy(o => o.NeededOn).ThenBy(o => o.NeededAt).ThenBy(o => o.Id)
@@ -37,7 +37,7 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         [
             .. orders.Select(o => new OrderSummary(
                 o.Id, o.Kind, o.StoreName, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status,
-                o.Lines.Sum(l => l.Quantity), string.Join(", ", o.Lines.Select(l => l.ProductName).Distinct()))),
+                o.Lines.Sum(l => l.Quantity), string.Join(", ", o.Lines.Select(l => l.ProductName).Distinct()), o.Version)),
         ];
     }
 

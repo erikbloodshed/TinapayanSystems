@@ -75,6 +75,7 @@ public sealed class VimKeysState(IViewStateStore viewState, SyncState sync)
     /// <summary>The address of <paramref name="screen"/>, as the activity bar's links have it.</summary>
     public static string UrlOf(AppScreen screen) => screen switch
     {
+        AppScreen.Orders => "orders",
         AppScreen.Prepare => "prepare",
         AppScreen.Plan => "plan",
         AppScreen.Packs => "packs",
