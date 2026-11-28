@@ -14,6 +14,7 @@ using TinapayanBMS.Presentation.Products;
 using TinapayanBMS.Components.Printing;
 using TinapayanBMS.Presentation.Printing;
 using TinapayanBMS.Presentation.Settings;
+using TinapayanBMS.Presentation.StandingOrders;
 using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Vim;
@@ -85,6 +86,8 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MixesState>());
         services.AddScoped<OrdersState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<OrdersState>());
+        services.AddScoped<StandingOrdersState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<StandingOrdersState>());
         services.AddScoped<ProductsState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
         services.AddScoped<PacksState>();

@@ -46,6 +46,7 @@ public static class VimCommandLine
         new("delete", 3, VimCommandKind.Delete, default, false, ":delete", "Delete the one open, asking first"),
         new("edit", 1, VimCommandKind.Open, default, true, ":e name", "Open the one whose name matches, from the screen's list"),
         new("orders", 2, VimCommandKind.Screen, AppScreen.Orders, false, ":orders", "Orders"),
+        new("standing", 2, VimCommandKind.Screen, AppScreen.StandingOrders, false, ":standing", "Standing Orders"),
         new("prepare", 3, VimCommandKind.Screen, AppScreen.Prepare, false, ":prepare", "Prepare"),
         new("plan", 2, VimCommandKind.Screen, AppScreen.Plan, false, ":plan", "Plan"),
         new("packs", 2, VimCommandKind.Screen, AppScreen.Packs, false, ":packs", "Packs"),

@@ -7,6 +7,7 @@ namespace TinapayanBMS.Presentation.Shared;
 public enum AppScreen
 {
     Orders,
+    StandingOrders,
     Prepare,
     Plan,
     Packs,

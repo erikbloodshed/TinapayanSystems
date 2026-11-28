@@ -76,6 +76,7 @@ public sealed class VimKeysState(IViewStateStore viewState, SyncState sync)
     public static string UrlOf(AppScreen screen) => screen switch
     {
         AppScreen.Orders => "orders",
+        AppScreen.StandingOrders => "standing-orders",
         AppScreen.Prepare => "prepare",
         AppScreen.Plan => "plan",
         AppScreen.Packs => "packs",

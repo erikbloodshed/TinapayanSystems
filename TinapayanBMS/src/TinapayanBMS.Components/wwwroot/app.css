@@ -1031,3 +1031,23 @@ input.e-input {
     margin-left: auto;
     width: 150px;
 }
+
+/* Standing Orders: Generate's days above the list, and a standing order's days of the week in a row. */
+.generate-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.generate-strip .e-input-group {
+    width: 120px;
+}
+
+.standing-days {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 8px;
+}

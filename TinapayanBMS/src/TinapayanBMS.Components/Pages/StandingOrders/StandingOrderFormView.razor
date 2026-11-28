@@ -1,0 +1,106 @@
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Rms
+@using TinapayanBMS.Domain.Enums
+@inherits FormBase<StandingOrderForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Standing Orders view: a store's regular replenishment, its days, dates and products. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the standing order." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this standing order, after asking. The orders it made stay in the register." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="order-fields">
+            <FormRow Label="Name" For="standing-name">
+                <TextField ID="standing-name" @bind-Value="State!.Name" Placeholder="Branch 2 weekday bread" />
+            </FormRow>
+            <FormRow Label="Store" For="standing-store">
+                <PickField ID="standing-store" TItem="Store" Items="StoreChoices" TextField="Name" Placeholder="Pick the store"
+                           Value="StoreChoices.FirstOrDefault(s => s.Id == State!.StoreId)" ValueChanged="s => State!.StoreId = s?.Id" />
+            </FormRow>
+            <FormRow Label="First Day" For="standing-start">
+                <SfDatePicker ID="standing-start" TValue="DateTime" Value="State!.StartDate.ToDateTime(TimeOnly.MinValue)"
+                              ValueChanged="(DateTime day) => Record(() => State!.StartDate = DateOnly.FromDateTime(day))" Format="ddd d MMM yyyy" />
+            </FormRow>
+            <FormRow Label="Last Day" For="standing-end">
+                <SfDatePicker ID="standing-end" TValue="DateTime?" Value="State!.EndDate?.ToDateTime(TimeOnly.MinValue)"
+                              ValueChanged="(DateTime? day) => Record(() => State!.EndDate = day is { } picked ? DateOnly.FromDateTime(picked) : null)"
+                              Format="ddd d MMM yyyy" Placeholder="Goes on" ShowClearButton="true" />
+            </FormRow>
+            <FormRow Label="Needed At" For="standing-time">
+                <SfTimePicker ID="standing-time" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"
+                              Format="h:mm tt" Step="30" Placeholder="Any time" ShowClearButton="true" />
+            </FormRow>
+            <FormRow Label="Pickup or Delivery" For="standing-fulfillment">
+                <PickField ID="standing-fulfillment" TItem="OrderChoice<Fulfillment>" Items="OrderText.Fulfillments" TextOf="f => f.Text"
+                           Value="OrderText.Fulfillments.FirstOrDefault(f => f.Value == State!.Fulfillment)" ValueChanged="f => { if (f is not null) State!.Fulfillment = f.Value; }" />
+            </FormRow>
+            <FormRow Label="Notes" For="standing-notes">
+                <TextField ID="standing-notes" @bind-Value="State!.Notes" />
+            </FormRow>
+            <FormRow Label="Active">
+                <SfCheckBox Label="Generate makes its orders" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
+            </FormRow>
+        </div>
+
+        <div class="standing-days">
+            <span class="form-label">Days</span>
+            @foreach (var (day, name) in Days)
+            {
+                <SfCheckBox @key="day" Label="@name" Checked="State!.IsOn(day)" CheckedChanged="(bool on) => State!.SetDay(day, on)" />
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Products</h3>
+        <div class="move-strip">
+            <label class="form-label" for="standing-product">Product</label>
+            <div class="plan-product">
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <PickField ID="standing-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                </CascadingValue>
+            </div>
+            <label class="form-label" for="standing-quantity">Quantity</label>
+            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                <NumberField ID="standing-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N0" Min="1" Max="99999" />
+            </CascadingValue>
+            <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
+            <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off." />
+        </div>
+        <div class="order-lines">
+            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products the store takes each day, and how many.">
+                <Header>
+                    <th>Product</th>
+                    <th class="col-number">Quantity</th>
+                </Header>
+                <Row Context="line">
+                    <td class="cell-text">@line.ProductName</td>
+                    <td><NumberField TValue="decimal" Value="line.Quantity" ValueChanged="v => line.Quantity = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                </Row>
+            </LineGrid>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private static readonly (DayOfWeek Day, string Name)[] Days =
+    [
+        (DayOfWeek.Monday, "Mon"), (DayOfWeek.Tuesday, "Tue"), (DayOfWeek.Wednesday, "Wed"), (DayOfWeek.Thursday, "Thu"),
+        (DayOfWeek.Friday, "Fri"), (DayOfWeek.Saturday, "Sat"), (DayOfWeek.Sunday, "Sun"),
+    ];
+
+    private IReadOnlyList<Store> StoreChoices => [.. State!.View.Stores.Where(s => s.IsActive || s.Id == State!.StoreId)];
+
+    // A pick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+}

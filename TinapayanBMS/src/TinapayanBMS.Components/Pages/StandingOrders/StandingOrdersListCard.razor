@@ -1,0 +1,45 @@
+@using Syncfusion.Blazor.Calendars
+@inherits ListCardBase
+@* The Standing Orders list: Generate's days and button, then New, then the standing orders by name, each with its days
+   or Inactive. A click opens one in the preview tab; a double-click, in a tab that stays; Del deletes, after asking. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Standing Orders</h2>
+    </div>
+
+    <div class="generate-strip">
+        <span class="caption">Orders for</span>
+        <SfDatePicker ID="generate-from" TValue="DateTime" Value="State.GenerateFrom.ToDateTime(TimeOnly.MinValue)"
+                      ValueChanged="(DateTime day) => State.GenerateFrom = DateOnly.FromDateTime(day)" Format="d MMM" />
+        <span class="caption">to</span>
+        <SfDatePicker ID="generate-to" TValue="DateTime" Value="State.GenerateTo.ToDateTime(TimeOnly.MinValue)"
+                      ValueChanged="(DateTime day) => State.GenerateTo = DateOnly.FromDateTime(day)" Format="d MMM" />
+        <CommandButton Command="State.GenerateCommand" Icon="AppIcon.StandingOrders" Label="Generate"
+                       Tooltip="Makes a received order for each day in the range an active standing order is for, skipping a day it has made one for. They're checked and accepted on the Orders screen." />
+    </div>
+
+    <div class="list-toolbar">
+        <CommandButton Command="State.List.NewCommand" Icon="AppIcon.Add" Tooltip="New Standing Order" Flat="true" />
+    </div>
+
+    <FolderTree TNode="StandingOrderNode"
+                Roots="State.List.Nodes"
+                ChildrenOf="_ => null"
+                IsExpanded="_ => false"
+                SetExpanded="(_, _) => { }"
+                Selected="State.List.SelectedTreeNodes"
+                KeyOf="n => n.Standing.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                IsEditing="_ => false"
+                RenamesOnSecondClick="_ => false"
+                MenuFor="State.List.TreeMenuFor"
+                Shortcut="State.List.TreeShortcut"
+                DoubleClick="State.List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, State.List, DaysOf(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public StandingOrdersState State { get; set; } = null!;
+
+    private static RenderFragment DaysOf(StandingOrderNode node) => @<span class="tree-note">@node.DaysText</span>;
+}
