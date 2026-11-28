@@ -1064,3 +1064,86 @@
 .line-grid th.col-group {
     width: 180px;
 }
+
+/* Packs: the packs by mix beside the picked pack's details. Red past a pack's use-by, yellow in its last two hours. */
+.packs-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+}
+
+.packs-list {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.packs-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.packs-show {
+    width: 160px;
+}
+
+.packs-sections {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.pack-section + .pack-section {
+    margin-top: 16px;
+}
+
+.pack-section .section-header {
+    margin: 0 0 6px;
+    font-size: 15px;
+}
+
+.line-grid th.col-pack { width: 70px; }
+.line-grid th.col-batch { width: 90px; }
+.line-grid th.col-when { width: 160px; }
+.line-grid th.col-use-by { width: 230px; }
+
+.urgency-expired {
+    color: #d20f39; /* Latte Red */
+}
+
+.urgency-due-soon {
+    color: var(--warning-foreground);
+}
+
+.urgency-badge {
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.pack-details {
+    width: 380px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: auto;
+}
+
+.pack-details .caption {
+    margin: 0;
+}
+
+.pack-mix {
+    font-weight: normal;
+    margin-left: 6px;
+}
+
+.pack-discard {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

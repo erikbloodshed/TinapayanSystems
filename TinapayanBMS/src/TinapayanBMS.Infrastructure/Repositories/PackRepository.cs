@@ -9,7 +9,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// <param name="clock">What a status change stamps its ClosedAt from: the system's clock, or a test's.</param>
 public sealed class PackRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory, TimeProvider? clock = null) : IPackRepository
 {
-    public const string ChangedElsewhereText = "Another PC changed this pack since the list was read. Refresh, then try again.";
+    public const string ChangedElsewhereText = "Another PC changed this pack since the list was read. The list shows it now: look, then try again if it's still needed.";
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 

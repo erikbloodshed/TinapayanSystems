@@ -1,0 +1,195 @@
+@page "/packs"
+@page "/packs/{Id:int}"
+@inherits ScreenBase<PacksState>
+@using System.Collections.ObjectModel
+@using TinapayanBMS.ApplicationCore.Rules
+
+<PageTitle>@(State!.SelectedPack is { } picked ? $"{picked.Number} {picked.MixName}" : "Packs") · TinapayanBMS</PageTitle>
+
+@* The Packs screen: the weighed packs by mix, a table for each, which packs show (Show) and Undo over them; beside them the
+   picked pack's details, what it was weighed with, and what's done to it: Use, Use Batch, Put Back, and Discard with its
+   reason. A pack on hand past its use-by is red, and one in its last two hours yellow. Find opens a pack by its number at
+   its address (packs/41). As the WPF app's Packs screen. *@
+<div class="packs-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Packs</h2>
+            <span id="packs-summary" class="caption">@State!.Summary</span>
+        </div>
+
+        <div class="packs-toolbar">
+            <label class="form-label" for="packs-show">Show</label>
+            <div class="packs-show">
+                <PickField ID="packs-show" TItem="StatusOption" Items="State!.Statuses" TextField="Label"
+                           Value="State!.SelectedStatus" ValueChanged="ShowStatus" />
+            </div>
+            <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Label="Undo"
+                           Tooltip="Puts the packs the last Use, Use Batch or Discard changed back on hand." />
+        </div>
+
+        <div class="packs-sections">
+            @if (State!.Sections.Count == 0)
+            {
+                <p class="muted">No packs to show.</p>
+            }
+            @foreach (var section in State!.Sections)
+            {
+                <div @key="section.MixName" class="pack-section">
+                    <h3 class="section-header">@section.Title</h3>
+                    <LineGrid TRow="PackRow" Items="section.Rows" ReadOnly="true" SelectedItem="SelectedIn(section)" SelectedItemChanged="Pick">
+                        <Header>
+                            <th class="col-pack">Pack</th>
+                            <th class="col-batch">Batch</th>
+                            <th>Group</th>
+                            <th class="col-number">Grams</th>
+                            <th class="col-when">Weighed</th>
+                            <th class="col-use-by">Use By</th>
+                        </Header>
+                        <Row Context="pack">
+                            <td class="cell-text">@pack.Number</td>
+                            <td class="cell-text">@pack.BatchText</td>
+                            <td class="cell-text">@pack.Group</td>
+                            <td class="cell-number">@pack.Grams.ToString("#,0.#")</td>
+                            <td class="cell-text">@pack.WeighedText</td>
+                            <td class="cell-text @UrgencyClass(pack)">
+                                @if (pack.UrgencyText.Length > 0)
+                                {
+                                    <span class="urgency-badge">@pack.UrgencyText</span>
+                                }
+                                @pack.UseByText
+                            </td>
+                        </Row>
+                    </LineGrid>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.SelectedPack is { } pack)
+        {
+            <h2 class="section-header">@pack.Number <span class="pack-mix">@pack.MixName</span></h2>
+            <p class="caption">@pack.DetailsText</p>
+            <p class="caption @UrgencyClass(pack)">@pack.StateText</p>
+        }
+        else
+        {
+            <h2 class="section-header">Pick a pack</h2>
+            <p class="caption">Its details, what it was weighed with, and Use, Use Batch, Put Back and Discard show here.</p>
+        }
+
+        @if (State!.SelectedPack is not null)
+        {
+        <LineGrid TRow="PackLine" Items="_lines" ReadOnly="true">
+            <Header>
+                <th>Ingredient</th>
+                <th class="col-number">Grams</th>
+            </Header>
+            <Row Context="line">
+                <td class="cell-text">@line.IngredientName</td>
+                <td class="cell-number">@line.Grams.ToString("#,0.#")</td>
+            </Row>
+        </LineGrid>
+        }
+
+        <div class="button-row pack-actions">
+            <CommandButton Command="State!.UseCommand" Label="Use" Primary="true" Tooltip="Marks the pack used." />
+            <CommandButton Command="State!.UseBatchCommand" Label="Use Batch"
+                           Tooltip="Marks the pack used, with every other pack of its batch still on hand: the Main, Dry and Wet of one batch, mixed together." />
+            <CommandButton Command="State!.PutBackCommand" Label="Put Back" Tooltip="Puts a used or thrown-away pack back on hand." />
+        </div>
+
+        <div class="pack-discard">
+            <label class="form-label" for="pack-discard-reason">Reason</label>
+            <TextField ID="pack-discard-reason" @bind-Value="State!.DiscardReason" Placeholder="Why it's thrown away" CssClass="field-wide" />
+            <CommandButton Command="State!.DiscardCommand" Label="Discard" Tooltip="Marks the pack thrown away, for the reason typed beside it." />
+        </div>
+    </section>
+</div>
+
+@code {
+    private readonly ObservableCollection<PackLine> _lines = [];
+    private IReadOnlyList<PackLine>? _linesShown;
+    private int? _idOpened;
+
+    /// <summary>The pack in the address: packs/41, from Find.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _idOpened = Id;
+        if (Id is { } id)
+        {
+            State!.OpenRecordOnLoad(id);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Id != _idOpened)
+        {
+            _idOpened = Id;
+            if (Id is { } id)
+            {
+                State!.OpenRecord(id);
+            }
+        }
+
+        FollowLines();
+    }
+
+    protected override void OnStateChanged(string? propertyName)
+    {
+        if (propertyName is nameof(PacksState.Lines) or null)
+        {
+            FollowLines();
+        }
+
+        base.OnStateChanged(propertyName);
+    }
+
+    // The table keeps one collection, its lines replaced in one go as another pack's are read.
+    private void FollowLines()
+    {
+        if (!ReferenceEquals(_linesShown, State!.Lines))
+        {
+            _linesShown = State!.Lines;
+            _lines.Clear();
+            foreach (var line in State!.Lines)
+            {
+                _lines.Add(line);
+            }
+        }
+    }
+
+    private void ShowStatus(StatusOption? status)
+    {
+        if (status is not null)
+        {
+            State!.ShowStatus(status);
+        }
+    }
+
+    // Each mix's table shows the picked pack only when it's one of its own.
+    private PackRow? SelectedIn(PackSection section) =>
+        State!.SelectedPack is { } pack && section.Rows.Contains(pack) ? pack : null;
+
+    private void Pick(PackRow? pack)
+    {
+        if (pack is not null)
+        {
+            State!.Pick(pack);
+        }
+    }
+
+    private static string? UrgencyClass(PackRow pack) => pack.Urgency switch
+    {
+        PackUrgency.Expired => "urgency-expired",
+        PackUrgency.DueSoon => "urgency-due-soon",
+        _ => null,
+    };
+}

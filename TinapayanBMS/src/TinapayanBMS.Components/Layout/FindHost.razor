@@ -18,7 +18,7 @@
     _redraws?.Drawn();
 }
 @* On the title bar's right: a glyph button built like Back, Forward and the window's own. *@
-<button type="button" class="titlebar-button titlebar-small-glyph" data-title="Find a group or a mix by its name (Ctrl+K)"
+<button type="button" class="titlebar-button titlebar-small-glyph" data-title="Find a group, a mix, or a pack by its number (Ctrl+K)"
         aria-label="Find" @onclick="OpenAsync">
     <Icon Of="AppIcon.Search" />
 </button>
@@ -29,7 +29,7 @@
         <Header>Find</Header>
         <Content>
             <TextField ID="find-query" Value="@Find.Query" ValueChanged="q => Find.Query = q" OnKey="OnKeyAsync"
-                       Placeholder="Part of a group's or a mix's name" CssClass="find-query" />
+                       Placeholder="Part of a name, or a pack's number" CssClass="find-query" />
             <div class="find-results">
                 <table class="line-grid">
                     <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-group">Details</th></tr></thead>

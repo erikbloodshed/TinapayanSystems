@@ -39,8 +39,8 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Prepare**, **Plan**, **Packs**, **Mixes** and **Groups** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups and mixes you've shown, Settings' tabs included, like a web browser.
-- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group or a mix by name and opens it on its screen; the saved plans and packs join it as their screens move into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, groups, mixes and packs you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up a group or a mix by name, or a pack by its number (*#41*), and opens it on its screen; the saved plans join it as their screen moves into this window. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
 - **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 
 > **This version is being moved into a new window**, one screen at a time. Until a screen has moved, it says *Not here yet*: the previous version of TinapayanBMS still has it, and the sections below describe it as it was there.
@@ -250,7 +250,7 @@ Switch between them with **Print** at the bottom of the window. Pick the printer
 
 ## 8. Packs
 
-The **Packs** tab shows the weighed packs, grouped by mix. It reads them again each time you open the tab, or when you press **Refresh**, so you also see what other PCs changed.
+The **Packs** screen shows the weighed packs, grouped by mix, a table for each. It reads them again each time you open the screen, and after every sync, so you also see what other PCs changed.
 
 - **Show** picks which packs are listed: **On hand** (the ones on the shelf, at first), **Used**, **Thrown away**, or **All**.
 - The line under **Packs** counts the packs on hand, and how many of them are expired or due soon.
@@ -264,6 +264,7 @@ Pick a pack to see its details on the right: its batch and group, when it was we
 - **Discard** marks the pack thrown away. Type why in **Reason** first; it's kept with the pack.
 - **Undo**, at the top, puts the packs the last Use, Use Batch or Discard changed back on hand.
 - **Put Back** puts a used or thrown-away pack back on hand. Show **Used** or **Thrown away** to find it.
+- **Find** (**Ctrl+K**) opens a pack by the number on its label: type *#41*, or just *41*, and press **Enter**. A pack that's used or thrown away shows with **All**.
 
 If another PC changed a pack after your list was read, your change is refused: *"Another PC changed this pack since the list was read."* The list is read again, so it shows the other PC's change. Look, then try again if it's still needed.
 

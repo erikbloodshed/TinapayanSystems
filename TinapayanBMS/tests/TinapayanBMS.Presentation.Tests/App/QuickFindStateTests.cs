@@ -1,6 +1,9 @@
 using AwesomeAssertions;
 using Serilog;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Shared;
@@ -49,6 +52,25 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     [Test]
+    public Task A_pack_is_found_by_its_number_and_says_its_mix_group_and_whether_its_on_hand() => UiThread.RunAsync(async () =>
+    {
+        var main = await AddGroupAsync("Main", 0);
+        var weighed = new DateTime(2026, 11, 2, 5, 30, 0);
+        var flour = new WeighLine(1, "Flour", 1000m);
+        var packs = PackRules.PacksFor(new WorksheetMix(10, "Pandesal Dough", "Dough", 1m, [flour]), [new(main, [flour])], weighed);
+        var sessionId = await new PackRepository(CreateDbContextFactory()).RecordAsync(
+            new PrepSession { PreparedAt = weighed, Source = PrepSource.Mixes, SourceDescription = "Test", Packs = [.. packs] }, Cancellation);
+        var find = Create();
+        await find.LoadCommand.ExecuteAsync();
+
+        var id = packs[0].Id;
+        find.Query = $"#{id}";
+
+        sessionId.Should().BePositive();
+        find.Results.Select(r => (r.Screen, r.Id, r.Kind, r.Group)).Should().Equal((AppScreen.Packs, id, "Pack", "Pandesal Dough · Main · On hand"));
+    });
+
+    [Test]
     public void Every_word_is_matched_ignoring_case_and_accents_with_the_closest_names_first()
     {
         QuickFindResult[] records =
@@ -79,9 +101,9 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Results.Should().BeEmpty();
         find.SelectedResult.Should().BeNull();
-        find.ResultsNote.Should().Be("No group or mix is named anything like \"zzz\".");
+        find.ResultsNote.Should().Be("Nothing is named anything like \"zzz\".");
     });
 
     private QuickFindState Create() =>
-        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
+        new(new ComponentGroupRepository(CreateDbContextFactory()), new RecipeCopyRepository(CreateDbContextFactory()), new PackRepository(CreateDbContextFactory()), new LoggerConfiguration().CreateLogger());
 }

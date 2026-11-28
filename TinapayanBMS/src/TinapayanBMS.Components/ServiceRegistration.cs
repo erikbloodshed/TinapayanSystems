@@ -6,6 +6,7 @@ using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Groups;
 using TinapayanBMS.Presentation.Mixes;
+using TinapayanBMS.Presentation.Packs;
 using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Components.Shared;
@@ -75,6 +76,7 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<GroupsState>());
         services.AddScoped<MixesState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MixesState>());
+        services.AddScoped<PacksState>();
 
         // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
         // sign-in panel's state is the page's.

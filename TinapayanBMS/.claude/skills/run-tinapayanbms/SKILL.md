@@ -69,7 +69,7 @@ error in the page's console (the favicon request aside). With the Recipe API sto
 toast is one. It saves nothing. As each record view comes with the port, it's added to `smoke`'s `recordScreens`, whose
 first record it then opens too.
 
-Addresses: `prepare`, `plan`, `packs` (each "Not here yet" until the port brings its screen), `groups` (a record
+Addresses: `prepare`, `plan` (each "Not here yet" until the port brings its screen), `packs` (`packs/<id>` picks a pack, by its number), `groups` (a record
 view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new/<n>` shows a new group's tab), `mixes`
 (a record view too: `mixes/<id>` opens a mix, by RMS's id),
 `settings` (`settings/recipe-api`, `settings/keyboard`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`
@@ -77,7 +77,8 @@ view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new
 made), `.activity-item[aria-label='Packs']` (the activity bar's icons, down the left edge, the only way between screens),
 `#tree-group-<id>` (a group's row: a click opens the preview tab, a double-click a tab that stays, a second click on the
 picked row renames it in place), `#tree-mix-<id>` and `#tree-role-<id>` (a mix's row, and its role's folder), `.mix-group tbody tr` (a
-mix's lines, a table for each group; `#mix-move-grams` and `.move-strip button` for Move), `.record-tab` (a record view's tabs, classed `active`, `preview` and `dirty`;
+mix's lines, a table for each group; `#mix-move-grams` and `.move-strip button` for Move), `.pack-section tbody tr` (a pack's row;
+`.pack-actions button` and `.pack-discard button` for Use, Use Batch, Put Back and Discard, `#pack-discard-reason`), `.record-tab` (a record view's tabs, classed `active`, `preview` and `dirty`;
 `.record-tab-close` closes one),
 `.e-toast-danger .e-toast-content` (a red toast's text), `.e-dialog .e-footer-content button:has-text('No')` (a dialog's
 button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).
@@ -124,6 +125,8 @@ dotnet test --solution TinapayanBMS.slnx
   user's): close that first.
 - **`close` asks, as the user's Close does.** With unsaved changes the window asks Save, Don't Save (No) or Cancel and
   stays: shot, then click No. Never Yes.
+- **`smoke` fails its first step with the Recipe API stopped**: the sync's red toast counts as a failure. Run the API
+  from `../TinapayanRMS` first (`dotnet run --project src/TinapayanRMS.RecipeApi`, from PowerShell), and stop it after.
 - **Edits stay in their tab.** Another record, New or another screen asks nothing and leaves an edit where it was: close
   the tab (`.record-tab.dirty .record-tab-close`) and answer No, so nothing is left to save by accident. On the dev database
   never press Save, Delete or Enter in a row's name box: try those on a copy.
