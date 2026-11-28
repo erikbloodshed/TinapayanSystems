@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TinapayanBMS is a desktop app for a bakeshop. It keeps a copy of TinapayanRMS's recipes (`../TinapayanRMS`), synced through RMS's read-only Recipe API, plans production from it (planning moved here from RMS), splits each mix's ingredients into component groups (Main, Dry, Wet, …), and tracks the weighed packs as inventory. It follows TinapayanRMS's conventions; when in doubt about a pattern, see how RMS does it.
 
-**It's being ported from WPF to a .NET MAUI Blazor Hybrid window that behaves as TinapayanRMS's does** (branch `maui-port`; PLAN.md, "The port to .NET MAUI Blazor Hybrid", has the phases and where they stand). The WPF app is gone from this branch: read it with `git show wpf-final:<path>` (the tag on its last commit), and copy RMS's MAUI pieces from `../TinapayanRMS` rather than writing them afresh.
+**It's being ported from WPF to a .NET MAUI Blazor Hybrid window that behaves as TinapayanRMS's does** (on `main`, a commit per phase; PLAN.md, "The port to .NET MAUI Blazor Hybrid", has the phases and where they stand). The WPF app is gone from this branch: read it with `git show wpf-final:<path>` (the tag on its last commit), and copy RMS's MAUI pieces from `../TinapayanRMS` rather than writing them afresh.
 
 ## Commands
 

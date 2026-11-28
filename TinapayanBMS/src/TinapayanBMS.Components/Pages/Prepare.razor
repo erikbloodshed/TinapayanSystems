@@ -1,0 +1,129 @@
+@page "/prepare"
+@inherits ScreenBase<PrepareState>
+@using TinapayanBMS.ApplicationCore.Rms
+@using TinapayanBMS.Domain.Enums
+
+<PageTitle>Prepare · TinapayanBMS</PageTitle>
+
+@* The Prepare screen: where the worksheet comes from on the left (mixes picked with their batches, a product and how
+   many of it, or a saved plan), and the worksheet on the right, each mix in a card with its lines in the groups they're
+   weighed into. Record Packs saves a numbered pack for each group of each batch. As the WPF app's Prepare screen. *@
+<div class="prepare-screen">
+    <section class="card prepare-sources">
+        <h2 class="section-header">Prepare</h2>
+
+        <div class="prepare-fields">
+            <label class="form-label" for="prepare-from">From</label>
+            <PickField ID="prepare-from" TItem="SourceOption" Items="State!.Sources" TextField="Label"
+                       Value="State!.SelectedSource" ValueChanged="PickSource" />
+
+            @switch (State!.SelectedSource.Source)
+            {
+                case PrepSource.Mixes:
+                    <label class="form-label" for="prepare-mix">Mix</label>
+                    <PickField ID="prepare-mix" TItem="MixOption" Items="State!.Mixes" TextField="Name" PopupWidth="360px"
+                               @bind-Value="State!.MixToAdd" Placeholder="Pick a mix">
+                        <ItemTemplate Context="mix"><span class="pick-columns"><span>@mix.Name</span><span class="muted">@mix.Details</span></span></ItemTemplate>
+                    </PickField>
+                    <label class="form-label" for="prepare-batches">Batches</label>
+                    <NumberField ID="prepare-batches" TValue="int" @bind-Value="State!.BatchesToAdd" Format="N0" Min="0" Max="999" />
+                    <SfCheckBox Label="and a half batch" @bind-Checked="State!.AddHalfBatch" />
+                    <CommandButton Command="State!.AddMixCommand" Label="Add Mix" Primary="true"
+                                   Tooltip="Puts the mix on the worksheet in these batches. A mix already on it takes the new batches." />
+                    break;
+                case PrepSource.Product:
+                    <label class="form-label" for="prepare-product">Product</label>
+                    <PickField ID="prepare-product" TItem="RmsProduct" Items="State!.Products" TextField="Name" @bind-Value="State!.ProductToPlan"
+                               Placeholder="Pick a product" />
+                    <label class="form-label" for="prepare-units">Units</label>
+                    <NumberField ID="prepare-units" TValue="int" @bind-Value="State!.UnitsToPlan" Format="N0" Min="1" Max="99999"
+                                 Tooltip="How many to make: pieces, or boxes for a box." />
+                    <span class="tip-host" data-title="Plan a half batch where one is enough."><SfCheckBox Label="Half batches" @bind-Checked="State!.HalfBatches" /></span>
+                    <CommandButton Command="State!.PlanProductCommand" Label="Plan" Primary="true"
+                                   Tooltip="Works out the mixes and batches these units take, as the Plan screen does, and makes them the worksheet." />
+                    break;
+                default:
+                    <label class="form-label" for="prepare-plan">Plan</label>
+                    <PickField ID="prepare-plan" TItem="PlanOption" Items="State!.Plans" TextField="Label" @bind-Value="State!.PlanToUse"
+                               Placeholder="Pick a saved plan" />
+                    <p class="caption">@State!.PlanToUse?.Details</p>
+                    <CommandButton Command="State!.UsePlanCommand" Label="Use Plan" Primary="true"
+                                   Tooltip="Works out the plan's mixes and batches, as the Plan screen shows them, and makes them the worksheet." />
+                    break;
+            }
+        </div>
+    </section>
+
+    <section class="card prepare-worksheet">
+        <div class="header-title-row">
+            <div>
+                <h2 class="section-header">@State!.WorksheetTitle</h2>
+                <p id="prepare-summary" class="caption">@State!.Summary</p>
+            </div>
+            <div class="button-row">
+                <CommandButton Command="State!.RemoveMixCommand" Label="Remove Mix" Tooltip="Takes the picked line's mix off the worksheet." />
+                <CommandButton Command="State!.ClearCommand" Label="Clear" Tooltip="Empties the worksheet." />
+                <CommandButton Command="State!.RecordCommand" Label="Record Packs" Primary="true"
+                               Tooltip="Saves a pack for each group of each batch, each with a number, after asking." />
+            </div>
+        </div>
+
+        @if (State!.BlockedNote is { } blocked)
+        {
+            <p id="prepare-blocked" class="warning-text" role="alert">@blocked</p>
+        }
+        @if (State!.IssuesNote is { } issues)
+        {
+            <p id="prepare-issues" class="info-text">@issues</p>
+        }
+
+        <div class="worksheet-mixes">
+            @foreach (var mix in State!.Sections)
+            {
+                <div @key="mix" class="worksheet-mix">
+                    <h3 class="section-header">@mix.Title</h3>
+                    @foreach (var group in mix.Groups)
+                    {
+                        <h4 class="worksheet-group">@group.Title</h4>
+                        <LineGrid TRow="WorksheetLineRow" Items="group.Lines" ReadOnly="true" SelectedItem="SelectedIn(group)" SelectedItemChanged="PickLine">
+                            <Header>
+                                <th>Ingredient</th>
+                                <th class="col-number">A Batch (g)</th>
+                                <th class="col-number">In All (g)</th>
+                            </Header>
+                            <Row Context="line">
+                                <td class="cell-text">@line.Ingredient</td>
+                                <td class="cell-number">@line.PerBatch.ToString("#,0.#")</td>
+                                <td class="cell-number">@line.Total.ToString("#,0.#")</td>
+                            </Row>
+                        </LineGrid>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    private void PickSource(SourceOption? source)
+    {
+        if (source is not null)
+        {
+            State!.SelectedSource = source;
+        }
+    }
+
+    // Each group's table shows the picked line only when it's one of its own.
+    private WorksheetLineRow? SelectedIn(WorksheetGroupSection group) =>
+        State!.SelectedLine is { } line && group.Lines.Contains(line) ? line : null;
+
+    private void PickLine(WorksheetLineRow? line)
+    {
+        if (line is not null)
+        {
+            State!.SelectedLine = line;
+        }
+    }
+}

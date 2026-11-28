@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TinapayanBMS.ApplicationCore.Interfaces;
@@ -20,6 +21,18 @@ public sealed class MixLinePartRepository(IDbContextFactory<TinapayanBMSDbContex
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await dbContext.MixLineParts.AsNoTracking().OrderBy(p => p.Id).ToListAsync(cancellationToken);
+    }
+
+    // One snapshot (RepeatableRead), so a group deleted or a mix divided between the two reads doesn't leave parts in a
+    // group the worksheet wasn't given.
+    public async Task<DivisionData> GetDivisionAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        var groups = await dbContext.ComponentGroups.AsNoTracking().OrderBy(g => g.SortOrder).ThenBy(g => g.Name).ToListAsync(cancellationToken);
+        var parts = await dbContext.MixLineParts.AsNoTracking().OrderBy(p => p.Id).ToListAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new DivisionData(groups, parts);
     }
 
     public async Task<SavedMixDivision> GetMixAsync(int subAssemblyId, CancellationToken cancellationToken)

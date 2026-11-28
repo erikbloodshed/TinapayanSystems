@@ -213,24 +213,24 @@ If another PC saved the same plan after you opened it, your save is refused: ope
 
 ## 7. Prepare
 
-The **Prepare** tab is where packs are weighed. Put together a **worksheet** of the mixes to weigh, check it, then press **Record Packs**. Every pack gets a number, and the weighing sheet and labels open for printing.
+The **Prepare** screen is where packs are weighed. Put together a **worksheet** of the mixes to weigh, check it, then press **Record Packs**. Every pack gets a number. The worksheet stays while the app is open, so you can look at another screen and come back to it.
 
 ### Put the worksheet together
 
-Pick where it comes from in **From**, at the top left, or press **Weigh this Plan** on the [Plan](#6-plan) tab.
+Pick where it comes from in **From**, at the top left.
 
-- **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add to Worksheet**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
-- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanBMS works out the mixes and batches those units take, as the Plan tab does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
-- **A saved plan**: pick a plan saved on the Plan tab, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
+- **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add Mix**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
+- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanBMS works out the mixes and batches those units take, as the Plan screen does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
+- **A saved plan**: pick a plan saved on the Plan screen, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
 
-The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#9-mixes) screen, each with its grams for one batch. Under each group are the ingredients, and an ingredient split between groups is under each of them with its part:
+The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#9-mixes) screen, each with its grams for one batch and a table of its ingredients; an ingredient split between groups is in each of their tables with its part:
 
 - **A batch (g)**: what goes into a whole batch's pack.
 - **In all (g)**: across all the batches.
 
 The line under the title counts the mixes and the packs they make: one pack for each group of each batch.
 
-- **Remove Mix** takes the selected line's mix off the worksheet.
+- **Remove Mix** takes the mix of the line you clicked off the worksheet.
 - **Clear** empties the worksheet.
 
 A made ingredient, such as a syrup, is divided as the mix it's made from is. An ingredient's grams moved to another group are scaled to how much of it is made: a syrup made in twice its mix's batch weighs twice the grams into each group.
@@ -241,12 +241,12 @@ A yellow note names any ingredient split into more grams than its recipe now has
 
 **Record Packs** asks first, then saves the packs. It's refused while the yellow note shows. Each pack gets the next number, which goes on its label. A half batch's packs hold half of every ingredient, split ones too. A pack's use-by is its group's hours after it was recorded; a group without hours makes packs that keep.
 
-The worksheet then empties, and the print window opens on the **weighing sheet**:
+The worksheet then empties, and a message gives the packs' numbers.
+
+> The weighing sheet and labels are still being moved into this window: until they are, write the numbers on the packs. They'll hold:
 
 - **Weighing sheet**: each mix's groups, with the grams of every ingredient in a whole batch's pack and a half batch's, the numbers of the packs each makes, and when they're used by.
 - **Labels**: one per pack, 21 to an A4 page (3 across, 7 down), as A4 label sheets come. Each shows the pack's number and grams, its mix, its batch and group, when it was weighed, and its use-by.
-
-Switch between them with **Print** at the bottom of the window. Pick the printer, paper and copies on the left, and press **Print**. **Print** on the Prepare tab opens the same window again for the packs recorded last.
 
 ## 8. Packs
 

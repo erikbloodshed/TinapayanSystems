@@ -1147,3 +1147,62 @@
     align-items: center;
     gap: 8px;
 }
+
+/* Prepare: where the worksheet comes from beside the worksheet, a card for each mix, a table for each of its groups. */
+.prepare-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+}
+
+.prepare-sources {
+    width: 340px;
+    flex: none;
+    overflow: auto;
+}
+
+.prepare-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.prepare-fields .e-btn {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.prepare-worksheet {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.prepare-worksheet .header-title-row .caption {
+    margin: 2px 0 0;
+}
+
+.worksheet-mixes {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin-top: 8px;
+}
+
+.worksheet-mix + .worksheet-mix {
+    margin-top: 16px;
+}
+
+.worksheet-mix .section-header {
+    margin: 0 0 4px;
+    font-size: 15px;
+}
+
+.worksheet-group {
+    margin: 8px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+}

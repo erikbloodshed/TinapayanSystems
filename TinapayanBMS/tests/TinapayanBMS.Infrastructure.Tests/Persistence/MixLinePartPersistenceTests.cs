@@ -77,6 +77,20 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
     }
 
     [Test]
+    public async Task The_division_is_read_with_the_groups_in_their_order()
+    {
+        var wet = await AddGroupAsync("Wet", 3);
+        var main = await AddGroupAsync("Main", 1);
+        var repository = CreateRepository();
+        await repository.SetAsync(Dough, Sugar, [new(wet.Id, null)], "Dough: Sugar", Cancellation);
+
+        var division = await repository.GetDivisionAsync(Cancellation);
+
+        division.Groups.Select(g => g.Id).Should().Equal(main.Id, wet.Id);
+        division.Parts.Should().ContainSingle().Which.Should().Match<MixLinePart>(p => p.RmsIngredientId == Sugar && p.GroupId == wet.Id);
+    }
+
+    [Test]
     public async Task A_mix_never_divided_has_no_version_until_its_first_Save()
     {
         var wet = await AddGroupAsync("Wet", 3);
