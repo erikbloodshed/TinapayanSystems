@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128143115_AddPrintSettings";
+    public override string LastMigrationId => "20261128221818_AddOrderRegister";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -211,6 +211,25 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("mix_line_parts", t =>
                     {
                         t.HasCheckConstraint("ck_mix_line_parts_grams", "grams IS NULL OR grams > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.OrderSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<TimeOnly?>("CutOffTime")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("cut_off_time");
+
+                b.HasKey("Id")
+                    .HasName("pk_order_settings");
+
+                b.ToTable("order_settings", t =>
+                    {
+                        t.HasCheckConstraint("ck_order_settings_one_row", "id = 1");
                     });
             });
 
@@ -483,6 +502,266 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_print_settings_paper_size", "paper_size IN ('A4', 'Letter', 'LongBond', 'Legal')");
 
                         t.HasCheckConstraint("ck_print_settings_type_size", "type_size IN ('Normal', 'Compact', 'Large')");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductRule", b =>
+            {
+                b.Property<int>("RmsProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_product_id");
+
+                b.Property<string>("CachedName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("cached_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("ChillerSpace")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("chiller_space")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("DailyCapacity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("daily_capacity");
+
+                b.Property<string>("HoldingTemperature")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("holding_temperature")
+                    .UseCollation("case_insensitive");
+
+                b.Property<bool>("IsHighRisk")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_high_risk");
+
+                b.Property<int?>("MaxHoursToCustomer")
+                    .HasColumnType("integer")
+                    .HasColumnName("max_hours_to_customer");
+
+                b.Property<decimal?>("MaxPerDay")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("max_per_day");
+
+                b.Property<int?>("MinimumNoticeHours")
+                    .HasColumnType("integer")
+                    .HasColumnName("minimum_notice_hours");
+
+                b.Property<string>("StorageInstructions")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("storage_instructions")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("TransportNeeds")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("transport_needs")
+                    .UseCollation("case_insensitive");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("RmsProductId")
+                    .HasName("pk_product_rules");
+
+                b.ToTable("product_rules", t =>
+                    {
+                        t.HasCheckConstraint("ck_product_rules_daily_capacity", "daily_capacity IS NULL OR daily_capacity > 0");
+
+                        t.HasCheckConstraint("ck_product_rules_max_hours_to_customer", "max_hours_to_customer IS NULL OR (max_hours_to_customer >= 1 AND max_hours_to_customer <= 8784)");
+
+                        t.HasCheckConstraint("ck_product_rules_max_per_day", "max_per_day IS NULL OR max_per_day > 0");
+
+                        t.HasCheckConstraint("ck_product_rules_minimum_notice_hours", "minimum_notice_hours IS NULL OR (minimum_notice_hours >= 0 AND minimum_notice_hours <= 8784)");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductionOrder", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime?>("AcceptedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("accepted_at");
+
+                b.Property<string>("AlternativeOffered")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("alternative_offered")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("ChangeOfOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("change_of_order_id");
+
+                b.Property<DateTime?>("ClosedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("closed_at");
+
+                b.Property<string>("CustomerName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("customer_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Fulfillment")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("fulfillment");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<TimeOnly?>("NeededAt")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("needed_at");
+
+                b.Property<DateOnly>("NeededOn")
+                    .HasColumnType("date")
+                    .HasColumnName("needed_on");
+
+                b.Property<string>("NotAcceptedReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("not_accepted_reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("notes")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("OrderNumber")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("order_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("QaConditions")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("qa_conditions")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("QaDecidedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("qa_decided_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("QaDecision")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("qa_decision");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("received_at");
+
+                b.Property<int?>("StandingOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("standing_order_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<int>("StoreId")
+                    .HasColumnType("integer")
+                    .HasColumnName("store_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_production_orders");
+
+                b.HasIndex("ChangeOfOrderId")
+                    .HasDatabaseName("ix_production_orders_change_of_order_id");
+
+                b.HasIndex("NeededOn")
+                    .HasDatabaseName("ix_production_orders_needed_on");
+
+                b.HasIndex("StandingOrderId", "NeededOn")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_orders_standing_order_id_needed_on");
+
+                b.HasIndex("StoreId", "OrderNumber")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_orders_store_id_order_number");
+
+                b.ToTable("production_orders");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductionOrderLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("ProductName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("product_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("ProductionOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("production_order_id");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_production_order_lines");
+
+                b.HasIndex("ProductionOrderId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_order_lines_production_order_id_sort_order");
+
+                b.ToTable("production_order_lines", t =>
+                    {
+                        t.HasCheckConstraint("ck_production_order_lines_quantity", "quantity > 0");
                     });
             });
 
@@ -1138,6 +1417,173 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("Days")
+                    .HasColumnType("integer")
+                    .HasColumnName("days");
+
+                b.Property<DateOnly?>("EndDate")
+                    .HasColumnType("date")
+                    .HasColumnName("end_date");
+
+                b.Property<string>("Fulfillment")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("fulfillment");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<TimeOnly?>("NeededAt")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("needed_at");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("notes")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("StartDate")
+                    .HasColumnType("date")
+                    .HasColumnName("start_date");
+
+                b.Property<int>("StoreId")
+                    .HasColumnType("integer")
+                    .HasColumnName("store_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_standing_orders");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_standing_orders_name");
+
+                b.HasIndex("StoreId")
+                    .HasDatabaseName("ix_standing_orders_store_id");
+
+                b.ToTable("standing_orders", t =>
+                    {
+                        t.HasCheckConstraint("ck_standing_orders_dates", "end_date IS NULL OR end_date >= start_date");
+
+                        t.HasCheckConstraint("ck_standing_orders_days", "days > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrderLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("ProductName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("product_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<int>("StandingOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("standing_order_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_standing_order_lines");
+
+                b.HasIndex("StandingOrderId", "SortOrder")
+                    .IsUnique()
+                    .HasDatabaseName("ix_standing_order_lines_standing_order_id_sort_order");
+
+                b.ToTable("standing_order_lines", t =>
+                    {
+                        t.HasCheckConstraint("ck_standing_order_lines_quantity", "quantity > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.Store", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_stores");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stores_name");
+
+                b.ToTable("stores");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        IsActive = true,
+                        Name = "Main Store",
+                        Version = 0u
+                    });
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.ComponentGroup", "Group")
@@ -1178,6 +1624,40 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_pack_lines_packs_pack_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductionOrder", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.ProductionOrder", null)
+                    .WithMany()
+                    .HasForeignKey("ChangeOfOrderId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_production_orders_production_orders_change_of_order_id");
+
+                b.HasOne("TinapayanBMS.Domain.Entities.StandingOrder", null)
+                    .WithMany()
+                    .HasForeignKey("StandingOrderId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_production_orders_standing_orders_standing_order_id");
+
+                b.HasOne("TinapayanBMS.Domain.Entities.Store", "Store")
+                    .WithMany()
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_production_orders_stores_store_id");
+
+                b.Navigation("Store");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductionOrderLine", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.ProductionOrder", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("ProductionOrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_production_order_lines_production_orders_production_order_id");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.RecipeMixLine", b =>
@@ -1240,6 +1720,28 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_saved_plan_lines_saved_plans_saved_plan_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.Store", "Store")
+                    .WithMany()
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_standing_orders_stores_store_id");
+
+                b.Navigation("Store");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrderLine", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StandingOrder", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("StandingOrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_standing_order_lines_standing_orders_standing_order_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>
             {
                 b.Navigation("Lines");
@@ -1248,6 +1750,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.PrepSession", b =>
             {
                 b.Navigation("Packs");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.ProductionOrder", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.RecipeMix", b =>
@@ -1270,6 +1777,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlan", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
             {
                 b.Navigation("Lines");
             });

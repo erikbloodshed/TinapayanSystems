@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("88597f10-867d-4148-a192-8778961be84a"), entityTypeCount: 22)
+        : base(skipDetectChanges: false, modelId: new Guid("a81c3b92-b999-424e-a5f7-2fa2e786334f"), entityTypeCount: 29)
     {
     }
 
@@ -22,10 +22,14 @@ public partial class TinapayanBMSDbContextModel
         var componentGroup = ComponentGroupEntityType.Create(this);
         var dividedMix = DividedMixEntityType.Create(this);
         var mixLinePart = MixLinePartEntityType.Create(this);
+        var orderSettings = OrderSettingsEntityType.Create(this);
         var pack = PackEntityType.Create(this);
         var packLine = PackLineEntityType.Create(this);
         var prepSession = PrepSessionEntityType.Create(this);
         var printSettings = PrintSettingsEntityType.Create(this);
+        var productRule = ProductRuleEntityType.Create(this);
+        var productionOrder = ProductionOrderEntityType.Create(this);
+        var productionOrderLine = ProductionOrderLineEntityType.Create(this);
         var recipeBomLine = RecipeBomLineEntityType.Create(this);
         var recipeCategory = RecipeCategoryEntityType.Create(this);
         var recipeIngredient = RecipeIngredientEntityType.Create(this);
@@ -40,26 +44,39 @@ public partial class TinapayanBMSDbContextModel
         var recipeSync = RecipeSyncEntityType.Create(this);
         var savedPlan = SavedPlanEntityType.Create(this);
         var savedPlanLine = SavedPlanLineEntityType.Create(this);
+        var standingOrder = StandingOrderEntityType.Create(this);
+        var standingOrderLine = StandingOrderLineEntityType.Create(this);
+        var store = StoreEntityType.Create(this);
 
         MixLinePartEntityType.CreateForeignKey1(mixLinePart, componentGroup);
         PackEntityType.CreateForeignKey1(pack, componentGroup);
         PackEntityType.CreateForeignKey2(pack, prepSession);
         PackLineEntityType.CreateForeignKey1(packLine, pack);
+        ProductionOrderEntityType.CreateForeignKey1(productionOrder, productionOrder);
+        ProductionOrderEntityType.CreateForeignKey2(productionOrder, standingOrder);
+        ProductionOrderEntityType.CreateForeignKey3(productionOrder, store);
+        ProductionOrderLineEntityType.CreateForeignKey1(productionOrderLine, productionOrder);
         RecipeMixLineEntityType.CreateForeignKey1(recipeMixLine, recipeMix);
         RecipeProductComponentEntityType.CreateForeignKey1(recipeProductComponent, recipeProduct);
         RecipeProductPackagingEntityType.CreateForeignKey1(recipeProductPackaging, recipeProduct);
         RecipeSectionEntityType.CreateForeignKey1(recipeSection, recipeProduct);
         RecipeSectionLineEntityType.CreateForeignKey1(recipeSectionLine, recipeSection);
         SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
+        StandingOrderEntityType.CreateForeignKey1(standingOrder, store);
+        StandingOrderLineEntityType.CreateForeignKey1(standingOrderLine, standingOrder);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
         DividedMixEntityType.CreateAnnotations(dividedMix);
         MixLinePartEntityType.CreateAnnotations(mixLinePart);
+        OrderSettingsEntityType.CreateAnnotations(orderSettings);
         PackEntityType.CreateAnnotations(pack);
         PackLineEntityType.CreateAnnotations(packLine);
         PrepSessionEntityType.CreateAnnotations(prepSession);
         PrintSettingsEntityType.CreateAnnotations(printSettings);
+        ProductRuleEntityType.CreateAnnotations(productRule);
+        ProductionOrderEntityType.CreateAnnotations(productionOrder);
+        ProductionOrderLineEntityType.CreateAnnotations(productionOrderLine);
         RecipeBomLineEntityType.CreateAnnotations(recipeBomLine);
         RecipeCategoryEntityType.CreateAnnotations(recipeCategory);
         RecipeIngredientEntityType.CreateAnnotations(recipeIngredient);
@@ -74,6 +91,9 @@ public partial class TinapayanBMSDbContextModel
         RecipeSyncEntityType.CreateAnnotations(recipeSync);
         SavedPlanEntityType.CreateAnnotations(savedPlan);
         SavedPlanLineEntityType.CreateAnnotations(savedPlanLine);
+        StandingOrderEntityType.CreateAnnotations(standingOrder);
+        StandingOrderLineEntityType.CreateAnnotations(standingOrderLine);
+        StoreEntityType.CreateAnnotations(store);
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);

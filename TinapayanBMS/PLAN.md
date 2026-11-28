@@ -79,6 +79,47 @@ The user's request (2026-11-28): "port codebase to .Net Maui Blazor Hybrid which
 | 9 | The MSI and its scripts | Done 2026-11-29 |
 | 10 | Finish | Done 2026-11-29 |
 
+## Orders: TinapayanSOC merged in, as SOP-PRD-001 runs them
+
+Started 2026-11-29 at the user's request ("merge the capabilities of TinapayanSOC", with the SOP-PRD-001 process flow, *Consolidated Order to Batching*, v1.6, for context). TinapayanSOC (Sales Order Consolidation, a separate app of the same stack, never committed, its database `tinapayansoc` empty) is **retired**: what it did that Production needs is here, shaped by the SOP, and its folder and database are left for the user to delete.
+
+**The user's choices (2026-11-29):**
+- **The SOP's Order Register, not SOC's order desk.** Orders are customer Sales Orders and store replenishment orders forwarded by the Main Store, which Production checks and then accepts or declines. Price, payment and the customer stay with the stores, so SOC's customers, price lists, discounts, payments and Receivables aren't brought in. Standing orders are, for a store's regular replenishment.
+- **This round runs from the order to the Batch Sheets:**
+  - the order checks (C1);
+  - QA's High-Risk Product List (C2);
+  - whole batches on Plan, with the orders covered (C3);
+  - the Production Schedule with the Supervisor's approval (C8);
+  - numbered Batch Sheets, weighed on Prepare.
+
+  Later rounds: the check-weigh, release and receipt signatures (C11, C12), the Daily Check Log, and the stock steps (C4–C7, C9, C10).
+- **An order's products are RMS's production-stage products** from the recipe copy, so every line can be batched.
+
+**How the SOP maps onto the app:**
+
+| SOP | Here |
+|---|---|
+| Order Register (steps 1, 4, 17) | **Orders** screen: a record view, a tab per order |
+| Product list, minimum notice, capacity, High-Risk Product List (steps 2–3) | **Products** screen: a `ProductRule` on each RMS product |
+| The Main Store and the stores | Settings → **Stores** |
+| Cut-off time | Settings → **Orders** |
+| Combine into whole batches (step 5) | **Plan**, New from orders |
+| Production Schedule (steps 9–10) | A plan from orders, numbered PS-YYYY-####, with Prepared by and Approve |
+| Batch Sheets (step 11) | Issued from an approved schedule, BS-YYYY-####, one a batch |
+| Dry and Wet kits (step 14) | The component groups: a mix's division decides each ingredient's kit |
+| Pre-weigh (step 14) | **Prepare**, From a schedule |
+| Signatures | Typed names with the time (one shop password). The two sides of a separation rule can't be the same name |
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Stores, product rules, orders and standing orders: the model, rules, repositories, migration `AddOrderRegister` | Done 2026-11-29 |
+| 2 | Products screen; Settings → Stores and Orders | |
+| 3 | Orders screen: the register, the checks, QA's decision, acceptance and the printouts | |
+| 4 | Standing Orders screen and Generate | |
+| 5 | Plan from orders and the Production Schedule | |
+| 6 | Batch Sheets, and Prepare from a schedule | |
+| 7 | Finish: docs, Test-Window | |
+
 ## Tech stack
 
 The same as TinapayanRMS, on the same versions: .NET 11 (SDK 11.0.100, the release, pinned in `global.json`), C# 15 with runtime async on, EF Core 11.0.0 on Npgsql 11.0.0 with snake_case names (EFCore.NamingConventions 11.0.0), Serilog to a rolling file. The screens, being ported (above), are a .NET MAUI Blazor Hybrid window (MAUI 11.0.10 on the `maui-windows` 11.0.0 workload) with Syncfusion Blazor 35.2.12, its Fluent 2 theme recoloured to Catppuccin Latte Sky, over plain screen-state classes. The tests are on TUnit with AwesomeAssertions and Respawn, as RMS's are. Central Package Management, `latest-recommended` analyzers; `.config/dotnet-ef.json` names Infrastructure, so no `dotnet ef` command needs `--project`.
@@ -136,6 +177,40 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 - **SavedPlan** (`Name`, at most 100; `SavedAt`; `MakeOn`, its day or none; `HalfBatches`; `Version`, `xmin`) and **SavedPlanLine** (`SortOrder`; `ProductId`, RMS's; `ProductName`, cached; `Units` above 0, `ck_saved_plan_lines_units`; `MadeUnits` and `LeftoverUnits`, typed once it's baked, checked by `ck_saved_plan_lines_made_units` and `_leftover_units`): a plan saved on the Plan screen (Phase 6; results Phase 7). A product can be on two lines. `SavedPlanRules.EnsureValid` is RMS's.
 - **The copy of RMS** (Phase 6), keyed by RMS's own ids, every sync replacing it whole: **RecipeCategory**; **RecipeIngredient** (its category's id and name, `Source`, and for planning `WeightLossPercent`, `LinkedToId`, `WeightSharePercent` and `SubAssemblyId`); **RecipeBomLine** (a made ingredient's BOM in order); **RecipeMaterial** (every raw material, packaging too, with its unit, buffered cost, and purchase unit and price, for the requisition); **RecipeMix** and **RecipeMixLine**; **RecipeProduct** (with its `CurrentPrice`, `SellingPrice`, `VatPercent`, `BaseCost`, `WastagePercent` and `HasCosting`) with **RecipeProductPackaging** (per sellable unit), **RecipeProductComponent** (a composite's products) and **RecipeSection** (its sub-assembly, `SectionName`, `LinkedName`, `RoleName`, `AuthoredField`, `AuthoredValue`) and **RecipeSectionLine** (its lines and the product's add-ins, `IsAddIn`); **RecipeSync**, one row (`ck_recipe_sync_one_row`), when the last sync went through and its counts. RMS's enums are kept as its names, strings, as the Recipe API sends them. Nothing points into the copy.
 - **AccessSettings** (2026-11-28, RMS's; one row at most, `ck_access_settings_one_row`): the app's password as `PasswordHash`, `PasswordSalt` and `PasswordIterations` (all or none, `ck_access_settings_password_whole`), `PasswordChangedAt`, and `AutoLockMinutes` (0 to 240, 15 by default). No row, or no hash, is no password yet.
+- **The Order Register** (2026-11-29, migration `AddOrderRegister`, from TinapayanSOC and SOP-PRD-001):
+  - **Store** (`stores`): `Name`, unique ignoring case, at most 60; `IsActive`; `Version` (`xmin`). Seeded with the Main Store. A store with orders can't be deleted; it's made inactive instead.
+  - **ProductRule** (`product_rules`, keyed by `RmsProductId` as a division is, `CachedName`, `Version`):
+    - `MinimumNoticeHours`, 0 to 8,784;
+    - `DailyCapacity` in units;
+    - `IsHighRisk`, with QA's limits: `MaxHoursToCustomer`, `MaxPerDay`, and the words `ChillerSpace`, `HoldingTemperature`, `TransportNeeds` and `StorageInstructions` (the storage and consume-by note on the acceptance). Each is optional.
+  - **ProductionOrder** (`production_orders`):
+    - `Kind` (SalesOrder or Replenishment), `StoreId`, `OrderNumber` (the store's, unique per store) and `CustomerName` (Sales Orders);
+    - `ReceivedAt`, `NeededOn`, `NeededAt` and `Fulfillment` (Pickup or Delivery);
+    - `Status`: Received, AwaitingAnswer, Accepted, NotAccepted, Replaced or Released;
+    - `AlternativeOffered`, `NotAcceptedReason`, `AcceptedAt` and `ClosedAt`;
+    - QA's `QaDecision` (None, Accept, AcceptWithConditions or Decline), `QaConditions` and `QaDecidedBy`;
+    - `ChangeOfOrderId`, the accepted order a change replaces once it's accepted, and `StandingOrderId`, unique with `NeededOn`;
+    - `Notes`, and `Version`.
+
+    Its **ProductionOrderLine**s keep the product's id, its name as entered, and the `Quantity`, above 0.
+  - **StandingOrder** (`standing_orders`, TinapayanSOC's for a store):
+    - `Name`, unique;
+    - `Days`, flags;
+    - `StartDate` and `EndDate`;
+    - `Fulfillment` and `NeededAt`;
+    - `IsActive`, `Notes` and `Version`;
+    - lines of product and quantity.
+  - **OrderSettings** (`order_settings`, one row): `CutOffTime`.
+- **The order rules** (ApplicationCore/Rules):
+  - **`OrderCheckRules`** gives each check as Passed, Warning, NeedsQa or Failed, worded for the staff:
+    - C1: the product is on the current list (production stage), the notice is met, and the day's total with the other accepted orders is within capacity;
+    - C2: a high-risk product over QA's most a day needs QA's decision, and one within it warns with QA's other limits;
+    - an order received after the cut-off the day before is a warning.
+  - **`OrderStatusRules`**: the SOP's moves, and acceptance refused while a check fails or waits for QA.
+  - **`ProductionOrderRules`**: what an order must hold.
+  - **`StandingOrderRules`**: SOC's dates to make, its ranges of at most 92 days, and its order numbers.
+  - **`ProductRuleRules`** and **`StoreRules`**.
+  - **`ProductionOrderRepository.SaveAsync`** runs the checks again as it accepts, under an advisory lock every acceptance takes, so two PCs can't together go over a day's capacity. An accepted order's store, dates and products don't change: a change is a new order.
 - **Times** are the shop's local time, `timestamp without time zone`, as in RMS. **Grams** are `numeric(18,4)`.
 
 ## Application architecture
@@ -192,6 +267,7 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 | 2026-11-28 | **The port, Phase 8: Plan, a record view** (under "The port to .NET MAUI Blazor Hybrid"). <ul><li>`PlanState`, `PlansList` and `PlanForm`, the WPF `PlanViewModel` as a record view: the saved plans, the newest first, beside a tab for each plan and for each new one, with undo (an added product, a typed unit, the day and half batches each a step), a dot for changes, Save, Save as New and Delete (which closes the tab, where the WPF screen left the products in its table). A form works the mixing sheet, requisition and money out again after every change, as the WPF screen did; Production Results are the view's, over every saved plan.</li><li>**The WPF table** (settings.json's, which ViewStateSeed copied into the view state) opens once in a tab of its own, its saved plan with it and its changes unsaved, through `IKeptPlanTable` (Infrastructure's `KeptPlanTable`); with none, today's saved plan opens by itself, else a new plan. The table is no longer kept: as in RMS, an unsaved plan lives in its tab, and closing asks.</li><li>`SavedPlanRepository` refuses a save or delete over another PC's as a `SavedSinceException` in RMS's words, so the form keeps what's typed.</li><li>**Weigh this Plan** and **Print** are the view's `WeighRequests` and `PrintRequests`, which `ScreenLinks` answers: Prepare's `TakePlanAsync`, then Prepare shown; the Print dialog on `PlanSheetPrintout`. **Export to Excel**: `PlanWorkbook`, the plan, the mixing sheet with each mix's ingredients grouped under it (`ExcelSheet.DetailRows`, new) and the requisition; Production Results its own.</li><li>Find lists the saved plans with their day. `NotPortedYet.razor` is gone: every screen is in the window.</li><li>Tests: the WPF Plan screen's tests, ported (the kept table's now the WPF table's tab), the record view's (Save as New, undo, a Save refused over another PC's, New beside a plan with changes), the workbook read back with XlsIO, Find over plans. 967 tests pass.</li><li>**Checked in the window**, on a scratch copy (dropped after with its backups): 200 Egg Pandesal 15g added (sales, profit and the spare shown), named and saved, the mixing sheet opened on its ingredients, Print to PDF (to make, the mixing sheet, the requisition on one page), Weigh this Plan onto Prepare's worksheet. `smoke` opens a saved plan at `plan/1`. No model change.</li></ul> |
 | 2026-11-29 | **The port, Phase 9: the MSI and its scripts** (under "The port to .NET MAUI Blazor Hybrid"). <ul><li>`installer/`: TinapayanRMS's WiX 5 package less its Recipe API: per-machine into Program Files, Start menu and Desktop shortcuts, the .NET 11 Runtime checked, and a Database page with the database's **server** as well as its name, written to `installation.ini` (`[Database] Server`, `Name`, which `InstallationSettings` reads) and kept in `HKLM\Software\TinapayanBMS` for the next update. Its own UpgradeCode. WiX's SDK pinned in `global.json`, its extensions in `Directory.Packages.props` (5.0.2, as RMS's); `artifacts/` ignored.</li><li>Scripts, RMS's adapted: `Build-Installer.ps1` (the app's publish only), `Install-TinapayanBMS.ps1` and `Uninstall-TinapayanBMS.ps1`, `Undo-Update.ps1` (BMS's UpgradeCode; the older MSI given the server and name the newer one had, as an uninstall takes them), `Test-Window.ps1` (a scratch copy by `CREATE DATABASE … TEMPLATE` where RMS restores its golden master, the window moved as the run skill moves it, a Release copy signed in through its panel, the close check over a group). `Setup-Network.ps1 -Client` writes the server into the installed copy's `installation.ini` and HKLM in place of `appsettings.json`.</li><li>The run skill's driver gains `signin` and `closecheck`, which `Test-Window.ps1` uses.</li><li>**Checked**: the MSI built, WiX's validation clean (83 MB, 536 files); a trial Release copy installed for this user into a temporary folder passed `Test-Window.ps1 -Exe` (sign-in, smoke, the close question, the log); the Debug build passed `Test-Window.ps1` with 4 soak rounds (233 types counted, none growing). Installing the MSI itself, per-machine, needs an administrator and is left to the user.</li></ul> |
 | 2026-11-29 | **The port, Phase 10: finish** (under "The port to .NET MAUI Blazor Hybrid"). <ul><li>The docs read against the code: the README, CLAUDE.md, PLAN.md's summary and the developer manual say the port is done; the user manual's Vim commands (`:w`, `:new`, `:delete`, `:print` on the tab showing) and troubleshooting (a save refused over another's, in RMS's words; Prepare's Print reopening the preview) are the window's.</li><li>`:print` works where it printed: `PrepareState` and `PlanState` are `IPrintScreen`s, the view's Print printing the plan in the tab showing (a test).</li><li>The whole check: no warnings, 968 tests, no model change without its migration; `Test-Window.ps1` passed on the Debug build (4 soak rounds) and on a trial Release copy in Phase 9. Left to the user: installing the MSI per-machine, dropping `tinapayanbms_test_ui` (the permission check stopped a drop), a real printer and label sheet, and Dependabot's Syncfusion pull request (Open items).</li></ul> |
+| 2026-11-29 | **Orders, Phase 1: the Order Register's model** (under "Orders: TinapayanSOC merged in"). <ul><li>`Store`, `ProductRule`, `ProductionOrder` with its lines, `StandingOrder` with its lines and `OrderSettings`, in the migration `AddOrderRegister` (the Main Store seeded), and the compiled model regenerated.</li><li>The rules: `OrderCheckRules` (C1, C2), `OrderStatusRules`, `ProductionOrderRules`, `StandingOrderRules` (TinapayanSOC's, for a store), `ProductRuleRules` and `StoreRules`, with their tests.</li><li>The repositories, with their tests. An acceptance is checked again as it's written, under an advisory lock, and accepting a change replaces the order it changes.</li></ul> |
 
 
 

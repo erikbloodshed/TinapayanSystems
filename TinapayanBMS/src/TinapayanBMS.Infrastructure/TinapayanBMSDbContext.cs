@@ -48,6 +48,23 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<SavedPlanLine> SavedPlanLines => Set<SavedPlanLine>();
 
+    // The Order Register (SOP-PRD-001) and what it's checked against.
+
+    public DbSet<Store> Stores => Set<Store>();
+
+    public DbSet<ProductRule> ProductRules => Set<ProductRule>();
+
+    public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
+
+    public DbSet<ProductionOrderLine> ProductionOrderLines => Set<ProductionOrderLine>();
+
+    public DbSet<StandingOrder> StandingOrders => Set<StandingOrder>();
+
+    public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
+
+    /// <summary>Settings → Orders: one row at most (OrderSettings.SingletonId).</summary>
+    public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();
+
     /// <summary>The app's password and auto-lock: one row at most (AccessSettings.SingletonId).</summary>
     public DbSet<AccessSettings> AccessSettings => Set<AccessSettings>();
 

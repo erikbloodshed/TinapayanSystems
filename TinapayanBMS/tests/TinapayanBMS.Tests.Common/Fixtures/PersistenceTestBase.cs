@@ -46,4 +46,25 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         await dbContext.SaveChangesAsync(Cancellation);
         return group;
     }
+
+    /// <summary>A store, saved straight to the database (Respawn takes the seeded Main Store away with the rest).</summary>
+    protected async Task<Store> AddStoreAsync(string name = "Main Store", bool isActive = true)
+    {
+        await using var dbContext = CreateDbContext();
+        var store = new Store { Name = name, IsActive = isActive };
+        dbContext.Stores.Add(store);
+        await dbContext.SaveChangesAsync(Cancellation);
+        return store;
+    }
+
+    /// <summary>
+    /// A product in the recipe copy, saved straight to the database, for a test that needs only the product list (the
+    /// order checks), not its recipe: <see cref="SyncAsync"/> copies a whole recipe.
+    /// </summary>
+    protected async Task AddRecipeProductAsync(int id, string name, string stage = RmsStages.Production)
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.RecipeProducts.Add(new RecipeProduct { Id = id, Name = name, Stage = stage });
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
 }
