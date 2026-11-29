@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using TinapayanBMS.ApplicationCore.Planning;
-using TinapayanBMS.ApplicationCore.Rms;
 
 namespace TinapayanBMS.ApplicationCore.Tests.Planning;
 
