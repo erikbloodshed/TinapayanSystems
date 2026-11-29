@@ -22,7 +22,7 @@ public partial class RawMaterialEntityType
             "TinapayanRMS.Domain.Entities.RawMaterial",
             typeof(RawMaterial),
             baseEntityType,
-            propertyCount: 18,
+            propertyCount: 20,
             navigationCount: 5,
             foreignKeyCount: 4,
             unnamedIndexCount: 5,
@@ -38,6 +38,15 @@ public partial class RawMaterialEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var allergens = runtimeEntityType.AddProperty(
+            "Allergens",
+            typeof(Allergens),
+            propertyInfo: typeof(RawMaterial).GetProperty("Allergens", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterial).GetField("<Allergens>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+        allergens.SetSentinelFromProviderValue(0);
+        allergens.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        allergens.AddAnnotation("Relational:ColumnName", "allergens");
 
         var baseUnitId = runtimeEntityType.AddProperty(
             "BaseUnitId",
@@ -169,6 +178,17 @@ public partial class RawMaterialEntityType
             scale: 4);
         targetCostBufferPercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         targetCostBufferPercent.AddAnnotation("Relational:ColumnName", "target_cost_buffer_percent");
+
+        var tolerancePercent = runtimeEntityType.AddProperty(
+            "TolerancePercent",
+            typeof(decimal?),
+            propertyInfo: typeof(RawMaterial).GetProperty("TolerancePercent", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterial).GetField("<TolerancePercent>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        tolerancePercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        tolerancePercent.AddAnnotation("Relational:ColumnName", "tolerance_percent");
 
         var type = runtimeEntityType.AddProperty(
             "Type",

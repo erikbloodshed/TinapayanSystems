@@ -37,6 +37,10 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
 
     public required int? BaseUnitId { get; init; }
     public required decimal? WeightLossPercent { get; init; }
+
+    public required Allergens Allergens { get; init; }
+
+    public required decimal? TolerancePercent { get; init; }
     public required int? SubAssemblyId { get; init; }
 
     public required int? LinkedToId { get; init; }
@@ -67,6 +71,8 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
         && CanChangeTypeAndSource == other.CanChangeTypeAndSource
         && BaseUnitId == other.BaseUnitId
         && WeightLossPercent == other.WeightLossPercent
+        && Allergens == other.Allergens
+        && TolerancePercent == other.TolerancePercent
         && SubAssemblyId == other.SubAssemblyId
         && LinkedToId == other.LinkedToId
         && WeightSharePercent == other.WeightSharePercent

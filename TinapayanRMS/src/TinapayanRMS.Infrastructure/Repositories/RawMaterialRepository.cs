@@ -300,6 +300,8 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 CategoryId = material.CategoryId,
                 Source = material.Source,
                 WeightLossPercent = material.WeightLossPercent,
+                Allergens = material.Allergens,
+                TolerancePercent = material.TolerancePercent,
                 SubAssemblyId = material.SubAssemblyId,
                 LinkedToId = material.LinkedToId,
                 WeightSharePercent = material.WeightSharePercent,
@@ -612,6 +614,8 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         existing.Name = RawMaterialRules.StoredName(material.Name);
         existing.CategoryId = material.CategoryId;
         existing.WeightLossPercent = material.WeightLossPercent;
+        existing.Allergens = material.Allergens;
+        existing.TolerancePercent = material.TolerancePercent;
         existing.SubAssemblyId = material.SubAssemblyId;
         existing.LinkedToId = material.LinkedToId;
         existing.WeightSharePercent = material.WeightSharePercent;

@@ -507,6 +507,8 @@ Below the figures are the fields you fill in:
 - **Source** (ingredients): Purchased, Made or Linked. Only chosen for a new material.
 - **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has alternative units, prices, or packaging lines that use it.
 - **Weight Loss %** (made ingredients): how much of the batch's weight is lost while making it. A new made ingredient starts at 3%.
+- **Allergens** (ingredients): the allergens it carries (Milk, Egg, Wheat, Soy, Peanut, Tree nuts, Fish, Shellfish, Sesame), ticked in the list; none ticked shows *None*. Mark a made ingredient with its own allergens: they aren't added up from its recipe. TinapayanBMS weighs a batch without allergens before one with them, and prints them on its Batch Sheets.
+- **Tolerance %** (ingredients, optional): how far either way a weighed amount may be off the recipe and still pass the check-weigh on TinapayanBMS's Batch Sheets, above 0 and at most 50. Leave it empty for no tolerance.
 
 ### Cost Setup tab
 
@@ -1520,7 +1522,7 @@ Each other Windows user of the PC who'll use the app runs `Setup-Database.ps1` t
 
 ### Share the recipes with TinapayanBMS
 
-TinapayanBMS, the app for weighing ingredients out ahead of mixing, keeps a copy of TinapayanRMS's recipes, ingredients, prices and costs, and plans production from it. It copies them through the **Recipe API**, a small program that runs in the background, as a Windows service, on the PC that holds the TinapayanRMS database. It comes with TinapayanRMS's installer, so updating the app updates it too. The Recipe API only reads. It never changes a recipe, a price or anything else.
+TinapayanBMS, the app for weighing ingredients out ahead of mixing, keeps a copy of TinapayanRMS's recipes, ingredients (with their allergens and tolerances), prices and costs, and each product's latest version number, which its Production Schedules and Batch Sheets name as the recipe's version; it plans production from them. It copies them through the **Recipe API**, a small program that runs in the background, as a Windows service, on the PC that holds the TinapayanRMS database. It comes with TinapayanRMS's installer, so updating the app updates it too. The Recipe API only reads. It never changes a recipe, a price or anything else.
 
 To set it up, once, on the PC that holds the TinapayanRMS database:
 

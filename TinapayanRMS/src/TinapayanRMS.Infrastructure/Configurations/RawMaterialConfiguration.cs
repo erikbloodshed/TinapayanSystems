@@ -91,6 +91,11 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
             table.HasCheckConstraint(
                 "CK_RawMaterials_WeightLossPercent",
                 "weight_loss_percent IS NULL OR (weight_loss_percent >= 0 AND weight_loss_percent < 100)");
+
+            // RawMaterialRules.EnsureFieldsMatchSource keeps a check-weigh tolerance above 0 and at most 50%.
+            table.HasCheckConstraint(
+                "CK_RawMaterials_TolerancePercent",
+                "tolerance_percent IS NULL OR (tolerance_percent > 0 AND tolerance_percent <= 50)");
         });
     }
 }

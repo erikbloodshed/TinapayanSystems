@@ -15,6 +15,11 @@ public sealed record ApiError(string Error);
 /// <param name="LinkedToId">Linked only: the ingredient it's cut from (egg white from the egg).</param>
 /// <param name="WeightSharePercent">Linked only: how much of the weight of what it's cut from it is.</param>
 /// <param name="SubAssemblyId">Made only: the sub-assembly whose recipe it's made from.</param>
+/// <param name="Allergens">The allergens it carries, by name (Milk, Egg, Wheat, …); empty for none. Added 2026-11-29.</param>
+/// <param name="TolerancePercent">
+/// How far either way, as a percentage, a weighed amount may be off its recipe's grams and pass a check-weigh; null when none
+/// is set. Added 2026-11-29.
+/// </param>
 public sealed record IngredientInfo(
     int Id,
     string Name,
@@ -24,7 +29,9 @@ public sealed record IngredientInfo(
     decimal? WeightLossPercent,
     int? LinkedToId,
     decimal? WeightSharePercent,
-    int? SubAssemblyId);
+    int? SubAssemblyId,
+    IReadOnlyList<string>? Allergens = null,
+    decimal? TolerancePercent = null);
 
 /// <summary>
 /// One line of a made ingredient's bill of materials, for TinapayanBMS's planning. /boms gives each
@@ -65,6 +72,11 @@ public sealed record MixLine(int IngredientId, string Ingredient, decimal Grams,
 /// <param name="PackagingPerUnit">Its packaging for one sellable unit, in each material's base unit (/materials).</param>
 /// <param name="IncludesComponentPackaging">A composite that brings its products' packaging too.</param>
 /// <param name="Costing">What it sells for and costs, as the Products screen prices it at buffered costs.</param>
+/// <param name="RecipeVersion">
+/// The number of its latest saved version (its History tab's), the recipe version its Production Schedule and Batch Sheets
+/// name; null before its first. Added 2026-11-29.
+/// </param>
+/// <param name="RecipeVersionSavedAt">When that version was saved. Added 2026-11-29.</param>
 public sealed record ProductRecipeInfo(
     int ProductId,
     int QuantityRequired,
@@ -73,7 +85,9 @@ public sealed record ProductRecipeInfo(
     decimal WastagePercent,
     IReadOnlyList<PackagingPerUnitInfo> PackagingPerUnit,
     bool IncludesComponentPackaging,
-    ProductCostingInfo Costing);
+    ProductCostingInfo Costing,
+    int? RecipeVersion = null,
+    DateTime? RecipeVersionSavedAt = null);
 
 /// <summary>A packaging material a sellable unit takes, and how much of it in the material's base unit.</summary>
 public sealed record PackagingPerUnitInfo(int MaterialId, decimal BaseQuantity);

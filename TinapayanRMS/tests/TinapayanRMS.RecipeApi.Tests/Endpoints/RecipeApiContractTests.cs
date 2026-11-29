@@ -30,7 +30,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
         ("/api/v1/ingredients",
         [
             "[].id", "[].name", "[].categoryId", "[].category", "[].source", "[].weightLossPercent", "[].linkedToId",
-            "[].weightSharePercent", "[].subAssemblyId",
+            "[].weightSharePercent", "[].subAssemblyId", "[].allergens", "[].tolerancePercent",
         ]),
         ("/api/v1/boms", ["[].ingredientId", "[].componentIngredientId", "[].grams", "[].isAddIn"]),
         ("/api/v1/categories", ["[].id", "[].name", "[].type"]),
@@ -57,7 +57,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
             "[].sections[].addIns[].grams", "[].sections[].goesIntoSubAssemblyId", "[].sections[].sectionLines",
             "[].sections[].sectionLines[].subAssemblyId", "[].sections[].sectionLines[].sectionName", "[].sections[].sectionLines[].grams", "[].sections[].isLocked", "[].wastagePercent", "[].packagingPerUnit", "[].packagingPerUnit[].materialId",
             "[].packagingPerUnit[].baseQuantity", "[].includesComponentPackaging", "[].costing", "[].costing.currentPrice",
-            "[].costing.sellingPrice", "[].costing.vatPercent", "[].costing.baseCost",
+            "[].costing.sellingPrice", "[].costing.vatPercent", "[].costing.baseCost", "[].recipeVersion", "[].recipeVersionSavedAt",
         ]),
         ("/api/v1/materials",
         [

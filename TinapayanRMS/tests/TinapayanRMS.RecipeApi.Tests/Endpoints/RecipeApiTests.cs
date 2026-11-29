@@ -118,6 +118,33 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     }
 
     [Test]
+    public async Task An_ingredient_comes_with_its_allergens_and_tolerance_and_a_product_with_its_latest_versions_number()
+    {
+        var bakery = await AddBakeryAsync();
+        var savedAt = new DateTime(2026, 11, 28, 9, 30, 0);
+        await using (var dbContext = CreateDbContext())
+        {
+            var flour = await dbContext.RawMaterials.SingleAsync(m => m.Id == bakery.FlourId, Cancellation);
+            flour.Allergens = Domain.Enums.Allergens.Wheat | Domain.Enums.Allergens.Soy;
+            flour.TolerancePercent = 2m;
+            dbContext.ProductVersions.AddRange(
+                new ProductVersion { ProductId = bakery.PandesalId, Number = 1, SavedAt = savedAt.AddDays(-3), Content = "{}" },
+                new ProductVersion { ProductId = bakery.PandesalId, Number = 2, SavedAt = savedAt, Content = "{}" });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        using var host = await StartAsync();
+        var ingredients = await GetAsync<List<IngredientInfo>>(host, "/api/v1/ingredients");
+        var recipes = await GetAsync<List<ProductRecipeInfo>>(host, "/api/v1/products/recipes");
+
+        var flourInfo = ingredients.Single(i => i.Id == bakery.FlourId);
+        flourInfo.Allergens.Should().Equal("Wheat", "Soy");
+        flourInfo.TolerancePercent.Should().Be(2m);
+        ingredients.Single(i => i.Id == bakery.WaterId).Should().Match<IngredientInfo>(i => i.Allergens!.Count == 0 && i.TolerancePercent == null);
+        recipes.Single().Should().Match<ProductRecipeInfo>(r => r.RecipeVersion == 2 && r.RecipeVersionSavedAt == savedAt);
+    }
+
+    [Test]
     public async Task A_products_recipe_comes_with_its_sections_lines_and_piece_size()
     {
         var bakery = await AddBakeryAsync();

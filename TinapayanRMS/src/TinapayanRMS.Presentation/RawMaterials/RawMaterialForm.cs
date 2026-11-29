@@ -370,7 +370,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     private static readonly HashSet<string> PassedOnFromDraft =
     [
         nameof(EditingName), nameof(EditingType), nameof(EditingCategory), nameof(EditingSource), nameof(EditingWeightLossPercent),
-        nameof(EditingLinkedTo), nameof(EditingWeightSharePercent), nameof(EditingCostSharePercent), nameof(EditingBaseUnit),
+        nameof(EditingAllergens), nameof(EditingTolerancePercent), nameof(EditingLinkedTo), nameof(EditingWeightSharePercent), nameof(EditingCostSharePercent), nameof(EditingBaseUnit),
         nameof(CanChangeTypeAndSource),
     ];
 
@@ -404,6 +404,23 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     {
         get => Draft.WeightLossPercent;
         set => Draft.WeightLossPercent = value;
+    }
+
+    /// <summary>The allergens an ingredient can be marked with, as the Allergens picker lists them.</summary>
+    public static IReadOnlyList<string> AllergenChoices { get; } = [.. Enum.GetValues<Allergens>().Where(a => a != Allergens.None).Select(a => a.ToString())];
+
+    /// <summary>Ingredients only: the allergens it carries, by name, as the picker ticks them; the draft's.</summary>
+    public string[] EditingAllergens
+    {
+        get => [.. AllergenChoices.Where(name => Draft.Allergens.HasFlag(Enum.Parse<Allergens>(name)))];
+        set => Draft.Allergens = (value ?? []).Aggregate(Allergens.None, (all, name) => all | Enum.Parse<Allergens>(name));
+    }
+
+    /// <summary>Ingredients only: the check-weigh tolerance, as a percentage either way; the draft's.</summary>
+    public decimal? EditingTolerancePercent
+    {
+        get => Draft.TolerancePercent;
+        set => Draft.TolerancePercent = value;
     }
 
     /// <summary>Linked only: the ingredient this one is a part of, the draft's.</summary>
@@ -460,6 +477,12 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
             case nameof(RawMaterialDraft.WeightLossPercent):
                 RaisePropertyChanged(nameof(EditingWeightLossPercent));
                 break;
+            case nameof(RawMaterialDraft.Allergens):
+                RaisePropertyChanged(nameof(EditingAllergens));
+                break;
+            case nameof(RawMaterialDraft.TolerancePercent):
+                RaisePropertyChanged(nameof(EditingTolerancePercent));
+                break;
             case nameof(RawMaterialDraft.LinkedTo):
                 RaisePropertyChanged(nameof(EditingLinkedTo));
                 break;
@@ -506,7 +529,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     public bool IsEditingLinked => Draft.IsEditingLinked;
 
     /// <summary>What the link works out to as it's filled in: the linked-to ingredient's cost per gram, and this part's.</summary>
-    public string LinkedCostPreviewText => LinkedCostPreview(EditingLinkedTo, EditingWeightSharePercent, EditingCostSharePercent);
+    public string LinkedCostPreviewText => LinkedCostText.Preview(EditingLinkedTo, EditingWeightSharePercent, EditingCostSharePercent);
 
     /// <summary>The linked-to ingredient's other parts, and how much of its weight and cost all of them take with this one.</summary>
     public string LinkedPartsText => LinkedPartsSummary(EditingLinkedTo, EditingWeightSharePercent, EditingCostSharePercent);
@@ -992,29 +1015,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     /// <summary>IRecordScreen, for the Vim command line's <c>:e name</c>: the view opens it, in its tab or the preview tab.</summary>
     bool IRecordScreen.OpenByName(string text) => _view.OpenByName(text);
-
-    /// <summary>
-    /// "Egg costs 0.0900/g, buffered 0.0990/g. At 70% of its weight for 30% of its cost, this costs 0.0386/g, buffered 0.0424/g."
-    /// Worked out with the same rule the cascade saves with, from the linked-to ingredient's stored costs: the
-    /// same share of its true cost and of its (fixed) buffered cost.
-    /// </summary>
-    private static string LinkedCostPreview(RawMaterial? linkedTo, decimal? weightShare, decimal? costShare)
-    {
-        if (linkedTo is null)
-        {
-            return "Pick the ingredient this one is a part of.";
-        }
-
-        var linkedToText = $"{linkedTo.Name} costs {linkedTo.CostPerBaseUnit:N4}/g, buffered {linkedTo.BufferedCostPerBaseUnit:N4}/g.";
-        if (weightShare is not (> 0 and <= 100) || costShare is not (> 0 and <= 100))
-        {
-            return $"{linkedToText} Enter this part's share of its weight and of its cost.";
-        }
-
-        var cost = RawMaterialRules.LinkedCost(linkedTo.CostPerBaseUnit, weightShare.Value, costShare.Value);
-        var buffered = RawMaterialRules.LinkedCost(linkedTo.BufferedCostPerBaseUnit, weightShare.Value, costShare.Value);
-        return $"{linkedToText} At {weightShare:0.##}% of its weight for {costShare:0.##}% of its cost, this costs {cost:N4}/g, buffered {buffered:N4}/g.";
-    }
 
     /// <summary>
     /// "Also linked to Egg: Egg Yolk (30% of the weight, 70% of the cost). With this one, 100% of its weight and 100% of its cost."

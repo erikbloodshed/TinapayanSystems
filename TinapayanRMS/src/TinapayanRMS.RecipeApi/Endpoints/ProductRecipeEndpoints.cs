@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.RecipeApi.Contracts;
@@ -16,10 +17,15 @@ public static class ProductRecipeEndpoints
 {
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("/products/recipes", async (IProductRepository products, SavedProductReader savedProducts, CancellationToken cancellationToken) =>
-            (await savedProducts.ReadAllAsync(await products.GetAllAsync(cancellationToken), CostBasis.Buffered, cancellationToken))
-                .Select(InfoOf)
-                .ToList());
+        api.MapGet("/products/recipes", async (
+            IProductRepository products, SavedProductReader savedProducts, IProductVersionRepository versions, CancellationToken cancellationToken) =>
+        {
+            // Each product's latest saved version names its recipe's version.
+            var latest = (await versions.GetLatestAsOfAsync(DateTime.MaxValue, cancellationToken)).ToDictionary(v => v.ProductId);
+            return (await savedProducts.ReadAllAsync(await products.GetAllAsync(cancellationToken), CostBasis.Buffered, cancellationToken))
+                .Select(saved => InfoOf(saved, latest.GetValueOrDefault(saved.Product.Id)))
+                .ToList();
+        });
 
         // Every raw material, packaging included, as TinapayanBMS's purchase requisition prices it (its
         // PlanSheetBuilder.RequisitionRowOf): the base unit, the buffered cost, and the purchase unit of its cost brand.
@@ -44,7 +50,7 @@ public static class ProductRecipeEndpoints
         });
     }
 
-    private static ProductRecipeInfo InfoOf(SavedProduct saved) => new(
+    private static ProductRecipeInfo InfoOf(SavedProduct saved, ProductVersion? version) => new(
         saved.Product.Id,
         saved.Product.QuantityRequired,
         [.. saved.Components.Select(c => new ComponentInfo(c.Component.ComponentProductId, c.Component.Quantity))],
@@ -66,7 +72,9 @@ public static class ProductRecipeEndpoints
         saved.Costs.WastagePercent,
         PackagingPerUnit(saved),
         saved.Product.IncludesComponentPackaging,
-        new ProductCostingInfo(saved.Costs.CurrentPrice, saved.Costs.SellingPrice, saved.Costs.VatPercent, saved.Costs.BaseCost));
+        new ProductCostingInfo(saved.Costs.CurrentPrice, saved.Costs.SellingPrice, saved.Costs.VatPercent, saved.Costs.BaseCost),
+        version?.Number,
+        version?.SavedAt);
 
     /// <summary>
     /// What one sellable unit takes of each packaging material, in its base unit: its packaging lines, and its share of the

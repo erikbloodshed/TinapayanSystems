@@ -33,6 +33,9 @@ public static class RawMaterialRules
         }
     }
 
+    /// <summary>The widest check-weigh tolerance an ingredient can have, either way.</summary>
+    public const decimal MaxTolerancePercent = 50m;
+
     /// <summary>
     /// A Purchased material has no weight loss percent; its CostPerBaseUnit comes from its brand prices
     /// (ApplyBrandPrices below). A Made ingredient needs a weight loss percent and the sub-assembly it's made
@@ -43,6 +46,16 @@ public static class RawMaterialRules
     /// </summary>
     public static void EnsureFieldsMatchSource(RawMaterial material)
     {
+        if (material.Type == RawMaterialType.Packaging && (material.Allergens != Allergens.None || material.TolerancePercent is not null))
+        {
+            throw new BusinessRuleException("Only an ingredient has allergens and a check-weigh tolerance.");
+        }
+
+        if (material.TolerancePercent is <= 0m or > MaxTolerancePercent)
+        {
+            throw new BusinessRuleException($"Tolerance % must be above 0 and at most {MaxTolerancePercent}, or left empty.");
+        }
+
         if (material.Source != RawMaterialSource.Linked
             && (material.LinkedToId is not null || material.WeightSharePercent is not null || material.CostSharePercent is not null))
         {

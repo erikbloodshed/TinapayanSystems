@@ -79,6 +79,17 @@
             <NumberField ID="rm-weight-loss" TValue="decimal?" @bind-Value="State.EditingWeightLossPercent" Min="0" Max="99.99m" CssClass="field-narrow"
                          Tooltip="Weight lost in making; the cost spreads over what's left. New made ingredients start at 3%." />
         }
+        @if (State.IsEditingIngredient)
+        {
+            <label class="form-label" for="rm-allergens">Allergens</label>
+            <SfMultiSelect ID="rm-allergens" TValue="string[]" TItem="string" DataSource="RawMaterialForm.AllergenChoices"
+                           @bind-Value="State.EditingAllergens" Mode="VisualMode.CheckBox" ShowDropDownIcon="true"
+                           EnableSelectionOrder="false" PopupHeight="320px" Placeholder="None" CssClass="field-roomy"
+                           data-title="The allergens it carries. TinapayanBMS weighs a batch without one before a batch with one, and prints them on its Batch Sheets." />
+            <label class="form-label" for="rm-tolerance">Tolerance %</label>
+            <NumberField ID="rm-tolerance" TValue="decimal?" @bind-Value="State.EditingTolerancePercent" Min="0.01m" Max="50m" CssClass="field-narrow"
+                         Tooltip="How far either way a weighed amount may be off the recipe and still pass a check-weigh in TinapayanBMS. Empty: no tolerance set." />
+        }
     </div>
 </section>
 
