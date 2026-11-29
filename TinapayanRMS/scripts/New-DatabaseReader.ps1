@@ -98,4 +98,4 @@ if ($check -ne 't') {
 
 Write-Host "Made $Role, which reads every table and writes none. Its password is in $pgpass."
 Write-Host 'Now set up the Recipe API to read as it, which also copies the new password to it, in an administrator PowerShell:'
-Write-Host "  powershell -ExecutionPolicy Bypass -File scripts\Setup-RecipeApi.ps1 -ReadOnlyUser $Role"
+Write-Host "  powershell -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'Setup-RecipeApi.ps1')`" -ReadOnlyUser $Role"

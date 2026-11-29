@@ -59,7 +59,9 @@ TinapayanRMS.slnx
 │                                       Undo-Update.ps1 (back from a bad update: the Before update backup restored, the updated data kept aside, the older MSI installed);
 │                                       Start-McpServer.ps1 (which .mcp.json runs); Test-Changed.ps1 and Watch-Tests.ps1 (fewer tests while developing);
 │                                       Install-TinapayanRMS.ps1 and Uninstall-TinapayanRMS.ps1 (the app, for one Windows user);
-│                                       Build-Installer.ps1 (the app's MSI, with the Recipe API's service, into artifacts\installer\)
+│                                       Build-Installer.ps1 (the app's MSI, with the Recipe API's service, into artifacts\installer\);
+│                                       the MSI installs the administrator's ones (Setup-*, New-DatabaseReader, Reset-Password, Undo-Update,
+│                                       Uninstall-RecipeApi) into Program Files\TinapayanRMS\Scripts
 ├── installer/                        — the MSI's WiX 5 project (TinapayanRMS.Installer.wixproj, Package.wxs, RecipeApiFiles.xslt), outside the solution
 ├── README.md                         — what the app is, and where the manuals and these guides are
 ├── docs/

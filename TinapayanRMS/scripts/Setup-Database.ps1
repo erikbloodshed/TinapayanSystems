@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Run it on the PC that will hold TinapayanRMS's database, once PostgreSQL 18 is installed (EDB's installer), as the
-    Windows user who'll use the app. Then install the app (the MSI) and open it. It's safe to run again: what's there
+    Windows user who'll use the app. The MSI puts it in Program Files\TinapayanRMS\Scripts, so install the app first, its Database page given the database's name, and open it after this. It's safe to run again: what's there
     already is left as it is.
 
       1. As PostgreSQL's postgres superuser (from pgpass.conf, or psql asks for the password chosen when PostgreSQL was
@@ -21,7 +21,7 @@
          opens, and asks for a password to set.
 
     Every other Windows user of the PC who uses the app runs it too, for their own password file. For the Recipe API,
-    install the MSI with it (msiexec /i <msi> ADDLOCAL=ALL), then run New-DatabaseReader.ps1 and Setup-RecipeApi.ps1.
+    install the MSI with it (its features page, or msiexec /i <msi> ADDLOCAL=ALL), then run New-DatabaseReader.ps1 and Setup-RecipeApi.ps1.
 
 .PARAMETER Backup
     A TinapayanRMS backup to restore as the app's database.
@@ -174,7 +174,7 @@ if ($Backup) {
 }
 
 Write-Host ''
-Write-Host 'PostgreSQL is ready for TinapayanRMS. Install the app (open its MSI) and open it.'
+Write-Host "PostgreSQL is ready for TinapayanRMS's database $Database. Open the app (installing its MSI first if it isn't, its Database page given $Database)."
 if (-not $Backup) {
     Write-Host 'It makes its database, empty, the first time it opens, and asks for a password to set.'
 }

@@ -14,7 +14,8 @@
     <AppPublishDir>$([MSBuild]::EnsureTrailingSlash('$(AppPublishDir)'))</AppPublishDir>
     <RecipeApiPublishDir>$([MSBuild]::EnsureTrailingSlash('$(RecipeApiPublishDir)'))</RecipeApiPublishDir>
     <AppIconFile>$(MSBuildThisFileDirectory)..\src\TinapayanRMS.Maui\Resources\AppIcon\tinapayan-rms-icon.ico</AppIconFile>
-    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);AppPublishDir=$(AppPublishDir);RecipeApiPublishDir=$(RecipeApiPublishDir);AppIconFile=$(AppIconFile)</DefineConstants>
+    <ScriptsDir>$(MSBuildThisFileDirectory)..\scripts\</ScriptsDir>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);AppPublishDir=$(AppPublishDir);RecipeApiPublishDir=$(RecipeApiPublishDir);AppIconFile=$(AppIconFile);ScriptsDir=$(ScriptsDir)</DefineConstants>
     <!-- Windows Installer's checks that are wrong about this package:
          - ICE03: the Windows App SDK's WinUI files carry their own languages, which the binder copies into the File
            table: its .mui files for Scottish Gaelic, Maori and Uyghur (gd-gb, mi-NZ, ug-CN) have language ids older

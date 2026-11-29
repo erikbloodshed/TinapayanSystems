@@ -163,6 +163,7 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="TinapayanRMS">
         <Directory Id="RECIPEAPIFOLDER" Name="RecipeApi" />
+        <Directory Id="SCRIPTSFOLDER" Name="Scripts" />
       </Directory>
     </StandardDirectory>
 
@@ -193,6 +194,29 @@
       </Component>
     </DirectoryRef>
 
+    <!-- The administrator's scripts the manuals name, so a PC with only the MSI has them, in Program Files\TinapayanRMS\
+         Scripts: run as powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\<script>.ps1".
+         The ones that build from source (Install-TinapayanRMS.ps1, Build-Installer.ps1) and the developer's stay out. -->
+    <ComponentGroup Id="Scripts" Directory="SCRIPTSFOLDER">      <Component Id="Script.Setup_Database">
+        <File Id="Script.Setup_Database" Source="$(var.ScriptsDir)Setup-Database.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Setup_RecipeApi">
+        <File Id="Script.Setup_RecipeApi" Source="$(var.ScriptsDir)Setup-RecipeApi.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.New_DatabaseReader">
+        <File Id="Script.New_DatabaseReader" Source="$(var.ScriptsDir)New-DatabaseReader.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Reset_Password">
+        <File Id="Script.Reset_Password" Source="$(var.ScriptsDir)Reset-Password.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Undo_Update">
+        <File Id="Script.Undo_Update" Source="$(var.ScriptsDir)Undo-Update.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Uninstall_RecipeApi">
+        <File Id="Script.Uninstall_RecipeApi" Source="$(var.ScriptsDir)Uninstall-RecipeApi.ps1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
     <!-- Each shortcut is kept by a value of its own under HKLM, as a per-machine shortcut has no file to be kept by. It
          takes its icon from the .exe. -->
     <StandardDirectory Id="ProgramMenuFolder">
@@ -217,6 +241,7 @@
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
       <ComponentRef Id="InstallationSettings" />
+      <ComponentGroupRef Id="Scripts" />
     </Feature>
 
     <!-- Only on the PC that holds the database, so off unless asked for (Level 2, over the default INSTALLLEVEL of 1): ticked
