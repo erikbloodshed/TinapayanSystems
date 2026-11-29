@@ -1,0 +1,186 @@
+@page "/batch-sheets"
+@page "/batch-sheets/{Id:int}"
+@using System.Globalization
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Rules
+@inherits ScreenBase<BatchSheetsState>
+
+<PageTitle>@(State!.SelectedSheet?.Number ?? "Batch Sheets") · TinapayanBMS</PageTitle>
+
+@* The Batch Sheets screen (SOP-PRD-001, steps 14–17): the weighed sheets by where they are, beside the picked sheet's kits
+   to record line by line (actual weight, lot, expiry, and the Storekeeper), QA's check-weigh, the Production Supervisor's
+   release and the Line Lead's receipt, each signed by someone picked from those holding its role. *@
+<div class="packs-screen sheets-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Batch Sheets</h2>
+        </div>
+        <div class="packs-toolbar">
+            <label class="form-label" for="sheets-show">Show</label>
+            <div class="packs-show">
+                <PickField ID="sheets-show" TItem="SheetShowOption" Items="BatchSheetsState.ShowOptions" TextField="Label"
+                           Value="State!.Show" ValueChanged="o => { if (o is not null) State!.Show = o; }" />
+            </div>
+        </div>
+        <table class="sheet-table sheets-table">
+            <thead><tr><th>Sheet</th><th>Mix</th><th>Day</th><th>Step</th></tr></thead>
+            <tbody>
+                @foreach (var row in State!.Rows)
+                {
+                    <tr @key="row.Id" class="@(row.Id == State!.SelectedSheet?.Id ? "selected" : null)" @onclick="() => State!.Pick(row)">
+                        <td class="cell-text">@row.Number</td>
+                        <td class="cell-text">@row.MixText</td>
+                        <td class="cell-text">@row.DayText</td>
+                        <td class="cell-text">@row.StepText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (State!.Rows.Count == 0)
+        {
+            <p class="muted form-extra">No Batch Sheets here. They're issued from an approved schedule on Plan, and weighed on Prepare.</p>
+        }
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.SelectedSheet is not { } sheet)
+        {
+            <p class="muted">Pick a Batch Sheet to record its kits and sign its steps.</p>
+        }
+        else
+        {
+            <h2 class="section-header">@sheet.Number · @sheet.MixText</h2>
+            <p class="caption">@sheet.DayText · @sheet.Work.ScheduleNumber · For @sheet.Work.Sheet.ForText@(sheet.Work.Sheet.OrdersServed.Length > 0 ? " · Orders " + sheet.Work.Sheet.OrdersServed : "") · @sheet.StepText</p>
+            @if (sheet.Work.Sheet.CheckPassed == false)
+            {
+                <p class="warning-text">Failed its check-weigh (@sheet.Work.Sheet.CheckedBy): @sheet.Work.Sheet.CheckNote</p>
+            }
+
+            @if (State!.Kits.Count == 0)
+            {
+                <p class="muted form-extra">Not weighed yet: weigh it on Prepare, from the schedule's Batch Sheets.</p>
+            }
+            @foreach (var kit in State!.Kits)
+            {
+                var locked = sheet.Step is not (SheetStep.ToWeigh or SheetStep.ToCheck or SheetStep.FailedCheck);
+                <section @key="kit.Pack.Id" class="sheet-kit">
+                    <h3 class="section-header">@kit.Title</h3>
+                    <table class="sheet-table">
+                        <thead><tr><th>Ingredient</th><th class="col-number">Target (g)</th><th class="col-number">Actual (g)</th><th></th><th>Lot</th><th>Expiry</th></tr></thead>
+                        <tbody>
+                            @foreach (var line in kit.Lines)
+                            {
+                                <tr @key="line.Id">
+                                    <td class="cell-text">@line.Ingredient</td>
+                                    <td class="cell-number">@line.Target.ToString("#,0.#", CultureInfo.CurrentCulture)</td>
+                                    <td><NumberField TValue="decimal?" Value="line.Actual" ValueChanged="v => line.Actual = v" Format="N1" Min="0" ReadOnly="locked" CssClass="cell-field" /></td>
+                                    <td class="cell-text muted">@line.DifferenceText</td>
+                                    <td><TextField Value="@line.Lot" ValueChanged="v => line.Lot = v" ReadOnly="locked" CssClass="cell-field" /></td>
+                                    <td>
+                                        <SfDatePicker TValue="DateTime?" Value="line.Expiry?.ToDateTime(TimeOnly.MinValue)" Enabled="!locked" Format="d MMM yyyy"
+                                                      ValueChanged="(DateTime? d) => line.Expiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <div class="move-strip">
+                        <label class="form-label">Weighed By</label>
+                        <div class="plan-person">
+                            <PickField ID="@($"kit-{kit.Pack.Id}-by")" TItem="string" Items="State!.Storekeepers" TextOf="p => p" Disabled="locked"
+                                       Value="kit.WeighedBy" ValueChanged="p => kit.WeighedBy = p" Placeholder="Pick a storekeeper" />
+                        </div>
+                        @if (!locked)
+                        {
+                            <ActionButton Icon="AppIcon.Save" Label="Record Kit" Tooltip="Saves the kit's actual weights, lots and expiries, and who weighed it." OnClick="() => State!.RecordAsync(kit)" />
+                        }
+                    </div>
+                </section>
+            }
+
+            <div class="section-divider"></div>
+
+            <h3 class="section-header">Check-Weigh (QA)</h3>
+            @if (sheet.Work.Sheet.CheckPassed == true)
+            {
+                <p class="caption">Passed: @sheet.Work.Sheet.CheckedBy, @Stamp(sheet.Work.Sheet.CheckedAt)</p>
+            }
+            else
+            {
+                <div class="move-strip">
+                    <div class="plan-person">
+                        <PickField ID="sheet-checker" TItem="string" Items="State!.Checkers" TextOf="p => p" @bind-Value="State!.CheckerToPick" Placeholder="Pick QA"
+                                   Tooltip="QA's staff, less whoever weighed one of its kits: the person who weighs doesn't check-weigh." />
+                    </div>
+                    <TextField ID="sheet-check-note" @bind-Value="State!.CheckNote" Placeholder="What failed, if it failed" />
+                    <CommandButton Command="State!.CheckPassedCommand" Icon="AppIcon.Apply" Label="Passed" Tooltip="Every ingredient within tolerance, the right lot and expiry, labelled, in the right kit." />
+                    <CommandButton Command="State!.CheckFailedCommand" Label="Failed" Tooltip="Goes back to the kit's Storekeeper to correct or weigh again, then QA checks it again." />
+                </div>
+            }
+
+            <h3 class="section-header">Release (Production Supervisor)</h3>
+            @if (sheet.Work.Sheet.ReleasedAt is not null)
+            {
+                <p class="caption">Released: @sheet.Work.Sheet.ReleasedBy, @Stamp(sheet.Work.Sheet.ReleasedAt)</p>
+            }
+            else
+            {
+                <div class="move-strip">
+                    <div class="plan-person">
+                        <PickField ID="sheet-releaser" TItem="string" Items="State!.Supervisors" TextOf="p => p" @bind-Value="State!.ReleaserToPick" Placeholder="Pick a supervisor" />
+                    </div>
+                    <CommandButton Command="State!.ReleaseCommand" Label="Release to the Line" Tooltip="Signs the Batch Sheet and releases both kits together, once QA has passed them." />
+                </div>
+            }
+
+            <h3 class="section-header">Received on the Line (Line Lead)</h3>
+            @if (sheet.Work.Sheet.ReceivedAt is not null)
+            {
+                <p class="caption">Received: @sheet.Work.Sheet.ReceivedBy, @Stamp(sheet.Work.Sheet.ReceivedAt)</p>
+            }
+            else
+            {
+                <div class="move-strip">
+                    <div class="plan-person">
+                        <PickField ID="sheet-receiver" TItem="string" Items="State!.LineLeads" TextOf="p => p" @bind-Value="State!.ReceiverToPick" Placeholder="Pick a line lead" />
+                    </div>
+                    <CommandButton Command="State!.ReceiveCommand" Label="Received" Tooltip="Both kits here, labelled and intact, the wet kit still cold." />
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private int? _idOpened;
+
+    /// <summary>The sheet in the address: batch-sheets/7.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _idOpened = Id;
+        if (Id is { } id)
+        {
+            State!.OpenRecordOnLoad(id);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Id != _idOpened)
+        {
+            _idOpened = Id;
+            if (Id is { } id)
+            {
+                State!.OpenRecord(id);
+            }
+        }
+    }
+
+    private static string Stamp(DateTime? at) => at?.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture) ?? string.Empty;
+}

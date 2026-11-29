@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("63bd56ee-b06a-44f9-8806-92d34400d290"), entityTypeCount: 33)
+        : base(skipDetectChanges: false, modelId: new Guid("a76834e3-175b-4956-ba37-44676e76f439"), entityTypeCount: 35)
     {
     }
 
@@ -21,6 +21,8 @@ public partial class TinapayanBMSDbContextModel
         var accessSettings = AccessSettingsEntityType.Create(this);
         var batchSheet = BatchSheetEntityType.Create(this);
         var componentGroup = ComponentGroupEntityType.Create(this);
+        var dailyCheck = DailyCheckEntityType.Create(this);
+        var dailyCheckReview = DailyCheckReviewEntityType.Create(this);
         var dividedMix = DividedMixEntityType.Create(this);
         var formSeries = FormSeriesEntityType.Create(this);
         var mixLinePart = MixLinePartEntityType.Create(this);
@@ -76,6 +78,8 @@ public partial class TinapayanBMSDbContextModel
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         BatchSheetEntityType.CreateAnnotations(batchSheet);
         ComponentGroupEntityType.CreateAnnotations(componentGroup);
+        DailyCheckEntityType.CreateAnnotations(dailyCheck);
+        DailyCheckReviewEntityType.CreateAnnotations(dailyCheckReview);
         DividedMixEntityType.CreateAnnotations(dividedMix);
         FormSeriesEntityType.CreateAnnotations(formSeries);
         MixLinePartEntityType.CreateAnnotations(mixLinePart);

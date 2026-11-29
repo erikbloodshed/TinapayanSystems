@@ -28,6 +28,9 @@ public sealed class Pack
     /// <summary>The Batch Sheet it was weighed against (Prepare from a schedule); null for a pack weighed otherwise.</summary>
     public int? BatchSheetId { get; set; }
 
+    /// <summary>The Storekeeper who weighed it, a Batch Sheet's kit (step 14); null until recorded.</summary>
+    public string? WeighedBy { get; set; }
+
     /// <summary>The Batch Sheet, read with the packs for its number.</summary>
     public BatchSheet? BatchSheet { get; set; }
 

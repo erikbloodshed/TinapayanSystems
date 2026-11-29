@@ -54,6 +54,11 @@ public sealed class TinapayanBMSDbContext : DbContext
     /// <summary>The next number of each pre-numbered form, a year at a time.</summary>
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 
+    /// <summary>The Daily Check Log's scale checks and chiller readings, and the days QA reviewed.</summary>
+    public DbSet<DailyCheck> DailyChecks => Set<DailyCheck>();
+
+    public DbSet<DailyCheckReview> DailyCheckReviews => Set<DailyCheckReview>();
+
     /// <summary>The Batch Sheets issued from approved Production Schedules.</summary>
     public DbSet<BatchSheet> BatchSheets => Set<BatchSheet>();
 

@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129003653_AddStaff";
+    public override string LastMigrationId => "20261129005254_AddSheetStepsAndDailyChecks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -86,6 +86,26 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("batch_number");
 
+                b.Property<string>("CheckNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("check_note")
+                    .UseCollation("case_insensitive");
+
+                b.Property<bool?>("CheckPassed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("check_passed");
+
+                b.Property<DateTime?>("CheckedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("checked_at");
+
+                b.Property<string>("CheckedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("checked_by")
+                    .UseCollation("case_insensitive");
+
                 b.Property<string>("ForText")
                     .IsRequired()
                     .HasMaxLength(500)
@@ -122,6 +142,26 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("orders_served")
                     .UseCollation("case_insensitive");
 
+                b.Property<DateTime?>("ReceivedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("received_at");
+
+                b.Property<string>("ReceivedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("received_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime?>("ReleasedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("released_at");
+
+                b.Property<string>("ReleasedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("released_by")
+                    .UseCollation("case_insensitive");
+
                 b.Property<int>("RmsSubAssemblyId")
                     .HasColumnType("integer")
                     .HasColumnName("rms_sub_assembly_id");
@@ -133,6 +173,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ScheduleRevision")
                     .HasColumnType("integer")
                     .HasColumnName("schedule_revision");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.Property<DateTime?>("VoidedAt")
                     .HasColumnType("timestamp without time zone")
@@ -218,6 +264,95 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                         SortOrder = 3,
                         Version = 0u
                     });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.DailyCheck", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ActionTaken")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("action_taken")
+                    .UseCollation("case_insensitive");
+
+                b.Property<TimeOnly>("At")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("CheckedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("checked_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<string>("Equipment")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("equipment")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("Expected")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("expected");
+
+                b.Property<bool>("IsWithin")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_within");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<decimal>("Reading")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("reading");
+
+                b.HasKey("Id")
+                    .HasName("pk_daily_checks");
+
+                b.HasIndex("Day")
+                    .HasDatabaseName("ix_daily_checks_day");
+
+                b.ToTable("daily_checks");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.DailyCheckReview", b =>
+            {
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<DateTime>("ReviewedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("reviewed_at");
+
+                b.Property<string>("ReviewedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("reviewed_by")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Day")
+                    .HasName("pk_daily_check_reviews");
+
+                b.ToTable("daily_check_reviews");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.DividedMix", b =>
@@ -433,6 +568,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("xid")
                     .HasColumnName("xmin");
 
+                b.Property<string>("WeighedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("weighed_by")
+                    .UseCollation("case_insensitive");
+
                 b.HasKey("Id")
                     .HasName("pk_packs");
 
@@ -469,6 +610,15 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<decimal?>("ActualGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("actual_grams");
+
+                b.Property<DateOnly?>("Expiry")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry");
+
                 b.Property<decimal>("Grams")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -479,6 +629,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("ingredient_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Lot")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("lot")
                     .UseCollation("case_insensitive");
 
                 b.Property<int>("PackId")
@@ -501,6 +657,8 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("pack_lines", t =>
                     {
+                        t.HasCheckConstraint("ck_pack_lines_actual_grams", "actual_grams IS NULL OR actual_grams >= 0");
+
                         t.HasCheckConstraint("ck_pack_lines_grams", "grams > 0");
                     });
             });

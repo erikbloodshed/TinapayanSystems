@@ -49,18 +49,20 @@ public static class StaffRules
     /// Refuses a signature by <paramref name="name"/> unless they're active staff holding <paramref name="role"/>, in words
     /// that say where to set it.
     /// </summary>
-    public static void EnsureSigns(IEnumerable<StaffMember> staff, string? name, StaffRoles role, string what)
+    /// <param name="roleName">How to name <paramref name="role"/>, when it's more than one ("Storekeeper"); its own name by default.</param>
+    public static void EnsureSigns(IEnumerable<StaffMember> staff, string? name, StaffRoles role, string what, string? roleName = null)
     {
+        roleName ??= NameOf(role);
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new BusinessRuleException($"Pick who {what}: the {NameOf(role)}.");
+            throw new BusinessRuleException($"Pick who {what}: the {roleName}.");
         }
 
         var member = staff.FirstOrDefault(s => string.Equals(s.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
         if (member is not { IsActive: true } || (member.Roles & role) == 0)
         {
             throw new BusinessRuleException(
-                $"{name.Trim()} isn't an active {NameOf(role)} in Settings → Staff, so can't sign for that. Give them the role there, or pick another.");
+                $"{name.Trim()} isn't an active {roleName} in Settings → Staff, so can't sign for that. Give them the role there, or pick another.");
         }
     }
 

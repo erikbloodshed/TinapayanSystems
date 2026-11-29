@@ -64,6 +64,66 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         await AddStaffAsync("Carla Diaz", StaffRoles.QualityAssurance);
     }
 
+    /// <summary>
+    /// A Batch Sheet weighed and ready for its steps: an accepted order (R-1, 40 Pandesal for Saturday 5 Dec 2026), its
+    /// schedule prepared by Ana Reyes and approved by Ben Cruz, one sheet issued, and its two kits, Dry (1,000 g of flour)
+    /// and Wet (600 g of water), weighed against it. The shop's staff, with Dana Go a Storekeeper and Eli Tan the Line Lead.
+    /// </summary>
+    protected async Task<(int SheetId, int OrderId)> WeighedSheetAsync()
+    {
+        await AddShopStaffAsync();
+        await AddStaffAsync("Dana Go", StaffRoles.DryStorekeeper | StaffRoles.WetStorekeeper);
+        await AddStaffAsync("Eli Tan", StaffRoles.LineLead);
+        var store = await AddStoreAsync();
+        var at = new DateTime(2026, 11, 30, 9, 0, 0);
+        var order = new ProductionOrder
+        {
+            Kind = OrderKind.Replenishment, StoreId = store.Id, OrderNumber = "R-1", ReceivedAt = at, NeededOn = new DateOnly(2026, 12, 5),
+            Status = OrderStatus.Accepted, AcceptedAt = at,
+            Lines = [new ProductionOrderLine { SortOrder = 1, ProductId = 1, ProductName = "Pandesal", Quantity = 40m }],
+        };
+        await using (var dbContext = CreateDbContext())
+        {
+            dbContext.ProductionOrders.Add(order);
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var plans = new SavedPlanRepository(CreateDbContextFactory());
+        var plan = await plans.SaveAsync(
+            new SavedPlan
+            {
+                Name = "Saturday", SavedAt = at, MakeOn = order.NeededOn, PreparedBy = "Ana Reyes",
+                Lines = [new SavedPlanLine { ProductId = 1, ProductName = "Pandesal", Units = 40m }],
+                Orders = [new SavedPlanOrder { ProductionOrderId = order.Id }],
+            },
+            Cancellation);
+        var approved = await plans.ApproveAsync(plan.Id, plan.Version, "Ben Cruz", at, Cancellation);
+        var sheet = (await plans.IssueSheetsAsync(
+            approved.Id,
+            approved.Version,
+            [new BatchSheet { RmsSubAssemblyId = 10, MixName = "Pandesal Dough", BatchNumber = 1, BatchCount = 1, ForText = "Pandesal 40 pcs", OrdersServed = "R-1" }],
+            at,
+            Cancellation)).Single();
+
+        await using (var dbContext = CreateDbContext())
+        {
+            Pack Kit(string group, string ingredient, decimal grams) => new()
+            {
+                BatchSheetId = sheet.Id, RmsSubAssemblyId = 10, MixName = "Pandesal Dough", RoleName = "Dough", BatchNumber = 1, GroupName = group,
+                TotalGrams = grams, PreparedAt = at, Status = PackStatus.OnHand,
+                Lines = [new PackLine { RmsIngredientId = 1, IngredientName = ingredient, Grams = grams }],
+            };
+            dbContext.PrepSessions.Add(new PrepSession
+            {
+                PreparedAt = at, Source = PrepSource.Schedule, SourceDescription = "PS-2026-0001 Batch Sheets",
+                Packs = [Kit("Dry", "Flour", 1000m), Kit("Wet", "Water", 600m)],
+            });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        return (sheet.Id, order.Id);
+    }
+
     /// <summary>A store, saved straight to the database (Respawn takes the seeded Main Store away with the rest).</summary>
     protected async Task<Store> AddStoreAsync(string name = "Main Store", bool isActive = true)
     {

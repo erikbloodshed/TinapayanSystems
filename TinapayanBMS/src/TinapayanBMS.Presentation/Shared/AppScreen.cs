@@ -9,6 +9,8 @@ public enum AppScreen
     Orders,
     StandingOrders,
     Prepare,
+    BatchSheets,
+    DailyChecks,
     Plan,
     Packs,
     Mixes,

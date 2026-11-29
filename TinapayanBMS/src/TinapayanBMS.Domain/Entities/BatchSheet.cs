@@ -44,4 +44,27 @@ public sealed class BatchSheet
 
     /// <summary>When the schedule's revision voided it; null while it stands.</summary>
     public DateTime? VoidedAt { get; set; }
+
+    /// <summary>QA's check-weigh (control C11): who, when, and whether every ingredient passed; null until checked.</summary>
+    public string? CheckedBy { get; set; }
+
+    public DateTime? CheckedAt { get; set; }
+
+    public bool? CheckPassed { get; set; }
+
+    /// <summary>What failed, for the kit's Storekeeper to correct or weigh again.</summary>
+    public string? CheckNote { get; set; }
+
+    /// <summary>The Production Supervisor's release of both kits to the line (control C12).</summary>
+    public string? ReleasedBy { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    /// <summary>The Line Lead's receipt on the line (step 17).</summary>
+    public string? ReceivedBy { get; set; }
+
+    public DateTime? ReceivedAt { get; set; }
+
+    /// <summary>PostgreSQL's xmin (SavedVersionRules): each step is refused over another PC's since.</summary>
+    public uint Version { get; set; }
 }

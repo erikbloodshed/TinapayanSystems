@@ -22,7 +22,7 @@ public partial class PackLineEntityType
             "TinapayanBMS.Domain.Entities.PackLine",
             typeof(PackLine),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 9,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -37,6 +37,26 @@ public partial class PackLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var actualGrams = runtimeEntityType.AddProperty(
+            "ActualGrams",
+            typeof(decimal?),
+            propertyInfo: typeof(PackLine).GetProperty("ActualGrams", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackLine).GetField("<ActualGrams>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        actualGrams.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        actualGrams.AddAnnotation("Relational:ColumnName", "actual_grams");
+
+        var expiry = runtimeEntityType.AddProperty(
+            "Expiry",
+            typeof(DateOnly?),
+            propertyInfo: typeof(PackLine).GetProperty("Expiry", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackLine).GetField("<Expiry>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        expiry.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        expiry.AddAnnotation("Relational:ColumnName", "expiry");
 
         var grams = runtimeEntityType.AddProperty(
             "Grams",
@@ -57,6 +77,16 @@ public partial class PackLineEntityType
             maxLength: 200);
         ingredientName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         ingredientName.AddAnnotation("Relational:ColumnName", "ingredient_name");
+
+        var lot = runtimeEntityType.AddProperty(
+            "Lot",
+            typeof(string),
+            propertyInfo: typeof(PackLine).GetProperty("Lot", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackLine).GetField("<Lot>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 200);
+        lot.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        lot.AddAnnotation("Relational:ColumnName", "lot");
 
         var packId = runtimeEntityType.AddProperty(
             "PackId",

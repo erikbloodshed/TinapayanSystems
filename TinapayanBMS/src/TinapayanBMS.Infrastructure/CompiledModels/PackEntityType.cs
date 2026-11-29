@@ -23,7 +23,7 @@ public partial class PackEntityType
             "TinapayanBMS.Domain.Entities.Pack",
             typeof(Pack),
             baseEntityType,
-            propertyCount: 17,
+            propertyCount: 18,
             navigationCount: 4,
             foreignKeyCount: 3,
             unnamedIndexCount: 4,
@@ -197,6 +197,16 @@ public partial class PackEntityType
             sentinel: 0u);
         version.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         version.AddAnnotation("Relational:ColumnName", "xmin");
+
+        var weighedBy = runtimeEntityType.AddProperty(
+            "WeighedBy",
+            typeof(string),
+            propertyInfo: typeof(Pack).GetProperty("WeighedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Pack).GetField("<WeighedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        weighedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        weighedBy.AddAnnotation("Relational:ColumnName", "weighed_by");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

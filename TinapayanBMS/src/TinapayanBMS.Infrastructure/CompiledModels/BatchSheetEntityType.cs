@@ -21,7 +21,7 @@ public partial class BatchSheetEntityType
             "TinapayanBMS.Domain.Entities.BatchSheet",
             typeof(BatchSheet),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 22,
             foreignKeyCount: 1,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -54,6 +54,45 @@ public partial class BatchSheetEntityType
             sentinel: 0);
         batchNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         batchNumber.AddAnnotation("Relational:ColumnName", "batch_number");
+
+        var checkNote = runtimeEntityType.AddProperty(
+            "CheckNote",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("CheckNote", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<CheckNote>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 500);
+        checkNote.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        checkNote.AddAnnotation("Relational:ColumnName", "check_note");
+
+        var checkPassed = runtimeEntityType.AddProperty(
+            "CheckPassed",
+            typeof(bool?),
+            propertyInfo: typeof(BatchSheet).GetProperty("CheckPassed", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<CheckPassed>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        checkPassed.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        checkPassed.AddAnnotation("Relational:ColumnName", "check_passed");
+
+        var checkedAt = runtimeEntityType.AddProperty(
+            "CheckedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(BatchSheet).GetProperty("CheckedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<CheckedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        checkedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        checkedAt.AddAnnotation("Relational:ColumnName", "checked_at");
+        checkedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var checkedBy = runtimeEntityType.AddProperty(
+            "CheckedBy",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("CheckedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<CheckedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        checkedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        checkedBy.AddAnnotation("Relational:ColumnName", "checked_by");
 
         var forText = runtimeEntityType.AddProperty(
             "ForText",
@@ -110,6 +149,46 @@ public partial class BatchSheetEntityType
         ordersServed.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         ordersServed.AddAnnotation("Relational:ColumnName", "orders_served");
 
+        var receivedAt = runtimeEntityType.AddProperty(
+            "ReceivedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(BatchSheet).GetProperty("ReceivedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<ReceivedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        receivedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivedAt.AddAnnotation("Relational:ColumnName", "received_at");
+        receivedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var receivedBy = runtimeEntityType.AddProperty(
+            "ReceivedBy",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("ReceivedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<ReceivedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        receivedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivedBy.AddAnnotation("Relational:ColumnName", "received_by");
+
+        var releasedAt = runtimeEntityType.AddProperty(
+            "ReleasedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(BatchSheet).GetProperty("ReleasedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<ReleasedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        releasedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        releasedAt.AddAnnotation("Relational:ColumnName", "released_at");
+        releasedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var releasedBy = runtimeEntityType.AddProperty(
+            "ReleasedBy",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("ReleasedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<ReleasedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        releasedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        releasedBy.AddAnnotation("Relational:ColumnName", "released_by");
+
         var rmsSubAssemblyId = runtimeEntityType.AddProperty(
             "RmsSubAssemblyId",
             typeof(int),
@@ -136,6 +215,19 @@ public partial class BatchSheetEntityType
             sentinel: 0);
         scheduleRevision.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         scheduleRevision.AddAnnotation("Relational:ColumnName", "schedule_revision");
+
+        var version = runtimeEntityType.AddProperty(
+            "Version",
+            typeof(uint),
+            propertyInfo: typeof(BatchSheet).GetProperty("Version", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<Version>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            concurrencyToken: true,
+            valueGenerated: ValueGenerated.OnAddOrUpdate,
+            beforeSaveBehavior: PropertySaveBehavior.Ignore,
+            afterSaveBehavior: PropertySaveBehavior.Ignore,
+            sentinel: 0u);
+        version.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        version.AddAnnotation("Relational:ColumnName", "xmin");
 
         var voidedAt = runtimeEntityType.AddProperty(
             "VoidedAt",

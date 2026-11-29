@@ -78,6 +78,8 @@ public sealed class VimKeysState(IViewStateStore viewState, SyncState sync)
         AppScreen.Orders => "orders",
         AppScreen.StandingOrders => "standing-orders",
         AppScreen.Prepare => "prepare",
+        AppScreen.BatchSheets => "batch-sheets",
+        AppScreen.DailyChecks => "daily-checks",
         AppScreen.Plan => "plan",
         AppScreen.Packs => "packs",
         AppScreen.Mixes => "mixes",

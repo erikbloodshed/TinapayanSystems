@@ -14,4 +14,13 @@ public sealed class PackLine
     public decimal Grams { get; set; }
 
     public int SortOrder { get; set; }
+
+    /// <summary>What the Storekeeper actually weighed against <see cref="Grams"/>, the target (SOP-PRD-001, step 14); null until recorded.</summary>
+    public decimal? ActualGrams { get; set; }
+
+    /// <summary>The lot it was weighed from; a line from two lots names both.</summary>
+    public string? Lot { get; set; }
+
+    /// <summary>The lot's expiry.</summary>
+    public DateOnly? Expiry { get; set; }
 }

@@ -16,6 +16,11 @@ public sealed class BatchSheetConfiguration : IEntityTypeConfiguration<BatchShee
         builder.Property(s => s.OrdersServed).HasMaxLength(BatchSheet.TextMaxLength).IsRequired();
         builder.HasOne<SavedPlan>().WithMany().HasForeignKey(s => s.SavedPlanId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => s.SavedPlanId);
+        builder.Property(s => s.CheckedBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.Property(s => s.CheckNote).HasMaxLength(BatchSheet.TextMaxLength);
+        builder.Property(s => s.ReleasedBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.Property(s => s.ReceivedBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.Property(s => s.Version).IsRowVersion();
         builder.ToTable(t => t.HasCheckConstraint("ck_batch_sheets_batch", "batch_number >= 1 AND batch_number <= batch_count"));
     }
 }

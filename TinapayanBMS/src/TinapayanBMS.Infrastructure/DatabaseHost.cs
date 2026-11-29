@@ -25,7 +25,9 @@ public static class DatabaseHost
         services.AddDbContextFactory<TinapayanBMSDbContext>(options => TinapayanBMSDbContext.Configure(options, connectionString));
 
         services.AddSingleton<IAccessSettingsRepository, AccessSettingsRepository>();
+        services.AddSingleton<IBatchSheetRepository, BatchSheetRepository>();
         services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
+        services.AddSingleton<IDailyCheckRepository, DailyCheckRepository>();
         services.AddSingleton<IStoreRepository, StoreRepository>();
         services.AddSingleton<IStaffRepository, StaffRepository>();
         services.AddSingleton<IProductRuleRepository, ProductRuleRepository>();

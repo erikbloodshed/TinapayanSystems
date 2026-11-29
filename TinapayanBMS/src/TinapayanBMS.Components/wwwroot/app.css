@@ -1062,3 +1062,68 @@ input.e-input {
 .staff-table td:not(:first-child) {
     text-align: center;
 }
+
+/* Batch Sheets: the list's rows picked by a click; a kit's table under its title. */
+.sheets-table tbody tr {
+    cursor: pointer;
+}
+
+.sheets-table tbody tr.selected {
+    background: var(--color-selected, #dce8f5);
+}
+
+.sheet-kit {
+    margin-top: 12px;
+}
+
+/* Daily Checks: the entry strip wraps on a narrow window. */
+.daily-check-strip {
+    flex-wrap: wrap;
+}
+
+/* Batch Sheets: the list narrower than Packs', as the picked sheet's kits are tables to type into. */
+.sheets-screen .packs-list {
+    flex: 2;
+}
+
+.sheets-screen .pack-details {
+    flex: 3;
+    width: auto;
+    max-width: none;
+}
+
+.sheets-table th,
+.sheets-table td,
+.sheet-kit td.muted {
+    white-space: nowrap;
+}
+
+.sheets-screen .packs-list {
+    overflow-x: auto;
+}
+
+/* A read-only table on a card (Plan's orders, Batch Sheets, Daily Checks): headings left, cells apart, a rule between rows. */
+.sheet-table {
+    border-collapse: collapse;
+}
+
+.sheet-table th {
+    text-align: left;
+    font-weight: 600;
+    padding: 4px 12px 4px 0;
+    border-bottom: 1px solid var(--color-border, #ccd0da);
+}
+
+.sheet-table td {
+    padding: 4px 12px 4px 0;
+    border-bottom: 1px solid var(--color-border-subtle, #e6e9ef);
+}
+
+.sheet-table th.col-number,
+.sheet-table td.cell-number {
+    text-align: right;
+}
+
+.check-time {
+    width: 130px;
+}
