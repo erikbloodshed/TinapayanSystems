@@ -101,6 +101,8 @@ public static class ServiceRegistration
         services.AddScoped<RequirementsState>();
         services.AddScoped<AdjustmentsState>();
         services.AddScoped<PurchasesState>();
+        services.AddScoped<RequisitionsState>();
+        services.AddScoped<UsageState>();
         services.AddScoped<PrepareState>();
         services.AddScoped<PlanState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PlanState>());

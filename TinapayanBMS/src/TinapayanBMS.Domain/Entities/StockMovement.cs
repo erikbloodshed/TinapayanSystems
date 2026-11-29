@@ -46,4 +46,7 @@ public sealed class StockMovement
 
     /// <summary>The receiving record it came in on, for a receipt.</summary>
     public int? ReceiptId { get; set; }
+
+    /// <summary>The Batch Sheet kit's line it was used by, for a use: each such line is posted once.</summary>
+    public int? PackLineId { get; set; }
 }

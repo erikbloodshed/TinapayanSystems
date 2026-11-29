@@ -222,10 +222,11 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
 | 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
 | 11. Issue the Batch Sheets | Production Planner | **Issue Batch Sheets**, **Print Schedule** |
-| 14. Weigh the kits | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit** |
+| 11–13. Issue the requisition; release from primary storage; count in at pre-weigh (C9, C10) | Production Planner; P&W Officer; Storekeepers | [Stock](#12-stock) → **Requisitions** |
+| 14. Weigh the kits, and post what they used | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit**; [Stock](#12-stock) → **Usage** |
 | 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
 
-Steps 12 and 13 (the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out. The stock cards they post to, receiving, the Material Requirement, Stock Adjustment Requests and purchases are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
+Every step is in TinapayanBMS: the stock cards, receiving, the Material Requirement, Stock Adjustment Requests, purchases, the requisitions and transfers, and posting what the kits used are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
 
 ### Log an order
 
@@ -403,7 +404,7 @@ The **Batch Sheets** screen takes a Batch Sheet from the pre-weigh department to
 
 The list shows the sheets weighed on [Prepare](#9-prepare), with their step. **Show** picks which: **To do** (anything not yet received) to start with, **To weigh**, **To check**, **To release**, **To receive**, **Received** or **All**. Pick a sheet to see, on the right, the allergens in its batch and its products' recipe versions, then its kits, a table each, one for each group the mix is divided into (Dry, Wet, …).
 
-1. **Record each kit.** For each ingredient, type the **Actual** grams weighed (the difference from the target shows beside it, in orange when it's outside the ingredient's **Tolerance** from TinapayanRMS), the **Lot** it came from (a line from two lots names both) and its **Expiry**. Pick the Storekeeper under **Weighed By**, and press **Record Kit**. The sheet is *To check* once every kit is recorded.
+1. **Record each kit.** For each ingredient, type the **Actual** grams weighed (the difference from the target shows beside it, in orange when it's outside the ingredient's **Tolerance** from TinapayanRMS), the **Lot** it came from (a line from two lots names both) and its **Expiry**. Pick the Storekeeper under **Weighed By**, and press **Record Kit**. The sheet is *To check* once every kit is recorded. A kit whose use is posted to pre-weigh's stock cards ([Stock](#12-stock) → **Usage**) is kept as it was.
 2. **Check-weigh (QA, control C11).** Pick who in QA checks it; whoever weighed one of its kits isn't offered, as the person who weighs doesn't check-weigh. Press **Passed** when every ingredient is within its tolerance, from the right lot and expiry, labelled, and in the right kit: it's refused while a weight is outside its tolerance. Otherwise type what failed and press **Failed**: the sheet goes back to its Storekeeper, who corrects the kit and records it again, and QA checks it again.
 3. **Release (Production Supervisor, control C12).** Once QA has passed it, pick the Supervisor and press **Release to the Line**: both kits go together.
 4. **Received on the line (Line Lead).** Pick the Line Lead and press **Received** once both kits are there, labelled and intact, and the wet kit still cold.
@@ -420,7 +421,7 @@ The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pic
 
 ## 12. Stock
 
-The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has five tabs along the top.
+The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has seven tabs along the top.
 
 ### Stock Cards
 
@@ -477,6 +478,22 @@ A **purchase** (step 7, control C6) buys a requirement's shortfall; Upper Manage
 4. **Receive it** on the **Receiving** tab: pick it under **Against**, which fills in the supplier and a line for each material still to come; add each lot and expiry, check it, and **Receive**. The purchase shows what's been received of each line, and is **Received** once all of it has come.
 
 If it can't arrive in time, tell the Production Planner the same day (section 8).
+
+### Requisitions
+
+The **Material Requisition & Transfer** slip (steps 11–13, controls C9 and C10) moves what a schedule needs from primary storage to pre-weigh.
+
+1. **Issue** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue**. It's numbered (MRS-2026-0001) and names the schedule's Batch Sheets. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers (**From Pre-weigh**), and what's **To Transfer** from primary storage. Nothing is transferred for a schedule that isn't approved.
+2. **Release** (the P&W Officer, C9): pick who releases it and press **Release**. TinapayanBMS picks the lots, earliest expiry first, from primary storage's lots still in date on the production day, takes them off their cards and lists them under **Released**, with where each came from. If primary storage hasn't enough of something, nothing is released and it says what's short: receive its purchase first, or tell the Production Planner.
+3. **Count In** (a Storekeeper, C10): count each lot in at pre-weigh: quantity, lot and expiry. Type what came under **Counted In** (what was released, to start with), pick who counted it, and press **Count In**. What came goes onto pre-weigh's cards; what didn't goes back onto the card it left, so both cards show what actually moved. More than was released can't be counted in: settle it with the P&W Officer there and then.
+
+A slip whose materials pre-weigh's stock covers in full is *Done* as it's issued.
+
+### Usage
+
+What the Batch Sheets used (step 14), for the Storekeepers to post to pre-weigh's stock cards the same day. Each Batch Sheet whose kits are recorded on [Batch Sheets](#10-batch-sheets) is listed with its lines: kit, ingredient, lot and expiry, and grams (the actual weighed, or the target when none was typed). Pick who posts it at the top right, then press a sheet's **Post**: each line comes off its lot's pre-weigh card. A lot that isn't on pre-weigh's card, or hasn't the grams, refuses the whole sheet: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't listed: their own sheets' lines are what they're made of. What stays on the cards is the excess, kept for later batches and sudden orders.
+
+Once a kit is posted, it's kept as it was: Record Kit on Batch Sheets refuses it.
 
 ## 13. Packs
 

@@ -22,9 +22,9 @@ public partial class StockMovementEntityType
             "TinapayanBMS.Domain.Entities.StockMovement",
             typeof(StockMovement),
             baseEntityType,
-            propertyCount: 14,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 3,
+            propertyCount: 15,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -114,6 +114,15 @@ public partial class StockMovementEntityType
         materialName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         materialName.AddAnnotation("Relational:ColumnName", "material_name");
 
+        var packLineId = runtimeEntityType.AddProperty(
+            "PackLineId",
+            typeof(int?),
+            propertyInfo: typeof(StockMovement).GetProperty("PackLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StockMovement).GetField("<PackLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        packLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        packLineId.AddAnnotation("Relational:ColumnName", "pack_line_id");
+
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
             typeof(decimal),
@@ -173,12 +182,17 @@ public partial class StockMovementEntityType
         index.AddAnnotation("Relational:Name", "ix_stock_movements_location_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { receiptId });
-        index0.AddAnnotation("Relational:Name", "ix_stock_movements_receipt_id");
+            new[] { packLineId },
+            unique: true);
+        index0.AddAnnotation("Relational:Name", "ix_stock_movements_pack_line_id");
 
         var index1 = runtimeEntityType.AddIndex(
+            new[] { receiptId });
+        index1.AddAnnotation("Relational:Name", "ix_stock_movements_receipt_id");
+
+        var index2 = runtimeEntityType.AddIndex(
             new[] { rmsMaterialId, locationId });
-        index1.AddAnnotation("Relational:Name", "ix_stock_movements_rms_material_id_location_id");
+        index2.AddAnnotation("Relational:Name", "ix_stock_movements_rms_material_id_location_id");
 
         return runtimeEntityType;
     }
@@ -196,6 +210,17 @@ public partial class StockMovementEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PackLineId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_movements_pack_lines_pack_line_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReceiptId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

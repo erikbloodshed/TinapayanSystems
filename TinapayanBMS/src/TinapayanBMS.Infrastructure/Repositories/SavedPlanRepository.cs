@@ -170,6 +170,11 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             throw new BusinessRuleException($"{saved.ScheduleNumber} has a Material Requirement, which keeps it in the records.");
         }
 
+        if (await dbContext.MaterialRequisitions.AnyAsync(r => r.SavedPlanId == id, cancellationToken))
+        {
+            throw new BusinessRuleException($"{saved.ScheduleNumber} has a Material Requisition, which keeps it in the records.");
+        }
+
         dbContext.Entry(saved).Property(p => p.Version).OriginalValue = version;
         dbContext.SavedPlans.Remove(saved);
         try

@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("286374a1-5dbc-4f90-803b-19b7baa90a88"), entityTypeCount: 44)
+        : base(skipDetectChanges: false, modelId: new Guid("f6ac2e7d-d752-46f9-8e5d-b3fcfc399300"), entityTypeCount: 47)
     {
     }
 
@@ -27,6 +27,9 @@ public partial class TinapayanBMSDbContextModel
         var formSeries = FormSeriesEntityType.Create(this);
         var materialRequirement = MaterialRequirementEntityType.Create(this);
         var materialRequirementLine = MaterialRequirementLineEntityType.Create(this);
+        var materialRequisition = MaterialRequisitionEntityType.Create(this);
+        var materialRequisitionLine = MaterialRequisitionLineEntityType.Create(this);
+        var materialRequisitionRelease = MaterialRequisitionReleaseEntityType.Create(this);
         var mixLinePart = MixLinePartEntityType.Create(this);
         var orderSettings = OrderSettingsEntityType.Create(this);
         var pack = PackEntityType.Create(this);
@@ -66,6 +69,10 @@ public partial class TinapayanBMSDbContextModel
         BatchSheetEntityType.CreateForeignKey1(batchSheet, savedPlan);
         MaterialRequirementEntityType.CreateForeignKey1(materialRequirement, savedPlan);
         MaterialRequirementLineEntityType.CreateForeignKey1(materialRequirementLine, materialRequirement);
+        MaterialRequisitionEntityType.CreateForeignKey1(materialRequisition, savedPlan);
+        MaterialRequisitionLineEntityType.CreateForeignKey1(materialRequisitionLine, materialRequisition);
+        MaterialRequisitionReleaseEntityType.CreateForeignKey1(materialRequisitionRelease, stockLocation);
+        MaterialRequisitionReleaseEntityType.CreateForeignKey2(materialRequisitionRelease, materialRequisition);
         MixLinePartEntityType.CreateForeignKey1(mixLinePart, componentGroup);
         PackEntityType.CreateForeignKey1(pack, batchSheet);
         PackEntityType.CreateForeignKey2(pack, componentGroup);
@@ -89,7 +96,8 @@ public partial class TinapayanBMSDbContextModel
         StandingOrderLineEntityType.CreateForeignKey1(standingOrderLine, standingOrder);
         StockAdjustmentEntityType.CreateForeignKey1(stockAdjustment, stockLocation);
         StockMovementEntityType.CreateForeignKey1(stockMovement, stockLocation);
-        StockMovementEntityType.CreateForeignKey2(stockMovement, stockReceipt);
+        StockMovementEntityType.CreateForeignKey2(stockMovement, packLine);
+        StockMovementEntityType.CreateForeignKey3(stockMovement, stockReceipt);
         StockReceiptEntityType.CreateForeignKey1(stockReceipt, stockLocation);
         StockReceiptEntityType.CreateForeignKey2(stockReceipt, purchase);
         StockReceiptLineEntityType.CreateForeignKey1(stockReceiptLine, stockReceipt);
@@ -103,6 +111,9 @@ public partial class TinapayanBMSDbContextModel
         FormSeriesEntityType.CreateAnnotations(formSeries);
         MaterialRequirementEntityType.CreateAnnotations(materialRequirement);
         MaterialRequirementLineEntityType.CreateAnnotations(materialRequirementLine);
+        MaterialRequisitionEntityType.CreateAnnotations(materialRequisition);
+        MaterialRequisitionLineEntityType.CreateAnnotations(materialRequisitionLine);
+        MaterialRequisitionReleaseEntityType.CreateAnnotations(materialRequisitionRelease);
         MixLinePartEntityType.CreateAnnotations(mixLinePart);
         OrderSettingsEntityType.CreateAnnotations(orderSettings);
         PackEntityType.CreateAnnotations(pack);

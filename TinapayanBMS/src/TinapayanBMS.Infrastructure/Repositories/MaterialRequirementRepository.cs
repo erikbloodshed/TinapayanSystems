@@ -139,7 +139,7 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
     }
 
     /// <summary>Each material's balance in a store, of the lots in date on <paramref name="day"/>, every location of the store together.</summary>
-    private static async Task<IReadOnlyDictionary<int, decimal>> UsableBalancesAsync(
+    internal static async Task<IReadOnlyDictionary<int, decimal>> UsableBalancesAsync(
         TinapayanBMSDbContext dbContext, StockStore store, DateOnly day, IReadOnlyList<int> materialIds, CancellationToken cancellationToken)
     {
         var locationIds = await dbContext.StockLocations.AsNoTracking().Where(l => l.Store == store).Select(l => l.Id).ToListAsync(cancellationToken);

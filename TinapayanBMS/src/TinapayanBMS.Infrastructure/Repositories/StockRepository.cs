@@ -97,6 +97,12 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
     public async Task<IReadOnlyList<StockLot>> GetLotsAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await LotsAsync(dbContext, cancellationToken);
+    }
+
+    /// <summary>Every lot with grams left (or below none), by material, then earliest expiry, then pre-weigh first.</summary>
+    internal static async Task<IReadOnlyList<StockLot>> LotsAsync(TinapayanBMSDbContext dbContext, CancellationToken cancellationToken)
+    {
         var locations = await dbContext.StockLocations.AsNoTracking().ToDictionaryAsync(l => l.Id, cancellationToken);
         var balances = await dbContext.StockMovements.AsNoTracking()
             .GroupBy(m => new { m.LocationId, m.RmsMaterialId, m.Lot, m.Expiry })
@@ -303,6 +309,75 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
     }
 
 
+
+    public async Task<IReadOnlyList<UsageLine>> GetUsageToPostAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await UsageAsync(dbContext, null, cancellationToken);
+    }
+
+    public async Task PostUsageAsync(int sheetId, string postedBy, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        StaffRules.EnsureSigns(
+            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), postedBy, StockRules.CustodianOf(StockStore.PreWeigh), "posts it", StockRules.CustodianName(StockStore.PreWeigh));
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockLock})", cancellationToken);
+        var lines = await UsageAsync(dbContext, sheetId, cancellationToken);
+        if (lines.Count == 0)
+        {
+            throw new BusinessRuleException("That sheet has nothing left to post: its kits' lines are on the cards already.");
+        }
+
+        var preWeigh = await dbContext.StockLocations.AsNoTracking().SingleAsync(l => l.Id == StockLocation.PreWeighId, cancellationToken);
+        var taken = new Dictionary<(int, string, DateOnly), decimal>();
+        foreach (var line in lines)
+        {
+            if (line.Lot is not { Length: > 0 } lot || line.Expiry is not { } expiry)
+            {
+                throw new BusinessRuleException($"{line.SheetNumber}'s {line.MaterialName} has no lot and expiry: record them on its kit on Batch Sheets first.");
+            }
+
+            var key = (line.MaterialId, lot.ToUpperInvariant(), expiry);
+            var before = taken.GetValueOrDefault(key);
+            var balance = await LotBalanceAsync(dbContext, preWeigh.Id, line.MaterialId, lot, expiry, cancellationToken) - before;
+            StockRules.EnsureCanTake(balance, line.Grams, line.MaterialName, lot, preWeigh.Name);
+            taken[key] = before + line.Grams;
+            dbContext.StockMovements.Add(new StockMovement
+            {
+                At = at, LocationId = preWeigh.Id, RmsMaterialId = line.MaterialId, MaterialName = line.MaterialName, Lot = lot, Expiry = expiry,
+                Kind = StockMovementKind.Used, Quantity = -line.Grams, Reference = line.SheetNumber, Reason = line.Kit + " kit", By = postedBy.Trim(), PackLineId = line.PackLineId,
+            });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>The recorded kits' lines of purchased ingredients with no card line yet, of one sheet or of all, by sheet.</summary>
+    private static async Task<IReadOnlyList<UsageLine>> UsageAsync(TinapayanBMSDbContext dbContext, int? sheetId, CancellationToken cancellationToken)
+    {
+        var purchased = dbContext.RecipeIngredients.Where(i => i.Source == "Purchased").Select(i => i.Id);
+        var posted = dbContext.StockMovements.Where(m => m.PackLineId != null).Select(m => m.PackLineId!.Value);
+        var rows = await (
+                from line in dbContext.PackLines.AsNoTracking()
+                join pack in dbContext.Packs on line.PackId equals pack.Id
+                join sheet in dbContext.BatchSheets on pack.BatchSheetId equals sheet.Id
+                where pack.WeighedBy != null && sheet.VoidedAt == null && (sheetId == null || sheet.Id == sheetId)
+                    && purchased.Contains(line.RmsIngredientId) && !posted.Contains(line.Id)
+                select new
+                {
+                    line.Id, SheetId = sheet.Id, sheet.Number, pack.GroupName, line.RmsIngredientId, line.IngredientName, line.Lot, line.Expiry,
+                    Grams = line.ActualGrams ?? line.Grams, line.SortOrder,
+                })
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. rows.OrderBy(r => r.Number, StringComparer.Ordinal).ThenBy(r => r.GroupName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.SortOrder)
+                .Select(r => new UsageLine(r.Id, r.SheetId, r.Number, r.GroupName, r.RmsIngredientId, r.IngredientName, r.Lot, r.Expiry, r.Grams)),
+        ];
+    }
     /// <summary>Refuses receiving against a purchase that isn't placed with the supplier (step 8: received against its order).</summary>
     private static async Task EnsureReceivableAgainstAsync(TinapayanBMSDbContext dbContext, int? purchaseId, CancellationToken cancellationToken)
     {

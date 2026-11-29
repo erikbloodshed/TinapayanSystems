@@ -16,6 +16,12 @@ public sealed record StockLot(int LocationId, string LocationName, StockStore St
 public sealed record StockLoss(int LocationId, int MaterialId, string Lot, DateOnly Expiry, decimal Grams, string Reason, string By, string ConfirmedBy);
 
 /// <summary>
+/// A line of a Batch Sheet's kit recorded and not yet taken off pre-weigh's cards (step 14): the grams weighed (its actual,
+/// or its target when none was typed) of one lot.
+/// </summary>
+public sealed record UsageLine(int PackLineId, int SheetId, string SheetNumber, string Kit, int MaterialId, string MaterialName, string? Lot, DateOnly? Expiry, decimal Grams);
+
+/// <summary>
 /// The stock: primary storage's locations and the pre-weigh department, their stock cards per material and lot, and what's
 /// posted to them. Every post that takes stock out holds the stock's advisory lock for its transaction, so two PCs never
 /// take the same grams.
@@ -68,4 +74,16 @@ public interface IStockRepository
 
     /// <summary>The custodian posts an approved request: the difference goes onto the lot's card as an adjustment.</summary>
     Task PostAdjustmentAsync(int id, uint version, string postedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The recorded kits' lines of purchased ingredients not yet taken off pre-weigh's cards, by sheet. A made ingredient's
+    /// line has no card of its own: its sheet's lines are what it's made of.
+    /// </summary>
+    Task<IReadOnlyList<UsageLine>> GetUsageToPostAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A Storekeeper posts what a Batch Sheet's kits used (step 14): each line's grams off its lot's pre-weigh card, once
+    /// each, all or none, refused when a lot isn't on the card or hasn't the grams.
+    /// </summary>
+    Task PostUsageAsync(int sheetId, string postedBy, DateTime at, CancellationToken cancellationToken);
 }

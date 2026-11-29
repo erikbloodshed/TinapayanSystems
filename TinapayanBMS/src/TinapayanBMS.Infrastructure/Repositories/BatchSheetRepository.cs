@@ -41,6 +41,13 @@ public sealed class BatchSheetRepository(IDbContextFactory<TinapayanBMSDbContext
             ?? throw new BusinessRuleException($"That kit isn't one of {sheet.Number}'s.");
         StaffRules.EnsureSigns(
             await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), weighedBy, StaffRoles.DryStorekeeper | StaffRoles.WetStorekeeper, "weighed the kit", "Storekeeper");
+        var lineIds = kit.Lines.Select(l => l.Id).ToList();
+        if (await dbContext.StockMovements.AnyAsync(m => m.PackLineId != null && lineIds.Contains(m.PackLineId.Value), cancellationToken))
+        {
+            throw new BusinessRuleException(
+                $"{sheet.Number}'s {kit.GroupName} kit is posted to pre-weigh's stock cards already, so it's kept as it was. A difference is a Stock Adjustment Request.");
+        }
+
         foreach (var weighed in lines)
         {
             if (kit.Lines.FirstOrDefault(l => l.Id == weighed.PackLineId) is { } line)

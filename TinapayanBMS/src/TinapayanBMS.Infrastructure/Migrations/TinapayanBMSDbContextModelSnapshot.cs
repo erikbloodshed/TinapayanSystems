@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129161447_AddPurchases";
+    public override string LastMigrationId => "20261129163615_AddRequisitionsAndUsage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -594,6 +594,242 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_material_requirement_lines_counts", "(pre_weigh_counted IS NULL OR pre_weigh_counted >= 0) AND (primary_counted IS NULL OR primary_counted >= 0)");
 
                         t.HasCheckConstraint("ck_material_requirement_lines_required", "required_grams > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisition", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime?>("CountedInAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("counted_in_at");
+
+                b.Property<string>("CountedInBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("counted_in_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("ProductionDay")
+                    .HasColumnType("date")
+                    .HasColumnName("production_day");
+
+                b.Property<DateTime?>("ReleasedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("released_at");
+
+                b.Property<string>("ReleasedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("released_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("RequestedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<string>("RequestedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("requested_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SavedPlanId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_plan_id");
+
+                b.Property<string>("ScheduleNumber")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("schedule_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("ScheduleRevision")
+                    .HasColumnType("integer")
+                    .HasColumnName("schedule_revision");
+
+                b.Property<string>("SheetNumbers")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("sheet_numbers")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Shift")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("shift")
+                    .UseCollation("case_insensitive");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_requisitions");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_material_requisitions_number");
+
+                b.HasIndex("SavedPlanId", "ScheduleRevision")
+                    .IsUnique()
+                    .HasDatabaseName("ix_material_requisitions_saved_plan_id_schedule_revision");
+
+                b.ToTable("material_requisitions");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisitionLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("FromPreWeighGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("from_pre_weigh_grams");
+
+                b.Property<string>("Kits")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("kits")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("MaterialRequisitionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("material_requisition_id");
+
+                b.Property<decimal>("NeededGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("needed_grams");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("ToTransferGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("to_transfer_grams");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_requisition_line");
+
+                b.HasIndex("MaterialRequisitionId")
+                    .HasDatabaseName("ix_material_requisition_line_material_requisition_id");
+
+                b.ToTable("material_requisition_line", t =>
+                    {
+                        t.HasCheckConstraint("ck_material_requisition_lines_grams", "needed_grams > 0 AND from_pre_weigh_grams >= 0 AND to_transfer_grams >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisitionRelease", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal?>("CountedInGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("counted_in_grams");
+
+                b.Property<DateOnly>("Expiry")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("LocationName")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("location_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Lot")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("lot")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("MaterialRequisitionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("material_requisition_id");
+
+                b.Property<decimal>("ReleasedGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("released_grams");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_requisition_release");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_material_requisition_release_location_id");
+
+                b.HasIndex("MaterialRequisitionId")
+                    .HasDatabaseName("ix_material_requisition_release_material_requisition_id");
+
+                b.ToTable("material_requisition_release", t =>
+                    {
+                        t.HasCheckConstraint("ck_material_requisition_releases_grams", "released_grams > 0 AND (counted_in_grams IS NULL OR (counted_in_grams >= 0 AND counted_in_grams <= released_grams))");
                     });
             });
 
@@ -2546,6 +2782,10 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("material_name")
                     .UseCollation("case_insensitive");
 
+                b.Property<int?>("PackLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("pack_line_id");
+
                 b.Property<decimal>("Quantity")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -2576,6 +2816,10 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_stock_movements_location_id");
+
+                b.HasIndex("PackLineId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_movements_pack_line_id");
 
                 b.HasIndex("ReceiptId")
                     .HasDatabaseName("ix_stock_movements_receipt_id");
@@ -2805,6 +3049,43 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_material_requirement_lines_material_requirements_material_r");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisition", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.SavedPlan", null)
+                    .WithMany()
+                    .HasForeignKey("SavedPlanId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requisitions_saved_plans_saved_plan_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisitionLine", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.MaterialRequisition", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("MaterialRequisitionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requisition_line_material_requisitions_material_re");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisitionRelease", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StockLocation", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requisition_release_stock_locations_location_id");
+
+                b.HasOne("TinapayanBMS.Domain.Entities.MaterialRequisition", null)
+                    .WithMany("Releases")
+                    .HasForeignKey("MaterialRequisitionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requisition_release_material_requisitions_material");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.ComponentGroup", "Group")
@@ -3026,6 +3307,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_stock_movements_stock_locations_location_id");
 
+                b.HasOne("TinapayanBMS.Domain.Entities.PackLine", null)
+                    .WithMany()
+                    .HasForeignKey("PackLineId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_movements_pack_lines_pack_line_id");
+
                 b.HasOne("TinapayanBMS.Domain.Entities.StockReceipt", null)
                     .WithMany()
                     .HasForeignKey("ReceiptId")
@@ -3062,6 +3349,13 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirement", b =>
             {
                 b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequisition", b =>
+            {
+                b.Navigation("Lines");
+
+                b.Navigation("Releases");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>

@@ -33,6 +33,7 @@ public static class DatabaseHost
         services.AddSingleton<IStockRepository, StockRepository>();
         services.AddSingleton<IMaterialRequirementRepository, MaterialRequirementRepository>();
         services.AddSingleton<IPurchaseRepository, PurchaseRepository>();
+        services.AddSingleton<IRequisitionRepository, RequisitionRepository>();
         services.AddSingleton<IProductRuleRepository, ProductRuleRepository>();
         services.AddSingleton<IProductionOrderRepository, ProductionOrderRepository>();
         services.AddSingleton<IStandingOrderRepository, StandingOrderRepository>();

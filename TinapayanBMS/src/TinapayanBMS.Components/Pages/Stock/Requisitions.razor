@@ -1,0 +1,141 @@
+@page "/stock/requisitions"
+@using System.Globalization
+@using TinapayanBMS.ApplicationCore.Rules
+@using TinapayanBMS.Domain.Entities
+@inherits ScreenBase<RequisitionsState>
+
+<PageTitle>@(State!.Selected?.Number ?? "Requisitions") · Stock · TinapayanBMS</PageTitle>
+
+@* The Material Requisition & Transfer (SOP-PRD-001, steps 11–13, controls C9 and C10): issued for an approved schedule,
+   released from primary storage earliest expiry first, counted in at pre-weigh. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Material Requisitions</h2>
+        </div>
+        <p class="caption">One for each approved schedule, once its Material Requirement is worked out: what pre-weigh's stock covers, and what's to come from primary storage.</p>
+        <div class="move-strip daily-check-strip">
+            <div class="stock-lot-pick">
+                <PickField ID="mrs-schedule" TItem="SavedPlan" Items="State!.SchedulesToIssue" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToIssue"
+                           Placeholder="An approved schedule" />
+            </div>
+            <TextField ID="mrs-shift" @bind-Value="State!.Shift" Placeholder="Shift" />
+            <div class="plan-person">
+                <PickField ID="mrs-by" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.RequestedBy" Placeholder="Production Planner" />
+            </div>
+            <CommandButton Command="State!.IssueCommand" Icon="AppIcon.Add" Label="Issue" />
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Requisition</th><th>Schedule</th><th>Production Day</th><th>Step</th></tr></thead>
+                <tbody>
+                    @foreach (var mrs in State!.Requisitions)
+                    {
+                        <tr @key="mrs.Id" class="@(mrs.Id == State!.Selected?.Id ? "selected" : null)" @onclick="() => State!.Pick(mrs)">
+                            <td class="cell-text">@mrs.Number</td>
+                            <td class="cell-text">@mrs.ScheduleNumber rev @mrs.ScheduleRevision</td>
+                            <td class="cell-text">@mrs.ProductionDay.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)@(mrs.Shift is { } s ? " · " + s : "")</td>
+                            <td class="cell-text">@RequisitionsState.StepText(mrs)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Requisitions.Count == 0)
+            {
+                <p class="muted form-extra">No requisitions yet.</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } requisition)
+        {
+            <p class="muted">Pick a requisition to release or count it in.</p>
+        }
+        else
+        {
+            <h2 class="section-header">@requisition.Number · @RequisitionsState.StepText(requisition)</h2>
+            <p class="caption">@requisition.ScheduleNumber rev @requisition.ScheduleRevision · For @requisition.ProductionDay.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture)@(requisition.Shift is { } shift ? ", " + shift : "")@(requisition.SheetNumbers.Length > 0 ? " · " + requisition.SheetNumbers : "")</p>
+            <p class="caption">Requested by @RequisitionsState.StampText(requisition.RequestedBy, requisition.RequestedAt)</p>
+
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Material</th><th>Kit</th><th class="col-number">Needed (g)</th><th class="col-number">From Pre-weigh</th><th class="col-number">To Transfer</th></tr></thead>
+                <tbody>
+                    @foreach (var line in requisition.Lines)
+                    {
+                        <tr @key="line.Id">
+                            <td class="cell-text">@line.MaterialName</td>
+                            <td class="cell-text muted">@line.Kits</td>
+                            <td class="cell-number">@RequisitionsState.Grams(line.NeededGrams)</td>
+                            <td class="cell-number">@RequisitionsState.Grams(line.FromPreWeighGrams)</td>
+                            <td class="cell-number">@RequisitionsState.Grams(line.ToTransferGrams)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <div class="section-divider"></div>
+            <h3 class="section-header">Released (P&W Officer, C9)</h3>
+            @if (State!.Step == RequisitionStep.ToRelease)
+            {
+                <p class="caption">Releases only what's to transfer, from primary storage's lots in date on the production day, earliest expiry first, and takes them off their cards.</p>
+                <div class="move-strip">
+                    <div class="plan-person">
+                        <PickField ID="mrs-releaser" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.ReleasedBy" Placeholder="P&W Officer" />
+                    </div>
+                    <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Apply" Label="Release" />
+                </div>
+            }
+            else if (requisition.ReleasedAt is not null)
+            {
+                <p class="caption">@RequisitionsState.StampText(requisition.ReleasedBy, requisition.ReleasedAt)</p>
+                <table class="sheet-table requirement-lines">
+                    <thead><tr><th>Material</th><th>From</th><th>Lot</th><th>Expiry</th><th class="col-number">Released (g)</th><th class="col-number">Counted In (g)</th></tr></thead>
+                    <tbody>
+                        @foreach (var release in State!.Releases)
+                        {
+                            <tr @key="release.Id">
+                                <td class="cell-text">@release.Release.MaterialName</td>
+                                <td class="cell-text">@release.Release.LocationName</td>
+                                <td class="cell-text">@release.Release.Lot</td>
+                                <td class="cell-text">@release.ExpiryText</td>
+                                <td class="cell-number">@release.ReleasedText</td>
+                                <td><NumberField TValue="decimal?" Value="release.CountedIn" ValueChanged="v => release.CountedIn = v" Format="N0" Min="0" ReadOnly="State!.Step != RequisitionStep.ToCountIn" CssClass="cell-field" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p class="caption">Nothing to transfer: pre-weigh's stock covers it all.</p>
+            }
+
+            @if (requisition.ReleasedAt is not null)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Counted In (Storekeeper, C10)</h3>
+                @if (State!.Step == RequisitionStep.ToCountIn)
+                {
+                    <p class="caption">Count each lot in against the slip: quantity, lot and expiry. What didn't come goes back onto the card it left, settled with the P&W Officer there and then.</p>
+                    <div class="move-strip">
+                        <div class="plan-person">
+                            <PickField ID="mrs-counter" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.CountedInBy" Placeholder="Storekeeper" />
+                        </div>
+                        <CommandButton Command="State!.CountInCommand" Icon="AppIcon.Apply" Label="Count In" />
+                    </div>
+                }
+                else
+                {
+                    <p class="caption">@RequisitionsState.StampText(requisition.CountedInBy, requisition.CountedInAt)</p>
+                }
+            }
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

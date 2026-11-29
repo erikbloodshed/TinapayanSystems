@@ -23,5 +23,9 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder.HasOne<StockLocation>().WithMany().HasForeignKey(m => m.LocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockReceipt>().WithMany().HasForeignKey(m => m.ReceiptId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(m => new { m.RmsMaterialId, m.LocationId });
+
+        // A kit's line is taken off the card once.
+        builder.HasOne<PackLine>().WithMany().HasForeignKey(m => m.PackLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(m => m.PackLineId).IsUnique();
     }
 }

@@ -1,0 +1,52 @@
+@page "/stock/usage"
+@inherits ScreenBase<UsageState>
+
+<PageTitle>Usage · Stock · TinapayanBMS</PageTitle>
+
+@* What the Batch Sheets' recorded kits used (SOP-PRD-001, step 14), by lot, for a Storekeeper to post to pre-weigh's stock
+   cards the same day; what remains on the cards is the excess. *@
+<StockTabs />
+
+<div class="card-wrap">
+    <section class="card">
+        <div class="header-title-row">
+            <h2 class="section-header">Usage to Post</h2>
+            <div class="plan-person">
+                <PickField ID="usage-by" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.PostedBy" Placeholder="Posted by" />
+            </div>
+        </div>
+        <p class="caption">Each Batch Sheet's kits, once recorded on Batch Sheets, used these grams of these lots. Post each sheet to pre-weigh's stock cards the same day: what's left on them is the excess, kept for later batches. A lot that isn't on pre-weigh's card, or hasn't the grams, is refused: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't here: their own sheets' lines are.</p>
+
+        @foreach (var sheet in State!.Sheets)
+        {
+            <section @key="sheet.SheetId" class="sheet-kit">
+                <div class="header-title-row">
+                    <h3 class="section-header">@sheet.Number</h3>
+                    <ActionButton Icon="AppIcon.Save" Label="Post" Tooltip="Takes these lines off pre-weigh's cards, by lot." OnClick="() => State!.PostAsync(sheet)" />
+                </div>
+                <table class="sheet-table">
+                    <thead><tr><th>Kit</th><th>Ingredient</th><th>Lot · Expiry</th><th class="col-number">Grams</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in sheet.Lines)
+                        {
+                            <tr @key="line.PackLineId">
+                                <td class="cell-text">@line.Kit</td>
+                                <td class="cell-text">@line.MaterialName</td>
+                                <td class="cell-text @(line.Lot is { Length: > 0 } ? null : "warning-text")">@UsageSheet.LotText(line)</td>
+                                <td class="cell-number">@UsageSheet.GramsText(line)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        @if (State!.Sheets.Count == 0)
+        {
+            <p class="muted form-extra">Nothing to post: every recorded kit's use is on the cards.</p>
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}
