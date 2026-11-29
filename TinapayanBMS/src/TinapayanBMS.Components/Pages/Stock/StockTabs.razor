@@ -1,4 +1,5 @@
-@* The Stock tabs, a page each with its own address, as Settings' are: the stock cards, and receiving. *@
+@* The Stock tabs, a page each with its own address, as Settings' are: the stock cards, receiving, the Material
+   Requirements and the Stock Adjustment Requests. *@
 <nav class="settings-tabs" aria-label="Stock">
     @foreach (var (label, href) in Tabs)
     {
@@ -11,5 +12,7 @@
     [
         ("Stock Cards", "stock"),
         ("Receiving", "stock/receiving"),
+        ("Requirements", "stock/requirements"),
+        ("Adjustments", "stock/adjustments"),
     ];
 }

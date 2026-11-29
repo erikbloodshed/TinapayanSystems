@@ -216,6 +216,7 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 2–3. Check it, and its high-risk products against QA's limits (C1, C2) | Production Planner; QA | The order's **Checks**, and **QA's Decision** where one's asked for |
 | 4. Offer an alternative, or accept and confirm | Production Planner | **Offer Alternative**, **Customer Agrees**, **Not Accepted**, **Accept**, then **Print** the acceptance |
 | 5. Combine the orders into whole batches (C3) | Production Planner | [Plan](#8-plan) → **Orders** → **Take the Orders** |
+| 5–6. Work out the raw materials, count both stores (C4, C5) | Production Planner; Storekeepers; P&W Officer | [Stock](#12-stock) → **Requirements**; a count unlike its card on **Adjustments** |
 | 8. Receive and inspect deliveries (C7) | P&W Officer; Dry or Wet Storekeeper for what's delivered straight to pre-weigh | [Stock](#12-stock) → **Receiving** |
 | 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
 | 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
@@ -223,7 +224,7 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 14. Weigh the kits | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit** |
 | 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
 
-Steps 6, 7, 12 and 13 (counting the stores against the requirement, buying the shortfall, and the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out. The stock cards they post to, and receiving, are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
+Steps 7, 12 and 13 (buying the shortfall, and the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out. The stock cards they post to, receiving, the Material Requirement and Stock Adjustment Requests are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
 
 ### Log an order
 
@@ -418,7 +419,7 @@ The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pic
 
 ## 12. Stock
 
-The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has two tabs along the top.
+The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has four tabs along the top.
 
 ### Stock Cards
 
@@ -443,6 +444,27 @@ Nothing on a stock card is changed or deleted once it's posted: a mistake is put
 4. Press **Receive**. The receiving record is numbered (RR-2026-0001) and what passed goes onto the location's stock cards.
 
 **Receiving Records** lists the latest, newest first; pick one to see its lines, passed or rejected with the reason.
+
+### Requirements
+
+The **Material Requirement** (steps 5–6, controls C4 and C5): what a Production Schedule needs of each raw material, and both stores counted against it.
+
+1. **Work it out.** Pick a schedule (those whose current revision has no requirement yet) and the Production Planner, then press **Work Out**. It's numbered (MRQ-2026-0001) and lists each raw ingredient with the grams the schedule's whole batches need, made ingredients down to what they're made of, and its **Kit**: the groups the mixes weigh it in (Dry, Wet, …). A revised schedule's requirement is worked out again; the old one stays as it was.
+2. **Count both stores** on the shelf, not from the cards: only what's in date on the production day and in good condition. Type the grams under **Pre-weigh Counted** (the excess from earlier transfers included) and **Primary Counted** (every primary storage location together); type 0 for none. Then pick who counted and press **Record Pre-weigh Count** (a Storekeeper, C4) and **Record Primary Count** (the P&W Officer, C5). Either can be recorded again.
+3. Each count keeps beside it what the store's cards hold of lots in date on the production day (**Card**). A count in **orange** differs from its cards: raise a Stock Adjustment Request for it on the **Adjustments** tab. **Short**, once both are counted, is what neither store has, in red: what's to be bought.
+
+The list shows each requirement's schedule, production day and where it is: *To count*, *Counting*, *Nothing short* or how many are short.
+
+### Adjustments
+
+A **Stock Adjustment Request** (section 7) puts right a stock card whose count differs, without anyone writing the counted figure in.
+
+1. **Raise** (the custodian): pick the lot counted, type the grams counted on the shelf, pick who raises it (the P&W Officer for primary storage, a Storekeeper for pre-weigh) and press **Raise**. It's numbered (SAR-2026-0001) with the card's balance as it is. It's refused when the count is what the card has.
+2. **Investigate** (the Production Planner, with the custodian): write the cause found and press **Write Down the Cause**. If the material's condition is in doubt, QA labels it HOLD.
+3. **Approve** or **Decline** (Upper Management): whoever raised or investigated it isn't offered. Declined, the card stays as it is.
+4. **Post** (the custodian): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
+
+The list shows each request's material, lot, difference and step; pick one to take it through its next step.
 
 ## 13. Packs
 

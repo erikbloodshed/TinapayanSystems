@@ -1,0 +1,102 @@
+@page "/stock/requirements"
+@using TinapayanBMS.Domain.Entities
+@inherits ScreenBase<RequirementsState>
+
+<PageTitle>@(State!.Selected?.Number ?? "Requirements") · Stock · TinapayanBMS</PageTitle>
+
+@* The Material Requirement (SOP-PRD-001, steps 5–6, controls C4 and C5): a schedule's raw materials worked out, then both
+   stores counted on the shelf against it, each count beside its cards' balance; the shortfall is what neither has. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Material Requirements</h2>
+        </div>
+        <div class="move-strip daily-check-strip">
+            <div class="stock-lot-pick">
+                <PickField ID="mrq-schedule" TItem="SavedPlan" Items="State!.SchedulesToWorkOut" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToWorkOut"
+                           Placeholder="A schedule to work out" Tooltip="The Production Schedules whose current revision has no requirement yet." />
+            </div>
+            <div class="plan-person">
+                <PickField ID="mrq-by" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.ComputedBy" Placeholder="Production Planner" />
+            </div>
+            <CommandButton Command="State!.WorkOutCommand" Icon="AppIcon.Add" Label="Work Out" Tooltip="Works out what the schedule needs of each raw material: its whole batches × the standard recipes." />
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Requirement</th><th>Schedule</th><th>Production Day</th><th>Where</th></tr></thead>
+                <tbody>
+                    @foreach (var mrq in State!.Requirements)
+                    {
+                        <tr @key="mrq.Id" class="@(mrq.Id == State!.Selected?.Id ? "selected" : null)" @onclick="() => State!.Pick(mrq)">
+                            <td class="cell-text">@mrq.Number</td>
+                            <td class="cell-text">@mrq.ScheduleNumber rev @mrq.ScheduleRevision</td>
+                            <td class="cell-text">@mrq.ProductionDay.ToString("ddd d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td class="cell-text">@RequirementsState.StatusText(mrq)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Requirements.Count == 0)
+            {
+                <p class="muted form-extra">No requirements yet. Pick a schedule above and Work Out.</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } requirement)
+        {
+            <p class="muted">Pick a requirement to count both stores against it.</p>
+        }
+        else
+        {
+            <h2 class="section-header">@requirement.Number · @requirement.ScheduleNumber rev @requirement.ScheduleRevision</h2>
+            <p class="caption">For @requirement.ProductionDay.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.CurrentCulture) · Worked out by @RequirementsState.StampText(requirement.ComputedBy, requirement.ComputedAt)</p>
+            <p class="caption">Count both stores on the shelf, not from the cards: only what's in date on the production day and in good condition, the pre-weigh excess included and every primary storage location. Grams. A count in orange differs from its cards: raise a Stock Adjustment Request for it.</p>
+
+            <table class="sheet-table requirement-lines">
+                <thead>
+                    <tr><th>Material</th><th>Kit</th><th class="col-number">Required</th><th class="col-number">Pre-weigh Card</th><th class="col-number">Pre-weigh Counted</th><th class="col-number">Primary Card</th><th class="col-number">Primary Counted</th><th class="col-number">Short</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in State!.Lines)
+                    {
+                        <tr @key="line.Id">
+                            <td class="cell-text">@line.Line.MaterialName</td>
+                            <td class="cell-text muted">@line.Line.Kits</td>
+                            <td class="cell-number">@line.RequiredText</td>
+                            <td class="cell-number muted">@line.PreWeighCardText</td>
+                            <td class="@(line.PreWeighDiffers ? "warning-text" : null)"><NumberField TValue="decimal?" Value="line.PreWeigh" ValueChanged="v => line.PreWeigh = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                            <td class="cell-number muted">@line.PrimaryCardText</td>
+                            <td class="@(line.PrimaryDiffers ? "warning-text" : null)"><NumberField TValue="decimal?" Value="line.Primary" ValueChanged="v => line.Primary = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                            <td class="cell-number @(line.Shortfall > 0m ? "urgency-expired" : null)">@line.ShortfallText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <div class="move-strip">
+                <label class="form-label">Pre-weigh (C4)</label>
+                <span class="caption">@RequirementsState.StampText(requirement.PreWeighCountedBy, requirement.PreWeighCountedAt)</span>
+                <div class="plan-person">
+                    <PickField ID="mrq-preweigh-by" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.PreWeighCountedBy" Placeholder="Storekeeper" />
+                </div>
+                <CommandButton Command="State!.CountPreWeighCommand" Icon="AppIcon.Apply" Label="Record Pre-weigh Count" />
+            </div>
+            <div class="move-strip">
+                <label class="form-label">Primary (C5)</label>
+                <span class="caption">@RequirementsState.StampText(requirement.PrimaryCountedBy, requirement.PrimaryCountedAt)</span>
+                <div class="plan-person">
+                    <PickField ID="mrq-primary-by" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.PrimaryCountedBy" Placeholder="P&W Officer" />
+                </div>
+                <CommandButton Command="State!.CountPrimaryCommand" Icon="AppIcon.Apply" Label="Record Primary Count" />
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

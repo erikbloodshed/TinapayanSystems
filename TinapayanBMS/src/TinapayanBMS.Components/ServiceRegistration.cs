@@ -98,6 +98,8 @@ public static class ServiceRegistration
         services.AddScoped<DailyChecksState>();
         services.AddScoped<StockState>();
         services.AddScoped<ReceivingState>();
+        services.AddScoped<RequirementsState>();
+        services.AddScoped<AdjustmentsState>();
         services.AddScoped<PrepareState>();
         services.AddScoped<PlanState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PlanState>());

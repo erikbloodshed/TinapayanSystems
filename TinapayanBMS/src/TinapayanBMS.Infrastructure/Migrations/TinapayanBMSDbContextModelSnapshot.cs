@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129151219_AddStockCardsAndReceiving";
+    public override string LastMigrationId => "20261129154658_AddMaterialRequirementsAndAdjustments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -424,6 +424,166 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("form_series", t =>
                     {
                         t.HasCheckConstraint("ck_form_series_next", "next >= 1");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirement", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("ComputedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("computed_at");
+
+                b.Property<string>("ComputedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("computed_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime?>("PreWeighCountedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("pre_weigh_counted_at");
+
+                b.Property<string>("PreWeighCountedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("pre_weigh_counted_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime?>("PrimaryCountedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("primary_counted_at");
+
+                b.Property<string>("PrimaryCountedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("primary_counted_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("ProductionDay")
+                    .HasColumnType("date")
+                    .HasColumnName("production_day");
+
+                b.Property<int>("SavedPlanId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_plan_id");
+
+                b.Property<string>("ScheduleNumber")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("schedule_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("ScheduleRevision")
+                    .HasColumnType("integer")
+                    .HasColumnName("schedule_revision");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_requirements");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_material_requirements_number");
+
+                b.HasIndex("SavedPlanId", "ScheduleRevision")
+                    .IsUnique()
+                    .HasDatabaseName("ix_material_requirements_saved_plan_id_schedule_revision");
+
+                b.ToTable("material_requirements");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirementLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Kits")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("kits")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("MaterialRequirementId")
+                    .HasColumnType("integer")
+                    .HasColumnName("material_requirement_id");
+
+                b.Property<decimal?>("PreWeighCard")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("pre_weigh_card");
+
+                b.Property<decimal?>("PreWeighCounted")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("pre_weigh_counted");
+
+                b.Property<decimal?>("PrimaryCard")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("primary_card");
+
+                b.Property<decimal?>("PrimaryCounted")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("primary_counted");
+
+                b.Property<decimal>("RequiredGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("required_grams");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_requirement_lines");
+
+                b.HasIndex("MaterialRequirementId")
+                    .HasDatabaseName("ix_material_requirement_lines_material_requirement_id");
+
+                b.ToTable("material_requirement_lines", t =>
+                    {
+                        t.HasCheckConstraint("ck_material_requirement_lines_counts", "(pre_weigh_counted IS NULL OR pre_weigh_counted >= 0) AND (primary_counted IS NULL OR primary_counted >= 0)");
+
+                        t.HasCheckConstraint("ck_material_requirement_lines_required", "required_grams > 0");
                     });
             });
 
@@ -1976,6 +2136,131 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockAdjustment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool?>("Approved")
+                    .HasColumnType("boolean")
+                    .HasColumnName("approved");
+
+                b.Property<decimal>("CardGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("card_grams");
+
+                b.Property<string>("Cause")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("cause")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("CountedGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("counted_grams");
+
+                b.Property<DateTime?>("DecidedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<string>("DecidedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("decided_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("Expiry")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry");
+
+                b.Property<DateTime?>("InvestigatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("investigated_at");
+
+                b.Property<string>("InvestigatedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("investigated_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Lot")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("lot")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime?>("PostedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("posted_at");
+
+                b.Property<string>("PostedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("posted_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("RaisedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("raised_at");
+
+                b.Property<string>("RaisedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("raised_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_adjustments");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_stock_adjustments_location_id");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_adjustments_number");
+
+                b.ToTable("stock_adjustments", t =>
+                    {
+                        t.HasCheckConstraint("ck_stock_adjustments_counted", "counted_grams >= 0");
+                    });
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockLocation", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2322,6 +2607,26 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_batch_sheets_saved_plans_saved_plan_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirement", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.SavedPlan", null)
+                    .WithMany()
+                    .HasForeignKey("SavedPlanId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requirements_saved_plans_saved_plan_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirementLine", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.MaterialRequirement", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("MaterialRequirementId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_requirement_lines_material_requirements_material_r");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.MixLinePart", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.ComponentGroup", "Group")
@@ -2505,6 +2810,16 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_standing_order_lines_standing_orders_standing_order_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockAdjustment", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StockLocation", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_adjustments_stock_locations_location_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockMovement", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.StockLocation", null)
@@ -2539,6 +2854,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_stock_receipt_lines_stock_receipts_stock_receipt_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.MaterialRequirement", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>

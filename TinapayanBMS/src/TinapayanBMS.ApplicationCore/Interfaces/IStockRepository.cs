@@ -49,4 +49,22 @@ public interface IStockRepository
 
     /// <summary>Posts a loss, refused when the lot hasn't that much left.</summary>
     Task RecordLossAsync(StockLoss loss, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>The Stock Adjustment Requests, newest first.</summary>
+    Task<IReadOnlyList<StockAdjustment>> GetAdjustmentsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Raises a Stock Adjustment Request for a lot whose count differs from its card (section 7), the card's balance taken as
+    /// it is now; numbered SAR-YYYY-####, raised by the location's custodian. Returns its number.
+    /// </summary>
+    Task<string> RaiseAdjustmentAsync(StockLot lot, decimal countedGrams, string raisedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>The Production Planner's investigation: the cause found.</summary>
+    Task InvestigateAdjustmentAsync(int id, uint version, string cause, string investigatedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>Upper Management's decision, never by whoever raised or investigated it.</summary>
+    Task DecideAdjustmentAsync(int id, uint version, bool approved, string decidedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>The custodian posts an approved request: the difference goes onto the lot's card as an adjustment.</summary>
+    Task PostAdjustmentAsync(int id, uint version, string postedBy, DateTime at, CancellationToken cancellationToken);
 }

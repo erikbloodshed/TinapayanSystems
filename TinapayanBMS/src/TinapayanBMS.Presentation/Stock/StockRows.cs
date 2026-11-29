@@ -61,6 +61,9 @@ public sealed record StockLotRow(StockLot Lot, LotUrgency Urgency)
 
     /// <summary>"Warehouse · GM-1101 · 1 Mar 2027 · 25,000 g", for the loss's picker.</summary>
     public string PickText => $"{Lot.LocationName} · {Lot.Lot} · {ExpiryText} · {GramsText} g";
+
+    /// <summary>"Flour · Warehouse · GM-1101 · …", for a picker over every material's lots.</summary>
+    public string MaterialPickText => $"{Lot.MaterialName} · {PickText}";
 }
 
 /// <summary>A line of the picked material's stock card at one location, with the card's balance after it.</summary>

@@ -89,6 +89,12 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<StockReceiptLine> StockReceiptLines => Set<StockReceiptLine>();
 
+    public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
+
+    public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
+
+    public DbSet<MaterialRequirementLine> MaterialRequirementLines => Set<MaterialRequirementLine>();
+
     /// <summary>Settings → Orders: one row at most (OrderSettings.SingletonId).</summary>
     public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();
 

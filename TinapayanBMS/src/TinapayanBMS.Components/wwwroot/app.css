@@ -1177,3 +1177,12 @@ input.e-input {
 .stock-screen .receiving-form {
     flex: 5;
 }
+
+/* Requirements: a count that differs from its cards, in orange, the box's text and border both. */
+.requirement-lines td.warning-text .e-input-group input.e-input {
+    color: var(--warning-foreground);
+}
+
+.requirement-lines td.warning-text .e-input-group {
+    border-color: var(--warning-foreground);
+}

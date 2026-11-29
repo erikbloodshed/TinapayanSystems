@@ -15,6 +15,9 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
     /// <summary>The receiving records' series: RR-YYYY-####.</summary>
     internal const string ReceiptSeries = "RR";
 
+    /// <summary>The Stock Adjustment Requests' series: SAR-YYYY-####.</summary>
+    internal const string AdjustmentSeries = "SAR";
+
     private const string GoneText = "That location is no longer there. It may have been deleted on another PC.";
 
     public async Task<IReadOnlyList<StockLocation>> GetLocationsAsync(CancellationToken cancellationToken)
@@ -210,6 +213,117 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         });
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<StockAdjustment>> GetAdjustmentsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.StockAdjustments.AsNoTracking().OrderByDescending(a => a.RaisedAt).ThenByDescending(a => a.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<string> RaiseAdjustmentAsync(StockLot lot, decimal countedGrams, string raisedBy, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var location = await dbContext.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == lot.LocationId, cancellationToken)
+            ?? throw new BusinessRuleException(GoneText);
+        StaffRules.EnsureSigns(
+            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), raisedBy, StockRules.CustodianOf(location.Store), "raises it", StockRules.CustodianName(location.Store));
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockLock})", cancellationToken);
+        var card = await LotBalanceAsync(dbContext, location.Id, lot.MaterialId, lot.Lot, lot.Expiry, cancellationToken);
+        StockAdjustmentRules.EnsureCanRaise(card, countedGrams);
+        var adjustment = new StockAdjustment
+        {
+            Number = await SavedPlanRepository.TakeNumberAsync(dbContext, AdjustmentSeries, at.Year, cancellationToken),
+            RaisedAt = at, RaisedBy = raisedBy.Trim(), LocationId = location.Id, RmsMaterialId = lot.MaterialId, MaterialName = lot.MaterialName,
+            Lot = lot.Lot, Expiry = lot.Expiry, CardGrams = card, CountedGrams = countedGrams,
+        };
+        dbContext.StockAdjustments.Add(adjustment);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return adjustment.Number;
+    }
+
+    public async Task InvestigateAdjustmentAsync(int id, uint version, string cause, string investigatedBy, DateTime at, CancellationToken cancellationToken)
+    {
+        var tidy = StockAdjustmentRules.TidyCause(cause);
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var adjustment = await AdjustmentAsync(dbContext, id, version, cancellationToken);
+        StockAdjustmentRules.EnsureAt(adjustment, AdjustmentStep.ToInvestigate);
+        StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), investigatedBy, StaffRoles.ProductionPlanner, "investigated it");
+        adjustment.Cause = tidy;
+        adjustment.InvestigatedBy = investigatedBy.Trim();
+        adjustment.InvestigatedAt = at;
+        await SaveAdjustmentAsync(dbContext, adjustment, cancellationToken);
+    }
+
+    public async Task DecideAdjustmentAsync(int id, uint version, bool approved, string decidedBy, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var adjustment = await AdjustmentAsync(dbContext, id, version, cancellationToken);
+        StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), decidedBy, StaffRoles.UpperManagement, "decides it");
+        StockAdjustmentRules.EnsureCanDecide(adjustment, decidedBy);
+        adjustment.Approved = approved;
+        adjustment.DecidedBy = decidedBy.Trim();
+        adjustment.DecidedAt = at;
+        await SaveAdjustmentAsync(dbContext, adjustment, cancellationToken);
+    }
+
+    public async Task PostAdjustmentAsync(int id, uint version, string postedBy, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockLock})", cancellationToken);
+        var adjustment = await AdjustmentAsync(dbContext, id, version, cancellationToken);
+        StockAdjustmentRules.EnsureAt(adjustment, AdjustmentStep.ToPost);
+        var location = await dbContext.StockLocations.AsNoTracking().SingleAsync(l => l.Id == adjustment.LocationId, cancellationToken);
+        StaffRules.EnsureSigns(
+            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), postedBy, StockRules.CustodianOf(location.Store), "posts it", StockRules.CustodianName(location.Store));
+        var difference = StockAdjustmentRules.DifferenceOf(adjustment);
+        if (difference < 0m)
+        {
+            var balance = await LotBalanceAsync(dbContext, location.Id, adjustment.RmsMaterialId, adjustment.Lot, adjustment.Expiry, cancellationToken);
+            StockRules.EnsureCanTake(balance, -difference, adjustment.MaterialName, adjustment.Lot, location.Name);
+        }
+
+        adjustment.PostedBy = postedBy.Trim();
+        adjustment.PostedAt = at;
+        dbContext.StockMovements.Add(new StockMovement
+        {
+            At = at, LocationId = location.Id, RmsMaterialId = adjustment.RmsMaterialId, MaterialName = adjustment.MaterialName, Lot = adjustment.Lot,
+            Expiry = adjustment.Expiry, Kind = StockMovementKind.Adjustment, Quantity = difference, Reference = adjustment.Number, Reason = adjustment.Cause,
+            By = adjustment.PostedBy, ConfirmedBy = adjustment.DecidedBy,
+        });
+        await SaveAdjustmentAsync(dbContext, adjustment, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>A lot's balance at a location: the sum of its card's lines.</summary>
+    internal static async Task<decimal> LotBalanceAsync(
+        TinapayanBMSDbContext dbContext, int locationId, int materialId, string lot, DateOnly expiry, CancellationToken cancellationToken) =>
+        await dbContext.StockMovements
+            .Where(m => m.LocationId == locationId && m.RmsMaterialId == materialId && m.Lot == lot && m.Expiry == expiry)
+            .SumAsync(m => m.Quantity, cancellationToken);
+
+    private static async Task<StockAdjustment> AdjustmentAsync(TinapayanBMSDbContext dbContext, int id, uint version, CancellationToken cancellationToken)
+    {
+        var adjustment = await dbContext.StockAdjustments.SingleOrDefaultAsync(a => a.Id == id, cancellationToken)
+            ?? throw new BusinessRuleException("That Stock Adjustment Request is no longer there.");
+        dbContext.Entry(adjustment).Property(a => a.Version).OriginalValue = version;
+        return adjustment;
+    }
+
+    private static async Task SaveAdjustmentAsync(TinapayanBMSDbContext dbContext, StockAdjustment adjustment, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw SavedVersionRules.SavedSince(adjustment.Number, ex);
+        }
     }
 
     private static async Task<IReadOnlyList<StockMaterial>> MaterialsAsync(TinapayanBMSDbContext dbContext, CancellationToken cancellationToken)

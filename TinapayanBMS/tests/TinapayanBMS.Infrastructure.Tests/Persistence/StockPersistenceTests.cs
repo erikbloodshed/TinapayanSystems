@@ -137,4 +137,65 @@ public class StockPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
         await using var dbContext = CreateDbContext();
         (await dbContext.StockReceipts.CountAsync(Cancellation), await dbContext.StockMovements.CountAsync(Cancellation)).Should().Be((0, 0));
     }
+
+    [Test]
+    public async Task An_adjustment_changes_the_card_only_once_investigated_approved_and_posted()
+    {
+        var warehouse = await AddStockSetupAsync();
+        await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
+        await AddStaffAsync("Uma Lim", StaffRoles.UpperManagement);
+        var repository = CreateRepository();
+        await repository.ReceiveAsync(Delivery(warehouse, "Pia Santos", Line(1, 25000m, "GM-1101")), Cancellation);
+        var lot = (await repository.GetLotsAsync(Cancellation)).Single();
+
+        var number = await repository.RaiseAdjustmentAsync(lot, 24000m, "Pia Santos", Arrived.AddDays(1), Cancellation);
+        var sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        var postEarly = () => repository.PostAdjustmentAsync(sar.Id, sar.Version, "Pia Santos", Arrived, Cancellation);
+        (await postEarly.Should().ThrowAsync<BusinessRuleException>()).WithMessage("SAR-2026-0001 is to investigate*");
+        var decideEarly = () => repository.DecideAdjustmentAsync(sar.Id, sar.Version, true, "Uma Lim", Arrived, Cancellation);
+        await decideEarly.Should().ThrowAsync<BusinessRuleException>();
+        await repository.InvestigateAdjustmentAsync(sar.Id, sar.Version, "A torn sack not recorded as a loss", "Ana Reyes", Arrived.AddDays(1), Cancellation);
+        var stale = () => repository.InvestigateAdjustmentAsync(sar.Id, sar.Version, "Again", "Ana Reyes", Arrived, Cancellation);
+        await stale.Should().ThrowAsync<BusinessRuleException>();
+        sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        var notManagement = () => repository.DecideAdjustmentAsync(sar.Id, sar.Version, true, "Ana Reyes", Arrived, Cancellation);
+        (await notManagement.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes isn't an active Upper Management*");
+        await repository.DecideAdjustmentAsync(sar.Id, sar.Version, true, "Uma Lim", Arrived.AddDays(1), Cancellation);
+        (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(25000m, "nothing changes the card before it's posted");
+        sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        await repository.PostAdjustmentAsync(sar.Id, sar.Version, "Pia Santos", Arrived.AddDays(2), Cancellation);
+
+        number.Should().Be("SAR-2026-0001");
+        (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(24000m);
+        var posted = (await repository.GetCardAsync(1, warehouse, Cancellation))[^1];
+        (posted.Kind, posted.Quantity, posted.Reference, posted.Reason, posted.By, posted.ConfirmedBy).Should().Be(
+            (StockMovementKind.Adjustment, -1000m, "SAR-2026-0001", "A torn sack not recorded as a loss", "Pia Santos", "Uma Lim"));
+        StockAdjustmentRules.StepOf((await repository.GetAdjustmentsAsync(Cancellation)).Single()).Should().Be(AdjustmentStep.Posted);
+    }
+
+    [Test]
+    public async Task A_count_that_matches_its_card_raises_nothing_and_a_declined_request_is_never_posted()
+    {
+        var warehouse = await AddStockSetupAsync();
+        await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
+        await AddStaffAsync("Uma Lim", StaffRoles.UpperManagement);
+        var repository = CreateRepository();
+        await repository.ReceiveAsync(Delivery(warehouse, "Pia Santos", Line(1, 25000m, "GM-1101")), Cancellation);
+        var lot = (await repository.GetLotsAsync(Cancellation)).Single();
+
+        var same = () => repository.RaiseAdjustmentAsync(lot, 25000m, "Pia Santos", Arrived, Cancellation);
+        var notCustodian = () => repository.RaiseAdjustmentAsync(lot, 26000m, "Dana Go", Arrived, Cancellation);
+        await repository.RaiseAdjustmentAsync(lot, 26000m, "Pia Santos", Arrived, Cancellation);
+        var sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        await repository.InvestigateAdjustmentAsync(sar.Id, sar.Version, "Counted twice", "Ana Reyes", Arrived, Cancellation);
+        sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        await repository.DecideAdjustmentAsync(sar.Id, sar.Version, false, "Uma Lim", Arrived, Cancellation);
+        sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
+        var post = () => repository.PostAdjustmentAsync(sar.Id, sar.Version, "Pia Santos", Arrived, Cancellation);
+
+        (await same.Should().ThrowAsync<BusinessRuleException>()).WithMessage("The count is what the card has*");
+        await notCustodian.Should().ThrowAsync<BusinessRuleException>();
+        (await post.Should().ThrowAsync<BusinessRuleException>()).WithMessage("SAR-2026-0001 is declined*");
+        (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(25000m);
+    }
 }

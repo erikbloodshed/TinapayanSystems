@@ -1,0 +1,126 @@
+@page "/stock/adjustments"
+@using System.Globalization
+@using TinapayanBMS.ApplicationCore.Rules
+@inherits ScreenBase<AdjustmentsState>
+
+<PageTitle>@(State!.Selected?.Number ?? "Adjustments") · Stock · TinapayanBMS</PageTitle>
+
+@* Stock Adjustment Requests (SOP-PRD-001, section 7): a count that differs from its card raised by the custodian,
+   investigated by the Production Planner, decided by Upper Management, and only then posted to the card. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Stock Adjustment Requests</h2>
+        </div>
+        <p class="caption">When a count differs from its card, the custodian raises a request for the lot. Nobody changes a card by writing in the counted figure.</p>
+        <div class="move-strip daily-check-strip">
+            <div class="stock-lot-pick">
+                <PickField ID="sar-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.MaterialPickText" @bind-Value="State!.LotToRaise" Placeholder="The lot counted" />
+            </div>
+            <NumberField ID="sar-counted" TValue="decimal?" @bind-Value="State!.Counted" Format="N1" Min="0" Suffix="g" Placeholder="Counted" Tooltip="The grams of that lot counted on the shelf." />
+            <div class="plan-person">
+                <PickField ID="sar-by" TItem="string" Items="State!.Raisers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="Raised by"
+                           Tooltip="The lot's custodian: the P&W Officer in primary storage, a Storekeeper in pre-weigh." />
+            </div>
+            <CommandButton Command="State!.RaiseCommand" Icon="AppIcon.Add" Label="Raise" />
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Request</th><th>Material</th><th>Lot</th><th class="col-number">Difference</th><th>Step</th></tr></thead>
+                <tbody>
+                    @foreach (var adjustment in State!.Adjustments)
+                    {
+                        <tr @key="adjustment.Id" class="@(adjustment.Id == State!.Selected?.Id ? "selected" : null)" @onclick="() => State!.Pick(adjustment)">
+                            <td class="cell-text">@adjustment.Number</td>
+                            <td class="cell-text">@adjustment.MaterialName</td>
+                            <td class="cell-text">@adjustment.Lot</td>
+                            <td class="cell-number">@AdjustmentsState.DifferenceText(adjustment)</td>
+                            <td class="cell-text">@AdjustmentsState.StepText(adjustment)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Adjustments.Count == 0)
+            {
+                <p class="muted form-extra">No Stock Adjustment Requests yet.</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } sar)
+        {
+            <p class="muted">Pick a request to take it through its steps.</p>
+        }
+        else
+        {
+            <h2 class="section-header">@sar.Number · @AdjustmentsState.StepText(sar)</h2>
+            <p class="caption">@State!.LocationOf(sar) · @sar.MaterialName · Lot @sar.Lot · Expiry @sar.Expiry.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</p>
+            <p class="caption">Card @StockRules.Grams(sar.CardGrams) · Counted @StockRules.Grams(sar.CountedGrams) · Difference @AdjustmentsState.DifferenceText(sar)</p>
+            <p class="caption">Raised by @AdjustmentsState.StampText(sar.RaisedBy, sar.RaisedAt)</p>
+
+            <div class="section-divider"></div>
+            <h3 class="section-header">Investigated (Production Planner)</h3>
+            @if (State!.Step == AdjustmentStep.ToInvestigate)
+            {
+                <TextField ID="sar-cause" @bind-Value="State!.Cause" Placeholder="The cause found, with the custodian" />
+                <div class="move-strip form-extra">
+                    <div class="plan-person">
+                        <PickField ID="sar-investigator" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.Investigator" Placeholder="Production Planner" />
+                    </div>
+                    <CommandButton Command="State!.InvestigateCommand" Icon="AppIcon.Apply" Label="Write Down the Cause" />
+                </div>
+            }
+            else
+            {
+                <p class="caption">@sar.Cause · @AdjustmentsState.StampText(sar.InvestigatedBy, sar.InvestigatedAt)</p>
+            }
+
+            @if (State!.Step is not AdjustmentStep.ToInvestigate)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Approved (Upper Management)</h3>
+                @if (State!.Step == AdjustmentStep.ToDecide)
+                {
+                    <div class="move-strip">
+                        <div class="plan-person">
+                            <PickField ID="sar-decider" TItem="string" Items="State!.Deciders" TextOf="p => p" @bind-Value="State!.Decider" Placeholder="Upper Management"
+                                       Tooltip="Upper Management, less whoever raised or investigated it." />
+                        </div>
+                        <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" />
+                        <CommandButton Command="State!.DeclineCommand" Label="Decline" Tooltip="The card stays as it is." />
+                    </div>
+                }
+                else
+                {
+                    <p class="caption">@(sar.Approved == true ? "Approved" : "Declined") · @AdjustmentsState.StampText(sar.DecidedBy, sar.DecidedAt)</p>
+                }
+            }
+
+            @if (State!.Step is AdjustmentStep.ToPost or AdjustmentStep.Posted)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Posted to the Card</h3>
+                @if (State!.Step == AdjustmentStep.ToPost)
+                {
+                    <div class="move-strip">
+                        <div class="plan-person">
+                            <PickField ID="sar-poster" TItem="string" Items="State!.Posters" TextOf="p => p" @bind-Value="State!.Poster" Placeholder="Custodian" />
+                        </div>
+                        <CommandButton Command="State!.PostCommand" Icon="AppIcon.Save" Label="Post" Tooltip="Puts the difference onto the lot's stock card as an adjustment." />
+                    </div>
+                }
+                else
+                {
+                    <p class="caption">@AdjustmentsState.StampText(sar.PostedBy, sar.PostedAt)</p>
+                }
+            }
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}
