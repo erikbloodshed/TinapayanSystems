@@ -27,6 +27,12 @@ public interface IRecipeCopyRepository
     /// <summary>The products, their recipes, the ingredients and the made ones' BOMs, in the plan's terms, read at once.</summary>
     Task<PlanningData> GetPlanningDataAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Each mix's recipe fingerprint (MixFingerprints.Of its lines), by RMS's id: how Packs tells a mix has changed since a
+    /// pack was weighed.
+    /// </summary>
+    Task<IReadOnlyDictionary<int, string>> GetMixFingerprintsAsync(CancellationToken cancellationToken);
+
     /// <summary>When the last sync went through and what it copied; null before the first.</summary>
     Task<RecipeSync?> GetLastSyncAsync(CancellationToken cancellationToken);
 

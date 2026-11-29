@@ -28,6 +28,12 @@ public sealed class Pack
     /// <summary>The Batch Sheet it was weighed against (Prepare from a schedule); null for a pack weighed otherwise.</summary>
     public int? BatchSheetId { get; set; }
 
+    /// <summary>
+    /// A fingerprint of its RMS mix's recipe as it was weighed (MixFingerprints): the Packs screen tells when the mix has
+    /// changed since. Null for a pack weighed before they were kept.
+    /// </summary>
+    public string? RecipeFingerprint { get; set; }
+
     /// <summary>The Storekeeper who weighed it, a Batch Sheet's kit (step 14); null until recorded.</summary>
     public string? WeighedBy { get; set; }
 

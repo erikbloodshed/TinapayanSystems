@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129005254_AddSheetStepsAndDailyChecks";
+    public override string LastMigrationId => "20261129074411_AddMadeIngredientSheetsAndFingerprints";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -162,7 +162,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("released_by")
                     .UseCollation("case_insensitive");
 
-                b.Property<int>("RmsSubAssemblyId")
+                b.Property<int?>("RmsIngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_ingredient_id");
+
+                b.Property<int?>("RmsSubAssemblyId")
                     .HasColumnType("integer")
                     .HasColumnName("rms_sub_assembly_id");
 
@@ -535,6 +539,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("PreparedAt")
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("prepared_at");
+
+                b.Property<string>("RecipeFingerprint")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("recipe_fingerprint")
+                    .UseCollation("case_insensitive");
 
                 b.Property<int?>("RmsSubAssemblyId")
                     .HasColumnType("integer")

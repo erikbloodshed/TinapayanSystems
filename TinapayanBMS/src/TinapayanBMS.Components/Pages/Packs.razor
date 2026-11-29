@@ -71,6 +71,10 @@
             <h2 class="section-header">@pack.Number <span class="pack-mix">@pack.MixName</span></h2>
             <p class="caption">@pack.DetailsText</p>
             <p class="caption @UrgencyClass(pack)">@pack.StateText</p>
+            @if (State!.MixChangeNote is { } changed)
+            {
+                <p id="pack-mix-changed" class="warning-text" role="alert">@changed</p>
+            }
         }
         else
         {

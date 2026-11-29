@@ -462,6 +462,12 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
         await ReadDivisionAsync();
         var session = WorksheetRules.SessionFor(
             _worksheet, _divider, _groups, _clock.GetLocalNow().DateTime, _worksheetSource, _description, _forDate);
+        var fingerprints = await _recipes.GetMixFingerprintsAsync(CancellationToken.None);
+        foreach (var pack in session.Packs)
+        {
+            pack.RecipeFingerprint = pack.RmsSubAssemblyId is { } mix ? fingerprints.GetValueOrDefault(mix) : null;
+        }
+
         await _packs.RecordAsync(session, CancellationToken.None);
         LastRecorded = session;
         ClearWorksheet();

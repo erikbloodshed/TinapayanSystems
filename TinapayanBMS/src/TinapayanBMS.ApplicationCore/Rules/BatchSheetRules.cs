@@ -5,6 +5,9 @@ namespace TinapayanBMS.ApplicationCore.Rules;
 /// <summary>A mix on a schedule's mixing sheet, as its Batch Sheets need it.</summary>
 public sealed record MixToIssue(int SubAssemblyId, string Name, decimal Batches, string For, IReadOnlyList<int> ProductIds);
 
+/// <summary>A made ingredient the schedule's mixes take, as its Batch Sheet needs it: what it's made from, and how much.</summary>
+public sealed record PreparedToIssue(int IngredientId, int? SubAssemblyId, string Name, decimal Grams);
+
 /// <summary>An order on a schedule, as its Batch Sheets name it.</summary>
 public sealed record OrderServed(string OrderNumber, IReadOnlyList<int> ProductIds);
 
@@ -36,9 +39,10 @@ public static class BatchSheetRules
 
     /// <summary>
     /// The sheets for a schedule's mixing sheet: one for each whole batch of each mix (a part batch rounds up), each naming
-    /// the products it's for and the orders that take any of them.
+    /// the products it's for and the orders that take any of them; then one for each made ingredient the mixes take, for all
+    /// the schedule's orders.
     /// </summary>
-    public static IReadOnlyList<BatchSheet> Drafts(IEnumerable<MixToIssue> mixes, IReadOnlyList<OrderServed> orders) =>
+    public static IReadOnlyList<BatchSheet> Drafts(IEnumerable<MixToIssue> mixes, IEnumerable<PreparedToIssue> prepared, IReadOnlyList<OrderServed> orders) =>
     [
         .. mixes.SelectMany(m =>
         {
@@ -53,6 +57,16 @@ public static class BatchSheetRules
                 ForText = m.For,
                 OrdersServed = served,
             });
+        }),
+        .. prepared.Select(p => new BatchSheet
+        {
+            RmsSubAssemblyId = p.SubAssemblyId,
+            RmsIngredientId = p.IngredientId,
+            MixName = p.Name,
+            BatchNumber = 1,
+            BatchCount = 1,
+            ForText = string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{p.Grams:#,0.#} g for the schedule's mixes"),
+            OrdersServed = string.Join(", ", orders.Select(o => o.OrderNumber)),
         }),
     ];
 }

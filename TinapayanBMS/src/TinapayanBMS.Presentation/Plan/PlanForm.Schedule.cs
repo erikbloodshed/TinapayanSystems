@@ -211,6 +211,7 @@ public sealed partial class PlanForm
     {
         var drafts = BatchSheetRules.Drafts(
             _sheet.Mixes.Select(m => new MixToIssue(m.SubAssemblyId, m.Name, m.Batches, m.For, m.ProductIds ?? [])),
+            _sheet.Prepared.Select(p => new PreparedToIssue(p.IngredientId, p.SubAssemblyId, p.Name, p.Grams)),
             [.. Orders.Select(o => new OrderServed(o.OrderNumber, o.ProductIds))]);
         var issued = await _plans.IssueSheetsAsync(EditingId, SavedVersionToSend ?? 0, drafts, _clock.GetLocalNow().DateTime, CancellationToken.None);
         Sheets = await _plans.GetSheetsAsync(EditingId, CancellationToken.None);

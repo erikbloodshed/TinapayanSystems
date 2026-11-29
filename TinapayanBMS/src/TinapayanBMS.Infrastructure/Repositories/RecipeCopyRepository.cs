@@ -75,6 +75,15 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
             [.. materials.Select(m => new RmsMaterial(m.Id, m.Name, m.Type, m.Unit, m.CostPerBaseUnit, m.BuyUnit, m.BaseUnitsPerBuyUnit, m.BuyUnitPrice))]);
     }
 
+    public async Task<IReadOnlyDictionary<int, string>> GetMixFingerprintsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var lines = await dbContext.RecipeMixLines.AsNoTracking()
+            .Select(l => new { l.MixId, l.IngredientId, l.Grams })
+            .ToListAsync(cancellationToken);
+        return lines.GroupBy(l => l.MixId).ToDictionary(g => g.Key, g => MixFingerprints.Of(g.Select(l => (l.IngredientId, l.Grams))));
+    }
+
     public async Task<RecipeSync?> GetLastSyncAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

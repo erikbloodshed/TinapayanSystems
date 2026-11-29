@@ -21,7 +21,7 @@ public partial class BatchSheetEntityType
             "TinapayanBMS.Domain.Entities.BatchSheet",
             typeof(BatchSheet),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 23,
             foreignKeyCount: 1,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -189,12 +189,21 @@ public partial class BatchSheetEntityType
         releasedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         releasedBy.AddAnnotation("Relational:ColumnName", "released_by");
 
+        var rmsIngredientId = runtimeEntityType.AddProperty(
+            "RmsIngredientId",
+            typeof(int?),
+            propertyInfo: typeof(BatchSheet).GetProperty("RmsIngredientId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<RmsIngredientId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        rmsIngredientId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        rmsIngredientId.AddAnnotation("Relational:ColumnName", "rms_ingredient_id");
+
         var rmsSubAssemblyId = runtimeEntityType.AddProperty(
             "RmsSubAssemblyId",
-            typeof(int),
+            typeof(int?),
             propertyInfo: typeof(BatchSheet).GetProperty("RmsSubAssemblyId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BatchSheet).GetField("<RmsSubAssemblyId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
+            nullable: true);
         rmsSubAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         rmsSubAssemblyId.AddAnnotation("Relational:ColumnName", "rms_sub_assembly_id");
 

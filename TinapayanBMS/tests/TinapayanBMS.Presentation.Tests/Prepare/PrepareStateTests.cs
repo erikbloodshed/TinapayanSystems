@@ -119,30 +119,34 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await viewModel.LoadCommand.ExecuteAsync();
 
         var option = viewModel.Schedules.Should().ContainSingle().Subject;
-        option.Label.Should().Be($"{schedule} · Sat 7 Nov · 2 Batch Sheets");
+        option.Label.Should().Be($"{schedule} · Sat 7 Nov · 3 Batch Sheets");
         viewModel.ScheduleToUse = option;
         await viewModel.UseScheduleCommand.ExecuteAsync();
 
         viewModel.ErrorMessage.Should().BeNull();
         viewModel.Sections.Select(s => s.Title).Should().Equal(
-            "Pandesal Dough · batch 1 of 2 · BS-2026-0001", "Pandesal Dough · batch 2 of 2 · BS-2026-0002");
-        viewModel.IssuesNote.Should().Be("The schedule's made ingredients aren't on its Batch Sheets: weigh them from the saved plan.");
+            "Pandesal Dough · batch 1 of 2 · BS-2026-0001", "Pandesal Dough · batch 2 of 2 · BS-2026-0002", "Sugar Syrup · made ingredient · BS-2026-0003");
+        viewModel.IssuesNote.Should().BeNull();
 
         await viewModel.PrintSheetsCommand.ExecuteAsync();
         var sheets = printed.Should().ContainSingle().Subject;
-        sheets.Select(s => (s.Number, s.BatchNumber, s.OrdersServed)).Should().Equal(("BS-2026-0001", 1, "SO-1"), ("BS-2026-0002", 2, "SO-1"));
+        sheets.Select(s => (s.Number, s.BatchText, s.OrdersServed)).Should().Equal(
+            ("BS-2026-0001", "batch 1 of 2", "SO-1"), ("BS-2026-0002", "batch 2 of 2", "SO-1"), ("BS-2026-0003", "made ingredient", "SO-1"));
         sheets[0].Kits.Select(k => k.Group).Should().Equal("Main", "Dry", "Wet");
 
         await viewModel.RecordCommand.ExecuteAsync();
 
         viewModel.ErrorMessage.Should().BeNull();
         var packs = await SavedPacksAsync();
-        packs.Should().HaveCount(6, "two batches, each in Main, Dry and Wet");
-        packs.Select(p => (p.BatchNumber, p.BatchSheetId is not null)).Distinct().Should().Equal((1, true), (2, true));
+        packs.Where(p => p.RoleName != PackRules.MadeIngredientRole).Should().HaveCount(6, "two batches, each in Main, Dry and Wet");
+        packs.Should().OnlyContain(p => p.BatchSheetId != null);
+        packs.Where(p => p.MixName == "Sugar Syrup").Should().OnlyContain(p => p.RecipeFingerprint != null, "each is stamped with the recipe of the mix it's made from, as it was weighed");
+        packs.Where(p => p.MixName == "Pandesal Dough").Should().OnlyContain(p => p.RecipeFingerprint == null, "the copy has no mix 30 for the product's recipe to name");
+        packs.Where(p => p.RoleName == PackRules.MadeIngredientRole).Select(p => p.MixName).Distinct().Should().Equal("Sugar Syrup");
         packs[0].PrepSession!.Source.Should().Be(Domain.Enums.PrepSource.Schedule);
 
         viewModel.ScheduleToUse = viewModel.Schedules.Single();
-        viewModel.ScheduleToUse.Label.Should().EndWith("2 Batch Sheets, 2 weighed");
+        viewModel.ScheduleToUse.Label.Should().EndWith("3 Batch Sheets, 3 weighed");
         await viewModel.UseScheduleCommand.ExecuteAsync();
         viewModel.SuccessMessage.Should().Be($"Every Batch Sheet of {schedule} has been weighed.");
     });
@@ -178,6 +182,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var sheet = ApplicationCore.Planning.PlanSheetBuilder.Build([(Pandesal, 300m)], await new RecipeCopyRepository(factory).GetPlanningDataAsync(Cancellation), false);
         var drafts = ApplicationCore.Rules.BatchSheetRules.Drafts(
             sheet.Mixes.Select(m => new ApplicationCore.Rules.MixToIssue(m.SubAssemblyId, m.Name, m.Batches, m.For, m.ProductIds ?? [])),
+            sheet.Prepared.Select(p => new ApplicationCore.Rules.PreparedToIssue(p.IngredientId, p.SubAssemblyId, p.Name, p.Grams)),
             [new ApplicationCore.Rules.OrderServed("SO-1", [Pandesal])]);
         await plans.IssueSheetsAsync(approved.Id, approved.Version, drafts, Now, Cancellation);
         return approved.ScheduleNumber!;

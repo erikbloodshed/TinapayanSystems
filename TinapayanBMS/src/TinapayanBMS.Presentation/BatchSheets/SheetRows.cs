@@ -14,12 +14,20 @@ public sealed record SheetRow(SheetWork Work, SheetStep Step)
     public string Number => Work.Sheet.Number;
 
     /// <summary>"Pandesal Dough · batch 2 of 5".</summary>
-    public string MixText => $"{Work.Sheet.MixName} · batch {Work.Sheet.BatchNumber} of {Work.Sheet.BatchCount}";
+    public string MixText => $"{Work.Sheet.MixName} · {SheetText.BatchOf(Work.Sheet)}";
 
     /// <summary>"Mon 30 Nov": the production day.</summary>
     public string DayText => Work.Sheet.MakeOn?.ToString("ddd d MMM", CultureInfo.CurrentCulture) ?? string.Empty;
 
     public string StepText => SheetStepRules.Describe(Step);
+}
+
+/// <summary>How a Batch Sheet names what it weighs.</summary>
+public static class SheetText
+{
+    /// <summary>"batch 2 of 5" for a mix's batch; "made ingredient" for a sheet of one.</summary>
+    public static string BatchOf(BatchSheet sheet) =>
+        sheet.IsMadeIngredient ? "made ingredient" : $"batch {sheet.BatchNumber} of {sheet.BatchCount}";
 }
 
 /// <summary>Which sheets the list shows.</summary>

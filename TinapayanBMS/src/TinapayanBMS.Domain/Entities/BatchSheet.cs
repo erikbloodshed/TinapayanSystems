@@ -21,8 +21,14 @@ public sealed class BatchSheet
     /// <summary>The schedule's revision it was issued for.</summary>
     public int ScheduleRevision { get; set; }
 
-    /// <summary>The mix, by RMS's id, and its name on the mixing sheet.</summary>
-    public int RmsSubAssemblyId { get; set; }
+    /// <summary>The mix, by RMS's id, and its name on the mixing sheet; for a made ingredient, the mix it's made from, if any.</summary>
+    public int? RmsSubAssemblyId { get; set; }
+
+    /// <summary>A made ingredient's id in RMS, for a sheet of one (a filling, a syrup); null for a mix's batch.</summary>
+    public int? RmsIngredientId { get; set; }
+
+    /// <summary>A sheet for a made ingredient the schedule's mixes take, rather than a mix's batch.</summary>
+    public bool IsMadeIngredient => RmsIngredientId is not null;
 
     public string MixName { get; set; } = string.Empty;
 

@@ -179,6 +179,37 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await Settle.UntilAsync(screen, () => screen.SelectedPack?.Id == onHand.Id);
     });
 
+    [Test]
+    public Task A_pack_on_hand_says_when_its_mix_changed_in_rms_since_it_was_weighed() => UiThread.RunAsync(async () =>
+    {
+        var rms = new FakeRmsRecipeSource();
+        rms.Mixes[10] = new(new(10, "Pandesal Dough", 1, "Dough", 1, 1600m, null), [new(1, "Flour", 1000m, true), new(2, "Water", 600m, false)]);
+        await SyncAsync(rms);
+        await AddPacksAsync();
+        await using (var dbContext = CreateDbContext())
+        {
+            foreach (var pack in dbContext.Packs)
+            {
+                pack.RecipeFingerprint = MixFingerprints.Of([(1, 1000m), (2, 600m)]);
+            }
+
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var screen = await LoadedScreenAsync();
+        await PickAsync(screen, Row(screen, "Pandesal Dough", 1, "Main"));
+        screen.MixChangeNote.Should().BeNull("the copy's recipe is the one it was weighed to");
+        await PickAsync(screen, Row(screen, "Ube Filling", 1, "Main"));
+        screen.MixChangeNote.Should().Be("Its mix is no longer in TinapayanRMS.");
+
+        rms.Mixes[10] = rms.Mixes[10] with { Lines = [new(1, "Flour", 1000m, true), new(2, "Water", 650m, false)] };
+        await SyncAsync(rms);
+        await screen.LoadCommand.ExecuteAsync();
+        await PickAsync(screen, Row(screen, "Pandesal Dough", 1, "Main"));
+
+        screen.MixChangeNote.Should().StartWith("Its mix has changed in TinapayanRMS since it was weighed");
+    });
+
     /// <summary>
     /// Pandesal Dough in 1½ batches (Main and a 12-hour Wet each) and Ube Filling in 1 batch (Main), recorded at 5:30.
     /// </summary>
@@ -197,7 +228,7 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
     private PackRepository Repository() => new(CreateDbContextFactory(), _clock);
 
-    private PacksState CreateScreen() => new(Repository(), _clock, new LoggerConfiguration().CreateLogger());
+    private PacksState CreateScreen() => new(Repository(), new RecipeCopyRepository(CreateDbContextFactory()), _clock, new LoggerConfiguration().CreateLogger());
 
     private async Task<PacksState> LoadedScreenAsync()
     {

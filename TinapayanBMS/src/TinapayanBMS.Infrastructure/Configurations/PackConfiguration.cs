@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.Infrastructure.Configurations;
@@ -26,6 +27,7 @@ public sealed class PackConfiguration : IEntityTypeConfiguration<Pack>
         builder.HasIndex(p => p.Status);
         builder.HasOne(p => p.BatchSheet).WithMany().HasForeignKey(p => p.BatchSheetId).OnDelete(DeleteBehavior.SetNull);
         builder.Property(p => p.WeighedBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.Property(p => p.RecipeFingerprint).HasMaxLength(MixFingerprints.Length);
 
         builder.ToTable(t =>
         {

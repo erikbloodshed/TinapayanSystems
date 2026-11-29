@@ -7,7 +7,7 @@ namespace TinapayanBMS.ApplicationCore.Tests.Rules;
 public class BatchSheetRulesTests
 {
     [Test]
-    public void A_sheet_for_each_whole_batch_naming_the_orders_that_take_the_mixs_products()
+    public void A_sheet_for_each_whole_batch_naming_the_orders_that_take_the_mixs_products_then_one_for_each_made_ingredient()
     {
         MixToIssue[] mixes =
         [
@@ -16,10 +16,14 @@ public class BatchSheetRulesTests
         ];
         OrderServed[] orders = [new("SO-1", [1]), new("R-7", [1, 2])];
 
-        var drafts = BatchSheetRules.Drafts(mixes, orders);
+        PreparedToIssue[] prepared = [new(500, 12, "Custard", 1234.5m)];
+
+        var drafts = BatchSheetRules.Drafts(mixes, prepared, orders);
 
         drafts.Select(d => (d.RmsSubAssemblyId, d.BatchNumber, d.BatchCount, d.OrdersServed)).Should().Equal(
-            (10, 1, 3, "SO-1, R-7"), (10, 2, 3, "SO-1, R-7"), (10, 3, 3, "SO-1, R-7"), (11, 1, 1, "R-7"));
+            (10, 1, 3, "SO-1, R-7"), (10, 2, 3, "SO-1, R-7"), (10, 3, 3, "SO-1, R-7"), (11, 1, 1, "R-7"), (12, 1, 1, "SO-1, R-7"));
+        drafts[^1].Should().Match<BatchSheet>(d => d.IsMadeIngredient && d.RmsIngredientId == 500 && d.MixName == "Custard");
+        drafts.Take(4).Should().OnlyContain(d => !d.IsMadeIngredient);
         drafts[0].ForText.Should().Be("Pandesal 320 pcs");
     }
 

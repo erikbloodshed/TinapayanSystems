@@ -23,7 +23,7 @@ public partial class PackEntityType
             "TinapayanBMS.Domain.Entities.Pack",
             typeof(Pack),
             baseEntityType,
-            propertyCount: 18,
+            propertyCount: 19,
             navigationCount: 4,
             foreignKeyCount: 3,
             unnamedIndexCount: 4,
@@ -134,6 +134,16 @@ public partial class PackEntityType
         preparedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         preparedAt.AddAnnotation("Relational:ColumnName", "prepared_at");
         preparedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var recipeFingerprint = runtimeEntityType.AddProperty(
+            "RecipeFingerprint",
+            typeof(string),
+            propertyInfo: typeof(Pack).GetProperty("RecipeFingerprint", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Pack).GetField("<RecipeFingerprint>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 16);
+        recipeFingerprint.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        recipeFingerprint.AddAnnotation("Relational:ColumnName", "recipe_fingerprint");
 
         var rmsSubAssemblyId = runtimeEntityType.AddProperty(
             "RmsSubAssemblyId",

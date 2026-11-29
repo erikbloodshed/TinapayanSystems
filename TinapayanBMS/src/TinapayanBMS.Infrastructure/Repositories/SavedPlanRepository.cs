@@ -234,6 +234,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
                 SavedPlanId = planId,
                 ScheduleRevision = plan.Revision,
                 RmsSubAssemblyId = draft.RmsSubAssemblyId,
+                RmsIngredientId = draft.RmsIngredientId,
                 MixName = Cut(draft.MixName, Pack.NameMaxLength),
                 BatchNumber = draft.BatchNumber,
                 BatchCount = draft.BatchCount,

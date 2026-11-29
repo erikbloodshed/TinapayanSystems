@@ -4,6 +4,7 @@ using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Enums;
+using TinapayanBMS.Presentation.BatchSheets;
 using TinapayanBMS.Presentation.Shared;
 
 namespace TinapayanBMS.Presentation.Prepare;
@@ -38,7 +39,12 @@ public sealed record BatchSheetPrint(
     DateOnly? MakeOn,
     IReadOnlyList<BatchSheetKit> Kits,
     DateTime? RecipesAsOf,
-    DateTime PrintedAt);
+    DateTime PrintedAt,
+    bool IsMadeIngredient = false)
+{
+    /// <summary>"batch 2 of 5", or "made ingredient".</summary>
+    public string BatchText => IsMadeIngredient ? "made ingredient" : $"batch {BatchNumber} of {BatchCount}";
+}
 
 /// <summary>
 /// Prepare from a schedule's Batch Sheets (SOP-PRD-001, step 14): only an approved schedule's standing sheets are offered,
@@ -114,32 +120,18 @@ public sealed partial class PrepareState
         StartWorksheet(PrepSource.Schedule, option.MakeOn);
         foreach (var toWeigh in option.Sheets.Where(s => !s.IsWeighed))
         {
-            var batch = toWeigh.Sheet;
-            var mix = sheet.Mixes.FirstOrDefault(m => m.SubAssemblyId == batch.RmsSubAssemblyId && m.Name == batch.MixName)
-                ?? sheet.Mixes.FirstOrDefault(m => m.SubAssemblyId == batch.RmsSubAssemblyId);
-            if (mix is null)
+            if (ToWeigh(toWeigh.Sheet, sheet) is { } mix)
             {
-                continue;
+                _worksheet.Add(mix);
+                _worksheetSheets[toWeigh.Sheet.Id] = toWeigh;
             }
-
-            _worksheet.Add(new WorksheetMix(
-                mix.SubAssemblyId,
-                batch.MixName,
-                mix.Role,
-                1m,
-                [.. mix.LinesPerBatch.Select(l => new WeighLine(l.IngredientId, l.Ingredient, l.Grams))],
-                BatchSheetId: batch.Id,
-                FirstBatch: batch.BatchNumber));
-            _worksheetSheets[batch.Id] = toWeigh;
         }
 
         _description = $"{option.ScheduleNumber} Batch Sheets";
         var left = option.Sheets.Count(s => !s.IsWeighed);
         IssuesNote = left > _worksheet.Count
-            ? $"{left - _worksheet.Count} of the schedule's Batch Sheets are for mixes its plan no longer makes: revise the schedule."
-            : sheet.Prepared.Count > 0
-                ? "The schedule's made ingredients aren't on its Batch Sheets: weigh them from the saved plan."
-                : null;
+            ? $"{left - _worksheet.Count} of the schedule's Batch Sheets are for mixes or made ingredients its plan no longer takes: revise the schedule."
+            : null;
         await ReadDivisionAsync();
         ShowWorksheet();
         SuccessMessage = _worksheet.Count == 0
@@ -147,10 +139,35 @@ public sealed partial class PrepareState
             : $"The worksheet is {option.ScheduleNumber}'s Batch Sheets not weighed yet: {_worksheet.Count}.";
     }
 
+    /// <summary>
+    /// What a Batch Sheet weighs, as the schedule's plan works it out now: a mix's batch, its lines per batch; or a made
+    /// ingredient, its lines in all, as WorksheetRules.FromPlan has it. Null when the plan no longer takes it.
+    /// </summary>
+    private WorksheetMix? ToWeigh(Domain.Entities.BatchSheet batch, PlanSheet sheet)
+    {
+        if (batch.RmsIngredientId is { } ingredientId)
+        {
+            return sheet.Prepared.FirstOrDefault(p => p.IngredientId == ingredientId) is { } prepared
+                ? WorksheetRules.FromPlan(sheet with { Mixes = [], Prepared = [prepared] }, _batchWeightOf)[0] with { BatchSheetId = batch.Id }
+                : null;
+        }
+
+        var mix = sheet.Mixes.FirstOrDefault(m => m.SubAssemblyId == batch.RmsSubAssemblyId && m.Name == batch.MixName)
+            ?? sheet.Mixes.FirstOrDefault(m => m.SubAssemblyId == batch.RmsSubAssemblyId);
+        return mix is null ? null : new WorksheetMix(
+            mix.SubAssemblyId,
+            batch.MixName,
+            mix.Role,
+            1m,
+            [.. mix.LinesPerBatch.Select(l => new WeighLine(l.IngredientId, l.Ingredient, l.Grams))],
+            BatchSheetId: batch.Id,
+            FirstBatch: batch.BatchNumber);
+    }
+
     /// <summary>"Pandesal Dough · batch 2 of 7 · BS-2026-0004" for a sheet's batch; the mix and its batches otherwise.</summary>
     private string MixTitleOf(WorksheetMix mix) =>
         mix.BatchSheetId is { } id && _worksheetSheets.TryGetValue(id, out var sheet)
-            ? $"{mix.Name} · batch {sheet.Sheet.BatchNumber} of {sheet.Sheet.BatchCount} · {sheet.Sheet.Number}"
+            ? $"{mix.Name} · {SheetText.BatchOf(sheet.Sheet)} · {sheet.Sheet.Number}"
             : $"{mix.Name} · {BatchText.Of(mix.Batches)}";
 
     private void PrintSheets()
@@ -173,7 +190,8 @@ public sealed partial class PrepareState
                     sheet.Sheet.MakeOn,
                     [.. division.Groups.Select(g => new BatchSheetKit(g.Group.Name, [.. g.Lines.Select(l => (l.Ingredient, l.Grams))]))],
                     _recipesAsOf,
-                    now);
+                    now,
+                    sheet.Sheet.IsMadeIngredient);
             }),
         ]);
     }

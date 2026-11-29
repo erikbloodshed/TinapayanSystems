@@ -19,6 +19,7 @@ namespace TinapayanBMS.Presentation.Packs;
 public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
 {
     private readonly IPackRepository _packs;
+    private readonly IRecipeCopyRepository _recipes;
     private readonly TimeProvider _clock;
     private readonly Subject<StatusOption> _statusPicks = new();
     private readonly Subject<PackRow?> _packPicks = new();
@@ -29,13 +30,17 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
     /// <summary>The packs the last Use, Use Batch or Discard changed, as they were saved: what Undo puts back on hand.</summary>
     private IReadOnlyList<(int Id, uint Version)> _lastChange = [];
 
+    /// <summary>Each mix's recipe fingerprint in the copy now, by RMS's id: what a pack weighed to another recipe is told by.</summary>
+    private IReadOnlyDictionary<int, string> _fingerprints = new Dictionary<int, string>();
+
     /// <summary>A pack an address asked for before the packs were read: the end of the next read picks it.</summary>
     private int? _packToOpen;
 
-    public PacksState(IPackRepository packs, TimeProvider clock, ILogger logger)
+    public PacksState(IPackRepository packs, IRecipeCopyRepository recipes, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _packs = packs;
+        _recipes = recipes;
         _clock = clock;
         _selectedStatus = Statuses[0];
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(() => ReadAsync(SelectedPack?.Id)));
@@ -94,6 +99,18 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
     {
         get => _lines;
         private set => RaiseAndSetIfChanged(ref _lines, value);
+    }
+
+    private string? _mixChangeNote;
+
+    /// <summary>
+    /// For a pack on hand weighed to a recipe RMS has changed since (MixFingerprints.ChangeOf), what to check before it's used;
+    /// null otherwise.
+    /// </summary>
+    public string? MixChangeNote
+    {
+        get => _mixChangeNote;
+        private set => RaiseAndSetIfChanged(ref _mixChangeNote, value);
     }
 
     private string _summary = string.Empty;
@@ -183,6 +200,7 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
 
     private async Task ReadAsync(int? selectId)
     {
+        _fingerprints = await _recipes.GetMixFingerprintsAsync(CancellationToken.None);
         _all = await _packs.GetShelfAsync(SelectedStatus.Status, CancellationToken.None);
         if (_packToOpen is { } asked)
         {
@@ -238,8 +256,13 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
         return $"{mix} · {batches} · {shown} {(shown == 1 ? "pack" : "packs")}";
     }
 
-    private async Task LoadLinesAsync(PackRow? pack, CancellationToken cancellationToken) =>
+    private async Task LoadLinesAsync(PackRow? pack, CancellationToken cancellationToken)
+    {
+        MixChangeNote = pack is { IsOnHand: true }
+            ? MixFingerprints.ChangeOf(pack.Pack.RecipeFingerprint, pack.Pack.RmsSubAssemblyId is { } mix ? _fingerprints.GetValueOrDefault(mix) : null)
+            : null;
         Lines = pack is null ? [] : await _packs.GetLinesAsync(pack.Id, cancellationToken);
+    }
 
     /// <summary>
     /// Marks the picked pack used or thrown away, or with <paramref name="wholeBatch"/> every pack of its batch still on
