@@ -60,8 +60,9 @@ TinapayanRMS.slnx
 │                                       Start-McpServer.ps1 (which .mcp.json runs); Test-Changed.ps1 and Watch-Tests.ps1 (fewer tests while developing);
 │                                       Install-TinapayanRMS.ps1 and Uninstall-TinapayanRMS.ps1 (the app, for one Windows user);
 │                                       Build-Installer.ps1 (the app's MSI, with the Recipe API's service, into artifacts\installer\);
+│                                       Remove-TinapayanRMS.ps1 (the app and its data, for good: a trial install's end);
 │                                       the MSI installs the administrator's ones (Setup-*, New-DatabaseReader, Reset-Password, Undo-Update,
-│                                       Uninstall-RecipeApi) into Program Files\TinapayanRMS\Scripts
+│                                       Uninstall-RecipeApi, Remove-TinapayanRMS) into Program Files\TinapayanRMS\Scripts
 ├── installer/                        — the MSI's WiX 5 project (TinapayanRMS.Installer.wixproj, Package.wxs, RecipeApiFiles.xslt), outside the solution
 ├── README.md                         — what the app is, and where the manuals and these guides are
 ├── docs/

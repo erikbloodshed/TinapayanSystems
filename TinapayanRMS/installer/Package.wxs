@@ -214,6 +214,8 @@
       </Component>
       <Component Id="Script.Uninstall_RecipeApi">
         <File Id="Script.Uninstall_RecipeApi" Source="$(var.ScriptsDir)Uninstall-RecipeApi.ps1" KeyPath="yes" />
+      </Component>      <Component Id="Script.Remove_TinapayanRMS">
+        <File Id="Script.Remove_TinapayanRMS" Source="$(var.ScriptsDir)Remove-TinapayanRMS.ps1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
