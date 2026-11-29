@@ -1,0 +1,117 @@
+@page "/stock/receiving"
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Interfaces
+@using TinapayanBMS.ApplicationCore.Rules
+@using TinapayanBMS.Domain.Entities
+@inherits ScreenBase<ReceivingState>
+
+<PageTitle>Receiving · Stock · TinapayanBMS</PageTitle>
+
+@* Receiving (SOP-PRD-001, step 8, control C7): a delivery checked for item, quantity, grade, expiry and condition, and
+   temperature for chilled goods; bulk into a primary storage location by the P&W Officer, or straight into pre-weigh by a
+   Storekeeper. What passes goes onto the stock cards; what fails is rejected with its reason. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card pack-details receiving-form">
+        <h2 class="section-header">Receive a Delivery</h2>
+        <p class="caption">Check each line against the purchase order: item, quantity, grade, expiry and condition, and the temperature of chilled goods. Untick Passed and say why for what fails: it's rejected and goes onto no card. Grams, as the stock cards keep them.</p>
+
+        <FormRow Label="Into" For="receive-location">
+            <PickField ID="receive-location" TItem="StockLocation" Items="State!.Locations" TextField="Name" @bind-Value="State!.Location" Placeholder="Pick a location" />
+        </FormRow>
+        <FormRow Label="Received By" For="receive-by">
+            <PickField ID="receive-by" TItem="string" Items="State!.Receivers" TextOf="p => p" @bind-Value="State!.ReceivedBy"
+                       Placeholder="@(State!.Location is null ? "Pick the location first" : "Pick who received it")"
+                       Tooltip="The P&W Officer receives bulk into primary storage; a Storekeeper receives what's delivered straight to pre-weigh." />
+        </FormRow>
+        <FormRow Label="Received" For="receive-at">
+            <SfDateTimePicker ID="receive-at" TValue="DateTime" @bind-Value="State!.ReceivedAt" Format="ddd d MMM yyyy, h:mm tt" Step="15" />
+        </FormRow>
+        <FormRow Label="Supplier" For="receive-supplier">
+            <TextField ID="receive-supplier" @bind-Value="State!.Supplier" Placeholder="Golden Mills" />
+        </FormRow>
+        <FormRow Label="Delivery Receipt" For="receive-reference">
+            <TextField ID="receive-reference" @bind-Value="State!.DeliveryReference" Placeholder="The supplier's DR or invoice number" />
+        </FormRow>
+
+        <table class="sheet-table receipt-lines">
+            <thead><tr><th>Material</th><th class="col-number">Grams</th><th></th><th>Lot</th><th>Expiry</th><th class="col-number">°C</th><th>Passed</th><th>Reason Rejected</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var line in State!.Lines)
+                {
+                    <tr @key="line.Key">
+                        <td class="receipt-material">
+                            <PickField TItem="StockMaterial" Items="State!.Materials" TextOf="m => m.Name" Value="line.Material" ValueChanged="m => line.Material = m" Placeholder="Pick a material" />
+                        </td>
+                        <td class="receipt-grams"><NumberField TValue="decimal" Value="line.Grams" ValueChanged="v => line.Grams = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-text muted receipt-buy">@line.BuyText</td>
+                        <td class="receipt-lot"><TextField Value="@line.Lot" ValueChanged="v => line.Lot = v" CssClass="cell-field" /></td>
+                        <td class="receipt-expiry">
+                            <SfDatePicker TValue="DateTime?" Value="line.Expiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy"
+                                          ValueChanged="(DateTime? d) => line.Expiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
+                        </td>
+                        <td class="receipt-temp"><NumberField TValue="decimal?" Value="line.Temperature" ValueChanged="v => line.Temperature = v" Format="N1" CssClass="cell-field" Tooltip="For chilled goods, the temperature on arrival." /></td>
+                        <td><SfCheckBox @bind-Checked="line.IsAccepted" /></td>
+                        <td class="receipt-reason"><TextField Value="@line.RejectReason" ValueChanged="v => line.RejectReason = v" ReadOnly="line.IsAccepted" CssClass="cell-field" /></td>
+                        <td><ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Remove this line" OnClick="() => State!.RemoveLine(line)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add Line" />
+        </div>
+
+        <FormRow Label="Notes" For="receive-notes">
+            <TextField ID="receive-notes" @bind-Value="State!.Notes" Placeholder="Anything else about the delivery" />
+        </FormRow>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.ReceiveCommand" Icon="AppIcon.Save" Label="Receive" Primary="true"
+                           Tooltip="Numbers the receiving record and posts what passed onto the location's stock cards. It's kept as it is: a correction is a Stock Adjustment Request." />
+        </div>
+    </section>
+
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Receiving Records</h2>
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table receipt-records">
+                <thead><tr><th>Record</th><th>Received</th><th>Into</th><th>Supplier</th><th>By</th></tr></thead>
+                <tbody>
+                    @foreach (var receipt in State!.Receipts)
+                    {
+                        <tr @key="receipt.Id" class="@(receipt.Id == State!.SelectedReceipt?.Id ? "selected" : null)" @onclick="() => State!.PickReceipt(receipt)">
+                            <td class="cell-text">@receipt.Number</td>
+                            <td class="cell-text">@ReceivingState.AtText(receipt.ReceivedAt)</td>
+                            <td class="cell-text">@State!.LocationOf(receipt)</td>
+                            <td class="cell-text">@receipt.Supplier@(receipt.DeliveryReference is { } dr ? " · " + dr : "")</td>
+                            <td class="cell-text">@receipt.ReceivedBy</td>
+                        </tr>
+                        @if (receipt.Id == State!.SelectedReceipt?.Id)
+                        {
+                            @foreach (var line in receipt.Lines)
+                            {
+                                <tr @key="(receipt.Id, line.Id)" class="@(line.IsAccepted ? "muted" : "warning-text")">
+                                    <td></td>
+                                    <td class="cell-text" colspan="2">@line.MaterialName · @StockRules.Grams(line.Quantity)</td>
+                                    <td class="cell-text">Lot @line.Lot · @line.Expiry.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture)@(line.TemperatureC is { } t ? $" · {t:0.#} °C" : "")</td>
+                                    <td class="cell-text">@(line.IsAccepted ? "Passed" : "Rejected: " + line.RejectReason)</td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+            @if (State!.Receipts.Count == 0)
+            {
+                <p class="muted form-extra">No deliveries received yet.</p>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

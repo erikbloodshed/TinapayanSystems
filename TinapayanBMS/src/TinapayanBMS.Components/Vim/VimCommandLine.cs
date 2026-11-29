@@ -50,6 +50,7 @@ public static class VimCommandLine
         new("prepare", 3, VimCommandKind.Screen, AppScreen.Prepare, false, ":prepare", "Prepare"),
         new("sheets", 2, VimCommandKind.Screen, AppScreen.BatchSheets, false, ":sheets", "Batch Sheets"),
         new("checks", 2, VimCommandKind.Screen, AppScreen.DailyChecks, false, ":checks", "Daily Checks"),
+        new("stock", 3, VimCommandKind.Screen, AppScreen.Stock, false, ":stock", "Stock"),
         new("plan", 2, VimCommandKind.Screen, AppScreen.Plan, false, ":plan", "Plan"),
         new("packs", 2, VimCommandKind.Screen, AppScreen.Packs, false, ":packs", "Packs"),
         new("mixes", 2, VimCommandKind.Screen, AppScreen.Mixes, false, ":mixes", "Mixes"),

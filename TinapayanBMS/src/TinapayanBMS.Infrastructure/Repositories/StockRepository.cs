@@ -1,0 +1,226 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Domain.Enums;
+
+namespace TinapayanBMS.Infrastructure.Repositories;
+
+public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IStockRepository
+{
+    /// <summary>The advisory lock every post to the stock cards holds for its transaction ("STCK").</summary>
+    internal const long StockLock = 0x5354434B;
+
+    /// <summary>The receiving records' series: RR-YYYY-####.</summary>
+    internal const string ReceiptSeries = "RR";
+
+    private const string GoneText = "That location is no longer there. It may have been deleted on another PC.";
+
+    public async Task<IReadOnlyList<StockLocation>> GetLocationsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        // Pre-weigh first, then primary storage's locations by name (the store is kept as its name, and "PreWeigh" sorts first).
+        return await dbContext.StockLocations.AsNoTracking().OrderBy(l => l.Store).ThenBy(l => l.Name).ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> SaveLocationAsync(StockLocation location, CancellationToken cancellationToken)
+    {
+        StockRules.EnsureValidLocation(location);
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var storedName = location.Name;
+        StockLocation saving;
+        if (location.Id == 0)
+        {
+            saving = new StockLocation { Name = location.Name, Store = StockStore.Primary, IsActive = location.IsActive };
+            dbContext.StockLocations.Add(saving);
+        }
+        else
+        {
+            saving = await dbContext.StockLocations.SingleOrDefaultAsync(l => l.Id == location.Id, cancellationToken)
+                ?? throw new BusinessRuleException(GoneText);
+            dbContext.Entry(saving).Property(l => l.Version).OriginalValue = location.Version;
+            storedName = saving.Name;
+            saving.Name = location.Name;
+            saving.IsActive = location.IsActive;
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw SavedVersionRules.SavedSince(storedName, ex);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new BusinessRuleException($"There's a location called {location.Name} already.", ex);
+        }
+
+        return saving.Id;
+    }
+
+    public async Task DeleteLocationAsync(int id, CancellationToken cancellationToken)
+    {
+        if (id == StockLocation.PreWeighId)
+        {
+            throw new BusinessRuleException("The pre-weigh department is always kept.");
+        }
+
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var location = await dbContext.StockLocations.SingleOrDefaultAsync(l => l.Id == id, cancellationToken);
+        if (location is null)
+        {
+            return;
+        }
+
+        if (await dbContext.StockMovements.AnyAsync(m => m.LocationId == id, cancellationToken)
+            || await dbContext.StockReceipts.AnyAsync(r => r.LocationId == id, cancellationToken))
+        {
+            throw new BusinessRuleException($"{location.Name} has stock cards, which keep it. Untick Active instead, and it's no longer offered.");
+        }
+
+        dbContext.StockLocations.Remove(location);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<StockMaterial>> GetMaterialsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await MaterialsAsync(dbContext, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<StockLot>> GetLotsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var locations = await dbContext.StockLocations.AsNoTracking().ToDictionaryAsync(l => l.Id, cancellationToken);
+        var balances = await dbContext.StockMovements.AsNoTracking()
+            .GroupBy(m => new { m.LocationId, m.RmsMaterialId, m.Lot, m.Expiry })
+            .Select(g => new { g.Key.LocationId, g.Key.RmsMaterialId, g.Key.Lot, g.Key.Expiry, Name = g.Max(m => m.MaterialName)!, Grams = g.Sum(m => m.Quantity) })
+            .Where(b => b.Grams != 0m)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. balances
+                .Select(b =>
+                {
+                    var location = locations[b.LocationId];
+                    return new StockLot(location.Id, location.Name, location.Store, b.RmsMaterialId, b.Name, b.Lot, b.Expiry, b.Grams);
+                })
+                .OrderBy(l => l.MaterialName, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(l => l.Expiry)
+                .ThenBy(l => l.Store)
+                .ThenBy(l => l.LocationName, StringComparer.CurrentCultureIgnoreCase),
+        ];
+    }
+
+    public async Task<IReadOnlyList<StockMovement>> GetCardAsync(int materialId, int locationId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.StockMovements.AsNoTracking()
+            .Where(m => m.RmsMaterialId == materialId && m.LocationId == locationId)
+            .OrderBy(m => m.At)
+            .ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<string> ReceiveAsync(StockReceipt receipt, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var location = await dbContext.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == receipt.LocationId, cancellationToken)
+            ?? throw new BusinessRuleException(GoneText);
+        var materials = (await MaterialsAsync(dbContext, cancellationToken)).ToDictionary(m => m.Id);
+        foreach (var line in receipt.Lines)
+        {
+            line.MaterialName = materials.TryGetValue(line.RmsMaterialId, out var material)
+                ? material.Name
+                : throw new BusinessRuleException("A line's material isn't a purchased ingredient in the recipe copy any more. Sync, then pick it again.");
+        }
+
+        StockRules.EnsureValidReceipt(receipt, location);
+        var store = location.Store;
+        StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), receipt.ReceivedBy, StockRules.CustodianOf(store), "received it", StockRules.CustodianName(store));
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockLock})", cancellationToken);
+        var saving = new StockReceipt
+        {
+            Number = await SavedPlanRepository.TakeNumberAsync(dbContext, ReceiptSeries, receipt.ReceivedAt.Year, cancellationToken),
+            ReceivedAt = receipt.ReceivedAt,
+            LocationId = location.Id,
+            Supplier = receipt.Supplier,
+            DeliveryReference = receipt.DeliveryReference,
+            ReceivedBy = receipt.ReceivedBy.Trim(),
+            Notes = receipt.Notes,
+            Lines = [.. receipt.Lines.Select((l, i) => new StockReceiptLine
+            {
+                SortOrder = i, RmsMaterialId = l.RmsMaterialId, MaterialName = l.MaterialName, Quantity = l.Quantity, Lot = l.Lot, Expiry = l.Expiry,
+                TemperatureC = l.TemperatureC, IsAccepted = l.IsAccepted, RejectReason = l.RejectReason,
+            })],
+        };
+        dbContext.StockReceipts.Add(saving);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        dbContext.StockMovements.AddRange(saving.Lines.Where(l => l.IsAccepted).Select(l => new StockMovement
+        {
+            At = saving.ReceivedAt, LocationId = location.Id, RmsMaterialId = l.RmsMaterialId, MaterialName = l.MaterialName, Lot = l.Lot, Expiry = l.Expiry,
+            Kind = StockMovementKind.Receipt, Quantity = l.Quantity, Reference = saving.Number, By = saving.ReceivedBy, ReceiptId = saving.Id,
+        }));
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return saving.Number;
+    }
+
+    public async Task<IReadOnlyList<StockReceipt>> GetReceiptsAsync(int count, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var receipts = await dbContext.StockReceipts.AsNoTracking().Include(r => r.Lines)
+            .OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id).Take(count)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+        foreach (var receipt in receipts)
+        {
+            receipt.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        }
+
+        return receipts;
+    }
+
+    public async Task RecordLossAsync(StockLoss loss, DateTime at, CancellationToken cancellationToken)
+    {
+        loss = StockRules.TidyLoss(loss);
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var location = await dbContext.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == loss.LocationId, cancellationToken)
+            ?? throw new BusinessRuleException(GoneText);
+        var staff = await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken);
+        StaffRules.EnsureSigns(staff, loss.By, StockRules.CustodianOf(location.Store), "posts the loss", StockRules.CustodianName(location.Store));
+        StaffRules.EnsureSigns(staff, loss.ConfirmedBy, StaffRoles.QualityAssurance, "initials the loss");
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockLock})", cancellationToken);
+        var lines = dbContext.StockMovements.Where(m => m.LocationId == location.Id && m.RmsMaterialId == loss.MaterialId && m.Lot == loss.Lot && m.Expiry == loss.Expiry);
+        var name = await lines.OrderByDescending(m => m.Id).Select(m => m.MaterialName).FirstOrDefaultAsync(cancellationToken)
+            ?? throw new BusinessRuleException($"{location.Name} has no card for lot {loss.Lot}.");
+        StockRules.EnsureCanTake(await lines.SumAsync(m => m.Quantity, cancellationToken), loss.Grams, name, loss.Lot, location.Name);
+        dbContext.StockMovements.Add(new StockMovement
+        {
+            At = at, LocationId = location.Id, RmsMaterialId = loss.MaterialId, MaterialName = name, Lot = loss.Lot, Expiry = loss.Expiry,
+            Kind = StockMovementKind.Loss, Quantity = -loss.Grams, Reason = loss.Reason, By = loss.By, ConfirmedBy = loss.ConfirmedBy,
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<StockMaterial>> MaterialsAsync(TinapayanBMSDbContext dbContext, CancellationToken cancellationToken)
+    {
+        var ingredients = await dbContext.RecipeIngredients.AsNoTracking().Where(i => i.Source == "Purchased").OrderBy(i => i.Name).ToListAsync(cancellationToken);
+        var units = await dbContext.RecipeMaterials.AsNoTracking().ToDictionaryAsync(m => m.Id, m => (m.BuyUnit, m.BaseUnitsPerBuyUnit), cancellationToken);
+        return
+        [
+            .. ingredients.Select(i => units.TryGetValue(i.Id, out var unit)
+                ? new StockMaterial(i.Id, i.Name, i.CategoryName, unit.BuyUnit, unit.BaseUnitsPerBuyUnit)
+                : new StockMaterial(i.Id, i.Name, i.CategoryName, null, 1m)),
+        ];
+    }
+}

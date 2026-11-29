@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("c2eeba1b-6b8c-4163-b042-314fca614ede"), entityTypeCount: 35)
+        : base(skipDetectChanges: false, modelId: new Guid("1b1159b7-6e6c-43a5-9697-f960fb499f4e"), entityTypeCount: 39)
     {
     }
 
@@ -52,6 +52,10 @@ public partial class TinapayanBMSDbContextModel
         var staffMember = StaffMemberEntityType.Create(this);
         var standingOrder = StandingOrderEntityType.Create(this);
         var standingOrderLine = StandingOrderLineEntityType.Create(this);
+        var stockLocation = StockLocationEntityType.Create(this);
+        var stockMovement = StockMovementEntityType.Create(this);
+        var stockReceipt = StockReceiptEntityType.Create(this);
+        var stockReceiptLine = StockReceiptLineEntityType.Create(this);
         var store = StoreEntityType.Create(this);
 
         BatchSheetEntityType.CreateForeignKey1(batchSheet, savedPlan);
@@ -74,6 +78,10 @@ public partial class TinapayanBMSDbContextModel
         SavedPlanOrderEntityType.CreateForeignKey2(savedPlanOrder, savedPlan);
         StandingOrderEntityType.CreateForeignKey1(standingOrder, store);
         StandingOrderLineEntityType.CreateForeignKey1(standingOrderLine, standingOrder);
+        StockMovementEntityType.CreateForeignKey1(stockMovement, stockLocation);
+        StockMovementEntityType.CreateForeignKey2(stockMovement, stockReceipt);
+        StockReceiptEntityType.CreateForeignKey1(stockReceipt, stockLocation);
+        StockReceiptLineEntityType.CreateForeignKey1(stockReceiptLine, stockReceipt);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         BatchSheetEntityType.CreateAnnotations(batchSheet);
@@ -109,6 +117,10 @@ public partial class TinapayanBMSDbContextModel
         StaffMemberEntityType.CreateAnnotations(staffMember);
         StandingOrderEntityType.CreateAnnotations(standingOrder);
         StandingOrderLineEntityType.CreateAnnotations(standingOrderLine);
+        StockLocationEntityType.CreateAnnotations(stockLocation);
+        StockMovementEntityType.CreateAnnotations(stockMovement);
+        StockReceiptEntityType.CreateAnnotations(stockReceipt);
+        StockReceiptLineEntityType.CreateAnnotations(stockReceiptLine);
         StoreEntityType.CreateAnnotations(store);
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");

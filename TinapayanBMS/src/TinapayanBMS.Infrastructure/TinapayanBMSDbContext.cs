@@ -79,6 +79,16 @@ public sealed class TinapayanBMSDbContext : DbContext
     /// <summary>The staff who sign for the order procedure's steps.</summary>
     public DbSet<StaffMember> Staff => Set<StaffMember>();
 
+    // The stock (SOP-PRD-001, steps 6–13): where it's kept, its stock cards' lines, and the deliveries received.
+
+    public DbSet<StockLocation> StockLocations => Set<StockLocation>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
+
+    public DbSet<StockReceiptLine> StockReceiptLines => Set<StockReceiptLine>();
+
     /// <summary>Settings → Orders: one row at most (OrderSettings.SingletonId).</summary>
     public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();
 

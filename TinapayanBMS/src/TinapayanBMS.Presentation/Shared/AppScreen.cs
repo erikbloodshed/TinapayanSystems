@@ -11,6 +11,7 @@ public enum AppScreen
     Prepare,
     BatchSheets,
     DailyChecks,
+    Stock,
     Plan,
     Packs,
     Mixes,

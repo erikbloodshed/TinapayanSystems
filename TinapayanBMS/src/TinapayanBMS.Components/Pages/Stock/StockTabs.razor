@@ -1,0 +1,15 @@
+@* The Stock tabs, a page each with its own address, as Settings' are: the stock cards, and receiving. *@
+<nav class="settings-tabs" aria-label="Stock">
+    @foreach (var (label, href) in Tabs)
+    {
+        <NavLink class="settings-tab" href="@href" Match="NavLinkMatch.All">@label</NavLink>
+    }
+</nav>
+
+@code {
+    private static readonly (string Label, string Href)[] Tabs =
+    [
+        ("Stock Cards", "stock"),
+        ("Receiving", "stock/receiving"),
+    ];
+}

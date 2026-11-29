@@ -6,6 +6,7 @@ using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.BatchSheets;
 using TinapayanBMS.Presentation.DailyChecks;
+using TinapayanBMS.Presentation.Stock;
 using TinapayanBMS.Presentation.Groups;
 using TinapayanBMS.Presentation.Mixes;
 using TinapayanBMS.Presentation.Orders;
@@ -95,6 +96,8 @@ public static class ServiceRegistration
         services.AddScoped<PacksState>();
         services.AddScoped<BatchSheetsState>();
         services.AddScoped<DailyChecksState>();
+        services.AddScoped<StockState>();
+        services.AddScoped<ReceivingState>();
         services.AddScoped<PrepareState>();
         services.AddScoped<PlanState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PlanState>());
@@ -102,6 +105,7 @@ public static class ServiceRegistration
         services.AddScoped<PrintingState>();
         services.AddScoped<OrderSettingsState>();
         services.AddScoped<StaffSettingsState>();
+        services.AddScoped<StockSettingsState>();
         services.AddScoped<PrintPreviews>();
         services.AddScoped<ScreenLinks>();
 

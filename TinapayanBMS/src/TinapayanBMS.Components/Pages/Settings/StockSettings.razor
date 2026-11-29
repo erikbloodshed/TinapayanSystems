@@ -1,0 +1,49 @@
+@page "/settings/stock"
+@inherits ScreenBase<StockSettingsState>
+
+<PageTitle>Stock · Settings · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* Where the raw materials are kept (SOP-PRD-001, section 1): the pre-weigh department, and primary storage's locations,
+   each with its own stock cards. Kept in the database, for every PC. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Locations</h2>
+        <p class="caption">Primary storage is in several locations, each with its own stock cards, kept by the P&W Officer. The pre-weigh department, the Storekeepers', is one, always kept. A location with stock cards can't be deleted: untick Active and nothing more is received into it.</p>
+
+        <table class="settings-table">
+            <thead>
+                <tr><th>Name</th><th>Store</th><th>Active</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var location in State!.Locations)
+                {
+                    <tr @key="location.Id">
+                        <td><TextField ID="@($"location-{location.Id}")" @bind-Value="location.Name" /></td>
+                        <td class="cell-text">@location.StoreText</td>
+                        <td><SfCheckBox @bind-Checked="location.IsActive" Disabled="location.IsPreWeigh" /></td>
+                        <td class="button-row">
+                            <ActionButton Icon="AppIcon.Save" Tooltip="Save this location" Flat="true" Disabled="!location.IsChanged" OnClick="() => State!.SaveAsync(location)" />
+                            @if (!location.IsPreWeigh)
+                            {
+                                <ActionButton Icon="AppIcon.Delete" Tooltip="Delete this location, after asking. Refused while it has stock cards." Flat="true" OnClick="() => State!.DeleteAsync(location)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <FormRow Label="New Location" For="new-location">
+            <TextField ID="new-location" @bind-Value="State!.NewName" Placeholder="Cold Room" />
+        </FormRow>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.AddCommand" Icon="AppIcon.Add" Label="Add" Tooltip="Adds a location in primary storage." />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

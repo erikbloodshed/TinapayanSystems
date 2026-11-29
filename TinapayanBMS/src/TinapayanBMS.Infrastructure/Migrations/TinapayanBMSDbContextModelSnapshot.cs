@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129112828_AddAllergensTolerancesAndRecipeVersions";
+    public override string LastMigrationId => "20261129151219_AddStockCardsAndReceiving";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1976,6 +1976,297 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockLocation", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Store")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("store");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_locations");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_locations_name");
+
+                b.ToTable("stock_locations");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        IsActive = true,
+                        Name = "Pre-weigh",
+                        Store = "PreWeigh",
+                        Version = 0u
+                    },
+                    new
+                    {
+                        Id = 2,
+                        IsActive = true,
+                        Name = "Warehouse",
+                        Store = "Primary",
+                        Version = 0u
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockMovement", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("By")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("ConfirmedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("confirmed_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("Expiry")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Lot")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("lot")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("ReceiptId")
+                    .HasColumnType("integer")
+                    .HasColumnName("receipt_id");
+
+                b.Property<string>("Reference")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("reference")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_movements");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_stock_movements_location_id");
+
+                b.HasIndex("ReceiptId")
+                    .HasDatabaseName("ix_stock_movements_receipt_id");
+
+                b.HasIndex("RmsMaterialId", "LocationId")
+                    .HasDatabaseName("ix_stock_movements_rms_material_id_location_id");
+
+                b.ToTable("stock_movements", t =>
+                    {
+                        t.HasCheckConstraint("ck_stock_movements_quantity", "quantity <> 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockReceipt", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("DeliveryReference")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("delivery_reference")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("notes")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("received_at");
+
+                b.Property<string>("ReceivedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("received_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Supplier")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("supplier")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_receipts");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_stock_receipts_location_id");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_receipts_number");
+
+                b.ToTable("stock_receipts");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockReceiptLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateOnly>("Expiry")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry");
+
+                b.Property<bool>("IsAccepted")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_accepted");
+
+                b.Property<string>("Lot")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("lot")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("MaterialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("material_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("RejectReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("reject_reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<int>("StockReceiptId")
+                    .HasColumnType("integer")
+                    .HasColumnName("stock_receipt_id");
+
+                b.Property<decimal?>("TemperatureC")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("temperature_c");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_receipt_lines");
+
+                b.HasIndex("StockReceiptId")
+                    .HasDatabaseName("ix_stock_receipt_lines_stock_receipt_id");
+
+                b.ToTable("stock_receipt_lines", t =>
+                    {
+                        t.HasCheckConstraint("ck_stock_receipt_lines_quantity", "quantity > 0");
+                    });
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Store", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2214,6 +2505,42 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_standing_order_lines_standing_orders_standing_order_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockMovement", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StockLocation", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_movements_stock_locations_location_id");
+
+                b.HasOne("TinapayanBMS.Domain.Entities.StockReceipt", null)
+                    .WithMany()
+                    .HasForeignKey("ReceiptId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_movements_stock_receipts_receipt_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockReceipt", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StockLocation", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_receipts_stock_locations_location_id");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockReceiptLine", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.StockReceipt", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("StockReceiptId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_receipt_lines_stock_receipts_stock_receipt_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>
             {
                 b.Navigation("Lines");
@@ -2256,6 +2583,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StockReceipt", b =>
             {
                 b.Navigation("Lines");
             });

@@ -47,6 +47,7 @@ public enum AppIcon
     StandingOrders,
     BatchSheets,
     DailyChecks,
+    Stock,
 
     /// <summary>Copies TinapayanRMS's recipes into this database again: the title bar's Sync.</summary>
     Sync,

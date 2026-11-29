@@ -1128,3 +1128,52 @@ input.e-input {
 .check-time {
     width: 130px;
 }
+
+/* Stock: a stock card's note wraps; Receiving's lines are wide enough to read a material, a lot and an expiry. */
+.stock-screen td.stock-note {
+    white-space: normal;
+    min-width: 140px;
+}
+
+.stock-lot-pick {
+    min-width: 320px;
+}
+
+.receipt-lines {
+    width: 100%;
+}
+
+.receipt-lines .receipt-material {
+    min-width: 180px;
+}
+
+.receipt-lines .receipt-lot {
+    min-width: 100px;
+}
+
+.receipt-lines .receipt-expiry {
+    min-width: 140px;
+}
+
+.receipt-lines td.receipt-buy,
+.receipt-records th,
+.receipt-records td:first-child {
+    white-space: nowrap;
+}
+
+.receipt-lines .receipt-grams {
+    min-width: 90px;
+}
+
+.receipt-lines .receipt-temp {
+    min-width: 56px;
+}
+
+.receipt-lines .receipt-reason {
+    min-width: 110px;
+}
+
+/* Receiving: the delivery's form takes most of the width, its lines being a table to type into. */
+.stock-screen .receiving-form {
+    flex: 5;
+}

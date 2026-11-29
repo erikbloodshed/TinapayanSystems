@@ -124,6 +124,32 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         return (sheet.Id, order.Id);
     }
 
+    /// <summary>
+    /// The stock's places, materials and people, saved straight to the database (Respawn takes the seeded locations away):
+    /// the pre-weigh department at its seeded id and the Warehouse in primary storage; Flour (id 1, bought in 25 kg bags)
+    /// and Sugar (id 2), purchased, and Icing (id 3), made, in the recipe copy; Pia Santos the P&amp;W Officer, Dana Go the
+    /// Dry Storekeeper, Fe Ramos the Wet Storekeeper and Carla Diaz QA. Returns the Warehouse's id.
+    /// </summary>
+    protected async Task<int> AddStockSetupAsync()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.StockLocations.Add(new StockLocation { Id = StockLocation.PreWeighId, Name = "Pre-weigh", Store = StockStore.PreWeigh });
+        var warehouse = new StockLocation { Name = "Warehouse", Store = StockStore.Primary };
+        dbContext.StockLocations.Add(warehouse);
+        dbContext.RecipeIngredients.AddRange(
+            new RecipeIngredient { Id = 1, Name = "Flour", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
+            new RecipeIngredient { Id = 2, Name = "Sugar", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
+            new RecipeIngredient { Id = 3, Name = "Icing", CategoryId = 2, CategoryName = "Made", Source = "Made" });
+        dbContext.RecipeMaterials.Add(new RecipeMaterial { Id = 1, Name = "Flour", Type = "Ingredient", Unit = "g", BuyUnit = "bag", BaseUnitsPerBuyUnit = 25000m });
+        dbContext.Staff.AddRange(
+            new StaffMember { Name = "Pia Santos", Roles = StaffRoles.PurchasingAndWarehouseOfficer },
+            new StaffMember { Name = "Dana Go", Roles = StaffRoles.DryStorekeeper },
+            new StaffMember { Name = "Fe Ramos", Roles = StaffRoles.WetStorekeeper },
+            new StaffMember { Name = "Carla Diaz", Roles = StaffRoles.QualityAssurance });
+        await dbContext.SaveChangesAsync(Cancellation);
+        return warehouse.Id;
+    }
+
     /// <summary>A store, saved straight to the database (Respawn takes the seeded Main Store away with the rest).</summary>
     protected async Task<Store> AddStoreAsync(string name = "Main Store", bool isActive = true)
     {

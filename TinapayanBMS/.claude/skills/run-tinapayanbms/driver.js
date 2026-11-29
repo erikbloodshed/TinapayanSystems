@@ -105,8 +105,8 @@ const [port, command, ...args] = process.argv.slice(2);
 // does. Returns the exit code: 1 when anything failed. Quiet, it prints only what failed.
 async function smoke(page, quiet) {
   const screens = [
-    'orders', 'standing-orders', 'prepare', 'batch-sheets', 'daily-checks', 'plan', 'packs', 'mixes', 'groups', 'products',
-    'settings/recipe-api', 'settings/keyboard', 'settings/orders', 'settings/staff', 'settings/printing', 'settings/security', 'settings/database',
+    'orders', 'standing-orders', 'prepare', 'batch-sheets', 'daily-checks', 'stock', 'stock/receiving', 'plan', 'packs', 'mixes', 'groups', 'products',
+    'settings/recipe-api', 'settings/keyboard', 'settings/orders', 'settings/staff', 'settings/stock', 'settings/printing', 'settings/security', 'settings/database',
   ];
   // The record views, each with its list of records: its first record is opened at its own address.
   const recordScreens = ['orders', 'standing-orders', 'groups', 'mixes', 'products', 'plan'];

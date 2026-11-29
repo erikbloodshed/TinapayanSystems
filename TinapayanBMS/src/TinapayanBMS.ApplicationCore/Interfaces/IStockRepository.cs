@@ -1,0 +1,52 @@
+using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Domain.Enums;
+
+namespace TinapayanBMS.ApplicationCore.Interfaces;
+
+/// <summary>A raw material that's kept in stock: one of the recipe copy's purchased ingredients, with what it's bought in.</summary>
+/// <param name="BuyUnit">"bag", or null when RMS gives none.</param>
+/// <param name="GramsPerBuyUnit">25,000 for a 25 kg bag.</param>
+public sealed record StockMaterial(int Id, string Name, string Category, string? BuyUnit, decimal GramsPerBuyUnit);
+
+/// <summary>What's left of one lot of one material at one location: its stock card's balance.</summary>
+public sealed record StockLot(int LocationId, string LocationName, StockStore Store, int MaterialId, string MaterialName, string Lot, DateOnly Expiry, decimal Grams);
+
+/// <summary>A loss to post (SOP-PRD-001, section 7): a lot's grams spilled, damaged or thrown away, with why, initialled by QA.</summary>
+public sealed record StockLoss(int LocationId, int MaterialId, string Lot, DateOnly Expiry, decimal Grams, string Reason, string By, string ConfirmedBy);
+
+/// <summary>
+/// The stock: primary storage's locations and the pre-weigh department, their stock cards per material and lot, and what's
+/// posted to them. Every post that takes stock out holds the stock's advisory lock for its transaction, so two PCs never
+/// take the same grams.
+/// </summary>
+public interface IStockRepository
+{
+    Task<IReadOnlyList<StockLocation>> GetLocationsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Adds or renames a location, refused over a save since <paramref name="location"/>'s version was read.</summary>
+    Task<int> SaveLocationAsync(StockLocation location, CancellationToken cancellationToken);
+
+    /// <summary>Deletes a location with nothing ever posted to it; refused for pre-weigh and for one with stock cards.</summary>
+    Task DeleteLocationAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>The purchased ingredients of the recipe copy, by name.</summary>
+    Task<IReadOnlyList<StockMaterial>> GetMaterialsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Every lot with grams left (or below none: a card short of what was taken), by material then earliest expiry.</summary>
+    Task<IReadOnlyList<StockLot>> GetLotsAsync(CancellationToken cancellationToken);
+
+    /// <summary>One material's stock card at one location: its lines in the order they were posted.</summary>
+    Task<IReadOnlyList<StockMovement>> GetCardAsync(int materialId, int locationId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Posts a delivery (control C7): numbers it RR-YYYY-####, and puts each line that passed the receiving check onto its
+    /// location's stock cards, all in one transaction. Returns its number.
+    /// </summary>
+    Task<string> ReceiveAsync(StockReceipt receipt, CancellationToken cancellationToken);
+
+    /// <summary>The latest receiving records, newest first, with their lines.</summary>
+    Task<IReadOnlyList<StockReceipt>> GetReceiptsAsync(int count, CancellationToken cancellationToken);
+
+    /// <summary>Posts a loss, refused when the lot hasn't that much left.</summary>
+    Task RecordLossAsync(StockLoss loss, DateTime at, CancellationToken cancellationToken);
+}
