@@ -37,6 +37,7 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **Dividing a mix**: on the [Mixes](#14-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
 - **Pack**: one group of one batch of one mix, for example *Pandesal Dough, batch 1 of 2, Dry*. Its number is printed on its label.
 - **Use-by**: how many hours a group's packs keep after weighing. A Wet pack might keep 12 hours, and a Dry one might have no limit.
+- **Stock card**: one raw material's grams at one place, lot by lot: received, transferred, used, lost or adjusted, with its balance. Primary storage has a card per location; the pre-weigh department, where the kits are weighed from, has its own. Nothing on a card is changed once it's posted: a mistake is put right by another line. See [Stock](#12-stock).
 
 ## 2. Getting around the app
 

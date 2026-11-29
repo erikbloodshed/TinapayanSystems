@@ -291,7 +291,7 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
 - **TUnit runs every test in parallel**, a class's own tests included, unless a `[NotInParallel]` key holds them apart.
 - **Real database, nothing mocked but RMS.**
   - Each database-backed project has its own database, `tinapayanbms_test_infrastructure` and `tinapayanbms_test_presentation`, each with its own `DatabaseFixture` and `DatabaseCollection`.
-  - The database is migrated once per run, and Respawn empties it before each test with a DELETE of each table, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`).
+  - The database is migrated once per run, and Respawn empties it before each test with a DELETE of each table, the seeded groups included, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`), and the stock's places, materials and people theirs (`AddStockSetupAsync`: pre-weigh at its seeded id and the Warehouse, Flour and Sugar purchased and Icing made, the P&W Officer, both Storekeepers and QA).
   - Every database test class inherits `PersistenceTestBase` and carries `[NotInParallel(DatabaseCollection.Name)]` and `[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]`.
   - A test that backs up or restores a whole database makes one of its own (`ThrowawayDatabase`, migrated, and dropped after), as a restore puts everyone out of the database it replaces. `TestDbContextFactory` is a context factory on any connection string. Their data goes in `saved_plans`, which a new database has empty.
 - **RMS is the one stand-in.**
