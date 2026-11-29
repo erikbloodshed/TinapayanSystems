@@ -24,6 +24,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         return await dbContext.SavedPlans.AsNoTracking()
             .Include(p => p.Lines.OrderBy(l => l.SortOrder))
             .Include(p => p.Orders)
+            .AsSplitQuery()
             .OrderByDescending(p => p.SavedAt)
             .ThenByDescending(p => p.Id)
             .ToListAsync(cancellationToken);
@@ -65,7 +66,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         }
         else
         {
-            saved = await dbContext.SavedPlans.Include(p => p.Lines).Include(p => p.Orders).SingleOrDefaultAsync(p => p.Id == plan.Id, cancellationToken)
+            saved = await dbContext.SavedPlans.Include(p => p.Lines).Include(p => p.Orders).AsSplitQuery().SingleOrDefaultAsync(p => p.Id == plan.Id, cancellationToken)
                 ?? throw new BusinessRuleException(GoneText);
 
             // The copy the user opened is the one the save is checked against, and the plan's row is always written (its
@@ -285,7 +286,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
 
     private static async Task<SavedPlan> LoadAsync(TinapayanBMSDbContext dbContext, int id, uint version, CancellationToken cancellationToken)
     {
-        var saved = await dbContext.SavedPlans.Include(p => p.Lines).Include(p => p.Orders).SingleOrDefaultAsync(p => p.Id == id, cancellationToken)
+        var saved = await dbContext.SavedPlans.Include(p => p.Lines).Include(p => p.Orders).AsSplitQuery().SingleOrDefaultAsync(p => p.Id == id, cancellationToken)
             ?? throw new BusinessRuleException(GoneText);
         dbContext.Entry(saved).Property(p => p.Version).OriginalValue = version;
         return saved;

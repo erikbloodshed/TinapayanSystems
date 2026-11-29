@@ -78,7 +78,8 @@ A new version of the app sometimes needs to add to how the data is kept, such as
    An update is installed the same way, over the copy installed, and keeps what its Database page was given. To remove TinapayanBMS, use **Settings > Apps**; its data stays.
 4. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
 5. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#12-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#11-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
-6. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
+6. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#13-products)).
+7. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
    - on each other PC, in an administrator PowerShell, as the Windows user who uses TinapayanBMS: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points the installed TinapayanBMS there (the same as typing the name on the installer's Database page), and checks that it answers.
 
@@ -186,6 +187,24 @@ A mix or product taken out of TinapayanRMS is gone from the copy after the next 
 The **Orders** screen is the **Order Register** of the order procedure (SOP-PRD-001, *Consolidated Order to Batching*). Every order reaches Production through the **Main Store**: a customer's **Sales Order**, taken by a store, or a store's **replenishment** order for its own shelves. Production checks each one, then accepts it or says why it can't. The store confirms to the customer only once the acceptance is back. Price, payment and the customer relationship stay with the stores, so there are no prices here.
 
 The list on the left shows the orders in a folder for each day they're needed, soonest first, with each one's store, customer and status. **Show** picks which: **Current** (being checked, and accepted but not yet released) to start with, **Being checked**, **Accepted**, **Closed** (not accepted, replaced or released) or **All**. The search finds an order by its number, its store or its customer. Orders open in tabs, as groups do (see [Groups](#12-groups)), and **Find** finds them by number or customer.
+
+### The procedure, step by step
+
+How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBMS:
+
+| Step | Who | In TinapayanBMS |
+|---|---|---|
+| 1. Log each order | Production Planner | **Orders**: **+**, or **Generate** on [Standing Orders](#7-standing-orders) |
+| 2–3. Check it, and its high-risk products against QA's limits (C1, C2) | Production Planner; QA | The order's **Checks**, and **QA's Decision** where one's asked for |
+| 4. Offer an alternative, or accept and confirm | Production Planner | **Offer Alternative**, **Customer Agrees**, **Not Accepted**, **Accept**, then **Print** the acceptance |
+| 5. Combine the orders into whole batches (C3) | Production Planner | [Plan](#8-plan) → **Orders** → **Take the Orders** |
+| 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
+| 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
+| 11. Issue the Batch Sheets | Production Planner | **Issue Batch Sheets**, **Print Schedule** |
+| 14. Weigh the kits | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs** |
+| 15–17. Check-weigh, release, receive on the line | QA; Production Supervisor; Line Lead | On the printed Batch Sheet, signed; then **Release** on the order |
+
+Steps 6–8, 12 and 13 (counting the stores, buying the shortfall, receiving, and the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out.
 
 ### Log an order
 
