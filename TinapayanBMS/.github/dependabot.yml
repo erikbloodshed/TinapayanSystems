@@ -10,8 +10,6 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     groups:
-      syncfusion:
-        patterns: ["Syncfusion.*"]
       # The first group a package matches takes it. The WebView pin without .Maui is the runtime's
       # (Directory.Packages.props), so it's left for dotnet-runtime below.
       maui:
@@ -23,6 +21,9 @@ updates:
       testing:
         patterns: ["TUnit*", "Microsoft.Testing.*", "AwesomeAssertions", "bunit", "Respawn", "Microsoft.Playwright"]
     ignore:
+      # Syncfusion moves with TinapayanRMS's (SyncfusionVersion in Directory.Packages.props): it's bumped here when RMS's is,
+      # by hand, rather than by a pull request of its own (the user's choice, 2026-11-29, closing #1).
+      - dependency-name: "Syncfusion.*"
       # Held at 5.0.2, the last WiX under the plain MS-RL licence (Directory.Packages.props, the user's choice, 2026-11-15).
       - dependency-name: "WixToolset.*"
         versions: [">= 6.0.0"]

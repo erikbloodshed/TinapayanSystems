@@ -82,7 +82,7 @@ The user's request (2026-11-28): "port codebase to .Net Maui Blazor Hybrid which
 
 ## Orders: TinapayanSOC merged in, as SOP-PRD-001 runs them
 
-Started 2026-11-29 at the user's request ("merge the capabilities of TinapayanSOC", with the SOP-PRD-001 process flow, *Consolidated Order to Batching*, v1.6, for context). TinapayanSOC (Sales Order Consolidation, a separate app of the same stack, never committed, its database `tinapayansoc` empty) is **retired**: what it did that Production needs is here, shaped by the SOP, and its folder and database are left for the user to delete.
+Started 2026-11-29 at the user's request ("merge the capabilities of TinapayanSOC", with the SOP-PRD-001 process flow, *Consolidated Order to Batching*, v1.6, for context). TinapayanSOC (Sales Order Consolidation, a separate app of the same stack, never committed, its database `tinapayansoc` empty) is **retired**: what it did that Production needs is here, shaped by the SOP; its folder and databases were deleted at the user's word on 2026-11-29.
 
 **The user's choices (2026-11-29):**
 - **The SOP's Order Register, not SOC's order desk.** Orders are customer Sales Orders and store replenishment orders forwarded by the Main Store, which Production checks and then accepts or declines. Price, payment and the customer stay with the stores, so SOC's customers, price lists, discounts, payments and Receivables aren't brought in. Standing orders are, for a store's regular replenishment.
@@ -120,6 +120,20 @@ Started 2026-11-29 at the user's request ("merge the capabilities of TinapayanSO
 | 5 | Plan from orders and the Production Schedule | Done 2026-11-29 |
 | 6 | Batch Sheets, and Prepare from a schedule | Done 2026-11-29 |
 | 7 | Finish: docs, Test-Window | Done 2026-11-29 |
+
+### Round 2: the open items (2026-11-29)
+
+The user asked for "the remaining open items", and chose: all four of the order procedure's (C11, C12 and the Daily Check Log; the stock steps; made ingredients on Batch Sheets; a recipe's version, tolerance and allergens), staff names from the older list, and the housekeeping (the WPF app's test database dropped, TinapayanSOC deleted, RMS's `recipe-api` branch, Dependabot's Syncfusion pull request). Left open: what needs an administrator (the firewall rule, installing the MSI), the hardware (a real printer, a scale), the shop's choices (where the database lives, dividing the mixes), TinapayanHub, actual weighed grams and barcode labels.
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Housekeeping: `tinapayanbms_test_ui` dropped; TinapayanSOC's folder and databases deleted; RMS's `recipe-api` branch found merged already (`bdcb40df`); Dependabot's pull request #1 closed and Syncfusion ignored; PLAN.md's open items, garbled by an earlier edit, written again | Done 2026-11-29 |
+| 2 | Staff: their names and roles, picked wherever someone signs, the separation rules checked by person | |
+| 3 | C11, C12 and the Daily Check Log | |
+| 4 | Made ingredients on Batch Sheets; a pack's mix changed since it was weighed | |
+| 5 | A recipe's version, its ingredients' tolerance and allergens, from RMS's Recipe API | |
+| 6 | Stock (C4–C7, C9, C10) | |
+| 7 | Finish | |
 
 ## Tech stack
 
@@ -277,6 +291,7 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 | 2026-11-29 | **Orders, Phase 5: Plan from orders, the Production Schedule** (under "Orders: TinapayanSOC merged in"). <ul><li>The data (migration `AddProductionSchedules`): `SavedPlan` gained `Orders` (`SavedPlanOrder`, unique per order), `ScheduleNumber` (unique), `Revision`, `PreparedBy`, `ApprovedBy` and `ApprovedAt` (both or neither, `ck_saved_plans_approved`); its lines `Shift` and `LineOrOven`; and `FormSeries` (series, year, next) numbers the forms with no gaps.</li><li>The rules: `ScheduleRules` (whole batches; approved by someone other than who prepared it, C8; what an approved schedule makes is fixed; `FormNumber`) and `ConsolidationRules.Combine`.</li><li>The Plan form's Orders part (`PlanForm.Schedule.cs`): Take the Orders for a day, Prepared By, Approve (through the `Prompts` dialog), Revise, and Print Schedule (`ScheduleSheetPrintout`). A schedule's lines take Shift and Line or Oven, and an approved one locks them. An order's change can't be accepted while it's on an approved schedule. `OrderSummary` gained its `ProductIds`.</li><li>Tests of the rules, the repository and the form; `DatabaseUpdaterTests` writes its plan with the columns every version of the table has. The window was checked on a scratch copy (two orders taken, saved as PS-2026-0001, approved, printed), dropped with its backup after; smoke on the dev database, which the app brought up to `AddProductionSchedules` after its Before-update backup.</li></ul> |
 | 2026-11-29 | **Orders, Phase 6: Batch Sheets, and Prepare from a schedule** (under "Orders: TinapayanSOC merged in"). <ul><li>`BatchSheet` and a pack's `BatchSheetId` (migration `AddBatchSheets`); `BatchSheetRules` (issued only from an approved schedule, once a revision; a sheet for each whole batch, naming the orders its mix serves through `SheetMix.ProductIds`, new).</li><li>On `ISavedPlanRepository` rather than a repository of their own, as Plan's and Prepare's states are at six constructor parameters: `IssueSheetsAsync` (holding the plan's row, numbering BS-YYYY-####), `GetSheetsAsync`, `GetSheetsToWeighAsync`; `ReviseAsync` voids a schedule's sheets; a plan with sheets isn't deleted.</li><li>Plan's Orders part: Issue Batch Sheets and the sheets' range. Prepare: "A schedule's Batch Sheets" (approved schedules only), a batch a sheet, Print Batch Sheets (`BatchSheetPrintout`: a kit for each group, target grams, blanks, signatures), packs stamped with their sheet and batch; Packs shows a pack's sheet.</li><li>Tests of the rules, the repository and both screens. Checked in the window on a scratch copy (5 sheets issued, weighed, printed, packs recorded), dropped with its backups after; smoke on the dev database, brought up to `AddBatchSheets` by the app after its Before-update backup.</li></ul> |
 | 2026-11-29 | **Orders, Phase 7: finish** (under "Orders: TinapayanSOC merged in"). <ul><li>The docs read against the code: README and CLAUDE.md describe the order procedure, CLAUDE.md its transactions and why the Batch Sheets are on the plan repository; the user manual's first-time setup sets up the orders, and its Orders chapter walks through the SOP's steps screen by screen; PLAN.md's summary and open items (the later rounds, what RMS's API doesn't give yet, SOC's folder and database to delete).</li><li>The saved plans' queries that load two collections are split (`AsSplitQuery`), which took EF Core's warning out of the log.</li><li>Test-Window passed (the smoke run with every new screen, 4 soak rounds with nothing growing, the close question, a clean log) on a scratch copy; the dev database holds no orders, plans, packs or rules from any check.</li></ul> |
+| 2026-11-29 | **Round 2, Phase 1: housekeeping** (under "Round 2: the open items"). <ul><li>The WPF app's test database `tinapayanbms_test_ui` dropped. TinapayanSOC's folder and its databases (`tinapayansoc`, `tinapayansoc_test_infrastructure`) deleted; its PostgreSQL role and its pgpass.conf line are left, as dropping a role takes the `postgres` superuser.</li><li>RMS's `recipe-api` branch was merged into its `main` already (`bdcb40df`): the open item was stale.</li><li>Dependabot's Syncfusion pull request #1 closed, and `dependabot.yml` ignores `Syncfusion.*`: it moves with TinapayanRMS's, by hand.</li><li>PLAN.md's open items, which an edit in the port's Phase 10 had garbled (backslashes taken as escapes, a stretch in capitals), written again, and those done taken out.</li></ul> |
 
 
 
@@ -292,16 +307,12 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
   - **Stock (C4–C7, C9, C10)**: the Material Requirement, the two stores' stock cards per lot, the counts against the requirement, purchase approval, receiving, the Material Requisition and Transfer, and Stock Adjustment Requests.
 - **What RMS's Recipe API doesn't give yet**, which the SOP's forms ask for: a recipe's version (the sync's time stands for it on the schedule and the Batch Sheets), a tolerance per ingredient (a blank column on the Batch Sheet), and allergens, for making plain products before those with allergens on a line.
 - **A schedule's made ingredients aren't on its Batch Sheets**: Prepare weighs them from the saved plan, and says so.
-- **TinapayanSOC's folder (`../TinapayanSOC`, never committed) and its database `tinapayansoc` (empty) are still there**, for the user to delete once they're happy with the merge.
 
 - **The Recipe API's firewall rule**: it was reinstalled on 2026-10-31 without an administrator, so if another PC is to sync from it, run `scripts\Install-RecipeApi.ps1` in `../TinapayanRMS` in an administrator PowerShell once (or add the rule it prints).
-- **RMS's `recipe-api` branch** isn't merged into its `main` yet. This repo's Phase 6 and 7 work is committed (`55cbec3`).
 - **Everything planned or weighed is as of the last sync** (at most half an hour old while the app is open): a recipe or price changed in RMS shows here then, or when someone presses Sync. RMS telling TinapayanBMS of a change, if that's ever wanted.
 - **No mix is divided in the dev database yet**, so each weighs as one pack a batch in Main: the shop divides them on the Mixes screen. The 6 ingredient assignments the dev database had went with `group_assignments` (2026-11-01).
-- **Installing the MSI itself** (per-machine, which needs an administrator) is still to try on the shop's PCs: `scriptsBuild-Installer.ps1` builds it, and a trial Release copy passed `scriptsTest-Window.ps1 -Exe` (2026-11-29). Then `scriptsNDO-UPDATE.PS1 -MSI` BACK, TO TRY GOING BACK.
-- **`TINAPAYANBMS_TEST_UI`**, THE WPF APP'S TEST DATABASE, IS STILL ON THE LOCAL SERVER: THE PORT'S PHASE 10 LEFT DROPPING IT TO THE USER.
-- **DEPENDABOT'S SYNCFUSION PULL REQUEST** (#1) IS HELD: THE SYNCFUSION VERSION MOVES WITH TINAPAYANRMS'S.
-- **THE PRINT WINDOW AND A REAL PRINTER** HAVEN'T BEEN TRIED, FOR THE PACKS OR THE PLAN: the first real Record Packs and plan printout will show it. The labels assume A4 label sheets of 3 × 7; a label printer would want a page per label (open).
+- **Installing the MSI itself** (per-machine, which needs an administrator) is still to try on the shop's PCs: `scripts\Build-Installer.ps1` builds it, and a trial Release copy passed `scripts\Test-Window.ps1 -Exe` (2026-11-29). Then `scripts\Undo-Update.ps1 -Msi` back, to try going back.
+- **The print window and a real printer** haven't been tried, for the packs or the plan: the first real Record Packs and plan printout will show it. The labels assume A4 label sheets of 3 × 7; a label printer would want a page per label (open).
 - **Several PCs on one database**: the MSI's Database page and `scripts/Setup-Network.ps1` are ready, to use once the shop decides where TinapayanBMS's database lives.
 - **Later, from the plan**: recording the actual weighed grams against the target; a scale connection; barcode labels; staff names; linking packs to TinapayanHub stock; telling when a mix changed in RMS since a pack's snapshot.
 
