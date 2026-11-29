@@ -425,6 +425,7 @@ Backups of all of the app's data: every raw material, price, sub-assembly, produ
   - **Before restore**: the safety backup a restore takes of the data it replaces.
   - **Before update**: the safety backup the app takes the first time a new version opens, before it brings the data up to that version (see [What an update does](#what-an-update-does)).
   - **Copied in**: a backup brought in with **Restore from File…**.
+  - **Before start over**: the safety backup **Start Over…** takes of the data it empties.
   - Only automatic backups are ever deleted by the app. Delete others in File Explorer when you no longer need them.
 - **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
   - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanRMS starts again.
@@ -439,6 +440,7 @@ Backups of all of the app's data: every raw material, price, sub-assembly, produ
   - A backup from a later version is refused, and nothing changes. Update the app first.
   - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
 - **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
+- **Start Over…**, under the list, empties the data, as a new database is: every raw material, price, sub-assembly and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
 
 A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
 

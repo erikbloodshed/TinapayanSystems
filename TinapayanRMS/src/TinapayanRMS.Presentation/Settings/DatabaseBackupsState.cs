@@ -21,6 +21,7 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
         BackupKind.Automatic => "Automatic",
         BackupKind.BeforeRestore => "Before restore",
         BackupKind.BeforeUpdate => "Before update",
+        BackupKind.BeforeStartOver => "Before start over",
         _ => "Copied in",
     };
 
@@ -32,6 +33,8 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
 /// Settings' Database tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
 /// shows the folder in File Explorer; Back Up Now takes one; Copy to… puts one elsewhere, such as a USB stick; Restore and Restore from File…
 /// put one back over the database, after a confirmation, and restart the app, whose screens all hold what was there before.
+/// Start Over empties the database, the password with it, after a safety backup, once the database's name and the app's
+/// password are typed, and restarts the app, which then asks for a new password.
 /// </summary>
 public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 {
@@ -40,6 +43,9 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 
     /// <summary>Set while a restore runs: closing then would cut it short, and the app restarts by itself once it's done.</summary>
     private bool _restoring;
+
+    /// <summary>Set while Start Over runs, as <see cref="_restoring"/> is while a restore does.</summary>
+    private bool _startingOver;
 
     public ObservableCollection<DatabaseBackupRow> Backups { get; } = [];
 
@@ -70,6 +76,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
         : _restoring ? "A restore is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
+        : _startingOver ? "Start Over is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
         : $"Settings → Database is still at work ({BusyText.TrimEnd('…')}). Close TinapayanRMS once it's done.";
 
     /// <summary>Input: the backup's file name, to suggest. Output: where to copy it, or null when cancelled. The page shows the Save dialog (IFileDialogs).</summary>
@@ -87,6 +94,12 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public ScreenCommand RestoreCommand { get; }
 
     public ScreenCommand RestoreFromFileCommand { get; }
+
+    /// <summary>Empties the database, after asking, the database's name and the app's password typed, and a safety backup.</summary>
+    public ScreenCommand StartOverCommand { get; }
+
+    /// <summary>Output: what was typed, or null when cancelled. The page shows the Prompts dialog (Start Over's name and password).</summary>
+    public Interaction<TextPromptRequest, string?> PromptForText { get; } = new();
 
     /// <summary>What takes the day's backup and copies it to the second folder; null in a screen built without it.</summary>
     private readonly AutomaticBackups? _automatic;
@@ -222,7 +235,67 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
                 }
             }),
             Idle);
+
+        StartOverCommand = new ScreenCommand(() => RunSafelyAsync(StartOverAsync), Idle);
     }
+
+    /// <summary>
+    /// Asks, then for the database's name and the app's password (when it has one), then empties the database and restarts
+    /// the app. A wrong name or password is refused by the library (BackupLibrary.StartOverAsync), with nothing changed.
+    /// </summary>
+    private async Task StartOverAsync()
+    {
+        var database = await Task.Run(() => _backups.DatabaseNameAsync(CancellationToken.None));
+        if (!await ConfirmDelete.Handle(ConfirmStartOverText(database)))
+        {
+            return;
+        }
+
+        var typed = await PromptForText.Handle(new TextPromptRequest(StartOverTitle, "Database name", string.Empty, $"To start over, type the database's name: {database}."));
+        if (typed is null)
+        {
+            return;
+        }
+
+        string? password = null;
+        if (await Task.Run(() => _backups.HasPasswordAsync(CancellationToken.None)))
+        {
+            password = await PromptForText.Handle(new TextPromptRequest(StartOverTitle, "Password", string.Empty, "And the app's password.", Password: true));
+            if (password is null)
+            {
+                return;
+            }
+        }
+
+        _startingOver = true;
+        try
+        {
+            var safety = await WhileBusyAsync(
+                "Starting over… TinapayanRMS restarts when it's done.",
+                () => Task.Run(() => _backups.StartOverAsync(typed, password, CancellationToken.None)));
+            _restartApp(StartedOverText(database, safety));
+        }
+        finally
+        {
+            _startingOver = false;
+        }
+    }
+
+    public const string StartOverTitle = "Start Over";
+
+    public static string ConfirmStartOverText(string database) =>
+        $"Start over with an empty database in place of {database}?"
+        + Environment.NewLine + Environment.NewLine
+        + "Everything in it goes: every raw material, price, sub-assembly and product, the units, categories, roles and costing "
+        + "defaults, the printing settings and the password. Anything not saved yet on the other screens is lost too. A safety "
+        + "backup of the data as it is now is taken first, and restoring it brings everything back."
+        + Environment.NewLine + Environment.NewLine
+        + "TinapayanRMS restarts when it's done, and asks for a new password.";
+
+    public static string StartedOverText(string database, DatabaseBackup safety) =>
+        $"{database} is empty, as a new database is."
+        + Environment.NewLine + Environment.NewLine
+        + $"The data from before is in the safety backup {Path.GetFileName(safety.Path)}. TinapayanRMS restarts now, and asks for a new password.";
 
     /// <summary>
     /// Asks before restoring <paramref name="backup"/>, giving the day it was taken from the file itself, then restores it

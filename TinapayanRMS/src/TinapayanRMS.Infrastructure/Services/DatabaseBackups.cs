@@ -58,6 +58,8 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
 
     public string Folder => folder;
 
+    public async Task<string> DatabaseNameAsync(CancellationToken cancellationToken) => (await TargetAsync(cancellationToken)).Database;
+
     public IReadOnlyList<DatabaseBackup> List() =>
         Directory.Exists(folder)
             ? [.. new DirectoryInfo(folder).EnumerateFiles("*" + BackupRules.Extension).Select(Describe).OrderByDescending(b => b.TakenAt)]
@@ -144,6 +146,43 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
                 var updatesApplied = await BringUpToDateAsync(scratch, cancellationToken);
                 await SwapInAsync(target, scratch.Database, cancellationToken);
                 return new RestoredBackup(safety, updatesApplied);
+            }
+            finally
+            {
+                NpgsqlConnection.ClearAllPools();
+                await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+            }
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <summary>
+    /// Start Over: a restore with no backup to restore. After the safety backup, a scratch database made empty and given
+    /// every migration, with what a new database starts with (the seeded roles), is swapped in as a restored copy is; until
+    /// the swap the database is as it was, and one cut short in the swap is put back as a restore's is
+    /// (RecoverInterruptedRestoreAsync, the same names).
+    /// </summary>
+    public async Task<DatabaseBackup> StartOverAsync(CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            var safety = await BackUpInTurnAsync(target, BackupKind.BeforeStartOver, DateTime.Now, cancellationToken);
+            var scratch = target.WithDatabase(target.Database + "_restoring");
+            try
+            {
+                await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
+                await using (var dbContext = new TinapayanRMSDbContext(TinapayanRMSDbContext.CreateOptions(scratch.Connection.ConnectionString)))
+                {
+                    await dbContext.Database.MigrateAsync(cancellationToken);
+                }
+
+                await SwapInAsync(target, scratch.Database, cancellationToken);
+                return safety;
             }
             finally
             {

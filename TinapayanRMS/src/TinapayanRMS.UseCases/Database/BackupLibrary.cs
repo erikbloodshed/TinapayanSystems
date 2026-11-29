@@ -47,6 +47,18 @@ public interface IBackupLibrary
     /// <summary>Deletes a backup file: one copied in to restore and then refused or not used.</summary>
     void Delete(DatabaseBackup backup);
 
+    /// <summary>The database the app uses: the name Start Over asks to be typed.</summary>
+    Task<string> DatabaseNameAsync(CancellationToken cancellationToken);
+
+    /// <summary>Whether the app has a password, which Start Over then asks for.</summary>
+    Task<bool> HasPasswordAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Empties the database, the password with it, after a safety backup (Settings → Database's Start Over). Refused unless
+    /// <paramref name="typedName"/> is the database's name and <paramref name="password"/> the app's, when it has one.
+    /// </summary>
+    Task<DatabaseBackup> StartOverAsync(string typedName, string? password, CancellationToken cancellationToken);
+
     /// <summary>
     /// Proves <paramref name="backup"/> can be restored, by restoring it into a scratch database of its own and dropping it
     /// again, the database untouched (the weekly check, AutomaticBackups).
@@ -55,7 +67,8 @@ public interface IBackupLibrary
 }
 
 /// <inheritdoc cref="IBackupLibrary"/>
-public sealed class BackupLibrary(IDatabaseBackups backups) : IBackupLibrary
+/// <param name="access">The app's password, which Start Over asks for; null in a library built with none to check, as the tests of the backups alone build it, for which the app has no password.</param>
+public sealed class BackupLibrary(IDatabaseBackups backups, IAccessSettingsRepository? access = null) : IBackupLibrary
 {
     public string Folder => backups.Folder;
 
@@ -80,6 +93,27 @@ public sealed class BackupLibrary(IDatabaseBackups backups) : IBackupLibrary
     public Task<RestoredBackup> RestoreAsync(DatabaseBackup backup, CancellationToken cancellationToken) => backups.RestoreAsync(backup, cancellationToken);
 
     public void Delete(DatabaseBackup backup) => backups.Delete(backup);
+
+    public Task<string> DatabaseNameAsync(CancellationToken cancellationToken) => backups.DatabaseNameAsync(cancellationToken);
+
+    public async Task<bool> HasPasswordAsync(CancellationToken cancellationToken) =>
+        access is not null && (await access.GetAsync(cancellationToken)).HasPassword;
+
+    public async Task<DatabaseBackup> StartOverAsync(string typedName, string? password, CancellationToken cancellationToken)
+    {
+        var database = await backups.DatabaseNameAsync(cancellationToken);
+        if (!string.Equals(typedName.Trim(), database, StringComparison.Ordinal))
+        {
+            throw new BusinessRuleException($"That isn't {database}, so nothing was changed.");
+        }
+
+        if (await HasPasswordAsync(cancellationToken) && !await access!.VerifyAsync(password ?? string.Empty, cancellationToken))
+        {
+            throw new BusinessRuleException("That isn't the app's password, so nothing was changed.");
+        }
+
+        return await backups.StartOverAsync(cancellationToken);
+    }
 
     public Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken) => backups.ProveAsync(backup, cancellationToken);
 }

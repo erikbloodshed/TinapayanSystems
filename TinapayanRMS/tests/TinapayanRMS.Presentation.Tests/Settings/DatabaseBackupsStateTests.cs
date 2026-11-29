@@ -3,13 +3,16 @@ using System.Reactive.Linq;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
+using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Settings;
+using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Presentation.Tests.Settings;
@@ -184,9 +187,78 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         _backups.List().Should().BeEmpty();
     });
 
+    [Test]
+    public Task Start_Over_asks_takes_the_name_and_the_password_then_empties_the_database_and_restarts() => UiThread.RunAsync(async () =>
+    {
+        await new AccessSettingsRepository(_database.CreateDbContextFactory()).CreatePasswordAsync("open sesame 1", Cancellation);
+        var state = CreateState();
+        await AddCategoryAsync("Breads");
+        string? asked = null;
+        state.ConfirmDelete.RegisterHandler(interaction =>
+        {
+            asked = interaction.Input;
+            interaction.SetOutput(true);
+        });
+        var prompts = new List<TextPromptRequest>();
+        state.PromptForText.RegisterHandler(interaction =>
+        {
+            prompts.Add(interaction.Input);
+            interaction.SetOutput(interaction.Input.Password ? "open sesame 1" : _database.Name);
+        });
+
+        await state.StartOverCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        asked.Should().Be(DatabaseBackupsState.ConfirmStartOverText(_database.Name));
+        prompts.Select(p => (p.Label, p.Password)).Should().Equal(("Database name", false), ("Password", true));
+        (await CategoryNamesAsync()).Should().BeEmpty();
+        (await new AccessSettingsRepository(_database.CreateDbContextFactory()).GetAsync(Cancellation)).HasPassword
+            .Should().BeFalse("the password goes with everything else, and the app asks for a new one");
+        var safety = _backups.List().Should().ContainSingle().Which;
+        safety.Kind.Should().Be(BackupKind.BeforeStartOver);
+        _restarts.Should().Equal(DatabaseBackupsState.StartedOverText(_database.Name, safety));
+    });
+
+    [Test]
+    public Task Start_Over_with_the_wrong_password_says_so_and_changes_nothing() => UiThread.RunAsync(async () =>
+    {
+        await new AccessSettingsRepository(_database.CreateDbContextFactory()).CreatePasswordAsync("open sesame 1", Cancellation);
+        var state = CreateState();
+        await AddCategoryAsync("Breads");
+        state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
+        state.PromptForText.RegisterHandler(interaction => interaction.SetOutput(interaction.Input.Password ? "open says me" : _database.Name));
+
+        await state.StartOverCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().Be("That isn't the app's password, so nothing was changed.");
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        _restarts.Should().BeEmpty();
+        _backups.List().Should().BeEmpty("no safety backup is taken for a start over that doesn't happen");
+    });
+
+    [Test]
+    public Task Start_Over_the_user_declines_or_cancels_changes_nothing() => UiThread.RunAsync(async () =>
+    {
+        var state = CreateState();
+        await AddCategoryAsync("Breads");
+        var answer = false;
+        state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(answer));
+        state.PromptForText.RegisterHandler(interaction => interaction.SetOutput(null));
+
+        await state.StartOverCommand.ExecuteAsync();
+        answer = true;
+        await state.StartOverCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        _restarts.Should().BeEmpty();
+        _backups.List().Should().BeEmpty();
+    });
+
     private DatabaseBackupsState CreateState()
     {
-        return new DatabaseBackupsState(new BackupLibrary(_backups), _restarts.Add, new LoggerConfiguration().CreateLogger());
+        return new DatabaseBackupsState(
+            new BackupLibrary(_backups, new AccessSettingsRepository(_database.CreateDbContextFactory())), _restarts.Add, new LoggerConfiguration().CreateLogger());
     }
 
     private async Task AddCategoryAsync(string name)

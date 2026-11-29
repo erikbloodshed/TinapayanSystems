@@ -10,6 +10,9 @@ public interface IDatabaseBackups
     /// <summary>Where the backups are kept.</summary>
     string Folder { get; }
 
+    /// <summary>The database the app uses, as its connection string names it.</summary>
+    Task<string> DatabaseNameAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// Makes <see cref="Folder"/> if it's missing, as taking a backup does, so it can be shown before any backup has made
     /// it: made by the app, it's open to every Windows user of the computer.
@@ -50,6 +53,14 @@ public interface IDatabaseBackups
     /// </summary>
     Task<RestoredBackup> RestoreAsync(DatabaseBackup backup, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Empties the database: after a safety backup of it as it is (<see cref="BackupKind.BeforeStartOver"/>), an empty one
+    /// with every update of the app takes its place, as a restored copy does, holding only what a new database starts with.
+    /// Nothing is kept, the password included, so the app asks for a new one. Whatever goes wrong before the swap, the
+    /// database is left as it was. Returns the safety backup.
+    /// </summary>
+    Task<DatabaseBackup> StartOverAsync(CancellationToken cancellationToken);
+
     /// <summary>Deletes a backup file: one copied in to restore and then refused or not used.</summary>
     void Delete(DatabaseBackup backup);
 
@@ -70,7 +81,8 @@ public interface IDatabaseBackups
 
 /// <summary>
 /// What made a backup: Back Up Now, the day's automatic one, the safety copy a restore takes first, a file brought in to
-/// restore, or the safety copy an updated app takes before it brings the database up to its version (IDatabaseUpdater).
+/// restore, the safety copy an updated app takes before it brings the database up to its version (IDatabaseUpdater), or
+/// the one Start Over takes before it empties the database.
 /// </summary>
 public enum BackupKind
 {
@@ -79,6 +91,7 @@ public enum BackupKind
     BeforeRestore,
     CopiedIn,
     BeforeUpdate,
+    BeforeStartOver,
 }
 
 /// <summary>

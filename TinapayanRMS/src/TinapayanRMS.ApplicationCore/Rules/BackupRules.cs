@@ -76,6 +76,7 @@ public static class BackupRules
         [BackupKind.BeforeRestore] = "before-restore",
         [BackupKind.CopiedIn] = "copied-in",
         [BackupKind.BeforeUpdate] = "before-update",
+        [BackupKind.BeforeStartOver] = "before-start-over",
     }.ToFrozenDictionary();
 
     /// <summary>"tinapayanrms_20261003_081512_manual.backup": the database, when, and what made it.</summary>

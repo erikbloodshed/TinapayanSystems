@@ -284,6 +284,36 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     [Test]
+    public async Task Start_Over_empties_the_database_after_a_safety_backup_that_brings_it_back()
+    {
+        await AddCategoryAsync("Breads");
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            dbContext.SubAssemblyRoles.Add(new SubAssemblyRole { Name = "Glaze" });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var safety = await _backups.StartOverAsync(Cancellation);
+
+        (await CategoryNamesAsync()).Should().BeEmpty();
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            var roles = await dbContext.SubAssemblyRoles.Select(r => r.Name).ToListAsync(Cancellation);
+            roles.Should().NotContain("Glaze").And.Contain("Dough", "a new database starts with the seeded roles");
+            (await dbContext.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty("it has every update of the app");
+        }
+
+        safety.Kind.Should().Be(BackupKind.BeforeStartOver);
+        _backups.List().Should().ContainSingle(b => b.Path == safety.Path).Which.Kind.Should().Be(BackupKind.BeforeStartOver);
+        (await DatabaseExistsAsync(_database.Name + "_restoring")).Should().BeFalse("the empty copy took the database's place");
+        (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ReplacedSuffix)).Should().BeFalse("the one it replaced was dropped");
+
+        // The safety backup is the data from just before: Breads comes back with it.
+        await _backups.RestoreAsync(safety, Cancellation);
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+    }
+
+    [Test]
     public async Task A_restored_database_carries_on_numbering_where_the_backup_left_off()
     {
         await AddCategoryAsync("Breads");

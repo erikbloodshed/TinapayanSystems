@@ -286,6 +286,10 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public string Folder => folder;
 
+        public Task<string> DatabaseNameAsync(CancellationToken cancellationToken) => Task.FromResult("tinapayanrms");
+
+        public Task<DatabaseBackup> StartOverAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public void EnsureFolder() => throw new NotSupportedException();
 
         public IReadOnlyList<DatabaseBackup> List() => [];

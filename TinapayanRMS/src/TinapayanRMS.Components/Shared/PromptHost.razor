@@ -4,7 +4,7 @@
 @inject Serilog.ILogger Logger
 
 @* The name prompt: a heading, a line saying more, and one box that starts with the text it's given, selected so typing
-   replaces it, with a picker under it when there's a choice to make too (a made ingredient's Made category). OK (or
+   replaces it (hiding what's typed for a password, as Start Over asks it), with a picker under it when there's a choice to make too (a made ingredient's Made category). OK (or
    Enter) answers with what's typed, and picked; Cancel, Esc or the close button with nothing. A name left empty, or no
    choice to pick from, keeps OK from answering. *@
 <SfDialog Visible="Prompts.Request is not null" IsModal="true" Width="420px" ShowCloseIcon="true" CloseOnEscape="true">
@@ -19,7 +19,7 @@
                     <p class="prompt-message">@request.Message</p>
                 }
                 <FormRow Label="@request.Label" For="prompt-text">
-                    <TextField ID="prompt-text" @bind-Value="_text" OnEnter="Accept" />
+                    <TextField ID="prompt-text" @bind-Value="_text" OnEnter="Accept" Password="request.Password" />
                 </FormRow>
                 @if (Prompts.Choice is { } choice)
                 {
