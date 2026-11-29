@@ -71,6 +71,9 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
 
+    /// <summary>The staff who sign for the order procedure's steps.</summary>
+    public DbSet<StaffMember> Staff => Set<StaffMember>();
+
     /// <summary>Settings → Orders: one row at most (OrderSettings.SingletonId).</summary>
     public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();
 

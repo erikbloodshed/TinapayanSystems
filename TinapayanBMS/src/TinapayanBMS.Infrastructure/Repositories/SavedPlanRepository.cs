@@ -121,6 +121,9 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var saved = await LoadAsync(dbContext, id, version, cancellationToken);
         ScheduleRules.EnsureCanApprove(saved, approvedBy);
+        var staff = await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken);
+        StaffRules.EnsureSigns(staff, saved.PreparedBy, StaffRoles.ProductionPlanner, "prepared the schedule");
+        StaffRules.EnsureSigns(staff, approvedBy, StaffRoles.ProductionSupervisor, "approves the schedule");
         saved.ApprovedBy = approvedBy.Trim();
         saved.ApprovedAt = approvedAt;
         await SaveOrRefuseAsync(dbContext, saved, cancellationToken);
@@ -172,6 +175,19 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         {
             throw SavedVersionRules.SavedSince(saved.Name, ex);
         }
+    }
+
+    public async Task<IReadOnlyList<ProductionOrder>> GetOrdersToScheduleAsync(DateOnly day, int planId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await ProductionOrderRepository.ForScheduleAsync(dbContext, day, planId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrderSummary>> GetScheduledOrdersAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await ProductionOrderRepository.SummariesAsync(
+            dbContext.ProductionOrders.Where(o => dbContext.SavedPlanOrders.Any(p => p.ProductionOrderId == o.Id)), cancellationToken);
     }
 
     public async Task<IReadOnlyList<BatchSheet>> GetSheetsAsync(int planId, CancellationToken cancellationToken)

@@ -27,6 +27,7 @@ public static class DatabaseHost
         services.AddSingleton<IAccessSettingsRepository, AccessSettingsRepository>();
         services.AddSingleton<IComponentGroupRepository, ComponentGroupRepository>();
         services.AddSingleton<IStoreRepository, StoreRepository>();
+        services.AddSingleton<IStaffRepository, StaffRepository>();
         services.AddSingleton<IProductRuleRepository, ProductRuleRepository>();
         services.AddSingleton<IProductionOrderRepository, ProductionOrderRepository>();
         services.AddSingleton<IStandingOrderRepository, StandingOrderRepository>();

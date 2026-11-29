@@ -4,7 +4,6 @@
 @using TinapayanBMS.ApplicationCore.Planning
 @using TinapayanBMS.ApplicationCore.Rms
 @inject IFileDialogs Dialogs
-@inject Prompts Prompts
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -133,9 +132,23 @@
                     <p class="caption form-extra">Production Schedule @State!.ScheduleText</p>
                     <div class="move-strip">
                         <label class="form-label" for="plan-prepared-by">Prepared By</label>
-                        <TextField ID="plan-prepared-by" @bind-Value="State!.PreparedBy" ReadOnly="State!.IsApproved" Placeholder="The Production Planner" />
+                        <div class="plan-person">
+                            <PickField ID="plan-prepared-by" TItem="string" Items="PlannersWith(State!.PreparedBy)" TextOf="p => p" Disabled="State!.IsApproved"
+                                       Value="State!.PreparedBy.Length == 0 ? null : State!.PreparedBy" ValueChanged="p => Record(() => State!.PreparedBy = p ?? string.Empty)"
+                                       Placeholder="Pick a planner" Tooltip="Who drafted the schedule. The Production Planners are set in Settings → Staff." />
+                        </div>
+                        @if (!State!.IsApproved)
+                        {
+                            <label class="form-label" for="plan-approver">Approved By</label>
+                            <div class="plan-person">
+                                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                                    <PickField ID="plan-approver" TItem="string" Items="State!.Approvers" TextOf="p => p" @bind-Value="State!.ApproverToPick"
+                                               Placeholder="Pick a supervisor" Tooltip="Who approves it: a Production Supervisor, not whoever prepared it." />
+                                </CascadingValue>
+                            </div>
+                        }
                         <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve"
-                                       Tooltip="Asks who approves the saved schedule: the Production Supervisor, not whoever prepared it. Nothing is weighed for it until it's approved." />
+                                       Tooltip="Approves the saved schedule as the Production Supervisor picked beside it. Nothing is weighed for it until it's approved." />
                         <CommandButton Command="State!.ReviseCommand" Label="Revise" Tooltip="Unlocks the approved schedule as its next revision, to change and have approved again." />
                         <CommandButton Command="State!.PrintScheduleCommand" Icon="AppIcon.Print" Label="Print Schedule" Tooltip="The Production Schedule on paper, for the Production Supervisor to sign and the floor to work to." />
                         <CommandButton Command="State!.IssueSheetsCommand" Label="Issue Batch Sheets" Tooltip="Issues a numbered Batch Sheet for each whole batch of each mix on the approved schedule, once for each revision." />
@@ -229,13 +242,16 @@
         // Export to Excel: the plan, the mixing sheet and the purchase requisition, as the tables show them.
         AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
             interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind, PlanWorkbook.Plan(State!)))));
-        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
     }
 
     // The day picked, as one undo step.
     private void PickDay(DateTime? day) => Record(() => State!.MakeOn = day is { } picked ? DateOnly.FromDateTime(picked) : null);
 
     private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+
+    // The Production Planners, and whoever prepared a schedule saved before they stopped being one, so it still shows.
+    private IReadOnlyList<string> PlannersWith(string preparedBy) =>
+        preparedBy.Length == 0 || State!.View.Planners.Contains(preparedBy) ? State!.View.Planners : [.. State!.View.Planners, preparedBy];
 
     private static string Money(decimal? amount) => amount?.ToString("#,0.00", CultureInfo.CurrentCulture) ?? string.Empty;
 

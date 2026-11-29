@@ -97,7 +97,9 @@
                                Value="OrderText.QaDecisions.FirstOrDefault(d => d.Value == State!.QaDecision)" ValueChanged="d => { if (d is not null) State!.QaDecision = d.Value; }" />
                 </FormRow>
                 <FormRow Label="Decided By" For="order-qa-by">
-                    <TextField ID="order-qa-by" @bind-Value="State!.QaDecidedBy" ReadOnly="!State!.CanEdit" Placeholder="Who in QA" />
+                    <PickField ID="order-qa-by" TItem="string" Items="QaWith(State!.QaDecidedBy)" TextOf="p => p" Disabled="!State!.CanEdit"
+                               Value="State!.QaDecidedBy.Length == 0 ? null : State!.QaDecidedBy" ValueChanged="p => State!.QaDecidedBy = p ?? string.Empty"
+                               Placeholder="Pick who in QA" Tooltip="QA's staff are set in Settings → Staff." />
                 </FormRow>
                 @if (State!.QaDecision == QaDecision.AcceptWithConditions)
                 {
@@ -168,6 +170,10 @@
             Record(() => State!.NeededOn = DateOnly.FromDateTime(picked));
         }
     }
+
+    // QA's staff, and whoever decided on an order before they stopped being, so it still shows.
+    private IReadOnlyList<string> QaWith(string decidedBy) =>
+        decidedBy.Length == 0 || State!.View.QaStaff.Contains(decidedBy) ? State!.View.QaStaff : [.. State!.View.QaStaff, decidedBy];
 
     // A pick is one undo step, as a box's typing is.
     private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);

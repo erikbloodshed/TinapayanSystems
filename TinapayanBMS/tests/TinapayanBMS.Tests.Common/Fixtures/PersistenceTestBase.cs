@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.Domain.Entities;
+using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Repositories;
 
@@ -45,6 +46,22 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         dbContext.ComponentGroups.Add(group);
         await dbContext.SaveChangesAsync(Cancellation);
         return group;
+    }
+
+    /// <summary>A member of staff holding <paramref name="roles"/>, saved straight to the database.</summary>
+    protected async Task AddStaffAsync(string name, StaffRoles roles)
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.Staff.Add(new StaffMember { Name = name, Roles = roles });
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
+
+    /// <summary>The order procedure's people: Ana Reyes plans, Ben Cruz supervises, Carla Diaz is QA.</summary>
+    protected async Task AddShopStaffAsync()
+    {
+        await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
+        await AddStaffAsync("Ben Cruz", StaffRoles.ProductionSupervisor);
+        await AddStaffAsync("Carla Diaz", StaffRoles.QualityAssurance);
     }
 
     /// <summary>A store, saved straight to the database (Respawn takes the seeded Main Store away with the rest).</summary>

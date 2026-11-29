@@ -83,7 +83,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         form.ErrorMessage.Should().StartWith("QA must decide first.");
 
         form.QaDecision = QaDecision.AcceptWithConditions;
-        form.QaDecidedBy = "Ana";
+        form.QaDecidedBy = "Carla Diaz";
         form.QaConditions = "Chilled transport";
         await form.AcceptCommand.ExecuteAsync();
 
@@ -208,13 +208,15 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
     private async Task<(OrdersState View, Store Main)> ShopAsync()
     {
+        await AddShopStaffAsync();
         var main = await AddStoreAsync("Main Store");
         await AddStoreAsync("Branch 2");
         await AddRecipeProductAsync(Pandesal, "Pandesal");
         await AddRecipeProductAsync(CreamPuff, "Cream Puff");
         var factory = CreateDbContextFactory();
         var view = new OrdersState(
-            new ProductionOrderRepository(factory), new StoreRepository(factory), new RecipeCopyRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
+            new ProductionOrderRepository(factory), new StoreRepository(factory), new RecipeCopyRepository(factory), new StaffRepository(factory), new TestClock(Now),
+            new LoggerConfiguration().CreateLogger());
         await view.LoadCommand.ExecuteAsync();
         return (view, main);
     }

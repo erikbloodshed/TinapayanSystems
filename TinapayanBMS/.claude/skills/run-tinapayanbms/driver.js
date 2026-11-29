@@ -106,7 +106,7 @@ const [port, command, ...args] = process.argv.slice(2);
 async function smoke(page, quiet) {
   const screens = [
     'orders', 'standing-orders', 'prepare', 'plan', 'packs', 'mixes', 'groups', 'products',
-    'settings/recipe-api', 'settings/keyboard', 'settings/orders', 'settings/printing', 'settings/security', 'settings/database',
+    'settings/recipe-api', 'settings/keyboard', 'settings/orders', 'settings/staff', 'settings/printing', 'settings/security', 'settings/database',
   ];
   // The record views, each with its list of records: its first record is opened at its own address.
   const recordScreens = ['orders', 'standing-orders', 'groups', 'mixes', 'products', 'plan'];

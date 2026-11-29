@@ -2,6 +2,8 @@ using System.Reactive.Subjects;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Trees;
@@ -23,7 +25,7 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
     private readonly IRecipeCopyRepository _recipes;
     private readonly ISavedPlanRepository _plans;
     private readonly IKeptPlanTable _keptTable;
-    private readonly IProductionOrderRepository _orders;
+    private readonly IStaffRepository _staff;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
     private readonly Subject<PlanToWeigh> _weighRequests = new();
@@ -33,13 +35,13 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
     private bool _opened;
 
     public PlanState(
-        IRecipeCopyRepository recipes, ISavedPlanRepository plans, IKeptPlanTable keptTable, IProductionOrderRepository orders, TimeProvider clock, ILogger logger)
+        IRecipeCopyRepository recipes, ISavedPlanRepository plans, IKeptPlanTable keptTable, IStaffRepository staff, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _recipes = recipes;
         _plans = plans;
         _keptTable = keptTable;
-        _orders = orders;
+        _staff = staff;
         _clock = clock;
         _logger = logger;
         List = new PlansList(this);
@@ -98,6 +100,24 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
 
     internal void Print(PlanPrintout printout) => _printRequests.OnNext(printout);
 
+    private IReadOnlyList<string> _planners = [];
+
+    /// <summary>Who can prepare a schedule: the active Production Planners in Settings → Staff.</summary>
+    public IReadOnlyList<string> Planners
+    {
+        get => _planners;
+        private set => RaiseAndSetIfChanged(ref _planners, value);
+    }
+
+    private IReadOnlyList<string> _supervisors = [];
+
+    /// <summary>Who can approve a schedule: the active Production Supervisors.</summary>
+    public IReadOnlyList<string> Supervisors
+    {
+        get => _supervisors;
+        private set => RaiseAndSetIfChanged(ref _supervisors, value);
+    }
+
     /// <summary>When the copy of RMS's recipes was made: the recipes a schedule's batches are worked out from.</summary>
     public DateTime? RecipesAsOf { get; private set; }
 
@@ -111,8 +131,20 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
     }
 
     /// <summary>The accepted orders needed on <paramref name="day"/> that no other plan is made from.</summary>
-    internal Task<IReadOnlyList<ProductionOrder>> OrdersForScheduleAsync(DateOnly day, int planId) =>
-        _orders.GetForScheduleAsync(day, planId, CancellationToken.None);
+    internal async Task<IReadOnlyList<ProductionOrder>> OrdersForScheduleAsync(DateOnly day, int planId)
+    {
+        var orders = await _plans.GetOrdersToScheduleAsync(day, planId, CancellationToken.None);
+
+        // Not on a plan yet, so not among those the load read: the plan's Orders table shows them from these.
+        foreach (var o in orders)
+        {
+            _orderSummaries[o.Id] = new OrderSummary(
+                o.Id, o.Kind, o.Store?.Name ?? string.Empty, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status,
+                o.Lines.Sum(l => l.Quantity), string.Join(", ", o.Lines.Select(l => l.ProductName).Distinct()), [.. o.Lines.Select(l => l.ProductId).Distinct()], o.Version);
+        }
+
+        return orders;
+    }
 
     /// <summary>An order a plan is made from, as the last load read it; one gone since shows by its number alone.</summary>
     internal PlanOrderRow OrderRow(int id) => _orderSummaries.GetValueOrDefault(id) is { } o
@@ -128,7 +160,8 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
         var products = await _recipes.GetProductsAsync(CancellationToken.None);
         var planning = await _recipes.GetPlanningDataAsync(CancellationToken.None);
         var plans = await _plans.GetAllAsync(CancellationToken.None);
-        var orders = await _orders.GetSummariesAsync(CancellationToken.None);
+        var orders = await _plans.GetScheduledOrdersAsync(CancellationToken.None);
+        var staff = await _staff.GetAllAsync(CancellationToken.None);
         RecipesAsOf = (await _recipes.GetLastSyncAsync(CancellationToken.None))?.SyncedAt;
         _orderSummaries = orders.ToDictionary(o => o.Id);
         Planning = planning;
@@ -139,6 +172,8 @@ public sealed class PlanState : RecordViewState<PlanForm>, IPlansListHost, IPrin
             ApplyRefresh(() =>
             {
                 Products = [.. products.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+                Planners = StaffRules.Holding(staff, StaffRoles.ProductionPlanner);
+                Supervisors = StaffRules.Holding(staff, StaffRoles.ProductionSupervisor);
                 List.TakeRows(plans);
                 Results = ProductionResults.Analyse(plans, planning.Products);
             });

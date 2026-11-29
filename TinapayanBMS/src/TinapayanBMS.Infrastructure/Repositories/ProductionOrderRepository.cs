@@ -25,7 +25,13 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
     public async Task<IReadOnlyList<OrderSummary>> GetSummariesAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var orders = await dbContext.ProductionOrders.AsNoTracking()
+        return await SummariesAsync(dbContext.ProductionOrders, cancellationToken);
+    }
+
+    /// <summary><paramref name="query"/>'s orders as the lists show them, by needed date then time.</summary>
+    internal static async Task<IReadOnlyList<OrderSummary>> SummariesAsync(IQueryable<ProductionOrder> query, CancellationToken cancellationToken)
+    {
+        var orders = await query.AsNoTracking()
             .Select(o => new
             {
                 o.Id, o.Kind, StoreName = o.Store!.Name, o.OrderNumber, o.CustomerName, o.NeededOn, o.NeededAt, o.Status, o.Version,
@@ -106,6 +112,13 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         saved.Notes = order.Notes;
         dbContext.Entry(saved).Property(o => o.Notes).IsModified = true;
 
+        // QA's decision is QA's, signed by someone who holds the role (section 2).
+        if (order.QaDecision != QaDecision.None && OrderStatusRules.CanEdit(wasStatus))
+        {
+            StaffRules.EnsureSigns(
+                await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), order.QaDecidedBy, StaffRoles.QualityAssurance, "decided for QA");
+        }
+
         if (order.Status == OrderStatus.Accepted && wasStatus != OrderStatus.Accepted && wasStatus != OrderStatus.Released)
         {
             await AcceptAsync(dbContext, order, cancellationToken);
@@ -129,11 +142,12 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
         return saved.Id;
     }
 
-    public async Task<IReadOnlyList<ProductionOrder>> GetForScheduleAsync(DateOnly day, int planId, CancellationToken cancellationToken)
+    /// <summary>The accepted orders needed on <paramref name="day"/> that no plan but <paramref name="planId"/> is made from, with their lines.</summary>
+    internal static async Task<IReadOnlyList<ProductionOrder>> ForScheduleAsync(TinapayanBMSDbContext dbContext, DateOnly day, int planId, CancellationToken cancellationToken)
     {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var orders = await dbContext.ProductionOrders.AsNoTracking()
             .Include(o => o.Lines)
+            .Include(o => o.Store)
             .Where(o => o.NeededOn == day && o.Status == OrderStatus.Accepted
                 && !dbContext.SavedPlanOrders.Any(p => p.ProductionOrderId == o.Id && p.SavedPlanId != planId))
             .OrderBy(o => o.NeededAt).ThenBy(o => o.OrderNumber)

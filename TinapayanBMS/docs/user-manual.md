@@ -78,7 +78,7 @@ A new version of the app sometimes needs to add to how the data is kept, such as
    An update is installed the same way, over the copy installed, and keeps what its Database page was given. To remove TinapayanBMS, use **Settings > Apps**; its data stays.
 4. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
 5. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#12-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#11-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
-6. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#13-products)).
+6. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). In **Settings → Staff**, add the people who sign for the steps, with their roles (see [Staff](#staff)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#13-products)).
 7. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
    - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
    - on each other PC, in an administrator PowerShell, as the Windows user who uses TinapayanBMS: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points the installed TinapayanBMS there (the same as typing the name on the installer's Database page), and checks that it answers.
@@ -87,7 +87,7 @@ If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the dat
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Orders**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Orders, Printing and Security are kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -114,6 +114,14 @@ What the order procedure works with, kept in the app's data for every PC. It has
 
 - **Stores**: the stores whose Sales Orders and replenishment orders reach Production through the **Main Store**, which is there to start with. Type a name under **New Store** and press **Add**. Change a store's name, or untick **Active** so it's no longer offered for new orders, then press its **Save**. **Delete** removes a store after asking; it's refused while the store has orders in the register, which keep it: untick Active instead.
 - **Cut-Off**: an order received after this time on the day before it's needed goes into the next production cycle, unless the Production Supervisor agrees. Its checks say so. Pick the time and press **Save**; clear it for no cut-off.
+
+### Staff
+
+The people who sign for the order procedure's steps, and their roles (SOP-PRD-001, section 2): Production Planner, Dry and Wet Storekeepers, the Purchasing and Warehouse Officer (P&W Officer), Production Supervisor, QA, Line Lead and Upper Management. Wherever a step is signed, the screens offer only those who hold its role: who decided for QA on an order, who prepared and who approved a schedule. Whoever prepared a schedule isn't offered to approve it.
+
+- **Add** someone: type their name under **New**, pick their first role in **As**, and press **Add**. Tick their other roles on their row, then press its **Save**.
+- An appointed **alternate** is given the role they cover too.
+- Someone who leaves is made inactive (untick **Active**, then **Save**), or deleted. What they signed keeps their name either way.
 
 ### Printing
 
@@ -225,7 +233,7 @@ Press **+** (New Order). A new order is received now, from the Main Store, for t
 Under the order, **Checks** says how it stands as you type, against each product's rule on the [Products](#13-products) screen and the day's other accepted orders:
 
 - **Fails**: it can't be accepted as ordered. A product isn't on the list, it gives less than the product's minimum notice (the check says the earliest it can be ready), or the day would go over what the shop can make (the check says how many can still be accepted).
-- **QA**: a product on QA's High-Risk Product List would take the day over QA's most a day. **QA's Decision** shows: pick QA's **Decision** (Accept, Accept with conditions, or Decline), say who in QA **Decided**, and for Accept with conditions write the **Conditions**, such as a later production time, a split delivery or chilled transport.
+- **QA**: a product on QA's High-Risk Product List would take the day over QA's most a day. **QA's Decision** shows: pick QA's **Decision** (Accept, Accept with conditions, or Decline), pick who in QA **Decided** (QA's staff, from Settings → [Staff](#staff)), and for Accept with conditions write the **Conditions**, such as a later production time, a split delivery or chilled transport.
 - **Check**: something for you to look at that doesn't stop it: a high-risk product's other limits (hours to the customer, holding temperature, chiller space, transport), or an order received after the [cut-off](#orders) the day before.
 - **OK**: every check passed.
 
@@ -328,8 +336,8 @@ A plan made from the accepted orders on the [Orders](#6-orders) screen is the or
 
 - **Take the Orders** takes the accepted orders for the day picked beside it (tomorrow, to start with) that aren't on another plan, and combines them: each product's total across the orders becomes a line of the plan, and the plan is for that day, in whole batches (Half batches can't be ticked on a schedule). Taking them again brings in orders accepted since. The orders it covers are listed under it, and an order is on one plan at most, so nothing is made twice.
 - On the **Plan** part, a schedule's lines have **Shift** and **Line or Oven** to fill in; the order of the lines is the order they're made in.
-- **Prepared By**: the Production Planner who drafted it. **Save** gives the schedule its number, *PS-2026-0001*, the year's next.
-- **Approve** asks who approves it: the Production Supervisor, after checking it against the people, ovens, materials, chiller space, the allergens and the high-risk products' timing. It's refused from whoever prepared it, and needs the plan saved first. Once it's approved, what it makes can't change: its day, its orders, and its lines' products, units, shifts and lines. What was made and left over can still be typed in, and the plan renamed.
+- **Prepared By**: pick the Production Planner who drafted it, from Settings → [Staff](#staff). **Save** gives the schedule its number, *PS-2026-0001*, the year's next.
+- **Approved By** and **Approve**: pick the Production Supervisor who approves it, then press Approve. They approve it after checking it against the people, ovens, materials, chiller space, the allergens and the high-risk products' timing. Whoever prepared it isn't offered, and only an active Production Supervisor can approve; the plan is saved first. Once it's approved, what it makes can't change: its day, its orders, and its lines' products, units, shifts and lines. What was made and left over can still be typed in, and the plan renamed.
 - **Revise** unlocks an approved schedule as its next revision (*Revision 1*), to change and have approved again. An approved schedule can't be deleted until it's revised. If a store changes an order on an approved schedule, the change can't be accepted until the schedule is revised.
 - **Print Schedule** prints the schedule, or exports it to PDF. It lists the orders covered; each product with the orders it serves, how many, the earliest time they're needed, its shift and line or oven; the mixes in whole batches with the extra output rounding up makes, to tell the Main Store about; when the recipes were synced; and who prepared and approved it, with lines to sign. A draft says it isn't approved.
 - **Issue Batch Sheets**, once the schedule is approved, issues a Batch Sheet for each whole batch of each mix on it, numbered in sequence (*BS-2026-0001*). They're issued once for each revision: **Revise** voids them (they keep their numbers), and the revision approved again issues its own. They're weighed and printed on [Prepare](#9-prepare), from the schedule's Batch Sheets. A schedule with sheets issued stays in the records: it can't be deleted.

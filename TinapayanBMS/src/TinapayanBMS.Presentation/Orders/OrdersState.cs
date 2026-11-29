@@ -1,6 +1,8 @@
 using System.Reactive.Subjects;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Trees;
@@ -19,16 +21,19 @@ public sealed class OrdersState : RecordViewState<OrderForm>, IOrdersListHost, I
     private readonly IProductionOrderRepository _orders;
     private readonly IStoreRepository _stores;
     private readonly IRecipeCopyRepository _recipes;
+    private readonly IStaffRepository _staff;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
     private readonly Subject<OrderPrintout> _printRequests = new();
 
-    public OrdersState(IProductionOrderRepository orders, IStoreRepository stores, IRecipeCopyRepository recipes, TimeProvider clock, ILogger logger)
+    public OrdersState(
+        IProductionOrderRepository orders, IStoreRepository stores, IRecipeCopyRepository recipes, IStaffRepository staff, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _orders = orders;
         _stores = stores;
         _recipes = recipes;
+        _staff = staff;
         _clock = clock;
         _logger = logger;
         List = new OrdersList(this);
@@ -64,6 +69,15 @@ public sealed class OrdersState : RecordViewState<OrderForm>, IOrdersListHost, I
         private set => RaiseAndSetIfChanged(ref _products, value);
     }
 
+    private IReadOnlyList<string> _qaStaff = [];
+
+    /// <summary>Who can decide for QA: the active QA staff in Settings → Staff.</summary>
+    public IReadOnlyList<string> QaStaff
+    {
+        get => _qaStaff;
+        private set => RaiseAndSetIfChanged(ref _qaStaff, value);
+    }
+
     /// <summary>A new order's store: the Main Store, or the first active one.</summary>
     internal int? DefaultStoreId =>
         (Stores.FirstOrDefault(s => s.IsActive && s.Name.Equals("Main Store", StringComparison.OrdinalIgnoreCase))
@@ -92,6 +106,7 @@ public sealed class OrdersState : RecordViewState<OrderForm>, IOrdersListHost, I
         var orders = await _orders.GetSummariesAsync(CancellationToken.None);
         var stores = await _stores.GetAllAsync(CancellationToken.None);
         var products = await _recipes.GetProductsAsync(CancellationToken.None);
+        var staff = await _staff.GetAllAsync(CancellationToken.None);
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>
@@ -99,6 +114,7 @@ public sealed class OrdersState : RecordViewState<OrderForm>, IOrdersListHost, I
             ApplyRefresh(() =>
             {
                 Stores = stores;
+                QaStaff = StaffRules.Holding(staff, StaffRoles.QualityAssurance);
                 Products = [.. products.Where(p => p.Stage == RmsStages.Production).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
                 List.TakeRows(orders);
             });

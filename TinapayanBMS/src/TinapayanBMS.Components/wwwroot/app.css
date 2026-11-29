@@ -1051,3 +1051,14 @@ input.e-input {
     gap: 16px;
     margin-top: 8px;
 }
+
+/* Plan's Orders part: a person's picker, wide enough for a name. */
+.plan-person {
+    width: 220px;
+}
+
+/* Settings → Staff: a column for each role, its box in the middle. */
+.staff-table th:not(:first-child),
+.staff-table td:not(:first-child) {
+    text-align: center;
+}

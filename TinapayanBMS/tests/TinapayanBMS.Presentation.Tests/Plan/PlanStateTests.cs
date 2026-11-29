@@ -377,13 +377,13 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await form.TakeOrdersCommand.ExecuteAsync();
         form.PreparedBy = "Ana Reyes";
         await form.SaveCommand.ExecuteAsync();
-        var approver = "ana reyes";
-        using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput(approver));
+        form.Approvers.Should().Equal(["Ben Cruz"], "whoever prepared it isn't offered, nor anyone but a Production Supervisor");
+        form.ApproverToPick = "ana reyes";
 
         await form.ApproveCommand.ExecuteAsync();
         form.ErrorMessage.Should().StartWith("ana reyes prepared the schedule, so someone else approves it");
 
-        approver = "Ben Cruz";
+        form.ApproverToPick = "Ben Cruz";
         await form.ApproveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
@@ -407,7 +407,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         form.PreparedBy = "Ana Reyes";
         await form.SaveCommand.ExecuteAsync();
         form.IssueSheetsCommand.CanExecute().Should().BeFalse("it isn't approved");
-        using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput("Ben Cruz"));
+        form.ApproverToPick = "Ben Cruz";
         await form.ApproveCommand.ExecuteAsync();
 
         await form.IssueSheetsCommand.ExecuteAsync();
@@ -484,6 +484,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     /// <summary>A 1,000 g Sweet Dough at 25 g a piece, 40 a batch: plain rolls of it, and cheese rolls with 100 g of cheese in each batch.</summary>
     private async Task AddShopAsync()
     {
+        await AddShopStaffAsync();
         _rms.Ingredients.AddRange([new(Flour, "Flour", 1, "Flour", "Purchased"), new(Water, "Water", 2, "Liquids", "Purchased"), new(Cheese, "Cheese", 3, "Dairy", "Purchased")]);
         _rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(Flour, "Flour", 600m, true), new(Water, "Water", 400m, false)]);
         _rms.Materials.AddRange([new(Flour, "Flour", "Ingredient", "g", 0.05m, "sack", 25000m, 1250m), new(Water, "Water", "Ingredient", "g", 0m, null, 1m, null)]);
@@ -509,7 +510,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         var factory = CreateDbContextFactory();
         var view = new PlanState(
-            new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new ProductionOrderRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
+            new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new StaffRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
         view.WeighRequests.Subscribe(_weighed.Add);
         view.PrintRequests.Subscribe(_printed.Add);
         await view.LoadCommand.ExecuteAsync();

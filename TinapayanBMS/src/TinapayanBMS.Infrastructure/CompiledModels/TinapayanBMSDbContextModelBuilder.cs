@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("b650a3ef-6a32-47b7-8ddc-016b1eb85035"), entityTypeCount: 32)
+        : base(skipDetectChanges: false, modelId: new Guid("63bd56ee-b06a-44f9-8806-92d34400d290"), entityTypeCount: 33)
     {
     }
 
@@ -47,6 +47,7 @@ public partial class TinapayanBMSDbContextModel
         var savedPlan = SavedPlanEntityType.Create(this);
         var savedPlanLine = SavedPlanLineEntityType.Create(this);
         var savedPlanOrder = SavedPlanOrderEntityType.Create(this);
+        var staffMember = StaffMemberEntityType.Create(this);
         var standingOrder = StandingOrderEntityType.Create(this);
         var standingOrderLine = StandingOrderLineEntityType.Create(this);
         var store = StoreEntityType.Create(this);
@@ -101,6 +102,7 @@ public partial class TinapayanBMSDbContextModel
         SavedPlanEntityType.CreateAnnotations(savedPlan);
         SavedPlanLineEntityType.CreateAnnotations(savedPlanLine);
         SavedPlanOrderEntityType.CreateAnnotations(savedPlanOrder);
+        StaffMemberEntityType.CreateAnnotations(staffMember);
         StandingOrderEntityType.CreateAnnotations(standingOrder);
         StandingOrderLineEntityType.CreateAnnotations(standingOrderLine);
         StoreEntityType.CreateAnnotations(store);

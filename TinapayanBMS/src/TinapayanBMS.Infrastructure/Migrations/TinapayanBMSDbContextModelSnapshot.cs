@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128234312_AddBatchSheets";
+    public override string LastMigrationId => "20261129003653_AddStaff";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1601,6 +1601,49 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("saved_plan_orders");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.StaffMember", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("Roles")
+                    .HasColumnType("integer")
+                    .HasColumnName("roles");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_staff");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_staff_name");
+
+                b.ToTable("staff", t =>
+                    {
+                        t.HasCheckConstraint("ck_staff_roles", "roles > 0");
+                    });
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.StandingOrder", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1792,7 +1835,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.Pack", b =>
             {
-                b.HasOne("TinapayanBMS.Domain.Entities.BatchSheet", null)
+                b.HasOne("TinapayanBMS.Domain.Entities.BatchSheet", "BatchSheet")
                     .WithMany()
                     .HasForeignKey("BatchSheetId")
                     .OnDelete(DeleteBehavior.SetNull)
@@ -1810,6 +1853,8 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_packs_prep_sessions_prep_session_id");
+
+                b.Navigation("BatchSheet");
 
                 b.Navigation("Group");
 

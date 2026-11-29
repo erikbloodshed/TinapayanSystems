@@ -151,6 +151,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     private async Task<string> ApprovedScheduleWithSheetsAsync()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var factory = CreateDbContextFactory();
         await using (var dbContext = CreateDbContext())
         {

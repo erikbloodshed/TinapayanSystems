@@ -48,10 +48,4 @@ public interface IProductionOrderRepository
 
     /// <summary>Deletes an order still being checked; one accepted or closed stays in the register.</summary>
     Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// The accepted orders needed on <paramref name="day"/> that no plan but <paramref name="planId"/> is made from, with
-    /// their lines, by time and number: what a Production Schedule for the day combines (SOP-PRD-001, step 5).
-    /// </summary>
-    Task<IReadOnlyList<ProductionOrder>> GetForScheduleAsync(DateOnly day, int planId, CancellationToken cancellationToken);
 }

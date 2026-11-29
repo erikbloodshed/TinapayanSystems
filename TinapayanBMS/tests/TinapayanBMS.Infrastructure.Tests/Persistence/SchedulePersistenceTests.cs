@@ -24,20 +24,22 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task The_days_accepted_orders_not_on_another_plan_are_offered()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var first = await AcceptedAsync(store.Id, "SO-1", Saturday);
         var second = await AcceptedAsync(store.Id, "SO-2", Saturday);
         await AcceptedAsync(store.Id, "SO-3", Saturday.AddDays(1));
         await Orders().SaveAsync(Order(store.Id, "SO-4", Saturday), Cancellation);
         var plan = await Plans().SaveAsync(Plan(first), Cancellation);
 
-        (await Orders().GetForScheduleAsync(Saturday, 0, Cancellation)).Select(o => o.OrderNumber).Should().Equal("SO-2");
-        (await Orders().GetForScheduleAsync(Saturday, plan.Id, Cancellation)).Select(o => o.Id).Should().Equal(first, second);
+        (await Plans().GetOrdersToScheduleAsync(Saturday, 0, Cancellation)).Select(o => o.OrderNumber).Should().Equal("SO-2");
+        (await Plans().GetOrdersToScheduleAsync(Saturday, plan.Id, Cancellation)).Select(o => o.Id).Should().Equal(first, second);
     }
 
     [Test]
     public async Task A_plan_with_orders_is_numbered_in_sequence_as_its_first_saved()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var first = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         var second = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-2", Saturday)), Cancellation);
         var plain = await Plans().SaveAsync(new SavedPlan { Name = "No orders", SavedAt = Now, Lines = [Line()] }, Cancellation);
@@ -52,6 +54,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task An_order_isnt_on_two_plans_nor_is_one_not_accepted()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var accepted = await AcceptedAsync(store.Id, "SO-1", Saturday);
         var received = await Orders().SaveAsync(Order(store.Id, "SO-2", Saturday), Cancellation);
         await Plans().SaveAsync(Plan(accepted), Cancellation);
@@ -67,6 +70,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task An_approved_schedule_is_fixed_until_its_revised_and_then_approved_again()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         var approved = await Plans().ApproveAsync(plan.Id, plan.Version, "Ben Cruz", Now, Cancellation);
 
@@ -92,6 +96,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task An_approval_by_whoever_prepared_it_or_over_another_pcs_save_is_refused()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         var opened = plan.Version;
         plan.Name = "Saved on another PC";
@@ -108,6 +113,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task A_change_to_an_order_on_an_approved_schedule_waits_for_it_to_be_revised()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         await AddRecipeProductAsync(1, "Pandesal");
         var orderId = await AcceptedAsync(store.Id, "SO-1", Saturday);
         var plan = await Plans().SaveAsync(Plan(orderId), Cancellation);
@@ -128,6 +134,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task An_approved_schedules_sheets_are_numbered_issued_once_and_voided_by_a_revision()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         BatchSheet[] drafts = [Draft(1, 2), Draft(2, 2)];
 
@@ -160,6 +167,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task Issuing_over_a_save_made_since_is_refused()
     {
         var store = await AddStoreAsync();
+        await AddShopStaffAsync();
         var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         var approved = await Plans().ApproveAsync(plan.Id, plan.Version, "Ben Cruz", Now, Cancellation);
         approved.Name = "Renamed elsewhere";

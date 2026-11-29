@@ -32,6 +32,15 @@ public interface ISavedPlanRepository
     /// </summary>
     Task<SavedPlan> ReviseAsync(int id, uint version, DateTime revisedAt, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The accepted orders needed on <paramref name="day"/> that no plan but <paramref name="planId"/> is made from, with
+    /// their lines, by time and number: what a Production Schedule for the day combines (SOP-PRD-001, step 5).
+    /// </summary>
+    Task<IReadOnlyList<ProductionOrder>> GetOrdersToScheduleAsync(DateOnly day, int planId, CancellationToken cancellationToken);
+
+    /// <summary>The orders the plans are made from, as the lists show them.</summary>
+    Task<IReadOnlyList<OrderSummary>> GetScheduledOrdersAsync(CancellationToken cancellationToken);
+
     /// <summary>A schedule's Batch Sheets, voided ones too, by number.</summary>
     Task<IReadOnlyList<BatchSheet>> GetSheetsAsync(int planId, CancellationToken cancellationToken);
 

@@ -41,7 +41,13 @@ public sealed partial class PlanForm
     public string PreparedBy
     {
         get => _preparedBy;
-        set => RaiseAndSetIfChanged(ref _preparedBy, value ?? string.Empty);
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _preparedBy, value ?? string.Empty))
+            {
+                RaisePropertyChanged(nameof(Approvers));
+            }
+        }
     }
 
     private string? _approvedBy;
@@ -121,14 +127,27 @@ public sealed partial class PlanForm
             + $": {standing.Count} issued. Weigh them on Prepare, from the schedule's Batch Sheets, which prints them."
         : IsApproved ? "No Batch Sheets yet: Issue Batch Sheets." : "Batch Sheets are issued once the schedule is approved.";
 
-    /// <summary>Asked who approves the schedule; null when cancelled.</summary>
-    public Interaction<TextPromptRequest, string?> AskText { get; } = new();
+    private string? _approverToPick;
+
+    /// <summary>
+    /// Who approves it, picked from the active Production Supervisors before Approve: not whoever prepared it, who isn't
+    /// offered.
+    /// </summary>
+    public string? ApproverToPick
+    {
+        get => _approverToPick;
+        set => RaiseAndSetIfChanged(ref _approverToPick, value);
+    }
+
+    /// <summary>The Production Supervisors who can approve it: everyone but whoever prepared it.</summary>
+    public IReadOnlyList<string> Approvers => [.. _view.Supervisors.Where(s => !string.Equals(s, PreparedBy.Trim(), StringComparison.OrdinalIgnoreCase))];
 
     private void StartSchedule()
     {
         _ordersDay = DateOnly.FromDateTime(_clock.GetLocalNow().DateTime).AddDays(1);
         TakeOrdersCommand = new ScreenCommand(() => RunSafelyAsync(TakeOrdersAsync), () => !IsApproved);
-        ApproveCommand = new ScreenCommand(() => RunSaveAsync(ApproveAsync), () => ScheduleNumber is not null && !IsApproved && !History.IsDirty);
+        ApproveCommand = new ScreenCommand(
+            () => RunSaveAsync(ApproveAsync), () => ScheduleNumber is not null && !IsApproved && !History.IsDirty && ApproverToPick is not null);
         ReviseCommand = new ScreenCommand(() => RunSaveAsync(ReviseAsync), () => IsApproved && !History.IsDirty);
         PrintScheduleCommand = new ScreenCommand(() => RunSafelyAsync(() => _view.PrintSchedule(SchedulePrintout())), () => IsSchedule && Lines.Count > 0);
         IssueSheetsCommand = new ScreenCommand(
@@ -178,17 +197,7 @@ public sealed partial class PlanForm
 
     private async Task ApproveAsync()
     {
-        var approvedBy = await AskText.Handle(new TextPromptRequest(
-            $"Approve {ScheduleNumber}",
-            "Approved by",
-            string.Empty,
-            "The Production Supervisor approves the schedule, checked against people, ovens, materials, chiller space, allergens and the high-risk products' timing. Whoever prepared it doesn't."));
-        if (string.IsNullOrWhiteSpace(approvedBy))
-        {
-            return;
-        }
-
-        var saved = await _plans.ApproveAsync(EditingId, SavedVersionToSend ?? 0, approvedBy, _clock.GetLocalNow().DateTime, CancellationToken.None);
+        var saved = await _plans.ApproveAsync(EditingId, SavedVersionToSend ?? 0, ApproverToPick ?? string.Empty, _clock.GetLocalNow().DateTime, CancellationToken.None);
         await ShowSavedAsync(saved, $"{saved.ScheduleNumber} was approved.");
     }
 
@@ -222,6 +231,7 @@ public sealed partial class PlanForm
     /// <summary>The schedule's fields as saved, or none for a new plan.</summary>
     private void LoadSchedule(SavedPlan? plan)
     {
+        ApproverToPick = null;
         ScheduleNumber = plan?.ScheduleNumber;
         Revision = plan?.Revision ?? 0;
         PreparedBy = plan?.PreparedBy ?? string.Empty;
