@@ -27,14 +27,59 @@
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPCOMMENTS" Value="Recipes and costing for Tinapayan Festival Bakeshoppe." />
     <!-- Its screens: WiX's feature-tree set, with the Recipe API unticked unless this PC has it, but for its licence page,
-         which has no licence of the shop's to show: Welcome goes straight to the features, and their Back to Welcome
-         (a NewDialog of a higher Order wins). An update shows them again, the features as they were installed
-         (MigrateFeatureStates), and Settings > Apps > Modify opens them to add or take away the Recipe API. -->
+         which has no licence of the shop's to show, and with a Database page of its own in its place: Welcome, Database,
+         the features, Install (a NewDialog of a higher Order wins over the set's own). An update shows them again, with
+         the name and the features as they were installed (MigrateFeatureStates), and Settings > Apps > Modify opens the
+         features to add or take away the Recipe API. -->
     <ui:WixUI Id="WixUI_FeatureTree" />
     <UI>
-      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Order="2" Condition="NOT Installed" />
-      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="3" Condition="NOT Installed" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="DatabaseDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="DatabaseDlg" Order="3" Condition="NOT Installed" />
+
+      <Dialog Id="DatabaseDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Database" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="The PostgreSQL database TinapayanRMS keeps its data in." />
+        <Control Id="Explanation" Type="Text" X="20" Y="60" Width="330" Height="45" NoPrefix="yes"
+                 Text="TinapayanRMS and its Recipe API use this database, on this PC's PostgreSQL. Keep tinapayanrms unless this PC's data is under another name. If the database isn't there yet, the app makes it the first time it opens." />
+        <Control Id="NameLabel" Type="Text" X="20" Y="115" Width="330" Height="15" Text="&amp;Database name:" />
+        <Control Id="NameEdit" Type="Edit" X="20" Y="132" Width="320" Height="18" Property="DATABASENAME" Text="{63}" />
+        <Control Id="NameHint" Type="Text" X="20" Y="156" Width="330" Height="30" NoPrefix="yes"
+                 Text="Letters, digits and underscores, as the TinapayanRMS scripts expect. Left blank, it's tinapayanrms." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="WelcomeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="DATABASENAME" Value="tinapayanrms" Order="1" Condition="NOT DATABASENAME" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="2" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
     </UI>
+
+    <!-- The database's name (DATABASENAME, also msiexec /i <msi> DATABASENAME=<name>): the one given, or else the one
+         installed before, kept in HKLM, or else tinapayanrms. It goes into an installation.ini beside the app and beside
+         the Recipe API, which they read over their appsettings.json (InstallationSettings), and the scripts read it from
+         HKLM. -->
+    <Property Id="DATABASENAME" Secure="yes" />
+    <Property Id="REMEMBERED_DATABASENAME" Secure="yes">
+      <RegistrySearch Id="RememberedDatabaseName" Root="HKLM" Key="Software\TinapayanRMS" Name="DatabaseName" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="DATABASENAME" Action="RememberDatabaseName" Value="[REMEMBERED_DATABASENAME]" After="AppSearch" Sequence="first"
+                 Condition="NOT DATABASENAME AND REMEMBERED_DATABASENAME" />
+    <SetProperty Id="DATABASENAME" Action="DefaultDatabaseName" Value="tinapayanrms" After="RememberDatabaseName" Sequence="first"
+                 Condition="NOT DATABASENAME" />
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallationSettings">
+        <IniFile Id="AppDatabaseName" Name="installation.ini" Directory="INSTALLFOLDER" Section="Database" Key="Name" Value="[DATABASENAME]" Action="addLine" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanRMS" Name="DatabaseName" Type="string" Value="[DATABASENAME]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
 
     <!-- The app is framework-dependent: it runs on the PC's .NET 11 (Microsoft.NETCore.App 11.x, x64), which the MSI
          can't install. Not there, and the install stops before changing anything, saying where to get it. -->
@@ -74,6 +119,7 @@
          firewall rule lets the local subnet reach its port, on private networks only. -->
     <DirectoryRef Id="RECIPEAPIFOLDER">
       <Component Id="RecipeApiService">
+        <IniFile Id="RecipeApiDatabaseName" Name="installation.ini" Directory="RECIPEAPIFOLDER" Section="Database" Key="Name" Value="[DATABASENAME]" Action="addLine" />
         <File Id="RecipeApiExe" Source="$(var.RecipeApiPublishDir)TinapayanRMS.RecipeApi.exe" KeyPath="yes">
           <fire:FirewallException Id="RecipeApiFirewall" Name="TinapayanRMS Recipe API" Port="5290" Protocol="tcp"
                                   Scope="localSubnet" Profile="private"
@@ -113,6 +159,7 @@
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="InstallationSettings" />
     </Feature>
 
     <!-- Only on the PC that holds the database, so off unless asked for (Level 2, over the default INSTALLLEVEL of 1): ticked

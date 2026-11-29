@@ -41,6 +41,13 @@ namespace TinapayanRMS.Components;
 /// </summary>
 public static class ServiceRegistration
 {
+    /// <summary>
+    /// The installation.ini the MSI writes beside the app, with the database's name its Database page asked for, over
+    /// appsettings.json (InstallationSettings). Here because the app reaches Infrastructure only through this project.
+    /// </summary>
+    public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder configuration) =>
+        InstallationSettings.AddInstallationSettings(configuration, AppContext.BaseDirectory);
+
     /// <param name="viewStateFile">
     /// The file the screens' conveniences are kept in for the Windows user (the lists' open folders, the Vim keys, the
     /// reports' columns, the backups' second folder).

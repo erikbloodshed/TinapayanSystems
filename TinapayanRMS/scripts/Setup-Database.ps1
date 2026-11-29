@@ -27,7 +27,8 @@
     A TinapayanRMS backup to restore as the app's database.
 
 .PARAMETER Database
-    The app's database. Defaults to tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
+    The app's database. Defaults to the one the MSI's Database page set on this PC (HKLM\Software\TinapayanRMS,
+    DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
 
 .PARAMETER Role
     The app's role. Defaults to tinapayanrms.
@@ -44,7 +45,7 @@
 [CmdletBinding()]
 param(
     [string]$Backup,
-    [string]$Database = 'tinapayanrms',
+    [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanrms' }),
     [string]$Role = 'tinapayanrms',
     [string]$Server = 'localhost',
     [int]$Port = 5432,

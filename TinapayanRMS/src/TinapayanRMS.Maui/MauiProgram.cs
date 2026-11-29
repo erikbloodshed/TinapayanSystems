@@ -94,8 +94,9 @@ public static class MauiProgram
             var builder = MauiApp.CreateBuilder();
             builder.UseMauiApp<App>();
 
-            // appsettings.json, built into the app, then environment variables
-            // (ConnectionStrings__Default) over it.
+            // appsettings.json, built into the app, then the database's name the MSI's Database page set
+            // (installation.ini beside the app, ServiceRegistration.AddInstallationSettings), then environment
+            // variables (ConnectionStrings__Default) over both.
             // The configuration reads the stream as it's added, so it can go straight after.
             using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
                 ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
@@ -106,6 +107,7 @@ public static class MauiProgram
                 builder.Configuration.AddJsonStream(copy);
             }
 
+            builder.Configuration.AddInstallationSettings();
             builder.Configuration.AddEnvironmentVariables();
 
             builder.Logging.ClearProviders();

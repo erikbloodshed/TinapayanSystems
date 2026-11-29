@@ -16,13 +16,17 @@ namespace TinapayanRMS.Infrastructure;
 /// </summary>
 public static class DatabaseHost
 {
-    /// <summary>A host with <see cref="AddTinapayanRMSDatabase"/> on the connection string in the appsettings.json beside it.</summary>
+    /// <summary>
+    /// A host with <see cref="AddTinapayanRMSDatabase"/> on the connection string in the appsettings.json beside it, to the
+    /// database the installation.ini beside it names when the MSI wrote one (<see cref="InstallationSettings"/>).
+    /// </summary>
     public static IHostBuilder CreateBuilder() =>
         new HostBuilder()
             .ConfigureAppConfiguration(config =>
             {
                 config.SetBasePath(AppContext.BaseDirectory);
                 config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
+                config.AddInstallationSettings(AppContext.BaseDirectory);
             })
             .ConfigureServices((context, services) => services.AddTinapayanRMSDatabase(context.Configuration));
 
