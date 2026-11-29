@@ -95,15 +95,17 @@ public sealed class ReceivingState : ScreenState
     private const int RecentCount = 50;
 
     private readonly IStockRepository _stock;
+    private readonly IPurchaseRepository _purchases;
     private readonly IStaffRepository _staff;
     private readonly TimeProvider _clock;
     private IReadOnlyList<StaffMember> _staffList = [];
     private int _nextKey;
 
-    public ReceivingState(IStockRepository stock, IStaffRepository staff, TimeProvider clock, ILogger logger)
+    public ReceivingState(IStockRepository stock, IPurchaseRepository purchases, IStaffRepository staff, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _stock = stock;
+        _purchases = purchases;
         _staff = staff;
         _clock = clock;
         _receivedAt = clock.GetLocalNow().DateTime;
@@ -244,6 +246,45 @@ public sealed class ReceivingState : ScreenState
         private set => RaiseAndSetIfChanged(ref _selectedReceipt, value);
     }
 
+    private IReadOnlyList<PurchaseView> _toReceive = [];
+
+    /// <summary>The purchases placed and not yet received in full, to receive a delivery against.</summary>
+    public IReadOnlyList<PurchaseView> PurchasesToReceive
+    {
+        get => _toReceive;
+        private set => RaiseAndSetIfChanged(ref _toReceive, value);
+    }
+
+    private PurchaseView? _against;
+
+    /// <summary>
+    /// The purchase the delivery is received against (step 8: checked against the purchase order): picking one fills in its
+    /// supplier and a line for each material still to come, with its grams, for the lot, expiry and check to be added.
+    /// </summary>
+    public PurchaseView? Against
+    {
+        get => _against;
+        set
+        {
+            if (!RaiseAndSetIfChanged(ref _against, value) || value is null)
+            {
+                return;
+            }
+
+            Supplier = value.Purchase.Supplier;
+            var materials = Materials.ToDictionary(m => m.Id);
+            Lines =
+            [
+                .. value.Purchase.Lines
+                    .Where(l => value.ReceivedOf(l.RmsMaterialId) < l.Grams && materials.ContainsKey(l.RmsMaterialId))
+                    .Select(l => new ReceiptLineRow(++_nextKey) { Material = materials[l.RmsMaterialId], Grams = l.Grams - value.ReceivedOf(l.RmsMaterialId) }),
+            ];
+        }
+    }
+
+    public static string PurchaseText(PurchaseView view) =>
+        $"{view.Purchase.Number} · {view.Purchase.Supplier} · by {view.Purchase.NeededBy.ToString("ddd d MMM", CultureInfo.CurrentCulture)}";
+
     public ScreenCommand LoadCommand { get; }
 
     public ScreenCommand AddLineCommand { get; }
@@ -266,12 +307,17 @@ public sealed class ReceivingState : ScreenState
         var locations = await _stock.GetLocationsAsync(CancellationToken.None);
         var materials = await _stock.GetMaterialsAsync(CancellationToken.None);
         var receipts = await _stock.GetReceiptsAsync(RecentCount, CancellationToken.None);
+        var purchases = await _purchases.GetAllAsync(CancellationToken.None);
         _staffList = await _staff.GetAllAsync(CancellationToken.None);
         ApplyRefresh(() =>
         {
             Locations = [.. locations.Where(l => l.IsActive)];
             Materials = materials;
             Receipts = receipts;
+            PurchasesToReceive = [.. purchases.Where(p => PurchaseRules.StepOf(p.Purchase) == PurchaseStep.Ordered && !p.IsReceived)];
+            var keepAgainst = Against?.Purchase.Id;
+            _against = PurchasesToReceive.FirstOrDefault(p => p.Purchase.Id == keepAgainst);
+            RaisePropertyChanged(nameof(Against));
             var keep = Location?.Id;
             _location = null;
             Location = Locations.FirstOrDefault(l => l.Id == keep);
@@ -295,6 +341,7 @@ public sealed class ReceivingState : ScreenState
             new StockReceipt
             {
                 ReceivedAt = ReceivedAt, LocationId = Location!.Id, Supplier = Supplier, DeliveryReference = DeliveryReference, ReceivedBy = ReceivedBy!, Notes = Notes,
+                PurchaseId = Against?.Purchase.Id,
                 Lines = [.. lines.Select(l => new StockReceiptLine
                 {
                     RmsMaterialId = l.Material!.Id, MaterialName = l.Material.Name, Quantity = l.Grams, Lot = l.Lot, Expiry = l.Expiry!.Value,
@@ -306,6 +353,8 @@ public sealed class ReceivingState : ScreenState
         Supplier = string.Empty;
         DeliveryReference = string.Empty;
         Notes = string.Empty;
+        _against = null;
+        RaisePropertyChanged(nameof(Against));
         Lines = [];
         AddLine();
         ReceivedAt = _clock.GetLocalNow().DateTime;

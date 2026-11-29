@@ -51,6 +51,11 @@ public sealed class RequirementLineRow(MaterialRequirementLine line) : Observabl
         { } g => Figure(g),
     };
 
+    /// <summary>"PO-2026-0001, by Fri 4 Dec": the purchase raised for its shortfall.</summary>
+    public string PurchaseText => Line.PurchaseNumber is { } number
+        ? number + (Line.PurchaseNeededBy is { } day ? ", by " + day.ToString("ddd d MMM", CultureInfo.CurrentCulture) : string.Empty)
+        : string.Empty;
+
     private static string Figure(decimal grams) => grams.ToString("#,0.#", CultureInfo.CurrentCulture);
 }
 

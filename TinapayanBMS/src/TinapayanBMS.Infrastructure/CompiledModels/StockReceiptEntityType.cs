@@ -21,10 +21,10 @@ public partial class StockReceiptEntityType
             "TinapayanBMS.Domain.Entities.StockReceipt",
             typeof(StockReceipt),
             baseEntityType,
-            propertyCount: 8,
+            propertyCount: 9,
             navigationCount: 1,
-            foreignKeyCount: 1,
-            unnamedIndexCount: 2,
+            foreignKeyCount: 2,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -76,6 +76,15 @@ public partial class StockReceiptEntityType
         number.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         number.AddAnnotation("Relational:ColumnName", "number");
 
+        var purchaseId = runtimeEntityType.AddProperty(
+            "PurchaseId",
+            typeof(int?),
+            propertyInfo: typeof(StockReceipt).GetProperty("PurchaseId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StockReceipt).GetField("<PurchaseId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        purchaseId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        purchaseId.AddAnnotation("Relational:ColumnName", "purchase_id");
+
         var receivedAt = runtimeEntityType.AddProperty(
             "ReceivedAt",
             typeof(DateTime),
@@ -118,6 +127,10 @@ public partial class StockReceiptEntityType
             unique: true);
         index0.AddAnnotation("Relational:Name", "ix_stock_receipts_number");
 
+        var index1 = runtimeEntityType.AddIndex(
+            new[] { purchaseId });
+        index1.AddAnnotation("Relational:Name", "ix_stock_receipts_purchase_id");
+
         return runtimeEntityType;
     }
 
@@ -130,6 +143,17 @@ public partial class StockReceiptEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_receipts_stock_locations_location_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_receipts_purchases_purchase_id");
         return runtimeForeignKey;
     }
 

@@ -27,7 +27,7 @@ public class StockStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task A_delivery_is_received_and_its_lots_show_on_the_cards_earliest_expiry_first() => UiThread.RunAsync(async () =>
     {
         var warehouse = await AddStockSetupAsync();
-        var receiving = await LoadedAsync(f => new ReceivingState(new StockRepository(f), new StaffRepository(f), new TestClock(Now), Logger), s => s.LoadCommand);
+        var receiving = await LoadedAsync(f => new ReceivingState(new StockRepository(f), new PurchaseRepository(f), new StaffRepository(f), new TestClock(Now), Logger), s => s.LoadCommand);
 
         receiving.Location = receiving.Locations.Single(l => l.Id == warehouse);
         receiving.Receivers.Should().Equal("Pia Santos");

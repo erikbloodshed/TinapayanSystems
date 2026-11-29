@@ -6,7 +6,8 @@ namespace TinapayanBMS.ApplicationCore.Interfaces;
 /// <summary>A raw material that's kept in stock: one of the recipe copy's purchased ingredients, with what it's bought in.</summary>
 /// <param name="BuyUnit">"bag", or null when RMS gives none.</param>
 /// <param name="GramsPerBuyUnit">25,000 for a 25 kg bag.</param>
-public sealed record StockMaterial(int Id, string Name, string Category, string? BuyUnit, decimal GramsPerBuyUnit);
+/// <param name="BuyPrice">What one buy unit costs, at the brand price its cost comes from in RMS; null with no price.</param>
+public sealed record StockMaterial(int Id, string Name, string Category, string? BuyUnit, decimal GramsPerBuyUnit, decimal? BuyPrice = null);
 
 /// <summary>What's left of one lot of one material at one location: its stock card's balance.</summary>
 public sealed record StockLot(int LocationId, string LocationName, StockStore Store, int MaterialId, string MaterialName, string Lot, DateOnly Expiry, decimal Grams);

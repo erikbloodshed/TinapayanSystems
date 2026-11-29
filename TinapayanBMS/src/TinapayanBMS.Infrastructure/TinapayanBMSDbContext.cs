@@ -95,6 +95,10 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<MaterialRequirementLine> MaterialRequirementLines => Set<MaterialRequirementLine>();
 
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+
+    public DbSet<PurchaseLine> PurchaseLines => Set<PurchaseLine>();
+
     /// <summary>Settings → Orders: one row at most (OrderSettings.SingletonId).</summary>
     public DbSet<OrderSettings> OrderSettings => Set<OrderSettings>();
 

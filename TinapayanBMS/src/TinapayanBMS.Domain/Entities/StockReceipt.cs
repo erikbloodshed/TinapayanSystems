@@ -30,6 +30,9 @@ public sealed class StockReceipt
 
     public string? Notes { get; set; }
 
+    /// <summary>The purchase it was received against, if any (step 8: checked against the purchase order).</summary>
+    public int? PurchaseId { get; set; }
+
     public List<StockReceiptLine> Lines { get; set; } = [];
 }
 

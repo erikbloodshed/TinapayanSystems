@@ -142,6 +142,8 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         }
 
         StockRules.EnsureValidReceipt(receipt, location);
+        await EnsureReceivableAgainstAsync(dbContext, receipt.PurchaseId, cancellationToken);
+
         var store = location.Store;
         StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), receipt.ReceivedBy, StockRules.CustodianOf(store), "received it", StockRules.CustodianName(store));
 
@@ -156,6 +158,7 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
             DeliveryReference = receipt.DeliveryReference,
             ReceivedBy = receipt.ReceivedBy.Trim(),
             Notes = receipt.Notes,
+            PurchaseId = receipt.PurchaseId,
             Lines = [.. receipt.Lines.Select((l, i) => new StockReceiptLine
             {
                 SortOrder = i, RmsMaterialId = l.RmsMaterialId, MaterialName = l.MaterialName, Quantity = l.Quantity, Lot = l.Lot, Expiry = l.Expiry,
@@ -299,6 +302,22 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         await transaction.CommitAsync(cancellationToken);
     }
 
+
+    /// <summary>Refuses receiving against a purchase that isn't placed with the supplier (step 8: received against its order).</summary>
+    private static async Task EnsureReceivableAgainstAsync(TinapayanBMSDbContext dbContext, int? purchaseId, CancellationToken cancellationToken)
+    {
+        if (purchaseId is null)
+        {
+            return;
+        }
+
+        var purchase = await dbContext.Purchases.AsNoTracking().SingleOrDefaultAsync(p => p.Id == purchaseId, cancellationToken)
+            ?? throw new BusinessRuleException("That purchase is no longer there.");
+        if (PurchaseRules.StepOf(purchase) != PurchaseStep.Ordered)
+        {
+            throw new BusinessRuleException($"{purchase.Number} isn't placed with the supplier yet, so nothing is received against it.");
+        }
+    }
     /// <summary>A lot's balance at a location: the sum of its card's lines.</summary>
     internal static async Task<decimal> LotBalanceAsync(
         TinapayanBMSDbContext dbContext, int locationId, int materialId, string lot, DateOnly expiry, CancellationToken cancellationToken) =>
@@ -329,11 +348,11 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
     private static async Task<IReadOnlyList<StockMaterial>> MaterialsAsync(TinapayanBMSDbContext dbContext, CancellationToken cancellationToken)
     {
         var ingredients = await dbContext.RecipeIngredients.AsNoTracking().Where(i => i.Source == "Purchased").OrderBy(i => i.Name).ToListAsync(cancellationToken);
-        var units = await dbContext.RecipeMaterials.AsNoTracking().ToDictionaryAsync(m => m.Id, m => (m.BuyUnit, m.BaseUnitsPerBuyUnit), cancellationToken);
+        var units = await dbContext.RecipeMaterials.AsNoTracking().ToDictionaryAsync(m => m.Id, m => (m.BuyUnit, m.BaseUnitsPerBuyUnit, m.BuyUnitPrice), cancellationToken);
         return
         [
             .. ingredients.Select(i => units.TryGetValue(i.Id, out var unit)
-                ? new StockMaterial(i.Id, i.Name, i.CategoryName, unit.BuyUnit, unit.BaseUnitsPerBuyUnit)
+                ? new StockMaterial(i.Id, i.Name, i.CategoryName, unit.BuyUnit, unit.BaseUnitsPerBuyUnit, unit.BuyUnitPrice)
                 : new StockMaterial(i.Id, i.Name, i.CategoryName, null, 1m)),
         ];
     }

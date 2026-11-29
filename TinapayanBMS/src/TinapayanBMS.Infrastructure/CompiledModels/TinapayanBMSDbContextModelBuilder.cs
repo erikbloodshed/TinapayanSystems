@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("7999ca97-e93b-4dfc-8b4c-203880c1811d"), entityTypeCount: 42)
+        : base(skipDetectChanges: false, modelId: new Guid("286374a1-5dbc-4f90-803b-19b7baa90a88"), entityTypeCount: 44)
     {
     }
 
@@ -36,6 +36,8 @@ public partial class TinapayanBMSDbContextModel
         var productRule = ProductRuleEntityType.Create(this);
         var productionOrder = ProductionOrderEntityType.Create(this);
         var productionOrderLine = ProductionOrderLineEntityType.Create(this);
+        var purchase = PurchaseEntityType.Create(this);
+        var purchaseLine = PurchaseLineEntityType.Create(this);
         var recipeBomLine = RecipeBomLineEntityType.Create(this);
         var recipeCategory = RecipeCategoryEntityType.Create(this);
         var recipeIngredient = RecipeIngredientEntityType.Create(this);
@@ -73,6 +75,8 @@ public partial class TinapayanBMSDbContextModel
         ProductionOrderEntityType.CreateForeignKey2(productionOrder, standingOrder);
         ProductionOrderEntityType.CreateForeignKey3(productionOrder, store);
         ProductionOrderLineEntityType.CreateForeignKey1(productionOrderLine, productionOrder);
+        PurchaseEntityType.CreateForeignKey1(purchase, materialRequirement);
+        PurchaseLineEntityType.CreateForeignKey1(purchaseLine, purchase);
         RecipeMixLineEntityType.CreateForeignKey1(recipeMixLine, recipeMix);
         RecipeProductComponentEntityType.CreateForeignKey1(recipeProductComponent, recipeProduct);
         RecipeProductPackagingEntityType.CreateForeignKey1(recipeProductPackaging, recipeProduct);
@@ -87,6 +91,7 @@ public partial class TinapayanBMSDbContextModel
         StockMovementEntityType.CreateForeignKey1(stockMovement, stockLocation);
         StockMovementEntityType.CreateForeignKey2(stockMovement, stockReceipt);
         StockReceiptEntityType.CreateForeignKey1(stockReceipt, stockLocation);
+        StockReceiptEntityType.CreateForeignKey2(stockReceipt, purchase);
         StockReceiptLineEntityType.CreateForeignKey1(stockReceiptLine, stockReceipt);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
@@ -107,6 +112,8 @@ public partial class TinapayanBMSDbContextModel
         ProductRuleEntityType.CreateAnnotations(productRule);
         ProductionOrderEntityType.CreateAnnotations(productionOrder);
         ProductionOrderLineEntityType.CreateAnnotations(productionOrderLine);
+        PurchaseEntityType.CreateAnnotations(purchase);
+        PurchaseLineEntityType.CreateAnnotations(purchaseLine);
         RecipeBomLineEntityType.CreateAnnotations(recipeBomLine);
         RecipeCategoryEntityType.CreateAnnotations(recipeCategory);
         RecipeIngredientEntityType.CreateAnnotations(recipeIngredient);

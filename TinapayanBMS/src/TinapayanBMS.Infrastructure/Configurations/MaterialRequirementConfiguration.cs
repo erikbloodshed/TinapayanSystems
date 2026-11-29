@@ -34,5 +34,6 @@ public sealed class MaterialRequirementLineConfiguration : IEntityTypeConfigurat
         });
         builder.Property(l => l.MaterialName).HasMaxLength(200).IsRequired();
         builder.Property(l => l.Kits).HasMaxLength(MaterialRequirementLine.KitsMaxLength).IsRequired();
+        builder.Property(l => l.PurchaseNumber).HasMaxLength(Purchase.NumberMaxLength);
     }
 }

@@ -17,6 +17,7 @@ public sealed class StockReceiptConfiguration : IEntityTypeConfiguration<StockRe
         builder.Property(r => r.Notes).HasMaxLength(StockMovement.TextMaxLength);
         builder.HasOne<StockLocation>().WithMany().HasForeignKey(r => r.LocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.StockReceiptId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Purchase>().WithMany().HasForeignKey(r => r.PurchaseId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(r => r.Lines).AutoInclude(false);
     }
 }

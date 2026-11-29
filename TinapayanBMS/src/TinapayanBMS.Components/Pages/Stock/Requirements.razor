@@ -58,7 +58,7 @@
 
             <table class="sheet-table requirement-lines">
                 <thead>
-                    <tr><th>Material</th><th>Kit</th><th class="col-number">Required</th><th class="col-number">Pre-weigh Card</th><th class="col-number">Pre-weigh Counted</th><th class="col-number">Primary Card</th><th class="col-number">Primary Counted</th><th class="col-number">Short</th></tr>
+                    <tr><th>Material</th><th>Kit</th><th class="col-number">Required</th><th class="col-number">Pre-weigh Card</th><th class="col-number">Pre-weigh Counted</th><th class="col-number">Primary Card</th><th class="col-number">Primary Counted</th><th class="col-number">Short</th><th>Purchase</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var line in State!.Lines)
@@ -72,6 +72,7 @@
                             <td class="cell-number muted">@line.PrimaryCardText</td>
                             <td class="@(line.PrimaryDiffers ? "warning-text" : null)"><NumberField TValue="decimal?" Value="line.Primary" ValueChanged="v => line.Primary = v" Format="N0" Min="0" CssClass="cell-field" /></td>
                             <td class="cell-number @(line.Shortfall > 0m ? "urgency-expired" : null)">@line.ShortfallText</td>
+                            <td class="cell-text muted">@line.PurchaseText</td>
                         </tr>
                     }
                 </tbody>

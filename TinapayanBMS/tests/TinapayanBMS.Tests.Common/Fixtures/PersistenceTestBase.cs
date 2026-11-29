@@ -140,7 +140,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             new RecipeIngredient { Id = 1, Name = "Flour", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
             new RecipeIngredient { Id = 2, Name = "Sugar", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
             new RecipeIngredient { Id = 3, Name = "Icing", CategoryId = 2, CategoryName = "Made", Source = "Made" });
-        dbContext.RecipeMaterials.Add(new RecipeMaterial { Id = 1, Name = "Flour", Type = "Ingredient", Unit = "g", BuyUnit = "bag", BaseUnitsPerBuyUnit = 25000m });
+        dbContext.RecipeMaterials.Add(new RecipeMaterial { Id = 1, Name = "Flour", Type = "Ingredient", Unit = "g", BuyUnit = "bag", BaseUnitsPerBuyUnit = 25000m, BuyUnitPrice = 1250m });
         dbContext.Staff.AddRange(
             new StaffMember { Name = "Pia Santos", Roles = StaffRoles.PurchasingAndWarehouseOfficer },
             new StaffMember { Name = "Dana Go", Roles = StaffRoles.DryStorekeeper },

@@ -124,7 +124,7 @@ public class StockPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
 
         var materials = await CreateRepository().GetMaterialsAsync(Cancellation);
 
-        materials.Should().Equal(new StockMaterial(1, "Flour", "Dry Goods", "bag", 25000m), new StockMaterial(2, "Sugar", "Dry Goods", null, 1m));
+        materials.Should().Equal(new StockMaterial(1, "Flour", "Dry Goods", "bag", 25000m, 1250m), new StockMaterial(2, "Sugar", "Dry Goods", null, 1m));
     }
 
     [Test]

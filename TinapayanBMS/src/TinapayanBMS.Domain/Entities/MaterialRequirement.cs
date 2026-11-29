@@ -73,4 +73,9 @@ public sealed class MaterialRequirementLine
     public decimal? PrimaryCounted { get; set; }
 
     public decimal? PrimaryCard { get; set; }
+
+    /// <summary>The purchase raised for its shortfall, and the date it must arrive by: the requirement form's last columns.</summary>
+    public string? PurchaseNumber { get; set; }
+
+    public DateOnly? PurchaseNeededBy { get; set; }
 }

@@ -17,6 +17,11 @@
         <h2 class="section-header">Receive a Delivery</h2>
         <p class="caption">Check each line against the purchase order: item, quantity, grade, expiry and condition, and the temperature of chilled goods. Untick Passed and say why for what fails: it's rejected and goes onto no card. Grams, as the stock cards keep them.</p>
 
+        <FormRow Label="Against" For="receive-against">
+            <PickField ID="receive-against" TItem="PurchaseView" Items="State!.PurchasesToReceive" TextOf="ReceivingState.PurchaseText" @bind-Value="State!.Against"
+                       AllowEmpty="true" Placeholder="A purchase placed, or none"
+                       Tooltip="Fills in the supplier and a line for each material still to come; check each against the delivery." />
+        </FormRow>
         <FormRow Label="Into" For="receive-location">
             <PickField ID="receive-location" TItem="StockLocation" Items="State!.Locations" TextField="Name" @bind-Value="State!.Location" Placeholder="Pick a location" />
         </FormRow>

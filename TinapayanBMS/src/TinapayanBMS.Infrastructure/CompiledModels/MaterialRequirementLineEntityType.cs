@@ -22,7 +22,7 @@ public partial class MaterialRequirementLineEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequirementLine",
             typeof(MaterialRequirementLine),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 13,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -108,6 +108,25 @@ public partial class MaterialRequirementLineEntityType
             scale: 4);
         primaryCounted.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         primaryCounted.AddAnnotation("Relational:ColumnName", "primary_counted");
+
+        var purchaseNeededBy = runtimeEntityType.AddProperty(
+            "PurchaseNeededBy",
+            typeof(DateOnly?),
+            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PurchaseNeededBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequirementLine).GetField("<PurchaseNeededBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        purchaseNeededBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        purchaseNeededBy.AddAnnotation("Relational:ColumnName", "purchase_needed_by");
+
+        var purchaseNumber = runtimeEntityType.AddProperty(
+            "PurchaseNumber",
+            typeof(string),
+            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PurchaseNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequirementLine).GetField("<PurchaseNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 20);
+        purchaseNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        purchaseNumber.AddAnnotation("Relational:ColumnName", "purchase_number");
 
         var requiredGrams = runtimeEntityType.AddProperty(
             "RequiredGrams",

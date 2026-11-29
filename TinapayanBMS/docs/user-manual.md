@@ -217,6 +217,7 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 4. Offer an alternative, or accept and confirm | Production Planner | **Offer Alternative**, **Customer Agrees**, **Not Accepted**, **Accept**, then **Print** the acceptance |
 | 5. Combine the orders into whole batches (C3) | Production Planner | [Plan](#8-plan) → **Orders** → **Take the Orders** |
 | 5–6. Work out the raw materials, count both stores (C4, C5) | Production Planner; Storekeepers; P&W Officer | [Stock](#12-stock) → **Requirements**; a count unlike its card on **Adjustments** |
+| 7. Buy the shortfall, approved before it's ordered (C6) | P&W Officer; Upper Management | [Stock](#12-stock) → **Purchases** |
 | 8. Receive and inspect deliveries (C7) | P&W Officer; Dry or Wet Storekeeper for what's delivered straight to pre-weigh | [Stock](#12-stock) → **Receiving** |
 | 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
 | 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
@@ -224,7 +225,7 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 14. Weigh the kits | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit** |
 | 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
 
-Steps 7, 12 and 13 (buying the shortfall, and the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out. The stock cards they post to, receiving, the Material Requirement and Stock Adjustment Requests are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
+Steps 12 and 13 (the transfers to pre-weigh) aren't in TinapayanBMS yet: they're done on paper, as the procedure sets out. The stock cards they post to, receiving, the Material Requirement, Stock Adjustment Requests and purchases are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
 
 ### Log an order
 
@@ -419,7 +420,7 @@ The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pic
 
 ## 12. Stock
 
-The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has four tabs along the top.
+The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has five tabs along the top.
 
 ### Stock Cards
 
@@ -438,7 +439,7 @@ Nothing on a stock card is changed or deleted once it's posted: a mistake is put
 
 **Receive a Delivery** (step 8, control C7). Check the delivery against the purchase order: item, quantity, grade, expiry and condition, and the temperature of chilled goods. Then:
 
-1. Pick where it goes **Into**: a primary storage location for bulk, or **Pre-weigh** for what's delivered straight there (eggs, chilled margarine and butter, cream). **Received By** offers the P&W Officer for primary storage, the Storekeepers for pre-weigh.
+1. If it's a purchase's delivery, pick the purchase **Against** it (see Purchases, below): that fills in the supplier and its lines. Pick where it goes **Into**: a primary storage location for bulk, or **Pre-weigh** for what's delivered straight there (eggs, chilled margarine and butter, cream). **Received By** offers the P&W Officer for primary storage, the Storekeepers for pre-weigh.
 2. Check **Received**, the date and time, and type the **Supplier** and the **Delivery Receipt**'s number.
 3. A line for each material and lot: pick the **Material**, type the **Grams** (beside it, what that is as it's bought: *2 bags*), the **Lot** and **Expiry** from its label, and the temperature for chilled goods. Untick **Passed** for what fails the check, and type why: it's rejected and goes onto no card. A lot that expired before it arrived can't pass. **Add Line** for the next; the bin removes one.
 4. Press **Receive**. The receiving record is numbered (RR-2026-0001) and what passed goes onto the location's stock cards.
@@ -465,6 +466,17 @@ A **Stock Adjustment Request** (section 7) puts right a stock card whose count d
 4. **Post** (the custodian): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
 
 The list shows each request's material, lot, difference and step; pick one to take it through its next step.
+
+### Purchases
+
+A **purchase** (step 7, control C6) buys a requirement's shortfall; Upper Management approves it before it's ordered.
+
+1. **Raise** (the P&W Officer): pick a requirement with a shortfall (both stores counted), type the **Supplier**, check the date it's **Needed By** (the day before production, to start with; for the fresh ingredients of high-risk products, as close to production as the supplier allows), pick who raises it, and press **Raise**. *To buy* shows what it will be: each short material in whole buy units (*3 bags*), costed from TinapayanRMS's buy price. It's numbered (PO-2026-0001), and the requirement's line shows its number and date under **Purchase**.
+2. **Approve** or **Decline** (Upper Management): whoever raised it isn't offered. A decline says why.
+3. **Place Order** (the P&W Officer): type the price the supplier confirms. At or below what was approved, it's ordered. Above it, it isn't: it goes back to Upper Management at that price, to approve again before anything is committed.
+4. **Receive it** on the **Receiving** tab: pick it under **Against**, which fills in the supplier and a line for each material still to come; add each lot and expiry, check it, and **Receive**. The purchase shows what's been received of each line, and is **Received** once all of it has come.
+
+If it can't arrive in time, tell the Production Planner the same day (section 8).
 
 ## 13. Packs
 
