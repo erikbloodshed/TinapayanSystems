@@ -14,7 +14,13 @@ public sealed record PlanProduct(
     bool IsComposite = false,
     int QuantityRequired = 1,
     RmsProductCosting? Costing = null,
-    decimal WastagePercent = 0m);
+    decimal WastagePercent = 0m,
+    int? RecipeVersion = null,
+    DateTime? RecipeVersionSavedAt = null)
+{
+    /// <summary>"Pandesal 40g v3", the recipe version a schedule and its Batch Sheets name; just the name before RMS has one.</summary>
+    public string VersionText => RecipeVersion is { } version ? $"{Name} v{version}" : Name;
+}
 
 /// <summary>What a section is called: its linked sub-assembly's name, or else the product's name and its tab's.</summary>
 public sealed record PlanSectionName(int SubAssemblyId, string SectionName, string? LinkedName, string RoleName);
@@ -38,6 +44,16 @@ public sealed record PlanningData(
     IReadOnlyDictionary<int, RmsMaterial> Materials)
 {
     public static PlanningData Empty { get; } = From([], [], [], []);
+
+    /// <summary>Each ingredient's allergens in RMS, by id; an ingredient with none isn't there.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<string>> Allergens { get; init; } = new Dictionary<int, IReadOnlyList<string>>();
+
+    /// <summary>Each ingredient's check-weigh tolerance in RMS, a percentage either way, by id; one with none isn't there.</summary>
+    public IReadOnlyDictionary<int, decimal> Tolerances { get; init; } = new Dictionary<int, decimal>();
+
+    /// <summary>The allergens of <paramref name="ingredientIds"/> together, each once, by name.</summary>
+    public IReadOnlyList<string> AllergensOf(IEnumerable<int> ingredientIds) =>
+        [.. ingredientIds.SelectMany(id => Allergens.GetValueOrDefault(id) ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>A raw material's name: the material's, else the ingredient's, else its id.</summary>
     public string NameOf(int id) =>
@@ -65,7 +81,11 @@ public sealed record PlanningData(
             boms.ToLookup(l => l.IngredientId, l => (l.ComponentIngredientId, l.Grams)),
             ingredients.ToDictionary(i => i.Id, i => i.Name),
             ingredients.Where(i => i.SubAssemblyId is not null).ToDictionary(i => i.Id, i => i.SubAssemblyId!.Value),
-            (materials ?? []).ToDictionary(m => m.Id));
+            (materials ?? []).ToDictionary(m => m.Id))
+        {
+            Allergens = ingredients.Where(i => i.Allergens is { Count: > 0 }).ToDictionary(i => i.Id, i => i.Allergens!),
+            Tolerances = ingredients.Where(i => i.TolerancePercent is not null).ToDictionary(i => i.Id, i => i.TolerancePercent!.Value),
+        };
     }
 
     private static PlanProduct ProductOf(RmsProduct product, RmsProductRecipe recipe) => new(
@@ -76,7 +96,9 @@ public sealed record PlanningData(
         product.IsComposite,
         recipe.QuantityRequired,
         recipe.Costing,
-        recipe.WastagePercent);
+        recipe.WastagePercent,
+        recipe.RecipeVersion,
+        recipe.RecipeVersionSavedAt);
 
     /// <summary>What the plan needs of a product (RMS's ProductionPlanBuilder.RecipeOf): its sections, its packaging, and a composite's products.</summary>
     private static PlanRecipe RecipeOf(RmsProductRecipe recipe) => new(

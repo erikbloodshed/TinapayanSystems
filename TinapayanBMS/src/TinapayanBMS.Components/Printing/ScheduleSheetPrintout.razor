@@ -36,11 +36,11 @@
         <section class="print-block">
             <h2 class="print-section">To Make</h2>
             <table class="print-table">
-                <thead><tr><th>Product</th><th>Orders Served</th><th class="n">Quantity</th><th>Ready By</th><th>Shift</th><th>Line or Oven</th></tr></thead>
+                <thead><tr><th>Product</th><th>Orders Served</th><th class="n">Quantity</th><th>Ready By</th><th>Shift</th><th>Line or Oven</th><th>Recipe</th></tr></thead>
                 <tbody>
                     @foreach (var line in Schedule.Lines)
                     {
-                        <tr><td>@line.Product</td><td>@line.Orders</td><td class="n">@Figure(line.Units)</td><td>@line.ReadyBy</td><td>@line.Shift</td><td>@line.LineOrOven</td></tr>
+                        <tr><td>@line.Product</td><td>@line.Orders</td><td class="n">@Figure(line.Units)</td><td>@line.ReadyBy</td><td>@line.Shift</td><td>@line.LineOrOven</td><td>@line.Recipe</td></tr>
                     }
                 </tbody>
             </table>
@@ -49,15 +49,15 @@
         <section class="print-block">
             <h2 class="print-section">Mixes, in Whole Batches</h2>
             <table class="print-table">
-                <thead><tr><th>Mix</th><th>For</th><th class="n">Batches</th><th>Extra Output</th></tr></thead>
+                <thead><tr><th>Mix</th><th>For</th><th class="n">Batches</th><th>Extra Output</th><th>Allergens</th></tr></thead>
                 <tbody>
                     @foreach (var mix in Schedule.Mixes)
                     {
-                        <tr><td>@mix.Mix</td><td>@mix.For</td><td class="n">@Figure(mix.Batches)</td><td>@mix.Extra</td></tr>
+                        <tr><td>@mix.Mix</td><td>@mix.For</td><td class="n">@Figure(mix.Batches)</td><td>@mix.Extra</td><td>@(mix.Allergens.Length > 0 ? mix.Allergens : "None")</td></tr>
                     }
                 </tbody>
             </table>
-            <p class="print-small">The extra output is what rounding up to whole batches makes on top of the orders: tell the Main Store what will be available.</p>
+            <p class="print-small">The extra output is what rounding up to whole batches makes on top of the orders: tell the Main Store what will be available. The mixes with no allergen come first, and are made first.</p>
         </section>
 
         <section class="print-block print-signatures">

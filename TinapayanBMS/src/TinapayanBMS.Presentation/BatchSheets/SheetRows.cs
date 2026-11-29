@@ -72,6 +72,15 @@ public sealed class KitLineRow(PackLine line) : ObservableState
         ? (actual - Target).ToString("+#,0.#;-#,0.#", CultureInfo.CurrentCulture) + " g"
         : string.Empty;
 
+    /// <summary>"±2%", its check-weigh tolerance in RMS; blank with none.</summary>
+    public string ToleranceText => line.TolerancePercent is { } tolerance
+        ? string.Create(CultureInfo.CurrentCulture, $"±{tolerance:0.##}%")
+        : string.Empty;
+
+    /// <summary>An actual weight typed that's outside the tolerance: QA can't pass the sheet while one is.</summary>
+    public bool IsOutsideTolerance =>
+        Actual is { } actual && line.TolerancePercent is { } tolerance && Math.Abs(actual - Target) > Target * tolerance / 100m;
+
     public WeighedLine ToWeighed() => new(Id, Actual, Lot, Expiry);
 }
 

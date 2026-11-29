@@ -15,6 +15,12 @@ public sealed class PackLine
 
     public int SortOrder { get; set; }
 
+    /// <summary>
+    /// The ingredient's check-weigh tolerance in RMS as it was weighed, a percentage either way of <see cref="Grams"/>; null
+    /// for none. QA's Passed is refused while an actual weight is outside it.
+    /// </summary>
+    public decimal? TolerancePercent { get; set; }
+
     /// <summary>What the Storekeeper actually weighed against <see cref="Grams"/>, the target (SOP-PRD-001, step 14); null until recorded.</summary>
     public decimal? ActualGrams { get; set; }
 

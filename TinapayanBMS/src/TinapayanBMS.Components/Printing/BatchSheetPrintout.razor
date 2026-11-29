@@ -14,6 +14,7 @@
                 <p class="print-muted">
                     @sheet.MixName · @sheet.BatchText · Schedule @sheet.ScheduleNumber
                     @(sheet.MakeOn is { } day ? " · " + day.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) : "")
+@(sheet.RecipeVersion.Length > 0 ? " · Recipe " + sheet.RecipeVersion : "")
                     · Recipes as synced @(sheet.RecipesAsOf?.ToString("d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture) ?? "—")
                 </p>
                 <p class="print-small">For @sheet.ForText@(sheet.OrdersServed.Length > 0 ? " · Orders " + sheet.OrdersServed : "")</p>
@@ -22,7 +23,7 @@
             <table class="print-table">
                 <tbody>
                     <tr><th>Line or oven</th><td>____________</td><th>Scale used</th><td>____________</td></tr>
-                    <tr><th>Allergens in the batch</th><td>____________</td><th>Area cleaned before it (QA)</th><td>____________</td></tr>
+                    <tr><th>Allergens in the batch</th><td>@(sheet.Allergens.Length > 0 ? sheet.Allergens : "None")</td><th>Area cleaned before it (QA)</th><td>____________</td></tr>
                 </tbody>
             </table>
 
@@ -35,7 +36,7 @@
                         <tbody>
                             @foreach (var line in kit.Lines)
                             {
-                                <tr><td>@line.Ingredient</td><td class="n">@Grams(line.Grams)</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                <tr><td>@line.Ingredient</td><td class="n">@Grams(line.Grams)</td><td>@(line.Tolerance is { } tolerance ? "±" + tolerance.ToString("0.##", CultureInfo.CurrentCulture) + "%" : "")</td><td></td><td></td><td></td><td></td><td></td></tr>
                             }
                         </tbody>
                     </table>

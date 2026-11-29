@@ -11,6 +11,7 @@ public sealed class RecipeIngredientConfiguration : IEntityTypeConfiguration<Rec
         builder.Property(i => i.Id).ValueGeneratedNever();
         builder.Property(i => i.Name).HasMaxLength(Pack.NameMaxLength).IsRequired();
         builder.Property(i => i.CategoryName).HasMaxLength(Pack.NameMaxLength).IsRequired();
+        builder.Property(i => i.Allergens).HasMaxLength(Pack.NameMaxLength);
         builder.Property(i => i.Source).HasMaxLength(20).IsRequired();
     }
 }

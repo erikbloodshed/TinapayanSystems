@@ -61,6 +61,24 @@ public class SheetStepRulesTests
             .WithMessage("BS-1 has passed QA's check-weigh, so its kits are kept as they were checked.");
     }
 
+    [Test]
+    public void A_pass_is_refused_while_a_line_is_outside_its_tolerance_and_a_failure_still_goes_through()
+    {
+        var sheet = new BatchSheet { Number = "BS-2026-0001" };
+        var within = Kit("Dana Go", 1020m);
+        within.Lines[0].TolerancePercent = 2m;
+        var outside = Kit("Dana Go", 1021m);
+        outside.Lines[0].TolerancePercent = 2m;
+
+        SheetStepRules.IsWithinTolerance(within.Lines[0]).Should().BeTrue("20 g is 2% of 1,000 g");
+        SheetStepRules.IsWithinTolerance(outside.Lines[0]).Should().BeFalse();
+        SheetStepRules.IsWithinTolerance(Kit("Dana Go", 1500m).Lines[0]).Should().BeTrue("a line with no tolerance can't be outside it");
+        ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [within], "Carla Diaz", true, null))).Should().NotThrow();
+        ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [outside], "Carla Diaz", true, null))).Should().Throw<BusinessRuleException>()
+            .WithMessage("Flour is outside its tolerance: fail the check, for the Storekeeper to weigh it again.");
+        ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [outside], "Carla Diaz", false, "Flour 21 g over"))).Should().NotThrow();
+    }
+
     private static Pack Kit(string? weighedBy, decimal? actual) => new()
     {
         GroupName = "Dry",

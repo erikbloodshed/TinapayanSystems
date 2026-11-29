@@ -51,6 +51,7 @@
         {
             <h2 class="section-header">@sheet.Number · @sheet.MixText</h2>
             <p class="caption">@sheet.DayText · @sheet.Work.ScheduleNumber · For @sheet.Work.Sheet.ForText@(sheet.Work.Sheet.OrdersServed.Length > 0 ? " · Orders " + sheet.Work.Sheet.OrdersServed : "") · @sheet.StepText</p>
+            <p class="caption">Allergens: @(sheet.Work.Sheet.Allergens.Length > 0 ? sheet.Work.Sheet.Allergens : "none")@(sheet.Work.Sheet.RecipeVersion.Length > 0 ? " · Recipe " + sheet.Work.Sheet.RecipeVersion : "")</p>
             @if (sheet.Work.Sheet.CheckPassed == false)
             {
                 <p class="warning-text">Failed its check-weigh (@sheet.Work.Sheet.CheckedBy): @sheet.Work.Sheet.CheckNote</p>
@@ -66,15 +67,16 @@
                 <section @key="kit.Pack.Id" class="sheet-kit">
                     <h3 class="section-header">@kit.Title</h3>
                     <table class="sheet-table">
-                        <thead><tr><th>Ingredient</th><th class="col-number">Target (g)</th><th class="col-number">Actual (g)</th><th></th><th>Lot</th><th>Expiry</th></tr></thead>
+                        <thead><tr><th>Ingredient</th><th class="col-number">Target (g)</th><th class="col-number">Tolerance</th><th class="col-number">Actual (g)</th><th></th><th>Lot</th><th>Expiry</th></tr></thead>
                         <tbody>
                             @foreach (var line in kit.Lines)
                             {
                                 <tr @key="line.Id">
                                     <td class="cell-text">@line.Ingredient</td>
                                     <td class="cell-number">@line.Target.ToString("#,0.#", CultureInfo.CurrentCulture)</td>
+                                    <td class="cell-number muted">@line.ToleranceText</td>
                                     <td><NumberField TValue="decimal?" Value="line.Actual" ValueChanged="v => line.Actual = v" Format="N1" Min="0" ReadOnly="locked" CssClass="cell-field" /></td>
-                                    <td class="cell-text muted">@line.DifferenceText</td>
+                                    <td class="cell-text @(line.IsOutsideTolerance ? "warning-text" : "muted")">@line.DifferenceText</td>
                                     <td><TextField Value="@line.Lot" ValueChanged="v => line.Lot = v" ReadOnly="locked" CssClass="cell-field" /></td>
                                     <td>
                                         <SfDatePicker TValue="DateTime?" Value="line.Expiry?.ToDateTime(TimeOnly.MinValue)" Enabled="!locked" Format="d MMM yyyy"

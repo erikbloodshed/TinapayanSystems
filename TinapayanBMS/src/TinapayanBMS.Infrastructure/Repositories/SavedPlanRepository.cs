@@ -240,6 +240,8 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
                 BatchCount = draft.BatchCount,
                 ForText = Cut(draft.ForText, BatchSheet.TextMaxLength),
                 OrdersServed = Cut(draft.OrdersServed, BatchSheet.TextMaxLength),
+                Allergens = Cut(draft.Allergens, BatchSheet.TextMaxLength),
+                RecipeVersion = Cut(draft.RecipeVersion, BatchSheet.TextMaxLength),
                 MakeOn = plan.MakeOn,
                 IssuedAt = issuedAt,
             });

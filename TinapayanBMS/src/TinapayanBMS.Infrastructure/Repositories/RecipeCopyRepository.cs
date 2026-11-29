@@ -125,6 +125,8 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
             LinkedToId = i.LinkedToId,
             WeightSharePercent = i.WeightSharePercent,
             SubAssemblyId = i.SubAssemblyId,
+            Allergens = i.Allergens is { Count: > 0 } allergens ? string.Join(", ", allergens) : null,
+            TolerancePercent = i.TolerancePercent,
         }));
         dbContext.RecipeMaterials.AddRange(copy.Materials.DistinctBy(m => m.Id).Select(m => new RecipeMaterial
         {
@@ -186,24 +188,30 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
         return sync;
     }
 
-    private static RecipeProduct ProductOf(RmsProduct product, RmsProductRecipe? recipe) => new()
+    // A product with no recipe in RMS's answer is copied as one with nothing in it.
+    private static RecipeProduct ProductOf(RmsProduct product, RmsProductRecipe? recipe) =>
+        CopyOf(product, recipe ?? new RmsProductRecipe(product.Id, product.QuantityRequired, [], []));
+
+    private static RecipeProduct CopyOf(RmsProduct product, RmsProductRecipe recipe) => new()
     {
         Id = product.Id,
         Name = product.Name,
         Category = product.Category,
         Stage = product.Stage,
         IsComposite = product.IsComposite,
-        QuantityRequired = recipe?.QuantityRequired ?? product.QuantityRequired,
-        WastagePercent = recipe?.WastagePercent ?? 0m,
-        IncludesComponentPackaging = recipe?.IncludesComponentPackaging ?? false,
-        CurrentPrice = recipe?.Costing?.CurrentPrice,
-        SellingPrice = recipe?.Costing?.SellingPrice ?? 0m,
-        VatPercent = recipe?.Costing?.VatPercent ?? 0m,
-        BaseCost = recipe?.Costing?.BaseCost ?? 0m,
-        HasCosting = recipe?.Costing is not null,
-        Packaging = [.. (recipe?.PackagingPerUnit ?? []).Select((k, i) => new RecipeProductPackaging { SortOrder = i, MaterialId = k.MaterialId, BaseQuantity = k.BaseQuantity })],
-        Components = [.. (recipe?.Components ?? []).Select((c, i) => new RecipeProductComponent { SortOrder = i, ComponentProductId = c.ProductId, Quantity = c.Quantity })],
-        Sections = [.. (recipe?.Sections ?? []).Select((s, i) => new RecipeSection
+        QuantityRequired = recipe.QuantityRequired,
+        WastagePercent = recipe.WastagePercent,
+        IncludesComponentPackaging = recipe.IncludesComponentPackaging,
+        CurrentPrice = recipe.Costing?.CurrentPrice,
+        SellingPrice = recipe.Costing?.SellingPrice ?? 0m,
+        VatPercent = recipe.Costing?.VatPercent ?? 0m,
+        BaseCost = recipe.Costing?.BaseCost ?? 0m,
+        HasCosting = recipe.Costing is not null,
+        RecipeVersion = recipe.RecipeVersion,
+        RecipeVersionSavedAt = recipe.RecipeVersionSavedAt,
+        Packaging = [.. (recipe.PackagingPerUnit ?? []).Select((k, i) => new RecipeProductPackaging { SortOrder = i, MaterialId = k.MaterialId, BaseQuantity = k.BaseQuantity })],
+        Components = [.. recipe.Components.Select((c, i) => new RecipeProductComponent { SortOrder = i, ComponentProductId = c.ProductId, Quantity = c.Quantity })],
+        Sections = [.. recipe.Sections.Select((s, i) => new RecipeSection
         {
             SortOrder = i,
             SubAssemblyId = s.SubAssemblyId,
@@ -238,7 +246,9 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
         product.WastagePercent,
         [.. product.Packaging.Select(k => new RmsPackagingPerUnit(k.MaterialId, k.BaseQuantity))],
         product.IncludesComponentPackaging,
-        product.HasCosting ? new RmsProductCosting(product.CurrentPrice, product.SellingPrice, product.VatPercent, product.BaseCost) : null);
+        product.HasCosting ? new RmsProductCosting(product.CurrentPrice, product.SellingPrice, product.VatPercent, product.BaseCost) : null,
+        product.RecipeVersion,
+        product.RecipeVersionSavedAt);
 
     private static RmsPlanLine LineOf(RecipeSectionLine line) => new(line.IngredientId, line.IngredientName, line.Grams);
 
@@ -247,7 +257,8 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
     private static List<RmsIngredient> IngredientsOf(IEnumerable<RecipeIngredient> ingredients) =>
     [
         .. ingredients.Select(i => new RmsIngredient(
-            i.Id, i.Name, i.CategoryId, i.CategoryName, i.Source, i.WeightLossPercent, i.LinkedToId, i.WeightSharePercent, i.SubAssemblyId)),
+            i.Id, i.Name, i.CategoryId, i.CategoryName, i.Source, i.WeightLossPercent, i.LinkedToId, i.WeightSharePercent, i.SubAssemblyId,
+            i.Allergens?.Split(", "), i.TolerancePercent)),
     ];
 
     private static List<RmsProduct> ProductsOf(IEnumerable<RecipeProduct> products) =>

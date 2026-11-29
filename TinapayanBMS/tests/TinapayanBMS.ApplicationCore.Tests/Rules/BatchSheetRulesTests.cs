@@ -27,6 +27,21 @@ public class BatchSheetRulesTests
         drafts[0].ForText.Should().Be("Pandesal 320 pcs");
     }
 
+
+    [Test]
+    public void The_plain_mixes_sheets_come_before_those_with_an_allergen_each_keeping_its_allergens_and_recipe_version()
+    {
+        MixToIssue[] mixes =
+        [
+            new(10, "Cheese Filling", 1m, "Cheese Roll 60 pcs", [2], ["Milk"], "Cheese Roll v4"),
+            new(11, "Pandesal Dough", 1m, "Pandesal 320 pcs", [1], [], "Pandesal v2"),
+        ];
+
+        var drafts = BatchSheetRules.Drafts(mixes, [new PreparedToIssue(500, 12, "Custard", 800m, ["Egg", "Milk"])], []);
+
+        drafts.Select(d => (d.MixName, d.Allergens, d.RecipeVersion)).Should().Equal(
+            ("Pandesal Dough", "", "Pandesal v2"), ("Cheese Filling", "Milk", "Cheese Roll v4"), ("Custard", "Egg, Milk", ""));
+    }
     [Test]
     public void Sheets_come_only_from_an_approved_schedule_once_a_revision()
     {

@@ -40,6 +40,12 @@ public sealed class RecipeProduct
     /// <summary>The copy has its price and cost: a product synced before it had them has none.</summary>
     public bool HasCosting { get; set; }
 
+    /// <summary>Its latest version's number in RMS: the recipe version its schedules and Batch Sheets name. Null before its first.</summary>
+    public int? RecipeVersion { get; set; }
+
+    /// <summary>When that version was saved in RMS.</summary>
+    public DateTime? RecipeVersionSavedAt { get; set; }
+
     public List<RecipeProductComponent> Components { get; set; } = [];
 
     public List<RecipeSection> Sections { get; set; } = [];

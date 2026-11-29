@@ -210,8 +210,16 @@ public sealed partial class PlanForm
     private async Task IssueSheetsAsync()
     {
         var drafts = BatchSheetRules.Drafts(
-            _sheet.Mixes.Select(m => new MixToIssue(m.SubAssemblyId, m.Name, m.Batches, m.For, m.ProductIds ?? [])),
-            _sheet.Prepared.Select(p => new PreparedToIssue(p.IngredientId, p.SubAssemblyId, p.Name, p.Grams)),
+            _sheet.Mixes.Select(m => new MixToIssue(
+                m.SubAssemblyId,
+                m.Name,
+                m.Batches,
+                m.For,
+                m.ProductIds ?? [],
+                _view.Planning.AllergensOf(m.LinesPerBatch.Select(l => l.IngredientId)),
+                string.Join(", ", (m.ProductIds ?? []).Select(id => _view.Planning.Products.GetValueOrDefault(id)?.VersionText).OfType<string>()))),
+            _sheet.Prepared.Select(p => new PreparedToIssue(
+                p.IngredientId, p.SubAssemblyId, p.Name, p.Grams, _view.Planning.AllergensOf([p.IngredientId, .. p.Lines.Select(l => l.IngredientId)]))),
             [.. Orders.Select(o => new OrderServed(o.OrderNumber, o.ProductIds))]);
         var issued = await _plans.IssueSheetsAsync(EditingId, SavedVersionToSend ?? 0, drafts, _clock.GetLocalNow().DateTime, CancellationToken.None);
         Sheets = await _plans.GetSheetsAsync(EditingId, CancellationToken.None);
@@ -285,10 +293,17 @@ public sealed partial class PlanForm
                     string.Join(", ", serving.Select(o => o.OrderNumber)),
                     readyBy?.ToString("h:mm tt", CultureInfo.CurrentCulture) ?? string.Empty,
                     l.Shift,
-                    l.LineOrOven);
+                    l.LineOrOven,
+                    _view.Planning.Products.GetValueOrDefault(l.ProductId) is { RecipeVersion: { } version } product
+                        ? string.Create(CultureInfo.CurrentCulture, $"v{version}, {product.RecipeVersionSavedAt:d MMM yyyy}")
+                        : string.Empty);
             }),
         ],
-        [.. _sheet.Mixes.Select(m => new ScheduleMixLine(m.Name, m.Batches, m.For, m.Spare))],
+        [
+            .. _sheet.Mixes
+                .Select(m => new ScheduleMixLine(m.Name, m.Batches, m.For, m.Spare, string.Join(", ", _view.Planning.AllergensOf(m.LinesPerBatch.Select(l => l.IngredientId)))))
+                .OrderBy(m => m.Allergens.Length > 0),
+        ],
         _view.RecipesAsOf,
         PreparedBy.Trim().Length == 0 ? null : PreparedBy.Trim(),
         ApprovedBy,

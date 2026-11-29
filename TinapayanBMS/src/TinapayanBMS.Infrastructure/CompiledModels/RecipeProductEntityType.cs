@@ -20,7 +20,7 @@ public partial class RecipeProductEntityType
             "TinapayanBMS.Domain.Entities.RecipeProduct",
             typeof(RecipeProduct),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 15,
             navigationCount: 3,
             keyCount: 1);
 
@@ -110,6 +110,25 @@ public partial class RecipeProductEntityType
             sentinel: 0);
         quantityRequired.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         quantityRequired.AddAnnotation("Relational:ColumnName", "quantity_required");
+
+        var recipeVersion = runtimeEntityType.AddProperty(
+            "RecipeVersion",
+            typeof(int?),
+            propertyInfo: typeof(RecipeProduct).GetProperty("RecipeVersion", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RecipeProduct).GetField("<RecipeVersion>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        recipeVersion.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        recipeVersion.AddAnnotation("Relational:ColumnName", "recipe_version");
+
+        var recipeVersionSavedAt = runtimeEntityType.AddProperty(
+            "RecipeVersionSavedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(RecipeProduct).GetProperty("RecipeVersionSavedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RecipeProduct).GetField("<RecipeVersionSavedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        recipeVersionSavedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        recipeVersionSavedAt.AddAnnotation("Relational:ColumnName", "recipe_version_saved_at");
+        recipeVersionSavedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
 
         var sellingPrice = runtimeEntityType.AddProperty(
             "SellingPrice",

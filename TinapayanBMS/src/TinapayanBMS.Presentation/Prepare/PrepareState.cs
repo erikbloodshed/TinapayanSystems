@@ -466,6 +466,10 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
         foreach (var pack in session.Packs)
         {
             pack.RecipeFingerprint = pack.RmsSubAssemblyId is { } mix ? fingerprints.GetValueOrDefault(mix) : null;
+            foreach (var line in pack.Lines)
+            {
+                line.TolerancePercent = _planning.Tolerances.TryGetValue(line.RmsIngredientId, out var tolerance) ? tolerance : null;
+            }
         }
 
         await _packs.RecordAsync(session, CancellationToken.None);

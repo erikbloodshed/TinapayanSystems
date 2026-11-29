@@ -56,6 +56,24 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
+    public async Task An_ingredients_allergens_and_tolerance_and_a_products_recipe_version_are_copied()
+    {
+        var rms = Shop();
+        rms.Ingredients[0] = rms.Ingredients[0] with { Allergens = ["Wheat", "Soy"], TolerancePercent = 2m };
+        var savedAt = new DateTime(2026, 11, 28, 9, 30, 0);
+        var pandesal = rms.Recipes.FindIndex(r => r.ProductId == Pandesal);
+        rms.Recipes[pandesal] = rms.Recipes[pandesal] with { RecipeVersion = 3, RecipeVersionSavedAt = savedAt };
+        await SyncAsync(rms);
+
+        var data = await CreateRepository().GetPlanningDataAsync(Cancellation);
+
+        data.Allergens[Flour].Should().Equal("Wheat", "Soy");
+        data.Tolerances.Should().Equal(new Dictionary<int, decimal> { [Flour] = 2m });
+        data.Products[Pandesal].Should().Match<PlanProduct>(p => p.RecipeVersion == 3 && p.RecipeVersionSavedAt == savedAt);
+        data.Products[EggTart].RecipeVersion.Should().BeNull();
+    }
+
+    [Test]
     public async Task The_planning_data_has_the_recipes_add_ins_and_boms_in_order()
     {
         await SyncAsync(Shop());

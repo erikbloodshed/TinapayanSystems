@@ -48,7 +48,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         _rms.Ingredients.AddRange(
         [
-            new(Flour, "Flour", FlourCategory, "Flour", "Purchased"),
+            new(Flour, "Flour", FlourCategory, "Flour", "Purchased", Allergens: ["Wheat"], TolerancePercent: 2m),
             new(Water, "Water", LiquidsCategory, "Liquids", "Purchased"),
             new(Sugar, "Sugar", SugarsCategory, "Sugars", "Purchased"),
             new(Salt, "Salt", SeasoningsCategory, "Seasonings", "Purchased"),
@@ -69,7 +69,9 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             Pandesal,
             1,
             [],
-            [new RmsSection(PandesalOwnDough, "Dough", null, "Dough", "WeightPerPiece", 12m, [new(Flour, "Flour", 1000m), new(Water, "Water", 600m), new(SugarSyrup, "Sugar Syrup", 400m)], [])]));
+            [new RmsSection(PandesalOwnDough, "Dough", null, "Dough", "WeightPerPiece", 12m, [new(Flour, "Flour", 1000m), new(Water, "Water", 600m), new(SugarSyrup, "Sugar Syrup", 400m)], [])],
+            RecipeVersion: 3,
+            RecipeVersionSavedAt: Now));
 
         var parts = Parts();
         foreach (var dough in (int[])[PandesalDough, PandesalOwnDough])
@@ -133,6 +135,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         sheets.Select(s => (s.Number, s.BatchText, s.OrdersServed)).Should().Equal(
             ("BS-2026-0001", "batch 1 of 2", "SO-1"), ("BS-2026-0002", "batch 2 of 2", "SO-1"), ("BS-2026-0003", "made ingredient", "SO-1"));
         sheets[0].Kits.Select(k => k.Group).Should().Equal("Main", "Dry", "Wet");
+        sheets[0].Kits[0].Lines.Should().ContainSingle(l => l.Ingredient == "Flour").Which.Tolerance.Should().Be(2m);
 
         await viewModel.RecordCommand.ExecuteAsync();
 
@@ -140,6 +143,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var packs = await SavedPacksAsync();
         packs.Where(p => p.RoleName != PackRules.MadeIngredientRole).Should().HaveCount(6, "two batches, each in Main, Dry and Wet");
         packs.Should().OnlyContain(p => p.BatchSheetId != null);
+        packs.SelectMany(p => p.Lines).Where(l => l.RmsIngredientId == Flour).Should().OnlyContain(l => l.TolerancePercent == 2m, "each line keeps its tolerance as it was weighed");
         packs.Where(p => p.MixName == "Sugar Syrup").Should().OnlyContain(p => p.RecipeFingerprint != null, "each is stamped with the recipe of the mix it's made from, as it was weighed");
         packs.Where(p => p.MixName == "Pandesal Dough").Should().OnlyContain(p => p.RecipeFingerprint == null, "the copy has no mix 30 for the product's recipe to name");
         packs.Where(p => p.RoleName == PackRules.MadeIngredientRole).Select(p => p.MixName).Distinct().Should().Equal("Sugar Syrup");

@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129074411_AddMadeIngredientSheetsAndFingerprints";
+    public override string LastMigrationId => "20261129112828_AddAllergensTolerancesAndRecipeVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -77,6 +77,15 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Allergens")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasDefaultValue("")
+                    .HasColumnName("allergens")
+                    .UseCollation("case_insensitive");
 
                 b.Property<int>("BatchCount")
                     .HasColumnType("integer")
@@ -150,6 +159,15 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
                     .HasColumnName("received_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("RecipeVersion")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasDefaultValue("")
+                    .HasColumnName("recipe_version")
                     .UseCollation("case_insensitive");
 
                 b.Property<DateTime?>("ReleasedAt")
@@ -659,6 +677,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
 
+                b.Property<decimal?>("TolerancePercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("tolerance_percent");
+
                 b.HasKey("Id")
                     .HasName("pk_pack_lines");
 
@@ -1122,6 +1145,12 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("id");
 
+                b.Property<string>("Allergens")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("allergens")
+                    .UseCollation("case_insensitive");
+
                 b.Property<int>("CategoryId")
                     .HasColumnType("integer")
                     .HasColumnName("category_id");
@@ -1154,6 +1183,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("SubAssemblyId")
                     .HasColumnType("integer")
                     .HasColumnName("sub_assembly_id");
+
+                b.Property<decimal?>("TolerancePercent")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("tolerance_percent");
 
                 b.Property<decimal?>("WeightLossPercent")
                     .HasPrecision(18, 4)
@@ -1361,6 +1395,14 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("QuantityRequired")
                     .HasColumnType("integer")
                     .HasColumnName("quantity_required");
+
+                b.Property<int?>("RecipeVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("recipe_version");
+
+                b.Property<DateTime?>("RecipeVersionSavedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("recipe_version_saved_at");
 
                 b.Property<decimal>("SellingPrice")
                     .HasPrecision(18, 4)

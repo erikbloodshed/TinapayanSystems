@@ -25,4 +25,10 @@ public sealed class RecipeIngredient
 
     /// <summary>Made only: the RMS sub-assembly whose recipe it's made from.</summary>
     public int? SubAssemblyId { get; set; }
+
+    /// <summary>The allergens it carries, by name, as "Milk, Egg"; null for none.</summary>
+    public string? Allergens { get; set; }
+
+    /// <summary>How far either way, as a percentage, a weighed amount may be off its grams and pass a check-weigh; null for none.</summary>
+    public decimal? TolerancePercent { get; set; }
 }

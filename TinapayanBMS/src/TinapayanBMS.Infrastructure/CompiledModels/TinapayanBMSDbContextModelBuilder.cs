@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("8ff3b441-5690-45c6-949d-bacad3f87d25"), entityTypeCount: 35)
+        : base(skipDetectChanges: false, modelId: new Guid("c2eeba1b-6b8c-4163-b042-314fca614ede"), entityTypeCount: 35)
     {
     }
 

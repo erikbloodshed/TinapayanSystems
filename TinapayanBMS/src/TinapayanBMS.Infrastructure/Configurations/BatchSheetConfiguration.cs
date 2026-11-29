@@ -14,6 +14,8 @@ public sealed class BatchSheetConfiguration : IEntityTypeConfiguration<BatchShee
         builder.Property(s => s.MixName).HasMaxLength(Pack.NameMaxLength).IsRequired();
         builder.Property(s => s.ForText).HasMaxLength(BatchSheet.TextMaxLength).IsRequired();
         builder.Property(s => s.OrdersServed).HasMaxLength(BatchSheet.TextMaxLength).IsRequired();
+        builder.Property(s => s.Allergens).HasMaxLength(BatchSheet.TextMaxLength).IsRequired().HasDefaultValue(string.Empty);
+        builder.Property(s => s.RecipeVersion).HasMaxLength(BatchSheet.TextMaxLength).IsRequired().HasDefaultValue(string.Empty);
         builder.HasOne<SavedPlan>().WithMany().HasForeignKey(s => s.SavedPlanId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => s.SavedPlanId);
         builder.Property(s => s.CheckedBy).HasMaxLength(StaffMember.NameMaxLength);

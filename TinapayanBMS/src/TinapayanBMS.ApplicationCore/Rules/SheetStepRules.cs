@@ -100,6 +100,12 @@ public static class SheetStepRules
             throw new BusinessRuleException($"{checkedBy.Trim()} weighed one of its kits, so someone else check-weighs it: the person who weighs doesn't check-weigh.");
         }
 
+        if (passed && kits.SelectMany(k => k.Lines).Where(l => !IsWithinTolerance(l)).Select(l => l.IngredientName).ToList() is { Count: > 0 } outside)
+        {
+            throw new BusinessRuleException(
+                $"{string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} outside {(outside.Count == 1 ? "its" : "their")} tolerance: fail the check, for the Storekeeper to weigh {(outside.Count == 1 ? "it" : "them")} again.");
+        }
+
         if (!passed && string.IsNullOrWhiteSpace(note))
         {
             throw new BusinessRuleException("Say what failed, for the kit's Storekeeper to correct.");
@@ -110,6 +116,14 @@ public static class SheetStepRules
             throw new BusinessRuleException($"Keep the note to {NoteMaxLength} characters.");
         }
     }
+
+    /// <summary>
+    /// Whether a recorded line's actual weight is within its tolerance of its target: true when it has no tolerance or no
+    /// actual weight yet.
+    /// </summary>
+    public static bool IsWithinTolerance(PackLine line) =>
+        line is not { TolerancePercent: { } tolerance, ActualGrams: { } actual }
+        || Math.Abs(actual - line.Grams) <= line.Grams * tolerance / 100m;
 
     /// <summary>Refuses a release before QA has passed it, or a second one.</summary>
     public static void EnsureCanRelease(BatchSheet sheet)

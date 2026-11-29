@@ -21,7 +21,7 @@ public partial class BatchSheetEntityType
             "TinapayanBMS.Domain.Entities.BatchSheet",
             typeof(BatchSheet),
             baseEntityType,
-            propertyCount: 23,
+            propertyCount: 25,
             foreignKeyCount: 1,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -36,6 +36,17 @@ public partial class BatchSheetEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var allergens = runtimeEntityType.AddProperty(
+            "Allergens",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("Allergens", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<Allergens>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            valueGenerated: ValueGenerated.OnAdd,
+            maxLength: 500);
+        allergens.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        allergens.AddAnnotation("Relational:ColumnName", "allergens");
+        allergens.AddAnnotation("Relational:DefaultValue", "");
 
         var batchCount = runtimeEntityType.AddProperty(
             "BatchCount",
@@ -168,6 +179,17 @@ public partial class BatchSheetEntityType
             maxLength: 100);
         receivedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         receivedBy.AddAnnotation("Relational:ColumnName", "received_by");
+
+        var recipeVersion = runtimeEntityType.AddProperty(
+            "RecipeVersion",
+            typeof(string),
+            propertyInfo: typeof(BatchSheet).GetProperty("RecipeVersion", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(BatchSheet).GetField("<RecipeVersion>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            valueGenerated: ValueGenerated.OnAdd,
+            maxLength: 500);
+        recipeVersion.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        recipeVersion.AddAnnotation("Relational:ColumnName", "recipe_version");
+        recipeVersion.AddAnnotation("Relational:DefaultValue", "");
 
         var releasedAt = runtimeEntityType.AddProperty(
             "ReleasedAt",

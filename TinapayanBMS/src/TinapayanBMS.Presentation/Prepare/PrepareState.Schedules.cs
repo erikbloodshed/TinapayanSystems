@@ -21,7 +21,8 @@ public sealed record ScheduleOption(int PlanId, string ScheduleNumber, DateOnly?
 }
 
 /// <summary>A kit of a Batch Sheet: a component group, and what one batch weighs into it.</summary>
-public sealed record BatchSheetKit(string Group, IReadOnlyList<(string Ingredient, decimal Grams)> Lines);
+/// <param name="Lines">Each ingredient, its target grams and its check-weigh tolerance in RMS (a percentage either way; null for none).</param>
+public sealed record BatchSheetKit(string Group, IReadOnlyList<(string Ingredient, decimal Grams, decimal? Tolerance)> Lines);
 
 /// <summary>
 /// A Batch Sheet on paper (SOP-PRD-001, section 5): its number, the mix and the products and orders it serves, the batch,
@@ -40,7 +41,9 @@ public sealed record BatchSheetPrint(
     IReadOnlyList<BatchSheetKit> Kits,
     DateTime? RecipesAsOf,
     DateTime PrintedAt,
-    bool IsMadeIngredient = false)
+    bool IsMadeIngredient = false,
+    string Allergens = "",
+    string RecipeVersion = "")
 {
     /// <summary>"batch 2 of 5", or "made ingredient".</summary>
     public string BatchText => IsMadeIngredient ? "made ingredient" : $"batch {BatchNumber} of {BatchCount}";
@@ -188,10 +191,12 @@ public sealed partial class PrepareState
                     sheet.Sheet.ForText,
                     sheet.Sheet.OrdersServed,
                     sheet.Sheet.MakeOn,
-                    [.. division.Groups.Select(g => new BatchSheetKit(g.Group.Name, [.. g.Lines.Select(l => (l.Ingredient, l.Grams))]))],
+                    [.. division.Groups.Select(g => new BatchSheetKit(g.Group.Name, [.. g.Lines.Select(l => (l.Ingredient, l.Grams, _planning.Tolerances.TryGetValue(l.IngredientId, out var tolerance) ? tolerance : (decimal?)null))]))],
                     _recipesAsOf,
                     now,
-                    sheet.Sheet.IsMadeIngredient);
+                    sheet.Sheet.IsMadeIngredient,
+                    sheet.Sheet.Allergens,
+                    sheet.Sheet.RecipeVersion);
             }),
         ]);
     }

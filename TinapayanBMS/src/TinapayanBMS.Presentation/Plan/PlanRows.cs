@@ -208,10 +208,12 @@ public sealed record PlanOrderRow(int Id, string OrderNumber, string Store, stri
 /// <summary>A line of a Production Schedule on paper: a product, how many, for whom, when, and where it's made.</summary>
 /// <param name="Orders">The orders it serves: "SO-12, R-4".</param>
 /// <param name="ReadyBy">The earliest pickup or delivery time among them; blank with none.</param>
-public sealed record SchedulePrintLine(string Product, decimal Units, string Orders, string ReadyBy, string Shift, string LineOrOven);
+/// <param name="Recipe">Its recipe version in RMS: "v3, 28 Nov 2026"; blank before RMS has one.</param>
+public sealed record SchedulePrintLine(string Product, decimal Units, string Orders, string ReadyBy, string Shift, string LineOrOven, string Recipe = "");
 
-/// <summary>A mix on a Production Schedule on paper: its batches and the extra output rounding up gives.</summary>
-public sealed record ScheduleMixLine(string Mix, decimal Batches, string For, string Extra);
+/// <summary>A mix on a Production Schedule on paper: its batches, the extra output rounding up gives, and its allergens.</summary>
+/// <param name="Allergens">The allergens in it: "Milk, Wheat"; blank for none. The plain mixes come first, as their Batch Sheets do.</param>
+public sealed record ScheduleMixLine(string Mix, decimal Batches, string For, string Extra, string Allergens = "");
 
 /// <summary>
 /// A Production Schedule on paper (SOP-PRD-001, section 5): its number, revision and date; the orders it covers; for each

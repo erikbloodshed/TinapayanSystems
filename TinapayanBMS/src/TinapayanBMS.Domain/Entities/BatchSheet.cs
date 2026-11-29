@@ -43,6 +43,12 @@ public sealed class BatchSheet
     /// <summary>The orders it serves: "SO-2001, R-77".</summary>
     public string OrdersServed { get; set; } = string.Empty;
 
+    /// <summary>The allergens in the batch as it was issued (its ingredients', in RMS), as "Milk, Wheat"; empty for none.</summary>
+    public string Allergens { get; set; } = string.Empty;
+
+    /// <summary>The recipe versions of the products it's for, in RMS, as it was issued: "Pandesal 40g v3"; empty when RMS has none.</summary>
+    public string RecipeVersion { get; set; } = string.Empty;
+
     /// <summary>The production date, the schedule's day.</summary>
     public DateOnly? MakeOn { get; set; }
 

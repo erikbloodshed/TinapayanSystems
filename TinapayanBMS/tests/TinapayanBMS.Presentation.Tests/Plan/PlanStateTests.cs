@@ -415,6 +415,8 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         form.ErrorMessage.Should().BeNull();
         form.SuccessMessage.Should().Be("Batch Sheets BS-2026-0001 to BS-2026-0003 were issued. Weigh them on Prepare, which prints them.");
         form.SheetsText.Should().StartWith("Batch Sheets BS-2026-0001 to BS-2026-0003: 3 issued.");
+        form.Sheets.OrderBy(s => s.Number).Select(s => (s.MixName, s.Allergens)).Should().Equal(
+            ("Sweet Dough", ""), ("Sweet Dough", ""), ("Sweet Dough + Cheese", "Milk"));
         form.IssueSheetsCommand.CanExecute().Should().BeFalse("its revision's sheets are issued");
 
         await form.ReviseCommand.ExecuteAsync();
@@ -485,7 +487,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private async Task AddShopAsync()
     {
         await AddShopStaffAsync();
-        _rms.Ingredients.AddRange([new(Flour, "Flour", 1, "Flour", "Purchased"), new(Water, "Water", 2, "Liquids", "Purchased"), new(Cheese, "Cheese", 3, "Dairy", "Purchased")]);
+        _rms.Ingredients.AddRange([new(Flour, "Flour", 1, "Flour", "Purchased"), new(Water, "Water", 2, "Liquids", "Purchased"), new(Cheese, "Cheese", 3, "Dairy", "Purchased", Allergens: ["Milk"])]);
         _rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(Flour, "Flour", 600m, true), new(Water, "Water", 400m, false)]);
         _rms.Materials.AddRange([new(Flour, "Flour", "Ingredient", "g", 0.05m, "sack", 25000m, 1250m), new(Water, "Water", "Ingredient", "g", 0m, null, 1m, null)]);
         _rms.AddProduct(PlainRoll, "Plain Roll", SweetDough, 25m, category: "Bread", costing: new(12m, 10m, 12m, 5m), wastagePercent: 3m);

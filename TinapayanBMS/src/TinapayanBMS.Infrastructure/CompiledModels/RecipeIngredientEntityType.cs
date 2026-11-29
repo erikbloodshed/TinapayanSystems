@@ -20,7 +20,7 @@ public partial class RecipeIngredientEntityType
             "TinapayanBMS.Domain.Entities.RecipeIngredient",
             typeof(RecipeIngredient),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 11,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -32,6 +32,16 @@ public partial class RecipeIngredientEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var allergens = runtimeEntityType.AddProperty(
+            "Allergens",
+            typeof(string),
+            propertyInfo: typeof(RecipeIngredient).GetProperty("Allergens", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RecipeIngredient).GetField("<Allergens>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 200);
+        allergens.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        allergens.AddAnnotation("Relational:ColumnName", "allergens");
 
         var categoryId = runtimeEntityType.AddProperty(
             "CategoryId",
@@ -86,6 +96,17 @@ public partial class RecipeIngredientEntityType
             nullable: true);
         subAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         subAssemblyId.AddAnnotation("Relational:ColumnName", "sub_assembly_id");
+
+        var tolerancePercent = runtimeEntityType.AddProperty(
+            "TolerancePercent",
+            typeof(decimal?),
+            propertyInfo: typeof(RecipeIngredient).GetProperty("TolerancePercent", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RecipeIngredient).GetField("<TolerancePercent>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        tolerancePercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        tolerancePercent.AddAnnotation("Relational:ColumnName", "tolerance_percent");
 
         var weightLossPercent = runtimeEntityType.AddProperty(
             "WeightLossPercent",

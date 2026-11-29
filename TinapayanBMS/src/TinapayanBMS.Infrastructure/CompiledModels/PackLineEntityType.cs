@@ -22,7 +22,7 @@ public partial class PackLineEntityType
             "TinapayanBMS.Domain.Entities.PackLine",
             typeof(PackLine),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 10,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -114,6 +114,17 @@ public partial class PackLineEntityType
             sentinel: 0);
         sortOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         sortOrder.AddAnnotation("Relational:ColumnName", "sort_order");
+
+        var tolerancePercent = runtimeEntityType.AddProperty(
+            "TolerancePercent",
+            typeof(decimal?),
+            propertyInfo: typeof(PackLine).GetProperty("TolerancePercent", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackLine).GetField("<TolerancePercent>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        tolerancePercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        tolerancePercent.AddAnnotation("Relational:ColumnName", "tolerance_percent");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

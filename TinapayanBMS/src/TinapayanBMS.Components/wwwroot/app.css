@@ -1094,7 +1094,8 @@ input.e-input {
 
 .sheets-table th,
 .sheets-table td,
-.sheet-kit td.muted {
+.sheet-kit td.muted,
+.sheet-kit td.warning-text {
     white-space: nowrap;
 }
 

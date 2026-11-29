@@ -13,6 +13,8 @@ public sealed record RmsError(string Error);
 /// <param name="LinkedToId">Linked only: the ingredient it's cut from (egg white from the egg).</param>
 /// <param name="WeightSharePercent">Linked only: how much of the weight of what it's cut from it is.</param>
 /// <param name="SubAssemblyId">Made only: the sub-assembly whose recipe it's made from.</param>
+/// <param name="Allergens">The allergens it carries, by name; null from an RMS before 2026-11-29 or a test, as none.</param>
+/// <param name="TolerancePercent">How far either way a weighed amount may be off its grams and pass a check-weigh; null for none.</param>
 public sealed record RmsIngredient(
     int Id,
     string Name,
@@ -22,7 +24,9 @@ public sealed record RmsIngredient(
     decimal? WeightLossPercent = null,
     int? LinkedToId = null,
     decimal? WeightSharePercent = null,
-    int? SubAssemblyId = null);
+    int? SubAssemblyId = null,
+    IReadOnlyList<string>? Allergens = null,
+    decimal? TolerancePercent = null);
 
 /// <summary>One line of a made ingredient's BOM; /boms gives each one's lines in order, its sub-assembly's then its add-ins.</summary>
 public sealed record RmsBomLine(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn);
@@ -39,6 +43,8 @@ public sealed record RmsProduct(int Id, string Name, string? Category, string St
 /// <param name="PackagingPerUnit">Its packaging for one sellable unit, in each material's base unit; null from a test as none.</param>
 /// <param name="IncludesComponentPackaging">A composite that brings its products' packaging too.</param>
 /// <param name="Costing">What it sells for and costs; null from a test as nothing.</param>
+/// <param name="RecipeVersion">Its latest version's number in RMS, the recipe version; null before its first, or from an older RMS.</param>
+/// <param name="RecipeVersionSavedAt">When that version was saved.</param>
 public sealed record RmsProductRecipe(
     int ProductId,
     int QuantityRequired,
@@ -47,7 +53,9 @@ public sealed record RmsProductRecipe(
     decimal WastagePercent = 0m,
     IReadOnlyList<RmsPackagingPerUnit>? PackagingPerUnit = null,
     bool IncludesComponentPackaging = false,
-    RmsProductCosting? Costing = null);
+    RmsProductCosting? Costing = null,
+    int? RecipeVersion = null,
+    DateTime? RecipeVersionSavedAt = null);
 
 /// <summary>A packaging material a sellable unit takes, and how much of it in the material's base unit.</summary>
 public sealed record RmsPackagingPerUnit(int MaterialId, decimal BaseQuantity);
