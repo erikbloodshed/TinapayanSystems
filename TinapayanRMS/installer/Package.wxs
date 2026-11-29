@@ -48,16 +48,72 @@
         <Control Id="NameLabel" Type="Text" X="20" Y="115" Width="330" Height="15" Text="&amp;Database name:" />
         <Control Id="NameEdit" Type="Edit" X="20" Y="132" Width="320" Height="18" Property="DATABASENAME" Text="{63}" />
         <Control Id="NameHint" Type="Text" X="20" Y="156" Width="330" Height="30" NoPrefix="yes"
-                 Text="Letters, digits and underscores, as the TinapayanRMS scripts expect. Left blank, it's tinapayanrms." />
+                 Text="Letters, digits and underscores, not starting with a digit. Left blank, it's tinapayanrms." />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="WelcomeDlg" />
         </Control>
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
           <Publish Property="DATABASENAME" Value="tinapayanrms" Order="1" Condition="NOT DATABASENAME" />
-          <Publish Event="NewDialog" Value="CustomizeDlg" Order="2" />
+          <!-- A name of letters, digits and underscores, not starting with a digit, as the scripts take: Windows Installer's
+               conditions have no patterns, and one is at most 255 characters, so each character it refuses is a row of its
+               own. A letter outside ASCII still gets through, for the scripts to refuse. -->
+          <Publish Property="DATABASENAME_INVALID" Value="{}" Order="2" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="3" Condition="DATABASENAME &gt;&lt; &quot; &quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="4" Condition="DATABASENAME &gt;&lt; &quot;!&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="5" Condition="DATABASENAME &gt;&lt; &quot;#&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="6" Condition="DATABASENAME &gt;&lt; &quot;$&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="7" Condition="DATABASENAME &gt;&lt; &quot;%&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="8" Condition="DATABASENAME &gt;&lt; &quot;&amp;&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="9" Condition="DATABASENAME &gt;&lt; &quot;&apos;&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="10" Condition="DATABASENAME &gt;&lt; &quot;(&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="11" Condition="DATABASENAME &gt;&lt; &quot;)&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="12" Condition="DATABASENAME &gt;&lt; &quot;*&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="13" Condition="DATABASENAME &gt;&lt; &quot;+&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="14" Condition="DATABASENAME &gt;&lt; &quot;,&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="15" Condition="DATABASENAME &gt;&lt; &quot;-&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="16" Condition="DATABASENAME &gt;&lt; &quot;.&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="17" Condition="DATABASENAME &gt;&lt; &quot;/&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="18" Condition="DATABASENAME &gt;&lt; &quot;:&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="19" Condition="DATABASENAME &gt;&lt; &quot;;&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="20" Condition="DATABASENAME &gt;&lt; &quot;&lt;&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="21" Condition="DATABASENAME &gt;&lt; &quot;=&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="22" Condition="DATABASENAME &gt;&lt; &quot;&gt;&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="23" Condition="DATABASENAME &gt;&lt; &quot;?&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="24" Condition="DATABASENAME &gt;&lt; &quot;@&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="25" Condition="DATABASENAME &gt;&lt; &quot;[&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="26" Condition="DATABASENAME &gt;&lt; &quot;\&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="27" Condition="DATABASENAME &gt;&lt; &quot;]&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="28" Condition="DATABASENAME &gt;&lt; &quot;^&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="29" Condition="DATABASENAME &gt;&lt; &quot;`&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="30" Condition="DATABASENAME &gt;&lt; &quot;{&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="31" Condition="DATABASENAME &gt;&lt; &quot;|&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="32" Condition="DATABASENAME &gt;&lt; &quot;}&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="33" Condition="DATABASENAME &gt;&lt; &quot;~&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="34" Condition="DATABASENAME &gt;&lt; QUOTE_CHARACTER" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="35" Condition="DATABASENAME &lt;&lt; &quot;0&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="36" Condition="DATABASENAME &lt;&lt; &quot;1&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="37" Condition="DATABASENAME &lt;&lt; &quot;2&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="38" Condition="DATABASENAME &lt;&lt; &quot;3&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="39" Condition="DATABASENAME &lt;&lt; &quot;4&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="40" Condition="DATABASENAME &lt;&lt; &quot;5&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="41" Condition="DATABASENAME &lt;&lt; &quot;6&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="42" Condition="DATABASENAME &lt;&lt; &quot;7&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="43" Condition="DATABASENAME &lt;&lt; &quot;8&quot;" />
+          <Publish Property="DATABASENAME_INVALID" Value="1" Order="44" Condition="DATABASENAME &lt;&lt; &quot;9&quot;" />
+          <Publish Event="SpawnDialog" Value="DatabaseNameDlg" Order="45" Condition="DATABASENAME_INVALID" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="46" Condition="NOT DATABASENAME_INVALID" />
+
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
           <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Dialog Id="DatabaseNameDlg" Width="260" Height="85" Title="[ProductName] Setup" NoMinimize="yes">
+        <Control Id="Message" Type="Text" X="48" Y="15" Width="194" Height="40" NoPrefix="yes"
+                 Text="A database name is letters, digits and underscores (_), and doesn't start with a digit, such as tinapayanrms or tinapayan_shop." />
+        <Control Id="Icon" Type="Icon" X="15" Y="15" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="WixUI_Ico_Exclam" />
+        <Control Id="OK" Type="PushButton" X="102" Y="59" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
         </Control>
       </Dialog>
     </UI>
@@ -67,6 +123,7 @@
          the Recipe API, which they read over their appsettings.json (InstallationSettings), and the scripts read it from
          HKLM. -->
     <Property Id="DATABASENAME" Secure="yes" />
+    <Property Id="QUOTE_CHARACTER" Value="&quot;" />
     <Property Id="REMEMBERED_DATABASENAME" Secure="yes">
       <RegistrySearch Id="RememberedDatabaseName" Root="HKLM" Key="Software\TinapayanRMS" Name="DatabaseName" Type="raw" Bitness="always64" />
     </Property>
