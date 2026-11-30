@@ -62,6 +62,21 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
     });
 
     [Test]
+    public Task The_sign_in_panels_names_are_the_others_and_leave_the_screens_rows_alone() => UiThread.RunAsync(async () =>
+    {
+        var state = CreateState();
+        await using var other = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation, ThrowawayDatabase.ListedName());
+        await state.LoadCommand.ExecuteAsync();
+        var rows = state.Databases.ToList();
+
+        await state.LoadOtherNamesCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        state.OtherNames.Should().Contain(other.Name).And.NotContain(_database.Name, "it's the one open");
+        state.Databases.Should().Equal(rows, "a lock over the screen lists its names apart");
+    });
+
+    [Test]
     public Task New_Empty_Database_makes_one_under_the_name_typed_and_opens_it_when_asked() => UiThread.RunAsync(async () =>
     {
         var state = CreateState();

@@ -18,6 +18,9 @@ public sealed class InMemoryDatabases : IDatabaseLibrary
 
     public string OpenName { get; set; } = "tinapayanrms";
 
+    public Task<IReadOnlyList<string>> ListNamesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([.. Names]);
+
     public Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AppDatabase>>([.. Names.Select(name => new AppDatabase(name, 8 * 1024 * 1024))]);
 

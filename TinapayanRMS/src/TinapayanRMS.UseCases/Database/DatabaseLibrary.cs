@@ -22,6 +22,9 @@ public interface IDatabaseLibrary
     /// The app's databases on the server, by name, but the tests' and the benchmarks' (DatabaseNameRules.IsTests), which a
     /// developer's server holds a dozen of; unless one is the database open, as in a test.
     /// </summary>
+    Task<IReadOnlyList<string>> ListNamesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Those of <see cref="ListNamesAsync"/>, each with its size, which takes the server a while.</summary>
     Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes a new empty database under <paramref name="typedName"/>, as DatabaseNameRules takes it; returns its name.</summary>
@@ -41,9 +44,11 @@ public sealed class DatabaseLibrary(IDatabaseBackups backups, IDatabaseChoice ch
 
     public string OpenName => choice.Open;
 
+    public async Task<IReadOnlyList<string>> ListNamesAsync(CancellationToken cancellationToken) =>
+        [.. (await backups.ListAppDatabasesAsync(cancellationToken)).Where(name => !DatabaseNameRules.IsTests(name) || name == OpenName)];
+
     public async Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken) =>
-        [.. (await backups.ListAppDatabasesAsync(cancellationToken))
-            .Where(database => !DatabaseNameRules.IsTests(database.Name) || database.Name == OpenName)];
+        await backups.SizeAsync(await ListNamesAsync(cancellationToken), cancellationToken);
 
     public async Task<string> CreateEmptyAsync(string? typedName, CancellationToken cancellationToken)
     {
@@ -66,5 +71,5 @@ public sealed class DatabaseLibrary(IDatabaseBackups backups, IDatabaseChoice ch
     /// which refuses a name that's taken.
     /// </summary>
     private async Task<string> NewNameAsync(string? typedName, CancellationToken cancellationToken) =>
-        DatabaseNameRules.NewName(typedName, (await backups.ListAppDatabasesAsync(cancellationToken)).Select(database => database.Name));
+        DatabaseNameRules.NewName(typedName, await backups.ListAppDatabasesAsync(cancellationToken));
 }

@@ -50,6 +50,7 @@ public sealed class DatabasesState : ScreenState, IBusyWork
         bool Idle() => BusyText is null;
 
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(() => RefreshAsync(SelectedDatabase?.Name)));
+        LoadOtherNamesCommand = new ScreenCommand(() => LoadSafelyAsync(LoadOtherNamesAsync));
         RefreshCommand = new ScreenCommand(() => RunSafelyAsync(() => RefreshAsync(SelectedDatabase?.Name)), Idle);
         OpenCommand = new ScreenCommand(
             () => RunSafelyAsync(async () =>
@@ -65,6 +66,13 @@ public sealed class DatabasesState : ScreenState, IBusyWork
     }
 
     public ObservableCollection<DatabaseRow> Databases { get; } = [];
+
+    /// <summary>
+    /// The app's databases but the one open, by name alone (LoadOtherNamesCommand): the sign-in panel's, which waited
+    /// seconds for the sizes when it read <see cref="Databases"/>. Apart from it, so a lock over this screen leaves its rows
+    /// as they were.
+    /// </summary>
+    public ObservableCollection<string> OtherNames { get; } = [];
 
     private DatabaseRow? _selectedDatabase;
     public DatabaseRow? SelectedDatabase
@@ -92,6 +100,9 @@ public sealed class DatabasesState : ScreenState, IBusyWork
         : "A new database is being made, and closing now would cut it short. Close TinapayanRMS once it's done.";
 
     public ScreenCommand LoadCommand { get; }
+
+    /// <summary>Lists <see cref="OtherNames"/>.</summary>
+    public ScreenCommand LoadOtherNamesCommand { get; }
 
     public ScreenCommand RefreshCommand { get; }
 
@@ -157,6 +168,16 @@ public sealed class DatabasesState : ScreenState, IBusyWork
         }
 
         SelectedDatabase = Databases.FirstOrDefault(row => row.Name == selectName);
+    }
+
+    private async Task LoadOtherNamesAsync()
+    {
+        var names = await Task.Run(() => _library.ListNamesAsync(CancellationToken.None));
+        OtherNames.Clear();
+        foreach (var name in names.Where(name => name != OpenName))
+        {
+            OtherNames.Add(name);
+        }
     }
 
     private async Task<T> WhileBusyAsync<T>(string text, Func<Task<T>> work)

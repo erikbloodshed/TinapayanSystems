@@ -54,9 +54,12 @@ public class DatabaseLibraryTests
         var backups = new RecordingBackups();
         backups.Databases.AddRange(["practice", "tinapayanrms_test_infrastructure", "tinapayanrms_bench_read_36517042"]);
 
-        var listed = await new DatabaseLibrary(backups, new Choice()).ListAsync(CancellationToken.None);
+        var library = new DatabaseLibrary(backups, new Choice());
 
-        listed.Select(database => database.Name).Should().Equal("tinapayanrms", "practice");
+        (await library.ListNamesAsync(CancellationToken.None)).Should().Equal("tinapayanrms", "practice");
+        backups.Sized.Should().BeEmpty("the names alone size nothing");
+        (await library.ListAsync(CancellationToken.None)).Select(database => database.Name).Should().Equal("tinapayanrms", "practice");
+        backups.Sized.Should().ContainSingle().Which.Should().Equal(["tinapayanrms", "practice"], "only what's listed is sized");
     }
 
     [Test]

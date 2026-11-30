@@ -196,7 +196,7 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
         }
     }
 
-    public async Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> ListAppDatabasesAsync(CancellationToken cancellationToken)
     {
         var target = await TargetAsync(cancellationToken);
         string[] known;
@@ -231,23 +231,27 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             Enumerable.Range(0, names.Count),
             new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
             async (i, token) => isApp[i] = !DatabaseNameRules.IsScratch(names[i]) && await IsAppDatabaseAsync(target.WithDatabase(names[i]), known, token));
-        var apps = names.Where((_, i) => isApp[i]).ToArray();
+        return [.. names.Where((_, i) => isApp[i])];
+    }
 
-        // Sized only once they're known to be the app's: pg_database_size walks every file of a database, which for every
-        // database on a developer's server took eight seconds.
+    // Apart from the list: pg_database_size walks every file of a database, which for every database on a developer's
+    // server took eight seconds, and for the app's 15 there (its tests' among them) three, which the sign-in panel's list of
+    // names waited for.
+    public async Task<IReadOnlyList<AppDatabase>> SizeAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
         var found = new List<AppDatabase>();
-        await using (var sizes = new NpgsqlCommand(
-            "SELECT datname, pg_database_size(datname) FROM pg_database WHERE datname = ANY(@names) ORDER BY datname", connection))
+        await using var sizes = new NpgsqlCommand(
+            "SELECT datname, pg_database_size(datname) FROM pg_database WHERE datname = ANY(@names) ORDER BY datname", connection);
+        sizes.Parameters.AddWithValue("names", names.ToArray());
+        await using var reader = await sizes.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
-            sizes.Parameters.AddWithValue("names", apps);
-            await using var reader = await sizes.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
+            // A database dropped since it was found has no size: it isn't listed.
+            if (!await reader.IsDBNullAsync(1, cancellationToken))
             {
-                // A database dropped since it was found has no size: it isn't listed.
-                if (!await reader.IsDBNullAsync(1, cancellationToken))
-                {
-                    found.Add(new AppDatabase(reader.GetString(0), reader.GetInt64(1)));
-                }
+                found.Add(new AppDatabase(reader.GetString(0), reader.GetInt64(1)));
             }
         }
 

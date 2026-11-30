@@ -65,10 +65,17 @@ public interface IDatabaseBackups
     void Delete(DatabaseBackup backup);
 
     /// <summary>
-    /// The databases on the app's server that hold the app's data (any of its updates recorded), by name, with their sizes:
-    /// the ones Settings → Databases can open. The backups' scratch databases and other apps' aren't among them.
+    /// The databases on the app's server that hold the app's data (any of its updates recorded), by name: the ones Settings →
+    /// Databases can open. The backups' scratch databases and other apps' aren't among them.
     /// </summary>
-    Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> ListAppDatabasesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How big each of <paramref name="names"/> is on the disk, by name; one dropped since it was listed is left out. The
+    /// server walks every file of a database for it, a quarter of a second or so each on the developer's PC, so only the
+    /// databases shown are sized.
+    /// </summary>
+    Task<IReadOnlyList<AppDatabase>> SizeAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken);
 
     /// <summary>
     /// Makes a new database named <paramref name="name"/> on the app's server, with every update of the app and only what a

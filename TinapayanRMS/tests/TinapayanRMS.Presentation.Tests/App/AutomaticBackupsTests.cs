@@ -326,7 +326,9 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> ListAppDatabasesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<AppDatabase>> SizeAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task CreateEmptyAsync(string name, CancellationToken cancellationToken) => throw new NotSupportedException();
 

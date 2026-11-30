@@ -55,12 +55,13 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Databases.Databases.CollectionChanged += OnDatabasesChanged;
+        Databases.OtherNames.CollectionChanged += OnDatabasesChanged;
         Databases.PropertyChanged += OnStateChanged;
         Rebuild();
 
-        // A server out of reach lists nothing, and the panel says why itself.
-        await Databases.LoadCommand.ExecuteAsync();
+        // Their names alone: sizing them kept the button waiting seconds. A server out of reach lists nothing, and the panel
+        // says why itself.
+        await Databases.LoadOtherNamesCommand.ExecuteAsync();
     }
 
     private void OnDatabasesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -72,7 +73,7 @@
     private void OnStateChanged(object? sender, PropertyChangedEventArgs e) => _redraws.Request();
 
     private void Rebuild() =>
-        _others = [.. Databases.Databases.Where(row => !row.IsOpen).Select(row => (row.Name, (Func<Task>)(() => OpenAsync(row.Name))))];
+        _others = [.. Databases.OtherNames.Select(name => (name, (Func<Task>)(() => OpenAsync(name))))];
 
     private async Task OpenAsync(string name)
     {
@@ -91,7 +92,7 @@
 
     public void Dispose()
     {
-        Databases.Databases.CollectionChanged -= OnDatabasesChanged;
+        Databases.OtherNames.CollectionChanged -= OnDatabasesChanged;
         Databases.PropertyChanged -= OnStateChanged;
     }
 }

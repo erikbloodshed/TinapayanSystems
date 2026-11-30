@@ -674,10 +674,12 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         {
             var listed = await _backups.ListAppDatabasesAsync(Cancellation);
 
-            listed.Select(database => database.Name).Should().Contain(_database.Name)
+            listed.Should().Contain(_database.Name)
                 .And.NotContain(other, "it records none of the app's updates")
                 .And.NotContain(scratch.Name, "a proof's scratch database is the backups' own");
-            listed.Single(database => database.Name == _database.Name).SizeBytes.Should().BeGreaterThan(0);
+            var sized = await _backups.SizeAsync([_database.Name, other + "_dropped"], Cancellation);
+            sized.Should().ContainSingle("one not on the server has no size").Which.Name.Should().Be(_database.Name);
+            sized[0].SizeBytes.Should().BeGreaterThan(0);
         }
         finally
         {
@@ -698,7 +700,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             (await dbContext.RawMaterialCategories.CountAsync(Cancellation)).Should().Be(0);
         }
 
-        (await _backups.ListAppDatabasesAsync(Cancellation)).Select(database => database.Name).Should().Contain(made.Name);
+        (await _backups.ListAppDatabasesAsync(Cancellation)).Should().Contain(made.Name);
         var again = () => _backups.CreateEmptyAsync(made.Name, Cancellation);
         await again.Should().ThrowAsync<BusinessRuleException>().WithMessage($"There's a database named {made.Name} already*");
     }

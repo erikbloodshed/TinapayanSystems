@@ -53,8 +53,17 @@ internal sealed class RecordingBackups : IDatabaseBackups
 
     public Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<AppDatabase>>([.. Databases.Select(name => new AppDatabase(name, 1024))]);
+    /// <summary>The databases sized, each time any were.</summary>
+    public List<string[]> Sized { get; } = [];
+
+    public Task<IReadOnlyList<string>> ListAppDatabasesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([.. Databases]);
+
+    public Task<IReadOnlyList<AppDatabase>> SizeAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)
+    {
+        Sized.Add([.. names]);
+        return Task.FromResult<IReadOnlyList<AppDatabase>>([.. names.Select(name => new AppDatabase(name, 1024))]);
+    }
 
     public Task CreateEmptyAsync(string name, CancellationToken cancellationToken)
     {
