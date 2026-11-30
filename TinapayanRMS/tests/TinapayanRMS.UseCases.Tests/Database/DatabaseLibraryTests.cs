@@ -6,8 +6,8 @@ using TinapayanRMS.UseCases.Database;
 namespace TinapayanRMS.UseCases.Tests.Database;
 
 /// <summary>
-/// The databases as Settings → Databases sees them: a new one only under a name DatabaseNameRules takes and no app
-/// database has, and the choice of which one opens next.
+/// The databases as Settings → Databases sees them: the tests' left out, a new one only under a name DatabaseNameRules
+/// takes and no app database has, and the choice of which one opens next.
 /// </summary>
 public class DatabaseLibraryTests
 {
@@ -49,6 +49,28 @@ public class DatabaseLibraryTests
     }
 
     [Test]
+    public async Task The_tests_and_benchmarks_databases_are_left_out_of_the_list()
+    {
+        var backups = new RecordingBackups();
+        backups.Databases.AddRange(["practice", "tinapayanrms_test_infrastructure", "tinapayanrms_bench_read_36517042"]);
+
+        var listed = await new DatabaseLibrary(backups, new Choice()).ListAsync(CancellationToken.None);
+
+        listed.Select(database => database.Name).Should().Equal("tinapayanrms", "practice");
+    }
+
+    [Test]
+    public async Task A_tests_database_open_is_listed_still()
+    {
+        var backups = new RecordingBackups();
+        backups.Databases.AddRange(["tinapayanrms_test_usecases", "tinapayanrms_test_mcp"]);
+
+        var listed = await new DatabaseLibrary(backups, new Choice(open: "tinapayanrms_test_usecases")).ListAsync(CancellationToken.None);
+
+        listed.Select(database => database.Name).Should().Equal("tinapayanrms", "tinapayanrms_test_usecases");
+    }
+
+    [Test]
     public void The_installed_and_open_databases_and_the_choice_are_the_choices()
     {
         var choice = new Choice();
@@ -61,13 +83,13 @@ public class DatabaseLibraryTests
         choice.Chosen.Should().Equal("practice");
     }
 
-    private sealed class Choice : IDatabaseChoice
+    private sealed class Choice(string open = "tinapayanrms") : IDatabaseChoice
     {
         public List<string> Chosen { get; } = [];
 
         public string Installed => "tinapayanrms";
 
-        public string Open => "tinapayanrms";
+        public string Open => open;
 
         public void Choose(string name) => Chosen.Add(name);
     }

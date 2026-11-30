@@ -430,7 +430,7 @@ A database holds a whole set of the app's data: its raw materials, sub-assemblie
 - **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS from its installer](#install-tinapayanrms-from-its-installer-msi)). The Recipe API, which TinapayanBMS reads the recipes from, always reads this one, whichever the app has open.
 - The list shows every database of the app's on this PC, with its **Size (MB)**, and which is **Installed** and which is **Open now**.
 - **Open** starts the app again on the database picked in the list. It asks first. Anything not saved on the other screens is asked about as closing the window asks, and **Cancel** there leaves the app as it was. The database opened asks for its own password: each one has its own.
-- **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
+- **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small, and a name starting *tinapayanrms_test_* or *tinapayanrms_bench_* is kept for the app's own tests), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
 - To make one from a backup, such as a practice copy of today's data, use **Restore as New Database…** on the [Backups](#backups) tab.
 - **Refresh** lists the databases again.
 

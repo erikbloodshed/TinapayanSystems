@@ -19,7 +19,9 @@ namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
 /// Settings' Backups tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
-/// a restore never touches the database the other UI tests share.
+/// a restore never touches the database the other UI tests share. Named as a database Settings lists
+/// (ThrowawayDatabase.ListedName), since Restore as New Database names the new one after it, and the tests' usual names
+/// are refused.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
@@ -37,7 +39,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
     [Before(Test)]
     public async Task CreateDatabaseAsync()
     {
-        _database = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation);
+        _database = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation, ThrowawayDatabase.ListedName());
         _backups = new DatabaseBackups(_database.CreateDbContextFactory(), _folder);
     }
 

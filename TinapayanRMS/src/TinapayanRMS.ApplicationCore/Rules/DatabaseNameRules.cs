@@ -5,7 +5,7 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 /// page holds a name to (installer/Package.wxs), so the administrator's scripts take it too: ASCII letters, digits and
 /// underscores, not starting with a digit. Lower-cased, so "Practice" and "practice" are never two databases; short
 /// enough that a restore's scratch name still fits PostgreSQL's 63 characters; not a name the backups give their own
-/// scratch databases, nor one of PostgreSQL's own.
+/// scratch databases, nor one of PostgreSQL's own, nor one starting as the tests' databases do.
 /// </summary>
 public static class DatabaseNameRules
 {
@@ -22,6 +22,16 @@ public static class DatabaseNameRules
     /// <summary>Whether <paramref name="name"/> is one of the backups' scratch databases, which no list shows.</summary>
     public static bool IsScratch(string name) =>
         ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The starts of the names the tests and the benchmarks give their databases (tinapayanrms_test_infrastructure,
+    /// tinapayanrms_bench_read_…): copies of the app's data on a developer's server, which its lists leave out.
+    /// </summary>
+    public static IReadOnlyList<string> TestPrefixes { get; } = ["tinapayanrms_test_", "tinapayanrms_bench_"];
+
+    /// <summary>Whether <paramref name="name"/> is a database of the tests' or the benchmarks', which the app's lists leave out.</summary>
+    public static bool IsTests(string name) =>
+        TestPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// <paramref name="typed"/> as the new database's name, trimmed and lower-cased; a <see cref="BusinessRuleException"/>
@@ -48,6 +58,12 @@ public static class DatabaseNameRules
         if (Reserved.Contains(name) || IsScratch(name))
         {
             throw new BusinessRuleException($"{name} is a name PostgreSQL or the backups keep for themselves: choose another.");
+        }
+
+        // A database made under one of these would be left out of the lists, as the tests' are.
+        if (IsTests(name))
+        {
+            throw new BusinessRuleException($"{name} starts as the app's tests' databases do, which the app keeps out of its lists: choose another.");
         }
 
         if (existing.Any(other => string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))

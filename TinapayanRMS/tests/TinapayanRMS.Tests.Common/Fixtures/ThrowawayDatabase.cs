@@ -38,6 +38,13 @@ public sealed class ThrowawayDatabase : IAsyncDisposable
     }
 
     /// <summary>
+    /// A name for a database the app's lists show, tinapayanrms_listed_ and eight characters of a GUID: Settings → Databases
+    /// leaves out the tests' tinapayanrms_test_ ones, and won't make a new one under such a name (DatabaseNameRules.IsTests),
+    /// so a test of that screen opens one of these, and the databases it makes are named after it.
+    /// </summary>
+    public static string ListedName() => $"tinapayanrms_listed_{Guid.NewGuid():N}"[..28];
+
+    /// <summary>
     /// The database <paramref name="name"/> on <paramref name="like"/>'s server, made or not: to reach one a run made before,
     /// and to drop it (<see cref="DisposeAsync"/>).
     /// </summary>

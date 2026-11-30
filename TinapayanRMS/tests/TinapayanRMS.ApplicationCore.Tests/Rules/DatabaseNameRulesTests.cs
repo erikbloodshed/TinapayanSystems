@@ -71,6 +71,28 @@ public class DatabaseNameRulesTests
     }
 
     [Test]
+    [Arguments("tinapayanrms_test_practice")]
+    [Arguments("TinapayanRMS_Bench_Read")]
+    public void A_name_starting_as_the_tests_databases_do_is_refused(string typed)
+    {
+        var take = () => DatabaseNameRules.NewName(typed, []);
+
+        take.Should().Throw<BusinessRuleException>().WithMessage("*tests' databases*");
+    }
+
+    [Test]
+    [Arguments("tinapayanrms_test_infrastructure_2", true)]
+    [Arguments("tinapayanrms_bench_read_36517042", true)]
+    [Arguments("TINAPAYANRMS_TEST_MCP", true)]
+    [Arguments("tinapayanrms", false)]
+    [Arguments("practice_test_copy", false)]
+    [Arguments("tinapayanrms_testing", false)]
+    public void The_tests_databases_are_told_apart_by_how_their_names_start(string name, bool isTests)
+    {
+        DatabaseNameRules.IsTests(name).Should().Be(isTests);
+    }
+
+    [Test]
     public void The_backups_scratch_databases_are_told_apart()
     {
         DatabaseNameRules.IsScratch("tinapayanrms_restoring").Should().BeTrue();

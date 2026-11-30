@@ -12,7 +12,8 @@ namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
 /// Settings → Databases against the real server, with a database of each test's own (ThrowawayDatabase) as the open one,
-/// so the new ones it makes are dropped after. Opening one is a delegate here: the window's restart is the app's.
+/// so the new ones it makes are dropped after. Opening one is a delegate here: the window's restart is the app's. Named as
+/// a database the screen lists (ThrowawayDatabase.ListedName), since it leaves the tests' usual ones out.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
@@ -30,7 +31,7 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
     [Before(Test)]
     public async Task CreateDatabaseAsync()
     {
-        _database = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation);
+        _database = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation, ThrowawayDatabase.ListedName());
         _backups = new DatabaseBackups(_database.CreateDbContextFactory(), _folder);
     }
 
@@ -134,7 +135,7 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
     [Test]
     public Task Open_asks_then_opens_the_database_picked() => UiThread.RunAsync(async () =>
     {
-        await using var other = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation);
+        await using var other = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation, ThrowawayDatabase.ListedName());
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
         state.SelectedDatabase = state.Databases.Single(row => row.Name == other.Name);

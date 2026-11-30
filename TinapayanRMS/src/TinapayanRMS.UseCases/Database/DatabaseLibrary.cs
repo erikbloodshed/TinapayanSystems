@@ -18,7 +18,10 @@ public interface IDatabaseLibrary
     /// <summary>The database the app has open.</summary>
     string OpenName { get; }
 
-    /// <summary>The app's databases on the server, by name.</summary>
+    /// <summary>
+    /// The app's databases on the server, by name, but the tests' and the benchmarks' (DatabaseNameRules.IsTests), which a
+    /// developer's server holds a dozen of; unless one is the database open, as in a test.
+    /// </summary>
     Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes a new empty database under <paramref name="typedName"/>, as DatabaseNameRules takes it; returns its name.</summary>
@@ -38,7 +41,9 @@ public sealed class DatabaseLibrary(IDatabaseBackups backups, IDatabaseChoice ch
 
     public string OpenName => choice.Open;
 
-    public Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken) => backups.ListAppDatabasesAsync(cancellationToken);
+    public async Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken) =>
+        [.. (await backups.ListAppDatabasesAsync(cancellationToken))
+            .Where(database => !DatabaseNameRules.IsTests(database.Name) || database.Name == OpenName)];
 
     public async Task<string> CreateEmptyAsync(string? typedName, CancellationToken cancellationToken)
     {
