@@ -79,7 +79,7 @@
     <PackageVersion Include="bunit" Version="2.15.2" />
     <!-- Property-based tests: random sequences of edits, loads and undos against a draft, shrunk to the shortest that fails
          (Presentation.Tests' *DraftTests, docs/adr/0006). -->
-    <PackageVersion Include="CsCheck" Version="5.0.1" />
+    <PackageVersion Include="CsCheck" Version="5.0.2" />
     <!-- ASP.NET Core ships with the .NET runtime too: the Recipe API's tests run it in memory on the same release. -->
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
@@ -92,7 +92,7 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures library needs): the TUnit
          package would add its own assertions beside AwesomeAssertions. Move both together. -->
-    <PackageVersion Include="TUnit.Core" Version="1.87.12" />
-    <PackageVersion Include="TUnit.Engine" Version="1.87.12" />
+    <PackageVersion Include="TUnit.Core" Version="1.90.0" />
+    <PackageVersion Include="TUnit.Engine" Version="1.90.0" />
   </ItemGroup>
 </Project>
