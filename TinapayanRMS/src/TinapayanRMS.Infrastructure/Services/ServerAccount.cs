@@ -119,7 +119,11 @@ public sealed class ServerAccount(string connectionString, string superuser = "p
 
     /// <summary>
     /// A connection to the server's postgres database as <paramref name="user"/>, with <paramref name="password"/>, or
-    /// with the password the app's would use when it's null. Never pooled: each is a check of its own.
+    /// with the password the app's would use when it's null. Never pooled: each is a check of its own. A connection the
+    /// server reset is tried again, up to <see cref="Tries"/> in all: PostgreSQL on Windows can close one before the client
+    /// has read what it sent, so on a busy server a refused password came as a reset, which read as no server (6 of 800
+    /// wrong-password sign-ins, 32 at a time, on the developer's PC; none of 300 one at a time). A server that isn't there
+    /// refuses the connection or doesn't answer in time, which isn't tried again.
     /// </summary>
     private async Task<NpgsqlConnection> OpenAsync(string user, string? password, CancellationToken cancellationToken)
     {
@@ -136,18 +140,34 @@ public sealed class ServerAccount(string connectionString, string superuser = "p
             builder.Password = password;
         }
 
-        var connection = new NpgsqlConnection(builder.ConnectionString);
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            await connection.OpenAsync(cancellationToken);
-            return connection;
-        }
-        catch
-        {
-            await connection.DisposeAsync();
-            throw;
+            var connection = new NpgsqlConnection(builder.ConnectionString);
+            try
+            {
+                await connection.OpenAsync(cancellationToken);
+                return connection;
+            }
+            catch (NpgsqlException e) when (attempt < Tries && IsReset(e))
+            {
+                await connection.DisposeAsync();
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
         }
     }
+
+    /// <summary>How many times a connection is tried when the server resets it (see <see cref="OpenAsync"/>).</summary>
+    public const int Tries = 3;
+
+    /// <summary>The server took the connection, then reset it.</summary>
+    private static bool IsReset(NpgsqlException e) =>
+        e is not PostgresException
+        && e.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionReset }
+            or IOException { InnerException: SocketException { SocketErrorCode: SocketError.ConnectionReset } };
 
     /// <summary>Nothing answered: the server isn't there, or isn't running, or didn't answer in time.</summary>
     private static bool IsUnanswered(NpgsqlException e) =>
