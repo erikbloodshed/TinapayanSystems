@@ -81,6 +81,7 @@ public static class ServiceRegistration
             configuration[InstallationSettings.InstalledDatabaseKey] ?? openDatabase,
             openDatabase));
         services.AddSingleton<DatabaseReadiness>();
+        AddServerAccount(services, configuration);
         services.AddSingleton<SavedProductReader>();
         services.AddSingleton<ProductVersionRecorder>();
         services.AddSingleton<VersionedSaves>();
@@ -179,6 +180,14 @@ public static class ServiceRegistration
     }
 
     /// <summary>
+    /// The app's account on PostgreSQL, set up from the sign-in panel the first time the app opens on a new PC, on the
+    /// server and role the connection string names. Apart from AddTinapayanRMS, which is at what CA1506 allows.
+    /// </summary>
+    private static void AddServerAccount(IServiceCollection services, IConfiguration configuration) =>
+        services.AddSingleton<IServerAccount>(new ServerAccount(configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")));
+
+    /// <summary>
     /// The use cases (docs/adr/0002), a screen's at a time as each moves to them: its queries and editors, over the
     /// repositories and services AddTinapayanRMS registers. Apart from it, so the composition root's coupling stays within
     /// what CA1506 allows as screens move.
@@ -217,6 +226,7 @@ public static class ServiceRegistration
         services.AddSingleton<IAccessSettingsEditor, AccessSettingsEditor>();
         services.AddSingleton<IBackupLibrary, BackupLibrary>();
         services.AddSingleton<IDatabaseUpdates, DatabaseUpdates>();
+        services.AddSingleton<IServerSetup, ServerSetup>();
         services.AddSingleton<IDatabaseLibrary, DatabaseLibrary>();
         services.AddSingleton<IQuickFindQueries, QuickFindQueries>();
         services.AddSingleton<IReportQueries, ReportQueries>();
