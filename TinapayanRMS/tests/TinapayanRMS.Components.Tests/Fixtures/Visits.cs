@@ -7,7 +7,10 @@ namespace TinapayanRMS.Components.Tests.Fixtures;
 /// <summary>
 /// A visit to a screen, as the router makes one: the component is shown, then left for another address, which disposes
 /// it. What it was shown over (its state, a scoped service that lives as long as the window's page, or the folders
-/// and lines that screen state holds) goes on, and must not keep hold of it.
+/// and lines that screen state holds) goes on, and must not keep hold of it. A page whose Syncfusion grid has called its
+/// script can't be checked here: bUnit's JS interop keeps every call with its arguments, the grid's DotNetObjectReference
+/// among them, which holds the grid and the page for as long as the test's context. In the window the grid disposes that
+/// reference as it goes (checked 2026-11-30 with heap dumps): check such a page there, as Test-Window.ps1's soak run does.
 /// </summary>
 public static class Visits
 {

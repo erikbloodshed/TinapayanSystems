@@ -69,7 +69,7 @@ does. To check the build the shop will run, install it into a trial folder (`scr
 Addresses: `raw-materials`, `sub-assemblies`, `products` (each a record view: `products/<id>` opens a record in its tab, or
 the preview tab, and `products/new/<n>` shows a new record's tab), `reports`, `price-simulator`,
 `settings` (`settings/units-of-measure`, `material-categories`, `product-categories`, `roles`,
-`costing-defaults`, `printing`, `keyboard`, `database`). Print has no address: it's a dialog over the screen
+`costing-defaults`, `optional-fields`, `printing`, `keyboard`, `security`, `databases`, `database` (the Backups tab)). Print has no address: it's a dialog over the screen
 (`.print-dialog.e-popup-open`), opened by a screen's Print button and closed by Escape. Useful selectors: `text=<label>`,
 `button[aria-label='Close']` (the title bar's buttons are named: Find, Lock, Back, Forward, Minimize, Maximize, Close),
 `.activity-item[aria-label='Reports']` (the activity bar's icons, down the left edge, the only way between screens),
