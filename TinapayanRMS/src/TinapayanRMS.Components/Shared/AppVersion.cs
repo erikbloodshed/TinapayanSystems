@@ -10,7 +10,7 @@ public static class AppVersion
 {
     private const int CommitLength = 7;
 
-    /// <summary>This copy's, as Settings' Database tab shows it and the log records it at each start.</summary>
+    /// <summary>This copy's, as Settings' Backups tab shows it and the log records it at each start.</summary>
     public static string Current { get; } = Describe(
         Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 

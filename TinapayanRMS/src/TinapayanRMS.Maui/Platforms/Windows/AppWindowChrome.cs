@@ -99,6 +99,43 @@ public sealed partial class AppWindowChrome : IAppWindow
         }
     });
 
+    /// <summary>Set by <see cref="Restart"/>: the window closes without asking, and the app starts again as it ends.</summary>
+    internal static bool Restarting { get; private set; }
+
+    /// <summary>
+    /// Closes the window as its Close does, but asking nothing (WindowsWindow's Closing lets it go), and the app starts
+    /// again as it ends (App.End, <see cref="StartAgain"/>). Ended from inside the page's own click, the process outlived
+    /// the new copy's wait: the window's close is the way it's known to end at once.
+    /// </summary>
+    public void Restart()
+    {
+        Log.Information("TinapayanRMS is starting again, on another database");
+        Restarting = true;
+        Close();
+    }
+
+    /// <summary>
+    /// Starts another copy of the app, told to wait for this one to end (App.xaml.cs, AfterRestartArgument), as this one
+    /// ends after <see cref="Restart"/>: the new copy claims the app (SingleInstance) once this one has gone.
+    /// </summary>
+    internal static void StartAgain()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!)
+            {
+                ArgumentList = { App.AfterRestartArgument, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                WorkingDirectory = AppContext.BaseDirectory,
+                UseShellExecute = false,
+            })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // The choice is kept, so the next start by hand opens the database chosen.
+            Log.Error(ex, "Couldn't start TinapayanRMS again");
+        }
+    }
+
     public void ClosePrintDialog() => OnWindowThread(() =>
     {
         if (MainPage.Current?.WebView.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.WebView2 { CoreWebView2: { } webView })

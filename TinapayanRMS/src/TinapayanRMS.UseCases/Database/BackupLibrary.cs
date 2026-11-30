@@ -4,7 +4,7 @@ using TinapayanRMS.ApplicationCore.Rules;
 namespace TinapayanRMS.UseCases.Database;
 
 /// <summary>
-/// The backups folder and what's done with it: Settings' Database tab (list, back up now, copy out, restore, restore from a
+/// The backups folder and what's done with it: Settings' Backups tab (list, back up now, copy out, restore, restore from a
 /// file) and the day's automatic backup (AutomaticBackups). Taking a backup never changes the database; restoring one
 /// replaces everything in it, after a safety backup of what was there. A refusal is a <see cref="BusinessRuleException"/>,
 /// in words for the shop's staff.
@@ -54,7 +54,7 @@ public interface IBackupLibrary
     Task<bool> HasPasswordAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Empties the database, the password with it, after a safety backup (Settings → Database's Start Over). Refused unless
+    /// Empties the database, the password with it, after a safety backup (Settings → Backups' Start Over). Refused unless
     /// <paramref name="typedName"/> is the database's name and <paramref name="password"/> the app's, when it has one.
     /// </summary>
     Task<DatabaseBackup> StartOverAsync(string typedName, string? password, CancellationToken cancellationToken);

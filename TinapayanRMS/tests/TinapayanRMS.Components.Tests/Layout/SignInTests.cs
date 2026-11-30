@@ -148,6 +148,34 @@ public class SignInTests
     }
 
     [Test]
+    public async Task The_other_databases_are_under_the_panel_and_one_opens_with_the_app_started_again()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var databases = context.Services.GetRequiredService<InMemoryDatabases>();
+        databases.Names.AddRange(["branch_2", "practice"]);
+        var window = context.Services.GetRequiredService<FakeAppWindow>();
+
+        var panel = context.Render<SignInScreen>();
+        await panel.WaitForAssertionAsync(() => panel.FindAll(".sign-in-databases button").Select(b => b.TextContent.Trim())
+            .Should().Equal("branch_2", "practice"));
+        await panel.FindAll(".sign-in-databases button")[1].ClickAsync(new MouseEventArgs());
+
+        await panel.WaitForAssertionAsync(() => window.Restarted.Should().Be(1));
+        databases.Chosen.Should().Equal("practice");
+    }
+
+    [Test]
+    public async Task With_one_database_the_panel_offers_no_other()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+
+        var panel = context.Render<SignInScreen>();
+        await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().HaveCount(2));
+
+        panel.FindAll(".sign-in-databases").Should().BeEmpty();
+    }
+
+    [Test]
     public async Task The_panel_left_is_let_go_though_its_state_and_the_lock_live_on()
     {
         var settings = new InMemoryAccessSettings();

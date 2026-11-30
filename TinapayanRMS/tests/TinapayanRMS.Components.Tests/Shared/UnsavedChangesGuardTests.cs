@@ -178,12 +178,13 @@ public class UnsavedChangesGuardTests
     }
 
     [Test]
-    public async Task Settings_Database_keeps_the_window_open_only_while_it_works()
+    public async Task Settings_Backups_and_Databases_keep_the_window_open_only_while_they_work()
     {
         await using var context = AppServices.NewContext();
 
-        context.Services.GetServices<IBusyWork>().Should().ContainSingle().Which.Should().BeOfType<DatabaseBackupsState>()
-            .Which.KeepsWindowOpen.Should().BeNull("it isn't backing up or restoring");
+        var busy = context.Services.GetServices<IBusyWork>().ToList();
+        busy.Select(work => work.GetType()).Should().Equal(typeof(DatabaseBackupsState), typeof(DatabasesState));
+        busy.Should().AllSatisfy(work => work.KeepsWindowOpen.Should().BeNull("nothing is backing up, restoring or being made"));
         (await context.Services.GetRequiredService<UnsavedChangesGuard>().ResolveBeforeClosingAsync()).Should().BeTrue();
     }
 }

@@ -664,6 +664,81 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
     }
 
+    [Test]
+    public async Task The_apps_databases_are_listed_but_not_another_apps_nor_a_scratch_one()
+    {
+        var other = _database.Name + "_other";
+        await MaintenanceAsync($"CREATE DATABASE \"{other}\"");
+        await using var scratch = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation, _database.Name + DatabaseBackups.ProvingSuffix);
+        try
+        {
+            var listed = await _backups.ListAppDatabasesAsync(Cancellation);
+
+            listed.Select(database => database.Name).Should().Contain(_database.Name)
+                .And.NotContain(other, "it records none of the app's updates")
+                .And.NotContain(scratch.Name, "a proof's scratch database is the backups' own");
+            listed.Single(database => database.Name == _database.Name).SizeBytes.Should().BeGreaterThan(0);
+        }
+        finally
+        {
+            await MaintenanceAsync($"DROP DATABASE IF EXISTS \"{other}\"");
+        }
+    }
+
+    [Test]
+    public async Task A_new_empty_database_has_every_update_and_nothing_else_and_its_name_cant_be_taken_twice()
+    {
+        await using var made = ThrowawayDatabase.Of(fixture.ConnectionString, _database.Name + "_new");
+
+        await _backups.CreateEmptyAsync(made.Name, Cancellation);
+
+        await using (var dbContext = made.CreateDbContext())
+        {
+            (await dbContext.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty();
+            (await dbContext.RawMaterialCategories.CountAsync(Cancellation)).Should().Be(0);
+        }
+
+        (await _backups.ListAppDatabasesAsync(Cancellation)).Select(database => database.Name).Should().Contain(made.Name);
+        var again = () => _backups.CreateEmptyAsync(made.Name, Cancellation);
+        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage($"There's a database named {made.Name} already*");
+    }
+
+    [Test]
+    public async Task A_new_database_from_a_backup_holds_its_data_and_the_open_one_is_untouched()
+    {
+        await AddCategoryAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await AddCategoryAsync("Cakes");
+        await using var made = ThrowawayDatabase.Of(fixture.ConnectionString, _database.Name + "_copy");
+
+        await _backups.CreateFromBackupAsync(backup, made.Name, Cancellation);
+
+        await using (var dbContext = made.CreateDbContext())
+        {
+            (await dbContext.RawMaterialCategories.Select(c => c.Name).ToListAsync(Cancellation)).Should().Equal("Breads");
+        }
+
+        (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
+        (await DatabaseExistsAsync(made.Name + "_restoring")).Should().BeFalse();
+        _backups.List().Should().ContainSingle("no safety backup is taken: the open database isn't touched");
+    }
+
+    [Test]
+    public async Task A_new_database_from_a_later_versions_backup_or_under_a_taken_name_is_refused_and_leaves_nothing()
+    {
+        await ExecuteAsync("""INSERT INTO "__EFMigrationsHistory" (migration_id, product_version) VALUES ('99991231000000_FromTheFuture', '99.0.0')""");
+        var later = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        var name = _database.Name + "_later";
+
+        var fromLater = () => _backups.CreateFromBackupAsync(later, name, Cancellation);
+        var overOpen = () => _backups.CreateFromBackupAsync(later, _database.Name, Cancellation);
+
+        await fromLater.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.LaterVersionText);
+        (await DatabaseExistsAsync(name)).Should().BeFalse();
+        (await DatabaseExistsAsync(name + "_restoring")).Should().BeFalse();
+        await overOpen.Should().ThrowAsync<BusinessRuleException>().WithMessage($"There's a database named {_database.Name} already*");
+    }
+
     /// <summary>A statement on the server's maintenance database, unpooled, as the app's own run there.</summary>
     private async Task MaintenanceAsync(string sql)
     {

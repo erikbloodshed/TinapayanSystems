@@ -52,6 +52,13 @@ public static class MauiProgram
     /// </summary>
     public static string WebViewFolder { get; } = Path.Combine(DataFolder, "WebView2", CopyKey);
 
+    /// <summary>
+    /// The database this Windows user opened in Settings → Databases, for this copy on the disk (as its web view folder is),
+    /// so a copy run from source never opens what the installed copy chose, nor the other way round. No file: the installed
+    /// database. After <see cref="CopyKey"/>, since static initializers run in the order they're written.
+    /// </summary>
+    public static string DatabaseChoiceFile { get; } = Path.Combine(DataFolder, "Databases", CopyKey + ".ini");
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
     public static MauiApp CreateMauiApp()
     {
@@ -95,8 +102,9 @@ public static class MauiProgram
             builder.UseMauiApp<App>();
 
             // appsettings.json, built into the app, then the database's name the MSI's Database page set
-            // (installation.ini beside the app, ServiceRegistration.AddInstallationSettings), then environment
-            // variables (ConnectionStrings__Default) over both.
+            // (installation.ini beside the app, ServiceRegistration.AddInstallationSettings), then the one this Windows
+            // user opened in Settings → Databases (DatabaseChoiceFile), then environment variables
+            // (ConnectionStrings__Default, as a check on a copy of the data sets it) over them all.
             // The configuration reads the stream as it's added, so it can go straight after.
             using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
                 ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
@@ -108,6 +116,7 @@ public static class MauiProgram
             }
 
             builder.Configuration.AddInstallationSettings();
+            builder.Configuration.AddDatabaseChoice(DatabaseChoiceFile);
             builder.Configuration.AddEnvironmentVariables();
 
             builder.Logging.ClearProviders();

@@ -1,0 +1,58 @@
+@page "/settings/databases"
+@inherits ScreenBase<DatabasesState>
+
+<PageTitle>Databases · TinapayanRMS</PageTitle>
+
+<SettingsTabs />
+
+@* Settings → Databases: the databases on this PC's PostgreSQL that hold the app's data, and which one the app works in
+   for this Windows user. Open starts the app again on the one picked, after asking; New Empty Database… asks for a name
+   in the Prompts dialog, makes it, and offers to open it. A new one from a backup is made on the Backups tab (Restore as
+   New Database…). *@
+<section class="card list-card">
+    <h2 class="section-header">Databases</h2>
+    <p class="caption">Each database holds a whole set of the app's data, with its own password and backups: the shop's own, a practice copy, another branch. The app works in one at a time; opening another starts it again on that one.</p>
+
+    <FormRow Label="Open Now">
+        <span id="open-database" class="read-only-text" data-title="The database the app is working in.">@State!.OpenName</span>
+    </FormRow>
+    <FormRow Label="Installed">
+        <span id="installed-database" class="read-only-text"
+              data-title="The database named when TinapayanRMS was installed. The Recipe API, which TinapayanBMS reads recipes from, always reads this one.">@State!.InstalledName</span>
+    </FormRow>
+
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.OpenCommand" Icon="AppIcon.FolderOpen" Label="Open" Primary="true"
+                       Tooltip="Starts TinapayanRMS again on the picked database, which asks for its own password." />
+        <CommandButton Command="State!.NewEmptyCommand" Icon="AppIcon.Add" Label="New Empty Database…"
+                       Tooltip="Makes a new database with nothing in it yet, under a name you type. To start one from a backup, use Restore as New Database… on the Backups tab." />
+        <CommandButton Command="State!.RefreshCommand" Label="Refresh" Tooltip="Lists the databases again, with one made from elsewhere." />
+        @if (State!.BusyText is { } busy)
+        {
+            <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>
+        }
+    </div>
+
+    <PickGrid TItem="DatabaseRow" DataSource="State!.Databases" @bind-SelectedItem="State!.SelectedDatabase">
+        <Columns>
+            <GridColumn Field="@nameof(DatabaseRow.Name)" HeaderText="Name" IsPrimaryKey="true" />
+            <GridColumn Field="@nameof(DatabaseRow.Note)" HeaderText="" Width="200" />
+            <GridColumn Field="@nameof(DatabaseRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
+        </Columns>
+    </PickGrid>
+</section>
+
+@code {
+    [Inject] private Prompts Prompts { get; set; } = null!;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // The new database's name: the page's Prompts dialog.
+        AddSubscription(State!.PromptForText.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Prompts.AskAsync(interaction.Input))));
+    }
+}

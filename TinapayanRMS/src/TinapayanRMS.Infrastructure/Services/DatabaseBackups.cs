@@ -196,6 +196,176 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
         }
     }
 
+    public async Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        string[] known;
+        await using (var dbContext = new TinapayanRMSDbContext(TinapayanRMSDbContext.CreateOptions(target.Connection.ConnectionString)))
+        {
+            known = [.. dbContext.Database.GetMigrations()];
+        }
+
+        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
+        var names = new List<string>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT datname
+            FROM pg_database
+            WHERE datallowconn AND NOT datistemplate AND datname <> @maintenance AND has_database_privilege(datname, 'CONNECT')
+            ORDER BY datname
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue("maintenance", MaintenanceDatabase);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                names.Add(reader.GetString(0));
+            }
+        }
+
+        // Each asked on a connection of its own, a few at a time: one after another, a server holding many databases (a
+        // developer's, with every test database) kept the list waiting seconds.
+        var isApp = new bool[names.Count];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, names.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
+            async (i, token) => isApp[i] = !DatabaseNameRules.IsScratch(names[i]) && await IsAppDatabaseAsync(target.WithDatabase(names[i]), known, token));
+        var apps = names.Where((_, i) => isApp[i]).ToArray();
+
+        // Sized only once they're known to be the app's: pg_database_size walks every file of a database, which for every
+        // database on a developer's server took eight seconds.
+        var found = new List<AppDatabase>();
+        await using (var sizes = new NpgsqlCommand(
+            "SELECT datname, pg_database_size(datname) FROM pg_database WHERE datname = ANY(@names) ORDER BY datname", connection))
+        {
+            sizes.Parameters.AddWithValue("names", apps);
+            await using var reader = await sizes.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                // A database dropped since it was found has no size: it isn't listed.
+                if (!await reader.IsDBNullAsync(1, cancellationToken))
+                {
+                    found.Add(new AppDatabase(reader.GetString(0), reader.GetInt64(1)));
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="database"/> records any of the app's updates: the app's data, whatever version. Another app's
+    /// database (TinapayanBMS's) records its own; one this account can't read isn't listed.
+    /// </summary>
+    private static async Task<bool> IsAppDatabaseAsync(Target database, string[] known, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var connection = new NpgsqlConnection(database.Connection.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+            await using var command = new NpgsqlCommand(
+                """SELECT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE migration_id = ANY(@known))""", connection);
+            command.Parameters.AddWithValue("known", known);
+            return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+        }
+        catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.InsufficientPrivilege
+            or PostgresErrorCodes.InvalidCatalogName or PostgresErrorCodes.ObjectNotInPrerequisiteState)
+        {
+            // Not the app's, not this account's to read, dropped since it was found, or closed to connections while a
+            // restore swaps it.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A new database named <paramref name="name"/>, given every update of the app, as Start Over's empty one is; refused
+    /// when one has that name already. One that fails part-way is dropped again.
+    /// </summary>
+    public async Task CreateEmptyAsync(string name, CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        var made = target.WithDatabase(name);
+        await CreateNewAsync(target, name, cancellationToken);
+        try
+        {
+            await using var dbContext = new TinapayanRMSDbContext(TinapayanRMSDbContext.CreateOptions(made.Connection.ConnectionString));
+            await dbContext.Database.MigrateAsync(cancellationToken);
+        }
+        catch
+        {
+            await DropDatabaseAsync(target, name, CancellationToken.None);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// A new database named <paramref name="name"/> holding <paramref name="backup"/>: restored into a scratch database
+    /// first, checked and brought up to date as a restore's is, then given the name. The database the app has open is never
+    /// touched, and nothing is left of one that fails part-way.
+    /// </summary>
+    public async Task CreateFromBackupAsync(DatabaseBackup backup, string name, CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            await ReadHeaderAsync(target, backup.Path, cancellationToken);
+            await RefuseTakenNameAsync(target, name, cancellationToken);
+            var scratch = target.WithDatabase(name + "_restoring");
+            try
+            {
+                await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
+                await RestoreFileAsync(scratch, backup.Path, cancellationToken);
+                await BringUpToDateAsync(scratch, cancellationToken);
+                await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
+                await DisconnectEveryoneAsync(connection, scratch.Database, cancellationToken);
+                await ExecuteNamingAsync(connection, $"ALTER DATABASE {Quote(scratch.Database)} RENAME TO {Quote(name)}", name, cancellationToken);
+            }
+            finally
+            {
+                await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+            }
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <summary>Creates <paramref name="name"/> empty; refused, as one that's taken, when it's there already.</summary>
+    private static async Task CreateNewAsync(Target target, string name, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
+        await ExecuteNamingAsync(connection, $"CREATE DATABASE {Quote(name)} TEMPLATE template0 ENCODING 'UTF8'", name, cancellationToken);
+    }
+
+    /// <summary>A statement that gives a database <paramref name="name"/>, refused in the staff's words when one has it already.</summary>
+    private static async Task ExecuteNamingAsync(NpgsqlConnection connection, string sql, string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ExecuteAsync(connection, sql, cancellationToken);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.DuplicateDatabase)
+        {
+            throw new BusinessRuleException(NameTakenText(name), ex);
+        }
+    }
+
+    private static async Task RefuseTakenNameAsync(Target target, string name, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = @name)", connection);
+        command.Parameters.AddWithValue("name", name);
+        if ((bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+        {
+            throw new BusinessRuleException(NameTakenText(name));
+        }
+    }
+
+    private static string NameTakenText(string name) => $"There's a database named {name} already: choose another name, or open that one.";
+
     public void Delete(DatabaseBackup backup) => File.Delete(backup.Path);
 
     /// <summary>

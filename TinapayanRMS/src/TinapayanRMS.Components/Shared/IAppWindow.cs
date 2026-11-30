@@ -23,6 +23,12 @@ public interface IAppWindow
     void Close();
 
     /// <summary>
+    /// Ends the app and starts it again, asking nothing: what's unsaved or running was dealt with before
+    /// (DatabaseSwitch, through UnsavedChangesGuard). The new start opens whichever database is chosen by then.
+    /// </summary>
+    void Restart();
+
+    /// <summary>
     /// Cancels the print dialog if one is open, or opens in the next moments. The dialog draws the printout over the page
     /// and holds the page still while it's up, so the window's lock asks for this: nothing else takes it off the screen.
     /// </summary>

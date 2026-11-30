@@ -8,12 +8,15 @@ using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Presentation.Settings;
 
-/// <summary>A row of the Database tab's backups: when it was taken, what took it, and how big it is.</summary>
+/// <summary>A row of the Backups tab's backups: when it was taken, what took it, and how big it is.</summary>
 public sealed class DatabaseBackupRow(DatabaseBackup backup)
 {
     public DatabaseBackup Backup => backup;
 
     public DateTime TakenAt => backup.TakenAt;
+
+    /// <summary>The database it's of, from its name; blank for a file the app didn't name.</summary>
+    public string Database => backup.DatabaseName ?? string.Empty;
 
     public string Kind => backup.Kind switch
     {
@@ -30,16 +33,19 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
 }
 
 /// <summary>
-/// Settings' Database tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
+/// Settings' Backups tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
 /// shows the folder in File Explorer; Back Up Now takes one; Copy to… puts one elsewhere, such as a USB stick; Restore and Restore from File…
 /// put one back over the database, after a confirmation, and restart the app, whose screens all hold what was there before.
 /// Start Over empties the database, the password with it, after a safety backup, once the database's name and the app's
-/// password are typed, and restarts the app, which then asks for a new password.
+/// password are typed, and restarts the app, which then asks for a new password. Restore as New Database… makes a new
+/// database from the picked backup, leaving the open one as it is, and offers to open it (Settings → Databases).
 /// </summary>
 public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 {
     private readonly IBackupLibrary _backups;
     private readonly Action<string> _restartApp;
+    private readonly IDatabaseLibrary? _databases;
+    private readonly Func<string, Task>? _openDatabase;
 
     /// <summary>Set while a restore runs: closing then would cut it short, and the app restarts by itself once it's done.</summary>
     private bool _restoring;
@@ -77,7 +83,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public string? KeepsWindowOpen => BusyText is null ? null
         : _restoring ? "A restore is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
         : _startingOver ? "Start Over is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
-        : $"Settings → Database is still at work ({BusyText.TrimEnd('…')}). Close TinapayanRMS once it's done.";
+        : $"Settings → Backups is still at work ({BusyText.TrimEnd('…')}). Close TinapayanRMS once it's done.";
 
     /// <summary>Input: the backup's file name, to suggest. Output: where to copy it, or null when cancelled. The page shows the Save dialog (IFileDialogs).</summary>
     public Interaction<string, string?> ChooseCopyDestination { get; } = new();
@@ -94,6 +100,9 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public ScreenCommand RestoreCommand { get; }
 
     public ScreenCommand RestoreFromFileCommand { get; }
+
+    /// <summary>Makes a new database from the picked backup under a name typed, the open one untouched; then offers to open it.</summary>
+    public ScreenCommand RestoreAsNewCommand { get; }
 
     /// <summary>Empties the database, after asking, the database's name and the app's password typed, and a safety backup.</summary>
     public ScreenCommand StartOverCommand { get; }
@@ -129,12 +138,18 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public ScreenCommand ClearCopyFolderCommand { get; }
 
     /// <param name="restartApp">Closes the app and starts it again, after showing the message it's given.</param>
-    public DatabaseBackupsState(IBackupLibrary backups, Action<string> restartApp, ILogger logger, AutomaticBackups? automatic = null)
+    /// <param name="databases">The app's databases, for Restore as New Database; null in a screen built without them, which can't.</param>
+    /// <param name="openDatabase">Starts the app again on the database named, as Settings → Databases' Open does.</param>
+    public DatabaseBackupsState(
+        IBackupLibrary backups, Action<string> restartApp, ILogger logger, AutomaticBackups? automatic = null,
+        IDatabaseLibrary? databases = null, Func<string, Task>? openDatabase = null)
         : base(logger)
     {
         _backups = backups;
         _restartApp = restartApp;
         _automatic = automatic;
+        _databases = databases;
+        _openDatabase = openDatabase;
 
         OpenFolderCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
         {
@@ -237,7 +252,38 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
             Idle);
 
         StartOverCommand = new ScreenCommand(() => RunSafelyAsync(StartOverAsync), Idle);
+
+        RestoreAsNewCommand = new ScreenCommand(
+            () => RunSafelyAsync(() => RestoreAsNewAsync(SelectedBackup!.Backup)),
+            () => IdleWithBackup() && databases is not null && openDatabase is not null);
     }
+
+    /// <summary>
+    /// Asks for the new database's name, suggesting one after the backup's database, makes it from <paramref name="backup"/>
+    /// and offers to open it. A name the rules refuse, or a backup a restore would refuse, makes nothing.
+    /// </summary>
+    private async Task RestoreAsNewAsync(DatabaseBackup backup)
+    {
+        var typed = await PromptForText.Handle(new TextPromptRequest(
+            RestoreAsNewTitle, "Name", $"{backup.DatabaseName ?? "restored"}_copy", RestoreAsNewMessage(backup)));
+        if (typed is null)
+        {
+            return;
+        }
+
+        var name = await WhileBusyAsync(
+            "Making the new database…", () => Task.Run(() => _databases!.CreateFromBackupAsync(backup, typed, CancellationToken.None)));
+        if (await ConfirmDelete.Handle(DatabasesState.ConfirmOpenNewFromBackupText(name)))
+        {
+            await _openDatabase!(name);
+        }
+    }
+
+    public const string RestoreAsNewTitle = "Restore as New Database";
+
+    public static string RestoreAsNewMessage(DatabaseBackup backup) =>
+        $"A name for a new database holding the backup taken {backup.TakenAt:MMMM d, yyyy 'at' h:mm tt}: letters, digits and _. "
+        + "The database open now isn't touched.";
 
     /// <summary>
     /// Asks, then for the database's name and the app's password (when it has one), then empties the database and restarts
@@ -304,7 +350,8 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     private async Task<bool> RestoreAsync(DatabaseBackup backup)
     {
         var header = await Task.Run(() => _backups.InspectAsync(backup, CancellationToken.None));
-        if (!await ConfirmDelete.Handle(ConfirmRestoreText(header)))
+        var open = await Task.Run(() => _backups.DatabaseNameAsync(CancellationToken.None));
+        if (!await ConfirmDelete.Handle(ConfirmRestoreText(header, open)))
         {
             return false;
         }
@@ -324,9 +371,13 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         }
     }
 
-    public static string ConfirmRestoreText(BackupHeader header) =>
+    public static string ConfirmRestoreText(BackupHeader header, string? openDatabase = null) =>
         $"Restore the backup taken {header.TakenAt:MMMM d, yyyy 'at' h:mm tt}?"
         + Environment.NewLine + Environment.NewLine
+        + (openDatabase is null || string.Equals(header.DatabaseName, openDatabase, StringComparison.Ordinal) ? string.Empty
+            : $"It's a backup of {header.DatabaseName}, not of {openDatabase}, the database open now: {openDatabase}'s data is "
+              + "replaced with it. To keep both, use Restore as New Database… instead."
+              + Environment.NewLine + Environment.NewLine)
         + "All of the app's data is replaced with the backup's. What was saved since it was taken is lost, and so is anything "
         + "not saved yet on the other screens. A safety backup of the data as it is now is taken first."
         + Environment.NewLine + Environment.NewLine

@@ -128,7 +128,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         var automatic = CreateFailing(newestTakenAt: Today.AddDays(-daysOld));
         await automatic.RunAsync(Today, Cancellation);
 
-        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().BeNull("the next check may well put it right, and the Database tab says so meanwhile");
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().BeNull("the next check may well put it right, and the Backups tab says so meanwhile");
     });
 
     [Test]
@@ -325,6 +325,12 @@ public sealed class AutomaticBackupsTests : IDisposable
         public void Delete(DatabaseBackup backup) => throw new NotSupportedException();
 
         public Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task CreateEmptyAsync(string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task CreateFromBackupAsync(DatabaseBackup backup, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         /// <summary>What proving a backup fails with; null when it goes through.</summary>
         public Exception? ProofRefusal { get; set; }

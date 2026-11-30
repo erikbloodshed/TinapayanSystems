@@ -78,6 +78,20 @@ html, body {
     text-overflow: ellipsis;
 }
 
+/* The database open, when it isn't the installed one (TitleBar): a practice copy or another branch, in amber. */
+.titlebar-database {
+    margin-left: 10px;
+    padding: 1px 8px;
+    border: 1px solid #df8e1d; /* Latte Yellow */
+    border-radius: 10px;
+    color: #9a5f0c;
+    background: #faecd2;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
 .titlebar-fill {
     flex: 1;
     min-width: 8px;
@@ -946,4 +960,23 @@ input.e-input {
 .vim-sum .vim-sum-error {
     margin-left: 12px;
     color: #d20f39; /* Latte Red */
+}
+
+/* The other databases under the sign-in panel (SignInDatabases). */
+.sign-in-databases {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--card-border);
+}
+
+.sign-in-databases .caption {
+    margin: 0 0 8px;
+}
+
+/* A button per database, wrapped within the panel's column, and scrolled when there are many (a developer's server). */
+.sign-in-databases .button-row {
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 160px;
+    overflow-y: auto;
 }

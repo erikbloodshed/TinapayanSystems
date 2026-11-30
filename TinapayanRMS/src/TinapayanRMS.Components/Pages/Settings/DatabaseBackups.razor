@@ -2,15 +2,17 @@
 @using TinapayanRMS.ApplicationCore.Rules
 @inherits ScreenBase<DatabaseBackupsState>
 
-<PageTitle>Database · TinapayanRMS</PageTitle>
+<PageTitle>Backups · TinapayanRMS</PageTitle>
 
 <SettingsTabs />
 
-@* Settings → Database, with the computer's own dialogs: Open Folder shows the backups folder in File Explorer, Copy
+@* Settings → Backups (its address still /settings/database), with the computer's own dialogs: Open Folder shows the backups folder in File Explorer, Copy
    To… saves the picked backup where the Save dialog says, and Restore from File… opens one, which the screen state copies
    into the backups folder and restores. Also Copy To is a folder each automatic backup is copied to as well (a USB stick
    left in, or a synced cloud folder). Last Proved says when the weekly check last restored the newest backup into a
-   scratch copy. What went wrong with the last automatic backup, its copy, or the check, shows in amber. *@
+   scratch copy. What went wrong with the last automatic backup, its copy, or the check, shows in amber. Restore as New
+   Database… asks for a name in the Prompts dialog and makes a new database from the picked backup, the open one
+   untouched (Settings → Databases). *@
 <section class="card list-card">
     <h2 class="section-header">Database Backups</h2>
     <p class="caption">Copies of all of the app's data. One is taken automatically each day: as the app starts, and within the hour after midnight while it runs. The newest 14 of those are kept. Set Also Copy To, or copy one to a USB stick now and then, so a broken computer doesn't take every copy with it.</p>
@@ -51,6 +53,8 @@
         <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
         <CommandButton Command="State!.RestoreFromFileCommand" Icon="AppIcon.Upload" Label="Restore from File…"
                        Tooltip="Restores a backup file from elsewhere, such as one copied to a USB stick." />
+        <CommandButton Command="State!.RestoreAsNewCommand" Icon="AppIcon.Add" Label="Restore as New Database…"
+                       Tooltip="Makes a new database holding the picked backup, such as a practice copy, and leaves the one open now as it is." />
         @if (State!.BusyText is { } busy)
         {
             <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>
@@ -61,6 +65,7 @@
         <Columns>
             <GridColumn Field="Backup.Path" IsPrimaryKey="true" Visible="false" />
             <GridColumn Field="@nameof(DatabaseBackupRow.TakenAt)" HeaderText="Taken" Width="240" Format="MMM d, yyyy  h:mm tt" Type="ColumnType.DateTime" />
+            <GridColumn Field="@nameof(DatabaseBackupRow.Database)" HeaderText="Database" Width="200" />
             <GridColumn Field="@nameof(DatabaseBackupRow.Kind)" HeaderText="Kind" />
             <GridColumn Field="@nameof(DatabaseBackupRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
         </Columns>
@@ -103,7 +108,7 @@
         AddSubscription(State!.ChooseCopyFolder.RegisterHandler(async interaction =>
             interaction.SetOutput(await Dialogs.ChooseFolderAsync())));
 
-        // Start Over's database name and password: the page's Prompts dialog.
+        // Start Over's database name and password, and Restore as New Database's name: the page's Prompts dialog.
         AddSubscription(State!.PromptForText.RegisterHandler(async interaction =>
             interaction.SetOutput(await Prompts.AskAsync(interaction.Input))));
     }

@@ -62,6 +62,65 @@ public class InstallationSettingsTests
             .Should().Be("shop;data");
     }
 
+    [Test]
+    public async Task The_users_choice_goes_over_the_installed_database_which_is_kept_for_the_app()
+    {
+        using var folder = new ScratchFolder();
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_shop\r\n");
+        var choice = Path.Combine(folder.Path, "choice.ini");
+        await File.WriteAllTextAsync(choice, "[Database]\nName=practice\n");
+
+        var settings = ReadWithChoice(folder.Path, choice);
+
+        InstallationSettings.DatabaseOf(settings).Should().Be("practice");
+        settings[InstallationSettings.InstalledDatabaseKey].Should().Be("tinapayan_shop");
+        settings[InstallationSettings.ChoiceFileKey].Should().Be(choice);
+        new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default")).Username.Should().Be("tinapayanrms");
+    }
+
+    [Test]
+    public async Task With_no_choice_it_is_the_installed_database()
+    {
+        using var folder = new ScratchFolder();
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_shop\r\n");
+
+        var settings = ReadWithChoice(folder.Path, Path.Combine(folder.Path, "no such choice.ini"));
+
+        InstallationSettings.DatabaseOf(settings).Should().Be("tinapayan_shop");
+        settings[InstallationSettings.InstalledDatabaseKey].Should().Be("tinapayan_shop");
+    }
+
+    [Test]
+    public void A_choice_is_written_and_read_back_and_the_installed_one_clears_it()
+    {
+        using var folder = new ScratchFolder();
+        var path = Path.Combine(folder.Path, "Databases", "copy.ini");
+        var choice = new DatabaseChoiceFile(path, installed: "tinapayanrms", open: "tinapayanrms");
+
+        choice.Choose("practice");
+        InstallationSettings.DatabaseOf(ReadWithChoice(folder.Path, path)).Should().Be("practice");
+        Directory.GetFiles(Path.GetDirectoryName(path)!).Should().ContainSingle("the partial file it was written to has taken its name");
+
+        choice.Choose("tinapayanrms");
+        File.Exists(path).Should().BeFalse("the app follows the installed database again");
+        InstallationSettings.DatabaseOf(ReadWithChoice(folder.Path, path)).Should().Be("tinapayanrms");
+    }
+
+    [Test]
+    public void A_copy_that_keeps_no_choice_refuses_one()
+    {
+        var choose = () => new DatabaseChoiceFile(null, "tinapayanrms", "tinapayanrms").Choose("practice");
+
+        choose.Should().Throw<InvalidOperationException>();
+    }
+
+    private static IConfiguration ReadWithChoice(string folder, string choiceFile) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection([new("ConnectionStrings:Default", AppConnection)])
+            .AddInstallationSettings(folder)
+            .AddDatabaseChoice(choiceFile)
+            .Build();
+
     private static IConfiguration Read(string folder) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection([new("ConnectionStrings:Default", AppConnection)])

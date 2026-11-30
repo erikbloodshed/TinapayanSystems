@@ -1,0 +1,85 @@
+@using System.Collections.Specialized
+@implements IDisposable
+@inject DatabasesState Databases
+
+@* Under the sign-in panel (SignInScreen), when the app has other databases than the one open: a button for each, which
+   starts the app again on it (Settings → Databases' Open, DatabaseSwitch). Each database has its own password, so a
+   forgotten one, or one that couldn't be opened, never keeps the user from the others. Plain buttons rather than a
+   picker: the locked panel takes keys only in its own boxes (tinapayan.lockKeys), and there are only ever a few. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws.Drawn();
+}
+@if (_others.Count > 0)
+{
+    <div class="sign-in-databases">
+        <p class="caption">Database: <strong>@Databases.OpenName</strong>. To open another one instead:</p>
+        <div class="button-row">
+            @foreach (var other in _others)
+            {
+                <ActionButton @key="other.Name" Label="@other.Name" Flat="true" Disabled="_opening" OnClick="other.Open"
+                              Tooltip="@($"Starts TinapayanRMS again on {other.Name}, which asks for its own password.")" />
+            }
+        </div>
+        @if (_tried && Databases.ErrorMessage is { } error)
+        {
+            <p class="sign-in-error" role="alert">@error</p>
+        }
+    </div>
+}
+
+@code {
+    private readonly RedrawGate _redraws;
+
+    // The other databases, with their buttons' handlers, made once each time the list changes.
+    private List<(string Name, Func<Task> Open)> _others = [];
+    private bool _opening;
+    private bool _tried;
+
+    public SignInDatabases()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Databases.Databases.CollectionChanged += OnDatabasesChanged;
+        Databases.PropertyChanged += OnStateChanged;
+        Rebuild();
+
+        // A server out of reach lists nothing, and the panel says why itself.
+        await Databases.LoadCommand.ExecuteAsync();
+    }
+
+    private void OnDatabasesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Rebuild();
+        _redraws.Request();
+    }
+
+    private void OnStateChanged(object? sender, PropertyChangedEventArgs e) => _redraws.Request();
+
+    private void Rebuild() =>
+        _others = [.. Databases.Databases.Where(row => !row.IsOpen).Select(row => (row.Name, (Func<Task>)(() => OpenAsync(row.Name))))];
+
+    private async Task OpenAsync(string name)
+    {
+        _opening = true;
+        _tried = true;
+        try
+        {
+            await Databases.OpenAsync(name);
+        }
+        finally
+        {
+            _opening = false;
+            _redraws.Request();
+        }
+    }
+
+    public void Dispose()
+    {
+        Databases.Databases.CollectionChanged -= OnDatabasesChanged;
+        Databases.PropertyChanged -= OnStateChanged;
+    }
+}

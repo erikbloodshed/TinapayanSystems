@@ -27,6 +27,10 @@ public sealed class FakeAppWindow : IAppWindow
 
     public void Close() => Closed++;
 
+    public int Restarted { get; private set; }
+
+    public void Restart() => Restarted++;
+
     public void ClosePrintDialog() => PrintDialogsClosed++;
 
     /// <summary>Where the page was saved as a PDF, each time.</summary>

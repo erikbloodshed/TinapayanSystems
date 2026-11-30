@@ -26,6 +26,23 @@ public class TitleBarTests
     }
 
     [Test]
+    public async Task The_database_open_shows_beside_the_heading_only_when_it_isnt_the_installed_one()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var databases = context.Services.GetRequiredService<InMemoryDatabases>();
+
+        context.Render<TitleBar>().FindAll(".titlebar-database").Should().BeEmpty("the installed database is the shop's own");
+
+        databases.OpenName = "practice";
+        var bar = context.Render<TitleBar>();
+        bar.Find(".titlebar-database").TextContent.Should().Be("practice");
+        bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().NotContain("Database: practice", "it's caption, which drags the window");
+
+        bar.Render(parameters => parameters.Add(b => b.Locked, true));
+        bar.Find(".titlebar-database").TextContent.Should().Be("practice", "the sign-in panel says which database it signs in to");
+    }
+
+    [Test]
     public async Task Minimize_and_Close_are_the_windows()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();

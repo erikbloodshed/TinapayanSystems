@@ -154,7 +154,7 @@ The column heading changes to show which one you're looking at. Only the grams a
 
 - **The window** opens in the middle of the screen the mouse pointer is on. On a screen too small for it, it opens as large as the screen leaves room for, above the taskbar. Only one copy of the app opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open (see [Troubleshooting](#14-troubleshooting-and-questions)).
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
-- **The title bar**, along the top, has the app's name on the left, and **Find**, **Lock**, **Back**, **Forward**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find**, **Lock**, **Back**, **Forward**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Assemblies**, **Products**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
   - Each screen keeps its place until you close the app. **Raw Materials**, **Sub-Assemblies** and **Products** keep every record you've opened, each in a tab of its own along the top, with what you've typed into it: going to another screen asks nothing, and coming back finds them as you left them (see [Editing and saving](#editing-and-saving)).
   - **Settings** opens on its first tab, **Units of Measure**.
@@ -162,16 +162,16 @@ The column heading changes to show which one you're looking at. Only the grams a
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the record tabs you've shown, Settings' tabs included, like a web browser. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
 - **Find** (the magnifier at the top right, before Back, or **Ctrl+K** from anywhere) looks up any raw material, sub-assembly or product by name and opens it on its own screen: in its tab if it's open already, otherwise in the preview tab. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Assembly or Product) and its category or role. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-assembly that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either. Changes you haven't saved on the screen you leave stay in their tab.
 - Changes made on one screen show up on another the next time you open it.
-- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-assembly or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each tab with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
-- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Database** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-assembly or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
+- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-assembly or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each tab with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
+- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-assembly or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
 
 ### Signing in and locking
 
 The app has one password, for whoever uses it: there's no user name.
 
-- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#14-troubleshooting-and-questions)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed.
+- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#14-troubleshooting-and-questions)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed. When the PC has more than one of the app's databases, the others are listed under the password box: press one to open it instead (see [Databases](#databases)). Each database has its own password.
 - **Lock** (the padlock at the top right, before Back) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
-- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A backup running in Settings → Database carries on while it's locked. Windows' print window counts as no movement in the app, so one left open is cancelled as the window locks, and nothing is printed: its preview doesn't stay on the screen for anyone to read. Sign in and press **Print** again to go on.
+- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A backup running in Settings → Backups carries on while it's locked. Windows' print window counts as no movement in the app, so one left open is cancelled as the window locks, and nothing is printed: its preview doesn't stay on the screen for anyone to read. Sign in and press **Print** again to go on.
 - **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
 - **Closing a locked window** still asks about changes you haven't saved, as it always does.
 - The password is kept in the app's data, so it's the same for every Windows user on the PC, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user can clear it (see [Troubleshooting](#14-troubleshooting-and-questions)), so keep that Windows sign-in to yourself too.
@@ -307,7 +307,7 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens as a screen of its own, and has nine tabs inside it: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security** and **Database**. Each list tab works the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**. Leave Settings by clicking another screen's tab, or close its tab with its **✕**.
+Open **Settings** from the gear at the bottom of the activity bar. It opens as a screen of its own, and has ten tabs inside it: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. Each list tab works the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**. Leave Settings by clicking another screen's tab, or close its tab with its **✕**.
 
 ### Units of Measure
 
@@ -414,12 +414,28 @@ The app's password and how soon the window locks itself (see [Signing in and loc
 - **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
 - **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**; it takes effect at once.
 
-### Database
+### Databases
 
-Backups of all of the app's data: every raw material, price, sub-assembly, product and setting.
+A database holds a whole set of the app's data: its raw materials, sub-assemblies, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
+
+- **Open Now** is the database the app is working in. When it isn't the installed one, the title bar shows its name in amber beside the app's name, so a practice copy is never taken for the shop's own data.
+- **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS from its installer](#install-tinapayanrms-from-its-installer-msi)). The Recipe API, which TinapayanBMS reads the recipes from, always reads this one, whichever the app has open.
+- The list shows every database of the app's on this PC, with its **Size (MB)**, and which is **Installed** and which is **Open now**.
+- **Open** starts the app again on the database picked in the list. It asks first. Anything not saved on the other screens is asked about as closing the window asks, and **Cancel** there leaves the app as it was. The database opened asks for its own password: each one has its own.
+- **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
+- To make one from a backup, such as a practice copy of today's data, use **Restore as New Database…** on the [Backups](#backups) tab.
+- **Refresh** lists the databases again.
+
+The sign-in page lists the other databases too, under the password box: press one to open it instead. So a practice database whose password you've forgotten never keeps you out of the shop's own.
+
+Each database has its own backups, named after it, in the same folder (see [Backups](#backups)). The app takes the day's automatic backup of the database it has open, so a database nobody opens gets no new automatic backups. A database isn't deleted from the app: ask whoever set up the app if one is no longer needed.
+
+### Backups
+
+Backups of all of the data in the database the app has open: every raw material, price, sub-assembly, product and setting.
 
 - **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanRMS\Backups*. **Open Folder** shows it in File Explorer. Everyone who uses the app on this computer shares the folder.
-- The list shows every backup, newest first: when it was **Taken**, its **Kind** and its **Size (MB)**.
+- The list shows every backup, newest first: when it was **Taken**, the **Database** it's of, its **Kind** and its **Size (MB)**. Backups of every database on the PC are listed together.
   - **Manual**: taken with **Back Up Now**.
   - **Automatic**: the app takes one by itself each day, while it's open: when it starts, and if it's left open overnight, within the hour after midnight. The newest 14 are kept, and older automatic ones are deleted.
   - **Before restore**: the safety backup a restore takes of the data it replaces.
@@ -439,6 +455,8 @@ Backups of all of the app's data: every raw material, price, sub-assembly, produ
   - A backup from an earlier version of TinapayanRMS is brought up to date as it's restored.
   - A backup from a later version is refused, and nothing changes. Update the app first.
   - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
+  - A backup of another database (its **Database** isn't the one open) can be restored too, and the question says so first: its data takes the place of the open database's. To keep both, use **Restore as New Database…** instead.
+- **Restore as New Database…** makes a new database holding the backup picked in the list, and leaves the database open now as it is: no safety backup is needed. It asks for the new database's name, suggesting the backup's database's name with *_copy*, then asks whether to open it now (see [Databases](#databases)). It keeps the backup's password. A backup from an earlier version is brought up to date, and one from a later version is refused, as a restore's is.
 - **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
 - **Start Over…**, under the list, empties the data, as a new database is: every raw material, price, sub-assembly and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
 
@@ -1411,21 +1429,29 @@ Plan it in TinapayanBMS's **Plan** tab: see [Production Plan](#11-production-pla
 
 ### Back up to a USB stick
 
-To have it done every day, set the USB stick as **Also Copy To** on the **Database** tab and leave it plugged in. To copy one now:
+To have it done every day, set the USB stick as **Also Copy To** on the **Backups** tab and leave it plugged in. To copy one now:
 
 1. Put in the USB stick.
-2. Open **Settings**, then the **Database** tab.
+2. Open **Settings**, then the **Backups** tab.
 3. Press **Back Up Now**. The new backup is picked in the list.
 4. Press **Copy To…**, pick the USB stick, and press **Save**.
 
 ### Restore a backup
 
-1. Open **Settings**, then the **Database** tab.
+1. Open **Settings**, then the **Backups** tab.
 2. Pick the backup in the list. For a backup on a USB stick, press **Restore from File…** and pick the file instead.
 3. Press **Restore**, read the message, and press **Yes**.
 4. Wait while it restores. The window then starts its screens afresh, with the backup's data.
 
 If the data restored wasn't the one you wanted, the **Before restore** backup holds what was there just before. Restore that one to undo it.
+
+### Practise on a copy of the shop's data
+
+1. Open **Settings**, then the **Backups** tab, and press **Back Up Now**. The new backup is picked in the list.
+2. Press **Restore as New Database…**, type a name such as *practice*, and press **OK**.
+3. When it asks whether to open it now, press **Yes**. The app starts again on the copy, with *practice* in amber in the title bar. Sign in with the shop's usual password.
+4. Try whatever you like: the shop's own data isn't touched.
+5. To go back, open **Settings** → **Databases**, pick the installed database and press **Open**, or pick it under the password box as the app opens.
 
 ### Send a report to Excel
 
@@ -1498,8 +1524,8 @@ To remove TinapayanRMS **and its data**, after a trial install or before a PC le
 
 A new version of the app sometimes needs to add to how the data is kept, such as the table for the password. You don't have to do anything for it:
 
-- **The first time the new version opens**, before it asks for the password, it sees the data is from an earlier version. It takes a backup of it, listed in **Settings → Database** as **Before update**, then brings the data up to the new version. The password box says so while it works; it takes a few seconds. This happens once: the next start opens as usual.
-- **On a PC where the app's data isn't there yet**, the app makes it, empty, and asks you to set a password. Then set things up as in [First-time setup](#3-first-time-setup), or restore a backup in Settings → Database.
+- **The first time the new version opens**, before it asks for the password, it sees the data is from an earlier version. It takes a backup of it, listed in **Settings → Backups** as **Before update**, then brings the data up to the new version. The password box says so while it works; it takes a few seconds. This happens once: the next start opens as usual.
+- **On a PC where the app's data isn't there yet**, the app makes it, empty, and asks you to set a password. Then set things up as in [First-time setup](#3-first-time-setup), or restore a backup in Settings → Backups.
 - **If several PCs use the same data**, update them all. The first one to open the new version updates the data, and a PC still on the older version then won't open, saying the data was updated by a newer version: install the newer version there too.
 - **If the backup can't be taken**, nothing is changed and the password box says why. Nothing is updated without a backup to go back to.
 
@@ -1518,7 +1544,7 @@ Without `-Msi`, the script puts the data back only, and you install the older ve
 ### Move TinapayanRMS to a new PC
 
 1. Install PostgreSQL 18 on the new PC.
-2. Copy the newest backup from the old PC to the new one: the folder **Also Copy To** copies to, or **Copy To…** in **Settings → Database**. If the old PC won't start, the copy in the **Also Copy To** folder is the one to use.
+2. Copy the newest backup from the old PC to the new one: the folder **Also Copy To** copies to, or **Copy To…** in **Settings → Backups**. If the old PC won't start, the copy in the **Also Copy To** folder is the one to use.
 3. Install TinapayanRMS from its installer (see [Install TinapayanRMS from its installer (MSI)](#install-tinapayanrms-from-its-installer-msi)), but don't open it yet. On its Database page, give the name the data had on the old PC, which is in the backup's file name before the date: *tinapayanrms* in *tinapayanrms_20261124_000512_auto.backup*.
 4. Open PowerShell on the new PC, as the Windows user who'll use the app, and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Setup-Database.ps1" -Backup <the backup file>`. It asks for the password of PostgreSQL's *postgres* account, chosen when PostgreSQL was installed. It sets up the app's sign-in to PostgreSQL and restores the backup as the app's data, under the name the installer was given.
 5. Open TinapayanRMS. If the backup is from an earlier version, the first start updates it.

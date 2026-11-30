@@ -1,0 +1,65 @@
+using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
+
+namespace TinapayanRMS.UseCases.Database;
+
+/// <summary>
+/// The databases on this PC's server that hold the app's data, and which one the app opens for this Windows user
+/// (Settings → Databases, Restore as New Database on the Backups tab, and the sign-in panel's Open Another Database). A
+/// new one is made empty or from a backup, under a name DatabaseNameRules takes; the database open is never touched. What
+/// the user opens takes effect as the app starts again, which the screen asks the window for. A refusal is a
+/// <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// </summary>
+public interface IDatabaseLibrary
+{
+    /// <summary>The installed database, which the Recipe API reads.</summary>
+    string InstalledName { get; }
+
+    /// <summary>The database the app has open.</summary>
+    string OpenName { get; }
+
+    /// <summary>The app's databases on the server, by name.</summary>
+    Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Makes a new empty database under <paramref name="typedName"/>, as DatabaseNameRules takes it; returns its name.</summary>
+    Task<string> CreateEmptyAsync(string? typedName, CancellationToken cancellationToken);
+
+    /// <summary>Makes a new database from <paramref name="backup"/> under <paramref name="typedName"/>; returns its name.</summary>
+    Task<string> CreateFromBackupAsync(DatabaseBackup backup, string? typedName, CancellationToken cancellationToken);
+
+    /// <summary>Opens <paramref name="name"/> from the app's next start on.</summary>
+    void Choose(string name);
+}
+
+/// <inheritdoc cref="IDatabaseLibrary"/>
+public sealed class DatabaseLibrary(IDatabaseBackups backups, IDatabaseChoice choice) : IDatabaseLibrary
+{
+    public string InstalledName => choice.Installed;
+
+    public string OpenName => choice.Open;
+
+    public Task<IReadOnlyList<AppDatabase>> ListAsync(CancellationToken cancellationToken) => backups.ListAppDatabasesAsync(cancellationToken);
+
+    public async Task<string> CreateEmptyAsync(string? typedName, CancellationToken cancellationToken)
+    {
+        var name = await NewNameAsync(typedName, cancellationToken);
+        await backups.CreateEmptyAsync(name, cancellationToken);
+        return name;
+    }
+
+    public async Task<string> CreateFromBackupAsync(DatabaseBackup backup, string? typedName, CancellationToken cancellationToken)
+    {
+        var name = await NewNameAsync(typedName, cancellationToken);
+        await backups.CreateFromBackupAsync(backup, name, cancellationToken);
+        return name;
+    }
+
+    public void Choose(string name) => choice.Choose(name);
+
+    /// <summary>
+    /// The name checked against the app's databases. The server's others (another app's) are found by the server itself,
+    /// which refuses a name that's taken.
+    /// </summary>
+    private async Task<string> NewNameAsync(string? typedName, CancellationToken cancellationToken) =>
+        DatabaseNameRules.NewName(typedName, (await backups.ListAppDatabasesAsync(cancellationToken)).Select(database => database.Name));
+}

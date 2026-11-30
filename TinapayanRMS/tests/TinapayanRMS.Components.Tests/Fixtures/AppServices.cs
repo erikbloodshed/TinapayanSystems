@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.Blazor;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Shared;
+using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;
 
@@ -34,6 +35,9 @@ public static class AppServices
         // Settings → Printing, which Export to PDF reads as it prints, in memory too.
         context.Services.AddSingleton<InMemoryPrintSettings>();
         context.Services.AddSingleton<IPrintSettingsRepository>(provider => provider.GetRequiredService<InMemoryPrintSettings>());
+        // The app's databases, which Settings → Databases, the title bar and the sign-in panel list, with no server.
+        context.Services.AddSingleton<InMemoryDatabases>();
+        context.Services.AddSingleton<IDatabaseLibrary>(provider => provider.GetRequiredService<InMemoryDatabases>());
         context.Services.AddSingleton<FakeAppWindow>();
         context.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<FakeAppWindow>());
         return context;

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Infrastructure;
 using TinapayanRMS.Presentation.App;
 using TinapayanRMS.Presentation.PriceSimulator;
@@ -59,6 +60,9 @@ public class ServiceRegistrationTests
     [Arguments(typeof(CostingDefaultsState))]
     [Arguments(typeof(KeyboardState))]
     [Arguments(typeof(DatabaseBackupsState))]
+    [Arguments(typeof(DatabasesState))]
+    [Arguments(typeof(DatabaseSwitch))]
+    [Arguments(typeof(IDatabaseChoice))]
     [Arguments(typeof(ScreenLinks))]
     [Arguments(typeof(Notices))]
     [Arguments(typeof(Confirmations))]

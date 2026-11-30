@@ -18,7 +18,7 @@ using TinapayanRMS.UseCases.Database;
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Database tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
+/// Settings' Backups tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
 /// a restore never touches the database the other UI tests share.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
@@ -255,10 +255,95 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         _backups.List().Should().BeEmpty();
     });
 
-    private DatabaseBackupsState CreateState()
+    [Test]
+    public Task Restore_as_New_Database_makes_one_from_the_backup_leaves_the_open_one_and_opens_it_when_asked() => UiThread.RunAsync(async () =>
     {
+        var opened = new List<string>();
+        var state = CreateState(opened);
+        await AddCategoryAsync("Breads");
+        await state.BackUpNowCommand.ExecuteAsync();
+        await AddCategoryAsync("Cakes");
+        TextPromptRequest? prompt = null;
+        state.PromptForText.RegisterHandler(interaction =>
+        {
+            prompt = interaction.Input;
+            interaction.SetOutput(interaction.Input.InitialValue);
+        });
+        string? asked = null;
+        state.ConfirmDelete.RegisterHandler(interaction =>
+        {
+            asked = interaction.Input;
+            interaction.SetOutput(true);
+        });
+        await using var made = ThrowawayDatabase.Of(fixture.ConnectionString, _database.Name + "_copy");
+
+        await state.RestoreAsNewCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        prompt!.Title.Should().Be(DatabaseBackupsState.RestoreAsNewTitle);
+        prompt.InitialValue.Should().Be(made.Name, "the name suggested is the backup's database's, with _copy");
+        asked.Should().Be(DatabasesState.ConfirmOpenNewFromBackupText(made.Name));
+        opened.Should().Equal(made.Name);
+        await using (var dbContext = made.CreateDbContext())
+        {
+            (await dbContext.RawMaterialCategories.Select(c => c.Name).ToListAsync(Cancellation)).Should().Equal("Breads");
+        }
+
+        (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
+        _restarts.Should().BeEmpty("the open database wasn't restored over");
+    });
+
+    [Test]
+    public Task Restore_as_New_Database_under_a_name_the_rules_refuse_makes_nothing() => UiThread.RunAsync(async () =>
+    {
+        var opened = new List<string>();
+        var state = CreateState(opened);
+        await state.BackUpNowCommand.ExecuteAsync();
+        state.PromptForText.RegisterHandler(interaction => interaction.SetOutput("2nd copy"));
+
+        await state.RestoreAsNewCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().Be(DatabaseNameRules.RuleText);
+        opened.Should().BeEmpty();
+    });
+
+    [Test]
+    public Task Restoring_another_databases_backup_says_whose_it_is_before_anything_changes() => UiThread.RunAsync(async () =>
+    {
+        await using var other = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation);
+        using (var otherBackups = new DatabaseBackups(other.CreateDbContextFactory(), _folder))
+        {
+            await otherBackups.BackUpAsync(BackupKind.Manual, Cancellation);
+        }
+
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+        state.SelectedBackup = state.Backups.Single();
+        state.SelectedBackup.Database.Should().Be(other.Name);
+        string? asked = null;
+        state.ConfirmDelete.RegisterHandler(interaction =>
+        {
+            asked = interaction.Input;
+            interaction.SetOutput(false);
+        });
+
+        await state.RestoreCommand.ExecuteAsync();
+
+        asked.Should().Contain($"It's a backup of {other.Name}, not of {_database.Name}, the database open now");
+        _restarts.Should().BeEmpty();
+    });
+
+    private DatabaseBackupsState CreateState(List<string>? opened = null)
+    {
+        var databases = new DatabaseLibrary(_backups, new StayingChoice(_database.Name));
         return new DatabaseBackupsState(
-            new BackupLibrary(_backups, new AccessSettingsRepository(_database.CreateDbContextFactory())), _restarts.Add, new LoggerConfiguration().CreateLogger());
+            new BackupLibrary(_backups, new AccessSettingsRepository(_database.CreateDbContextFactory())), _restarts.Add, new LoggerConfiguration().CreateLogger(),
+            databases: databases,
+            openDatabase: name =>
+            {
+                opened?.Add(name);
+                return Task.CompletedTask;
+            });
     }
 
     private async Task AddCategoryAsync(string name)

@@ -14,6 +14,13 @@ public sealed class App(IServiceProvider services) : Application
     /// </summary>
     public static void End(IServiceProvider services)
     {
+        if (WinUI.AppWindowChrome.Restarting)
+        {
+            // Another database was opened: a new copy, which waits for this one to end. Started while the log still takes
+            // a failure.
+            WinUI.AppWindowChrome.StartAgain();
+        }
+
         BackgroundWork.Stop(services);
         Environment.Exit(0);
     }

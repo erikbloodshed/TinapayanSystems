@@ -65,6 +65,25 @@ public interface IDatabaseBackups
     void Delete(DatabaseBackup backup);
 
     /// <summary>
+    /// The databases on the app's server that hold the app's data (any of its updates recorded), by name, with their sizes:
+    /// the ones Settings → Databases can open. The backups' scratch databases and other apps' aren't among them.
+    /// </summary>
+    Task<IReadOnlyList<AppDatabase>> ListAppDatabasesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a new database named <paramref name="name"/> on the app's server, with every update of the app and only what a
+    /// new database starts with. Refused when a database has that name; nothing is left of one that fails part-way.
+    /// </summary>
+    Task CreateEmptyAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a new database named <paramref name="name"/> from <paramref name="backup"/>, brought up to this version of the
+    /// app as a restore's is, refused as a restore refuses one; the database the app has open is never touched. Refused
+    /// when a database has that name; nothing is left of one that fails part-way.
+    /// </summary>
+    Task CreateFromBackupAsync(DatabaseBackup backup, string name, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Proves <paramref name="backup"/> can be restored: restores it into a scratch database of its own, as a restore does
     /// before the swap, counts what it holds, and drops it again. The database itself is never touched. A file that isn't a
     /// backup, one that fails to restore, or one that isn't the app's data throws.
@@ -111,3 +130,6 @@ public sealed record BackupProof(DatabaseBackup Backup, int Updates, long RawMat
 
 /// <summary>A restore that went through: the safety backup taken before it, and how many app updates the backup needed.</summary>
 public sealed record RestoredBackup(DatabaseBackup SafetyBackup, int UpdatesApplied);
+
+/// <summary>A database on the app's server that holds the app's data, and how big it is on the disk.</summary>
+public sealed record AppDatabase(string Name, long SizeBytes);

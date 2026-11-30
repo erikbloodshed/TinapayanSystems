@@ -48,6 +48,14 @@ public static class ServiceRegistration
     public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder configuration) =>
         InstallationSettings.AddInstallationSettings(configuration, AppContext.BaseDirectory);
 
+    /// <summary>
+    /// The database this Windows user opened in Settings → Databases, kept in <paramref name="choiceFile"/>, over the
+    /// installed one (InstallationSettings.AddDatabaseChoice). Here because the app reaches Infrastructure only through
+    /// this project.
+    /// </summary>
+    public static IConfigurationBuilder AddDatabaseChoice(this IConfigurationBuilder configuration, string choiceFile) =>
+        InstallationSettings.AddDatabaseChoice(configuration, choiceFile);
+
     /// <param name="viewStateFile">
     /// The file the screens' conveniences are kept in for the Windows user (the lists' open folders, the Vim keys, the
     /// reports' columns, the backups' second folder).
@@ -64,6 +72,14 @@ public static class ServiceRegistration
         // The database made ready for this version as the app opens, once, before the sign-in panel reads it: a backup and
         // the updates it lacks (here, not in DatabaseHost: the Recipe API and the MCP server never change the database).
         services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        // Which database this Windows user opened (Settings → Databases), kept in the file MauiProgram named; the installed
+        // one, the Recipe API's, as the connection string had it before the choice. A host that keeps no choice (the tests,
+        // the benchmarks) has no file, and the open database counts as the installed one.
+        var openDatabase = InstallationSettings.DatabaseOf(configuration);
+        services.AddSingleton<IDatabaseChoice>(new DatabaseChoiceFile(
+            configuration[InstallationSettings.ChoiceFileKey],
+            configuration[InstallationSettings.InstalledDatabaseKey] ?? openDatabase,
+            openDatabase));
         services.AddSingleton<DatabaseReadiness>();
         services.AddSingleton<SavedProductReader>();
         services.AddSingleton<ProductVersionRecorder>();
@@ -131,9 +147,20 @@ public static class ServiceRegistration
             provider.GetRequiredService<IBackupLibrary>(),
             message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
             provider.GetRequiredService<Serilog.ILogger>(),
-            provider.GetRequiredService<AutomaticBackups>()));
+            provider.GetRequiredService<AutomaticBackups>(),
+            provider.GetRequiredService<IDatabaseLibrary>(),
+            name => provider.GetRequiredService<DatabaseSwitch>().OpenAsync(name)));
         // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
         services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
+
+        // Settings → Databases, and the sign-in panel's list: opening one starts the app again on it (DatabaseSwitch).
+        services.AddScoped<DatabaseSwitch>();
+        services.AddScoped(provider => new DatabasesState(
+            provider.GetRequiredService<IDatabaseLibrary>(),
+            name => provider.GetRequiredService<DatabaseSwitch>().OpenAsync(name),
+            provider.GetRequiredService<Serilog.ILogger>()));
+        // A database being made keeps the window open, as a backup does.
+        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabasesState>());
         // Started by the MAUI app once it's built, as a web host starts its hosted services.
         services.AddHostedService<StartupTasks>();
 
@@ -189,6 +216,7 @@ public static class ServiceRegistration
         services.AddSingleton<IAccessSettingsEditor, AccessSettingsEditor>();
         services.AddSingleton<IBackupLibrary, BackupLibrary>();
         services.AddSingleton<IDatabaseUpdates, DatabaseUpdates>();
+        services.AddSingleton<IDatabaseLibrary, DatabaseLibrary>();
         services.AddSingleton<IQuickFindQueries, QuickFindQueries>();
         services.AddSingleton<IReportQueries, ReportQueries>();
         services.AddSingleton<IPriceSimulatorQueries, PriceSimulatorQueries>();
