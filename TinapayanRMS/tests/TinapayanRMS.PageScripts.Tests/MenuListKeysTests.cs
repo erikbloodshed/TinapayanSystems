@@ -10,9 +10,11 @@ namespace TinapayanRMS.PageScripts.Tests;
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class MenuListKeysTests(EdgeBrowser edge)
 {
-    // As Syncfusion draws an open list from MenuButton's PopupContent: the list itself takes the cursor as Enter opens it.
+    // As Syncfusion draws an open list from MenuButton's PopupContent, its button naming it: Enter leaves the cursor on the
+    // button, or on the list itself.
     private const string Markup =
         """
+        <button id="opener" class="e-dropdown-btn" aria-expanded="true" aria-owns="list">databases</button>
         <div id="list" class="e-dropdown-popup e-popup-open" tabindex="0">
             <div class="drop-down-items">
                 <button id="branch">branch_2</button>
@@ -34,30 +36,41 @@ public sealed class MenuListKeysTests(EdgeBrowser edge)
     [Arguments(new[] { "End", "Home" }, "branch")]
     public async Task The_arrows_Home_and_End_move_among_the_lists_buttons_going_round_past_a_disabled_one(string[] keys, string lands)
     {
-        await using var page = await OpenAsync();
-        await page.EvaluateAsync("document.getElementById('list').focus()");
+        foreach (var from in new[] { "list", "opener" })
+        {
+            await using var page = await OpenAsync();
+            await PressFromAsync(page, from, keys, lands);
+        }
+    }
+
+    private static async Task PressFromAsync(ScriptPage page, string from, string[] keys, string lands)
+    {
+        await page.EvaluateAsync($"document.getElementById('{from}').focus()");
 
         foreach (var key in keys)
         {
             await page.Keyboard.PressAsync(key);
         }
 
-        (await page.EvaluateAsync<string>("document.activeElement.id")).Should().Be(lands);
+        (await page.EvaluateAsync<string>("document.activeElement.id")).Should().Be(lands, $"from the {from}");
         (await page.EvaluateAsync<string>("window.heard.join()")).Should().BeEmpty("a key that moved the cursor goes no further");
     }
 
     [Test]
-    public async Task A_closed_list_and_a_button_outside_one_leave_the_keys_alone()
+    public async Task A_closed_list_its_button_and_a_button_outside_one_leave_the_keys_alone()
     {
         await using var page = await OpenAsync();
         await page.EvaluateAsync("document.getElementById('list').classList.remove('e-popup-open')");
         await page.EvaluateAsync("document.getElementById('branch').focus()");
         await page.Keyboard.PressAsync("ArrowDown");
+        await page.EvaluateAsync("document.getElementById('opener').setAttribute('aria-expanded', 'false')");
+        await page.EvaluateAsync("document.getElementById('opener').focus()");
+        await page.Keyboard.PressAsync("Home");
         await page.EvaluateAsync("document.getElementById('outside').focus()");
         await page.Keyboard.PressAsync("End");
 
         (await page.EvaluateAsync<string>("document.activeElement.id")).Should().Be("outside");
-        (await page.EvaluateAsync<string>("window.heard.join()")).Should().Be("ArrowDown,End");
+        (await page.EvaluateAsync<string>("window.heard.join()")).Should().Be("ArrowDown,Home,End");
     }
 
     private async Task<ScriptPage> OpenAsync()

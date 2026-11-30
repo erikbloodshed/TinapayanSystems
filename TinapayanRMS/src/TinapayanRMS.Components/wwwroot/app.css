@@ -962,24 +962,45 @@ input.e-input {
     color: #d20f39; /* Latte Red */
 }
 
-/* The open database under the sign-in panel's title, its button dropping the others (SignInDatabases): small and quiet,
-   one line however many there are. Its list is drawn inside the panel (AppendTo), but Syncfusion places it in the
-   window's coordinates, so it's fixed to the window rather than positioned against the panel; scrolled when there are
-   many (a developer's server). */
-.sign-in-databases {
+/* The open database's name under the sign-in page's title, small and quiet (SignInScreen); the button for the others in
+   the page's bottom left corner (SignInDatabases), any error from opening one beside it. Its list is drawn inside the
+   page (AppendTo), but Syncfusion places it below the button in the window's coordinates, past the window's foot here,
+   so it's fixed just over the button instead; scrolled when there are many (a developer's server). */
+.sign-in-page .sign-in-open-database {
     margin: -4px 0 16px;
-}
-
-.sign-in-databases .sign-in-database {
     font-size: 13px;
     color: var(--muted-foreground);
 }
 
-.sign-in-page .e-dropdown-popup {
-    position: fixed;
+.sign-in-databases {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.sign-in-page .e-dropdown-popup .drop-down-items {
+.sign-in-databases .sign-in-error {
+    margin: 0;
+}
+
+.sign-in-database-icon {
+    display: block;
+}
+
+.sign-in-databases .sign-in-database .e-caret {
+    display: none;
+}
+
+.sign-in-screen .e-dropdown-popup {
+    position: fixed;
+    left: 16px !important;
+    top: auto !important;
+    bottom: 48px !important;
+}
+
+.sign-in-screen .e-dropdown-popup .drop-down-items {
     max-height: 240px;
     overflow-y: auto;
 }

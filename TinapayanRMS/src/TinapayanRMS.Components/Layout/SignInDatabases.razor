@@ -2,11 +2,12 @@
 @implements IDisposable
 @inject DatabasesState Databases
 
-@* Under the sign-in panel's title (SignInScreen), when the app has other databases than the one open: the open one's name,
-   a button that drops the others, each of which starts the app again on it (Settings → Databases' Open, DatabaseSwitch).
-   Each database has its own password, so a forgotten one, or one that couldn't be opened, never keeps the user from the
-   others. One line however many there are (a developer's server has a dozen). The list is drawn inside the panel
-   (AppendTo), not in the page's body: the locked panel takes keys only inside itself (tinapayan.lockKeys). *@
+@* In the sign-in page's bottom left corner (SignInScreen), when the app has other databases than the one open (whose name
+   is under the title): a database's icon, a button that pops up the others, each of which starts the app again on it
+   (Settings → Databases' Open, DatabaseSwitch). Each database has its own password, so a forgotten one, or one that
+   couldn't be opened, never keeps the user from the others. Syncfusion's icons have no database, so it's drawn here, as
+   the title bar's caption buttons are. The list is drawn inside the page (AppendTo), not in the page's body: the locked
+   page takes keys only inside itself (tinapayan.lockKeys). *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws.Drawn();
@@ -14,9 +15,16 @@
 @if (_others.Count > 0)
 {
     <div class="sign-in-databases">
-        <MenuButton CssClass="e-flat sign-in-database" AppendTo=".sign-in-page" Disabled="_opening"
-                    Tooltip="The database open now. Pick another to start TinapayanRMS again on it, which asks for its own password.">
-            <Face>@Databases.OpenName</Face>
+        <MenuButton CssClass="e-flat icon-only sign-in-database" AppendTo=".sign-in-screen" Disabled="_opening" Label="Databases"
+                    Tooltip="Other databases: pick one to start TinapayanRMS again on it, which asks for its own password.">
+            <Face>
+                <svg class="sign-in-database-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+                     stroke="currentColor" stroke-width="1.2">
+                    <ellipse cx="8" cy="3.5" rx="5.5" ry="2" />
+                    <path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9" />
+                    <path d="M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" />
+                </svg>
+            </Face>
             <ChildContent>
                 @foreach (var other in _others)
                 {

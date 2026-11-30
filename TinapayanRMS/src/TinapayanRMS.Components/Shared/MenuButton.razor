@@ -1,6 +1,6 @@
 @* A button that drops a short list of commands (New's arrow, Add Sub-Assembly, New Category, the sign-in panel's other
    databases). The list closes once one of its commands is clicked. *@
-<SfDropDownButton @ref="_button" CssClass="@CssClass" Disabled="Disabled" AppendTo="@AppendTo" data-title="@Tooltip">
+<SfDropDownButton @ref="_button" CssClass="@CssClass" Disabled="Disabled" AppendTo="@AppendTo" data-title="@Tooltip" aria-label="@Label">
     <ChildContent>@Face</ChildContent>
     <PopupContent>
         <div class="drop-down-items" @onclick="Close">@ChildContent</div>
@@ -19,6 +19,9 @@
     [Parameter] public string? CssClass { get; set; }
 
     [Parameter] public string? Tooltip { get; set; }
+
+    /// <summary>What a screen reader calls the button, when its face is only a glyph.</summary>
+    [Parameter] public string? Label { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
 

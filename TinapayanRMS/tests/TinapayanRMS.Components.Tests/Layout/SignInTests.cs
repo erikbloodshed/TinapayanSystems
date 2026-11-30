@@ -169,7 +169,7 @@ public class SignInTests
     }
 
     [Test]
-    public async Task The_other_databases_drop_from_the_open_ones_name_under_the_title_and_one_opens_with_the_app_started_again()
+    public async Task The_other_databases_pop_up_from_the_corners_button_and_one_opens_with_the_app_started_again()
     {
         await using var context = NewContext(new InMemoryAccessSettings());
         var databases = context.Services.GetRequiredService<InMemoryDatabases>();
@@ -177,11 +177,12 @@ public class SignInTests
         var window = context.Services.GetRequiredService<FakeAppWindow>();
 
         var panel = context.Render<SignInScreen>();
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-title + .sign-in-databases .sign-in-database").TextContent.Trim()
-            .Should().Be(databases.OpenName));
-        panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)").Should().BeEmpty("the list is shown only once the name is pressed");
+        panel.Find(".sign-in-title + .sign-in-open-database").TextContent.Trim().Should().Be(databases.OpenName);
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-page ~ .sign-in-databases .sign-in-database")
+            .GetAttribute("aria-label").Should().Be("Databases"));
+        panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)").Should().BeEmpty("the list is shown only once the button is pressed");
 
-        // The list's buttons, drawn inside the dropdown's own button: the window's script moves its list into the panel,
+        // The list's buttons, drawn inside the dropdown's own button: the window's script moves its list into the page,
         // and bUnit's HTML parser, which can't nest a button in a button, puts them after it.
         panel.Find(".sign-in-databases .sign-in-database").Click();
         await panel.WaitForAssertionAsync(() => panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)").Select(b => b.TextContent.Trim())
@@ -193,13 +194,14 @@ public class SignInTests
     }
 
     [Test]
-    public async Task With_one_database_the_panel_offers_no_other()
+    public async Task With_one_database_the_panel_names_it_but_offers_no_other()
     {
         await using var context = NewContext(new InMemoryAccessSettings());
 
         var panel = context.Render<SignInScreen>();
         await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().HaveCount(2));
 
+        panel.Find(".sign-in-open-database").TextContent.Trim().Should().Be(context.Services.GetRequiredService<InMemoryDatabases>().OpenName);
         panel.FindAll(".sign-in-databases").Should().BeEmpty();
     }
 

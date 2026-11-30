@@ -434,7 +434,7 @@ A database holds a whole set of the app's data: its raw materials, sub-assemblie
 - To make one from a backup, such as a practice copy of today's data, use **Restore as New Database…** on the [Backups](#backups) tab.
 - **Refresh** lists the databases again.
 
-The sign-in page shows the open database's name under *TinapayanRMS* when there are others: press it for the list of the others, and pick one to open it instead. From the keyboard, Enter on the name opens the list, the arrow keys move through it, Enter opens the one picked and Esc closes the list. So a practice database whose password you've forgotten never keeps you out of the shop's own.
+The sign-in page shows the open database's name under *TinapayanRMS*. When there are others, a database icon sits in the page's bottom left corner: press it for the list of the others, and pick one to open it instead. From the keyboard, Tab to the icon and press Enter to open the list; the arrow keys move through it, Enter opens the one picked and Esc closes the list. So a practice database whose password you've forgotten never keeps you out of the shop's own.
 
 Each database has its own backups, named after it, in the same folder (see [Backups](#backups)). The app takes the day's automatic backup of the database it has open, so a database nobody opens gets no new automatic backups. A database isn't deleted from the app: ask whoever set up the app if one is no longer needed.
 
