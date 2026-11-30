@@ -136,4 +136,32 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
 
         await act.Should().ThrowAsync<DbUpdateException>("CK_CostingDefaults_SingleRow");
     }
+
+    [Test]
+    public async Task The_optional_raw_material_fields_are_off_until_turned_on_with_no_row_saved_before()
+    {
+        var before = await CreateRepository().GetAsync(Cancellation);
+        (before.ShowAllergens, before.ShowTolerance).Should().Be((false, false));
+
+        await CreateRepository().SetOptionalFieldsAsync(showAllergens: true, showTolerance: false, Cancellation);
+
+        var after = await CreateRepository().GetAsync(Cancellation);
+        (after.ShowAllergens, after.ShowTolerance).Should().Be((true, false));
+        after.WastagePercent.Should().Be(CostingDefaults.DefaultWastagePercent, "the row is made with its defaults");
+        after.CostBufferPercent.Should().Be(CostingDefaults.DefaultCostBufferPercent);
+    }
+
+    [Test]
+    public async Task Saving_the_costing_defaults_and_the_optional_fields_leaves_the_other_as_it_was()
+    {
+        await CreateRepository().SetAsync(Defaults(30m, 20m, 10m, 40m, 12m), Cancellation);
+        await CreateRepository().SetOptionalFieldsAsync(showAllergens: true, showTolerance: true, Cancellation);
+        (await CreateRepository().GetAsync(Cancellation)).LaborPercent.Should().Be(30m, "turning a field on keeps the costing");
+
+        await CreateRepository().SetAsync(Defaults(35m, 20m, 10m, 40m, 12m), Cancellation);
+
+        var saved = await CreateRepository().GetAsync(Cancellation);
+        (saved.ShowAllergens, saved.ShowTolerance).Should().Be((true, true), "Costing Defaults' Save leaves the fields shown as they were");
+        saved.LaborPercent.Should().Be(35m);
+    }
 }

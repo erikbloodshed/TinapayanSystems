@@ -11,7 +11,8 @@ namespace TinapayanRMS.Domain.Entities;
 /// material its own buffer: changing those defaults never touches a saved one. A product category can set its own
 /// costing percentages in place of these (ProductCategory.LaborPercent…, CostingRules.DefaultCostingFor). The VAT and the
 /// wastage are different: they aren't starting values but the figures every product is priced with, so changing either
-/// reprices them all.
+/// reprices them all. The row also holds which optional fields the Raw Materials form shows (<see cref="ShowAllergens"/>,
+/// <see cref="ShowTolerance"/>, Settings → Optional Fields): the shop's one row of settings, which that screen reads anyway.
 /// </summary>
 public sealed class CostingDefaults
 {
@@ -73,4 +74,14 @@ public sealed class CostingDefaults
     /// category can set its own (ProductCategory.MarkupFloorPercent). Only the warnings follow it; no figure does.
     /// </summary>
     public decimal? MarkupFloorPercent { get; set; }
+
+    /// <summary>
+    /// Whether the Raw Materials form shows an ingredient's Allergens (RawMaterial.Allergens), set in Settings → Optional
+    /// Fields: off until it's ticked. Hidden, what's saved is kept and saved again as it is, and the Recipe API still serves
+    /// it to TinapayanBMS.
+    /// </summary>
+    public bool ShowAllergens { get; set; }
+
+    /// <summary>Whether the Raw Materials form shows an ingredient's Tolerance % (RawMaterial.TolerancePercent), as <see cref="ShowAllergens"/>.</summary>
+    public bool ShowTolerance { get; set; }
 }

@@ -980,3 +980,11 @@ input.e-input {
     max-height: 160px;
     overflow-y: auto;
 }
+
+/* Checkboxes one under another, each in its tooltip's span (Settings → Optional Fields). */
+.checkbox-column {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}

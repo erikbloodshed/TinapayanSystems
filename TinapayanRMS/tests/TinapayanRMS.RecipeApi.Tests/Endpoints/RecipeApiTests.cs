@@ -428,6 +428,8 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         public Task<CostingDefaults> GetAsync(CancellationToken cancellationToken) => Task.FromException<CostingDefaults>(failure);
 
         public Task SetAsync(CostingDefaults defaults, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static async Task<T> GetAsync<T>(IHost host, string path) =>

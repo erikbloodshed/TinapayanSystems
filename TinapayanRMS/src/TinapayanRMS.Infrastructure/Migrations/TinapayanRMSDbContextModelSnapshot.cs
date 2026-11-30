@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129110342_AddAllergensAndTolerance";
+    public override string LastMigrationId => "20261130025018_RawMaterialOptionalFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -119,6 +119,14 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("price_rounding_step");
+
+                b.Property<bool>("ShowAllergens")
+                    .HasColumnType("boolean")
+                    .HasColumnName("show_allergens");
+
+                b.Property<bool>("ShowTolerance")
+                    .HasColumnType("boolean")
+                    .HasColumnName("show_tolerance");
 
                 b.Property<decimal>("VatPercent")
                     .HasPrecision(18, 4)

@@ -26,6 +26,12 @@ public interface ICostingDefaultsEditor
     /// changed outside the app; how many were out of date.
     /// </summary>
     Task<CostRecalculation> RecalculateCostsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Settings → Optional Fields: whether the Raw Materials form shows an ingredient's Allergens and its Tolerance %
+    /// (CostingDefaults.ShowAllergens, ShowTolerance), read with <see cref="GetAsync"/>.
+    /// </summary>
+    Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="ICostingDefaultsEditor"/>
@@ -52,4 +58,7 @@ public sealed class CostingDefaultsEditor(
     }
 
     public Task<CostRecalculation> RecalculateCostsAsync(CancellationToken cancellationToken) => costRecalculator.RecalculateAllAsync(cancellationToken);
+
+    public Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken) =>
+        repository.SetOptionalFieldsAsync(showAllergens, showTolerance, cancellationToken);
 }

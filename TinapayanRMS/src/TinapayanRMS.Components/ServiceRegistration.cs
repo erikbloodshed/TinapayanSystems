@@ -123,6 +123,7 @@ public static class ServiceRegistration
         services.AddScoped<ProductCategoriesState>();
         services.AddScoped<SubAssemblyRolesState>();
         services.AddScoped<CostingDefaultsState>();
+        services.AddScoped<OptionalFieldsState>();
         services.AddScoped<SecurityState>();
         services.AddScoped<PrintingState>();
 

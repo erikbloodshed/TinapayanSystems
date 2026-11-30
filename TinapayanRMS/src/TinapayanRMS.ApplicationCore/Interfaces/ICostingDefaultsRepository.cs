@@ -18,4 +18,10 @@ public interface ICostingDefaultsRepository
     /// reprices every product, since they all read it.
     /// </summary>
     Task SetAsync(CostingDefaults defaults, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets which optional fields the Raw Materials form shows (CostingDefaults.ShowAllergens, ShowTolerance), adding the
+    /// row with its defaults when there's none; the rest of the row is untouched, as <see cref="SetAsync"/> leaves these.
+    /// </summary>
+    Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken);
 }

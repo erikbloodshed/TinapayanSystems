@@ -58,6 +58,7 @@ public class ServiceRegistrationTests
     [Arguments(typeof(ProductCategoriesState))]
     [Arguments(typeof(SubAssemblyRolesState))]
     [Arguments(typeof(CostingDefaultsState))]
+    [Arguments(typeof(OptionalFieldsState))]
     [Arguments(typeof(KeyboardState))]
     [Arguments(typeof(DatabaseBackupsState))]
     [Arguments(typeof(DatabasesState))]

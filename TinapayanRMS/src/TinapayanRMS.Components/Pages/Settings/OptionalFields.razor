@@ -1,0 +1,28 @@
+@page "/settings/optional-fields"
+@inherits ScreenBase<OptionalFieldsState>
+
+<PageTitle>Optional Fields · TinapayanRMS</PageTitle>
+
+<SettingsTabs />
+
+@* Settings → Optional Fields: the fields a screen shows only when the shop uses them, for everyone. Each box is saved as
+   it's ticked or cleared (OptionalFieldsState); Raw Materials follows it the next time it's opened. The boxes wait for
+   the first load: ticked before it, one would save the other's unread state over its saved one. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Raw Materials</h2>
+        <p class="caption">Fields an ingredient's form shows only when they're ticked here, for everyone using the app. Turning one off only hides it: what's saved in it is kept, and TinapayanBMS still reads it.</p>
+        <div class="checkbox-column">
+            <span class="tip-host" data-title="The allergens an ingredient carries, which TinapayanBMS uses to order its batches and prints on its Batch Sheets.">
+                <SfCheckBox ID="show-allergens" Label="Allergens" Checked="State!.ShowAllergens" CheckedChanged="(bool show) => State!.SetShowAllergensAsync(show)" TChecked="bool" Disabled="!State!.IsLoaded" />
+            </span>
+            <span class="tip-host" data-title="How far either way a weighed amount may be off the recipe and still pass a check-weigh in TinapayanBMS.">
+                <SfCheckBox ID="show-tolerance" Label="Tolerance %" Checked="State!.ShowTolerance" CheckedChanged="(bool show) => State!.SetShowToleranceAsync(show)" TChecked="bool" Disabled="!State!.IsLoaded" />
+            </span>
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

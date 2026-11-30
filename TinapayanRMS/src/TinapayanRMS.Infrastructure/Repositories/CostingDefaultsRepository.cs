@@ -45,4 +45,19 @@ public sealed class CostingDefaultsRepository(IDbContextFactory<TinapayanRMSDbCo
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var existing = await dbContext.CostingDefaults.FirstOrDefaultAsync(d => d.Id == CostingDefaults.SingletonId, cancellationToken);
+        if (existing is null)
+        {
+            existing = new CostingDefaults();
+            dbContext.CostingDefaults.Add(existing);
+        }
+
+        existing.ShowAllergens = showAllergens;
+        existing.ShowTolerance = showTolerance;
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

@@ -105,6 +105,25 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
 
+    private bool _showAllergens;
+    /// <summary>
+    /// Whether the forms show an ingredient's Allergens (Settings → Optional Fields), as of the last load: off until it's
+    /// ticked. Hidden, what's saved stays in the draft and is saved again as it is.
+    /// </summary>
+    public bool ShowAllergens
+    {
+        get => _showAllergens;
+        private set => RaiseAndSetIfChanged(ref _showAllergens, value);
+    }
+
+    private bool _showTolerance;
+    /// <summary>Whether the forms show an ingredient's Tolerance %, as <see cref="ShowAllergens"/>.</summary>
+    public bool ShowTolerance
+    {
+        get => _showTolerance;
+        private set => RaiseAndSetIfChanged(ref _showTolerance, value);
+    }
+
     /// <summary>Reads the materials, categories, units of measure and Settings' cost buffer again, and merges them into the list and every open form.</summary>
     public override ScreenCommand LoadCommand { get; }
 
@@ -156,6 +175,8 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
                 UnitsOfMeasure.MergeFrom([.. units.OrderBy(u => u.Name)], u => u.Id);
                 RawMaterialCache.MergeFrom(rawMaterials);
                 DefaultCostBufferPercent = costingDefaults.CostBufferPercent;
+                ShowAllergens = costingDefaults.ShowAllergens;
+                ShowTolerance = costingDefaults.ShowTolerance;
             });
 
             foreach (var (form, load) in loads)

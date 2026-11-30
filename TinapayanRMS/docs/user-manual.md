@@ -307,7 +307,7 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens as a screen of its own, and has ten tabs inside it: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. Each list tab works the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**. Leave Settings by clicking another screen's tab, or close its tab with its **✕**.
+Open **Settings** from the gear at the bottom of the activity bar. It opens as a screen of its own, and has eleven tabs inside it: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. Each list tab works the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**. Leave Settings by clicking another screen's tab, or close its tab with its **✕**.
 
 ### Units of Measure
 
@@ -378,6 +378,13 @@ Under them, **Wastage %** is the shop's [wastage](#wastage): a percentage of eve
 Each product keeps its own stage and percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new stage, since you didn't pick one for it, and to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
 
 **Stored Costs**, to the right of the defaults, has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-assemblies and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
+
+### Optional Fields
+
+Fields a screen shows only when the shop uses them. They're kept in the app's data, so they're the same for everyone using it.
+
+- **Raw Materials**: **Allergens** and **Tolerance %**, the two fields on an ingredient's form that TinapayanBMS uses. Both are off until you tick them. Each box is saved as soon as you tick or clear it, and the Raw Materials screen follows it the next time you open it.
+- Clearing a box only hides the field: what's saved in it is kept, saved again as it is, and TinapayanBMS still reads it. Tick it again to see or change it.
 
 ### Printing
 
@@ -527,8 +534,8 @@ Below the figures are the fields you fill in:
 - **Source** (ingredients): Purchased, Made or Linked. Only chosen for a new material.
 - **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has alternative units, prices, or packaging lines that use it.
 - **Weight Loss %** (made ingredients): how much of the batch's weight is lost while making it. A new made ingredient starts at 3%.
-- **Allergens** (ingredients): the allergens it carries (Milk, Egg, Wheat, Soy, Peanut, Tree nuts, Fish, Shellfish, Sesame), ticked in the list; none ticked shows *None*. Mark a made ingredient with its own allergens: they aren't added up from its recipe. TinapayanBMS weighs a batch without allergens before one with them, and prints them on its Batch Sheets.
-- **Tolerance %** (ingredients, optional): how far either way a weighed amount may be off the recipe and still pass the check-weigh on TinapayanBMS's Batch Sheets, above 0 and at most 50. Leave it empty for no tolerance.
+- **Allergens** (ingredients, shown only when ticked in [Settings → Optional Fields](#optional-fields)): the allergens it carries (Milk, Egg, Wheat, Soy, Peanut, Tree nuts, Fish, Shellfish, Sesame), ticked in the list; none ticked shows *None*. Mark a made ingredient with its own allergens: they aren't added up from its recipe. TinapayanBMS weighs a batch without allergens before one with them, and prints them on its Batch Sheets.
+- **Tolerance %** (ingredients, optional, shown only when ticked in [Settings → Optional Fields](#optional-fields)): how far either way a weighed amount may be off the recipe and still pass the check-weigh on TinapayanBMS's Batch Sheets, above 0 and at most 50. Leave it empty for no tolerance.
 
 ### Cost Setup tab
 
