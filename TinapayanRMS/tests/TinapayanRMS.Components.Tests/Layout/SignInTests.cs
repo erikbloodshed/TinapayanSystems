@@ -169,7 +169,7 @@ public class SignInTests
     }
 
     [Test]
-    public async Task The_other_databases_are_under_the_panel_and_one_opens_with_the_app_started_again()
+    public async Task The_other_databases_drop_from_the_open_ones_name_under_the_title_and_one_opens_with_the_app_started_again()
     {
         await using var context = NewContext(new InMemoryAccessSettings());
         var databases = context.Services.GetRequiredService<InMemoryDatabases>();
@@ -177,9 +177,16 @@ public class SignInTests
         var window = context.Services.GetRequiredService<FakeAppWindow>();
 
         var panel = context.Render<SignInScreen>();
-        await panel.WaitForAssertionAsync(() => panel.FindAll(".sign-in-databases button").Select(b => b.TextContent.Trim())
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-title + .sign-in-databases .sign-in-database").TextContent.Trim()
+            .Should().Be(databases.OpenName));
+        panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)").Should().BeEmpty("the list is shown only once the name is pressed");
+
+        // The list's buttons, drawn inside the dropdown's own button: the window's script moves its list into the panel,
+        // and bUnit's HTML parser, which can't nest a button in a button, puts them after it.
+        panel.Find(".sign-in-databases .sign-in-database").Click();
+        await panel.WaitForAssertionAsync(() => panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)").Select(b => b.TextContent.Trim())
             .Should().Equal("branch_2", "practice"));
-        await panel.FindAll(".sign-in-databases button")[1].ClickAsync(new MouseEventArgs());
+        await panel.FindAll(".sign-in-databases button:not(.e-dropdown-btn)")[1].ClickAsync(new MouseEventArgs());
 
         await panel.WaitForAssertionAsync(() => window.Restarted.Should().Be(1));
         databases.Chosen.Should().Equal("practice");

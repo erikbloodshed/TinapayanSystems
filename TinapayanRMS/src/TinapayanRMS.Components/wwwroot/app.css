@@ -962,22 +962,25 @@ input.e-input {
     color: #d20f39; /* Latte Red */
 }
 
-/* The other databases under the sign-in panel (SignInDatabases). */
+/* The open database under the sign-in panel's title, its button dropping the others (SignInDatabases): small and quiet,
+   one line however many there are. Its list is drawn inside the panel (AppendTo), but Syncfusion places it in the
+   window's coordinates, so it's fixed to the window rather than positioned against the panel; scrolled when there are
+   many (a developer's server). */
 .sign-in-databases {
-    margin-top: 28px;
-    padding-top: 12px;
-    border-top: 1px solid var(--card-border);
+    margin: -4px 0 16px;
 }
 
-.sign-in-databases .caption {
-    margin: 0 0 8px;
+.sign-in-databases .sign-in-database {
+    font-size: 13px;
+    color: var(--muted-foreground);
 }
 
-/* A button per database, wrapped within the panel's column, and scrolled when there are many (a developer's server). */
-.sign-in-databases .button-row {
-    flex-wrap: wrap;
-    gap: 4px;
-    max-height: 160px;
+.sign-in-page .e-dropdown-popup {
+    position: fixed;
+}
+
+.sign-in-page .e-dropdown-popup .drop-down-items {
+    max-height: 240px;
     overflow-y: auto;
 }
 

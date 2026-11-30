@@ -2,10 +2,11 @@
 @implements IDisposable
 @inject DatabasesState Databases
 
-@* Under the sign-in panel (SignInScreen), when the app has other databases than the one open: a button for each, which
-   starts the app again on it (Settings → Databases' Open, DatabaseSwitch). Each database has its own password, so a
-   forgotten one, or one that couldn't be opened, never keeps the user from the others. Plain buttons rather than a
-   picker: the locked panel takes keys only in its own boxes (tinapayan.lockKeys), and there are only ever a few. *@
+@* Under the sign-in panel's title (SignInScreen), when the app has other databases than the one open: the open one's name,
+   a button that drops the others, each of which starts the app again on it (Settings → Databases' Open, DatabaseSwitch).
+   Each database has its own password, so a forgotten one, or one that couldn't be opened, never keeps the user from the
+   others. One line however many there are (a developer's server has a dozen). The list is drawn inside the panel
+   (AppendTo), not in the page's body: the locked panel takes keys only inside itself (tinapayan.lockKeys). *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws.Drawn();
@@ -13,14 +14,17 @@
 @if (_others.Count > 0)
 {
     <div class="sign-in-databases">
-        <p class="caption">Database: <strong>@Databases.OpenName</strong>. To open another one instead:</p>
-        <div class="button-row">
-            @foreach (var other in _others)
-            {
-                <ActionButton @key="other.Name" Label="@other.Name" Flat="true" Disabled="_opening" OnClick="other.Open"
-                              Tooltip="@($"Starts TinapayanRMS again on {other.Name}, which asks for its own password.")" />
-            }
-        </div>
+        <MenuButton CssClass="e-flat sign-in-database" AppendTo=".sign-in-page" Disabled="_opening"
+                    Tooltip="The database open now. Pick another to start TinapayanRMS again on it, which asks for its own password.">
+            <Face>@Databases.OpenName</Face>
+            <ChildContent>
+                @foreach (var other in _others)
+                {
+                    <ActionButton @key="other.Name" Label="@other.Name" Flat="true" Disabled="_opening" OnClick="other.Open"
+                                  Tooltip="@($"Starts TinapayanRMS again on {other.Name}, which asks for its own password.")" />
+                }
+            </ChildContent>
+        </MenuButton>
         @if (_tried && Databases.ErrorMessage is { } error)
         {
             <p class="sign-in-error" role="alert">@error</p>

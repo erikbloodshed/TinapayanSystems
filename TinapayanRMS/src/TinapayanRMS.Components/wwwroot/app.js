@@ -100,6 +100,30 @@ document.addEventListener("drop", e => {
     }
 }, true);
 
+// A MenuButton's list (Shared/MenuButton.razor), its own buttons in Syncfusion's dropdown: Syncfusion moves through only
+// the items it draws itself, and closes the list on Tab, so a list opened by Enter had no way to its buttons. Down, Up,
+// Home and End move the cursor among them, from the list as Enter leaves it or from one of them, Down and Up going round;
+// Enter or Space presses the one with the cursor, as on any button, and Escape closes the list (Syncfusion's).
+document.addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) {
+        return;
+    }
+    const list = e.target.closest?.(".e-dropdown-popup.e-popup-open");
+    const buttons = [...(list?.querySelectorAll(".drop-down-items button:not(:disabled)") ?? [])];
+    if (buttons.length === 0) {
+        return;
+    }
+    const at = buttons.indexOf(e.target);
+    const down = e.key === "ArrowDown";
+    const next = e.key === "Home" ? 0
+        : e.key === "End" ? buttons.length - 1
+        : at < 0 ? (down ? 0 : buttons.length - 1)
+        : (at + (down ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus();
+    e.preventDefault();
+    e.stopPropagation();
+}, true);
+
 // The pane a drag scrolls: the nearest element from `from` up that scrolls up and down and has more than it shows.
 const scrollingPane = from => {
     for (let at = from; at && at !== document.body; at = at.parentElement) {
