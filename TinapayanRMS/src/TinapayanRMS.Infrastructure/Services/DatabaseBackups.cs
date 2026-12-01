@@ -11,7 +11,8 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// whole database to a file in <see cref="Folder"/> in its custom format, and pg_restore reads one back. A restore goes into
 /// a scratch database first, which is checked and brought up to date before it takes the database's place, so a backup
 /// that's refused or fails part-way never touches the data. Every statement runs on its own unpooled connection to the
-/// server's maintenance database (postgres), never the app's pooled ones.
+/// server's maintenance database (postgres), or to the database itself for what must run there (ANALYZE), never the app's
+/// pooled ones.
 /// </summary>
 /// <param name="folder">Where the backups go: <see cref="DefaultFolder"/>, or a test's own folder.</param>
 /// <param name="toolsFolder">The folder holding pg_dump and pg_restore (Backups:ToolsFolder), or null to look for them.</param>
@@ -97,6 +98,45 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             _turn.Release();
         }
     }
+
+    /// <summary>
+    /// In its turn, so a restore swapping the database in never has to put it out part-way. On a connection to the database
+    /// itself with the maintenance statements' time, since on a computer just back from a power cut none of it is in memory
+    /// yet. The tables are named, not left to ANALYZE to find: on its own it also tries the server's shared catalogs, and
+    /// warns in the server's log of each one the app's account may not analyze.
+    /// </summary>
+    public async Task AnalyzeAsync(CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            var settings = new NpgsqlConnectionStringBuilder(target.Connection.ConnectionString) { CommandTimeout = MaintenanceCommandTimeoutSeconds };
+            await using var connection = new NpgsqlConnection(settings.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+            string? tables;
+            await using (var command = new NpgsqlCommand(OwnTablesSql, connection))
+            {
+                tables = await command.ExecuteScalarAsync(cancellationToken) as string;
+            }
+
+            if (tables is not null)
+            {
+                await ExecuteAsync(connection, $"ANALYZE (SKIP_LOCKED) {tables}", cancellationToken);
+            }
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <summary>The tables the app's account owns, which are the app's, as one list for ANALYZE, each name quoted as an identifier.</summary>
+    private const string OwnTablesSql = """
+        SELECT string_agg(format('%I.%I', schemaname, tablename), ', ' ORDER BY tablename)
+        FROM pg_tables
+        WHERE schemaname = 'public' AND tableowner = current_user
+        """;
 
     public async Task<DatabaseBackup> CopyInAsync(string sourcePath, CancellationToken cancellationToken)
     {

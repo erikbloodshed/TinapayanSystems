@@ -34,6 +34,15 @@ public interface IDatabaseBackups
     /// </summary>
     Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Brings PostgreSQL's statistics of the app's tables up to date (ANALYZE), which its planner picks how to run each query
+    /// by: after the day's automatic backup (AutomaticBackups). PostgreSQL does it itself as it counts rows changing, but a
+    /// computer turned off without shutting down starts it in crash recovery, which forgets those counts, so a table that
+    /// changes slowly could go unanalyzed for good. Only the tables the app's account owns: PostgreSQL would warn in its log of
+    /// every other one it may not analyze. A table another statement has locked is passed over, not waited for.
+    /// </summary>
+    Task AnalyzeAsync(CancellationToken cancellationToken);
+
     /// <summary>Copies a backup file from elsewhere (a USB stick, another computer) into <see cref="Folder"/>, to restore it from there.</summary>
     Task<DatabaseBackup> CopyInAsync(string sourcePath, CancellationToken cancellationToken);
 

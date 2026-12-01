@@ -241,6 +241,44 @@ public sealed class AutomaticBackupsTests : IDisposable
     });
 
     [Test]
+    public Task The_days_backup_brings_the_statistics_up_to_date_and_a_check_that_takes_none_doesnt() => UiThread.RunAsync(async () =>
+    {
+        var backups = new FileBackups(BackupsFolder());
+        var automatic = new AutomaticBackups(new BackupLibrary(backups), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        await automatic.RunAsync(Today, Cancellation);
+        backups.Analyzed.Should().Be(1);
+
+        backups.IsDue = false;
+        await automatic.RunAsync(Today.AddHours(1), Cancellation);
+        backups.Analyzed.Should().Be(1, "the hourly checks find the day's backup taken, and nothing follows them");
+
+        backups.IsDue = true;
+        backups.Refusal = new PostgresFailure("no password supplied");
+        await automatic.RunAsync(Today.AddDays(1), Cancellation);
+        backups.Analyzed.Should().Be(1, "with no backup taken, nothing follows it");
+    });
+
+    [Test]
+    public Task Statistics_that_cant_be_brought_up_to_date_leave_the_days_backup_as_taken_and_copied() => UiThread.RunAsync(async () =>
+    {
+        var copies = Directory.CreateDirectory(Path.Combine(_root, "usb")).FullName;
+        var backups = new FileBackups(BackupsFolder()) { AnalyzeRefusal = new PostgresFailure("canceling statement due to statement timeout") };
+        var automatic = new AutomaticBackups(new BackupLibrary(backups), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger())
+        {
+            CopyFolder = copies,
+        };
+
+        var backup = await automatic.RunAsync(Today, Cancellation);
+
+        backup.Should().NotBeNull();
+        backups.Analyzed.Should().Be(1);
+        File.Exists(Path.Combine(copies, Path.GetFileName(backup!.Path))).Should().BeTrue("the copy comes before the statistics");
+        automatic.LastBackupProblem.Should().BeNull("the backup is what matters, and it was taken");
+        automatic.LastCopyProblem.Should().BeNull();
+    });
+
+    [Test]
     public void Setting_or_clearing_the_second_folder_says_so()
     {
         var automatic = new AutomaticBackups(new BackupLibrary(new FileBackups(_root)), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
@@ -276,11 +314,20 @@ public sealed class AutomaticBackupsTests : IDisposable
 
     private sealed class PostgresFailure(string message) : Exception(message);
 
-    /// <summary>Backups as files in a folder: the day's is due once, and copying one copies its file.</summary>
+    /// <summary>Backups as files in a folder: the day's is taken while it's due, and copying one copies its file.</summary>
     private sealed class FileBackups(string folder) : IDatabaseBackups
     {
         /// <summary>What taking the day's backup fails with; null when it goes through.</summary>
         public Exception? Refusal { get; set; }
+
+        /// <summary>Whether a check takes the day's backup; false as once it's taken, when a check takes none.</summary>
+        public bool IsDue { get; set; } = true;
+
+        /// <summary>How many times the statistics were brought up to date, whether it went through or not.</summary>
+        public int Analyzed { get; private set; }
+
+        /// <summary>What bringing the statistics up to date fails with; null when it goes through.</summary>
+        public Exception? AnalyzeRefusal { get; set; }
 
         public DatabaseBackup? Newest { get; set; }
 
@@ -298,6 +345,11 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken)
         {
+            if (!IsDue)
+            {
+                return Task.FromResult<DatabaseBackup?>(null);
+            }
+
             if (Refusal is { } refusal)
             {
                 return Task.FromException<DatabaseBackup?>(refusal);
@@ -306,6 +358,12 @@ public sealed class AutomaticBackupsTests : IDisposable
             var path = Path.Combine(folder, BackupRules.FileNameFor(Database, BackupKind.Automatic, now));
             File.WriteAllText(path, "today");
             return Task.FromResult<DatabaseBackup?>(new DatabaseBackup(path, Database, BackupKind.Automatic, now, 5));
+        }
+
+        public Task AnalyzeAsync(CancellationToken cancellationToken)
+        {
+            Analyzed++;
+            return AnalyzeRefusal is { } refusal ? Task.FromException(refusal) : Task.CompletedTask;
         }
 
         public Task CopyToAsync(DatabaseBackup backup, string destinationPath, CancellationToken cancellationToken)

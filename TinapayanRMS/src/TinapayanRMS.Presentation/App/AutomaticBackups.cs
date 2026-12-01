@@ -16,7 +16,8 @@ namespace TinapayanRMS.Presentation.App;
 /// automatic backup failing with the newest one getting old also says so once a run (<see cref="OverdueWarningAsync"/>).
 /// Once a week the newest backup is proved, restored into a scratch database and dropped again (<see cref="ProveIfDueAsync"/>):
 /// the Backups tab says when it last went through, and a backup that won't restore is said over every screen
-/// (<see cref="ProofWarning"/>) until one does.
+/// (<see cref="ProofWarning"/>) until one does. After the day's backup, PostgreSQL's statistics of the app's tables are
+/// brought up to date (<see cref="AnalyzeAsync"/>), as a computer that loses power makes PostgreSQL forget when they're due.
 /// </summary>
 public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore viewState, ILogger logger)
 {
@@ -110,8 +111,9 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
     }
 
     /// <summary>
-    /// Takes the day's backup if it's due, and copies it to the second folder. The backup taken, or null when none was due or
-    /// it couldn't be taken, which <see cref="LastBackupProblem"/> says and the log has in full.
+    /// Takes the day's backup if it's due, copies it to the second folder, and then brings the database's statistics up to
+    /// date (<see cref="AnalyzeAsync"/>). The backup taken, or null when none was due or it couldn't be taken, which
+    /// <see cref="LastBackupProblem"/> says and the log has in full.
     /// </summary>
     public async Task<DatabaseBackup?> RunAsync(DateTime now, CancellationToken cancellationToken)
     {
@@ -132,9 +134,28 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         {
             _logger.Information("Took the day's automatic backup: {Path}", backup.Path);
             await CopyAsync(backup, cancellationToken);
+            await AnalyzeAsync(cancellationToken);
         }
 
         return backup;
+    }
+
+    /// <summary>
+    /// PostgreSQL's statistics of the app's tables brought up to date, once a day, after its backup and the copy, which matter
+    /// more (IBackupLibrary.AnalyzeAsync). Nothing the user needs to hear of: one that fails is only logged, and the next
+    /// day's tries again.
+    /// </summary>
+    private async Task AnalyzeAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await backups.AnalyzeAsync(cancellationToken);
+            _logger.Information("Brought the database's statistics up to date");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Warning(ex, "Couldn't bring the database's statistics up to date");
+        }
     }
 
     /// <summary>

@@ -741,6 +741,53 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         await overOpen.Should().ThrowAsync<BusinessRuleException>().WithMessage($"There's a database named {_database.Name} already*");
     }
 
+    [Test]
+    public async Task The_statistics_of_the_apps_tables_are_brought_up_to_date()
+    {
+        await AddCategoryAsync("Breads");
+        await AddCategoryAsync("Cakes");
+        await AddCategoryAsync("Pastries");
+        (await PlannerRowsAsync("raw_material_categories")).Should().Be(-1, "nothing has analyzed the new database's tables yet");
+
+        await _backups.AnalyzeAsync(Cancellation);
+
+        (await PlannerRowsAsync("raw_material_categories")).Should().Be(3);
+        (await PlannerRowsAsync("__EFMigrationsHistory")).Should().BePositive("every table of the app's is analyzed");
+    }
+
+    /// <summary>A migration holding a table, say: waiting for it could hold the backups' turn for as long as it runs.</summary>
+    [Test]
+    public async Task A_table_another_statement_has_locked_is_passed_over_rather_than_waited_for()
+    {
+        await AddCategoryAsync("Breads");
+        await using var holder = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Pooling = false }.ConnectionString);
+        await holder.OpenAsync(Cancellation);
+        await using (var transaction = await holder.BeginTransactionAsync(Cancellation))
+        {
+            await using (var lockTable = new NpgsqlCommand("LOCK TABLE units_of_measure IN ACCESS EXCLUSIVE MODE", holder, transaction))
+            {
+                await lockTable.ExecuteNonQueryAsync(Cancellation);
+            }
+
+            await _backups.AnalyzeAsync(Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+            await transaction.RollbackAsync(Cancellation);
+        }
+
+        (await PlannerRowsAsync("raw_material_categories")).Should().Be(1);
+        (await PlannerRowsAsync("units_of_measure")).Should().Be(-1, "it was passed over");
+    }
+
+    /// <summary>How many rows PostgreSQL's planner takes <paramref name="table"/> to hold, as its last ANALYZE found: -1 before any.</summary>
+    private async Task<float> PlannerRowsAsync(string table)
+    {
+        await using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Pooling = false }.ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand("SELECT reltuples FROM pg_class WHERE oid = to_regclass(format('%I', @table::text))", connection);
+        command.Parameters.AddWithValue("table", table);
+        return (float)(await command.ExecuteScalarAsync(Cancellation))!;
+    }
+
     /// <summary>A statement on the server's maintenance database, unpooled, as the app's own run there.</summary>
     private async Task MaintenanceAsync(string sql)
     {

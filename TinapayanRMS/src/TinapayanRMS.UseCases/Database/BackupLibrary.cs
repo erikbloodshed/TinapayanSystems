@@ -29,6 +29,12 @@ public interface IBackupLibrary
     /// <summary>The day's automatic backup, unless one was taken on <paramref name="now"/>'s day already: null then.</summary>
     Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Brings PostgreSQL's statistics of the app's tables up to date (ANALYZE), after the day's automatic backup
+    /// (AutomaticBackups): a computer turned off without shutting down makes PostgreSQL forget when they're due.
+    /// </summary>
+    Task AnalyzeAsync(CancellationToken cancellationToken);
+
     /// <summary>Copies a backup file from elsewhere into <see cref="Folder"/>, to restore it from there.</summary>
     Task<DatabaseBackup> CopyInAsync(string sourcePath, CancellationToken cancellationToken);
 
@@ -82,6 +88,8 @@ public sealed class BackupLibrary(IDatabaseBackups backups, IAccessSettingsRepos
 
     public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken) =>
         backups.BackUpDailyIfDueAsync(now, cancellationToken);
+
+    public Task AnalyzeAsync(CancellationToken cancellationToken) => backups.AnalyzeAsync(cancellationToken);
 
     public Task<DatabaseBackup> CopyInAsync(string sourcePath, CancellationToken cancellationToken) => backups.CopyInAsync(sourcePath, cancellationToken);
 
