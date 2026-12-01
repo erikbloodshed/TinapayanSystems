@@ -78,7 +78,7 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
 
     private readonly ISubAssembliesListHost _host;
     private readonly ObservableCollection<SubAssemblyRole> _roles;
-    private readonly ISubAssemblyQueries _queries;
+    private readonly InHouseIngredientMaker _inHouse;
     private readonly ISubAssemblyEditor _editor;
     private readonly ISubAssemblyRoleEditor _roleEditor;
     private readonly SourceCache<StandaloneSubAssemblyRow, int> _rowCache = new(r => r.Id);
@@ -107,7 +107,7 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
     {
         _host = host;
         _roles = roles;
-        _queries = queries;
+        _inHouse = new InHouseIngredientMaker(host, queries, editor);
         _editor = editor;
         _roleEditor = roleEditor;
 
@@ -218,17 +218,16 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
     public ScreenCommand<SubAssemblyLeafNode> DeleteSubAssemblyCommand { get; }
 
     /// <summary>
-    /// Make In-House Ingredient on a recipe of the list: asks for the made ingredient's name and Made category, then adds
-    /// that ingredient, made from the recipe, at once. The recipe stays as it is.
+    /// Make In-House Ingredient on a recipe of the list: asks for the made ingredient's name, Made category and weight loss,
+    /// then adds that ingredient, made from the recipe, at once (InHouseIngredientMaker). The recipe stays as it is.
     /// </summary>
     public ScreenCommand<SubAssemblyLeafNode> MakeInHouseIngredientCommand { get; }
 
-    /// <summary>
-    /// Input: Make In-House Ingredient's prompt (MadeIngredientPrompt), its name box starting with the sub-assembly's name. Output:
-    /// the name typed and the Made category picked, or null if it was cancelled. The page answers it with a dialog with a
-    /// picker (Prompts).
-    /// </summary>
-    public Interaction<ChoicePromptRequest, ChoicePromptResult?> PromptForMadeIngredient { get; } = new();
+    /// <summary>Make In-House Ingredient's prompt, which the page answers (InHouseIngredientMaker.Prompt).</summary>
+    public Interaction<ChoicePromptRequest, ChoicePromptResult?> PromptForMadeIngredient => _inHouse.Prompt;
+
+    /// <summary>Make In-House Ingredient on <paramref name="row"/>, from the list's menu or the header of the form showing it.</summary>
+    internal Task MakeInHouseIngredientAsync(StandaloneSubAssemblyRow row) => _inHouse.MakeAsync(row);
 
     /// <summary>
     /// The list's New Folder: a "New folder" row for its name to be typed into (TreeNameEdit), and the name typed adds a
@@ -462,53 +461,6 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
         new("Expand All", ExpandAllCommand),
         new("Collapse All", CollapseAllCommand),
     ];
-
-    /// <summary>
-    /// The list's Make In-House Ingredient, saved at once once the prompt is answered: a new made ingredient made from the
-    /// recipe, in the Made category picked, with no add-ins and no weight loss. The
-    /// recipe stays here as it is, and the products linking it are
-    /// left alone; it shows under Dependents. A form's unsaved changes to it have to be saved or undone first: the made
-    /// ingredient is made from it as it's saved.
-    /// </summary>
-    private async Task MakeInHouseIngredientAsync(StandaloneSubAssemblyRow row)
-    {
-        _host.ShowError(null);
-        if (_host.HasUnsavedChangesFor(row.Id))
-        {
-            _host.ShowError($"Save {row.Name} first, or undo its changes: the made ingredient is made from it as it's saved.");
-            return;
-        }
-
-        var categories = await _queries.ReadMadeCategoriesAsync(CancellationToken.None);
-        if (categories.Count == 0)
-        {
-            _host.ShowError(MadeIngredientPrompt.NoMadeCategoryMessage);
-            return;
-        }
-
-        var answer = await PromptForMadeIngredient.Handle(MadeIngredientPrompt.RequestFor(
-            "Make In-House Ingredient",
-            row.Name,
-            categories,
-            $"A made ingredient made from {row.Name}, with no weight loss, so it costs per gram what the recipe does. {row.Name} stays here as it is, and its lines are still changed here."));
-        if (answer is null)
-        {
-            return;
-        }
-
-        var name = answer.Text.Trim();
-        if (_host.IsMaterialName(name))
-        {
-            _host.ShowError(MadeIngredientPrompt.NameTakenMessage(name));
-            return;
-        }
-
-        var category = categories[answer.Choice];
-        await _editor.AddMadeIngredientAsync(row.Id, new MadeIngredientDraft(name, category.Id), CancellationToken.None);
-
-        await _host.LoadAsync();
-        _host.ShowSuccess($"{name} was added to {category.Name}, made from {row.Name}.");
-    }
 
     /// <summary>
     /// The list's Rename: the sub-assembly's name becomes a box to type into, in place (TreeNameEdit), and the name typed

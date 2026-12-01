@@ -186,7 +186,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         // keeps it.
         if (source == RawMaterialSource.Made)
         {
-            WeightLossPercent ??= 3m;
+            WeightLossPercent ??= RawMaterialRules.NewMadeWeightLossPercent;
         }
     }
 

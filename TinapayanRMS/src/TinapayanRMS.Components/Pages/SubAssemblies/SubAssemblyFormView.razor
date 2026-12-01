@@ -14,6 +14,8 @@
                                Tooltip="Copy: starts a new sub-assembly from this one's role and lines, named '… Copy'." />
                 <CommandButton Command="State!.NewProductCommand" Icon="AppIcon.Link"
                                Tooltip="New Product: starts a product linking this sub-assembly. Not for packaging sets." />
+                <CommandButton Command="State!.MakeInHouseIngredientCommand" Icon="AppIcon.InHouse"
+                               Tooltip="Make In-House Ingredient: adds a made ingredient made from this recipe, after asking its name, category and weight loss." />
                 <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the name, role and lines together." />
                 <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
                 <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />

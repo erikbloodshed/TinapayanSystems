@@ -41,7 +41,8 @@ public static class AppIcons
         AppIcon.NewFolder => IconName.Folder,
         AppIcon.ExportToExcel => IconName.ExportExcel,
         AppIcon.ExportToPdf => IconName.ExportPdf,
-        AppIcon.InHouse => IconName.Home,
+        // Raw Materials' own: what Make In-House Ingredient and Move to In-House make is a raw material (a house read as Home).
+        AppIcon.InHouse => IconName.Grain,
         AppIcon.Composite => IconName.SendToBack,
         AppIcon.RawMaterials => IconName.Grain,
         AppIcon.SubAssemblies => IconName.Layers,

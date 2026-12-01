@@ -4,9 +4,10 @@
 @inject Serilog.ILogger Logger
 
 @* The name prompt: a heading, a line saying more, and one box that starts with the text it's given, selected so typing
-   replaces it (hiding what's typed for a password, as Start Over asks it), with a picker under it when there's a choice to make too (a made ingredient's Made category). OK (or
+   replaces it (hiding what's typed for a password, as Start Over asks it), with a picker under it when there's a choice to make too (a made ingredient's Made category),
+   and a number box under that when the choice asks for one (Make In-House Ingredient's Weight Loss %). OK (or
    Enter) answers with what's typed, and picked; Cancel, Esc or the close button with nothing. A name left empty, or no
-   choice to pick from, keeps OK from answering. *@
+   choice to pick from, keeps OK from answering; a number box left empty answers 0. *@
 <SfDialog Visible="Prompts.Request is not null" IsModal="true" Width="420px" ShowCloseIcon="true" CloseOnEscape="true">
     <DialogEvents OnClose="() => Prompts.Answer(null)" Opened="OnOpened" />
     <DialogTemplates>
@@ -28,6 +29,12 @@
                                    Value="_choice >= 0 && _choice < choice.Choices.Count ? choice.Choices[_choice] : null"
                                    ValueChanged="c => _choice = c is null ? -1 : IndexIn(choice.Choices, c)" />
                     </FormRow>
+                    @if (choice.Number is { } number)
+                    {
+                        <FormRow Label="@number.Label" For="prompt-number">
+                            <NumberField ID="prompt-number" TValue="decimal?" @bind-Value="_number" Min="number.Min" Max="number.Max" CssClass="field-narrow" />
+                        </FormRow>
+                    }
                 }
             }
         </Content>
@@ -41,6 +48,7 @@
 @code {
     private string? _text;
     private int _choice;
+    private decimal? _number;
     private TextPromptRequest? _shown;
 
     protected override void OnInitialized() => Prompts.Changed += OnChanged;
@@ -52,6 +60,7 @@
             _shown = Prompts.Request;
             _text = Prompts.Request?.InitialValue;
             _choice = Prompts.Choice?.InitialChoice ?? 0;
+            _number = Prompts.Choice?.Number?.InitialValue;
         }
 
         StateHasChanged();
@@ -66,7 +75,7 @@
             return;
         }
 
-        Prompts.Answer(_text ?? "", _choice);
+        Prompts.Answer(_text ?? "", _choice, Prompts.Choice?.Number is null ? null : _number ?? 0m);
     }
 
     private static int IndexIn(IReadOnlyList<string> choices, string choice)

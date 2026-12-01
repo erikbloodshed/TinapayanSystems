@@ -591,7 +591,7 @@ Several made ingredients can be made from the same sub-assembly, each with its o
 
 The header's **Total Weight** is the recipe's grams and the add-ins', less the **Weight Loss %**. The **Total Cost** is the sum of both tables' Cost columns. Its buffered cost per gram is Total Cost ÷ Total Weight.
 
-A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-assembly with **Make In-House Ingredient…** on the Sub-Assemblies screen's list (see *Make In-House Ingredient* there).
+A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-assembly with **Make In-House Ingredient…** on the Sub-Assemblies screen, from its menu in the list or the button in its form's header (see *Make In-House Ingredient* there). Make In-House Ingredient asks for the Weight Loss % too, starting at 3%; Move to In-House starts it at 0, so the product's cost doesn't move.
 
 Made ingredients can be built from other made ingredients to any depth.
  For example, a caramel can be made from a recipe with a syrup in it, and the syrup from a recipe with sugar in it. The app refuses a recipe or an add-in that would contain the made ingredient itself anywhere down the chain.
@@ -680,18 +680,24 @@ A new role from the list goes after the others and isn't product-owned. Change i
 
 #### Make In-House Ingredient
 
-**Make In-House Ingredient…** adds a made ingredient on the Raw Materials screen that's made from this recipe, so other recipes can use it as one ingredient. It asks for the ingredient's **Name**, which starts as the sub-assembly's name, and its **Category**, one of the Made categories, starting on **In-House** when there is one. If there's no Made category yet, add one on the Raw Materials screen first, with **New Made Category…**. The name can't be one another raw material already has. Press **OK** and it's saved straight away:
+**Make In-House Ingredient…** adds a made ingredient on the Raw Materials screen that's made from this recipe, so other recipes can use it as one ingredient. It's in the sub-assembly's menu in the list, and it's a button in the header of the sub-assembly's form (the grain icon, the Raw Materials screen's own, beside **New Product**). It asks for:
 
-- The new made ingredient is made from this sub-assembly, with no add-ins and a **Weight Loss %** of 0, so it costs per gram what the recipe does.
+- the ingredient's **Name**, which starts as the sub-assembly's name;
+- its **Category**, one of the Made categories, starting on **In-House** when there is one;
+- its **Weight Loss %**, how much of the batch's weight is lost while it's made, starting at 3% as a new made ingredient on the Raw Materials screen does. Set it to 0 if the recipe loses nothing, so the ingredient costs per gram what the recipe does. Left empty, it's 0.
+
+If there's no Made category yet, add one on the Raw Materials screen first, with **New Made Category…**. The name can't be one another raw material already has. Press **OK** and it's saved straight away:
+
+- The new made ingredient is made from this sub-assembly, with no add-ins and the Weight Loss % you typed. Its cost per gram is the recipe's cost spread over what's left after the loss.
 - The sub-assembly stays here exactly as it is, and you still change its lines here. The products that link it don't change.
-- If the recipe really does lose weight while it's made, set its Weight Loss % on the Raw Materials screen afterwards. Every product that uses the made ingredient then follows.
+- You can change its Weight Loss %, or add add-ins, on the Raw Materials screen afterwards. Every product that uses the made ingredient then follows.
 
 If the sub-assembly is open in a tab with changes you haven't saved, save or undo them first: the made ingredient is made from it as it's saved. To remove the made ingredient again, delete it on the Raw Materials screen.
 
 
 ### The form
 
-Each tab holds the sub-assembly's form, which has two cards. The header at the top holds **Copy**, **New Product**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. The sub-assembly's name is on its tab, and **New Sub-Assembly** is under the list's search box. Then:
+Each tab holds the sub-assembly's form, which has two cards. The header at the top holds **Copy**, **New Product**, **Make In-House Ingredient**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. **Make In-House Ingredient** does what the list's menu item does (see *Make In-House Ingredient*), for the recipe the tab shows; it isn't offered for a packaging set, or for a new sub-assembly that isn't saved yet. The sub-assembly's name is on its tab, and **New Sub-Assembly** is under the list's search box. Then:
 
 - **Batch Weight**, **Batch Cost** and **Cost per g**, worked out from the lines as you type.
 - **Name** and **Role**.

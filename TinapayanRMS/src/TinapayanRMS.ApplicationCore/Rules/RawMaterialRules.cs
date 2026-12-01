@@ -37,6 +37,12 @@ public static class RawMaterialRules
     public const decimal MaxTolerancePercent = 50m;
 
     /// <summary>
+    /// The weight loss a made ingredient starts with when it's made on the Raw Materials screen or by Make In-House
+    /// Ingredient: a small shrink is the normal case in the shop. Move to In-House starts at 0, so the product's cost doesn't move.
+    /// </summary>
+    public const decimal NewMadeWeightLossPercent = 3m;
+
+    /// <summary>
     /// A Purchased material has no weight loss percent; its CostPerBaseUnit comes from its brand prices
     /// (ApplyBrandPrices below). A Made ingredient needs a weight loss percent and the sub-assembly it's made
     /// from — its cost comes from that recipe and its own add-ins instead (IngredientBomRules). A Linked ingredient

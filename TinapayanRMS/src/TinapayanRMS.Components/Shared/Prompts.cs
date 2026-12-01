@@ -6,8 +6,9 @@ namespace TinapayanRMS.Components.Shared;
 /// A name asked for: a new category's, or a record's new name from a list's
 /// menu (a screen state's PromptForName or PromptForNewCategory, answered by <see cref="PromptHost"/>'s dialog); or a name and
 /// a pick from a list, as Move to In-House and Make In-House Ingredient ask a made ingredient's name and Made category
-/// (PromptForMadeIngredient). One per page the window loads. The answer is what was typed (and picked), or null when it's cancelled;
-/// asking again while one is open cancels it.
+/// (PromptForMadeIngredient), with a number too when the request has one (Make In-House Ingredient's weight loss). One per
+/// page the window loads. The answer is what was typed (and picked), or null when it's cancelled; asking again while one is
+/// open cancels it.
 /// </summary>
 public sealed class Prompts
 {
@@ -23,7 +24,7 @@ public sealed class Prompts
 
     public async Task<string?> AskAsync(TextPromptRequest request) => (await OpenAsync(request, null))?.Text;
 
-    /// <summary>A name and a pick from <paramref name="request"/>'s Choices; null when it's cancelled.</summary>
+    /// <summary>A name and a pick from <paramref name="request"/>'s Choices (and its number, if it has one); null when it's cancelled.</summary>
     public Task<ChoicePromptResult?> AskChoiceAsync(ChoicePromptRequest request) =>
         OpenAsync(new TextPromptRequest(request.Title, request.Label, request.InitialValue, request.Message), request);
 
@@ -37,14 +38,17 @@ public sealed class Prompts
         return _pending.Task;
     }
 
-    /// <summary>Closes the prompt with <paramref name="text"/> and the choice picked, or with null for Cancel.</summary>
-    public void Answer(string? text, int choice = 0)
+    /// <summary>
+    /// Closes the prompt with <paramref name="text"/>, the choice picked and the number typed (for a choice prompt with a
+    /// number box), or with null for Cancel.
+    /// </summary>
+    public void Answer(string? text, int choice = 0, decimal? number = null)
     {
         var pending = _pending;
         _pending = null;
         Request = null;
         Choice = null;
         Changed?.Invoke();
-        pending?.TrySetResult(text is null ? null : new ChoicePromptResult(text, choice));
+        pending?.TrySetResult(text is null ? null : new ChoicePromptResult(text, choice, number));
     }
 }

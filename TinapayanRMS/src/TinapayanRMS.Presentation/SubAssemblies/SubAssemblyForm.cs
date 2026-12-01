@@ -108,6 +108,9 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
         // The commands. Making one runs nothing. Copy doesn't ask about the form's changes: the copy holds them.
         CopyCommand = ScreenCommand.Of(CopyForm, () => SelectedRow is not null);
         NewProductCommand = ScreenCommand.Of(AskForNewProduct, () => SelectedRow is { } row && row.SubAssembly.Role?.IsPackaging != true);
+        MakeInHouseIngredientCommand = new ScreenCommand(
+            () => RunSafelyAsync(() => _view.List.MakeInHouseIngredientAsync(SelectedRow!)),
+            () => SelectedRow is { } row && row.SubAssembly.Role?.IsPackaging != true);
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(SelectedRow!, this), () => SelectedRow is not null);
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty);
         PrintCommand = new ScreenCommand(() => RunSafelyAsync(async () => await ShowPrint.Handle(PrintoutNow(DateTime.Now))));
@@ -338,6 +341,13 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
     /// new product on the Products screen, as it opens a Dependents tile's product.
     /// </summary>
     public IObservable<int> NewProductRequests => _newProductRequests;
+
+    /// <summary>
+    /// Make In-House Ingredient on the picked recipe, as its menu in the list has it: a made ingredient made from it, its
+    /// name, Made category and weight loss asked first. Not for a packaging set, and not while the form has changes not
+    /// saved: the ingredient is made from it as it's saved.
+    /// </summary>
+    public ScreenCommand MakeInHouseIngredientCommand { get; }
 
     /// <summary>
     /// What the form was showing as the view's load set out, taken before anything it reads is replaced (a picker whose item

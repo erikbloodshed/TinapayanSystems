@@ -184,6 +184,27 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
+    public async Task A_made_ingredient_from_the_Sub_Assemblies_screen_takes_the_weight_loss_asked_and_its_cost_spreads_over_whats_left()
+    {
+        var fillingRoleId = await AddRoleAsync("Filling");
+        var eggId = await AddIngredientAsync("Egg", costPerGram: 0.09m);
+        var milkId = await AddIngredientAsync("Milk", costPerGram: 0.1m);
+        var custardId = await SubAssemblies().SaveStandaloneAsync(
+            new SubAssembly { Name = "Custard", RoleId = fillingRoleId }, [(milkId, 500m), (eggId, 100m)], Cancellation);
+        var inHouseId = await MadeCategoryIdAsync();
+
+        var ingredientId = await SubAssemblies().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Filling", inHouseId, 20m), Cancellation);
+        var tooMuch = () => SubAssemblies().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Cream", inHouseId, 100m), Cancellation);
+
+        await using var dbContext = CreateDbContext();
+        var custard = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == ingredientId, Cancellation);
+        custard.WeightLossPercent.Should().Be(20m);
+        custard.CostPerBaseUnit.Should().BeApproximately(59m / 480m, 0.000_000_01m, "₱59 over the 480 g left of 600 g");
+        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Weight loss percent must be at least 0 and less than 100.");
+        (await dbContext.RawMaterials.AnyAsync(m => m.Name == "Custard Cream", Cancellation)).Should().BeFalse();
+    }
+
+    [Test]
     public async Task A_recipe_a_product_uses_is_left_as_it_is_with_the_products_piece_size_and_add_ins()
     {
         var fillingRoleId = await AddRoleAsync("Filling");

@@ -457,8 +457,8 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     /// <summary>
     /// Move to In-House, from a product's section or from the Sub-Assemblies screen: a new made ingredient
-    /// (<paramref name="made"/>) made from <paramref name="subAssemblyId"/>, with no add-ins and no weight loss, so it
-    /// costs per gram what the recipe does, costed (with nothing using it yet, the cascade stops there), on the caller's
+    /// (<paramref name="made"/>) made from <paramref name="subAssemblyId"/>, with no add-ins and the draft's weight loss
+    /// (EnsureFieldsMatchSource refuses one out of range), costed (with nothing using it yet, the cascade stops there), on the caller's
     /// context and in its transaction. Returns its id. The caller checks the name
     /// (SubAssemblyRules.EnsureValidMadeIngredientName); a category that isn't Made, and a sub-assembly a made ingredient
     /// can't be made from, are refused here.
@@ -471,7 +471,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             Name = made.Name.Trim(),
             Type = RawMaterialType.Ingredient,
             Source = RawMaterialSource.Made,
-            WeightLossPercent = 0m,
+            WeightLossPercent = made.WeightLossPercent,
             SubAssemblyId = subAssemblyId,
             CategoryId = made.CategoryId,
         };

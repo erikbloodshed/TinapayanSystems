@@ -78,10 +78,11 @@ public closed record SectionPlacement
 
 /// <summary>
 /// A made ingredient made from a sub-assembly by Move to In-House or Make In-House Ingredient: its name, unique among raw
-/// materials, and the Made category it goes in. It has no add-ins and loses no weight in the making (a weight loss of 0%),
-/// so it costs per gram what the recipe does; the real loss can be set on the Raw Materials screen afterwards.
+/// materials, the Made category it goes in, and the weight it loses in the making, at least 0 and under 100. It has no
+/// add-ins. Move to In-House leaves the weight loss at 0, so it costs per gram what the recipe does and the product's cost
+/// doesn't move; Make In-House Ingredient asks for it. Either can be changed on the Raw Materials screen afterwards.
 /// </summary>
-public sealed record MadeIngredientDraft(string Name, int CategoryId);
+public sealed record MadeIngredientDraft(string Name, int CategoryId, decimal WeightLossPercent = 0m);
 
 /// <summary>A sub-assembly the product links, at the product's own piece size.</summary>
 public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField AuthoredField, decimal AuthoredValue)
