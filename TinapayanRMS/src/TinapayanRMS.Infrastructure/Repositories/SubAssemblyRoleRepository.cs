@@ -118,24 +118,14 @@ public sealed class SubAssemblyRoleRepository(IDbContextFactory<TinapayanRMSDbCo
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task MoveAsync(int id, bool up, CancellationToken cancellationToken)
+    public async Task ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var roles = await InOrderAsync(dbContext, cancellationToken);
 
-        var index = roles.FindIndex(r => r.Id == id);
-        if (index < 0)
-        {
-            throw new BusinessRuleException($"Sub-assembly role {id} does not exist.");
-        }
-
-        var other = up ? index - 1 : index + 1;
-        if (other >= 0 && other < roles.Count)
-        {
-            (roles[index], roles[other]) = (roles[other], roles[index]);
-        }
-
-        Renumber(roles);
+        // The ones named first, in their order (a stable sort keeps the rest as they were).
+        var place = ids.Distinct().Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
+        Renumber([.. roles.OrderBy(r => place.TryGetValue(r.Id, out var index) ? index : int.MaxValue)]);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

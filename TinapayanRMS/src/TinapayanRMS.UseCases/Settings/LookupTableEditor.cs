@@ -28,21 +28,29 @@ public interface ILookupTableEditor<TItem>
     Task SaveAsync(LookupTableChanges<TItem> changes, CancellationToken cancellationToken);
 }
 
-/// <summary>What one of Settings' tables saves at once: the rows added, the rows changed and the rows removed.</summary>
+/// <summary>
+/// What one of Settings' tables saves at once: the rows added, the rows changed and the rows removed, and for a table whose
+/// order is the items' own (Roles), every row in its order.
+/// </summary>
 /// <param name="Added">New items, each with id 0.</param>
 /// <param name="Updated">Stored items as they're to be, each under its id.</param>
 /// <param name="Deleted">The ids of the items removed.</param>
-public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)
+/// <param name="Order">
+/// Every item the table keeps, in its order: the added ones the same instances as in <paramref name="Added"/>, whose ids the
+/// save fills in before it orders them. Null for a table in name order.
+/// </param>
+public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted, IReadOnlyList<TItem>? Order = null)
     where TItem : class
 {
     /// <summary>Whether there's nothing to save.</summary>
-    public bool IsEmpty => Added.Count == 0 && Updated.Count == 0 && Deleted.Count == 0;
+    public bool IsEmpty => Added.Count == 0 && Updated.Count == 0 && Deleted.Count == 0 && Order is null;
 }
 
 /// <summary>
 /// The save every Settings table shares (<see cref="ILookupTableEditor{TItem}"/>): each item checked, names kept apart,
 /// and the deletions, then the changes, then the additions written in one run of the unit of work, so a name one frees is
-/// free for the next. Each list says how its items are checked, named and written.
+/// free for the next, then the order, for a table that keeps one. Each list says how its items are checked, named and
+/// written.
 /// </summary>
 /// <param name="unitOfWork">What makes the writes one transaction.</param>
 /// <param name="noun">What an item is called in a refusal: "category".</param>
@@ -90,6 +98,11 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
                 await AddOneAsync(item, cancellationToken);
             }
 
+            if (changes.Order is { } order)
+            {
+                await ReorderAsync([.. order.Select(IdOf)], cancellationToken);
+            }
+
             return true;
         }, cancellationToken);
     }
@@ -108,6 +121,9 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
     protected abstract Task UpdateOneAsync(TItem item, CancellationToken cancellationToken);
 
     protected abstract Task DeleteOneAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Puts the items with <paramref name="ids"/> in that order: nothing, for a list in name order.</summary>
+    protected virtual Task ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
     /// Refuses a name given in <paramref name="changes"/> that another item would have too, in any case: another one

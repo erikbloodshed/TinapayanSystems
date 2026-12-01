@@ -28,7 +28,7 @@ internal static class SubAssembliesViews
                 new RawMaterialRepository(factory),
                 new RawMaterialCategoryRepository(factory)),
             new SubAssemblyEditor(new SubAssemblyRepository(factory), new SubAssemblyValidator(), VersionRecorders.CreateSaves(factory, unitOfWork), recipeImpact),
-            new SubAssemblyRoleEditor(new SubAssemblyRoleRepository(factory), new SubAssemblyRoleValidator()),
+            new SubAssemblyRoleEditor(new SubAssemblyRoleRepository(factory), new SubAssemblyRoleValidator(), unitOfWork),
             viewStateStore ?? new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());
 }

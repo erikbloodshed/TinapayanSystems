@@ -104,7 +104,7 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Sub-Assemblies screen a
 ## Settings → Roles
 
 - **The Roles tab** (`Pages/Settings/SubAssemblyRoles` over `SubAssemblyRolesState`) lists the roles in recipe order, the order the Sub-Assemblies list's folders and a product's recipe tabs follow, beside a form of Name and Product-owned. The form resets after Save and Delete, as the other lookup tabs' do (Application Architecture, Settings).
-- **The order has no box: Move Up and Move Down** in the list card's header (`MoveUpCommand`/`MoveDownCommand`, off for the first and last row and with nothing picked) call `SubAssemblyRoleRepository.MoveAsync`, which swaps the role with its neighbour.
+- **The order has no box: the rows are dragged into it** by their row headers (`LookupTable`'s `Reorderable`, since 2026-12-01; Move Up and Move Down until then), and Save writes it with the rest (`SubAssemblyRoleRepository.ReorderAsync`, numbering the roles 1, 2, 3… in the table's order).
   - `AddAsync` numbers a new role one past the last, whatever it's given, and `UpdateAsync` leaves the order alone.
   - `MoveAsync` and `DeleteAsync` number every role 1…n again (ties by name, the order the tab lists them in), so the order never has a gap.
   - A move leaves the form's unsaved edits alone and keeps the role picked.

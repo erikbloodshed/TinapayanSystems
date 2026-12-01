@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
+using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
+using TinapayanRMS.UseCases.Settings;
 using TinapayanRMS.UseCases.SubAssemblies;
 using TinapayanRMS.UseCases.Tests.Fixtures;
 
@@ -42,25 +44,28 @@ public class SubAssemblyRoleEditorTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task A_move_swaps_the_role_with_the_one_above_it()
+    public async Task Settings_one_save_writes_the_roles_in_the_tables_order_an_added_one_among_them()
     {
         var doughId = await AddRoleAsync("Dough", sortOrder: 1);
         var fillingId = await AddRoleAsync("Filling", sortOrder: 2);
         var editor = CreateEditor();
+        var stored = await editor.GetAllAsync(Cancellation);
+        var glaze = new SubAssemblyRole { Name = "Glaze" };
 
-        await editor.MoveAsync(fillingId, up: true, Cancellation);
+        await editor.SaveAsync(
+            new LookupTableChanges<SubAssemblyRole>([glaze], [], [], [stored.Single(r => r.Id == fillingId), glaze, stored.Single(r => r.Id == doughId)]),
+            Cancellation);
 
-        (await editor.GetAllAsync(Cancellation)).Where(r => r.Id == doughId || r.Id == fillingId).Select(r => r.Name)
-            .Should().Equal("Filling", "Dough");
+        (await editor.GetAllAsync(Cancellation)).Select(r => (r.Name, r.SortOrder)).Should().Equal(("Filling", 1), ("Glaze", 2), ("Dough", 3));
     }
 
     [Test]
     public async Task A_role_the_list_cannot_take_is_refused_before_anything_is_asked()
     {
-        CreateEditor().Invoking(e => e.EnsureValid(new Domain.Entities.SubAssemblyRole { Name = "" }))
+        CreateEditor().Invoking(e => e.EnsureValid(new LookupTableChanges<SubAssemblyRole>([new SubAssemblyRole { Name = "" }], [], [])))
             .Should().Throw<BusinessRuleException>();
     }
 
     private SubAssemblyRoleEditor CreateEditor() =>
-        new(new SubAssemblyRoleRepository(CreateDbContextFactory()), new SubAssemblyRoleValidator());
+        new(new SubAssemblyRoleRepository(CreateDbContextFactory()), new SubAssemblyRoleValidator(), CreateUnitOfWork());
 }

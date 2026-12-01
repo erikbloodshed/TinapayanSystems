@@ -265,7 +265,7 @@ A change is done when:
 | `src/TinapayanRMS.ApplicationCore` | `net11.0` | Domain; FluentValidation | `Interfaces/`, `Rules/`, `Validators/` |
 | `src/TinapayanRMS.Infrastructure` | `net11.0` | Domain, ApplicationCore; EF Core (Npgsql, with EFCore.NamingConventions), Dapper, the Generic Host | `TinapayanRMSDbContext` and its design-time factory, `DatabaseHost` and `ReadOnlyConnection` at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Queries/`, `Repositories/`, `Services/` |
 | `src/TinapayanRMS.Pricing` | `net11.0` | ApplicationCore | What a saved product costs, the one way the screens and both servers work it out: `SavedProductReader` and what it builds, at its root. `Versions/` holds the product versions' snapshot and the saves that record them (`VersionedSaves`, `ProductVersionRecorder`) |
-| `src/TinapayanRMS.UseCases` | `net11.0` | ApplicationCore, Pricing | What the screens do with the records ([ADR 0002](adr/0002-layers-use-cases-and-drafts.md)), a folder per screen moved to it: `SubAssemblies/` holds `ISubAssemblyQueries` (what the screen reads), `ISubAssemblyEditor` (Save with its checks and versions, Delete, Rename, Move, Make In-House Ingredient), `ISubAssemblyRoleEditor` and `SharedRecipeImpact`, each with its class; `RawMaterials/` holds `IRawMaterialQueries` (with `MaterialCostShares`), `IRawMaterialEditor` (Save, with the material's, a unit's and a brand price's checks; Delete, Rename, Move, a price history entry's Delete) and `IRawMaterialCategoryEditor`; `Products/` holds `IProductQueries`, `IProductEditor`, `IProductListEditor` and `IProductCategoryEditor` (the Category picker's add, and Settings' Product Categories table's); `Settings/` holds `ILookupListEditor` (what Settings' Roles tab does to its list, which the role editor takes on), `ILookupTableEditor` and `LookupTableEditor` (what Settings' tables share: one Save for every row added, changed or removed, `LookupTableChanges`, as one transaction, which the product and material category editors and `UnitOfMeasureEditor` take on), `ICostingDefaultsEditor` and `IPrintSettingsEditor`; `Access/` holds `IAccessSettingsEditor`; `Database/` holds `IBackupLibrary` and `IDatabaseUpdates`; `QuickFind/` holds `IQuickFindQueries`; `Reports/` holds `IReportQueries`; `PriceSimulator/` holds `IPriceSimulatorQueries` and `IPriceScenarioEditor`; `Printing/` holds `IPrintQueries` |
+| `src/TinapayanRMS.UseCases` | `net11.0` | ApplicationCore, Pricing | What the screens do with the records ([ADR 0002](adr/0002-layers-use-cases-and-drafts.md)), a folder per screen moved to it: `SubAssemblies/` holds `ISubAssemblyQueries` (what the screen reads), `ISubAssemblyEditor` (Save with its checks and versions, Delete, Rename, Move, Make In-House Ingredient), `ISubAssemblyRoleEditor` and `SharedRecipeImpact`, each with its class; `RawMaterials/` holds `IRawMaterialQueries` (with `MaterialCostShares`), `IRawMaterialEditor` (Save, with the material's, a unit's and a brand price's checks; Delete, Rename, Move, a price history entry's Delete) and `IRawMaterialCategoryEditor`; `Products/` holds `IProductQueries`, `IProductEditor`, `IProductListEditor` and `IProductCategoryEditor` (the Category picker's add, and Settings' Product Categories table's); `Settings/` holds `ILookupTableEditor` and `LookupTableEditor` (what Settings' tables share: one Save for every row added, changed or removed, `LookupTableChanges`, as one transaction, which the product, material category and role editors and `UnitOfMeasureEditor` take on), `ICostingDefaultsEditor` and `IPrintSettingsEditor`; `Access/` holds `IAccessSettingsEditor`; `Database/` holds `IBackupLibrary` and `IDatabaseUpdates`; `QuickFind/` holds `IQuickFindQueries`; `Reports/` holds `IReportQueries`; `PriceSimulator/` holds `IPriceSimulatorQueries` and `IPriceScenarioEditor`; `Printing/` holds `IPrintQueries` |
 | `src/TinapayanRMS.Presentation` | `net11.0` | Domain, ApplicationCore, Pricing and UseCases (not Infrastructure, since 2026-11-21); DynamicData, System.Reactive, Serilog | The screens' states, with no UI framework in them: a folder per screen (`RawMaterials/`, `SubAssemblies/`, `Products/`, `Settings/`, `Reports/`, `PriceSimulator/`, `Printing/`), `App/` for what's around the screens, and `Shared/` and `Trees/` for what they share |
 | `src/TinapayanRMS.Components` | `net11.0` (Razor) | Infrastructure, Presentation; Blazor, Syncfusion Blazor, XlsIO | The screens: `ServiceRegistration`, `StartupTasks`, `UnhandledFailures` and `OneCopyPerPc` at the root; `Pages/`, `Layout/`, `Shared/`, `Printing/`, `Vim/`; `wwwroot/` (their styles and scripts) |
 | `src/TinapayanRMS.Maui` | `net11.0-windows10.0.19041.0` (MAUI) | Components; MAUI, BlazorWebView, Serilog | The app: `MauiProgram`, `App`, `MainPage` and `appsettings.json` at the root; `Platforms/Windows/` (the window), `Services/`, `Resources/AppIcon/`, `wwwroot/index.html` (the host page) |
@@ -335,7 +335,7 @@ A file can hold a few small, closely related types, such as a tree's rows in `Pr
 3. [IngredientCostPropagator](../src/TinapayanRMS.Infrastructure/Services/IngredientCostPropagator.cs).
 4. [ProductCategoryRepository](../src/TinapayanRMS.Infrastructure/Repositories/ProductCategoryRepository.cs), the simplest repository; then `SaveAsync` in [RawMaterialRepository](../src/TinapayanRMS.Infrastructure/Repositories/RawMaterialRepository.cs).
 5. [MauiProgram.cs](../src/TinapayanRMS.Maui/MauiProgram.cs), [ServiceRegistration.cs](../src/TinapayanRMS.Components/ServiceRegistration.cs) and [MainLayout.razor](../src/TinapayanRMS.Components/Layout/MainLayout.razor).
-6. [ScreenState](../src/TinapayanRMS.Presentation/Shared/ScreenState.cs) and [ScreenBase](../src/TinapayanRMS.Components/Shared/ScreenBase.cs), then the smallest complete screens: [LookupListState](../src/TinapayanRMS.Presentation/Settings/LookupListState.cs), which Settings' list tabs share, and one of them, [RawMaterialCategoriesState](../src/TinapayanRMS.Presentation/Settings/RawMaterialCategoriesState.cs) with [RawMaterialCategories.razor](../src/TinapayanRMS.Components/Pages/Settings/RawMaterialCategories.razor).
+6. [ScreenState](../src/TinapayanRMS.Presentation/Shared/ScreenState.cs) and [ScreenBase](../src/TinapayanRMS.Components/Shared/ScreenBase.cs), then the smallest complete screens: [LookupTableState](../src/TinapayanRMS.Presentation/Settings/LookupTableState.cs), which Settings' tables share, and one of them, [RawMaterialCategoriesState](../src/TinapayanRMS.Presentation/Settings/RawMaterialCategoriesState.cs) with [RawMaterialCategories.razor](../src/TinapayanRMS.Components/Pages/Settings/RawMaterialCategories.razor).
 7. [CollectionMerge](../src/TinapayanRMS.Presentation/Shared/CollectionMerge.cs) and [UndoHistory](../src/TinapayanRMS.Presentation/Shared/UndoHistory.cs).
 8. [ReactiveCostCascadeTests](../tests/TinapayanRMS.Infrastructure.Tests/Persistence/ReactiveCostCascadeTests.cs), which runs the whole cascade end to end.
 
@@ -397,7 +397,7 @@ The layering is fixed:
 - **ApplicationCore** holds the rules, the repository contracts and the validators. It references neither EF Core nor Npgsql and knows nothing of the UI, so everything in it can be unit tested without a database. One rule speaks of the database: `Failure` puts its errors into words by their SQLSTATE codes, through .NET's own `DbException`, and knows EF Core's update exceptions by their type's name.
 - **Infrastructure** does all the I/O: EF Core for writes, the schema and migrations; Dapper for reads; and the services that work across entities.
 - **Pricing** is what a saved product costs, read and worked out one way: `SavedProductReader`, the immutable `SavedProduct` it builds (its `PricedSection`s and `PricedPackagingLine`s), and `ProductCostSummary`, which is worked out from a `ProductCostInputs` record: the screen fills one from the form and the reader from what's saved. A section's batch and piece figures come from `SectionFigures.Of` and a packaging line's cost from `PricedPackagingLine.Price`, for the screens' editable rows and saved products alike, and a row gives its immutable form with `ToPriced()`. A section can be a line of another of its product's (a sponge on the dough's lines), so a section's figures in the recipe depend on the others': `SectionUses.Apply` prices those lines at the used sections' costs per gram and leaves each used section its pieces of what's left, for `SavedProductReader.Build` and the Products screen's `ProductRecipeDraft.Priced()` alike, which is what the costing and printouts read (`ProductUsageEdit.Figures` is a section's own batch alone). A price tried on the Price Simulator is worked out and checked by `TriedPriceChange.Of`, for its Price Changes table and the MCP server's `simulate_price_changes`. A saved product's sections are named as the screen names them, two in one role apart by their labels ("Dough" beside "Dough: Paste"). It knows ApplicationCore's interfaces and rules, and nothing of EF Core, Blazor, MAUI, Syncfusion or the screens' states, so the Recipe API and the MCP server price exactly as the screens do with no UI in them. Everything in it is immutable: the editable rows the screens type into (`ProductUsageEdit`, `PackagingLineRow`, `SimulatedPriceChange`, on `ObservableRow`) are Presentation's, so the servers can't reach them.
-- **UseCases** is what the screens do with the records ([ADR 0002](adr/0002-layers-use-cases-and-drafts.md)): each aggregate's editor (its Save with the checks, the transaction and the product versions; Delete, Rename, Move) and the queries its screen reads, over ApplicationCore's interfaces and Pricing. It never references Infrastructure: the composition root (`ServiceRegistration`) hands it the repositories. Sub-Assemblies is the first screen moved to it (`UseCases/SubAssemblies/`), Raw Materials the second (`UseCases/RawMaterials/`), Products the third (`UseCases/Products/`: its queries, its editor, the list's editor and the Category picker's), Settings' list tabs, Costing Defaults and Printing the first of phase 4 (`UseCases/Settings/`: `ILookupListEditor`, which the role editor takes on, `UnitOfMeasureEditor`, `ICostingDefaultsEditor` and `IPrintSettingsEditor`, which `PrintPage` reads), the password and the backups its second (`UseCases/Access/`: `IAccessSettingsEditor`, for the sign-in panel and Security; `UseCases/Database/`: `IBackupLibrary`, for the Backups tab and `AutomaticBackups`, and `IDatabaseUpdates`, for `DatabaseReadiness`), Quick Find and Reports its third (`UseCases/QuickFind/IQuickFindQueries`, `UseCases/Reports/IReportQueries`, Reports' Re-apply Target Buffer on `IRawMaterialEditor`), the Price Simulator its fourth (`UseCases/PriceSimulator/`: `IPriceSimulatorQueries`, `IPriceScenarioEditor`), and the Print dialog its fifth (`UseCases/Printing/IPrintQueries`), the last screen that held a repository; and Presentation's reference to Infrastructure went last (`Failure` and the stage's former name, `ProductRules.FormerInnovationName`, moved to ApplicationCore), so phase 4, and ADR 0002's migration, is done.
+- **UseCases** is what the screens do with the records ([ADR 0002](adr/0002-layers-use-cases-and-drafts.md)): each aggregate's editor (its Save with the checks, the transaction and the product versions; Delete, Rename, Move) and the queries its screen reads, over ApplicationCore's interfaces and Pricing. It never references Infrastructure: the composition root (`ServiceRegistration`) hands it the repositories. Sub-Assemblies is the first screen moved to it (`UseCases/SubAssemblies/`), Raw Materials the second (`UseCases/RawMaterials/`), Products the third (`UseCases/Products/`: its queries, its editor, the list's editor and the Category picker's), Settings' list tabs, Costing Defaults and Printing the first of phase 4 (`UseCases/Settings/`: `ILookupTableEditor`, which the category and role editors take on too, `UnitOfMeasureEditor`, `ICostingDefaultsEditor` and `IPrintSettingsEditor`, which `PrintPage` reads), the password and the backups its second (`UseCases/Access/`: `IAccessSettingsEditor`, for the sign-in panel and Security; `UseCases/Database/`: `IBackupLibrary`, for the Backups tab and `AutomaticBackups`, and `IDatabaseUpdates`, for `DatabaseReadiness`), Quick Find and Reports its third (`UseCases/QuickFind/IQuickFindQueries`, `UseCases/Reports/IReportQueries`, Reports' Re-apply Target Buffer on `IRawMaterialEditor`), the Price Simulator its fourth (`UseCases/PriceSimulator/`: `IPriceSimulatorQueries`, `IPriceScenarioEditor`), and the Print dialog its fifth (`UseCases/Printing/IPrintQueries`), the last screen that held a repository; and Presentation's reference to Infrastructure went last (`Failure` and the stage's former name, `ProductRules.FormerInnovationName`, moved to ApplicationCore), so phase 4, and ADR 0002's migration, is done.
 - **Presentation** holds the screen states. Every screen reads and writes through UseCases' interfaces alone (`DataAccessTests`), using ApplicationCore's rules and Pricing's figures, and knows nothing of Blazor, MAUI, HTML or Syncfusion, so a screen state is tested by driving its commands. The screens say what failed in `Failure`'s words.
 - **Components** renders the screen states: the pages, the shared components, the title bar, the printouts and the Vim keys, with their styles and scripts (`wwwroot`, served at `_content/TinapayanRMS.Components/`) and the JS initializer that loads Syncfusion's scripts before Blazor starts. It's the whole UI, the shared Razor class library a host draws: a host gives it a page that links its styles and scripts, and implements what only a window can do, an interface here (`IAppWindow`, `IFileDialogs`, `IPagePrinter`), which the Maui project implements and the tests fake. `ServiceRegistration` is the only code that names an Infrastructure type, to register it.
 - **Maui** is the app, the screens' host: the window, the web view that draws them, the host page they're drawn in (`wwwroot/index.html`), and the Windows code under `Platforms/Windows/` (`StartupMessage`, Windows' message box for a start that failed or was refused; the chromeless frame, the file dialogs, asking before the window closes, one copy at a time).
@@ -986,100 +986,89 @@ The state is mutable and observable, and why is [ADR 0003](adr/0003-mutable-obse
 
 A command that deletes, or does anything else that can't be undone, goes through `RunWithConfirmationAsync`. A command that saves runs inside `RunSafelyAsync`, and runs its validator first. A command that only changes the form in memory isn't wrapped.
 
-The smallest complete screens are Settings' tables (Units of Measure, Material Categories, Product Categories), and Roles, a list with a form beside it until it's a table too: [LookupTableState](../src/TinapayanRMS.Presentation/Settings/LookupTableState.cs) holds the rows (each a `LookupTableRow`, which keeps its item as last read to tell a change), the add row's factory, Remove, Discard Changes and one Save writing every row added, changed or removed through its editor, an [ILookupTableEditor](../src/TinapayanRMS.UseCases/Settings/LookupTableEditor.cs) (`LookupTableEditor` does the checks and the one transaction; each list gives its repository's writes); `Pages/Settings/LookupTable.razor` draws the card, the `LineGrid` and the buttons, and each tab gives its columns (`UnitsOfMeasure.razor` over `UnitsOfMeasureState` and `UnitOfMeasureRow`, `RawMaterialCategories.razor` over `RawMaterialCategoriesState` and `RawMaterialCategoryRow`, `ProductCategories.razor` over `ProductCategoriesState` and `ProductCategoryRow`). Roles is on [LookupListState](../src/TinapayanRMS.Presentation/Settings/LookupListState.cs), which holds the list, the pick, the name and the commands, and reads, checks and writes the list through its editor, an [ILookupListEditor](../src/TinapayanRMS.UseCases/Settings/ILookupListEditor.cs) (the tab's use case: `UnitOfMeasureEditor`, or the category's or role's own editor, which the other screens use too); each tab adds what its form holds beyond the name and what Delete asks. Abridged:
+The smallest complete screens are Settings' four tables (Units of Measure, Material Categories, Product Categories, Roles): a table typed straight into, a row per item and an add row under them, and one Save for every row added, changed or removed. They share [LookupTableState](../src/TinapayanRMS.Presentation/Settings/LookupTableState.cs), which holds the rows, the add row's factory, Remove, Discard Changes and Save, and reads, checks and writes the list through its editor, an [ILookupTableEditor](../src/TinapayanRMS.UseCases/Settings/LookupTableEditor.cs) (`LookupTableEditor` does the checks, a name kept apart in any case, and the one transaction; each list gives its repository's writes, and the category and role editors keep what the other screens ask of them). Each row is a [LookupTableRow](../src/TinapayanRMS.Presentation/Settings/LookupTableRow.cs), which keeps its item as last read to tell a change; `Pages/Settings/LookupTable.razor` draws the card, the `LineGrid` and the buttons, and each tab gives its columns. Abridged:
 
 ```csharp
-public abstract class LookupListState<TItem> : ScreenState, IDisposable
+public abstract class LookupTableState<TRow, TItem> : ScreenState
+    where TRow : LookupTableRow<TItem>
     where TItem : class
 {
-    private readonly SourceCache<TItem, int> _cache;
-    private readonly ReadOnlyObservableCollection<TItem> _items;
+    private readonly List<TRow> _removed = [];   // what Remove took out, deleted by the next Save
 
-    protected LookupListState(string noun, Func<TItem, int> idOf, IComparer<TItem> order, ILookupListEditor<TItem> editor, ILogger logger)
+    protected LookupTableState(ILookupTableEditor<TItem> editor, ILogger logger)
         : base(logger)
     {
         Editor = editor;
-        _cache = new SourceCache<TItem, int>(idOf);
-        _cache.Connect()
-            .SortAndBind(out _items, order)
-            .Subscribe();
+        NewRow = () => CreateRow();   // the LineGrid's add row
 
+        // Each time the tab shows: rows with unsaved changes keep them, the others show the items as stored, and an item
+        // new to the table (added from another screen's picker) joins it.
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () =>
         {
-            var items = await Editor.GetAllAsync(CancellationToken.None);              // 1. fetch
-            var selectedId = SelectedItem is { } selected ? idOf(selected) : (int?)null; // 2. remember picks by id
-            _cache.MergeFrom(items);                                                   // 3. merge, and point the
-            SelectedItem = Items.FirstOrDefault(i => idOf(i) == selectedId);           //    selection at its fresh copy
+            await LoadMoreAsync();
+            Merge(await Editor.GetAllAsync(CancellationToken.None));
         }));
 
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            var item = FormItem();
-            Editor.EnsureValid(item);   // a refusal (BusinessRuleException) shows as ErrorMessage, with why
-            await SaveAsync(item);      // the editor's AddAsync or UpdateAsync, then the form cleared and the list loaded again
-        }));
-
-        DeleteCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync(DeleteQuestion(SelectedItem!), async () =>
-            {
-                await Editor.DeleteAsync(idOf(SelectedItem!), CancellationToken.None);
-                await FinishSaveAsync();
-            }),
-            () => SelectedItem is not null);
+        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasUnsavedChanges);
+        RemoveCommand = ScreenCommand.Of(() => Remove(SelectedRow!), () => SelectedRow is not null);
+        DiscardCommand = new ScreenCommand(/* read the table back */, () => HasUnsavedChanges);
     }
 
-    public ReadOnlyObservableCollection<TItem> Items => _items;
+    public ObservableCollection<TRow> Rows { get; } = [];
+    public Func<TRow> NewRow { get; }
+    public TRow? SelectedRow { get; set; }   // the row picked out, the one Remove takes
+    public bool HasUnsavedChanges => _removed.Count > 0 || Rows.Any(row => row.IsChanged) || IsReordered;
 
-    // What the form is for. A load points it at its fresh copy (above), which leaves the form as it is.
-    public TItem? SelectedItem
+    private async Task SaveAsync()
     {
-        get => _selectedItem;
-        private set => RaiseAndSetIfChanged(ref _selectedItem, value);
-    }
-
-    // The user's pick, which the list calls (SelectedItemChanged="State!.Pick"): the form shows the item.
-    public void Pick(TItem? item)
-    {
-        SelectedItem = item;
-        if (item is not null)
+        var changes = Changes();       // added, updated, deleted, and the order for a table that keeps one
+        Editor.EnsureValid(changes);   // a refusal (BusinessRuleException) shows as ErrorMessage, with why
+        if (await QuestionBeforeSaveAsync(changes, /* the removed rows' names */) is { } question
+            && !await ConfirmDelete.Handle(question))
         {
-            EditingId = idOf(item);
-            LoadIntoForm(item);
+            return;
         }
+
+        await Editor.SaveAsync(changes, CancellationToken.None);   // one transaction: all of it or none
+        ShowStored(await Editor.GetAllAsync(CancellationToken.None));
+        SuccessMessage = SavedText;
     }
 
-    // Worked out as it's read: the screen reads it again each time it's drawn.
-    public string FormTitle => SelectedItem is null ? $"New {noun}" : $"Edit {noun}";
-
-    protected ILookupListEditor<TItem> Editor { get; }
-    protected abstract string DeleteQuestion(TItem item);
-    protected abstract void LoadIntoForm(TItem item);
-    protected abstract TItem FormItem();
-    /* … ClearFields … */
-
-    public void Dispose() => _cache.Dispose();
+    protected abstract TRow CreateRow();
+    protected abstract string DeleteQuestion(IReadOnlyList<string> names);
+    protected abstract string SavedText { get; }
+    protected virtual Task LoadMoreAsync() => Task.CompletedTask;            // Product Categories reads Costing Defaults
+    protected virtual bool KeepsOrder => false;                              // Roles: the rows' order is the roles' own
+    protected virtual IEnumerable<TRow> InOrder(IEnumerable<TRow> rows) => rows.OrderBy(row => row.Name, StringComparer.CurrentCulture);
+    protected virtual Task<string?> QuestionBeforeSaveAsync(LookupTableChanges<TItem> changes, IReadOnlyList<string> removed) =>
+        Task.FromResult(removed.Count > 0 ? DeleteQuestion(removed) : null);
 }
 ```
 
-A tab is then its own fields and those few answers ([RawMaterialCategoriesState](../src/TinapayanRMS.Presentation/Settings/RawMaterialCategoriesState.cs), abridged); Roles overrides `SaveAsync` too, to ask before a role's product-owned box changes what it moves:
+A tab is then its row and those few answers ([RawMaterialCategoriesState](../src/TinapayanRMS.Presentation/Settings/RawMaterialCategoriesState.cs) over [RawMaterialCategoryRow](../src/TinapayanRMS.Presentation/Settings/RawMaterialCategoryRow.cs), abridged). Roles also keeps its order (`KeepsOrder`, its rows dragged by the row header, `LookupTable`'s `Reorderable`, and Save writing the order through `ReorderAsync`) and asks, before Save, about each role it turns product-owned or back, saying how many sub-assemblies move:
 
 ```csharp
 public sealed class RawMaterialCategoriesState(IRawMaterialCategoryEditor editor, ILogger logger)
-    : LookupListState<RawMaterialCategory>("Category", c => c.Id, SortExpressionComparer<RawMaterialCategory>.Ascending(c => c.Name), editor, logger)
+    : LookupTableState<RawMaterialCategoryRow, RawMaterialCategory>(editor, logger)
 {
-    public RawMaterialCategoryType EditingType { get; set; }   // RaiseAndSetIfChanged, as every stored property
+    protected override string SavedText => "Material categories saved.";
 
-    protected override string DeleteQuestion(RawMaterialCategory item) => $"Delete the '{item.Name}' category? This can't be undone.";
+    protected override RawMaterialCategoryRow CreateRow() => new();
 
-    protected override void LoadIntoForm(RawMaterialCategory item)
-    {
-        EditingName = item.Name;
-        EditingType = item.Type;
-    }
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
+        ? $"Delete the {names[0]} category? This can't be undone."
+        : $"Delete the {Listed(names)} categories? This can't be undone.";
+}
 
-    protected override RawMaterialCategory FormItem() => new() { Id = EditingId, Name = EditingName.Trim(), Type = EditingType };
+public sealed class RawMaterialCategoryRow : LookupTableRow<RawMaterialCategory>
+{
+    public RawMaterialCategoryType Type { get; set; }   // RaiseAndSetIfChanged, as every stored property; Name is the base's
 
-    /* … ClearFields … */
+    public override bool IsBlank => string.IsNullOrWhiteSpace(Name) && Type == RawMaterialCategoryType.Ingredient;
+    public override RawMaterialCategory ToItem() => new() { Id = Id, Name = Name.Trim(), Type = Type };
+    protected override void Show(RawMaterialCategory stored) { Name = stored.Name; Type = stored.Type; }
+    protected override bool DiffersFrom(RawMaterialCategory stored) => Name.Trim() != stored.Name || Type != stored.Type;
+    /* … IdOf … */
 }
 ```
 
@@ -1087,7 +1076,7 @@ The rules for screen states:
 
 - **There's no MVVM library** (ReactiveUI went on 2026-11-16, the build plan's log): a screen's state (through `ScreenState`), a part of one and a row derive from [ObservableState](../src/TinapayanRMS.Presentation/Shared/ObservableState.cs), a plain `INotifyPropertyChanged`, and their commands are [ScreenCommand](../src/TinapayanRMS.Presentation/Shared/ScreenCommand.cs)s. A screen draws itself again whenever its state or one of its parts says anything changed (`ScreenBase`) and reads every value then, so:
   - **a stored property** sets its field with `RaiseAndSetIfChanged`, which says whether it changed: a setter with more to do then writes `if (RaiseAndSetIfChanged(ref _field, value)) { … }`, with no guard of its own;
-  - **a setter only does what follows any write** (what's worked out from the field: `SelectionChanged`, `TypeChanged`, a cost recompute), never what only the user's edit sets off. **The user's edit is a method the page calls** in place of a two-way binding (`Value="State.EditingType" ValueChanged="State.ChangeType"`, a list's `SelectedItemChanged="State!.Pick"`, a tab's `@onclick="() => State.Recipe.PickRecipeTab(tab)"`), named for what the user does: `Pick` (the record screens' and Settings' selection), `ChangeType`, `ChangeSource`, `ChangeBaseUnit`, `PickSubAssembly`, `PickMode`, `PickRole`, `PickSource`, `PickLinkTarget`, `PickRecipeTab`, `TypeWeightPerPiece`, `TypeYield`. It writes the property, then does what the edit adds (`TypeEdited`, a made ingredient's starting weight loss) or feeds a stream of picks (`_picks`, `ModePicks`, `RolePicks`, `SourcePicks`, `LinkTargetPicks`, a packaging source's). Such a property's setter is private, or internal on a part the screen writes, so the compiler keeps a load or an undo off the edit's path: they write the property, and New or a screen's own pick for the user calls the method. A property whose setter only stores, or that only the user ever writes (a search box, a switch), stays bound with `@bind-Value` (since 2026-11-17, the build plan's log);
+  - **a setter only does what follows any write** (what's worked out from the field: `SelectionChanged`, `TypeChanged`, a cost recompute), never what only the user's edit sets off. **The user's edit is a method the page calls** in place of a two-way binding (`Value="State.EditingType" ValueChanged="State.ChangeType"`, a list's `SelectedItemChanged="State!.Pick"`, a tab's `@onclick="() => State.Recipe.PickRecipeTab(tab)"`), named for what the user does: `Pick` (the record screens' selection), `ChangeType`, `ChangeSource`, `ChangeBaseUnit`, `PickSubAssembly`, `PickMode`, `PickRole`, `PickSource`, `PickLinkTarget`, `PickRecipeTab`, `TypeWeightPerPiece`, `TypeYield`. It writes the property, then does what the edit adds (`TypeEdited`, a made ingredient's starting weight loss) or feeds a stream of picks (`_picks`, `ModePicks`, `RolePicks`, `SourcePicks`, `LinkTargetPicks`, a packaging source's). Such a property's setter is private, or internal on a part the screen writes, so the compiler keeps a load or an undo off the edit's path: they write the property, and New or a screen's own pick for the user calls the method. A property whose setter only stores, or that only the user ever writes (a search box, a switch), stays bound with `@bind-Value` (since 2026-11-17, the build plan's log);
   - **a derived value is a plain getter** (`IsEditingMade => …`, `FormTitle`, Raw Materials' header costs). It's said to have changed only where something follows it by name (a row's table, a tree's row, a test) or where nothing stored changed with it (`UndoHistory.CanUndo`);
   - **a figure worked out from a table or from many fields is a getter over a [Derived&lt;T&gt;](../src/TinapayanRMS.Presentation/Shared/Derived.cs)** (since 2026-11-18, the build plan's log): Sub-Assemblies' batch totals and set cost, a made ingredient's BOM totals, the section form's figures and captions, and a product's costs (`ProductCosting.Costs`, worked out from what `ProductDraft.CostingInputs` gathers). It's worked out when read, and only when something it reads has changed since (`Invalidate`), so a screen drawn again for anything else reads it for nothing, and an undo that writes thirty fields marks it stale thirty times and works it out once, from the whole form. It's marked stale broadly, never one setter at a time: `RowChanges.OnAnyChange` on each table it reads (any row added, taken out or changed), the part's own `OnPropertyChanged` where it reads the part's fields, and a call where it reads something else (`InvalidateCosts`, `BomInputsChanged`, the cost basis, the shop's defaults). Too often costs one more computation; too rarely shows a stale figure. Invalidating raises a change of the properties that show it, once a read figure goes stale, so the screen draws it again. Nothing may rely on a figure's change event to learn of a change to what it reads: Save's dirty check follows the tables themselves (`RowChanges.OnAnyChange(Batch.Lines, History.RefreshDirty)`), since a figure nothing has read raises nothing;
   - **what follows a change is called by the setter or the method that made it**, in the order it has to run (`SelectionChanged`, `TypeChanged`), never a subscription to the screen state's own properties;
@@ -1110,7 +1099,7 @@ The rules for screen states:
 - **There's one load trigger: opening the page.** `ScreenBase` runs the page's `LoadCommand` as it initialises, so going to a screen reloads it, and coming back to it reloads it again with whatever another screen changed. A page never loads data anywhere else.
 - **Every `LoadCommand` is a fetch-then-merge, never a clear-and-reload.** It awaits all its reads first, then records the ids of the selected row and of every picker's choice, then merges inside `ApplyRefresh` and picks everything again by id.
 - **[CollectionMerge](../src/TinapayanRMS.Presentation/Shared/CollectionMerge.cs)** (`MergeFrom`) keeps the existing object for every row whose values haven't changed, because that object is what a list's selection, a row's `@key` and a picker's choice are tied to. An `ObservableCollection` merge takes a key of any type, and rows that share a key are matched in order. `HasSameValues` compares scalar properties, plus those of referenced entities one level deep. A collection that a row owns (a material's `Units`) counts as part of the row.
-- **Pointing a selection at its refreshed copy must not reload the form or throw away unsaved edits.** The merge writes the selection (`SelectedProduct = fresh`), whose setter only does what follows any change of it (the list's row, the tabs it hides), and only a pick, the `Pick` method the list calls, loads the form (`_picks` on the record screens, `LookupListState.Pick` on Settings' lists).
+- **Pointing a selection at its refreshed copy must not reload the form or throw away unsaved edits.** The merge writes the selection (`SelectedProduct = fresh`), whose setter only does what follows any change of it (the list's row, the tabs it hides), and only a pick, the `Pick` method the list calls, loads the form (`_picks` on the record screens).
 - Save and Delete call the same `LoadCommand` afterwards, so the record you saved stays selected.
 - **A load that fails says so, and the screen keeps working.** `LoadSafelyAsync` and `LoadLatest` show the failure in a red toast, and the next visit or pick tries again. A selection's load that fails clears what it would have replaced rather than leave another record's details under the new pick.
 - **Between a pick and its details arriving**, a record screen's tabs ignore the mouse (`AreDetailsReady`, the `details-pending` class), so nothing is typed into the record that's on its way out.
@@ -1466,7 +1455,8 @@ public class SubAssemblyRolesStateTests(DatabaseFixture fixture) : PersistenceTe
     private SubAssemblyRolesState CreateState(bool confirm)
     {
         var state = new SubAssemblyRolesState(
-            new SubAssemblyRoleRepository(CreateDbContextFactory()), new SubAssemblyRoleValidator(), new LoggerConfiguration().CreateLogger());
+            new SubAssemblyRoleEditor(new SubAssemblyRoleRepository(CreateDbContextFactory()), new SubAssemblyRoleValidator(), CreateUnitOfWork()),
+            new LoggerConfiguration().CreateLogger());
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(confirm));   // stands in for the dialog
         return state;
     }
@@ -1476,11 +1466,10 @@ public class SubAssemblyRolesStateTests(DatabaseFixture fixture) : PersistenceTe
     {
         var fillingRoleId = await AddRoleAsync("Filling", isProductOwned: true);
         var state = CreateState(confirm: false);
-        await state.LoadCommand.Execute();
-        state.SelectedItem = state.Items.Single(r => r.Id == fillingRoleId);
+        await state.LoadCommand.ExecuteAsync();
 
-        state.EditingIsProductOwned = false;
-        await state.SaveCommand.Execute();
+        state.Rows.Single(r => r.Id == fillingRoleId).IsProductOwned = false;
+        await state.SaveCommand.ExecuteAsync();
 
         // … assert on the State, and on a fresh read from the database …
     }

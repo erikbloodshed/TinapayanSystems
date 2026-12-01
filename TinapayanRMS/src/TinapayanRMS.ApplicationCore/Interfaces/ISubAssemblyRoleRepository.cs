@@ -14,7 +14,7 @@ public interface ISubAssemblyRoleRepository
 
     /// <summary>
     /// Changes the role's name and whether it's product-owned, in one transaction; its place in the order is
-    /// <see cref="MoveAsync"/>'s. Turned product-owned, each
+    /// <see cref="ReorderAsync"/>'s. Turned product-owned, each
     /// sub-assembly in it on the Sub-Assemblies screen that exactly one product uses becomes that product's own (its
     /// add-ins there merged into its lines); turned back, every one products own in it goes to the Sub-Assemblies
     /// screen, still linked. Renamed, the sub-assemblies products own in it are renamed with it.
@@ -29,10 +29,10 @@ public interface ISubAssemblyRoleRepository
     Task<int> CountOwnershipChangesAsync(int roleId, bool makeOwned, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Swaps the role with the one before it (<paramref name="up"/>) or after it, and numbers every role 1, 2, 3… in the
-    /// new order. Nothing moves when it's already first or last.
+    /// Numbers the roles with <paramref name="ids"/> 1, 2, 3… in that order, and any role not among them after, in the
+    /// order it had: Settings' Roles table's order, as its Save writes it.
     /// </summary>
-    Task MoveAsync(int id, bool up, CancellationToken cancellationToken);
+    Task ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken);
 
     /// <summary>Deletes the role, and numbers the rest 1, 2, 3… again so the order has no gap.</summary>
     Task DeleteAsync(int id, CancellationToken cancellationToken);

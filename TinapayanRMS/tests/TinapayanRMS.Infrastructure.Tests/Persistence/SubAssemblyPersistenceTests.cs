@@ -456,7 +456,7 @@ public class SubAssemblyPersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         var updated = (await roleRepository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
         updated.Name.Should().Be("Sourdough");
-        updated.SortOrder.Should().Be(1, "only Move Up and Move Down change a role's place");
+        updated.SortOrder.Should().Be(1, "only ReorderAsync, the Roles table's Save, changes a role's place");
     }
 
     [Test]
@@ -481,34 +481,32 @@ public class SubAssemblyPersistenceTests(DatabaseFixture fixture) : PersistenceT
     }
 
     [Test]
-    public async Task SubAssemblyRoleRepository_MoveAsync_swaps_a_role_with_its_neighbour_and_numbers_them_all_again()
+    public async Task SubAssemblyRoleRepository_ReorderAsync_numbers_the_roles_in_the_order_given()
     {
-        await AddRoleAsync("Dough", sortOrder: 2);
+        var doughId = await AddRoleAsync("Dough", sortOrder: 2);
         var fillingId = await AddRoleAsync("Filling", sortOrder: 5);
-        await AddRoleAsync("Topping", sortOrder: 9);
+        var toppingId = await AddRoleAsync("Topping", sortOrder: 9);
         var roleRepository = CreateRoleRepository();
 
-        await roleRepository.MoveAsync(fillingId, up: true, Cancellation);
-        (await roleRepository.GetAllAsync(Cancellation)).Select(r => (r.Name, r.SortOrder))
-            .Should().Equal(("Filling", 1), ("Dough", 2), ("Topping", 3));
+        await roleRepository.ReorderAsync([toppingId, doughId, fillingId], Cancellation);
 
-        await roleRepository.MoveAsync(fillingId, up: false, Cancellation);
-        await roleRepository.MoveAsync(fillingId, up: false, Cancellation);
         (await roleRepository.GetAllAsync(Cancellation)).Select(r => (r.Name, r.SortOrder))
-            .Should().Equal(("Dough", 1), ("Topping", 2), ("Filling", 3));
+            .Should().Equal(("Topping", 1), ("Dough", 2), ("Filling", 3));
     }
 
     [Test]
-    public async Task SubAssemblyRoleRepository_MoveAsync_leaves_the_first_and_last_where_they_are()
+    public async Task SubAssemblyRoleRepository_ReorderAsync_puts_a_role_not_given_after_the_others_in_its_own_order()
     {
         var doughId = await AddRoleAsync("Dough", sortOrder: 1);
-        var fillingId = await AddRoleAsync("Filling", sortOrder: 2);
+        await AddRoleAsync("Filling", sortOrder: 2);
+        await AddRoleAsync("Glaze", sortOrder: 3);
+        var toppingId = await AddRoleAsync("Topping", sortOrder: 4);
         var roleRepository = CreateRoleRepository();
 
-        await roleRepository.MoveAsync(doughId, up: true, Cancellation);
-        await roleRepository.MoveAsync(fillingId, up: false, Cancellation);
+        await roleRepository.ReorderAsync([toppingId, doughId], Cancellation);
 
-        (await roleRepository.GetAllAsync(Cancellation)).Select(r => r.Name).Should().Equal("Dough", "Filling");
+        (await roleRepository.GetAllAsync(Cancellation)).Select(r => (r.Name, r.SortOrder))
+            .Should().Equal(("Topping", 1), ("Dough", 2), ("Filling", 3), ("Glaze", 4));
     }
 
     [Test]

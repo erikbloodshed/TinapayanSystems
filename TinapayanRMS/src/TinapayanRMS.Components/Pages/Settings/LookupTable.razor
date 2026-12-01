@@ -7,7 +7,8 @@
     <h2 class="section-header">@Title</h2>
     <p class="caption">@Caption</p>
     <div class="table-card-lines">
-        <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row" />
+        <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row"
+                  Reorderable="Reorderable" />
     </div>
     <div class="button-row">
         <CommandButton Command="State.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" Tooltip="@RemoveTooltip" />
@@ -32,6 +33,9 @@
     [Parameter, EditorRequired] public RenderFragment Header { get; set; } = null!;
 
     [Parameter, EditorRequired] public RenderFragment<TRow> Row { get; set; } = null!;
+
+    /// <summary>Whether a row is dragged by its row header into its place, for a table whose order is the items' own (Roles).</summary>
+    [Parameter] public bool Reorderable { get; set; }
 
     protected override void OnInitialized() => _pick = EventCallback.Factory.Create<TRow?>(this, row => State.SelectedRow = row);
 }

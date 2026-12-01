@@ -334,6 +334,31 @@ html, body {
     z-index: 1;
 }
 
+/* A tick in a table's cell (Roles' Product-owned and Into other sections), in the middle. */
+.line-grid th.col-tick,
+.line-grid td.cell-tick {
+    text-align: center;
+}
+
+/* The tick's frame and its empty label have margins that make it taller than a line: in a cell, it's kept to the row's
+   height. */
+.line-grid td.cell-tick {
+    line-height: 0;
+}
+
+.line-grid td.cell-tick .e-checkbox-wrapper,
+.line-grid td.cell-tick .e-checkbox-wrapper label {
+    vertical-align: middle;
+}
+
+.line-grid td.cell-tick .e-checkbox-wrapper .e-frame {
+    margin: 0;
+}
+
+.line-grid td.cell-tick .e-checkbox-wrapper .e-label {
+    display: none;
+}
+
 .form-row {
     min-width: 0;
     display: grid;

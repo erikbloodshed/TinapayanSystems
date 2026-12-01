@@ -1,136 +1,64 @@
-using DynamicData.Binding;
 using TinapayanRMS.Domain.Entities;
-using ILogger = Serilog.ILogger;
-using TinapayanRMS.Presentation.Shared;
+using TinapayanRMS.UseCases.Settings;
 using TinapayanRMS.UseCases.SubAssemblies;
+using ILogger = Serilog.ILogger;
 
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Roles tab: the sections a product's recipe is split into (Dough, Filling, …),
-/// in their order, which of them are product-owned (a section made in a product stays that product's own), and which can
-/// go into another section (a sponge on the dough's lines). A new role goes last; Move Up and Move Down change the picked
-/// one's place.
+/// Settings' Roles tab: the sections a product's recipe is split into (Dough, Filling, …), in their order, which of them
+/// are product-owned (a section made in a product stays that product's own), and which can go into another section (a
+/// sponge on the dough's lines), as a table typed straight into (LookupTableState). A row is dragged into its place, and
+/// Save writes the order with the rest; a new role goes where its row is. Save asks first when it turns a role
+/// product-owned or back, saying how many sub-assemblies move.
 /// </summary>
-public sealed class SubAssemblyRolesState : LookupListState<SubAssemblyRole>
+public sealed class SubAssemblyRolesState : LookupTableState<SubAssemblyRoleRow, SubAssemblyRole>
 {
     private readonly ISubAssemblyRoleEditor _roleEditor;
 
-    private bool _editingIsProductOwned;
-    /// <summary>
-    /// A section in this role made in a product (new, copied, or Make a Copy) stays that product's own: edited in its
-    /// recipe, not on the Sub-Assemblies screen, and copied rather than linked by other products.
-    /// </summary>
-    public bool EditingIsProductOwned
-    {
-        get => _editingIsProductOwned;
-        set => RaiseAndSetIfChanged(ref _editingIsProductOwned, value);
-    }
-
-    private bool _editingCanGoIntoOtherSections;
-    /// <summary>
-    /// A section in this role can be a line of another of its product's sections, as a sponge goes into the dough: the
-    /// section form's picker offers it there. Unticking it is refused while a product has one on another's lines.
-    /// </summary>
-    public bool EditingCanGoIntoOtherSections
-    {
-        get => _editingCanGoIntoOtherSections;
-        set => RaiseAndSetIfChanged(ref _editingCanGoIntoOtherSections, value);
-    }
-
-    private bool _canEditProductOwned = true;
-    /// <summary>
-    /// False for the Packaging role, which holds packaging sets from the Sub-Assemblies screen: neither Product-owned nor
-    /// Into other sections is for it.
-    /// </summary>
-    public bool CanEditProductOwned
-    {
-        get => _canEditProductOwned;
-        private set => RaiseAndSetIfChanged(ref _canEditProductOwned, value);
-    }
-
-    /// <summary>Swaps the picked role with the one above it; off for the first.</summary>
-    public ScreenCommand MoveUpCommand { get; }
-
-    /// <summary>Swaps the picked role with the one below it; off for the last.</summary>
-    public ScreenCommand MoveDownCommand { get; }
-
     public SubAssemblyRolesState(ISubAssemblyRoleEditor roleEditor, ILogger logger)
-        : base("Role", r => r.Id, SortExpressionComparer<SubAssemblyRole>.Ascending(r => r.SortOrder).ThenByAscending(r => r.Name), roleEditor, logger)
-    {
-        _roleEditor = roleEditor;
+        : base(roleEditor, logger) => _roleEditor = roleEditor;
 
-        // Asked of the pick's place in the list as it is, since a move or a new role changes what's first and last.
-        MoveUpCommand = new ScreenCommand(
-            () => MoveAsync(up: true),
-            () => SelectedItem is { } role && Items.IndexOf(role) > 0);
-        MoveDownCommand = new ScreenCommand(
-            () => MoveAsync(up: false),
-            () => SelectedItem is { } role && Items.IndexOf(role) is var index && index >= 0 && index < Items.Count - 1);
-    }
+    protected override string SavedText => "Roles saved.";
 
-    protected override string DeleteQuestion(SubAssemblyRole item) => $"Delete the '{item.Name}' role? This can't be undone.";
+    protected override bool KeepsOrder => true;
 
-    protected override void LoadIntoForm(SubAssemblyRole item)
-    {
-        EditingName = item.Name;
-        EditingIsProductOwned = item.IsProductOwned;
-        EditingCanGoIntoOtherSections = item.CanGoIntoOtherSections;
-        CanEditProductOwned = !item.IsPackaging;
-    }
+    // The Packaging role holds the packaging sets: its deletion would refuse the whole Save.
+    protected override bool CanRemove(SubAssemblyRoleRow row) => !row.IsPackaging;
 
-    /// <summary>The form's role, keeping the stored one's place and whether it's the Packaging role.</summary>
-    protected override SubAssemblyRole FormItem()
-    {
-        var stored = Items.FirstOrDefault(r => r.Id == EditingId);
-        return new SubAssemblyRole
-        {
-            Id = EditingId,
-            Name = EditingName.Trim(),
-            SortOrder = stored?.SortOrder ?? 0,
-            IsPackaging = stored?.IsPackaging ?? false,
-            IsProductOwned = EditingIsProductOwned,
-            CanGoIntoOtherSections = EditingCanGoIntoOtherSections,
-        };
-    }
+    protected override SubAssemblyRoleRow CreateRow() => new();
 
-    /// <summary>An empty form for a new role, which goes after the others.</summary>
-    protected override void ClearFields()
-    {
-        EditingIsProductOwned = false;
-        EditingCanGoIntoOtherSections = false;
-        CanEditProductOwned = true;
-    }
+    protected override IEnumerable<SubAssemblyRoleRow> InOrder(IEnumerable<SubAssemblyRoleRow> rows) =>
+        rows.OrderBy(row => row.SortOrder).ThenBy(row => row.Name, StringComparer.CurrentCulture);
+
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
+        ? $"Delete the {names[0]} role? This can't be undone."
+        : $"Delete the {Listed(names)} roles? This can't be undone.";
 
     /// <summary>
-    /// Turning product-owned on or off moves sub-assemblies between products and the Sub-Assemblies screen, which turning
-    /// it round again doesn't quite undo (merged add-ins stay merged), so it's confirmed first.
+    /// Turning Product-owned on or off moves sub-assemblies between products and the Sub-Assemblies screen, which turning
+    /// it round again doesn't quite undo (merged add-ins stay merged), so Save asks first, for each role it turns, and
+    /// about any it deletes.
     /// </summary>
-    protected override async Task SaveAsync(SubAssemblyRole item)
+    protected override async Task<string?> QuestionBeforeSaveAsync(LookupTableChanges<SubAssemblyRole> changes, IReadOnlyList<string> removed)
     {
-        if (Items.FirstOrDefault(r => r.Id == item.Id) is { } stored && stored.IsProductOwned != item.IsProductOwned)
+        List<string> questions = [];
+        foreach (var role in changes.Updated)
         {
-            var count = await _roleEditor.CountOwnershipChangesAsync(item.Id, item.IsProductOwned, CancellationToken.None);
-            await RunWithConfirmationAsync(OwnershipChangeMessage(item, count), async () =>
+            if (Rows.FirstOrDefault(row => row.Id == role.Id)?.Stored is { } stored && stored.IsProductOwned != role.IsProductOwned)
             {
-                await _roleEditor.UpdateAsync(item, CancellationToken.None);
-                await FinishSaveAsync();
-            });
-            return;
+                var count = await _roleEditor.CountOwnershipChangesAsync(role.Id, role.IsProductOwned, CancellationToken.None);
+                questions.Add(OwnershipChangeMessage(role, count));
+            }
         }
 
-        await base.SaveAsync(item);
-    }
+        if (removed.Count > 0)
+        {
+            questions.Add(DeleteQuestion(removed));
+        }
 
-    /// <summary>
-    /// Moves the picked role, then reloads. The form is left as it is, unsaved edits and all: a move only changes the
-    /// role's place, which the form doesn't show.
-    /// </summary>
-    private Task MoveAsync(bool up) => RunSafelyAsync(async () =>
-    {
-        await _roleEditor.MoveAsync(SelectedItem!.Id, up, CancellationToken.None);
-        await LoadCommand.ExecuteAsync();
-    });
+        return questions.Count == 0 ? null : string.Join(" ", questions);
+    }
 
     /// <summary>What Save asks before turning a role product-owned, or back, saying how many sub-assemblies it moves.</summary>
     public static string OwnershipChangeMessage(SubAssemblyRole role, int count)
