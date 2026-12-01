@@ -687,6 +687,46 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
     }
 
+    /// <summary>
+    /// As another app's database whose tables another role owns, TinapayanBMS's on the developer's server: asked whether it
+    /// may read the record first, the list passes it over without an error in the server's log.
+    /// </summary>
+    [Test]
+    public async Task A_database_whose_record_of_updates_this_account_may_not_read_isnt_listed()
+    {
+        var locked = _database.Name + "_locked";
+        await MaintenanceAsync($"CREATE DATABASE \"{locked}\"");
+        try
+        {
+            string migration;
+            await using (var dbContext = _database.CreateDbContext())
+            {
+                migration = dbContext.Database.GetMigrations().First();
+            }
+
+            var settings = new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Database = locked, Pooling = false };
+            await using (var connection = new NpgsqlConnection(settings.ConnectionString))
+            {
+                await connection.OpenAsync(Cancellation);
+                await using var command = new NpgsqlCommand(
+                    $"""
+                    CREATE TABLE "__EFMigrationsHistory" (migration_id varchar(150) PRIMARY KEY, product_version varchar(32) NOT NULL);
+                    INSERT INTO "__EFMigrationsHistory" VALUES ('{migration}', '11.0.0');
+                    REVOKE SELECT ON "__EFMigrationsHistory" FROM CURRENT_USER;
+                    """,
+                    connection);
+                await command.ExecuteNonQueryAsync(Cancellation);
+            }
+
+            (await _backups.ListAppDatabasesAsync(Cancellation)).Should().Contain(_database.Name)
+                .And.NotContain(locked, "its record of updates is the app's, but this account may not read it");
+        }
+        finally
+        {
+            await MaintenanceAsync($"DROP DATABASE IF EXISTS \"{locked}\"");
+        }
+    }
+
     [Test]
     public async Task A_new_empty_database_has_every_update_and_nothing_else_and_its_name_cant_be_taken_twice()
     {

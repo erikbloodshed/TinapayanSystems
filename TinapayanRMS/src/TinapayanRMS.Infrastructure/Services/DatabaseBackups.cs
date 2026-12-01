@@ -300,7 +300,9 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
 
     /// <summary>
     /// Whether <paramref name="database"/> records any of the app's updates: the app's data, whatever version. Another app's
-    /// database (TinapayanBMS's) records its own; one this account can't read isn't listed.
+    /// database (TinapayanBMS's) records its own; one this account can't read isn't listed. Whether there's a record this
+    /// account may read is asked first (<see cref="ReadableHistorySql"/>): read blind, every other app's database the list
+    /// came to put an error in the server's log, "relation does not exist" or "permission denied", each time it was shown.
     /// </summary>
     private static async Task<bool> IsAppDatabaseAsync(Target database, string[] known, CancellationToken cancellationToken)
     {
@@ -308,6 +310,14 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
         {
             await using var connection = new NpgsqlConnection(database.Connection.ConnectionString);
             await connection.OpenAsync(cancellationToken);
+            await using (var readable = new NpgsqlCommand(ReadableHistorySql, connection))
+            {
+                if (!(bool)(await readable.ExecuteScalarAsync(cancellationToken))!)
+                {
+                    return false;
+                }
+            }
+
             await using var command = new NpgsqlCommand(
                 """SELECT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE migration_id = ANY(@known))""", connection);
             command.Parameters.AddWithValue("known", known);
@@ -321,6 +331,16 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             return false;
         }
     }
+
+    /// <summary>
+    /// Whether the database has an EF Core migration history this account may read, asked of the catalogue so that neither
+    /// answer is an error: to_regclass is null for a table that isn't there, and has_table_privilege of that null is null,
+    /// which AND makes false.
+    /// </summary>
+    private const string ReadableHistorySql = """
+        SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL
+            AND has_table_privilege(to_regclass('public."__EFMigrationsHistory"'), 'SELECT')
+        """;
 
     /// <summary>
     /// A new database named <paramref name="name"/>, given every update of the app, as Start Over's empty one is; refused
