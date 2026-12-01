@@ -38,6 +38,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var factory = CreateDbContextFactory();
         return new ReportQueries(
+            CreateUnitOfWork(),
             new ProductRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),

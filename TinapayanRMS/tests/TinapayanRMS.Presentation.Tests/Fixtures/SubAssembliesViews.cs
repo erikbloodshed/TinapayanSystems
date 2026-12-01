@@ -21,6 +21,7 @@ internal static class SubAssembliesViews
         SharedRecipeImpact? recipeImpact = null) =>
         new(
             new SubAssemblyQueries(
+                unitOfWork,
                 new SubAssemblyRepository(factory),
                 new SubAssemblyLineRepository(factory),
                 new SubAssemblyRoleRepository(factory),

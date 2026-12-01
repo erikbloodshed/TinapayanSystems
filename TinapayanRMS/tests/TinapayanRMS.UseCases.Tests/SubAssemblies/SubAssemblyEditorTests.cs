@@ -150,6 +150,7 @@ public class SubAssemblyEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var factory = CreateDbContextFactory();
         return new SubAssemblyQueries(
+            CreateUnitOfWork(),
             new SubAssemblyRepository(factory),
             new SubAssemblyLineRepository(factory),
             new SubAssemblyRoleRepository(factory),

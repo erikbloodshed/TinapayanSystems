@@ -204,6 +204,7 @@ public static class ServiceRegistration
         services.AddSingleton<ISubAssemblyRoleEditor, SubAssemblyRoleEditor>();
         services.AddSingleton<MaterialCostShares>();
         services.AddSingleton<IRawMaterialQueries>(provider => new RawMaterialQueries(
+            provider.GetRequiredService<IUnitOfWork>(),
             provider.GetRequiredService<IRawMaterialRepository>(),
             provider.GetRequiredService<IRawMaterialPriceHistoryRepository>(),
             provider.GetRequiredService<IRawMaterialBrandPriceRepository>(),

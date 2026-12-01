@@ -30,20 +30,20 @@ public sealed record PrintLists(IReadOnlyList<Product> Products, IReadOnlyList<P
 
 /// <inheritdoc cref="IPrintQueries"/>
 public sealed class PrintQueries(
+    IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     IProductFolderRepository folderRepository,
     IProductCategoryRepository categoryRepository,
     SavedProductReader savedProducts) : IPrintQueries
 {
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync): a product moved meanwhile is in the folder it shows.
     public Task<PrintLists> ReadListsAsync(CancellationToken cancellationToken) => CancelledAsCancellation(
-        async () =>
-        {
-            var productsRead = productRepository.GetAllAsync(cancellationToken);
-            var foldersRead = folderRepository.GetAllAsync(cancellationToken);
-            var categoriesRead = categoryRepository.GetAllAsync(cancellationToken);
-            await Task.WhenAll(productsRead, foldersRead, categoriesRead);
-            return new PrintLists(await productsRead, await foldersRead, await categoriesRead);
-        },
+        () => unitOfWork.ReadSnapshotAsync(
+            async () => new PrintLists(
+                await productRepository.GetAllAsync(cancellationToken),
+                await folderRepository.GetAllAsync(cancellationToken),
+                await categoryRepository.GetAllAsync(cancellationToken)),
+            cancellationToken),
         cancellationToken);
 
     public Task<IReadOnlyList<SavedProduct>> PriceAsSavedAsync(IReadOnlyList<Product> products, CostBasis basis, CancellationToken cancellationToken) =>

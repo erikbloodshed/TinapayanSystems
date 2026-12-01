@@ -62,6 +62,7 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     {
         var factory = CreateDbContextFactory();
         return new PrintQueries(
+            CreateUnitOfWork(),
             new ProductRepository(factory),
             new ProductFolderRepository(factory),
             new ProductCategoryRepository(factory),

@@ -6,25 +6,25 @@ namespace TinapayanRMS.UseCases.SubAssemblies;
 
 /// <inheritdoc cref="ISubAssemblyQueries"/>
 public sealed class SubAssemblyQueries(
+    IUnitOfWork unitOfWork,
     ISubAssemblyRepository subAssemblyRepository,
     ISubAssemblyLineRepository lineRepository,
     ISubAssemblyRoleRepository roleRepository,
     IRawMaterialRepository rawMaterialRepository,
     IRawMaterialCategoryRepository rawMaterialCategoryRepository) : ISubAssemblyQueries
 {
-    public async Task<SubAssembliesCatalog> ReadCatalogAsync(CancellationToken cancellationToken)
-    {
-        // Side by side, each on the thread pool from its start: each read makes its own short-lived context, and what each
-        // does before its first await (making the context, compiling the query, opening the connection) runs at once.
-        var roles = Task.Run(() => roleRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var rawMaterials = Task.Run(() => rawMaterialRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var subAssemblies = Task.Run(() => subAssemblyRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
-        var linkedBy = Task.Run(() => subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken), cancellationToken);
-        var madeFrom = Task.Run(() => subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken), cancellationToken);
-        await Task.WhenAll(roles, rawMaterials, subAssemblies, linkedBy, madeFrom);
-
-        return new SubAssembliesCatalog(await roles, await rawMaterials, await subAssemblies, await linkedBy, await madeFrom);
-    }
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, so a save committing while
+    // they run is in none of them, where read side by side each had a moment of its own. SubAssembliesState runs it off the
+    // UI thread.
+    public Task<SubAssembliesCatalog> ReadCatalogAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ReadSnapshotAsync(
+            async () => new SubAssembliesCatalog(
+                await roleRepository.GetAllAsync(cancellationToken),
+                await rawMaterialRepository.GetAllAsync(cancellationToken),
+                await subAssemblyRepository.GetStandaloneAsync(cancellationToken),
+                await subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken),
+                await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken)),
+            cancellationToken);
 
     public async Task<SubAssemblyContent> ReadContentAsync(int subAssemblyId, bool isPackagingSet, CancellationToken cancellationToken) =>
         isPackagingSet

@@ -14,13 +14,21 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 /// add-in, a made or linked ingredient, a packaging set, or the products a composite holds.
 /// </summary>
 public sealed class MaterialCostShares(
+    IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     IRawMaterialRepository rawMaterialRepository,
     IIngredientBomLineRepository bomLineRepository,
     SavedProductReader savedProducts)
 {
-    /// <summary>Each of <paramref name="productIds"/>'s share of its material cost, from 0 to 1, by product; a product it can't price is left out.</summary>
-    public async Task<IReadOnlyDictionary<int, decimal>> ReadAsync(int materialId, IReadOnlyList<int> productIds, CancellationToken cancellationToken)
+    /// <summary>
+    /// Each of <paramref name="productIds"/>'s share of its material cost, from 0 to 1, by product; a product it can't price
+    /// is left out. Read as of one moment (IUnitOfWork.ReadSnapshotAsync): each read in a moment of its own, a made
+    /// ingredient saved between the materials and the BOM lines is in the lines alone, and the repricing fails looking it up.
+    /// </summary>
+    public Task<IReadOnlyDictionary<int, decimal>> ReadAsync(int materialId, IReadOnlyList<int> productIds, CancellationToken cancellationToken) =>
+        unitOfWork.ReadSnapshotAsync(() => ReadInOneSnapshotAsync(materialId, productIds, cancellationToken), cancellationToken);
+
+    private async Task<IReadOnlyDictionary<int, decimal>> ReadInOneSnapshotAsync(int materialId, IReadOnlyList<int> productIds, CancellationToken cancellationToken)
     {
         var materials = (await rawMaterialRepository.GetAllAsync(cancellationToken)).ToDictionary(m => m.Id);
         if (!materials.ContainsKey(materialId) || productIds.Count == 0)

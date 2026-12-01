@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
@@ -115,10 +117,60 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new RawMaterialBrandPriceValidator());
     }
 
+    // The catalog's reads are one moment (IUnitOfWork.ReadSnapshotAsync): a save committing after its first read is in none
+    // of it. Read side by side, each in a moment of its own, the materials came as they were after the save.
+    [Test]
+    public async Task The_catalog_is_read_as_of_one_moment_with_a_save_committing_part_way_through()
+    {
+        var sugarId = await AddIngredientAsync("Sugar");
+        var factory = CreateDbContextFactory();
+        var queries = new RawMaterialQueries(
+            CreateUnitOfWork(),
+            new RawMaterialRepository(factory),
+            new RawMaterialPriceHistoryRepository(factory),
+            new RawMaterialBrandPriceRepository(factory),
+            new IngredientBomLineRepository(factory),
+            new SubAssemblyRepository(factory),
+            new SubAssemblyLineRepository(factory),
+            new RawMaterialCategoryRepository(factory),
+            new RenameAfterRead(new UnitOfMeasureRepository(factory), () => RenameAsync(sugarId, "Caster Sugar")),
+            new CostingDefaultsRepository(factory));
+
+        var catalog = await queries.ReadCatalogAsync([], Cancellation);
+
+        catalog.RawMaterials.Single(m => m.Id == sugarId).Name.Should().Be("Sugar", "the rename came after the catalog's first reads");
+        (await new RawMaterialRepository(factory).GetByIdAsync(sugarId, Cancellation))!.Name.Should().Be("Caster Sugar", "it was committed all the same");
+    }
+
+    /// <summary>A rename committed at once, on a connection of the test's own, as a Save on another PC.</summary>
+    private async Task RenameAsync(int materialId, string name)
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.RawMaterials.Where(m => m.Id == materialId).ExecuteUpdateAsync(set => set.SetProperty(m => m.Name, name), Cancellation);
+    }
+
+    /// <summary>The units of measure as the catalog reads them, with <paramref name="save"/> committed after each read.</summary>
+    private sealed class RenameAfterRead(IUnitOfMeasureRepository units, Func<Task> save) : IUnitOfMeasureRepository
+    {
+        public async Task<IReadOnlyList<UnitOfMeasure>> GetAllAsync(CancellationToken cancellationToken)
+        {
+            var read = await units.GetAllAsync(cancellationToken);
+            await save();
+            return read;
+        }
+
+        public Task AddAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task UpdateAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DeleteAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private RawMaterialQueries CreateQueries()
     {
         var factory = CreateDbContextFactory();
         return new RawMaterialQueries(
+            CreateUnitOfWork(),
             new RawMaterialRepository(factory),
             new RawMaterialPriceHistoryRepository(factory),
             new RawMaterialBrandPriceRepository(factory),

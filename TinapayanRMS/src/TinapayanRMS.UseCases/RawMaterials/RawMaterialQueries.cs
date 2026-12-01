@@ -35,6 +35,7 @@ public interface IRawMaterialQueries
 /// <inheritdoc cref="IRawMaterialQueries"/>
 /// <param name="costShares">What the Dependents tiles' shares are worked out by; none, and they aren't.</param>
 public sealed class RawMaterialQueries(
+    IUnitOfWork unitOfWork,
     IRawMaterialRepository rawMaterialRepository,
     IRawMaterialPriceHistoryRepository priceHistoryRepository,
     IRawMaterialBrandPriceRepository brandPriceRepository,
@@ -46,43 +47,47 @@ public sealed class RawMaterialQueries(
     ICostingDefaultsRepository costingDefaultsRepository,
     MaterialCostShares? costShares = null) : IRawMaterialQueries
 {
-    public async Task<RawMaterialsCatalog> ReadCatalogAsync(IReadOnlyCollection<int> dependentsFor, CancellationToken cancellationToken)
-    {
-        // Side by side, each on the thread pool from its start: each read makes its own short-lived context.
-        var categories = Task.Run(() => categoryRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var units = Task.Run(() => unitOfMeasureRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var rawMaterials = Task.Run(() => rawMaterialRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var costingDefaults = Task.Run(() => costingDefaultsRepository.GetAsync(cancellationToken), cancellationToken);
-        var subAssemblies = Task.Run(() => subAssemblyRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
-        var dependents = dependentsFor
-            .Distinct()
-            .ToDictionary(id => id, id => Task.Run(() => rawMaterialRepository.GetDependentsAsync(id, cancellationToken), cancellationToken));
-        await Task.WhenAll([categories, units, rawMaterials, costingDefaults, subAssemblies, .. dependents.Values]);
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, so a save committing while
+    // they run is in none of them, where read side by side each had a moment of its own. RawMaterialsState runs it off the
+    // UI thread.
+    public Task<RawMaterialsCatalog> ReadCatalogAsync(IReadOnlyCollection<int> dependentsFor, CancellationToken cancellationToken) =>
+        unitOfWork.ReadSnapshotAsync(
+            async () =>
+            {
+                var categories = await categoryRepository.GetAllAsync(cancellationToken);
+                var units = await unitOfMeasureRepository.GetAllAsync(cancellationToken);
+                var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
+                var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
+                var subAssemblies = await subAssemblyRepository.GetStandaloneAsync(cancellationToken);
+                Dictionary<int, IReadOnlyList<LinkingProduct>> dependents = [];
+                foreach (var id in dependentsFor.Distinct())
+                {
+                    dependents[id] = await rawMaterialRepository.GetDependentsAsync(id, cancellationToken);
+                }
 
-        Dictionary<int, IReadOnlyList<LinkingProduct>> dependentsRead = [];
-        foreach (var (id, read) in dependents)
-        {
-            dependentsRead[id] = await read;
-        }
+                return new RawMaterialsCatalog(categories, units, rawMaterials, costingDefaults, subAssemblies, dependents);
+            },
+            cancellationToken);
 
-        return new RawMaterialsCatalog(await categories, await units, await rawMaterials, await costingDefaults, await subAssemblies, dependentsRead);
-    }
-
-    public async Task<RawMaterialDetail> ReadDetailAsync(RawMaterial material, CancellationToken cancellationToken)
-    {
-        // A purchased material has prices, a made one a BOM, and a linked one neither; any of them can be used by products.
-        var dependents = await rawMaterialRepository.GetDependentsAsync(material.Id, cancellationToken);
-        return material.Source switch
-        {
-            RawMaterialSource.Purchased => new RawMaterialDetail(
-                await priceHistoryRepository.GetForRawMaterialAsync(material.Id, cancellationToken),
-                await brandPriceRepository.GetForRawMaterialAsync(material.Id, cancellationToken),
-                [],
-                dependents),
-            RawMaterialSource.Made => new RawMaterialDetail([], [], await bomLineRepository.GetForIngredientAsync(material.Id, cancellationToken), dependents),
-            _ => RawMaterialDetail.None with { Dependents = dependents },
-        };
-    }
+    // One read after another, as of one moment (IUnitOfWork.ReadSnapshotAsync).
+    public Task<RawMaterialDetail> ReadDetailAsync(RawMaterial material, CancellationToken cancellationToken) =>
+        unitOfWork.ReadSnapshotAsync(
+            async () =>
+            {
+                // A purchased material has prices, a made one a BOM, and a linked one neither; any of them can be used by products.
+                var dependents = await rawMaterialRepository.GetDependentsAsync(material.Id, cancellationToken);
+                return material.Source switch
+                {
+                    RawMaterialSource.Purchased => new RawMaterialDetail(
+                        await priceHistoryRepository.GetForRawMaterialAsync(material.Id, cancellationToken),
+                        await brandPriceRepository.GetForRawMaterialAsync(material.Id, cancellationToken),
+                        [],
+                        dependents),
+                    RawMaterialSource.Made => new RawMaterialDetail([], [], await bomLineRepository.GetForIngredientAsync(material.Id, cancellationToken), dependents),
+                    _ => RawMaterialDetail.None with { Dependents = dependents },
+                };
+            },
+            cancellationToken);
 
     public Task<RawMaterial?> ReadAsync(int rawMaterialId, CancellationToken cancellationToken) =>
         rawMaterialRepository.GetByIdAsync(rawMaterialId, cancellationToken);

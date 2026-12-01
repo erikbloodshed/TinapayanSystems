@@ -482,7 +482,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var factory = CreateDbContextFactory();
         return new PrintDialogState(
             products.View,
-            new PrintQueries(new ProductRepository(factory), new ProductFolderRepository(factory), new ProductCategoryRepository(factory), CreateReader()),
+            new PrintQueries(CreateUnitOfWork(), new ProductRepository(factory), new ProductFolderRepository(factory), new ProductCategoryRepository(factory), CreateReader()),
             new PrintPage(new PrintSettingsEditor(new PrintSettingsRepository(factory))),
             new LoggerConfiguration().CreateLogger());
     }

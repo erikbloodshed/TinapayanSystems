@@ -22,7 +22,7 @@ public sealed class QuickFindQueries(
 {
     public async Task<FindableRecords> ReadAsync(CancellationToken cancellationToken)
     {
-        // Together, off the calling thread, as the screens read their lists.
+        // Together, off the calling thread: three lists of names, none worked out from another, so they needn't be one moment.
         var rawMaterialsRead = Task.Run(() => rawMaterialRepository.GetAllAsync(cancellationToken), cancellationToken);
         var subAssembliesRead = Task.Run(() => subAssemblyRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
         var productsRead = Task.Run(() => productRepository.GetAllAsync(cancellationToken), cancellationToken);

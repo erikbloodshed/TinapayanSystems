@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
@@ -23,6 +24,7 @@ internal static class ReportsViews
     public static ReportsState Create(IDbContextFactory<TinapayanRMSDbContext> factory, SavedProductReader savedProducts, bool readsVersions = false)
     {
         IReportQueries queries = new ReportQueries(
+            (IUnitOfWork)factory,
             new ProductRepository(factory),
             savedProducts,
             new RawMaterialRepository(factory),

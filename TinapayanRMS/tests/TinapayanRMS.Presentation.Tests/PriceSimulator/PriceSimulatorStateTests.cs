@@ -519,6 +519,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         var factory = CreateDbContextFactory();
         return new PriceSimulatorState(
             new PriceSimulatorQueries(
+                CreateUnitOfWork(),
                 new ProductRepository(factory),
                 SavedProducts(factory),
                 new RawMaterialRepository(factory),

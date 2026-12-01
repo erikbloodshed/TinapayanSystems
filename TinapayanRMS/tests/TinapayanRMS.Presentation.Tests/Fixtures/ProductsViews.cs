@@ -20,6 +20,7 @@ internal static class ProductsViews
         IViewStateStore? viewStateStore = null) =>
         new(
             new ProductQueries(
+                unitOfWork,
                 new ProductRepository(factory),
                 new ProductCategoryRepository(factory),
                 new ProductFolderRepository(factory),

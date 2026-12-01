@@ -156,10 +156,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>The materials, categories, units of measure and cost buffer read again and merged, every form and its selection kept.</summary>
     private async Task LoadAsync()
     {
-        // Off the UI thread, the reads side by side (ReadCatalogAsync), as Products reads its lists: one after another on the
-        // UI thread, each read came back to it before the next began, and waited its turn behind whatever the screen was
-        // drawing. The products using each form's material are read with them, since Products may have started or stopped
-        // using one meanwhile.
+        // Off the UI thread, as Products reads its lists: on it, each read came back to it before the next began, and waited its
+        // turn behind whatever the screen was drawing. The reads are one moment (ReadCatalogAsync). The products using each
+        // form's material are read with them, since Products may have started or stopped using one meanwhile.
         int[] dependentsFor = [.. Tabs.All.Select(tab => tab.Form.DetailMaterialId).OfType<int>()];
 
         // What each form's Dependents tiles were as the load set out: a form showing others by the time the load reaches it

@@ -1,6 +1,8 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
+using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -46,6 +48,51 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
         shares[boxId].Should().BeApproximately(0.90m / 11.08m, 0.0000001m);
     }
 
+    // Its reads are one moment (IUnitOfWork.ReadSnapshotAsync). Each in a moment of its own, a made ingredient saved after the
+    // materials were read comes with the BOM lines, and repricing it looks for it among the materials.
+    [Test]
+    public async Task A_made_ingredient_saved_between_its_reads_is_in_none_of_them()
+    {
+        var (ensaymadaId, flourId, _, _) = await AddEnsaymadaAsync();
+        var levainRecipeId = await AddRecipeAsync("Levain Base", [(flourId, 500m)]);
+        var shares = CreateShares(CreateUnitOfWork(), bomLines => new SaveBeforeRead(bomLines, () => AddLevainAsync(levainRecipeId)));
+
+        var read = await shares.ReadAsync(flourId, [ensaymadaId], Cancellation);
+
+        read[ensaymadaId].Should().BeApproximately(45m / 54m, 0.0000001m);
+        await using var dbContext = CreateDbContext();
+        (await dbContext.RawMaterials.AnyAsync(m => m.Name == "Levain", Cancellation)).Should().BeTrue("it was committed all the same");
+    }
+
+    /// <summary>A made ingredient committed at once, on a connection of the test's own, as a Save on another PC.</summary>
+    private async Task AddLevainAsync(int recipeId)
+    {
+        await using var dbContext = CreateDbContext();
+        var categoryId = await dbContext.RawMaterialCategories.Where(c => c.Type == RawMaterialCategoryType.Made).Select(c => c.Id).FirstAsync(Cancellation);
+        dbContext.RawMaterials.Add(new RawMaterial
+        {
+            Name = "Levain",
+            Type = RawMaterialType.Ingredient,
+            Source = RawMaterialSource.Made,
+            CategoryId = categoryId,
+            WeightLossPercent = 0m,
+            SubAssemblyId = recipeId,
+        });
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
+
+    /// <summary>The BOM lines as they're read, with <paramref name="save"/> committed just before each read of them all.</summary>
+    private sealed class SaveBeforeRead(IIngredientBomLineRepository bomLines, Func<Task> save) : IIngredientBomLineRepository
+    {
+        public Task<IReadOnlyList<IngredientBomLine>> GetForIngredientAsync(int ingredientId, CancellationToken cancellationToken) =>
+            bomLines.GetForIngredientAsync(ingredientId, cancellationToken);
+
+        public async Task<IReadOnlyList<IngredientBomLine>> GetAllAsync(CancellationToken cancellationToken)
+        {
+            await save();
+            return await bomLines.GetAllAsync(cancellationToken);
+        }
+    }
     /// <summary>Ensaymada: a Dough of 900 g of flour at 0.05 and 100 g of syrup made from sugar at 0.09, 10 g a piece.</summary>
     private async Task<(int ProductId, int FlourId, int SugarId, int SyrupId)> AddEnsaymadaAsync()
     {
@@ -63,13 +110,14 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
         return dbContext.SubAssemblyRoles.Where(r => r.Name == name).Select(r => r.Id).Single();
     }
 
-    private MaterialCostShares CreateShares()
+    private MaterialCostShares CreateShares(IUnitOfWork? unitOfWork = null, Func<IIngredientBomLineRepository, IIngredientBomLineRepository>? bomLines = null)
     {
         var factory = CreateDbContextFactory();
         return new MaterialCostShares(
+            unitOfWork ?? CreateUnitOfWork(),
             new ProductRepository(factory),
             new RawMaterialRepository(factory),
-            new IngredientBomLineRepository(factory),
+            (bomLines ?? (real => real))(new IngredientBomLineRepository(factory)),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
                 new ProductSubAssemblyUsageRepository(factory),

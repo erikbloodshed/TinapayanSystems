@@ -27,6 +27,7 @@ public sealed record ReportsRead(
 
 /// <inheritdoc cref="IReportQueries"/>
 public sealed class ReportQueries(
+    IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     SavedProductReader savedProducts,
     IRawMaterialRepository rawMaterialRepository,
@@ -35,25 +36,22 @@ public sealed class ReportQueries(
     IProductVersionRepository versionRepository) : IReportQueries
 {
     // Off the calling thread, as the screens read their details: the products and their details in the same dozen or so
-    // queries however many there are.
+    // queries however many there are. As of one moment (IUnitOfWork.ReadSnapshotAsync), one read after another on one
+    // connection, so a product's figures and the materials beside them agree whatever's saved meanwhile.
     public Task<ReportsRead> ReadAsync(CancellationToken cancellationToken) => Task.Run(
-        async () =>
-        {
-            var productsRead = ReadProductsAsync();
-            var materialsRead = rawMaterialRepository.GetAllAsync(cancellationToken);
-            var historyRead = priceHistoryRepository.GetAllAsync(cancellationToken);
-            var bomLinesRead = bomLineRepository.GetAllAsync(cancellationToken);
-            await Task.WhenAll(productsRead, materialsRead, historyRead, bomLinesRead);
-
-            var (products, details) = await productsRead;
-            return new ReportsRead(products, details, await materialsRead, await historyRead, await bomLinesRead);
-
-            async Task<(IReadOnlyList<Product> Products, IReadOnlyDictionary<int, ProductDetail> Details)> ReadProductsAsync()
+        () => unitOfWork.ReadSnapshotAsync(
+            async () =>
             {
                 var products = await productRepository.GetAllAsync(cancellationToken);
-                return (products, await savedProducts.ReadDetailsAsync([.. products.Select(p => p.Id)], cancellationToken));
-            }
-        },
+                var details = await savedProducts.ReadDetailsAsync([.. products.Select(p => p.Id)], cancellationToken);
+                return new ReportsRead(
+                    products,
+                    details,
+                    await rawMaterialRepository.GetAllAsync(cancellationToken),
+                    await priceHistoryRepository.GetAllAsync(cancellationToken),
+                    await bomLineRepository.GetAllAsync(cancellationToken));
+            },
+            cancellationToken),
         cancellationToken);
 
     public Task<IReadOnlyList<ProductVersion>> ReadVersionsAsOfAsync(DateTime asOf, CancellationToken cancellationToken) =>

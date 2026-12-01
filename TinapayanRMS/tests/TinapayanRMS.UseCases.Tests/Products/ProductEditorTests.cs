@@ -198,6 +198,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var factory = CreateDbContextFactory();
         return new ProductQueries(
+            CreateUnitOfWork(),
             new ProductRepository(factory),
             new ProductCategoryRepository(factory),
             new ProductFolderRepository(factory),

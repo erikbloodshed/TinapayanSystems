@@ -58,6 +58,7 @@ public class PriceSimulatorUseCasesTests(DatabaseFixture fixture) : PersistenceT
     {
         var factory = CreateDbContextFactory();
         return new PriceSimulatorQueries(
+            CreateUnitOfWork(),
             new ProductRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),

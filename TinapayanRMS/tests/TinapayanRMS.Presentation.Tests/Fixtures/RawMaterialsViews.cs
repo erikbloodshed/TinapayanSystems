@@ -21,6 +21,7 @@ internal static class RawMaterialsViews
         Func<IRawMaterialQueries, IRawMaterialQueries>? queries = null) =>
         new(
             (queries ?? (real => real))(new RawMaterialQueries(
+                (IUnitOfWork)factory,
                 new RawMaterialRepository(factory),
                 new RawMaterialPriceHistoryRepository(factory),
                 new RawMaterialBrandPriceRepository(factory),

@@ -28,6 +28,7 @@ public sealed record PriceSimulatorRead(
 
 /// <inheritdoc cref="IPriceSimulatorQueries"/>
 public sealed class PriceSimulatorQueries(
+    IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     SavedProductReader savedProducts,
     IRawMaterialRepository rawMaterialRepository,
@@ -35,20 +36,22 @@ public sealed class PriceSimulatorQueries(
     IRawMaterialBrandPriceRepository brandPriceRepository,
     IPriceScenarioRepository scenarioRepository) : IPriceSimulatorQueries
 {
+    // Off the calling thread, as of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection.
+    // Read side by side, each in a moment of its own, a made ingredient saved between the materials and the BOM lines would
+    // be in the lines alone, which repricing can't look up (MaterialCostSharesTests has the same reads fail so).
     public Task<PriceSimulatorRead> ReadAsync(CancellationToken cancellationToken) => Task.Run(
-        async () =>
-        {
-            var productsRead = productRepository.GetAllAsync(cancellationToken);
-            var materialsRead = rawMaterialRepository.GetAllAsync(cancellationToken);
-            var bomLinesRead = bomLineRepository.GetAllAsync(cancellationToken);
-            var pricesRead = brandPriceRepository.GetAllAsync(cancellationToken);
-            var scenariosRead = scenarioRepository.GetAllAsync(cancellationToken);
-            await Task.WhenAll(productsRead, materialsRead, bomLinesRead, pricesRead, scenariosRead);
-
-            var products = await productsRead;
-            var details = await savedProducts.ReadDetailsAsync([.. products.Select(p => p.Id)], cancellationToken);
-            return new PriceSimulatorRead(products, details, await materialsRead, await bomLinesRead, await pricesRead, await scenariosRead);
-        },
+        () => unitOfWork.ReadSnapshotAsync(
+            async () =>
+            {
+                var products = await productRepository.GetAllAsync(cancellationToken);
+                var materials = await rawMaterialRepository.GetAllAsync(cancellationToken);
+                var bomLines = await bomLineRepository.GetAllAsync(cancellationToken);
+                var prices = await brandPriceRepository.GetAllAsync(cancellationToken);
+                var scenarios = await scenarioRepository.GetAllAsync(cancellationToken);
+                var details = await savedProducts.ReadDetailsAsync([.. products.Select(p => p.Id)], cancellationToken);
+                return new PriceSimulatorRead(products, details, materials, bomLines, prices, scenarios);
+            },
+            cancellationToken),
         cancellationToken);
 
     public Task<IReadOnlyList<PriceScenario>> ReadScenariosAsync(CancellationToken cancellationToken) => scenarioRepository.GetAllAsync(cancellationToken);

@@ -72,6 +72,7 @@ public interface IProductQueries
 
 /// <inheritdoc cref="IProductQueries"/>
 public sealed class ProductQueries(
+    IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     IProductCategoryRepository categoryRepository,
     IProductFolderRepository folderRepository,
@@ -86,51 +87,56 @@ public sealed class ProductQueries(
     IPackagingLineRepository packagingLineRepository,
     SavedProductReader savedProducts) : IProductQueries
 {
-    public async Task<ProductsLoad> ReadLoadAsync(
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, in one Repeatable Read
+    // transaction, so a save committing while they run is in none of them. Read side by side, each on a connection and a
+    // moment of its own, a load could show a product beside sub-assembly lines from after a save. Off the calling thread, so
+    // the UI thread doesn't come back between reads. It's slower than side by side was, 4.7 to 8.0 ms on the developer's PC
+    // (2026-12-01); side by side as of one exported snapshot (pg_export_snapshot) was slower still, at 15 ms.
+    public Task<ProductsLoad> ReadLoadAsync(
+        IReadOnlyCollection<int> detailProductIds, IReadOnlyCollection<int> linkedIds, IReadOnlyCollection<int> componentIds, CancellationToken cancellationToken) =>
+        Task.Run(
+            () => unitOfWork.ReadSnapshotAsync(() => ReadLoadInOneSnapshotAsync(detailProductIds, linkedIds, componentIds, cancellationToken), cancellationToken),
+            cancellationToken);
+
+    private async Task<ProductsLoad> ReadLoadInOneSnapshotAsync(
         IReadOnlyCollection<int> detailProductIds, IReadOnlyCollection<int> linkedIds, IReadOnlyCollection<int> componentIds, CancellationToken cancellationToken)
     {
-        // All at once, on the thread pool: each read is mostly a round trip's wait, so one after another they took
-        // several times as long as the slowest of them, and the UI thread came back after each to start the next.
-        // Each has its own context (AddDbContextFactory).
-        var rolesRead = Task.Run(() => subAssemblyRoleRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var categoriesRead = Task.Run(() => categoryRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var foldersRead = Task.Run(() => folderRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var rawMaterialsRead = Task.Run(() => rawMaterialRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var productsRead = Task.Run(() => productRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var deletedRead = Task.Run(() => productRepository.GetDeletedAsync(cancellationToken), cancellationToken);
-        var linkableRead = Task.Run(() => subAssemblyRepository.GetLinkableAsync(cancellationToken), cancellationToken);
-        var standaloneRead = Task.Run(() => subAssemblyRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
-        var costingDefaultsRead = Task.Run(() => costingDefaultsRepository.GetAsync(cancellationToken), cancellationToken);
-        var linkedSubAssembliesRead = Task.Run(() => subAssemblyRepository.GetByIdsAsync(linkedIds, cancellationToken), cancellationToken);
-        var linkedLinesRead = Task.Run(() => subAssemblyLineRepository.GetForSubAssembliesAsync(linkedIds, cancellationToken), cancellationToken);
+        var roles = await subAssemblyRoleRepository.GetAllAsync(cancellationToken);
+        var categories = await categoryRepository.GetAllAsync(cancellationToken);
+        var folders = await folderRepository.GetAllAsync(cancellationToken);
+        var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
+        var products = await productRepository.GetAllAsync(cancellationToken);
+        var deleted = await productRepository.GetDeletedAsync(cancellationToken);
+        var linkable = await subAssemblyRepository.GetLinkableAsync(cancellationToken);
+        var standalone = await subAssemblyRepository.GetStandaloneAsync(cancellationToken);
+        var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
+        var linkedSubAssemblies = await subAssemblyRepository.GetByIdsAsync(linkedIds, cancellationToken);
+        var linkedLines = await subAssemblyLineRepository.GetForSubAssembliesAsync(linkedIds, cancellationToken);
 
         // Every open form's packaging link in one query, however many tabs are open.
-        var packagingLinksRead = detailProductIds.Count == 0
-            ? Task.FromResult<IReadOnlyList<PackagingLink>>([])
-            : Task.Run(() => packagingLinkRepository.GetForProductsAsync(detailProductIds, cancellationToken), cancellationToken);
-        var componentLinksRead = Task.Run(() => productRepository.GetAllComponentsAsync(cancellationToken), cancellationToken);
-        var componentCostsRead = Task.Run(() => savedProducts.ReadComponentCostsAsync(componentIds, cancellationToken), cancellationToken);
-        await Task.WhenAll(
-            rolesRead, categoriesRead, foldersRead, rawMaterialsRead, productsRead, deletedRead, linkableRead, standaloneRead, costingDefaultsRead,
-            linkedSubAssembliesRead, linkedLinesRead, packagingLinksRead, componentLinksRead, componentCostsRead);
+        IReadOnlyList<PackagingLink> packagingLinks = detailProductIds.Count == 0
+            ? []
+            : await packagingLinkRepository.GetForProductsAsync(detailProductIds, cancellationToken);
+        var componentLinks = await productRepository.GetAllComponentsAsync(cancellationToken);
+        var componentCosts = await savedProducts.ReadComponentCostsAsync(componentIds, cancellationToken);
 
         return new ProductsLoad(
-            Roles: await rolesRead,
-            Categories: await categoriesRead,
-            Folders: await foldersRead,
-            RawMaterials: await rawMaterialsRead,
-            Products: await productsRead,
-            DeletedProducts: await deletedRead,
-            Linkable: await linkableRead,
-            PackagingSets: [.. (await standaloneRead).Where(s => s.Role?.IsPackaging == true)],
-            CostingDefaults: await costingDefaultsRead,
-            LinkedSubAssemblies: await linkedSubAssembliesRead,
-            LinkedLines: await linkedLinesRead,
-            PackagingLinks: (await packagingLinksRead).Where(link => !link.IsBulk).ToDictionary(link => link.ProductId),
-            ComponentLinks: await componentLinksRead,
-            ComponentCosts: await componentCostsRead)
+            Roles: roles,
+            Categories: categories,
+            Folders: folders,
+            RawMaterials: rawMaterials,
+            Products: products,
+            DeletedProducts: deleted,
+            Linkable: linkable,
+            PackagingSets: [.. standalone.Where(s => s.Role?.IsPackaging == true)],
+            CostingDefaults: costingDefaults,
+            LinkedSubAssemblies: linkedSubAssemblies,
+            LinkedLines: linkedLines,
+            PackagingLinks: packagingLinks.Where(link => !link.IsBulk).ToDictionary(link => link.ProductId),
+            ComponentLinks: componentLinks,
+            ComponentCosts: componentCosts)
         {
-            BulkPackagingLinks = (await packagingLinksRead).Where(link => link.IsBulk).ToDictionary(link => link.ProductId),
+            BulkPackagingLinks = packagingLinks.Where(link => link.IsBulk).ToDictionary(link => link.ProductId),
         };
     }
 
@@ -173,13 +179,15 @@ public sealed class ProductQueries(
     public Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken) =>
         subAssemblyLineRepository.GetForSubAssembliesAsync([subAssemblyId], cancellationToken);
 
-    public async Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subAssemblyIds, CancellationToken cancellationToken)
-    {
-        var subAssembliesRead = Task.Run(() => subAssemblyRepository.GetByIdsAsync(subAssemblyIds, cancellationToken), cancellationToken);
-        var linesRead = Task.Run(() => subAssemblyLineRepository.GetForSubAssembliesAsync(subAssemblyIds, cancellationToken), cancellationToken);
-        await Task.WhenAll(subAssembliesRead, linesRead);
-        return new LinkedSections(await subAssembliesRead, await linesRead);
-    }
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync), off the calling thread: the sub-assemblies and their lines agree.
+    public Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subAssemblyIds, CancellationToken cancellationToken) =>
+        Task.Run(
+            () => unitOfWork.ReadSnapshotAsync(
+                async () => new LinkedSections(
+                    await subAssemblyRepository.GetByIdsAsync(subAssemblyIds, cancellationToken),
+                    await subAssemblyLineRepository.GetForSubAssembliesAsync(subAssemblyIds, cancellationToken)),
+                cancellationToken),
+            cancellationToken);
 
     public Task<IReadOnlyList<SubAssemblyPackagingLine>> ReadPackagingSetLinesAsync(int setId, CancellationToken cancellationToken) =>
         subAssemblyRepository.GetPackagingLinesAsync(setId, cancellationToken);
@@ -187,19 +195,27 @@ public sealed class ProductQueries(
     public Task<IReadOnlyList<PackagingLine>> ReadEffectivePackagingAsync(int productId, CancellationToken cancellationToken) =>
         packagingLineRepository.GetEffectiveForProductAsync(productId, cancellationToken);
 
-    public async Task<SectionUsers> ReadSectionUsersAsync(CancellationToken cancellationToken)
-    {
-        var linkedBy = await subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken);
-        var madeFrom = await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken);
-        return new SectionUsers(linkedBy, madeFrom);
-    }
+    public Task<SectionUsers> ReadSectionUsersAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ReadSnapshotAsync(
+            async () =>
+            {
+                var linkedBy = await subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken);
+                var madeFrom = await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken);
+                return new SectionUsers(linkedBy, madeFrom);
+            },
+            cancellationToken);
 
-    public async Task<ProductHistory?> ReadHistoryAsync(int productId, CancellationToken cancellationToken)
-    {
-        var versionsRead = Task.Run(() => versionRepository.GetForProductAsync(productId, cancellationToken), cancellationToken);
-        var productRead = Task.Run(() => productRepository.GetByIdAsync(productId, cancellationToken), cancellationToken);
-        var detailRead = Task.Run(() => savedProducts.ReadDetailAsync(productId, cancellationToken), cancellationToken);
-        await Task.WhenAll(versionsRead, productRead, detailRead);
-        return await productRead is { } product ? new ProductHistory(product, await detailRead, await versionsRead) : null;
-    }
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync), off the calling thread: the versions, and the product as it is now.
+    public Task<ProductHistory?> ReadHistoryAsync(int productId, CancellationToken cancellationToken) =>
+        Task.Run(
+            () => unitOfWork.ReadSnapshotAsync(
+                async () =>
+                {
+                    var versions = await versionRepository.GetForProductAsync(productId, cancellationToken);
+                    return await productRepository.GetByIdAsync(productId, cancellationToken) is { } product
+                        ? new ProductHistory(product, await savedProducts.ReadDetailAsync(productId, cancellationToken), versions)
+                        : null;
+                },
+                cancellationToken),
+            cancellationToken);
 }
