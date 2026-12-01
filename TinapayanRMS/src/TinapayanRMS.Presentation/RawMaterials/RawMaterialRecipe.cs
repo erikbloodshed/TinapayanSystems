@@ -46,10 +46,12 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
 
     /// <param name="host">The draft, whose Weight Loss % the totals are less, and whose form's header follows them.</param>
     /// <param name="ingredients">The ingredients as the screen last loaded them, which a line prices itself from.</param>
-    public RawMaterialRecipe(IRawMaterialRecipeHost host, IReadOnlyList<RawMaterial> ingredients)
+    /// <param name="subAssemblyOptions">The screen's sub-assemblies a made ingredient can be made from (<see cref="SubAssemblyOptions"/>).</param>
+    public RawMaterialRecipe(IRawMaterialRecipeHost host, IReadOnlyList<RawMaterial> ingredients, ObservableCollection<SubAssembly> subAssemblyOptions)
     {
         _host = host;
         _ingredients = ingredients;
+        SubAssemblyOptions = subAssemblyOptions;
 
         StartChangingSubAssemblyCommand = ScreenCommand.Of(() => IsChangingSubAssembly = true, () => IsShowingSubAssemblyBadge);
         CancelChangingSubAssemblyCommand = ScreenCommand.Of(() => IsChangingSubAssembly = false);
@@ -69,9 +71,10 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     /// <summary>
     /// The sub-assemblies a made ingredient can be made from, for the picker: every recipe on the Sub-Assemblies screen, with
     /// its role, by name. Not a packaging set, and never a product's own, which that screen doesn't list
-    /// (SubAssemblyRules.EnsureLinkableByMadeIngredient).
+    /// (SubAssemblyRules.EnsureLinkableByMadeIngredient). The screen's list, which its load merges, shared by every form, so
+    /// a form made after the load (a tab opened since) shows a made ingredient's sub-assembly too.
     /// </summary>
-    public ObservableCollection<SubAssembly> SubAssemblyOptions { get; } = [];
+    public ObservableCollection<SubAssembly> SubAssemblyOptions { get; }
 
     private SubAssembly? _subAssembly;
     /// <summary>
@@ -181,10 +184,6 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     /// buffer of its own, which is why the header shows the two beside Buffered Cost per g.
     /// </summary>
     public decimal BomTotalCost => _bomTotals.Value.Cost;
-
-    /// <summary>The sub-assemblies as a load read them, packaging sets left out, merged into the picker's list.</summary>
-    public void TakeOptions(IEnumerable<SubAssembly> subAssemblies) =>
-        SubAssemblyOptions.MergeFrom([.. subAssemblies.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
 
     /// <summary>
     /// The recipe's lines: the picked sub-assembly's as it's saved, which the form reads, each priced at the screen's copy of

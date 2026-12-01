@@ -301,7 +301,8 @@ public class RawMaterialDraftTests
     /// </summary>
     private sealed class World : IRawMaterialDraftHost
     {
-        private readonly List<SubAssembly> _subAssemblies = [];
+        /// <summary>The view's sub-assemblies, which its load merges before the draft rebases (RawMaterialsState.SubAssemblyOptions).</summary>
+        private readonly ObservableCollection<SubAssembly> _subAssemblies = [];
         private readonly UndoModel<RawMaterialFormSnapshot> _model;
         private bool _restoring;
         private int _loads;
@@ -318,7 +319,7 @@ public class RawMaterialDraftTests
             Load(costsChanged: false, renamed: false);
             Draft = new RawMaterialDraft(
                 this,
-                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure),
+                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subAssemblies),
                 new RawMaterialRowChecks(_ => { }, _ => { }));
             History = new UndoHistory<RawMaterialFormSnapshot>(
                 () => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.SavesSameAs(b));
@@ -327,7 +328,7 @@ public class RawMaterialDraftTests
             // As the form reads the recipe's lines: whenever the pick shows another sub-assembly, and on every load.
             Draft.Recipe.SubAssemblies.Subscribe(ReadRecipeLines);
 
-            Draft.Rebase(null, null, null, null, _subAssemblies);
+            Draft.Rebase(null, null, null, null);
             Draft.Clear(RawMaterialType.Ingredient, categoryId: null, RawMaterialSource.Purchased, _defaultBuffer);
             History.MarkClean();
             _model = new UndoModel<RawMaterialFormSnapshot>(Draft.Capture(0), (a, b) => a.ShowsSameAs(b), (a, b) => a.SavesSameAs(b));
@@ -357,7 +358,7 @@ public class RawMaterialDraftTests
                     var before = draft.Capture(0);
                     Load(load.CostsChanged, load.Renamed);
                     _restoring = true;
-                    draft.Rebase(draft.Category?.Id, draft.LinkedTo?.Id, draft.Recipe.SubAssembly?.Id, draft.BaseUnit?.Id, _subAssemblies);
+                    draft.Rebase(before.CategoryId, before.LinkedToId, before.SubAssemblyId, before.BaseUnitId);
 
                     // The form reads the picked sub-assembly's lines on every load (RawMaterialForm's load), not only on a new pick.
                     ReadRecipeLines(draft.Recipe.SubAssembly);

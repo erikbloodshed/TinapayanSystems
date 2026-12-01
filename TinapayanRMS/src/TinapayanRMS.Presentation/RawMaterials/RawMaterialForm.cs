@@ -93,7 +93,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         // The draft and the parts. The draft makes its own parts (Cost Setup, Alternative Units, the recipe) and wires them to
         // each other; each part makes its commands, and subscribes to what it holds alone; what reaches from a part to the
         // form is subscribed below, in the order it always ran. The lists they read are the view's.
-        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure), new RawMaterialRowChecks(editor.EnsureValid, editor.EnsureValid));
+        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions), new RawMaterialRowChecks(editor.EnsureValid, editor.EnsureValid));
         Draft.PropertyChanged += (_, e) => DraftChanged(e.PropertyName);
         UsageExample = new RawMaterialUsageExample();
         PriceLog = new RawMaterialPriceLog(this, queries, editor);
@@ -676,10 +676,10 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// their fresh copies, the form and what's typed left as they are. Run within the form's own refresh, so nothing it
     /// writes is the user's.
     /// </summary>
-    internal void TakeLoad(Load load, IReadOnlyList<SubAssembly> subAssemblies, decimal defaultCostBufferPercent)
+    internal void TakeLoad(Load load, decimal defaultCostBufferPercent)
     {
         // The draft takes the load's fresh copies of what it refers to, nothing typed changed (RawMaterialDraft.Rebase).
-        Draft.Rebase(load.CategoryId, load.LinkedToId, load.SubAssemblyId, load.BaseUnitId, subAssemblies);
+        Draft.Rebase(load.CategoryId, load.LinkedToId, load.SubAssemblyId, load.BaseUnitId);
 
         SelectedRawMaterial = RawMaterials.FirstOrDefault(m => m.Id == load.SelectedId);
 

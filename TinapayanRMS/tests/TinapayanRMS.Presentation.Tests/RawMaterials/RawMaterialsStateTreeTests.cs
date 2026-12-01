@@ -646,6 +646,41 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
+    public Task A_made_ingredient_opened_in_a_tab_made_after_the_load_shows_the_sub_assembly_it_is_made_from() => UiThread.RunAsync(async () =>
+    {
+        var flourId = await AddCategoryAsync("Flour", RawMaterialCategoryType.Ingredient);
+        var inHouseId = await AddCategoryAsync("In-House", RawMaterialCategoryType.Made);
+        var breadFlourId = await AddIngredientAsync("Bread Flour", flourId);
+        var cakeFlourId = await AddIngredientAsync("Cake Flour", flourId);
+        var syrupId = await AddIngredientAsync("Simple Syrup", inHouseId, RawMaterialSource.Made);
+        var state = await OpenedStateAsync(breadFlourId);
+        var view = state.View;
+        state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
+        int recipeId;
+        await using (var dbContext = CreateDbContext())
+        {
+            recipeId = (await dbContext.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).SubAssemblyId!.Value;
+        }
+
+        // The tab holding the one deleted closes, so the next pick opens in a new tab, made after the view's load.
+        await RunAsync(view.List.TreeMenuFor(view.List.RawMaterialTree.Find(breadFlourId)).Single(i => i.Header == "Delete"));
+        view.Tabs.All.Should().BeEmpty();
+        Click(state, view.List.RawMaterialTree.Find(syrupId)!);
+        var syrup = view.Form!;
+        await Settle.UntilAsync(syrup, () => syrup.SelectedRawMaterial?.Id == syrupId && syrup.AreDetailsReady);
+
+        (syrup.Recipe.SubAssembly?.Id).Should().Be(recipeId, "the made ingredient shows the sub-assembly it's made from");
+        syrup.Recipe.SubAssemblyOptions.Select(s => s.Id).Should().Contain(recipeId);
+
+        // A kept tab's next pick opens in a new tab too.
+        view.List.KeepOpen(view.List.RawMaterialTree.Find(syrupId)!);
+        Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
+        var cake = view.Form!;
+        await Settle.UntilAsync(cake, () => cake.SelectedRawMaterial?.Id == cakeFlourId && cake.AreDetailsReady);
+        cake.Recipe.SubAssemblyOptions.Select(s => s.Id).Should().Contain(recipeId, "a new tab's Made from picker lists the sub-assemblies");
+    });
+
+    [Test]
     public Task F2_and_Del_do_what_the_menu_shows_for_the_one_row_picked() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddCategoryAsync("Flour", RawMaterialCategoryType.Ingredient);

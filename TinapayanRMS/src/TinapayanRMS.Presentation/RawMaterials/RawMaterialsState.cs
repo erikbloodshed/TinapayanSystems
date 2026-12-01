@@ -102,6 +102,12 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>Every unit of measure, by name, for the forms' base unit pickers and Alternative Units tables.</summary>
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
 
+    /// <summary>
+    /// The sub-assemblies a made ingredient can be made from, for every form's Made from picker: the Sub-Assemblies screen's
+    /// recipes, packaging sets left out. The view's, so a form made after the last load lists them too.
+    /// </summary>
+    public ObservableCollection<SubAssembly> SubAssemblyOptions { get; } = [];
+
     /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
 
@@ -173,6 +179,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
             {
                 CategoryCache.MergeFrom(categories);
                 UnitsOfMeasure.MergeFrom([.. units.OrderBy(u => u.Name)], u => u.Id);
+
+                // A packaging set is never a recipe to make an ingredient from.
+                SubAssemblyOptions.MergeFrom([.. subAssemblies.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
                 RawMaterialCache.MergeFrom(rawMaterials);
                 DefaultCostBufferPercent = costingDefaults.CostBufferPercent;
                 ShowAllergens = costingDefaults.ShowAllergens;
@@ -181,7 +190,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
             foreach (var (form, load) in loads)
             {
-                form.TakeLoad(load, subAssemblies, costingDefaults.CostBufferPercent);
+                form.TakeLoad(load, costingDefaults.CostBufferPercent);
             }
         });
 

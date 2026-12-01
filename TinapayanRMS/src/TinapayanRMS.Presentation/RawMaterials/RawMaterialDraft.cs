@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using DynamicData;
 using DynamicData.Binding;
@@ -27,7 +28,8 @@ public interface IRawMaterialDraftHost : IUndoRecorder
 public sealed record RawMaterialLists(
     IReadOnlyList<RawMaterialCategory> Categories,
     IReadOnlyList<RawMaterial> Ingredients,
-    IReadOnlyList<UnitOfMeasure> UnitsOfMeasure);
+    IReadOnlyList<UnitOfMeasure> UnitsOfMeasure,
+    ObservableCollection<SubAssembly> SubAssemblies);
 
 /// <summary>The checks a draft's tables run on each row as Save reads them (IRawMaterialEditor's).</summary>
 public sealed record RawMaterialRowChecks(Action<RawMaterialUnit> Unit, Action<RawMaterialBrandPrice> BrandPrice);
@@ -59,7 +61,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         // The parts, each its own subscriptions to what it holds alone; what reaches from one to another is below.
         Units = new RawMaterialUnits(this, lists.UnitsOfMeasure, checks.Unit);
         PurchaseCost = new RawMaterialPurchaseCost(this, Units, lists.UnitsOfMeasure, checks.BrandPrice, _updates);
-        Recipe = new RawMaterialRecipe(this, lists.Ingredients);
+        Recipe = new RawMaterialRecipe(this, lists.Ingredients, lists.SubAssemblies);
 
         // Every change to anything the draft holds, its tables' cells included, moves its version: what's worked out from
         // the whole draft (whether there's anything to save) hears of it here, in one place. Grams typed into an add-in, or
@@ -388,16 +390,13 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     /// <summary>
     /// A load's fresh copies taken in place of what the draft refers to, by id, nothing typed changed (ADR 0007): the category,
-    /// the linked-to ingredient, the sub-assembly options and the one picked, the base unit, the add-ins' ingredients and the
-    /// alternative units' units of measure, so a rename or a new price elsewhere shows.
+    /// the linked-to ingredient, the sub-assembly picked, the base unit, the add-ins' ingredients and the alternative units'
+    /// units of measure, so a rename or a new price elsewhere shows. The view's lists are merged already.
     /// </summary>
-    public void Rebase(int? categoryId, int? linkedToId, int? subAssemblyId, int? baseUnitId, IReadOnlyList<SubAssembly> subAssemblies)
+    public void Rebase(int? categoryId, int? linkedToId, int? subAssemblyId, int? baseUnitId)
     {
         Category = _lists.Categories.FirstOrDefault(c => c.Id == categoryId);
         LinkedTo = _lists.Ingredients.FirstOrDefault(m => m.Id == linkedToId);
-
-        // A packaging set is never a recipe to make an ingredient from.
-        Recipe.TakeOptions(subAssemblies);
         Recipe.SubAssembly = Recipe.SubAssemblyOptions.FirstOrDefault(s => s.Id == subAssemblyId);
         var previousBaseUnit = BaseUnit;
         BaseUnit = _lists.UnitsOfMeasure.FirstOrDefault(u => u.Id == baseUnitId);
