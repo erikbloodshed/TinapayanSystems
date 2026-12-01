@@ -34,9 +34,9 @@ public sealed class UnitOfMeasureEditor(IUnitOfMeasureRepository repository, IVa
         EnsureApart(changes, stored, u => u.Abbreviation, "abbreviated", "an abbreviation");
     }
 
-    protected override Task AddAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.AddAsync(item, cancellationToken);
+    protected override Task AddOneAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.AddAsync(item, cancellationToken);
 
-    protected override Task UpdateAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.UpdateAsync(item, cancellationToken);
+    protected override Task UpdateOneAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.UpdateAsync(item, cancellationToken);
 
-    protected override Task DeleteAsync(int id, CancellationToken cancellationToken) => repository.DeleteAsync(id, cancellationToken);
+    protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => repository.DeleteAsync(id, cancellationToken);
 }

@@ -307,9 +307,9 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its eleven tabs are listed down its left: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Material Categories and Roles work the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**.
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its eleven tabs are listed down its left: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Roles works this way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**.
 
-Units of Measure and Product Categories are tables you type into instead, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+Units of Measure, Material Categories and Product Categories are tables you type into instead, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default, an optional field. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a list tab or a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
@@ -321,7 +321,7 @@ A unit that's in use can't be deleted. This means a price or a packaging line is
 
 ### Material Categories
 
-Each category has a **Name** and a **Type**:
+The categories are a table you type into (see [Settings](#4-settings)), with a picker in each row's **Type** cell; a new row's Type is Ingredient unless you pick another, and stays empty until you type or pick something in the row. Each category has a **Name** and a **Type**:
 
 - **Ingredient**: for purchased and linked ingredients, such as Flour and Dairy.
 - **Made**: for made ingredients, and only them, such as In-House.
@@ -329,7 +329,7 @@ Each category has a **Name** and a **Type**:
 
 Every material goes in a category of its own type, and no other. A made ingredient can only go in a Made category, and a Made category takes nothing else.
 
-A category's type can only change when everything in it fits the new type. For example, an ingredient category that holds only made ingredients can become a Made one. If anything in it wouldn't fit, the message says how many materials to move out first. A category with materials in it can't be deleted.
+A category's type can only change when everything in it fits the new type. For example, an ingredient category that holds only made ingredients can become a Made one. If anything in it wouldn't fit, the message says how many materials to move out first. A category with materials in it can't be deleted. Either refusal stops the whole Save: nothing else in the table is saved until you put that row right, or put it back with **Discard Changes**.
 
 A made ingredient saved in an ingredient category before Made categories existed stays there, but it can't be saved again until it's in a Made category. Make a Made category, or change an ingredient category that holds only made ingredients to Made, then drag the made ingredient into it.
 

@@ -51,9 +51,9 @@ public sealed class ProductCategoryEditor(IProductCategoryRepository categoryRep
         }
     }
 
-    protected override Task AddAsync(ProductCategory item, CancellationToken cancellationToken) => categoryRepository.AddAsync(item, cancellationToken);
+    protected override Task AddOneAsync(ProductCategory item, CancellationToken cancellationToken) => categoryRepository.AddAsync(item, cancellationToken);
 
-    protected override Task UpdateAsync(ProductCategory item, CancellationToken cancellationToken) => categoryRepository.UpdateAsync(item, cancellationToken);
+    protected override Task UpdateOneAsync(ProductCategory item, CancellationToken cancellationToken) => categoryRepository.UpdateAsync(item, cancellationToken);
 
-    protected override Task DeleteAsync(int id, CancellationToken cancellationToken) => categoryRepository.DeleteAsync(id, cancellationToken);
+    protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => categoryRepository.DeleteAsync(id, cancellationToken);
 }

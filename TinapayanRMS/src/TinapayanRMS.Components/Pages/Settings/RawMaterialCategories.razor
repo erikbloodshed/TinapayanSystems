@@ -1,35 +1,22 @@
 @using TinapayanRMS.Domain.Enums
 @inherits ScreenBase<RawMaterialCategoriesState>
 
-<div class="list-and-form">
-    <section class="card list-card">
-        <h2 class="section-header">Categories</h2>
-        <PickGrid TItem="RawMaterialCategory" DataSource="State!.Items" SelectedItem="State!.SelectedItem" SelectedItemChanged="State!.Pick">
-            <Columns>
-                <GridColumn Field="@nameof(RawMaterialCategory.Id)" IsPrimaryKey="true" Visible="false" />
-                <GridColumn Field="@nameof(RawMaterialCategory.Name)" HeaderText="Name" />
-                <GridColumn Field="@nameof(RawMaterialCategory.Type)" HeaderText="Type" Width="140" />
-            </Columns>
-        </PickGrid>
-    </section>
-
-    <section class="card form-card">
-        <h2 class="section-header">@State!.FormTitle</h2>
-        <FormRow Label="Name" For="category-name">
-            <TextField ID="category-name" @bind-Value="State!.EditingName" />
-        </FormRow>
-        <FormRow Label="Type" For="category-type">
-            <PickField ID="category-type" TItem="RawMaterialCategoryType" Items="State!.Types" @bind-Value="State!.EditingType"
-                       Tooltip="Ingredient: bought or linked. Made: made ingredients only. Packaging: packaging." />
-        </FormRow>
-        <p class="caption form-extra">Every material goes in a category of its own type: a made ingredient only in a Made one, and a Made one takes nothing else. A category's type can change only when everything in it fits the new one.</p>
-        <div class="button-row">
-            <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-            <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Label="Delete" />
-        </div>
-    </section>
-</div>
+@* A table typed straight into (LookupTable). The add row's Type shows nothing until something is typed or picked in it. *@
+<LookupTable TRow="RawMaterialCategoryRow" TItem="RawMaterialCategory" State="State!" Title="Material Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, unless materials are in it."
+             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. Every material goes in a category of its own type: a made ingredient only in a Made one, and a Made one takes nothing else. A category's type can change only when everything in it fits the new one, and a category with materials in it can't be deleted.">
+    <Header>
+        <th>Name</th>
+        <th class="col-wide" data-title="Ingredient: bought or linked. Made: made ingredients only. Packaging: packaging.">Type</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+        <td>
+            <PickField TItem="RawMaterialCategoryType?" Items="State!.Types" CssClass="cell-field" Deferred="true"
+                       Value="@(row.IsBlank ? null : row.Type)" ValueChanged="t => row.Type = t ?? RawMaterialCategoryType.Ingredient" />
+        </td>
+    </Row>
+</LookupTable>
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

@@ -173,9 +173,11 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     {
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = new RawMaterialCategoriesState(
-            new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator()), new LoggerConfiguration().CreateLogger());
+            new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator(), factory), new LoggerConfiguration().CreateLogger());
         await state.LoadCommand.ExecuteAsync();
-        state.EditingName = "Breads";
+        var row = state.NewRow();
+        row.Name = "Breads";
+        state.Rows.Add(row);
 
         factory.Fail = true;
         await state.SaveCommand.ExecuteAsync();
@@ -186,7 +188,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.Items.Should().ContainSingle().Which.Name.Should().Be("Breads");
+        state.Rows.Should().ContainSingle().Which.Name.Should().Be("Breads");
     });
 
     // No to "Save the changes?" on leaving a screen reads the record again to put the form back. Nothing awaits the move

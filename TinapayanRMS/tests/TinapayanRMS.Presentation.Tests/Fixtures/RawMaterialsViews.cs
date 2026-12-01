@@ -38,7 +38,7 @@ internal static class RawMaterialsViews
                 new RawMaterialValidator(),
                 new RawMaterialUnitValidator(),
                 new RawMaterialBrandPriceValidator()),
-            new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator()),
+            new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator(), (IUnitOfWork)factory),
             viewStateStore ?? new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());
 }

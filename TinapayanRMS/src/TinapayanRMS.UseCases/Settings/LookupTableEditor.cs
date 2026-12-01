@@ -77,17 +77,17 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
 
             foreach (var id in changes.Deleted)
             {
-                await DeleteAsync(id, cancellationToken);
+                await DeleteOneAsync(id, cancellationToken);
             }
 
             foreach (var item in changes.Updated)
             {
-                await UpdateAsync(item, cancellationToken);
+                await UpdateOneAsync(item, cancellationToken);
             }
 
             foreach (var item in changes.Added)
             {
-                await AddAsync(item, cancellationToken);
+                await AddOneAsync(item, cancellationToken);
             }
 
             return true;
@@ -103,11 +103,11 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
     /// <summary>Refuses an item its validator refuses, with why.</summary>
     protected abstract void Ensure(TItem item);
 
-    protected abstract Task AddAsync(TItem item, CancellationToken cancellationToken);
+    protected abstract Task AddOneAsync(TItem item, CancellationToken cancellationToken);
 
-    protected abstract Task UpdateAsync(TItem item, CancellationToken cancellationToken);
+    protected abstract Task UpdateOneAsync(TItem item, CancellationToken cancellationToken);
 
-    protected abstract Task DeleteAsync(int id, CancellationToken cancellationToken);
+    protected abstract Task DeleteOneAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
     /// Refuses a name given in <paramref name="changes"/> that another item would have too, in any case: another one

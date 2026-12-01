@@ -1,15 +1,20 @@
 using AwesomeAssertions;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
+using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.UseCases.RawMaterials;
+using TinapayanRMS.UseCases.Settings;
 using TinapayanRMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanRMS.UseCases.Tests.RawMaterials;
 
-/// <summary>What the Raw Materials screen does to a category: added with its kind, renamed keeping it, refused with why.</summary>
+/// <summary>
+/// What the Raw Materials screen does to a category (added with its kind, renamed keeping it, refused with why), and
+/// Settings' Material Categories table's one Save.
+/// </summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RawMaterialCategoryEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -42,22 +47,47 @@ public class RawMaterialCategoryEditorTests(DatabaseFixture fixture) : Persisten
         await editor.RenameAsync(added, "Cake Boxes", Cancellation);
 
         (await Repository().GetAllAsync(Cancellation)).Single(c => c.Id == added.Id)
-            .Should().Match<Domain.Entities.RawMaterialCategory>(c => c.Name == "Cake Boxes" && c.Type == RawMaterialCategoryType.Packaging);
+            .Should().Match<RawMaterialCategory>(c => c.Name == "Cake Boxes" && c.Type == RawMaterialCategoryType.Packaging);
     }
 
     [Test]
-    public async Task Settings_update_writes_the_name_and_kind_over_the_stored_category()
+    public async Task Settings_one_save_adds_changes_and_deletes_together()
     {
         var editor = CreateEditor();
-        var added = await editor.AddAsync("Boxes", RawMaterialCategoryType.Ingredient, Cancellation);
+        var boxes = await editor.AddAsync("Boxes", RawMaterialCategoryType.Ingredient, Cancellation);
+        var spare = await editor.AddAsync("Spare", RawMaterialCategoryType.Ingredient, Cancellation);
 
-        await editor.UpdateAsync(new Domain.Entities.RawMaterialCategory { Id = added.Id, Name = "Cake Boxes", Type = RawMaterialCategoryType.Packaging }, Cancellation);
+        await editor.SaveAsync(
+            new LookupTableChanges<RawMaterialCategory>(
+                [new RawMaterialCategory { Name = "In-House", Type = RawMaterialCategoryType.Made }],
+                [new RawMaterialCategory { Id = boxes.Id, Name = "Cake Boxes", Type = RawMaterialCategoryType.Packaging }],
+                [spare.Id]),
+            Cancellation);
+
+        (await editor.GetAllAsync(Cancellation)).Select(c => (c.Name, c.Type))
+            .Should().Equal(("Cake Boxes", RawMaterialCategoryType.Packaging), ("In-House", RawMaterialCategoryType.Made));
+    }
+
+    [Test]
+    public async Task Settings_a_type_its_materials_dont_fit_refuses_the_whole_save()
+    {
+        var editor = CreateEditor();
+        await AddIngredientAsync("Flour");
+        var ingredients = (await editor.GetAllAsync(Cancellation)).Single(c => c.Name == "Ingredients");
+
+        await editor.Awaiting(e => e.SaveAsync(
+                new LookupTableChanges<RawMaterialCategory>(
+                    [new RawMaterialCategory { Name = "Boxes", Type = RawMaterialCategoryType.Packaging }],
+                    [new RawMaterialCategory { Id = ingredients.Id, Name = "Ingredients", Type = RawMaterialCategoryType.Packaging }],
+                    []),
+                Cancellation))
+            .Should().ThrowAsync<BusinessRuleException>();
 
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle()
-            .Which.Should().Match<Domain.Entities.RawMaterialCategory>(c => c.Name == "Cake Boxes" && c.Type == RawMaterialCategoryType.Packaging);
+            .Which.Type.Should().Be(RawMaterialCategoryType.Ingredient, "nothing of the save is written, the addition included");
     }
 
     private RawMaterialCategoryRepository Repository() => new(CreateDbContextFactory());
 
-    private RawMaterialCategoryEditor CreateEditor() => new(Repository(), new RawMaterialCategoryValidator());
+    private RawMaterialCategoryEditor CreateEditor() => new(Repository(), new RawMaterialCategoryValidator(), CreateUnitOfWork());
 }

@@ -1,4 +1,3 @@
-using DynamicData.Binding;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.UseCases.RawMaterials;
@@ -7,32 +6,20 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Material Categories tab: the raw material categories, each for ingredients, made ingredients or packaging.
-/// Picking a category loads it for renaming or retyping.
+/// Settings' Material Categories tab: the raw material categories, each for ingredients, made ingredients or packaging,
+/// as a table typed straight into (LookupTableState).
 /// </summary>
 public sealed class RawMaterialCategoriesState(IRawMaterialCategoryEditor editor, ILogger logger)
-    : LookupListState<RawMaterialCategory>("Category", c => c.Id, SortExpressionComparer<RawMaterialCategory>.Ascending(c => c.Name), editor, logger)
+    : LookupTableState<RawMaterialCategoryRow, RawMaterialCategory>(editor, logger)
 {
-    private RawMaterialCategoryType _editingType;
-    /// <summary>Whether the category is for ingredients, made ingredients or packaging: a material only goes in a category of its own type.</summary>
-    public RawMaterialCategoryType EditingType
-    {
-        get => _editingType;
-        set => RaiseAndSetIfChanged(ref _editingType, value);
-    }
+    /// <summary>The Type pickers' choices, as the picker takes them: a blank row's shows none.</summary>
+    public IReadOnlyList<RawMaterialCategoryType?> Types { get; } = [.. Enum.GetValues<RawMaterialCategoryType>().Select(t => (RawMaterialCategoryType?)t)];
 
-    /// <summary>The Type picker's choices.</summary>
-    public IReadOnlyList<RawMaterialCategoryType> Types { get; } = Enum.GetValues<RawMaterialCategoryType>();
+    protected override string SavedText => "Material categories saved.";
 
-    protected override string DeleteQuestion(RawMaterialCategory item) => $"Delete the '{item.Name}' category? This can't be undone.";
+    protected override RawMaterialCategoryRow CreateRow() => new();
 
-    protected override void LoadIntoForm(RawMaterialCategory item)
-    {
-        EditingName = item.Name;
-        EditingType = item.Type;
-    }
-
-    protected override RawMaterialCategory FormItem() => new() { Id = EditingId, Name = EditingName.Trim(), Type = EditingType };
-
-    protected override void ClearFields() => EditingType = RawMaterialCategoryType.Ingredient;
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
+        ? $"Delete the {names[0]} category? This can't be undone."
+        : $"Delete the {Listed(names)} categories? This can't be undone.";
 }

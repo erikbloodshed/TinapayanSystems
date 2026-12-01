@@ -103,7 +103,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     };
 
     private async Task<int> AddCategoryAsync() =>
-        (await new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(CreateDbContextFactory()), new RawMaterialCategoryValidator())
+        (await new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(CreateDbContextFactory()), new RawMaterialCategoryValidator(), CreateUnitOfWork())
             .AddAsync("Dry goods", RawMaterialCategoryType.Ingredient, Cancellation)).Id;
 
     private RawMaterialEditor CreateEditor()
