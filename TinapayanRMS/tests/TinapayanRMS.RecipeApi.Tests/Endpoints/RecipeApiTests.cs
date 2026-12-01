@@ -244,6 +244,62 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         pandesalDough.Lines.Should().Equal(one.Lines);
     }
 
+    /// <summary>
+    /// A Save on the app committing while a request is answered, after its first read: what it changed isn't in the answer,
+    /// which is all as of that first read. Read a query at a time, the recipe came as it was after the Save, beside the
+    /// version number read before it.
+    /// </summary>
+    [Test]
+    public async Task An_answer_is_read_as_of_one_moment_with_a_save_committing_part_way_through()
+    {
+        var bakery = await AddBakeryAsync();
+
+        // Taken here: the in-memory server answers without the test's context, where Cancellation can't be read.
+        var cancellation = Cancellation;
+        using var host = await StartAsync(services: services => services.AddSingleton<IProductVersionRepository>(provider => new SaveAfterRead(
+            new ProductVersionRepository(provider.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>()),
+            () => SetGramsAsync(bakery.PandesalDoughId, bakery.FlourId, 1200m, cancellation))));
+
+        var during = await GetAsync<List<ProductRecipeInfo>>(host, "/api/v1/products/recipes");
+        var after = await GetAsync<List<ProductRecipeInfo>>(host, "/api/v1/products/recipes");
+
+        during.Single().Sections.Single().Lines.Should().Contain(new PlanLine(bakery.FlourId, "Flour", 1000m), "the Save came after the answer's first read");
+        after.Single().Sections.Single().Lines.Should().Contain(new PlanLine(bakery.FlourId, "Flour", 1200m), "the next answer reads it");
+    }
+
+    /// <summary>The flour of a sub-assembly's line changed and committed at once, on a connection of the test's own, as a Save on the app.</summary>
+    private async Task SetGramsAsync(int subAssemblyId, int ingredientId, decimal grams, CancellationToken cancellationToken)
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.SubAssemblyLines
+            .Where(l => l.SubAssemblyId == subAssemblyId && l.IngredientId == ingredientId)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.Grams, grams), cancellationToken);
+    }
+
+    /// <summary>The product versions as the API reads them, with <paramref name="save"/> committed after each read of the latest ones, its first.</summary>
+    private sealed class SaveAfterRead(IProductVersionRepository versions, Func<Task> save) : IProductVersionRepository
+    {
+        public async Task<IReadOnlyList<ProductVersion>> GetLatestAsOfAsync(DateTime asOf, CancellationToken cancellationToken)
+        {
+            var latest = await versions.GetLatestAsOfAsync(asOf, cancellationToken);
+            await save();
+            return latest;
+        }
+
+        public Task<IReadOnlyList<ProductVersion>> GetForProductAsync(int productId, CancellationToken cancellationToken) =>
+            versions.GetForProductAsync(productId, cancellationToken);
+
+        public Task<bool> HasAnyAsync(int productId, CancellationToken cancellationToken) => versions.HasAnyAsync(productId, cancellationToken);
+
+        public Task<ProductVersion?> AddAsync(int productId, ProductVersionContent content, DateTime savedAt, string? note, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ProductVersion?>> AddRangeAsync(IReadOnlyList<ProductVersionDraft> drafts, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task SetNoteAsync(int versionId, string? note, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     [Test]
     public async Task With_a_key_set_a_request_without_it_is_refused()
     {
@@ -383,9 +439,11 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
     /// <summary>
     /// The API as Program builds it, on the test database (or <paramref name="connectionString"/>) and served in memory, with
-    /// <paramref name="key"/> as its key, and <paramref name="costingDefaults"/> in place of what /status reads.
+    /// <paramref name="key"/> as its key, <paramref name="costingDefaults"/> in place of what /status reads, and
+    /// <paramref name="services"/>' registrations over its own.
     /// </summary>
-    private async Task<IHost> StartAsync(string? key = null, string? connectionString = null, ICostingDefaultsRepository? costingDefaults = null)
+    private async Task<IHost> StartAsync(
+        string? key = null, string? connectionString = null, ICostingDefaultsRepository? costingDefaults = null, Action<IServiceCollection>? services = null)
     {
         var host = DatabaseHost.CreateBuilder()
             .AddRecipeApi(web => web.UseTestServer())
@@ -395,12 +453,14 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
                 new("RecipeApi:Key", key ?? string.Empty),
             ]))
             .ConfigureAppConfiguration(ReadOnlyConnection.Apply)
-            .ConfigureServices(services =>
+            .ConfigureServices(registered =>
             {
                 if (costingDefaults is not null)
                 {
-                    services.AddSingleton(costingDefaults);
+                    registered.AddSingleton(costingDefaults);
                 }
+
+                services?.Invoke(registered);
             })
             .Build();
         await host.StartAsync(Cancellation);

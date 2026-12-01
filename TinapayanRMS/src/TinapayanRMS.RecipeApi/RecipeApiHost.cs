@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.RecipeApi.Contracts;
@@ -22,7 +23,8 @@ namespace TinapayanRMS.RecipeApi;
 /// request must carry it in an X-Api-Key header. With none set, only this PC is answered, so a copy run without a key isn't
 /// open to the LAN, where it would give every cost and price to anyone who could reach the port. What goes wrong comes back
 /// as { error }: a business rule's refusal as a 400 with its message, a database that can't be used as a 503 saying so, and
-/// anything else as a 500 with its details left in the log.
+/// anything else as a 500 with its details left in the log. Every answer is read as of one moment
+/// (<see cref="ReadAsOfOneMomentAsync"/>), however many queries it takes.
 /// </summary>
 public static class RecipeApiHost
 {
@@ -82,7 +84,7 @@ public static class RecipeApiHost
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
-                        var api = endpoints.MapGroup("/api/v1");
+                        var api = endpoints.MapGroup("/api/v1").AddEndpointFilter(ReadAsOfOneMomentAsync);
                         CatalogEndpoints.Map(api);
                         MixEndpoints.Map(api);
                         ProductRecipeEndpoints.Map(api);
@@ -90,6 +92,17 @@ public static class RecipeApiHost
                 });
                 configureWeb?.Invoke(web);
             });
+
+    /// <summary>
+    /// An endpoint's reads as of one moment, however many queries they take: in one read-only transaction
+    /// (IUnitOfWork.ReadSnapshotAsync), which every repository the endpoint calls joins. A Save committing between two of its
+    /// queries would otherwise be in part of an answer and not the rest, as a product's row from before it beside its recipe
+    /// from after, which TinapayanBMS copies as it comes. The transaction ends as the endpoint returns, before its answer is
+    /// written, so a client slow to take it holds none open.
+    /// </summary>
+    private static async ValueTask<object?> ReadAsOfOneMomentAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+        await context.HttpContext.RequestServices.GetRequiredService<IUnitOfWork>()
+            .ReadSnapshotAsync(() => next(context).AsTask(), context.HttpContext.RequestAborted);
 
     /// <summary>Why <paramref name="http"/> isn't answered, or null when it is: a key set has to be sent, from this PC too.</summary>
     private static (int StatusCode, string Error)? RefusalOf(HttpContext http, string? key)
