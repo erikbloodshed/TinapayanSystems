@@ -222,7 +222,7 @@ public static class ServiceRegistration
         services.AddSingleton<IProductEditor, ProductEditor>();
         services.AddSingleton<IProductListEditor, ProductListEditor>();
         services.AddSingleton<IProductCategoryEditor, ProductCategoryEditor>();
-        services.AddSingleton<ILookupListEditor<UnitOfMeasure>, UnitOfMeasureEditor>();
+        services.AddSingleton<ILookupTableEditor<UnitOfMeasure>, UnitOfMeasureEditor>();
         services.AddSingleton<ICostingDefaultsEditor, CostingDefaultsEditor>();
         services.AddSingleton<IPrintSettingsEditor, PrintSettingsEditor>();
         services.AddSingleton<IAccessSettingsEditor, AccessSettingsEditor>();

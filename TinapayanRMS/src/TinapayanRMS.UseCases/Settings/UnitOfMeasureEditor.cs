@@ -5,12 +5,21 @@ using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.UseCases.Settings;
 
-/// <summary>Settings' Units of Measure tab: each unit's name and abbreviation, through <see cref="ILookupListEditor{TItem}"/>.</summary>
-public sealed class UnitOfMeasureEditor(IUnitOfMeasureRepository repository, IValidator<UnitOfMeasure> validator) : ILookupListEditor<UnitOfMeasure>
+/// <summary>
+/// Settings' Units of Measure table: each unit's name and abbreviation, through <see cref="ILookupTableEditor{TItem}"/>.
+/// No two units share a name or an abbreviation, in any case; a name is saved in lowercase. The database refuses to
+/// delete a unit anything is priced or used in.
+/// </summary>
+public sealed class UnitOfMeasureEditor(IUnitOfMeasureRepository repository, IValidator<UnitOfMeasure> validator, IUnitOfWork unitOfWork)
+    : LookupTableEditor<UnitOfMeasure>(unitOfWork, "unit")
 {
-    public Task<IReadOnlyList<UnitOfMeasure>> GetAllAsync(CancellationToken cancellationToken) => repository.GetAllAsync(cancellationToken);
+    public override Task<IReadOnlyList<UnitOfMeasure>> GetAllAsync(CancellationToken cancellationToken) => repository.GetAllAsync(cancellationToken);
 
-    public void EnsureValid(UnitOfMeasure item)
+    protected override int IdOf(UnitOfMeasure item) => item.Id;
+
+    protected override string NameOf(UnitOfMeasure item) => item.Name;
+
+    protected override void Ensure(UnitOfMeasure item)
     {
         var validation = validator.Validate(item);
         if (!validation.IsValid)
@@ -19,18 +28,15 @@ public sealed class UnitOfMeasureEditor(IUnitOfMeasureRepository repository, IVa
         }
     }
 
-    public async Task AddAsync(UnitOfMeasure item, CancellationToken cancellationToken)
+    protected override void EnsureApart(LookupTableChanges<UnitOfMeasure> changes, IReadOnlyList<UnitOfMeasure> stored)
     {
-        // Async, so a refusal fails the task rather than throwing as it's called.
-        EnsureValid(item);
-        await repository.AddAsync(item, cancellationToken);
+        base.EnsureApart(changes, stored);
+        EnsureApart(changes, stored, u => u.Abbreviation, "abbreviated", "an abbreviation");
     }
 
-    public async Task UpdateAsync(UnitOfMeasure item, CancellationToken cancellationToken)
-    {
-        EnsureValid(item);
-        await repository.UpdateAsync(item, cancellationToken);
-    }
+    protected override Task AddAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.AddAsync(item, cancellationToken);
 
-    public Task DeleteAsync(int id, CancellationToken cancellationToken) => repository.DeleteAsync(id, cancellationToken);
+    protected override Task UpdateAsync(UnitOfMeasure item, CancellationToken cancellationToken) => repository.UpdateAsync(item, cancellationToken);
+
+    protected override Task DeleteAsync(int id, CancellationToken cancellationToken) => repository.DeleteAsync(id, cancellationToken);
 }

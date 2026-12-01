@@ -1,32 +1,18 @@
 @inherits ScreenBase<UnitsOfMeasureState>
 
-<div class="list-and-form">
-    <section class="card list-card">
-        <h2 class="section-header">Units of Measure</h2>
-        <PickGrid TItem="UnitOfMeasure" DataSource="State!.Items" SelectedItem="State!.SelectedItem" SelectedItemChanged="State!.Pick">
-            <Columns>
-                <GridColumn Field="@nameof(UnitOfMeasure.Id)" IsPrimaryKey="true" Visible="false" />
-                <GridColumn Field="@nameof(UnitOfMeasure.Name)" HeaderText="Name" />
-                <GridColumn Field="@nameof(UnitOfMeasure.Abbreviation)" HeaderText="Abbreviation" />
-            </Columns>
-        </PickGrid>
-    </section>
-
-    <section class="card form-card">
-        <h2 class="section-header">@State!.FormTitle</h2>
-        <FormRow Label="Name" For="unit-name">
-            <TextField ID="unit-name" @bind-Value="State!.EditingName" />
-        </FormRow>
-        <FormRow Label="Abbreviation" For="unit-abbreviation">
-            <TextField ID="unit-abbreviation" @bind-Value="State!.EditingAbbreviation" />
-        </FormRow>
-        <div class="button-row">
-            <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-            <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Label="Delete" />
-        </div>
-    </section>
-</div>
+@* A table typed straight into (LookupTable). *@
+<LookupTable TRow="UnitOfMeasureRow" TItem="UnitOfMeasure" State="State!" Title="Units of Measure"
+             RemoveTooltip="Takes the picked row out. Save deletes the unit, unless a price or a line is in it."
+             Caption="Type into any cell, or into the last row to add a unit, then press Save to save every change at once. Names are saved in lowercase. A unit that's in use can't be deleted, and renaming one renames it everywhere.">
+    <Header>
+        <th>Name</th>
+        <th>Abbreviation</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Abbreviation" ValueChanged="v => row.Abbreviation = v" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

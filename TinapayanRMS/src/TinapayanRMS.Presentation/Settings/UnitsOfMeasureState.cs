@@ -1,30 +1,18 @@
-using DynamicData.Binding;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanRMS.Presentation.Settings;
 
-/// <summary>Settings' Units of Measure tab: each unit's name and abbreviation.</summary>
-public sealed class UnitsOfMeasureState(ILookupListEditor<UnitOfMeasure> editor, ILogger logger)
-    : LookupListState<UnitOfMeasure>("Unit", u => u.Id, SortExpressionComparer<UnitOfMeasure>.Ascending(u => u.Name), editor, logger)
+/// <summary>
+/// Settings' Units of Measure tab: each unit's name and abbreviation, as a table typed straight into (LookupTableState).
+/// </summary>
+public sealed class UnitsOfMeasureState(ILookupTableEditor<UnitOfMeasure> editor, ILogger logger)
+    : LookupTableState<UnitOfMeasureRow, UnitOfMeasure>(editor, logger)
 {
-    private string _editingAbbreviation = string.Empty;
-    public string EditingAbbreviation
-    {
-        get => _editingAbbreviation;
-        set => RaiseAndSetIfChanged(ref _editingAbbreviation, value);
-    }
+    protected override string SavedText => "Units of measure saved.";
 
-    protected override string DeleteQuestion(UnitOfMeasure item) => $"Delete '{item.Name}'? This can't be undone.";
+    protected override UnitOfMeasureRow CreateRow() => new();
 
-    protected override void LoadIntoForm(UnitOfMeasure item)
-    {
-        EditingName = item.Name;
-        EditingAbbreviation = item.Abbreviation;
-    }
-
-    protected override UnitOfMeasure FormItem() => new() { Id = EditingId, Name = EditingName, Abbreviation = EditingAbbreviation };
-
-    protected override void ClearFields() => EditingAbbreviation = string.Empty;
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This can't be undone.";
 }

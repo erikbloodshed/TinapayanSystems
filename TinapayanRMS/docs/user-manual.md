@@ -307,15 +307,17 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its eleven tabs are listed down its left: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories and Roles work the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**. Product Categories is a table you type into instead (see [Product Categories](#product-categories)).
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its eleven tabs are listed down its left: **Units of Measure**, **Material Categories**, **Product Categories**, **Roles**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Material Categories and Roles work the same way: pick a row to edit it, or press **New**. Then fill in the form and press **Save**, or press **Delete**.
 
-Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default, an optional field. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a list tab, and the Product Categories table, keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
+Units of Measure and Product Categories are tables you type into instead, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default, an optional field. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a list tab or a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
 ### Units of Measure
 
-Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase.
+The units are a table you type into (see [Settings](#4-settings)). Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase, so typing *Kilogram* over *kilogram* changes nothing. No two units share a name or an abbreviation, in any case.
 
-A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which. Renaming a unit renames it everywhere.
+A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which; Save then saves none of the table's changes, so put the unit's row back with **Discard Changes**, or make the other changes again. Renaming a unit renames it everywhere.
 
 ### Material Categories
 
@@ -333,7 +335,7 @@ A made ingredient saved in an ingredient category before Made categories existed
 
 ### Product Categories
 
-The categories are a table you type into, one row each, with no form beside it. Click any cell and type to change it. To add a category, type into the last row, marked **+**: it becomes a category's row, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with figures but no name, or two categories with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and a category added meanwhile from a product's Category picker joins the table.
+The categories are a table you type into (see [Settings](#4-settings)).
 
 Each category has a **Name**, and can have its own **Wastage %** (0 to 100), which its products are priced with in place of the shop's (see [Wastage](#wastage)). Leave it blank, as it starts, and its products use the shop's Wastage % from Costing Defaults. Changing it reprices the category's products, saved ones included.
 

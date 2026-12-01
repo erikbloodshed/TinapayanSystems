@@ -5,22 +5,23 @@ using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Settings;
-using TinapayanRMS.UseCases.Settings;
+using TinapayanRMS.Domain.Enums;
+using TinapayanRMS.UseCases.RawMaterials;
 
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// What Settings' list tabs share (LookupListState), through Units of Measure: a pick loads the form, Save adds a new
+/// What Settings' list tabs share (LookupListState), through Material Categories: a pick loads the form, Save adds a new
 /// item or changes the picked one and then clears the form, a load keeps the pick and the typing, and Delete asks first.
 /// </summary>
 [NotInParallel(DatabaseCollection.C)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
 public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private UnitsOfMeasureState CreateState(bool confirm = true, List<string>? asked = null)
+    private RawMaterialCategoriesState CreateState(bool confirm = true, List<string>? asked = null)
     {
-        var state = new UnitsOfMeasureState(
-            new UnitOfMeasureEditor(new UnitOfMeasureRepository(CreateDbContextFactory()), new UnitOfMeasureValidator()),
+        var state = new RawMaterialCategoriesState(
+            new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(CreateDbContextFactory()), new RawMaterialCategoryValidator()),
             new LoggerConfiguration().CreateLogger());
         state.ConfirmDelete.RegisterHandler(context =>
         {
@@ -30,11 +31,11 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
         return state;
     }
 
-    private static async Task AddAsync(UnitsOfMeasureState state, string name, string abbreviation)
+    private static async Task AddAsync(RawMaterialCategoriesState state, string name, RawMaterialCategoryType type)
     {
         await state.NewCommand.ExecuteAsync();
         state.EditingName = name;
-        state.EditingAbbreviation = abbreviation;
+        state.EditingType = type;
         await state.SaveCommand.ExecuteAsync();
     }
 
@@ -43,17 +44,17 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.FormTitle.Should().Be("New Unit");
+        state.FormTitle.Should().Be("New Category");
 
-        await AddAsync(state, "kilogram", "kg");
-        await AddAsync(state, "gram", "g");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
+        await AddAsync(state, "Boxes", RawMaterialCategoryType.Packaging);
 
         state.ErrorMessage.Should().BeNull();
-        state.Items.Select(u => (u.Name, u.Abbreviation)).Should().Equal(("gram", "g"), ("kilogram", "kg"));
+        state.Items.Select(c => (c.Name, c.Type)).Should().Equal(("Boxes", RawMaterialCategoryType.Packaging), ("Flour", RawMaterialCategoryType.Ingredient));
         state.SelectedItem.Should().BeNull();
         state.EditingName.Should().BeEmpty();
-        state.EditingAbbreviation.Should().BeEmpty();
-        state.FormTitle.Should().Be("New Unit");
+        state.EditingType.Should().Be(RawMaterialCategoryType.Ingredient);
+        state.FormTitle.Should().Be("New Category");
     });
 
     [Test]
@@ -61,17 +62,17 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        await AddAsync(state, "kilogram", "kg");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
 
         state.Pick(state.Items.Single());
-        state.FormTitle.Should().Be("Edit Unit");
-        state.EditingName.Should().Be("kilogram");
-        state.EditingAbbreviation.Should().Be("kg");
+        state.FormTitle.Should().Be("Edit Category");
+        state.EditingName.Should().Be("Flour");
+        state.EditingType.Should().Be(RawMaterialCategoryType.Ingredient);
 
-        state.EditingAbbreviation = "kilo";
+        state.EditingName = "Flours";
         await state.SaveCommand.ExecuteAsync();
 
-        state.Items.Should().ContainSingle().Which.Abbreviation.Should().Be("kilo");
+        state.Items.Should().ContainSingle().Which.Name.Should().Be("Flours");
         state.SelectedItem.Should().BeNull();
     });
 
@@ -80,14 +81,14 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        await AddAsync(state, "kilogram", "kg");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
         state.Pick(state.Items.Single());
-        state.EditingName = "kilo";
+        state.EditingName = "Flours";
 
         await state.LoadCommand.ExecuteAsync();
 
         state.SelectedItem.Should().BeSameAs(state.Items.Single());
-        state.EditingName.Should().Be("kilo");
+        state.EditingName.Should().Be("Flours");
     });
 
     [Test]
@@ -96,13 +97,13 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
         // As a grid telling of the row it already has picked does.
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        await AddAsync(state, "kilogram", "kg");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
         state.Pick(state.Items.Single());
-        state.EditingName = "kilo";
+        state.EditingName = "Flours";
 
         state.Pick(state.Items.Single());
 
-        state.EditingName.Should().Be("kilo");
+        state.EditingName.Should().Be("Flours");
     });
 
     [Test]
@@ -123,13 +124,13 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
         List<string> asked = [];
         var state = CreateState(confirm: false, asked);
         await state.LoadCommand.ExecuteAsync();
-        await AddAsync(state, "kilogram", "kg");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
         state.DeleteCommand.CanExecute().Should().BeFalse("nothing's picked");
         state.Pick(state.Items.Single());
 
         await state.DeleteCommand.ExecuteAsync();
 
-        asked.Should().Equal("Delete 'kilogram'? This can't be undone.");
+        asked.Should().Equal("Delete the 'Flour' category? This can't be undone.");
         state.Items.Should().ContainSingle();
     });
 
@@ -138,7 +139,7 @@ public class LookupListStateTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        await AddAsync(state, "kilogram", "kg");
+        await AddAsync(state, "Flour", RawMaterialCategoryType.Ingredient);
         state.Pick(state.Items.Single());
 
         await state.DeleteCommand.ExecuteAsync();
