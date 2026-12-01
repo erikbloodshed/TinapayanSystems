@@ -114,6 +114,18 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle().Which.Name.Should().Be("Breads");
     }
 
+    [Test]
+    public async Task The_pickers_add_refuses_a_name_a_category_has_in_another_case()
+    {
+        var editor = CreateEditor();
+        await editor.AddAsync("Breads", Cancellation);
+
+        await editor.Awaiting(e => e.AddAsync("breads", Cancellation))
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a category named 'breads'. Each category needs a name of its own.");
+
+        (await editor.GetAllAsync(Cancellation)).Should().ContainSingle();
+    }
+
     private ProductCategoryEditor CreateEditor() =>
         new(new ProductCategoryRepository(CreateDbContextFactory()), new ProductCategoryValidator(), CreateUnitOfWork());
 }

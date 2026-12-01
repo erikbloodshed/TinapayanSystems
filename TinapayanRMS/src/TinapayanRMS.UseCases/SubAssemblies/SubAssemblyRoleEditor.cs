@@ -14,10 +14,13 @@ namespace TinapayanRMS.UseCases.SubAssemblies;
 /// </summary>
 public interface ISubAssemblyRoleEditor : ILookupTableEditor<SubAssemblyRole>
 {
-    /// <summary>Adds a role named <paramref name="name"/> after the others; the role as saved, with its id.</summary>
+    /// <summary>Adds a role named <paramref name="name"/> after the others, refused when one has the name in any case; the role as saved, with its id.</summary>
     Task<SubAssemblyRole> AddAsync(string name, CancellationToken cancellationToken);
 
-    /// <summary>Renames <paramref name="role"/>, keeping its place, whether products own it and whether it goes into other sections.</summary>
+    /// <summary>
+    /// Renames <paramref name="role"/>, keeping its place, whether products own it and whether it goes into other sections;
+    /// refused when another has the name in any case.
+    /// </summary>
     Task RenameAsync(SubAssemblyRole role, string name, CancellationToken cancellationToken);
 
     /// <summary>
@@ -43,6 +46,7 @@ public sealed class SubAssemblyRoleEditor(ISubAssemblyRoleRepository roleReposit
     {
         var added = new SubAssemblyRole { Name = name };
         Ensure(added);
+        await EnsureNameFreeAsync(name, 0, cancellationToken);
 
         // AddAsync fills in the saved id.
         await roleRepository.AddAsync(added, cancellationToken);
@@ -62,6 +66,7 @@ public sealed class SubAssemblyRoleEditor(ISubAssemblyRoleRepository roleReposit
             CanGoIntoOtherSections = role.CanGoIntoOtherSections,
         };
         Ensure(renamed);
+        await EnsureNameFreeAsync(name, role.Id, cancellationToken);
         await roleRepository.UpdateAsync(renamed, cancellationToken);
     }
 

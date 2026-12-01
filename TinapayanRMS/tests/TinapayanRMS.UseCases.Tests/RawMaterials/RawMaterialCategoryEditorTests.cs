@@ -87,6 +87,21 @@ public class RawMaterialCategoryEditorTests(DatabaseFixture fixture) : Persisten
             .Which.Type.Should().Be(RawMaterialCategoryType.Ingredient, "nothing of the save is written, the addition included");
     }
 
+    [Test]
+    public async Task An_add_or_rename_refuses_a_name_a_category_of_any_type_has_in_another_case()
+    {
+        var editor = CreateEditor();
+        await editor.AddAsync("Flour", RawMaterialCategoryType.Ingredient, Cancellation);
+        var boxes = await editor.AddAsync("Boxes", RawMaterialCategoryType.Packaging, Cancellation);
+
+        // The packaging material's picker doesn't list the ingredient category, so a name typed there reaches the add.
+        await editor.Awaiting(e => e.AddAsync("flour", RawMaterialCategoryType.Packaging, Cancellation)).Should().ThrowAsync<BusinessRuleException>();
+        await editor.Awaiting(e => e.RenameAsync(boxes, "FLOUR", Cancellation)).Should().ThrowAsync<BusinessRuleException>();
+
+        await editor.RenameAsync(boxes, "BOXES", Cancellation);
+        (await editor.GetAllAsync(Cancellation)).Select(c => c.Name).Should().BeEquivalentTo(["BOXES", "Flour"], "its own name in another case is no clash");
+    }
+
     private RawMaterialCategoryRepository Repository() => new(CreateDbContextFactory());
 
     private RawMaterialCategoryEditor CreateEditor() => new(Repository(), new RawMaterialCategoryValidator(), CreateUnitOfWork());

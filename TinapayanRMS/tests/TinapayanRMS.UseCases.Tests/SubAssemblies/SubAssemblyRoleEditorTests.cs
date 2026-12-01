@@ -66,6 +66,19 @@ public class SubAssemblyRoleEditorTests(DatabaseFixture fixture) : PersistenceTe
             .Should().Throw<BusinessRuleException>();
     }
 
+    [Test]
+    public async Task The_lists_add_and_rename_refuse_a_name_a_role_has_in_another_case()
+    {
+        await AddRoleAsync("Dough", sortOrder: 1);
+        var editor = CreateEditor();
+        var filling = await editor.AddAsync("Filling", Cancellation);
+
+        await editor.Awaiting(e => e.AddAsync("dough", Cancellation)).Should().ThrowAsync<BusinessRuleException>();
+        await editor.Awaiting(e => e.RenameAsync(filling, "DOUGH", Cancellation)).Should().ThrowAsync<BusinessRuleException>();
+
+        (await editor.GetAllAsync(Cancellation)).Select(r => r.Name).Should().Equal("Dough", "Filling");
+    }
+
     private SubAssemblyRoleEditor CreateEditor() =>
         new(new SubAssemblyRoleRepository(CreateDbContextFactory()), new SubAssemblyRoleValidator(), CreateUnitOfWork());
 }

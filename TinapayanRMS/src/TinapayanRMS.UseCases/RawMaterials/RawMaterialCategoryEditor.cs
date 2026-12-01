@@ -19,10 +19,13 @@ public interface IRawMaterialCategoryEditor : ILookupTableEditor<RawMaterialCate
     /// <summary>Refuses a name a category of <paramref name="type"/> can't take, before anything is asked or written.</summary>
     void EnsureValid(string name, RawMaterialCategoryType type);
 
-    /// <summary>Adds a category of <paramref name="type"/> named <paramref name="name"/>; the category as saved, with its id.</summary>
+    /// <summary>
+    /// Adds a category of <paramref name="type"/> named <paramref name="name"/>, refused when one of any type has the name in
+    /// any case; the category as saved, with its id.
+    /// </summary>
     Task<RawMaterialCategory> AddAsync(string name, RawMaterialCategoryType type, CancellationToken cancellationToken);
 
-    /// <summary>Renames <paramref name="category"/>, keeping its type.</summary>
+    /// <summary>Renames <paramref name="category"/>, keeping its type; refused when another has the name in any case.</summary>
     Task RenameAsync(RawMaterialCategory category, string name, CancellationToken cancellationToken);
 
     /// <summary>Deletes the category with <paramref name="id"/>; the database refuses one with materials in it.</summary>
@@ -41,6 +44,7 @@ public sealed class RawMaterialCategoryEditor(IRawMaterialCategoryRepository cat
     {
         var added = new RawMaterialCategory { Name = name, Type = type };
         Ensure(added);
+        await EnsureNameFreeAsync(name, 0, cancellationToken);
 
         // AddAsync fills in the saved id.
         await categoryRepository.AddAsync(added, cancellationToken);
@@ -51,6 +55,7 @@ public sealed class RawMaterialCategoryEditor(IRawMaterialCategoryRepository cat
     {
         var renamed = new RawMaterialCategory { Id = category.Id, Name = name, Type = category.Type };
         Ensure(renamed);
+        await EnsureNameFreeAsync(name, category.Id, cancellationToken);
         await categoryRepository.UpdateAsync(renamed, cancellationToken);
     }
 

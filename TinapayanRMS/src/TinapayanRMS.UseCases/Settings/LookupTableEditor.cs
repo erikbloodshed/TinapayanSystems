@@ -147,8 +147,25 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
         {
             if (!seen.Add(given) || kept.Contains(given))
             {
-                throw new BusinessRuleException($"There's already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.");
+                throw new BusinessRuleException(TakenText(described, value, given));
             }
         }
     }
+
+    /// <summary>
+    /// Refuses <paramref name="name"/> when another item than the one with <paramref name="id"/> (0 for a new one) has it,
+    /// in any case, as a table's Save does: for an item added or renamed outside the table, from a form's picker or a list's
+    /// folders. The database's unique index only refuses the same name in the same case.
+    /// </summary>
+    protected async Task EnsureNameFreeAsync(string name, int id, CancellationToken cancellationToken)
+    {
+        var given = name.Trim();
+        if ((await GetAllAsync(cancellationToken)).Any(item => IdOf(item) != id && string.Equals(NameOf(item).Trim(), given, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new BusinessRuleException(TakenText("named", "a name", given));
+        }
+    }
+
+    private string TakenText(string described, string value, string given) =>
+        $"There's already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.";
 }
