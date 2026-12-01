@@ -1,0 +1,138 @@
+using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
+
+namespace TinapayanRMS.UseCases.Settings;
+
+/// <summary>
+/// What one of Settings' tables does to its list (product categories): reads it, checks a Save's changes, and writes every
+/// row added, changed or removed at once, as one transaction. A refusal is a <see cref="BusinessRuleException"/>, in
+/// words for the shop's staff.
+/// </summary>
+/// <typeparam name="TItem">The kind of item the list holds.</typeparam>
+public interface ILookupTableEditor<TItem>
+    where TItem : class
+{
+    /// <summary>Every item, as stored.</summary>
+    Task<IReadOnlyList<TItem>> GetAllAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Refuses changes the list can't take, before anything is asked or written: an item its validator refuses, or two
+    /// among them with one name.
+    /// </summary>
+    void EnsureValid(LookupTableChanges<TItem> changes);
+
+    /// <summary>
+    /// Writes <paramref name="changes"/>, checked, as one transaction: all of them or none. A name another item already
+    /// has, in any case, is refused.
+    /// </summary>
+    Task SaveAsync(LookupTableChanges<TItem> changes, CancellationToken cancellationToken);
+}
+
+/// <summary>What one of Settings' tables saves at once: the rows added, the rows changed and the rows removed.</summary>
+/// <param name="Added">New items, each with id 0.</param>
+/// <param name="Updated">Stored items as they're to be, each under its id.</param>
+/// <param name="Deleted">The ids of the items removed.</param>
+public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)
+    where TItem : class
+{
+    /// <summary>Whether there's nothing to save.</summary>
+    public bool IsEmpty => Added.Count == 0 && Updated.Count == 0 && Deleted.Count == 0;
+}
+
+/// <summary>
+/// The save every Settings table shares (<see cref="ILookupTableEditor{TItem}"/>): each item checked, names kept apart,
+/// and the deletions, then the changes, then the additions written in one run of the unit of work, so a name one frees is
+/// free for the next. Each list says how its items are checked, named and written.
+/// </summary>
+/// <param name="unitOfWork">What makes the writes one transaction.</param>
+/// <param name="noun">What an item is called in a refusal: "category".</param>
+public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string noun) : ILookupTableEditor<TItem>
+    where TItem : class
+{
+    public abstract Task<IReadOnlyList<TItem>> GetAllAsync(CancellationToken cancellationToken);
+
+    public void EnsureValid(LookupTableChanges<TItem> changes)
+    {
+        foreach (var item in changes.Added.Concat(changes.Updated))
+        {
+            Ensure(item);
+        }
+
+        EnsureApart(changes, []);
+    }
+
+    public async Task SaveAsync(LookupTableChanges<TItem> changes, CancellationToken cancellationToken)
+    {
+        // Async, so a refusal fails the task rather than throwing as it's called.
+        EnsureValid(changes);
+        if (changes.IsEmpty)
+        {
+            return;
+        }
+
+        await unitOfWork.RunAsync(async () =>
+        {
+            // Read in the transaction, so the names checked against are the ones the writes meet.
+            EnsureApart(changes, await GetAllAsync(cancellationToken));
+
+            foreach (var id in changes.Deleted)
+            {
+                await DeleteAsync(id, cancellationToken);
+            }
+
+            foreach (var item in changes.Updated)
+            {
+                await UpdateAsync(item, cancellationToken);
+            }
+
+            foreach (var item in changes.Added)
+            {
+                await AddAsync(item, cancellationToken);
+            }
+
+            return true;
+        }, cancellationToken);
+    }
+
+    /// <summary>The item's id; 0 for a new one.</summary>
+    protected abstract int IdOf(TItem item);
+
+    /// <summary>The item's name, which no two items share in any case.</summary>
+    protected abstract string NameOf(TItem item);
+
+    /// <summary>Refuses an item its validator refuses, with why.</summary>
+    protected abstract void Ensure(TItem item);
+
+    protected abstract Task AddAsync(TItem item, CancellationToken cancellationToken);
+
+    protected abstract Task UpdateAsync(TItem item, CancellationToken cancellationToken);
+
+    protected abstract Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Refuses a name given in <paramref name="changes"/> that another item would have too, in any case: another one
+    /// changed or added, or one of <paramref name="stored"/> that keeps its name. Two stored ones already alike don't stop a
+    /// save that leaves them be.
+    /// </summary>
+    protected virtual void EnsureApart(LookupTableChanges<TItem> changes, IReadOnlyList<TItem> stored) =>
+        EnsureApart(changes, stored, NameOf, "named", "a name");
+
+    /// <summary>
+    /// Refuses a value of <paramref name="valueOf"/> given in <paramref name="changes"/> that another item would have too, in
+    /// any case, saying it's already <paramref name="described"/> it ("named", "abbreviated") and that each needs
+    /// <paramref name="value"/> of its own ("a name", "an abbreviation").
+    /// </summary>
+    protected void EnsureApart(LookupTableChanges<TItem> changes, IReadOnlyList<TItem> stored, Func<TItem, string> valueOf, string described, string value)
+    {
+        var touched = changes.Updated.Select(IdOf).Concat(changes.Deleted).ToHashSet();
+        var kept = stored.Where(item => !touched.Contains(IdOf(item))).Select(item => valueOf(item).Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var given in changes.Updated.Concat(changes.Added).Select(item => valueOf(item).Trim()))
+        {
+            if (!seen.Add(given) || kept.Contains(given))
+            {
+                throw new BusinessRuleException($"There's already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.");
+            }
+        }
+    }
+}

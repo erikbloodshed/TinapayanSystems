@@ -5,6 +5,7 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.UseCases.Products;
+using TinapayanRMS.UseCases.Settings;
 using TinapayanRMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanRMS.UseCases.Tests.Products;
@@ -36,7 +37,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
         var cakes = await editor.AddAsync("Cakes", Cancellation);
 
         await editor.SaveAsync(
-            new ProductCategoryChanges(
+            new LookupTableChanges<ProductCategory>(
                 Added: [new ProductCategory { Name = "Pastries", LaborPercent = 40m }],
                 Updated: [new ProductCategory { Id = breads.Id, Name = "Loaves", WastagePercent = 7.5m }],
                 Deleted: [cakes.Id]),
@@ -52,7 +53,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
         var editor = CreateEditor();
         var breads = await editor.AddAsync("Breads", Cancellation);
 
-        await editor.SaveAsync(new ProductCategoryChanges([new ProductCategory { Name = "Breads", MarkupPercent = 25m }], [], [breads.Id]), Cancellation);
+        await editor.SaveAsync(new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "Breads", MarkupPercent = 25m }], [], [breads.Id]), Cancellation);
 
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle()
             .Which.Should().Match<ProductCategory>(c => c.Name == "Breads" && c.Id != breads.Id && c.MarkupPercent == 25m);
@@ -62,7 +63,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
     public async Task A_category_with_no_name_is_refused_before_anything_is_written()
     {
         var editor = CreateEditor();
-        var changes = new ProductCategoryChanges([new ProductCategory { Name = "Breads" }, new ProductCategory { Name = " " }], [], []);
+        var changes = new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "Breads" }, new ProductCategory { Name = " " }], [], []);
 
         editor.Invoking(e => e.EnsureValid(changes)).Should().Throw<BusinessRuleException>().WithMessage("Name is required.");
         await editor.Awaiting(e => e.SaveAsync(changes, Cancellation)).Should().ThrowAsync<BusinessRuleException>();
@@ -73,7 +74,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
     public async Task Two_categories_given_one_name_in_any_case_are_refused()
     {
         var editor = CreateEditor();
-        var changes = new ProductCategoryChanges([new ProductCategory { Name = "Breads" }, new ProductCategory { Name = "breads " }], [], []);
+        var changes = new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "Breads" }, new ProductCategory { Name = "breads " }], [], []);
 
         editor.Invoking(e => e.EnsureValid(changes)).Should().Throw<BusinessRuleException>().WithMessage("*already a category named 'breads'*");
         (await editor.GetAllAsync(Cancellation)).Should().BeEmpty();
@@ -87,7 +88,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
         var cakes = await editor.AddAsync("Cakes", Cancellation);
 
         await editor.Awaiting(e => e.SaveAsync(
-                new ProductCategoryChanges([new ProductCategory { Name = "Pies" }], [new ProductCategory { Id = cakes.Id, Name = "BREADS" }], []),
+                new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "Pies" }], [new ProductCategory { Id = cakes.Id, Name = "BREADS" }], []),
                 Cancellation))
             .Should().ThrowAsync<BusinessRuleException>().WithMessage("*already a category named 'BREADS'*");
 
@@ -103,7 +104,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
 
         // The rename goes first, then the addition, whose wastage is out of range: the rename is rolled back with it.
         await editor.Awaiting(e => e.SaveAsync(
-                new ProductCategoryChanges(
+                new LookupTableChanges<ProductCategory>(
                     [new ProductCategory { Name = "Cakes", WastagePercent = 150m }],
                     [new ProductCategory { Id = breads.Id, Name = "Loaves" }],
                     []),

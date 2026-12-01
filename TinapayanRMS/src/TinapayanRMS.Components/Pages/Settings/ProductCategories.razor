@@ -1,40 +1,29 @@
 @inherits ScreenBase<ProductCategoriesState>
 
-@* A table typed straight into, a row per category and the add row under them; one Save writes every row added, changed
-   or removed. A percentage left blank is Costing Defaults' own, which its cell shows greyed. *@
-<section class="card table-card">
-    <h2 class="section-header">Product Categories</h2>
-    <p class="caption">Type into any cell, or into the last row to add a category, then press Save to save every change at once. A blank percentage uses Costing Defaults' own, shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.</p>
-    <div class="table-card-lines">
-        <LineGrid TRow="ProductCategoryRow" Items="State!.Rows" NewItem="State!.NewRow" @bind-SelectedItem="State!.SelectedRow">
-            <Header>
-                <th>Name</th>
-                <th class="col-number" data-title="Replaces the shop-wide Wastage % (Costing Defaults) for this category's products.">Wastage %</th>
-                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Labor %.">Labor %</th>
-                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Overhead %.">Overhead %</th>
-                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Administrative %.">Admin %</th>
-                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Markup %.">Markup %</th>
-                <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
-            </Header>
-            <Row Context="row">
-                <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="v => row.WastagePercent = v" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="v => row.LaborPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="v => row.OverheadPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="v => row.AdministrativePercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="v => row.MarkupPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="v => row.MarkupFloorPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
-            </Row>
-        </LineGrid>
-    </div>
-    <div class="button-row">
-        <CommandButton Command="State!.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove"
-                       Tooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized." />
-        <CommandButton Command="State!.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard Changes"
-                       Tooltip="Puts every row back as last saved." />
-        <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-    </div>
-</section>
+@* A table typed straight into (LookupTable). A percentage left blank is Costing Defaults' own, which its cell shows
+   greyed. *@
+<LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!" Title="Product Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized."
+             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. A blank percentage uses Costing Defaults' own, shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.">
+    <Header>
+        <th>Name</th>
+        <th class="col-number" data-title="Replaces the shop-wide Wastage % (Costing Defaults) for this category's products.">Wastage %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Labor %.">Labor %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Overhead %.">Overhead %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Administrative %.">Admin %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Markup %.">Markup %</th>
+        <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="v => row.WastagePercent = v" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="v => row.LaborPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="v => row.OverheadPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="v => row.AdministrativePercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="v => row.MarkupPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="v => row.MarkupFloorPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

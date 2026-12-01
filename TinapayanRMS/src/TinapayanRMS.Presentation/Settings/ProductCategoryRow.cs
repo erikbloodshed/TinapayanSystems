@@ -1,39 +1,13 @@
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// A row of Settings' Product Categories table, typed straight into: a stored category (<see cref="Id"/> above 0) or one
-/// not saved yet. It keeps the category as last read (<see cref="Load"/>), so it can tell whether it was changed since;
-/// a percentage left blank is the shop-wide one, or Costing Defaults'.
+/// A row of Settings' Product Categories table: a category's name and its percentages, each blank (null) for the
+/// shop-wide one, or Costing Defaults'.
 /// </summary>
-public sealed class ProductCategoryRow : ObservableRow
+public sealed class ProductCategoryRow : LookupTableRow<ProductCategory>
 {
-    private ProductCategory? _stored;
-
-    /// <param name="stored">The category as stored; null for a new row.</param>
-    public ProductCategoryRow(ProductCategory? stored = null)
-    {
-        if (stored is not null)
-        {
-            Load(stored);
-        }
-    }
-
-    /// <summary>The stored category's id; 0 for a row not saved yet.</summary>
-    public int Id => _stored?.Id ?? 0;
-
-    /// <summary>Whether the row isn't saved yet.</summary>
-    public bool IsNew => _stored is null;
-
-    private string _name = string.Empty;
-    public string Name
-    {
-        get => _name;
-        set => RaiseAndSetIfChanged(ref _name, value ?? string.Empty);
-    }
-
     private decimal? _wastagePercent;
     /// <summary>The Wastage % the category's products are priced with; null (blank) for the shop-wide one.</summary>
     public decimal? WastagePercent
@@ -82,36 +56,11 @@ public sealed class ProductCategoryRow : ObservableRow
         set => RaiseAndSetIfChanged(ref _markupFloorPercent, value);
     }
 
-    /// <summary>Whether nothing is typed in it: a new row like that is left out of a Save.</summary>
-    public bool IsBlank =>
+    public override bool IsBlank =>
         string.IsNullOrWhiteSpace(Name) && WastagePercent is null && LaborPercent is null && OverheadPercent is null
         && AdministrativePercent is null && MarkupPercent is null && MarkupFloorPercent is null;
 
-    /// <summary>
-    /// Whether Save has something to write for it: a new row with anything typed in it, or a stored one that differs from
-    /// the category as last read (a name differing only in the spaces around it doesn't).
-    /// </summary>
-    public bool IsChanged => _stored is not { } stored
-        ? !IsBlank
-        : Name.Trim() != stored.Name || WastagePercent != stored.WastagePercent || LaborPercent != stored.LaborPercent
-            || OverheadPercent != stored.OverheadPercent || AdministrativePercent != stored.AdministrativePercent
-            || MarkupPercent != stored.MarkupPercent || MarkupFloorPercent != stored.MarkupFloorPercent;
-
-    /// <summary>Shows <paramref name="stored"/>, as stored, and takes it as what a change is told from.</summary>
-    public void Load(ProductCategory stored)
-    {
-        _stored = stored;
-        Name = stored.Name;
-        WastagePercent = stored.WastagePercent;
-        LaborPercent = stored.LaborPercent;
-        OverheadPercent = stored.OverheadPercent;
-        AdministrativePercent = stored.AdministrativePercent;
-        MarkupPercent = stored.MarkupPercent;
-        MarkupFloorPercent = stored.MarkupFloorPercent;
-    }
-
-    /// <summary>The category as the row has it, for Save to check and write: under its id, 0 for a new one.</summary>
-    public ProductCategory ToCategory() => new()
+    public override ProductCategory ToItem() => new()
     {
         Id = Id,
         Name = Name.Trim(),
@@ -122,4 +71,22 @@ public sealed class ProductCategoryRow : ObservableRow
         MarkupPercent = MarkupPercent,
         MarkupFloorPercent = MarkupFloorPercent,
     };
+
+    protected override int IdOf(ProductCategory item) => item.Id;
+
+    protected override void Show(ProductCategory stored)
+    {
+        Name = stored.Name;
+        WastagePercent = stored.WastagePercent;
+        LaborPercent = stored.LaborPercent;
+        OverheadPercent = stored.OverheadPercent;
+        AdministrativePercent = stored.AdministrativePercent;
+        MarkupPercent = stored.MarkupPercent;
+        MarkupFloorPercent = stored.MarkupFloorPercent;
+    }
+
+    protected override bool DiffersFrom(ProductCategory stored) =>
+        Name.Trim() != stored.Name || WastagePercent != stored.WastagePercent || LaborPercent != stored.LaborPercent
+        || OverheadPercent != stored.OverheadPercent || AdministrativePercent != stored.AdministrativePercent
+        || MarkupPercent != stored.MarkupPercent || MarkupFloorPercent != stored.MarkupFloorPercent;
 }
