@@ -36,6 +36,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     private readonly Subject<int> _productOpenRequests = new();
     private readonly Subject<int> _subAssemblyOpenRequests = new();
 
+    // What the list asks of another screen: a new made ingredient's recipe, written first on Sub-Assemblies.
+    private readonly Subject<int> _newMadeIngredientRequests = new();
+
     /// <param name="queries">What the view and its forms read.</param>
     /// <param name="editor">What the forms and the list save, delete, rename and move.</param>
     /// <param name="categoryEditor">What the list and the forms' Category pickers do to the categories.</param>
@@ -144,6 +147,12 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     /// <summary>The sub-assemblies a made ingredient's Made from asks to open, by id. ScreenLinks opens each on Sub-Assemblies.</summary>
     public IObservable<int> SubAssemblyOpenRequests => _subAssemblyOpenRequests;
+
+    /// <summary>
+    /// The list's New Made Ingredient, by the Made category it's for: ScreenLinks starts a new sub-assembly for its recipe on
+    /// Sub-Assemblies, whose Save then asks for the made ingredient in that category.
+    /// </summary>
+    public IObservable<int> NewMadeIngredientRequests => _newMadeIngredientRequests;
 
     protected override RecordList ViewList => List;
 
@@ -269,6 +278,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
             CategoryCache.Dispose();
             _productOpenRequests.Dispose();
             _subAssemblyOpenRequests.Dispose();
+            _newMadeIngredientRequests.Dispose();
         }
     }
 
@@ -286,6 +296,8 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     void IRawMaterialsListHost.StartNew(RawMaterialType type, int? categoryId, RawMaterialSource source) =>
         OpenDraft(form => form.StartNew(type, categoryId, source));
+
+    void IRawMaterialsListHost.StartMadeIngredientFromRecipe(int categoryId) => _newMadeIngredientRequests.OnNext(categoryId);
 
     void IRawMaterialsListHost.StartCopyOf(RawMaterial material) => OpenDraft(form => form.StartCopyOf(material));
 

@@ -44,6 +44,12 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
     /// <summary>Counts form loads, so a load overtaken by a newer one drops its lines instead of adding them too.</summary>
     private int _formLoadVersion;
 
+    /// <summary>
+    /// The Made category a new made ingredient is to go in, when this new sub-assembly is its recipe (Raw Materials' New Made
+    /// Ingredient): its first Save asks for the ingredient. Anything else the form starts drops it.
+    /// </summary>
+    private int? _madeIngredientCategoryId;
+
     internal SubAssemblyForm(SubAssembliesState view, ISubAssemblyEditor editor, ISubAssemblyQueries queries, ILogger logger)
         : base(logger)
     {
@@ -212,6 +218,7 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
     {
         if (row != SelectedRow)
         {
+            _madeIngredientCategoryId = null;
             SelectedRow = row;
             _picks.OnNext(row);
         }
@@ -458,6 +465,27 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
         SuccessMessage = ProductVersionRecorder.RecordedMessage(saved.ProductsVersioned) is { } recorded
             ? $"{name} was saved. {recorded}"
             : $"{name} was saved.";
+
+        // The recipe of a new made ingredient (Raw Materials' New Made Ingredient): asked once, and the ingredient made opens
+        // on Raw Materials. Cancelled, the recipe stays saved here.
+        if (_madeIngredientCategoryId is { } categoryId && row is not null && !IsPackaging)
+        {
+            _madeIngredientCategoryId = null;
+            if (await _view.List.MakeInHouseIngredientAsync(row, categoryId) is { } ingredientId)
+            {
+                await Dependents.OpenRawMaterialCommand.ExecuteAsync(ingredientId);
+            }
+        }
+    }
+
+    /// <summary>
+    /// This new sub-assembly is the recipe of a new made ingredient, to go in the Made category <paramref name="categoryId"/>
+    /// (Raw Materials' New Made Ingredient): its first Save asks for the ingredient, the category picked.
+    /// </summary>
+    internal void MakesMadeIngredientIn(int categoryId)
+    {
+        _madeIngredientCategoryId = categoryId;
+        HeaderTitle = "New recipe for a made ingredient";
     }
 
     /// <summary>
@@ -481,6 +509,7 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
 
         History.Clear();
         _formLoadVersion++;
+        _madeIngredientCategoryId = null;
         SelectedRow = null;
         FormVersion++;
         EditingId = 0;

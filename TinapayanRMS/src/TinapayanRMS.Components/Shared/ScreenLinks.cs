@@ -13,7 +13,7 @@ namespace TinapayanRMS.Components.Shared;
 /// <summary>
 /// One screen opening another: a Dependents tile (Raw Materials, Sub-Assemblies) or a
 /// double-clicked row (Reports, the Price Simulator) opens its product on Products; Sub-Assemblies' New Product starts a product
-/// there that links it; a Reports row, or a made ingredient's tile on Sub-Assemblies' Dependents, opens its material on Raw
+/// there that links it; Raw Materials' New Made Ingredient starts its recipe on Sub-Assemblies; a Reports row, or a made ingredient's tile on Sub-Assemblies' Dependents, opens its material on Raw
 /// Materials; a linked badge on Products, or a made ingredient's Made from badge, opens its sub-assembly on
 /// Sub-Assemblies; and a Print on Products opens the Print dialog with that choice. One per page the window loads, started by
 /// the layout. The record goes into the screen's address, and the screen opens it from there.
@@ -43,6 +43,13 @@ public sealed class ScreenLinks : IDisposable
         {
             products.StartNewProductFrom(subAssemblyId);
             navigation.NavigateTo("products");
+        }));
+
+        // Raw Materials' New Made Ingredient: its recipe first, a new sub-assembly started once Sub-Assemblies has loaded.
+        _subscriptions.Add(rawMaterials.NewMadeIngredientRequests.Subscribe(categoryId =>
+        {
+            subAssemblies.StartNewForMadeIngredient(categoryId);
+            navigation.NavigateTo("sub-assemblies");
         }));
 
         _subscriptions.Add(reports.RawMaterialOpenRequests

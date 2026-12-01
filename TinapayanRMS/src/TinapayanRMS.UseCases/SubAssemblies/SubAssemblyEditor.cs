@@ -67,7 +67,7 @@ public sealed class SubAssemblyEditor(
     public Task RenameAsync(int subAssemblyId, string name, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken) =>
         subAssemblyRepository.RenameAsync(subAssemblyId, name, checks, cancellationToken);
 
-    public Task AddMadeIngredientAsync(int subAssemblyId, MadeIngredientDraft made, CancellationToken cancellationToken) =>
+    public Task<int> AddMadeIngredientAsync(int subAssemblyId, MadeIngredientDraft made, CancellationToken cancellationToken) =>
         subAssemblyRepository.AddMadeIngredientAsync(subAssemblyId, made, cancellationToken);
 
     /// <summary>A sub-assembly is saved with at least one line of the kind its role takes.</summary>

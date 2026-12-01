@@ -502,7 +502,7 @@ Right-click menus:
 
 - **A material**: **Move to** (another category of the same type: a made ingredient's are the Made ones), **Rename** (F2), **Copy** and **Delete** (Del).
 - **A type's folder**: **New Ingredient Here** or **New Packaging Material Here**, **New Folder**, **New Made Folder** (Ingredients only), **Expand All** and **Collapse All**.
-- **A category's folder**: **New … Here**, **New Folder**, **Rename Category** (F2) and **Delete Category** (Del). In a Made category's folder, **New Made Ingredient Here** starts a made ingredient in that category, and **New Folder** adds another Made category. You can only delete a category when it's empty. Otherwise the menu shows how many materials it holds.
+- **A category's folder**: **New … Here**, **New Folder**, **Rename Category** (F2) and **Delete Category** (Del). In a Made category's folder, **New Made Ingredient Here** starts a made ingredient for that category, beginning with its recipe (see *A new made ingredient starts with its recipe*), and **New Folder** adds another Made category. You can only delete a category when it's empty. Otherwise the menu shows how many materials it holds.
 - **The empty space**: **New Raw Material**, **New Ingredient Folder**, **New Made Folder**, **New Packaging Folder**, **Expand All** and **Collapse All**.
 
 The same commands are buttons under the search box: **New Raw Material**, **New Folder** (its arrow offers an ingredient, a Made or a packaging folder), **Expand All** and **Collapse All**. Each button shows only its icon; point at it to see its name.
@@ -511,7 +511,17 @@ The same commands are buttons under the search box: **New Raw Material**, **New 
 
 - **Rename** (or F2, or clicking the material you've already picked once more, slowly: a double-click doesn't rename) turns its name into a box. Type the new name and press **Enter**, or click away, and it's saved straight away. **Esc** leaves it as it was. **Rename Category** does the same for a category's folder.
 - **New Folder** adds a *New folder* row, its name selected. Type the category's name and press **Enter**: the category is saved. **Esc**, an empty name, or clicking away before you've typed one, adds nothing.
-- **New**, **New Raw Material** and **New … Here** add a row for the new material, its name selected: in the folder you picked, or at the end of **Ingredients** when it has no category yet. **New Raw Material** (under the search box, or in the empty space's menu) goes where the highlighted row in the list is: in that folder, or beside that material, in its category. A Made folder or a made ingredient starts a made one, and **Ingredients** or **Packaging** itself a material of that type with no category yet. With nothing highlighted, it starts an ingredient. Type its name and press **Enter**. The name goes into the form, and the row keeps it, but **the material isn't saved yet**: fill in the rest (its category, its prices, a packaging material's base unit, a made ingredient's sub-assembly) and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the form stays on the new material.
+- **New**, **New Raw Material** and **New … Here** add a row for the new material, its name selected: in the folder you picked, or at the end of **Ingredients** when it has no category yet. **New Raw Material** (under the search box, or in the empty space's menu) goes where the highlighted row in the list is: in that folder, or beside that material, in its category. A Made folder or a made ingredient starts a made one, beginning with its recipe on the Sub-Assemblies screen (below), and **Ingredients** or **Packaging** itself a material of that type with no category yet. With nothing highlighted, it starts an ingredient. Type its name and press **Enter**. The name goes into the form, and the row keeps it, but **the material isn't saved yet**: fill in the rest (its category, its prices, a packaging material's base unit) and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the form stays on the new material.
+
+**A new made ingredient starts with its recipe.** A made ingredient is made from a recipe on the Sub-Assemblies screen, so **New Made Ingredient Here** (or **New Raw Material** with a Made folder or a made ingredient highlighted) takes you there first:
+
+1. The Sub-Assemblies screen opens on a new recipe, its tab titled *New recipe for a made ingredient*, with its name ready to be typed in the list.
+2. Type the recipe's name and its lines, then press **Save**.
+3. Once it's saved, the **Make In-House Ingredient** prompt opens by itself: the name starts as the recipe's, the **Category** is the Made folder you started from, and **Weight Loss %** starts at 3%. Press **OK** and the made ingredient is saved and opens on the Raw Materials screen.
+
+If you press **Cancel** instead, the recipe stays saved on the Sub-Assemblies screen, and you can make the ingredient from it later with **Make In-House Ingredient**. The prompt only comes with the recipe's first Save.
+
+To make a made ingredient from a recipe that's already written, use **Make In-House Ingredient** on the Sub-Assemblies screen, or start an ingredient here, change its **Source** to **Made** and pick the recipe in **Made from**.
 
 Dragging materials onto another category moves them straight away. A material can't be dragged into a category of another type, so a made ingredient only drops into a Made category, and nothing else does.
 
@@ -591,7 +601,7 @@ Several made ingredients can be made from the same sub-assembly, each with its o
 
 The header's **Total Weight** is the recipe's grams and the add-ins', less the **Weight Loss %**. The **Total Cost** is the sum of both tables' Cost columns. Its buffered cost per gram is Total Cost ÷ Total Weight.
 
-A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-assembly with **Make In-House Ingredient…** on the Sub-Assemblies screen, from its menu in the list or the button in its form's header (see *Make In-House Ingredient* there). Make In-House Ingredient asks for the Weight Loss % too, starting at 3%; Move to In-House starts it at 0, so the product's cost doesn't move.
+A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-assembly with **Make In-House Ingredient…** on the Sub-Assemblies screen, from its menu in the list or the button in its form's header (see *Make In-House Ingredient* there). Make In-House Ingredient asks for the Weight Loss % too, starting at 3%; Move to In-House starts it at 0, so the product's cost doesn't move. **New Made Ingredient Here** in the list starts on the Sub-Assemblies screen too, with a new recipe (see *A new made ingredient starts with its recipe*).
 
 Made ingredients can be built from other made ingredients to any depth.
  For example, a caramel can be made from a recipe with a syrup in it, and the syrup from a recipe with sugar in it. The app refuses a recipe or an add-in that would contain the made ingredient itself anywhere down the chain.

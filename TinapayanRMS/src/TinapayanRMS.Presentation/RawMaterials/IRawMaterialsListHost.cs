@@ -36,6 +36,12 @@ public interface IRawMaterialsListHost : IRecordListHost
     /// <summary>A fresh form for a new material of <paramref name="type"/>, in <paramref name="categoryId"/>, made or purchased as <paramref name="source"/> says, in the preview tab.</summary>
     void StartNew(RawMaterialType type, int? categoryId, RawMaterialSource source);
 
+    /// <summary>
+    /// A new made ingredient for the Made category <paramref name="categoryId"/>: its recipe is written first, as a new
+    /// sub-assembly on the Sub-Assemblies screen, whose Save then asks for the made ingredient (RawMaterialsState.NewMadeIngredientRequests).
+    /// </summary>
+    void StartMadeIngredientFromRecipe(int categoryId);
+
     /// <summary>A fresh form for a copy of <paramref name="material"/>: its type, category and base unit, named "… Copy", in the preview tab.</summary>
     void StartCopyOf(RawMaterial material);
 

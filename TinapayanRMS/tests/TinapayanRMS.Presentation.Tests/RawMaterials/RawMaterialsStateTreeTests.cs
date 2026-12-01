@@ -504,20 +504,31 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         RawMaterialTree.MoveTo(state.View.List.RawMaterialTree.Find(syrupId), state.View.List.RawMaterialTree.Find(breadFlourId)!.RawMaterial)
             .Should().BeNull("nor a drop on a made ingredient for a purchased one");
 
+        // New Made Ingredient Here asks for its recipe first, on Sub-Assemblies, and starts nothing here.
+        var asked = new List<int>();
+        using var subscription = state.View.NewMadeIngredientRequests.Subscribe(asked.Add);
+        var tabs = state.View.Tabs.All.Count;
+
         await RunAsync(state.View.List.TreeMenuFor(inHouse).Single(i => i.Header == "New Made Ingredient Here"));
 
-        (state.EditingType, state.EditingSource).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made));
-        state.EditingWeightLossPercent.Should().Be(3m, "a made ingredient starts at 3%, as New and a Source change start it");
-        state.EditingCategory!.Id.Should().Be(inHouseId);
+        asked.Should().Equal(inHouseId);
+        state.View.Tabs.All.Should().HaveCount(tabs, "its recipe is written first, on Sub-Assemblies");
+        state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull("no new row is named here");
 
-        state.CategoryOptions.Select(c => c.Name).Should().Equal("In-House");
-        state.History.IsDirty.Should().BeFalse("nothing is typed yet");
+        // A new ingredient's Source changed to Made still makes one here, from a recipe already written, in a Made category.
+        await RunAsync(state.View.List.TreeMenuFor(TreeFolder(state, RawMaterialType.Ingredient, "Flour")).Single(i => i.Header == "New Ingredient Here"));
+        state.View.List.CancelTreeName();
+        var form = state.View.Form!;
+        Edit(form, () => form.ChangeSource(RawMaterialSource.Made));
 
-        // Made purchased instead, it's no longer one In-House can hold.
-        Edit(state, () => state.ChangeSource(RawMaterialSource.Purchased));
+        (form.EditingType, form.EditingSource).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made));
+        form.EditingWeightLossPercent.Should().Be(3m, "a made ingredient starts at 3%");
+        form.CategoryOptions.Select(c => c.Name).Should().Equal("In-House");
 
-        state.EditingCategory.Should().BeNull();
-        state.CategoryOptions.Select(c => c.Name).Should().Equal("Flour");
+        // Made purchased again, it's no longer one In-House can hold.
+        Edit(form, () => form.ChangeSource(RawMaterialSource.Purchased));
+
+        form.CategoryOptions.Select(c => c.Name).Should().Equal("Flour");
     });
 
     [Test]
@@ -543,11 +554,18 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         list.SelectedTreeNode.Should().BeSameAs(list.RawMaterialTree.Find(breadFlourId));
         (await NewFromToolbarAsync()).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Purchased, (int?)flourId));
 
-        // A made ingredient picked, or its Made folder: a made one, in that category.
-        list.SelectedTreeNode = list.RawMaterialTree.Find(syrupId);
-        (await NewFromToolbarAsync()).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made, (int?)inHouseId));
-        list.SelectedTreeNode = list.RawMaterialTree.CategoryFolder(inHouseId);
-        (await NewFromToolbarAsync()).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made, (int?)inHouseId));
+        // A made ingredient picked, or its Made folder: a made one for that category, its recipe asked for on Sub-Assemblies.
+        var asked = new List<int>();
+        using (state.View.NewMadeIngredientRequests.Subscribe(asked.Add))
+        {
+            list.SelectedTreeNode = list.RawMaterialTree.Find(syrupId);
+            await list.NewMaterialInCommand.ExecuteAsync(null);
+            list.SelectedTreeNode = list.RawMaterialTree.CategoryFolder(inHouseId);
+            await list.NewMaterialInCommand.ExecuteAsync(null);
+        }
+
+        asked.Should().Equal(inHouseId, inHouseId);
+        list.RawMaterialTree.PendingMaterial.Should().BeNull();
 
         // A category's folder picked: in it. A type's folder: that type, with no category yet.
         list.SelectedTreeNode = list.RawMaterialTree.CategoryFolder(boxesId);

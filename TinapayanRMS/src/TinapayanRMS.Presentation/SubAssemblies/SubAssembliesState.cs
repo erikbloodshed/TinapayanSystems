@@ -31,6 +31,12 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
     private readonly Subject<int> _rawMaterialOpenRequests = new();
     private readonly Subject<int> _newProductRequests = new();
 
+    /// <summary>
+    /// The Made category a new made ingredient's recipe was asked for (<see cref="StartNewForMadeIngredient"/>), for the load to
+    /// start it with. New drops it.
+    /// </summary>
+    private int? _madeIngredientCategoryToStart;
+
     /// <param name="queries">What the view and its forms read.</param>
     /// <param name="editor">What the forms and the list save, delete, rename and move.</param>
     /// <param name="roleEditor">What the list does to the roles, its folders.</param>
@@ -134,6 +140,24 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
         }
 
         OpenRecordWaiting();
+
+        if (_madeIngredientCategoryToStart is { } categoryId)
+        {
+            _madeIngredientCategoryToStart = null;
+            List.NewInList();
+            Form?.MakesMadeIngredientIn(categoryId);
+        }
+    }
+
+    /// <summary>
+    /// Raw Materials' New Made Ingredient: a new sub-assembly for its recipe, whose first Save asks for the made ingredient in
+    /// the Made category <paramref name="categoryId"/>. It starts at the end of the next load, which showing the view runs, in
+    /// the preview tab, as New does.
+    /// </summary>
+    public void StartNewForMadeIngredient(int categoryId)
+    {
+        RecordToOpen = null;
+        _madeIngredientCategoryToStart = categoryId;
     }
 
     /// <summary>A sub-assembly picked in the list: its tab, or the preview tab.</summary>
@@ -210,7 +234,12 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
 
     void ISubAssembliesListHost.KeepOpen(StandaloneSubAssemblyRow row) => OpenFromList(row, keep: true);
 
-    void ISubAssembliesListHost.StartNew(SubAssemblyRole? role) => OpenDraft(form => form.StartNew(role));
+    void ISubAssembliesListHost.StartNew(SubAssemblyRole? role)
+    {
+        // New is the later word: a made ingredient's recipe still waiting for the load to start it no longer is.
+        _madeIngredientCategoryToStart = null;
+        OpenDraft(form => form.StartNew(role));
+    }
 
     Task ISubAssembliesListHost.DeleteAsync(StandaloneSubAssemblyRow row) => DeleteAsync(row, Form);
 

@@ -93,10 +93,18 @@ public sealed class RawMaterialsList : RecordList, IListTreeScreen, IDisposable
         MoveMaterialsCommand = new ScreenCommand<IReadOnlyList<RawMaterialMove>>(
             moves => host.RunSafelyAsync(() => MoveMaterialsAsync(moves, isUndo: false)));
         UndoMoveCommand = new ScreenCommand(() => host.RunSafelyAsync(() => MoveMaterialsAsync(_moveUndo, isUndo: true)), () => MoveNotice is not null);
+        // A made ingredient is made from a recipe, so a new one starts with its recipe, on the Sub-Assemblies screen.
         NewMaterialInCommand = new ScreenCommand<RawMaterialFolderNode?>(folder => host.AfterUnsavedChangesAsync(() =>
         {
             var (type, categoryId, source) = RawMaterialTree.NewMaterialPlace(folder ?? SelectedTreeNode);
-            NewInList(type, categoryId, source);
+            if (source == RawMaterialSource.Made && categoryId is { } madeCategoryId)
+            {
+                host.StartMadeIngredientFromRecipe(madeCategoryId);
+            }
+            else
+            {
+                NewInList(type, categoryId, source);
+            }
         }));
         RenameMaterialCommand = ScreenCommand.Of<RawMaterialLeafNode>(BeginRenameMaterial);
         CopyMaterialCommand = new ScreenCommand<RawMaterialLeafNode>(async leaf =>

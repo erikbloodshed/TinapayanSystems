@@ -144,7 +144,7 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
             SubAssemblyTree.RoleIdOf(folder ?? SelectedTreeNode) is { } roleId ? _roles.FirstOrDefault(r => r.Id == roleId) : null)));
         RenameSubAssemblyCommand = ScreenCommand.Of<SubAssemblyLeafNode>(BeginRenameSubAssembly);
         DeleteSubAssemblyCommand = new ScreenCommand<SubAssemblyLeafNode>(leaf => host.DeleteAsync(leaf.Row));
-        MakeInHouseIngredientCommand = new ScreenCommand<SubAssemblyLeafNode>(leaf => host.RunSafelyAsync(() => MakeInHouseIngredientAsync(leaf.Row)));
+        MakeInHouseIngredientCommand = new ScreenCommand<SubAssemblyLeafNode>(leaf => host.RunSafelyAsync(() => _inHouse.MakeFromMenuAsync(leaf.Row)));
         NewRoleCommand = ScreenCommand.Of(BeginNewFolder);
         RenameRoleCommand = ScreenCommand.Of<SubAssemblyFolderNode>(BeginRenameRole);
         DeleteRoleCommand = new ScreenCommand<SubAssemblyFolderNode>(DeleteRoleAsync);
@@ -226,8 +226,8 @@ public sealed class SubAssembliesList : RecordList, IListTreeScreen, IDisposable
     /// <summary>Make In-House Ingredient's prompt, which the page answers (InHouseIngredientMaker.Prompt).</summary>
     public Interaction<ChoicePromptRequest, ChoicePromptResult?> PromptForMadeIngredient => _inHouse.Prompt;
 
-    /// <summary>Make In-House Ingredient on <paramref name="row"/>, from the list's menu or the header of the form showing it.</summary>
-    internal Task MakeInHouseIngredientAsync(StandaloneSubAssemblyRow row) => _inHouse.MakeAsync(row);
+    /// <summary>Make In-House Ingredient on <paramref name="row"/> from a form's header or Save (InHouseIngredientMaker.MakeAsync).</summary>
+    internal Task<int?> MakeInHouseIngredientAsync(StandaloneSubAssemblyRow row, int? categoryId = null) => _inHouse.MakeAsync(row, categoryId);
 
     /// <summary>
     /// The list's New Folder: a "New folder" row for its name to be typed into (TreeNameEdit), and the name typed adds a

@@ -684,6 +684,92 @@ public class SubAssembliesStateTreeTests(DatabaseFixture fixture) : PersistenceT
         state.View.Form!.MakeInHouseIngredientCommand.CanExecute().Should().BeFalse("a new sub-assembly isn't saved yet");
     });
 
+    [Test]
+    public Task A_new_made_ingredients_recipe_asks_for_the_ingredient_on_its_first_Save_and_opens_it_on_Raw_Materials() => UiThread.RunAsync(async () =>
+    {
+        await AddRoleAsync("Filling", sortOrder: 1);
+        var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
+        await MadeCategoryIdAsync();
+        var syrupsId = await MadeCategoryIdAsync("Syrups");
+        var state = await LoadedStateAsync();
+        var prompts = new List<ChoicePromptRequest>();
+        state.View.List.PromptForMadeIngredient.RegisterHandler(interaction =>
+        {
+            prompts.Add(interaction.Input);
+            interaction.SetOutput(new ChoicePromptResult("Simple Syrup", interaction.Input.InitialChoice, interaction.Input.Number!.InitialValue));
+        });
+        var opened = new List<int>();
+        using var subscription = state.View.RawMaterialOpenRequests.Subscribe(opened.Add);
+
+        // Raw Materials' New Made Ingredient Here, on Syrups: Sub-Assemblies starts its recipe once it's loaded.
+        state.View.StartNewForMadeIngredient(syrupsId);
+        await state.View.LoadCommand.ExecuteAsync();
+
+        var form = state.View.Form!;
+        form.HeaderTitle.Should().Be("New recipe for a made ingredient");
+        form.EditingId.Should().Be(0);
+        state.View.List.SubAssemblyTree.PendingSubAssembly.Should().NotBeNull("its name is typed in the list, as New's is");
+        form.EditingName = "Syrup Base";
+        form.Batch.Lines.Add(new IngredientLineRow { IngredientId = sugarId, Grams = 1000m });
+
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        var asked = prompts.Should().ContainSingle().Subject;
+        asked.InitialValue.Should().Be("Syrup Base", "the name starts as the recipe's");
+        asked.Choices[asked.InitialChoice].Should().Be("Syrups", "the Made folder New Made Ingredient was picked in, not In-House");
+        var made = form.Ingredients.Should().ContainSingle(m => m.Name == "Simple Syrup").Subject;
+        made.Should().BeEquivalentTo(new { CategoryId = syrupsId, WeightLossPercent = 3m, SubAssemblyId = (int?)form.EditingId });
+        opened.Should().Equal([made.Id], "the made ingredient opens on Raw Materials");
+
+        Edit(form, () => form.EditingName = "Sugar Syrup Base");
+        await form.SaveCommand.ExecuteAsync();
+
+        prompts.Should().ContainSingle("only the first Save asks");
+    });
+
+    [Test]
+    public Task A_new_made_ingredients_recipe_stays_saved_when_the_prompt_is_cancelled_and_New_drops_one_still_waiting() => UiThread.RunAsync(async () =>
+    {
+        await AddRoleAsync("Filling", sortOrder: 1);
+        var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
+        var inHouseId = await MadeCategoryIdAsync();
+        var state = await LoadedStateAsync();
+        var prompts = 0;
+        state.View.List.PromptForMadeIngredient.RegisterHandler(interaction =>
+        {
+            prompts++;
+            interaction.SetOutput(null);
+        });
+        var opened = new List<int>();
+        using var subscription = state.View.RawMaterialOpenRequests.Subscribe(opened.Add);
+
+        state.View.StartNewForMadeIngredient(inHouseId);
+        await state.View.LoadCommand.ExecuteAsync();
+        var form = state.View.Form!;
+        form.EditingName = "Syrup Base";
+        form.Batch.Lines.Add(new IngredientLineRow { IngredientId = sugarId, Grams = 1000m });
+
+        await form.SaveCommand.ExecuteAsync();
+
+        prompts.Should().Be(1);
+        form.SuccessMessage.Should().Be("Syrup Base was saved.", "the recipe stays saved");
+        state.View.List.Rows.Select(r => r.Name).Should().Equal("Syrup Base");
+        form.Ingredients.Should().NotContain(m => m.Name == "Syrup Base");
+        opened.Should().BeEmpty();
+
+        Edit(form, () => form.EditingName = "Sugar Syrup Base");
+        await form.SaveCommand.ExecuteAsync();
+        prompts.Should().Be(1, "it's asked once");
+
+        // New before the load that would start one: New is the later word.
+        state.View.StartNewForMadeIngredient(inHouseId);
+        await state.View.NewCommand.ExecuteAsync();
+        await state.View.LoadCommand.ExecuteAsync();
+
+        state.View.Form!.HeaderTitle.Should().Be("New sub-assembly");
+    });
+
 
     [Test]
     public Task F2_and_Del_do_what_the_menu_shows_for_the_one_row_picked() => UiThread.RunAsync(async () =>

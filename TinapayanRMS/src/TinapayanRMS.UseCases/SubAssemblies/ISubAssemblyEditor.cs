@@ -34,6 +34,6 @@ public interface ISubAssemblyEditor
     /// <summary>Renames a sub-assembly, refused over a save made since <paramref name="checks"/> were taken.</summary>
     Task RenameAsync(int subAssemblyId, string name, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
 
-    /// <summary>Adds a made ingredient made from the recipe, with no add-ins and no weight loss.</summary>
-    Task AddMadeIngredientAsync(int subAssemblyId, MadeIngredientDraft made, CancellationToken cancellationToken);
+    /// <summary>Adds a made ingredient made from the recipe, with no add-ins and the draft's weight loss. Returns its id.</summary>
+    Task<int> AddMadeIngredientAsync(int subAssemblyId, MadeIngredientDraft made, CancellationToken cancellationToken);
 }

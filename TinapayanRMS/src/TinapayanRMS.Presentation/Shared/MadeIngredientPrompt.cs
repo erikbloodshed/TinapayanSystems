@@ -24,14 +24,22 @@ public static class MadeIngredientPrompt
 
     /// <summary>
     /// The prompt, titled <paramref name="title"/>, its name box starting with <paramref name="initialName"/> and its picker
-    /// on In-House when there's one; with a Weight Loss % box starting at <paramref name="weightLossPercent"/> when it's given.
+    /// on <paramref name="categoryId"/> when it's one of <paramref name="categories"/>, or else on In-House when there's one;
+    /// with a Weight Loss % box starting at <paramref name="weightLossPercent"/> when it's given.
     /// </summary>
     public static ChoicePromptRequest RequestFor(
-        string title, string initialName, IReadOnlyList<RawMaterialCategory> categories, string message, decimal? weightLossPercent = null)
+        string title,
+        string initialName,
+        IReadOnlyList<RawMaterialCategory> categories,
+        string message,
+        decimal? weightLossPercent = null,
+        int? categoryId = null)
     {
-        var inHouse = categories.ToList().FindIndex(c => string.Equals(c.Name, DefaultCategoryName, StringComparison.OrdinalIgnoreCase));
+        var list = categories.ToList();
+        var asked = list.FindIndex(c => c.Id == categoryId);
+        var start = asked >= 0 ? asked : list.FindIndex(c => string.Equals(c.Name, DefaultCategoryName, StringComparison.OrdinalIgnoreCase));
         return new ChoicePromptRequest(
-            title, "Name", initialName, "Category", [.. categories.Select(c => c.Name)], Math.Max(inHouse, 0), message,
+            title, "Name", initialName, "Category", [.. categories.Select(c => c.Name)], Math.Max(start, 0), message,
             weightLossPercent is { } percent ? new ChoicePromptNumber(WeightLossLabel, percent, 0m, MaxWeightLossPercent) : null);
     }
 
