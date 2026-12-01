@@ -42,7 +42,7 @@ internal static class ProductsViews
                 new ProductValidator(),
                 new CostingParametersValidator()),
             new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory)),
-            new ProductCategoryEditor(new ProductCategoryRepository(factory), new ProductCategoryValidator()),
+            new ProductCategoryEditor(new ProductCategoryRepository(factory), new ProductCategoryValidator(), unitOfWork),
             viewStateStore ?? new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());
 }

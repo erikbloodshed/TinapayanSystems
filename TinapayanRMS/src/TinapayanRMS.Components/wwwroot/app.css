@@ -311,6 +311,22 @@ html, body {
     min-height: 0;
 }
 
+/* A table typed straight into filling its tab, its buttons under it (Settings' Product Categories): the lines scroll. */
+
+.table-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-card-lines {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin-bottom: 12px;
+}
+
 .form-row {
     min-width: 0;
     display: grid;

@@ -155,7 +155,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task The_category_picker_adds_a_category_with_a_name_and_reads_it_back()
     {
-        var categoryEditor = new ProductCategoryEditor(new ProductCategoryRepository(CreateDbContextFactory()), new ProductCategoryValidator());
+        var categoryEditor = new ProductCategoryEditor(new ProductCategoryRepository(CreateDbContextFactory()), new ProductCategoryValidator(), CreateUnitOfWork());
 
         categoryEditor.Invoking(e => e.EnsureValid("")).Should().Throw<BusinessRuleException>().WithMessage("Name is required.");
         await categoryEditor.Awaiting(e => e.AddAsync("", Cancellation)).Should().ThrowAsync<BusinessRuleException>();

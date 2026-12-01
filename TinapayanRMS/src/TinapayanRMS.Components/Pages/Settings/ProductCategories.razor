@@ -1,60 +1,47 @@
 @inherits ScreenBase<ProductCategoriesState>
 
-<div class="list-and-form">
-    <section class="card list-card">
-        <h2 class="section-header">Product Categories</h2>
-        <PickGrid TItem="ProductCategory" DataSource="State!.Items" SelectedItem="State!.SelectedItem" SelectedItemChanged="State!.Pick">
-            <Columns>
-                <GridColumn Field="@nameof(ProductCategory.Id)" IsPrimaryKey="true" Visible="false" />
-                <GridColumn Field="@nameof(ProductCategory.Name)" HeaderText="Name" />
-                <GridColumn Field="@nameof(ProductCategory.WastagePercent)" HeaderText="Wastage %" Format="N2" TextAlign="TextAlign.Right" Width="100" />
-                <GridColumn Field="@nameof(ProductCategory.LaborPercent)" HeaderText="Labor %" Format="N2" TextAlign="TextAlign.Right" Width="90" />
-                <GridColumn Field="@nameof(ProductCategory.OverheadPercent)" HeaderText="Overhead %" Format="N2" TextAlign="TextAlign.Right" Width="100" />
-                <GridColumn Field="@nameof(ProductCategory.AdministrativePercent)" HeaderText="Admin %" Format="N2" TextAlign="TextAlign.Right" Width="90" />
-                <GridColumn Field="@nameof(ProductCategory.MarkupPercent)" HeaderText="Markup %" Format="N2" TextAlign="TextAlign.Right" Width="90" />
-                <GridColumn Field="@nameof(ProductCategory.MarkupFloorPercent)" HeaderText="Warn Below %" Format="N2" TextAlign="TextAlign.Right" Width="110" />
-            </Columns>
-        </PickGrid>
-    </section>
-
-    <section class="card form-card">
-        <h2 class="section-header">@State!.FormTitle</h2>
-        <FormRow Label="Name" For="product-category-name">
-            <TextField ID="product-category-name" @bind-Value="State!.EditingName" />
-        </FormRow>
-        <FormRow Label="Wastage %" For="product-category-wastage">
-            <NumberField ID="product-category-wastage" TValue="decimal?" @bind-Value="State!.EditingWastagePercent" Format="N2" Min="0" Max="100" Placeholder="Shop-wide"
-                         Tooltip="Replaces the shop-wide Wastage % (Costing Defaults) for this category. Blank uses the shop-wide one." />
-        </FormRow>
-        <FormRow Label="Labor %" For="product-category-labor">
-            <NumberField ID="product-category-labor" TValue="decimal?" @bind-Value="State!.EditingLaborPercent" Format="N2" Min="0" Placeholder="Costing Defaults'"
-                         Tooltip="What a new product in this category starts with, in place of Costing Defaults' Labor %. Blank uses Costing Defaults'." />
-        </FormRow>
-        <FormRow Label="Overhead %" For="product-category-overhead">
-            <NumberField ID="product-category-overhead" TValue="decimal?" @bind-Value="State!.EditingOverheadPercent" Format="N2" Min="0" Placeholder="Costing Defaults'"
-                         Tooltip="What a new product in this category starts with, in place of Costing Defaults' Overhead %. Blank uses Costing Defaults'." />
-        </FormRow>
-        <FormRow Label="Administrative %" For="product-category-administrative">
-            <NumberField ID="product-category-administrative" TValue="decimal?" @bind-Value="State!.EditingAdministrativePercent" Format="N2" Min="0" Placeholder="Costing Defaults'"
-                         Tooltip="What a new product in this category starts with, in place of Costing Defaults' Administrative %. Blank uses Costing Defaults'." />
-        </FormRow>
-        <FormRow Label="Markup %" For="product-category-markup">
-            <NumberField ID="product-category-markup" TValue="decimal?" @bind-Value="State!.EditingMarkupPercent" Format="N2" Min="0" Placeholder="Costing Defaults'"
-                         Tooltip="What a new product in this category starts with, in place of Costing Defaults' Markup %. Blank uses Costing Defaults'." />
-        </FormRow>
-        <FormRow Label="Warn Below %" For="product-category-markup-floor">
-            <NumberField ID="product-category-markup-floor" TValue="decimal?" @bind-Value="State!.EditingMarkupFloorPercent" Format="N2" Min="0" Placeholder="Costing Defaults'"
-                         Tooltip="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %. Blank uses Costing Defaults'." />
-        </FormRow>
-        <p class="caption form-extra">Blank uses Costing Defaults' own. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.</p>
-        <div class="button-row">
-            <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-            <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Label="Delete" />
-        </div>
-    </section>
-</div>
+@* A table typed straight into, a row per category and the add row under them; one Save writes every row added, changed
+   or removed. A percentage left blank is Costing Defaults' own, which its cell shows greyed. *@
+<section class="card table-card">
+    <h2 class="section-header">Product Categories</h2>
+    <p class="caption">Type into any cell, or into the last row to add a category, then press Save to save every change at once. A blank percentage uses Costing Defaults' own, shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.</p>
+    <div class="table-card-lines">
+        <LineGrid TRow="ProductCategoryRow" Items="State!.Rows" NewItem="State!.NewRow" @bind-SelectedItem="State!.SelectedRow">
+            <Header>
+                <th>Name</th>
+                <th class="col-number" data-title="Replaces the shop-wide Wastage % (Costing Defaults) for this category's products.">Wastage %</th>
+                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Labor %.">Labor %</th>
+                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Overhead %.">Overhead %</th>
+                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Administrative %.">Admin %</th>
+                <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Markup %.">Markup %</th>
+                <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
+            </Header>
+            <Row Context="row">
+                <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="v => row.WastagePercent = v" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="v => row.LaborPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="v => row.OverheadPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="v => row.AdministrativePercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="v => row.MarkupPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="v => row.MarkupFloorPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
+            </Row>
+        </LineGrid>
+    </div>
+    <div class="button-row">
+        <CommandButton Command="State!.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove"
+                       Tooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized." />
+        <CommandButton Command="State!.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard Changes"
+                       Tooltip="Puts every row back as last saved." />
+        <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+    </div>
+</section>
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    // A blank percentage shows, greyed, the figure it stands for (the shop-wide Wastage %, Costing Defaults' own), but only
+    // on a row with a name: the add row, and a row whose name was cleared, stay empty. Costing Defaults' Warn Below % can
+    // be blank itself (flag any shortfall), and so is its cell.
+    private static string? DefaultIn(ProductCategoryRow row, decimal? figure) =>
+        string.IsNullOrWhiteSpace(row.Name) || figure is not { } value ? null : value.ToString("N2");
 }
