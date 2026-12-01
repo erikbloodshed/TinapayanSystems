@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TinapayanRMS.ApplicationCore.Interfaces;
@@ -12,10 +13,13 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// repository, shares RunAsync's one connection and its transaction, and a repository's own transaction joins it
 /// (Transactions.BeginOrJoinTransactionAsync), so the whole run commits or rolls back as one.
 /// </summary>
+/// <param name="connectionString">The database's, which names the program connecting unless it names one (<see cref="Named"/>).</param>
 /// <param name="clock">The clock each context stamps saved times from (TinapayanRMSDbContext.Clock): the system's by default.</param>
 public sealed class SharedTransactionDbContextFactory(string connectionString, TimeProvider? clock = null) : IDbContextFactory<TinapayanRMSDbContext>, IUnitOfWork
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+    private readonly string _connectionString = Named(connectionString);
 
     /// <summary>
     /// The transaction a run on this async flow holds. Static, so a factory made apart from the one running it (each test
@@ -23,7 +27,24 @@ public sealed class SharedTransactionDbContextFactory(string connectionString, T
     /// </summary>
     private static readonly AsyncLocal<SharedTransaction?> Current = new();
 
-    private readonly DbContextOptions<TinapayanRMSDbContext> _options = TinapayanRMSDbContext.CreateOptions(connectionString);
+    private readonly DbContextOptions<TinapayanRMSDbContext> _options = TinapayanRMSDbContext.CreateOptions(Named(connectionString));
+
+    /// <summary>
+    /// <paramref name="connectionString"/> with the program's name as its Application Name, unless it names one already.
+    /// PostgreSQL shows it beside each connection (pg_stat_activity) and puts it in its log with %a in log_line_prefix, so
+    /// the app (TinapayanRMS.Maui), the Recipe API, the MCP server and each test project can be told apart there: the
+    /// program is the one whose entry point is running. Every factory names it alike, so they still join each other's runs.
+    /// </summary>
+    public static string Named(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrEmpty(builder.ApplicationName))
+        {
+            builder.ApplicationName = Assembly.GetEntryAssembly()?.GetName().Name ?? "TinapayanRMS";
+        }
+
+        return builder.ConnectionString;
+    }
 
     public TinapayanRMSDbContext CreateDbContext()
     {
@@ -99,7 +120,7 @@ public sealed class SharedTransactionDbContextFactory(string connectionString, T
             return await work();
         }
 
-        await using var connection = new NpgsqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
 
         // A run that writes takes its turn (Transactions.WritesLockKey) before its transaction begins, not with its first
@@ -123,7 +144,7 @@ public sealed class SharedTransactionDbContextFactory(string connectionString, T
 
             // Set here, so it reaches the work, and gone again when this returns: an AsyncLocal set in an async method never
             // flows back out to its caller.
-            Current.Value = new SharedTransaction(connectionString, transaction, TinapayanRMSDbContext.CreateOptions(connection));
+            Current.Value = new SharedTransaction(_connectionString, transaction, TinapayanRMSDbContext.CreateOptions(connection));
             var result = await work();
             await transaction.CommitAsync(cancellationToken);
             return result;
@@ -159,7 +180,7 @@ public sealed class SharedTransactionDbContextFactory(string connectionString, T
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private SharedTransaction? Shared() => Current.Value is { } shared && shared.ConnectionString == connectionString ? shared : null;
+    private SharedTransaction? Shared() => Current.Value is { } shared && shared.ConnectionString == _connectionString ? shared : null;
 
     private sealed record SharedTransaction(string ConnectionString, DbTransaction Transaction, DbContextOptions<TinapayanRMSDbContext> Options);
 }

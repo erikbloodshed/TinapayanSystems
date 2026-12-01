@@ -254,6 +254,27 @@ public class SharedTransactionDbContextFactoryTests(DatabaseFixture fixture) : P
         (await versions.GetForProductAsync(productId, Cancellation)).Select(v => v.Number).Should().Equal(3, 2, 1);
     }
 
+    // So PostgreSQL's list of connections, and its log with %a in log_line_prefix, can tell the app, the servers and the tests apart.
+    [Test]
+    public async Task A_connection_names_the_program_making_it_unless_its_connection_string_names_one()
+    {
+        string connectionString;
+        await using (var dbContext = await CreateDbContextFactory().CreateDbContextAsync(Cancellation))
+        {
+            (await ApplicationNameAsync(dbContext)).Should().Be("TinapayanRMS.Infrastructure.Tests", "the test project is the program running");
+            connectionString = dbContext.Database.GetConnectionString()!;
+        }
+
+        var named = new Npgsql.NpgsqlConnectionStringBuilder(connectionString) { ApplicationName = "TinapayanBMS sync" }.ConnectionString;
+        await using (var dbContext = new SharedTransactionDbContextFactory(named).CreateDbContext())
+        {
+            (await ApplicationNameAsync(dbContext)).Should().Be("TinapayanBMS sync");
+        }
+    }
+
+    private static Task<string> ApplicationNameAsync(Infrastructure.TinapayanRMSDbContext dbContext) =>
+        dbContext.Database.SqlQuery<string>($"SELECT current_setting('application_name') AS \"Value\"").SingleAsync(Cancellation);
+
     [Test]
     public async Task A_run_refused_by_a_rule_isnt_run_again()
     {

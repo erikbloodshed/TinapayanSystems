@@ -176,6 +176,8 @@ Run every command from the repository root.
 
 Both are `Host=localhost;Database=tinapayanrms;Username=tinapayanrms`, with no password: Npgsql reads it from the password file. If your server, port or role differ, change both. A connection string may carry a `Password` instead, and the backups pass it on to `pg_dump` and `pg_restore`, but it's then in a file anyone with the folder can read.
 
+**Each program names itself to PostgreSQL** (2026-12-01): `SharedTransactionDbContextFactory.Named` gives a connection string that names no `Application Name` the name of the program whose entry point is running, so the app's connections are `TinapayanRMS.Maui`, the Recipe API's `TinapayanRMS.RecipeApi`, the MCP server's `TinapayanRMS.Mcp`, a test project's its own (`TinapayanRMS.Presentation.Tests`), and the benchmarks' `TinapayanRMS.Benchmarks`. PostgreSQL shows it in `pg_stat_activity.application_name`, and in its log where `log_line_prefix` has `%a` ([Diagnosing the database server](#diagnosing-the-database-server)). A connection string that names one keeps it, as the sign-in panel's setup (`TinapayanRMS setup`) and the backups' tools (`TinapayanRMS backups`) do. Every factory names it alike, so a test's factories still join each other's units of work.
+
 The backups look for `pg_dump` and `pg_restore` in `C:\Program Files\PostgreSQL\<version>\bin`, newest version first, then on the `PATH`. Set `Backups:ToolsFolder` in `appsettings.json` to use another folder.
 
 ### Where the app writes
@@ -1814,6 +1816,23 @@ Respawn picks up the new table by itself.
 | Something is slow | | `dotnet-trace collect -p <pid>` |
 
 When you compare the behaviour of two versions of the code, check that the output says "Build succeeded" before each run, and close the app between them: a running copy keeps the old build's files. If it matters, confirm what was built with `ilspycmd -t <Type> <dll>`.
+
+### Diagnosing the database server
+
+PostgreSQL's own log is `C:\Program Files\PostgreSQL\18\data\log\postgresql-<date>.log`. It logs no statements, only errors and the server's own events, and the developer's server holds the tests' and TinapayanBMS's databases too, so most of what's there is test runs.
+
+- **Have it say who did what.** By default each line starts with the time alone. Once per server, someone who knows the `postgres` account's password runs, from an ordinary PowerShell:
+
+  ```powershell
+  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -c "ALTER SYSTEM SET log_line_prefix = '%m [%p] %q%u@%d %a '" -c "ALTER SYSTEM SET log_lock_waits = on" -c "SELECT pg_reload_conf()"
+  ```
+
+  `%u@%d` is the role and the database, and `%a` the program, as each names itself (see [Connection strings](#connection-strings)). `log_lock_waits` logs any wait for a lock of over a second (`deadlock_timeout`), such as one writer waiting behind another for the writes' turn. Both take effect at the reload, with no restart.
+- **Who's connected now** is `pg_stat_activity`, with each connection's program: `SELECT pid, usename, datname, application_name, state, wait_event_type FROM pg_stat_activity WHERE datname IS NOT NULL;`
+- **Lines that come back and mean nothing is wrong:**
+  - `password authentication failed for user "postgres"` every five seconds for half a minute after the server starts: EDB's job scheduler, the `pgagent-pg18` service, which the app doesn't use, signing in with no password and giving up. Set it to start by hand, in an administrator PowerShell: `Set-Service pgagent-pg18 -StartupType Manual`.
+  - `database system was not properly shut down; automatic recovery in progress` as it starts: Windows stopped without shutting the server down. On the developer's laptop it did so at 11 of its boots from 2026-11-14 to 2026-12-01, each hours after waking from Modern Standby, on AC with a full battery. Recovery replays the write-ahead log and loses nothing that was committed, but it resets the counts autovacuum goes by, which the day's `ANALYZE` puts right (see [Settings: Backups](#backups)). With Windows' Fast Startup on, Shut down hibernates the services rather than stopping them, so only a restart stops PostgreSQL; with it off, a shutdown does.
+  - `could not open directory "base/…": No such file or directory` during a recovery: a database dropped since the last checkpoint, as the tests drop theirs.
 
 ### Checking costs from an AI assistant
 
