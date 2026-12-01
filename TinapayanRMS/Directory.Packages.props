@@ -12,7 +12,7 @@
          so they can be ahead of it (11.0.10 over the 11.0.0 workload). Keep both on the same release. -->
     <MauiPackagesVersion>11.0.10</MauiPackagesVersion>
     <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
-    <SyncfusionVersion>35.2.13</SyncfusionVersion>
+    <SyncfusionVersion>35.2.15</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
     <PackageVersion Include="Dapper" Version="2.1.100" />
@@ -86,7 +86,7 @@
     <!-- PageScripts.Tests drives the Edge installed (ADR 0020): a new version drives a newer Edge, so check it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.87.12): move them together. It does
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.90.0): move them together. It does
          nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
     <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
