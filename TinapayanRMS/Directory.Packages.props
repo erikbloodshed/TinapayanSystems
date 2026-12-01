@@ -31,7 +31,7 @@
     <!-- The official MCP C# SDK, for TinapayanRMS.Mcp. -->
     <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.1" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
