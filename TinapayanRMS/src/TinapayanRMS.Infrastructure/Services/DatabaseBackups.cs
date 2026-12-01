@@ -324,10 +324,13 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
         }
         catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.InsufficientPrivilege
-            or PostgresErrorCodes.InvalidCatalogName or PostgresErrorCodes.ObjectNotInPrerequisiteState)
+            or PostgresErrorCodes.InvalidCatalogName or PostgresErrorCodes.ObjectNotInPrerequisiteState
+            or PostgresErrorCodes.AdminShutdown)
         {
-            // Not the app's, not this account's to read, dropped since it was found, or closed to connections while a
-            // restore swaps it.
+            // Not the app's, not this account's to read, dropped since it was found, closed to connections while a
+            // restore swaps it, or being dropped as it was read: a drop ends this account's connections to it first
+            // (pg_terminate_backend, as DropDatabaseAsync does), which reaches this one as 57P01. A server shutting down
+            // says 57P01 too, but then the next database's connection fails, and the list with it.
             return false;
         }
     }

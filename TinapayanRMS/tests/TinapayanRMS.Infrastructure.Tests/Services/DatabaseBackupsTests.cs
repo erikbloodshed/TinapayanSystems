@@ -727,6 +727,45 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
     }
 
+    /// <summary>
+    /// As a database being dropped as the list reads it: a drop ends this account's connections to it first
+    /// (pg_terminate_backend, as DropDatabaseAsync and the tests' ThrowawayDatabase do), which the list's connection gets as
+    /// 57P01. Here its record of updates is a view that ends the connection reading it, so the list meets that every time.
+    /// </summary>
+    [Test]
+    public async Task A_database_whose_connection_is_ended_as_the_list_reads_it_isnt_listed_and_the_rest_are()
+    {
+        var ending = _database.Name + "_ending";
+        await MaintenanceAsync($"CREATE DATABASE \"{ending}\"");
+        try
+        {
+            var settings = new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Database = ending, Pooling = false };
+            await using (var connection = new NpgsqlConnection(settings.ConnectionString))
+            {
+                await connection.OpenAsync(Cancellation);
+                await using var command = new NpgsqlCommand(
+                    """
+                    CREATE FUNCTION end_this_connection() RETURNS TABLE (migration_id varchar(150)) LANGUAGE plpgsql AS $$
+                    BEGIN
+                        PERFORM pg_terminate_backend(pg_backend_pid());
+                        PERFORM pg_sleep(5);
+                    END
+                    $$;
+                    CREATE VIEW "__EFMigrationsHistory" AS SELECT migration_id FROM end_this_connection();
+                    """,
+                    connection);
+                await command.ExecuteNonQueryAsync(Cancellation);
+            }
+
+            (await _backups.ListAppDatabasesAsync(Cancellation)).Should().Contain(_database.Name, "the others are still listed")
+                .And.NotContain(ending, "its connection was ended as it was read, as a drop ends it");
+        }
+        finally
+        {
+            await MaintenanceAsync($"DROP DATABASE IF EXISTS \"{ending}\"");
+        }
+    }
+
     [Test]
     public async Task A_new_empty_database_has_every_update_and_nothing_else_and_its_name_cant_be_taken_twice()
     {
