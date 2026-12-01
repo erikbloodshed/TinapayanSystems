@@ -23,7 +23,6 @@ public class FileSizeTests
         ["Products/ProductsList.cs"] = 1232,
         ["RawMaterials/RawMaterialForm.cs"] = 1150,
         ["Products/ProductVersionHistory.cs"] = 745,
-        ["RawMaterials/RawMaterialsList.cs"] = 724,
         ["Products/ProductTree.cs"] = 721,
     };
 
