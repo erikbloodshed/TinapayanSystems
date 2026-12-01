@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Enums;
+using TinapayanRMS.Infrastructure.Queries;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
@@ -252,6 +253,31 @@ public class SharedTransactionDbContextFactoryTests(DatabaseFixture fixture) : P
 
         (await recording)!.Number.Should().Be(3);
         (await versions.GetForProductAsync(productId, Cancellation)).Select(v => v.Number).Should().Equal(3, 2, 1);
+    }
+
+    // A repository's read of several queries on a context of its own (DapperReads.ReadAsync): at Read Committed each query
+    // read afresh, so a material came with units from after a save that committed between the two.
+    [Test]
+    public async Task A_read_of_several_queries_is_as_of_its_first_whatever_commits_between_them()
+    {
+        var productId = await AddProductAsync("Pandesal");
+        var products = new ProductRepository(CreateDbContextFactory());
+        var cancellation = Cancellation;
+
+        var (before, after) = await CreateDbContextFactory().ReadAsync(
+            async dbContext =>
+            {
+                var before = await NameAsync(dbContext);
+                await OutsideAsync(() => products.RenameAsync(productId, "Pandesal Classic", cancellation));
+                return (before, await NameAsync(dbContext));
+            },
+            Cancellation);
+
+        (before, after).Should().Be(("Pandesal", "Pandesal"));
+        (await products.GetByIdAsync(productId, Cancellation))!.Name.Should().Be("Pandesal Classic", "the rename was committed all the same");
+
+        Task<string?> NameAsync(Infrastructure.TinapayanRMSDbContext dbContext) =>
+            dbContext.QuerySingleOrDefaultAsync<string>("SELECT name FROM products WHERE id = @productId", new { productId }, cancellation);
     }
 
     // So PostgreSQL's list of connections, and its log with %a in log_line_prefix, can tell the app, the servers and the tests apart.

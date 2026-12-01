@@ -64,9 +64,14 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
     /// product, as <see cref="ResolveEffectiveAsync(TinapayanRMSDbContext, IReadOnlyCollection{int}, CancellationToken, ISet{int})"/>
     /// and <see cref="ReadBulkAsync"/> say, the kind not asked for empty. Every link is read in one query and followed in
     /// memory, then the lines at the chains' ends and the bulk lines of the products' own in a query each, and every set's
-    /// lines, per piece or bulk, in one, however many products there are and however long their chains.
+    /// lines, per piece or bulk, in one, however many products there are and however long their chains. All as of one moment
+    /// (DapperReads.AsOfOneMomentAsync), in the caller's transaction if it has one.
     /// </summary>
-    private static async Task<(IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Lines, IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Bulk)> ResolveAsync(
+    private static Task<(IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Lines, IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Bulk)> ResolveAsync(
+        TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> productIds, bool withLines, bool withBulk, ISet<int>? looping, CancellationToken cancellationToken) =>
+        dbContext.AsOfOneMomentAsync(() => ResolveNowAsync(dbContext, productIds, withLines, withBulk, looping, cancellationToken), cancellationToken);
+
+    private static async Task<(IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Lines, IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> Bulk)> ResolveNowAsync(
         TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> productIds, bool withLines, bool withBulk, ISet<int>? looping, CancellationToken cancellationToken)
     {
         // Two rows a product at most, so every link is a small read, and a chain costs nothing more to follow. Only the

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
@@ -64,11 +65,33 @@ internal static class DapperReads
         return await dbContext.QuerySingleOrDefaultAsync<T>(sql, parameters, cancellationToken);
     }
 
-    /// <summary>For a read that needs more than one plain query, such as a multi-mapped join.</summary>
+    /// <summary>
+    /// For a read that needs more than one plain query, such as a multi-mapped join or several queries: as of one moment
+    /// (<see cref="AsOfOneMomentAsync"/>), so a save that commits between two of its queries is in neither.
+    /// </summary>
     public static async Task<TResult> ReadAsync<TResult>(
         this IDbContextFactory<TinapayanRMSDbContext> dbContextFactory, Func<TinapayanRMSDbContext, Task<TResult>> read, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await read(dbContext);
+        return await dbContext.AsOfOneMomentAsync(() => read(dbContext), cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="read"/>'s queries on <paramref name="dbContext"/> as of one moment: in the transaction the
+    /// context has (a unit of work's, a snapshot's, or a load's reads side by side), or else in one of their own at
+    /// Repeatable Read, which reads every query as of the first. At Read Committed, each query read afresh, and a save
+    /// committing between two showed a material with units from after it, or a product's add-ins without their section.
+    /// </summary>
+    public static async Task<T> AsOfOneMomentAsync<T>(this TinapayanRMSDbContext dbContext, Func<Task<T>> read, CancellationToken cancellationToken)
+    {
+        if (dbContext.Database.CurrentTransaction is not null)
+        {
+            return await read();
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        var result = await read();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
     }
 }

@@ -28,19 +28,22 @@ internal static class RawMaterialReads
 
     /// <summary>
     /// The materials <paramref name="filterAndOrder"/> (a WHERE and ORDER BY over <c>m</c>) selects, with
-    /// their details.
+    /// their details: two queries, as of one moment (DapperReads.AsOfOneMomentAsync).
     /// </summary>
-    public static async Task<IReadOnlyList<RawMaterial>> GetWithDetailsAsync(
-        TinapayanRMSDbContext dbContext, string filterAndOrder, object? parameters, CancellationToken cancellationToken)
-    {
-        var materials = (await dbContext.Connection().QueryAsync<RawMaterial, RawMaterialCategory, UnitOfMeasure?, RawMaterial>(
-            dbContext.Command($"SELECT {MaterialColumns}\nFROM raw_materials m\n{MaterialJoins}\n{filterAndOrder}", parameters, cancellationToken),
-            WithDetails,
-            splitOn: "Id,Id")).AsList();
+    public static Task<IReadOnlyList<RawMaterial>> GetWithDetailsAsync(
+        TinapayanRMSDbContext dbContext, string filterAndOrder, object? parameters, CancellationToken cancellationToken) =>
+        dbContext.AsOfOneMomentAsync<IReadOnlyList<RawMaterial>>(
+            async () =>
+            {
+                var materials = (await dbContext.Connection().QueryAsync<RawMaterial, RawMaterialCategory, UnitOfMeasure?, RawMaterial>(
+                    dbContext.Command($"SELECT {MaterialColumns}\nFROM raw_materials m\n{MaterialJoins}\n{filterAndOrder}", parameters, cancellationToken),
+                    WithDetails,
+                    splitOn: "Id,Id")).AsList();
 
-        await AttachUnitsAsync(dbContext, materials, cancellationToken);
-        return materials;
-    }
+                await AttachUnitsAsync(dbContext, materials, cancellationToken);
+                return materials;
+            },
+            cancellationToken);
 
     /// <summary>A material's alternative units, largest first, each with its unit of measure.</summary>
     public static async Task<IReadOnlyList<RawMaterialUnit>> GetUnitsAsync(
@@ -103,9 +106,19 @@ internal static class RawMaterialReads
     /// <paramref name="order"/>: a product's packaging lines and a packaging set's are two tables of one shape, a
     /// material and the unit it's entered in, so one query reads both, and a column or join it needs is added once.
     /// <paramref name="attach"/> gives a line its material, with the material's details, and its unit, null for the
-    /// material's base unit.
+    /// material's base unit. Two queries, as of one moment (DapperReads.AsOfOneMomentAsync).
     /// </summary>
-    private static async Task<IReadOnlyList<TLine>> ReadLinesAsync<TLine>(
+    private static Task<IReadOnlyList<TLine>> ReadLinesAsync<TLine>(
+        TinapayanRMSDbContext dbContext,
+        string table,
+        string filter,
+        string order,
+        object? parameters,
+        Action<TLine, RawMaterial, RawMaterialUnit?> attach,
+        CancellationToken cancellationToken) =>
+        dbContext.AsOfOneMomentAsync(() => ReadLinesNowAsync(dbContext, table, filter, order, parameters, attach, cancellationToken), cancellationToken);
+
+    private static async Task<IReadOnlyList<TLine>> ReadLinesNowAsync<TLine>(
         TinapayanRMSDbContext dbContext,
         string table,
         string filter,
