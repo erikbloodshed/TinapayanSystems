@@ -11,6 +11,8 @@
 @* Started here, once per page, so one screen can open another (a Dependents tile, a Print). *@
 @inject ScreenLinks Links
 @inject PrintPreviews Previews
+@inject Confirmations Confirmations
+@inject Prompts Prompts
 
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
@@ -166,7 +168,9 @@
     }
 
     // On whichever thread locked or unlocked: drawn with the state it's in by then. The Print dialog and Windows' print
-    // dialog go as the window locks, as they would otherwise stay up over the sign-in panel, showing the printout.
+    // dialog go as the window locks, as they would otherwise stay up over the sign-in panel, showing the printout. So does a
+    // question or a name being asked for, answered as closing it answers it: its dialog would stay over the panel too, its
+    // Yes there to be clicked without the password. One asked while it's locked (the window closing) comes after, and shows.
     private void OnLockChanged() => InvokeAsync(() =>
     {
         (_locked, _signedIn) = (Lock.IsLocked, Lock.HasSignedIn);
@@ -174,6 +178,8 @@
         {
             Previews.Close();
             Window.ClosePrintDialog();
+            Confirmations.Dismiss();
+            Prompts.Answer(null);
         }
 
         _redraws.Request();

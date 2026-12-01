@@ -5,8 +5,10 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
+using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
+using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Components.Tests.Layout;
 
@@ -166,6 +168,75 @@ public class SignInTests
         appLock.Unlock();
         await layout.WaitForAssertionAsync(() => layout.FindAll("#sign-in-password").Should().BeEmpty());
         window.PrintDialogsClosed.Should().Be(1);
+    }
+
+    // A question's dialog is drawn over the whole window, the sign-in panel included: left open, anyone could click its Yes
+    // without the password.
+    [Test]
+    public async Task Locking_the_window_answers_a_question_left_open_with_no()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var appLock = context.Services.GetRequiredService<AppLock>();
+        var confirmations = context.Services.GetRequiredService<Confirmations>();
+        appLock.Unlock();
+        var layout = context.Render<MainLayout>();
+        var restore = confirmations.AskAsync("Restore this backup?");
+
+        await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
+
+        await layout.WaitForAssertionAsync(() => confirmations.Question.Should().BeNull());
+        (await restore).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Locking_the_window_answers_a_question_about_unsaved_changes_with_cancel()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var appLock = context.Services.GetRequiredService<AppLock>();
+        var confirmations = context.Services.GetRequiredService<Confirmations>();
+        appLock.Unlock();
+        var layout = context.Render<MainLayout>();
+        var save = confirmations.AskAboutUnsavedChangesAsync("Save the changes to Pandesal?");
+
+        await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
+
+        await layout.WaitForAssertionAsync(() => confirmations.Question.Should().BeNull());
+        (await save).Should().Be(UnsavedChangesAnswer.Cancel, "neither saved nor thrown away: the form stays as it was");
+    }
+
+    [Test]
+    public async Task Locking_the_window_cancels_a_name_being_asked_for()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var appLock = context.Services.GetRequiredService<AppLock>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+        appLock.Unlock();
+        var layout = context.Render<MainLayout>();
+        var name = prompts.AskAsync(new TextPromptRequest("Start Over", "Password", string.Empty, "And the app's password.", Password: true));
+
+        await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
+
+        await layout.WaitForAssertionAsync(() => prompts.Request.Should().BeNull());
+        (await name).Should().BeNull();
+    }
+
+    // Closing a locked window asks about unsaved changes, over the panel: that question is the one asked for.
+    [Test]
+    public async Task A_question_asked_while_locked_waits_for_its_answer()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var appLock = context.Services.GetRequiredService<AppLock>();
+        var confirmations = context.Services.GetRequiredService<Confirmations>();
+        appLock.Unlock();
+        var layout = context.Render<MainLayout>();
+        await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
+        await layout.WaitForAssertionAsync(() => layout.FindComponents<SignInScreen>().Should().ContainSingle());
+
+        var save = confirmations.AskAboutUnsavedChangesAsync("Save the changes to Pandesal?");
+
+        await layout.WaitForAssertionAsync(() => layout.Find(".confirm-text").TextContent.Should().Be("Save the changes to Pandesal?"));
+        confirmations.Answer(UnsavedChangesAnswer.Save);
+        (await save).Should().Be(UnsavedChangesAnswer.Save);
     }
 
     [Test]
