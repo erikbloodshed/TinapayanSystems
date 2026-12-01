@@ -1,11 +1,13 @@
 @page "/price-simulator"
 @using TinapayanRMS.Pricing
+@using TinapayanRMS.Components.Pages.Settings
 @using TinapayanRMS.Components.Printing
 @inherits ScreenBase<PriceSimulatorState>
 @inject PrintPreviews Previews
 @inject IFileDialogs Dialogs
 @inject Prompts Prompts
 @inject PrintPage PageSetup
+@inject SettingsSections Settings
 
 <PageTitle>Price Simulator · TinapayanRMS</PageTitle>
 
@@ -148,6 +150,9 @@
     {
         base.OnInitialized();
         var state = State!;
+
+        // What Settings changed (the wastage, the VAT, a category) reaches the products as Settings closes over them.
+        AddSubscription(Settings.OnClosed(() => state.LoadCommand.ExecuteAsync()));
 
         // What Print Report's All products shown prints, and the order it prints them in: the table's, lent to the
         // screen state while the screen shows it and taken back as it goes, since the screen state outlives every visit.

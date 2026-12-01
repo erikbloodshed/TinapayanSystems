@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Settings;
@@ -15,9 +16,10 @@ public sealed record VimCommandResult(string? Message = null, string? Url = null
 /// and changed in Settings → Keyboard), and the screen on show, which the command line's <c>:w</c>, <c>:new</c>, <c>:delete</c>,
 /// <c>:e name</c> and <c>:revert</c> run on: each screen says it's
 /// showing (ScreenBase) and that it's gone. A screen state shown over another (the Print dialog's products, over Products)
-/// is on show until it goes, and then the one under it is again.
+/// is on show until it goes, and then the one under it is again. While Settings is open none is: its tabs have nothing these
+/// commands run on, and the record under it can't be seen.
 /// </summary>
-public sealed class VimKeysState(IViewStateStore viewState, ProductsState products, PrintPreviews printDialog)
+public sealed class VimKeysState(IViewStateStore viewState, ProductsState products, PrintPreviews printDialog, SettingsSections settings)
 {
     private readonly List<object> _shown = [];
     private bool? _isOn;
@@ -55,14 +57,15 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
             return new VimCommandResult(error);
         }
 
-        var screen = Screen as IRecordScreen;
+        var shown = settings.Showing is null ? Screen : null;
+        var screen = shown as IRecordScreen;
         return command.Kind switch
         {
             VimCommandKind.Print => Print(),
             VimCommandKind.Screen => new VimCommandResult(Url: UrlOf(command.Screen)),
-            VimCommandKind.Settings => new VimCommandResult(Url: UrlOf(AppScreen.Settings)),
+            VimCommandKind.Settings => OpenSettings(),
             VimCommandKind.Help => new VimCommandResult(Help: true),
-            VimCommandKind.Revert => Execute((Screen as IRevertScreen)?.RevertCommand, "Revert isn't on this screen.", "There's nothing to revert."),
+            VimCommandKind.Revert => Execute((shown as IRevertScreen)?.RevertCommand, "Revert isn't on this screen.", "There's nothing to revert."),
             VimCommandKind.Save => Execute(screen?.SaveCommand, "There's nothing to save on this screen.", "There's nothing to save."),
             VimCommandKind.New => Execute(screen?.NewCommand, "There's nothing to start here.", "A new one can't be started now."),
             VimCommandKind.Delete => Execute(screen?.DeleteCommand, "There's nothing to delete on this screen.", "There's nothing to delete."),
@@ -80,13 +83,31 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
         AppScreen.Products => "products",
         AppScreen.Reports => "reports",
         AppScreen.PriceSimulator => "price-simulator",
-        _ => "settings",
+        _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
+
+    // One of the two dialogs can't open over the other: closing the first to make way would have Syncfusion put the cursor
+    // back where that one found it, out of the one just opened.
+    private VimCommandResult OpenSettings()
+    {
+        if (printDialog.Showing is not null)
+        {
+            return new VimCommandResult("Close Print first.");
+        }
+
+        settings.Open();
+        return new VimCommandResult();
+    }
 
     // Print the product of the Products tab showing, as its Print button does (which opens the Print dialog with that
     // choice); with no tab open there, the Print dialog with nothing ticked.
     private VimCommandResult Print()
     {
+        if (settings.Showing is not null)
+        {
+            return new VimCommandResult("Close Settings first.");
+        }
+
         if (products.Form?.PrintCommand is { } print && print.CanExecute())
         {
             ((ICommand)print).Execute(null);

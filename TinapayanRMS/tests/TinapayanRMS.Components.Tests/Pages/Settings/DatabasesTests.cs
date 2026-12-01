@@ -22,6 +22,5 @@ public class DatabasesTests
         await page.WaitForAssertionAsync(() => context.Services.GetRequiredService<DatabasesState>().Databases.Should().HaveCount(2));
         page.Find("#open-database").TextContent.Should().Be("practice");
         page.Find("#installed-database").TextContent.Should().Be("tinapayanrms");
-        page.FindAll(".settings-tab").Select(tab => tab.TextContent).Should().ContainInOrder("Databases", "Backups");
     }
 }

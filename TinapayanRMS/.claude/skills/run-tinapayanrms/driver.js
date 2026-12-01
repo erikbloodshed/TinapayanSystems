@@ -2,14 +2,14 @@
 // and screenshots go to the page, not to the mouse or the screen. Run by driver.ps1, which sets NODE_PATH and SHOTS.
 //   node driver.js <port> ready
 //   node driver.js <port> shot <name>
-//   node driver.js <port> go <address> [name]          a screen's address: products, products/42, settings/keyboard
+//   node driver.js <port> go <address> [name]          a screen's address: products, products/42, reports
 //   node driver.js <port> click <selector> [name]      a Playwright selector: "text=Products", "button[aria-label='Close']"
 //   node driver.js <port> type <text> [name]           into what has the cursor
 //   node driver.js <port> press <key> [name]           Enter, Escape, Control+k, ...
 //   node driver.js <port> eval <javascript>            prints what it returns, as JSON
-//   node driver.js <port> smoke [--quiet]              every screen and Settings page, then a record of each record
+//   node driver.js <port> smoke [--quiet]              every screen and Settings' tabs (its dialog), then a record of each record
 //                                                      screen: fails (exit 1) on the error bar, a screen's error panel,
-//                                                      a red toast or an error in the page's console; --quiet prints
+//                                                      the Not found page, a red toast or an error in the page's console; --quiet prints
 //                                                      only what failed
 //   node driver.js <port> closecheck                   an edit to a raw material's name, then the window's Close
 //                                                      answered Cancel (it stays, the edit kept) and then No (it goes):
@@ -84,17 +84,12 @@ const [port, command, ...args] = process.argv.slice(2);
   process.exit(1);
 });
 
-// Every screen and Settings page, then the first record in each record screen's list, as a check before an install:
+// Every screen, then Settings' tabs in its dialog, then the first record in each record screen's list, as a check before an install:
 // each visit is waited out and read for what a failure shows. Picking a record writes nothing but the lists' open
 // folders in view-state.json, as any pick does. Returns the exit code: 1 when anything failed. Quiet, it prints only
 // what failed.
 async function smoke(page, quiet) {
-  const screens = [
-    'raw-materials', 'sub-assemblies', 'products', 'reports', 'price-simulator', 'print',
-    'settings/units-of-measure', 'settings/material-categories', 'settings/product-categories', 'settings/roles',
-    'settings/costing-defaults', 'settings/optional-fields', 'settings/printing', 'settings/keyboard',
-    'settings/databases', 'settings/database',
-  ];
+  const screens = ['raw-materials', 'sub-assemblies', 'products', 'reports', 'price-simulator'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];
@@ -115,11 +110,13 @@ async function smoke(page, quiet) {
       path: location.pathname,
       bar: getComputedStyle(document.getElementById('blazor-error-ui')).display !== 'none',
       panels: document.querySelectorAll('.screen-error').length,
+      notFound: [...document.querySelectorAll('.home-card .section-header')].some(h => h.textContent.trim() === 'Not found'),
       toasts: [...document.querySelectorAll('.e-toast-danger .e-toast-content')].map(t => t.textContent.trim()),
     }));
     const problems = [];
     if (state.bar) problems.push('the page\'s error bar');
     if (state.panels) problems.push('the screen\'s error panel');
+    if (state.notFound) problems.push('the Not found page: no screen at this address');
     for (const toast of state.toasts.filter(t => !seenToasts.has(t))) {
       seenToasts.add(toast);
       problems.push(`a red toast: ${toast}`);
@@ -136,6 +133,30 @@ async function smoke(page, quiet) {
     await page.evaluate(to => window.Blazor.navigateTo(to), address);
     await settle();
     await check(address);
+  }
+
+  // Settings: the gear opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
+  await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
+  if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
+    console.log('FAIL the gear didn\'t open Settings');
+    failures++;
+  } else {
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('.settings-dialog .settings-tab')].map(t => t.textContent.trim()));
+    for (const [index, tab] of tabs.entries()) {
+      await page.evaluate(at => document.querySelectorAll('.settings-dialog .settings-tab')[at].click(), index);
+      await settle();
+      const shown = await page.evaluate(() => document.querySelector('.settings-dialog .settings-tab.active')?.textContent.trim());
+      await check(`settings: ${tab}`);
+      if (shown !== tab) {
+        console.log(`FAIL settings: ${tab} wasn't shown (${shown ?? 'none'} was)`);
+        failures++;
+      }
+    }
+    await page.evaluate(() => document.querySelector('.settings-dialog .e-dlg-closeicon-btn').click());
+    if (!(await waitInPage(page, () => !document.querySelector('.settings-dialog.e-popup-open'), null, 10000))) {
+      console.log('FAIL Settings\' ✕ didn\'t close it');
+      failures++;
+    }
   }
 
   for (const screen of ['raw-materials', 'sub-assemblies', 'products']) {

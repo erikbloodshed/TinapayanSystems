@@ -12,13 +12,13 @@
     launch                  start the built app (unless it's running), wait for its first screen, shot "launch"
     shot <name>             the page
     window <name>           the whole window, frame included (PrintWindow)
-    go <address> [name]     open an address: raw-materials, products, products/42, reports, settings/keyboard
+    go <address> [name]     open an address: raw-materials, products, products/42, reports
     click <selector> [name] click what a Playwright selector finds: "text=Products", "button[aria-label='Save']"
     type <text> [name]      type into what has the cursor
     press <key> [name]      press a key: Enter, Escape, Control+k
     eval <javascript>       run it in the page and print what it returns
     hit <x> <y> [<x> <y>…]  what Windows' hit test says at points of the window (2 caption, 1 client, 12 top edge)
-    smoke                   every screen and Settings page, then a record of each record screen: fails on the error
+    smoke                   every screen and Settings' tabs, then a record of each record screen: fails on the error
                             bar, a screen's error panel, a red toast or a page error (the check before an install)
     close                   the title bar's Close, which asks about unsaved changes; says so if the window stays
 

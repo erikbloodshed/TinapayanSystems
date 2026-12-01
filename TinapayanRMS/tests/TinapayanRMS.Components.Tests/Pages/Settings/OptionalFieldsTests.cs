@@ -11,7 +11,7 @@ namespace TinapayanRMS.Components.Tests.Pages.Settings;
 public class OptionalFieldsTests
 {
     [Test]
-    public async Task It_has_a_box_for_each_optional_field_ticked_as_saved_and_a_tab_of_its_own()
+    public async Task It_has_a_box_for_each_optional_field_ticked_as_saved()
     {
         var saved = new InMemoryCostingDefaults(new CostingDefaults { ShowTolerance = true });
         await using var context = AppServices.NewContext();
@@ -23,7 +23,6 @@ public class OptionalFieldsTests
         await page.WaitForAssertionAsync(() =>
             page.FindAll(".e-checkbox-wrapper").Select(box => (box.TextContent.Trim(), box.QuerySelector(".e-check") is not null))
                 .Should().Equal(("Allergens", false), ("Tolerance %", true)));
-        page.FindAll(".settings-tab").Select(tab => tab.TextContent).Should().ContainInOrder("Costing Defaults", "Optional Fields");
     }
 
     private sealed class InMemoryCostingDefaults(CostingDefaults defaults) : ICostingDefaultsRepository

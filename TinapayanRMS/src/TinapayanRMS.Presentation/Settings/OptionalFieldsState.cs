@@ -7,8 +7,8 @@ namespace TinapayanRMS.Presentation.Settings;
 /// <summary>
 /// Settings → Optional Fields: whether the Raw Materials form shows an ingredient's Allergens and its Tolerance %, each
 /// off until it's ticked (CostingDefaults.ShowAllergens, ShowTolerance), for the whole shop. A tick is saved at once, and
-/// the Raw Materials screen follows it the next time it's opened (RawMaterialsState). A field turned off is only hidden:
-/// what's saved in it is kept, and TinapayanBMS still reads it.
+/// the Raw Materials screen follows it at its next load (RawMaterialsState), which Settings closing over it starts. A field
+/// turned off is only hidden: what's saved in it is kept, and TinapayanBMS still reads it.
 /// </summary>
 public sealed class OptionalFieldsState(ICostingDefaultsEditor editor, ILogger logger) : ScreenState(logger)
 {

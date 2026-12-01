@@ -1,5 +1,6 @@
 @page "/reports"
 @using Syncfusion.Blazor.Calendars
+@using TinapayanRMS.Components.Pages.Settings
 @using TinapayanRMS.Components.Printing
 @inherits ScreenBase<ReportsState>
 @inject IViewStateStore ViewState
@@ -246,6 +247,7 @@
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
     [Inject] private PrintPage PageSetup { get; set; } = null!;
+    [Inject] private SettingsSections Settings { get; set; } = null!;
     [Inject] private Serilog.ILogger PrintLogger { get; set; } = null!;
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
@@ -277,6 +279,9 @@
 
         // The page's grids are new, with nothing picked: Cost Buffers' picks went with the grid they were made in.
         State!.SelectedCostBuffers.Clear();
+
+        // What Settings changed (the wastage, the VAT, a category) reaches the tables as Settings closes over them.
+        AddSubscription(Settings.OnClosed(() => State!.LoadCommand.ExecuteAsync()));
 
         // Export to Excel: the table named, as it's shown, under "<title> yyyy-MM-dd.xlsx", where the Save dialog
         // says. The grid makes the workbook itself, as it shows the table.

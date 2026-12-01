@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Reports;
+using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
@@ -19,13 +20,60 @@ public class VimKeysStateTests
     [Arguments("pro", "products")]
     [Arguments("rep", "reports")]
     [Arguments("si", "price-simulator")]
-    [Arguments("set", "settings")]
     public async Task A_screens_command_gives_its_address(string line, string url)
     {
         await using var context = AppServices.NewContext();
         var keys = context.Services.GetRequiredService<VimKeysState>();
 
         keys.Run(line).Should().Be(new VimCommandResult(Url: url));
+    }
+
+    [Test]
+    public async Task Settings_opens_its_dialog_over_the_screen()
+    {
+        await using var context = AppServices.NewContext();
+        var keys = context.Services.GetRequiredService<VimKeysState>();
+
+        keys.Run("set").Should().Be(new VimCommandResult());
+
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.UnitsOfMeasure);
+    }
+
+    // The record under Settings can't be seen: a :w or :delete there would act on it unseen.
+    [Test]
+    [Arguments("w", "There's nothing to save on this screen.")]
+    [Arguments("delete", "There's nothing to delete on this screen.")]
+    [Arguments("e pandesal", "There's no list to open from on this screen.")]
+    [Arguments("revert", "Revert isn't on this screen.")]
+    public async Task While_Settings_is_open_a_record_command_doesnt_reach_the_screen_under_it(string line, string message)
+    {
+        await using var context = AppServices.NewContext();
+        var keys = context.Services.GetRequiredService<VimKeysState>();
+        keys.Show(context.Services.GetRequiredService<ProductsState>());
+
+        context.Services.GetRequiredService<SettingsSections>().Open();
+
+        keys.Run(line).Message.Should().Be(message);
+    }
+
+    // Closing one to open the other would have Syncfusion put the cursor back where the first found it.
+    [Test]
+    public async Task Print_and_Settings_dont_open_over_each_other()
+    {
+        await using var context = AppServices.NewContext();
+        var keys = context.Services.GetRequiredService<VimKeysState>();
+        var settings = context.Services.GetRequiredService<SettingsSections>();
+        var print = context.Services.GetRequiredService<PrintPreviews>();
+        _ = context.Services.GetRequiredService<ScreenLinks>();
+
+        settings.Open();
+        keys.Run("print").Message.Should().Be("Close Settings first.");
+        print.Showing.Should().BeNull();
+
+        settings.Close();
+        keys.Run("print");
+        keys.Run("settings").Message.Should().Be("Close Print first.");
+        settings.Showing.Should().BeNull();
     }
 
     [Test]

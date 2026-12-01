@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
+using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
@@ -21,6 +21,9 @@ public class BackupBannerTests
         var context = AppServices.NewContext();
         context.Services.AddSingleton<IAccessSettingsRepository>(new InMemoryAccessSettings());
         context.Services.AddSingleton<IDatabaseUpdater>(new StubDatabaseUpdater());
+        // Choose a Folder draws Settings → Backups, which would list the PC's own backups folder.
+        context.Services.AddSingleton<UseCases.Database.IBackupLibrary>(new EmptyBackups());
+        context.Services.AddSingleton<IFileDialogs>(new FakeFileDialogs());
         return context.RenderingAsTheWebView();
     }
 
@@ -58,7 +61,7 @@ public class BackupBannerTests
     }
 
     [Test]
-    public async Task Choose_a_Folder_opens_the_Database_tab()
+    public async Task Choose_a_Folder_opens_Settings_on_its_Backups_tab()
     {
         await using var context = NewContext();
         context.Services.GetRequiredService<AppLock>().Unlock();
@@ -66,7 +69,9 @@ public class BackupBannerTests
 
         await layout.Find("#copy-folder-banner button:not(.app-banner-close)").ClickAsync(new MouseEventArgs());
 
-        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/settings/database");
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.Backups);
+        await layout.WaitForAssertionAsync(() => layout.Find(".settings-tab-page").TextContent.Should().Contain("Also Copy To"));
+        layout.Find("main.app-page").HasAttribute("inert").Should().BeTrue("the screen under it is out of reach, of the keys too");
     }
 
     [Test]

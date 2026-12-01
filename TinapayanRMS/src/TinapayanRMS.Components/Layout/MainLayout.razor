@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using TinapayanRMS.Components.Pages.Settings
 @using TinapayanRMS.Components.Printing
 @implements IAsyncDisposable
 @inject AppStatus Status
@@ -11,6 +12,7 @@
 @* Started here, once per page, so one screen can open another (a Dependents tile, a Print). *@
 @inject ScreenLinks Links
 @inject PrintPreviews Previews
+@inject SettingsSections Settings
 @inject Confirmations Confirmations
 @inject Prompts Prompts
 
@@ -70,12 +72,15 @@
             <ActivityBar Locked="_locked" />
 
             <div class="app-screen" inert="@_locked">
-                <main class="app-page">
+                @* Out of reach while Settings is open over it, of the keys as well as the mouse. *@
+                <main class="app-page" inert="@(Settings.Showing is not null)">
                     @* A screen that fails gives way to a panel saying so, rather than taking the window's page with it. *@
                     <ScreenErrorBoundary>
                         @Body
                     </ScreenErrorBoundary>
                 </main>
+
+                <SettingsDialog />
             </div>
         }
         @if (_locked)
@@ -120,6 +125,7 @@
         Status.Restored += OnRestored;
         Status.Changed += OnStatusChanged;
         Backups.CopyFolderChanged += OnStatusChanged;
+        Settings.Changed += OnStatusChanged;
         Lock.Changed += OnLockChanged;
 
         // No move to another address while locked: Back, Forward, a mouse's back button, a link.
@@ -187,10 +193,11 @@
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
 
-    private void OpenBackupSettings() => Navigation.NavigateTo("settings/database");
+    private void OpenBackupSettings() => Settings.Open(SettingsSection.Backups);
 
-    // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh.
-    private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo(Navigation.Uri, forceLoad: true)).Forget(Logger);
+    // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
+    // first screen: Settings was open over another one, whose address may name a record the restored data doesn't have.
+    private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
 
     public async ValueTask DisposeAsync()
     {
@@ -200,6 +207,7 @@
         Status.Restored -= OnRestored;
         Status.Changed -= OnStatusChanged;
         Backups.CopyFolderChanged -= OnStatusChanged;
+        Settings.Changed -= OnStatusChanged;
         Lock.Changed -= OnLockChanged;
         _navigationGuard?.Dispose();
         await _activity.StopAsync();

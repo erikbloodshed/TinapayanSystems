@@ -353,24 +353,25 @@ window.tinapayanVim = (() => {
     // ---- Search, screens, undo. ----
 
     function search() {
-        const box = [...document.querySelectorAll(".list-search input, input.list-search, input[placeholder^='Search' i]")].find(isVisible);
+        const box = [...scope().querySelectorAll(".list-search input, input.list-search, input[placeholder^='Search' i]")].find(isVisible);
         if (box) {
             box.focus();
             box.select();
         }
     }
 
-    // The next screen down the activity bar (1) or the one above (-1), round from the last to the first. In Settings, its
-    // own tabs: so the bar's Settings is passed over too, or the keys that went in couldn't come back out.
+    // The next screen down the activity bar (1) or the one above (-1), round from the last to the first; the bar's Settings is
+    // no screen but a button. While Settings is open, its own tabs, and nothing while a question is up over it.
     function stepScreen(delta) {
-        const settings = [...document.querySelectorAll(".settings-tabs a")];
-        if (settings.length > 0) {
-            const current = settings.findIndex(tab => tab.classList.contains("active"));
-            settings[(Math.max(current, 0) + delta + settings.length) % settings.length].click();
+        const settings = document.querySelector(".settings-dialog.e-popup-open");
+        if (settings) {
+            const tabs = scope() === settings ? [...settings.querySelectorAll(".settings-tab")] : [];
+            const current = tabs.findIndex(tab => tab.classList.contains("active"));
+            tabs[(Math.max(current, 0) + delta + tabs.length) % tabs.length]?.click();
             return;
         }
 
-        const screens = [...document.querySelectorAll(".activity-item:not([href='settings'])")];
+        const screens = [...document.querySelectorAll("a.activity-item")];
         if (screens.length === 0) {
             return;
         }

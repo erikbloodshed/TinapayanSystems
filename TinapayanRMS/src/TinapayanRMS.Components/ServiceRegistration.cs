@@ -171,6 +171,7 @@ public static class ServiceRegistration
         services.AddScoped<Prompts>();
         services.AddScoped<ScreenLinks>();
         services.AddScoped<PrintPreviews>();
+        services.AddScoped<Pages.Settings.SettingsSections>();
         services.AddScoped<UnsavedChangesGuard>();
 
         // The web view's own print dialog.

@@ -1,12 +1,7 @@
-@page "/settings/optional-fields"
 @inherits ScreenBase<OptionalFieldsState>
 
-<PageTitle>Optional Fields · TinapayanRMS</PageTitle>
-
-<SettingsTabs />
-
 @* Settings → Optional Fields: the fields a screen shows only when the shop uses them, for everyone. Each box is saved as
-   it's ticked or cleared (OptionalFieldsState); Raw Materials follows it the next time it's opened. The boxes wait for
+   it's ticked or cleared (OptionalFieldsState); Raw Materials follows it as Settings closes. The boxes wait for
    the first load: ticked before it, one would save the other's unread state over its saved one. *@
 <div class="card-wrap">
     <section class="card fixed-card">

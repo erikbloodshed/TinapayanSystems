@@ -49,7 +49,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"    
 powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
 powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
 powershell -NoProfile -ExecutionPolicy Bypass -File $P hit 800 16 20 16             # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings page, then a record of each record screen (--quiet: failures only)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings' tabs, then a record of each record screen (--quiet: failures only)
 powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close; says so if the window stays
 ```
 
@@ -68,8 +68,10 @@ does. To check the build the shop will run, install it into a trial folder (`scr
 
 Addresses: `raw-materials`, `sub-assemblies`, `products` (each a record view: `products/<id>` opens a record in its tab, or
 the preview tab, and `products/new/<n>` shows a new record's tab), `reports`, `price-simulator`,
-`settings` (`settings/units-of-measure`, `material-categories`, `product-categories`, `roles`,
-`costing-defaults`, `optional-fields`, `printing`, `keyboard`, `security`, `databases`, `database` (the Backups tab)). Print has no address: it's a dialog over the screen
+and `not-found`. Settings has no address: it's a dialog over the screen (`.settings-dialog.e-popup-open`), opened by the
+activity bar's gear (`button.activity-item[aria-label='Settings']`, clicked with `element.click()`), its tabs
+`.settings-dialog .settings-tab` (the one shown `.active`), closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`), not
+Escape. Print has no address either: it's a dialog over the screen
 (`.print-dialog.e-popup-open`), opened by a screen's Print button and closed by Escape. Useful selectors: `text=<label>`,
 `button[aria-label='Close']` (the title bar's buttons are named: Find, Lock, Back, Forward, Minimize, Maximize, Close),
 `.activity-item[aria-label='Reports']` (the activity bar's icons, down the left edge, the only way between screens),
