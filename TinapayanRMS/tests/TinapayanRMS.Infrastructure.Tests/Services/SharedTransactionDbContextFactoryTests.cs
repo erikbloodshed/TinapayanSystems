@@ -4,6 +4,7 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
+using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
 
@@ -220,6 +221,37 @@ public class SharedTransactionDbContextFactoryTests(DatabaseFixture fixture) : P
             .Which.InnerException.Should().BeOfType<Npgsql.PostgresException>()
             .Which.SqlState.Should().Be(Npgsql.PostgresErrorCodes.SerializationFailure);
         attempts.Should().Be(Infrastructure.Services.SharedTransactionDbContextFactory.Attempts);
+    }
+
+    // A repository's write with no run around it is a transaction of its own, whose first statement takes the writes' turn
+    // (Transactions.BeginOrJoinTransactionAsync). At Read Committed, what it reads after its turn is what the writer ahead of
+    // it committed. Serializable, as versions were recorded on their own until 2026-12-01, that first statement fixed what
+    // it read before the turn came: it numbered the version the other had just taken, and PostgreSQL refused it.
+    [Test]
+    public async Task A_version_recorded_on_its_own_behind_another_writer_is_numbered_after_what_that_one_committed()
+    {
+        var productId = await AddProductAsync("Pandesal");
+        var versions = new ProductVersionRepository(CreateDbContextFactory());
+        await versions.AddAsync(productId, Recipe("Pandesal"), new DateTime(2026, 10, 1), null, Cancellation);
+
+        // Another writer has its turn, and has written version 2, at a new price, without committing it yet.
+        await using var other = CreateDbContext();
+        await using var turn = await other.Database.BeginOrJoinTransactionAsync(Cancellation);
+        other.ProductVersions.Add(new Domain.Entities.ProductVersion
+        {
+            ProductId = productId,
+            Number = 2,
+            SavedAt = new DateTime(2026, 10, 2),
+            Content = (Recipe("Pandesal") with { CurrentPrice = 6m }).ToJson(),
+        });
+        await other.SaveChangesAsync(Cancellation);
+
+        var recording = versions.AddAsync(productId, Recipe("Pandesal") with { CurrentPrice = 7m }, new DateTime(2026, 10, 3), null, Cancellation);
+        await UntilAConnectionWaitsOnALockAsync();
+        await turn.CommitAsync(Cancellation);
+
+        (await recording)!.Number.Should().Be(3);
+        (await versions.GetForProductAsync(productId, Cancellation)).Select(v => v.Number).Should().Equal(3, 2, 1);
     }
 
     [Test]

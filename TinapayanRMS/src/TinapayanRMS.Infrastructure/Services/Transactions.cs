@@ -18,6 +18,13 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// work that writes takes it before its transaction begins (SharedTransactionDbContextFactory.RunAsync), so its snapshot
 /// sees what the writer ahead of it committed; a read-only run (ReadSnapshotAsync) takes none and holds up nobody.
 /// </para>
+/// <para>
+/// A transaction of a repository's own is always Read Committed, whatever the server's default: the lock is its first
+/// statement, and at Repeatable Read or Serializable that statement fixes what the whole transaction reads before the lock
+/// is granted, so it would read as of before the writer ahead of it. A write that needs Serializable goes in a unit of work
+/// (IUnitOfWork.RunAsync), which takes the lock before it begins. Until 2026-12-01 an overload began one at any level, and
+/// a version recorded with it on its own behind another writer took that writer's number (SharedTransactionDbContextFactoryTests).
+/// </para>
 /// </summary>
 public static class Transactions
 {
@@ -27,15 +34,9 @@ public static class Transactions
     public static async Task<IDbContextTransaction> BeginOrJoinTransactionAsync(this DatabaseFacade database, CancellationToken cancellationToken) =>
         await LockingWritesAsync(
             database,
-            database.CurrentTransaction is { } current ? new JoinedTransaction(current) : await database.BeginTransactionAsync(cancellationToken),
-            cancellationToken);
-
-    /// <summary>The same, at <paramref name="isolationLevel"/> when it's its own; a unit of work's is Serializable already.</summary>
-    public static async Task<IDbContextTransaction> BeginOrJoinTransactionAsync(
-        this DatabaseFacade database, IsolationLevel isolationLevel, CancellationToken cancellationToken) =>
-        await LockingWritesAsync(
-            database,
-            database.CurrentTransaction is { } current ? new JoinedTransaction(current) : await database.BeginTransactionAsync(isolationLevel, cancellationToken),
+            database.CurrentTransaction is { } current
+                ? new JoinedTransaction(current)
+                : await database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken),
             cancellationToken);
 
     /// <summary>
