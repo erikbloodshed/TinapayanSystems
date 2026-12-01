@@ -29,16 +29,16 @@
             else if (Picks is not null)
             {
                 <PickField TItem="LinePick" Items="Picks" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Picked" ValueChanged="row.Pick" />
+                           Value="row.Picked" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Pick), static (IngredientLineRow r, LinePick? p) => r.Pick(p)))" />
             }
             else
             {
                 <PickField TItem="RawMaterial" Items="Ingredients" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Ingredient" ValueChanged="m => row.IngredientId = m?.Id" />
+                           Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />
             }
         </td>
-        <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="v => row.Grams = v" Format="#,0.0###" Min="0" ReadOnly="ReadOnly" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.Percent" ValueChanged="v => row.Percent = v" Format="N1" Min="0" ReadOnly="@(ReadOnly || !row.CanTypeBakersPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))" Format="#,0.0###" Min="0" ReadOnly="ReadOnly" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.Percent" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Percent), static (IngredientLineRow r, decimal? v) => r.Percent = v))" Format="N1" Min="0" ReadOnly="@(ReadOnly || !row.CanTypeBakersPercent)" CssClass="cell-field" /></td>
         <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
         <td class="cell-number">@row.Cost.ToString("N2")</td>
         @if (ShowBase)
@@ -46,7 +46,7 @@
             <td class="cell-check">
                 @if (Items.Contains(row) && !row.IsSection)
                 {
-                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="e => SetBase(row, e.Value is true)"
+                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="@(Cells.Of(row, nameof(IngredientLineRow.IsFormulaBase), (IngredientLineRow r, ChangeEventArgs e) => SetBase(r, e.Value is true)))"
                            data-title="The line the others' Baker's % are of: the flour, usually." />
                 }
             </td>
@@ -55,6 +55,10 @@
 </LineGrid>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     [Parameter, EditorRequired] public ObservableCollection<IngredientLineRow> Items { get; set; } = null!;
 
     [Parameter] public Func<IngredientLineRow>? NewItem { get; set; }

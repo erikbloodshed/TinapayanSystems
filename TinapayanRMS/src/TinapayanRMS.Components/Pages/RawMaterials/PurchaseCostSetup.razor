@@ -15,15 +15,15 @@
             <th class="col-number">Buffer %</th>
         </Header>
         <Row Context="row">
-            <td><TextField Value="@row.Brand" ValueChanged="v => row.Brand = v" CssClass="cell-field" /></td>
+            <td><TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" /></td>
             <td>
                 <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
-                           Value="State.PurchaseCost.PurchaseUnitOptions.FirstOrDefault(o => o.Key == row.UnitKey)" ValueChanged="o => row.UnitKey = o?.Key">
+                           Value="State.PurchaseCost.PurchaseUnitOptions.FirstOrDefault(o => o.Key == row.UnitKey)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.UnitKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.UnitKey = o?.Key))">
                     <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
                 </PickField>
             </td>
-            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="v => row.Quantity = v" Format="#,0.####" Min="0" ReadOnly="!row.CanTypeQuantity" CssClass="cell-field" /></td>
-            <td><NumberField TValue="decimal?" Value="row.Price" ValueChanged="v => row.Price = v" Format="N2" Min="0" CssClass="cell-field" /></td>
+            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Quantity), static (BrandPriceRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!row.CanTypeQuantity" CssClass="cell-field" /></td>
+            <td><NumberField TValue="decimal?" Value="row.Price" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Price), static (BrandPriceRow r, decimal? v) => r.Price = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
             <td class="cell-number">@row.CostPerBaseUnit?.ToString("N4")</td>
             <td class="cell-number">@row.BufferPercent?.ToString("N2")</td>
         </Row>
@@ -69,5 +69,9 @@
 </div>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
 }

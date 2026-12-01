@@ -55,9 +55,9 @@
             <td>
                 @* Names alone, as a recipe line's picker lists them (IngredientLinesGrid). *@
                 <PickField TItem="RawMaterial" Items="State.AddInOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Ingredient" ValueChanged="m => row.IngredientId = m?.Id" />
+                           Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />
             </td>
-            <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="v => row.Grams = v" Format="#,0.0###" Min="0" CssClass="cell-field" /></td>
+            <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))" Format="#,0.0###" Min="0" CssClass="cell-field" /></td>
             <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
             <td class="cell-number">@row.Cost.ToString("N2")</td>
         </Row>
@@ -70,6 +70,10 @@
 </div>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
 
     private LineGrid<IngredientLineRow>? _addIns;

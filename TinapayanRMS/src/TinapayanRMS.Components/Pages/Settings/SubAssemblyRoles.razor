@@ -11,22 +11,26 @@
         <th class="col-wide col-tick" data-title="A section in this role can be a line of another section of its product, as a sponge goes into the dough. Not for Packaging.">Into other sections</th>
     </Header>
     <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(SubAssemblyRoleRow.Name), static (SubAssemblyRoleRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
         <td class="cell-tick">
             @if (!row.IsBlank || !row.IsNew)
             {
-                <SfCheckBox TChecked="bool" Checked="row.IsProductOwned" CheckedChanged="v => row.IsProductOwned = v" Disabled="!row.CanTick" />
+                <SfCheckBox TChecked="bool" Checked="row.IsProductOwned" CheckedChanged="@(Cells.Of(row, nameof(SubAssemblyRoleRow.IsProductOwned), static (SubAssemblyRoleRow r, bool v) => r.IsProductOwned = v))" Disabled="!row.CanTick" />
             }
         </td>
         <td class="cell-tick">
             @if (!row.IsBlank || !row.IsNew)
             {
-                <SfCheckBox TChecked="bool" Checked="row.CanGoIntoOtherSections" CheckedChanged="v => row.CanGoIntoOtherSections = v" Disabled="!row.CanTick" />
+                <SfCheckBox TChecked="bool" Checked="row.CanGoIntoOtherSections" CheckedChanged="@(Cells.Of(row, nameof(SubAssemblyRoleRow.CanGoIntoOtherSections), static (SubAssemblyRoleRow r, bool v) => r.CanGoIntoOtherSections = v))" Disabled="!row.CanTick" />
             }
         </td>
     </Row>
 </LookupTable>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 }

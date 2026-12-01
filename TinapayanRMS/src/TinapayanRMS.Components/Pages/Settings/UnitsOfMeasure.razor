@@ -9,11 +9,15 @@
         <th>Abbreviation</th>
     </Header>
     <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
-        <td><TextField Value="@row.Abbreviation" ValueChanged="v => row.Abbreviation = v" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(UnitOfMeasureRow.Name), static (UnitOfMeasureRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Abbreviation" ValueChanged="@(Cells.Of(row, nameof(UnitOfMeasureRow.Abbreviation), static (UnitOfMeasureRow r, string v) => r.Abbreviation = v))" CssClass="cell-field" /></td>
     </Row>
 </LookupTable>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 }

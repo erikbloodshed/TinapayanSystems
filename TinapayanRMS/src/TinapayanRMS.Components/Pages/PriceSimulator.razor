@@ -73,14 +73,14 @@
                     <Row Context="row">
                         <td>
                             <PickField TItem="RawMaterial" Items="State!.Materials" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="420px"
-                                       Value="row.Material" ValueChanged="m => row.MaterialId = m?.Id">
+                                       Value="row.Material" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.MaterialId), static (SimulatedPriceChange r, RawMaterial? m) => r.MaterialId = m?.Id))">
                                 <ItemTemplate Context="material"><span class="pick-columns"><span>@material.Name</span><span class="muted">@material.Category?.Name</span></span></ItemTemplate>
                             </PickField>
                         </td>
                         <td class="cell-text">@row.UnitName</td>
                         <td class="cell-number">@row.CurrentPrice?.ToString("N2")</td>
-                        <td><NumberField TValue="decimal?" Value="row.NewPrice" ValueChanged="v => row.NewPrice = v" Format="N2" Min="0" CssClass="cell-field" /></td>
-                        <td><NumberField TValue="decimal?" Value="row.ChangePercent" ValueChanged="v => row.ChangePercent = v" Format="N2" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.NewPrice" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.NewPrice), static (SimulatedPriceChange r, decimal? v) => r.NewPrice = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.ChangePercent" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.ChangePercent), static (SimulatedPriceChange r, decimal? v) => r.ChangePercent = v))" Format="N2" CssClass="cell-field" /></td>
                     </Row>
                 </LineGrid>
             </div>
@@ -139,6 +139,10 @@
 </div>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     private SfGrid<PriceSimulatorProductRow>? _products;
 
     /// <summary>The products as the table last showed them, in its sort and with its filters; null until it has.</summary>

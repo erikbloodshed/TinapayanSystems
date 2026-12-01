@@ -22,7 +22,7 @@
             else
             {
                 <PickField TItem="RawMaterial" Items="Materials" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="460px"
-                           Value="row.PackagingMaterial" ValueChanged="m => row.PackagingMaterialId = m?.Id">
+                           Value="row.PackagingMaterial" ValueChanged="@(Cells.Of(row, nameof(PackagingLineRow.PackagingMaterialId), static (PackagingLineRow r, RawMaterial? m) => r.PackagingMaterialId = m?.Id))">
                     <ItemTemplate Context="material">
                         <span class="pick-columns pick-columns-4">
                             <span>@material.Name</span>
@@ -34,7 +34,7 @@
                 </PickField>
             }
         </td>
-        <td><NumberField TValue="decimal?" Value="row.QtyPerUnit" ValueChanged="v => row.QtyPerUnit = v" Format="#,0.0###" Min="0" ReadOnly="ReadOnly" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.QtyPerUnit" ValueChanged="@(Cells.Of(row, nameof(PackagingLineRow.QtyPerUnit), static (PackagingLineRow r, decimal? v) => r.QtyPerUnit = v))" Format="#,0.0###" Min="0" ReadOnly="ReadOnly" CssClass="cell-field" /></td>
         <td>
             @if (ReadOnly || row.UnitOptions.Count == 0)
             {
@@ -43,7 +43,7 @@
             else
             {
                 <PickField TItem="PackagingUnitChoice" Items="row.UnitOptions" TextField="Abbreviation" CssClass="cell-field" Deferred="true"
-                           Value="row.UnitOptions.FirstOrDefault(o => o.Key == row.UnitKey)" ValueChanged="o => { if (o is not null) row.UnitKey = o.Key; }" />
+                           Value="row.UnitOptions.FirstOrDefault(o => o.Key == row.UnitKey)" ValueChanged="@(Cells.Of(row, nameof(PackagingLineRow.UnitKey), static (PackagingLineRow r, PackagingUnitChoice? o) => { if (o is not null) { r.UnitKey = o.Key; } }))" />
             }
         </td>
         <td class="cell-number">@row.UnitCost.ToString("N4")</td>
@@ -52,6 +52,10 @@
 </LineGrid>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     [Parameter, EditorRequired] public ObservableCollection<PackagingLineRow> Items { get; set; } = null!;
 
     [Parameter] public Func<PackagingLineRow>? NewItem { get; set; }

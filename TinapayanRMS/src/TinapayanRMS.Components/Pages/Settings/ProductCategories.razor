@@ -15,17 +15,21 @@
         <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
     </Header>
     <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="v => row.WastagePercent = v" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="v => row.LaborPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="v => row.OverheadPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="v => row.AdministrativePercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="v => row.MarkupPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="v => row.MarkupFloorPercent = v" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.WastagePercent), static (ProductCategoryRow r, decimal? v) => r.WastagePercent = v))" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.LaborPercent), static (ProductCategoryRow r, decimal? v) => r.LaborPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.OverheadPercent), static (ProductCategoryRow r, decimal? v) => r.OverheadPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.AdministrativePercent), static (ProductCategoryRow r, decimal? v) => r.AdministrativePercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupFloorPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupFloorPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
     </Row>
 </LookupTable>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
     // A blank percentage shows, greyed, the figure it stands for (the shop-wide Wastage %, Costing Defaults' own), but only

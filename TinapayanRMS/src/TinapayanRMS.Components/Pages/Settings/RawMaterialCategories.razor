@@ -10,14 +10,18 @@
         <th class="col-wide" data-title="Ingredient: bought or linked. Made: made ingredients only. Packaging: packaging.">Type</th>
     </Header>
     <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="v => row.Name = v" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Name), static (RawMaterialCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
         <td>
             <PickField TItem="RawMaterialCategoryType?" Items="State!.Types" CssClass="cell-field" Deferred="true"
-                       Value="@(row.IsBlank ? null : row.Type)" ValueChanged="t => row.Type = t ?? RawMaterialCategoryType.Ingredient" />
+                       Value="@(row.IsBlank ? null : row.Type)" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Type), static (RawMaterialCategoryRow r, RawMaterialCategoryType? t) => r.Type = t ?? RawMaterialCategoryType.Ingredient))" />
         </td>
     </Row>
 </LookupTable>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 }
