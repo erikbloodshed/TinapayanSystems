@@ -5,7 +5,7 @@ namespace TinapayanRMS.Domain.Entities;
 /// <summary>
 /// A folder of the Products list, made and named by the user, as in a file explorer: it holds products (Product.FolderId)
 /// and other folders (ParentId), as deep as wanted. It isn't a category: a product's category is its own, and the list's
-/// category filter finds a category's products wherever they're filed. A folder is in one stage, as is everything in it
+/// search in categories finds a category's products wherever they're filed. A folder is in one stage, as is everything in it
 /// (ProductFolderRules), and moving it to the other stage takes the folders and products in it along.
 /// </summary>
 public sealed class ProductFolder

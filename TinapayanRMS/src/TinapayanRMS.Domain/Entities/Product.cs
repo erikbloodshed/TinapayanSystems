@@ -12,7 +12,7 @@ public sealed class Product
     public string? Description { get; set; }
 
     /// <summary>
-    /// What kind of product it is (Breads, Cakes, …): the Products list's category filter, the Wastage % its category may
+    /// What kind of product it is (Breads, Cakes, …): the Products list's search in categories, the Wastage % its category may
     /// set, and the category on a printout. Optional: null for an uncategorized product. It isn't a folder (FolderId).
     /// </summary>
     public int? CategoryId { get; set; }

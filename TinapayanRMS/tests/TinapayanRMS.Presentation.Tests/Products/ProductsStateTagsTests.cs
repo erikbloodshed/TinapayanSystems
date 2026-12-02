@@ -61,7 +61,6 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         (await state.View.AddTagAsync(" holiday ")).Id.Should().Be(holidayId, "a name in another case is the same tag");
         var bestSeller = await state.View.AddTagAsync("Best seller");
         state.View.Tags.Select(t => t.Name).Should().Equal("Best seller", "Holiday");
-        state.View.List.Filters.TagFilters.Select(f => f.Label).Should().Equal("All tags", "Best seller", "Holiday", "Untagged");
 
         state.Draft.EditingName = "Ensaymada";
         PickTags(state, [bestSeller.Id]);
@@ -72,14 +71,13 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task The_tag_filter_shows_a_tags_products_in_their_folders_with_the_category_filter_and_follows_the_tags() => UiThread.RunAsync(async () =>
+    public Task A_search_in_tags_shows_the_products_carrying_one_whose_name_holds_it_and_follows_the_tags() => UiThread.RunAsync(async () =>
     {
         var holidayId = await AddTagAsync("Holiday");
         var giftId = await AddTagAsync("Gift");
-        var breadsCategory = await AddCategoryAsync("Breads");
-        var pandesalId = await SaveProductAsync("Pandesal", breadsCategory);
+        var pandesalId = await SaveProductAsync("Pandesal");
         var bibingkaId = await SaveProductAsync("Bibingka");
-        var ensaymadaId = await SaveProductAsync("Ensaymada", breadsCategory);
+        var ensaymadaId = await SaveProductAsync("Ensaymada");
         var oldBunId = await SaveProductAsync("Old Bun");
         await TagAsync(pandesalId, holidayId);
         await TagAsync(bibingkaId, holidayId, giftId);
@@ -88,37 +86,27 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         var state = await LoadedStateAsync();
         var list = state.View.List;
 
-        list.Filters.TagFilters.Select(f => f.Label).Should().Equal("All tags", "Gift", "Holiday", "Untagged");
-        list.Filters.TagFilter = list.Filters.TagFilters.Single(f => f.Label == "Holiday");
-        list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, bibingkaId]);
-        list.ProductTree.DeletedFolder.Children.Select(c => c.Title).Should().Equal(["Old Bun"], "the Deleted folder is filtered too");
+        list.Filters.SearchBy = ProductSearchField.Tags;
+        list.Filters.SearchPlaceholder.Should().Be("Search tags");
+        list.SearchText = "holi";
+        list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, bibingkaId], "a tag's name holds it, in any case");
+        list.ProductTree.DeletedFolder.Children.Select(c => c.Title).Should().Equal(["Old Bun"], "the Deleted folder is searched too");
 
-        list.Filters.CategoryFilter = list.Filters.CategoryFilters.Single(f => f.Label == "Breads");
-        list.VisibleProducts.Select(p => p.Id).Should().Equal([pandesalId], "with the category filter, both have to match");
-        list.Filters.CategoryFilter = new ProductCategoryFilter.All();
-
-        list.Filters.TagFilter = new ProductTagFilter.Untagged();
-        list.VisibleProducts.Select(p => p.Id).Should().Equal(ensaymadaId);
-
-        // A product tagged since shows once the list reads the tags again.
-        list.Filters.TagFilter = list.Filters.TagFilters.Single(f => f.Label == "Gift");
+        // A product tagged since shows once the list reads the tags again; so does one whose tag is renamed to match.
+        list.SearchText = "gift";
+        list.VisibleProducts.Select(p => p.Id).Should().Equal(bibingkaId);
         await TagAsync(ensaymadaId, giftId);
         await state.LoadCommand.ExecuteAsync();
         list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([bibingkaId, ensaymadaId]);
-
-        // Renamed in Settings, the tag keeps its place picked; deleted, the filter goes back to All tags.
-        await new ProductTagRepository(CreateDbContextFactory()).UpdateAsync(new ProductTag { Id = giftId, Name = "Gift box" }, Cancellation);
+        list.SearchText = "christmas";
+        await new ProductTagRepository(CreateDbContextFactory()).UpdateAsync(new ProductTag { Id = holidayId, Name = "Christmas" }, Cancellation);
         await state.LoadCommand.ExecuteAsync();
-        list.Filters.TagFilter.Should().Be(new ProductTagFilter.Tag(giftId, "Gift box"));
-        await new ProductTagRepository(CreateDbContextFactory()).DeleteAsync(giftId, Cancellation);
-        await state.LoadCommand.ExecuteAsync();
-        list.Filters.TagFilter.Should().Be(new ProductTagFilter.All());
-        list.Filters.TagFilters.Select(f => f.Label).Should().Equal("All tags", "Holiday", "Untagged");
+        list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, bibingkaId]);
 
-        // New clears the filters, so its row shows.
-        list.Filters.TagFilter = list.Filters.TagFilters.Single(f => f.Label == "Holiday");
-        list.NewInList();
-        list.Filters.TagFilter.Should().Be(new ProductTagFilter.All());
+        // Back on products, the same text looks in the names.
+        list.SearchText = "pan";
+        list.Filters.SearchBy = ProductSearchField.Products;
+        list.VisibleProducts.Select(p => p.Id).Should().Equal(pandesalId);
     });
 
     // As the Tags box picks: one undo step.

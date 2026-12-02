@@ -23,6 +23,13 @@ public sealed class ProductTagIndex
     /// <summary>The tags <paramref name="productId"/> carries, by id in order; none for a product with none, or a new one.</summary>
     public IReadOnlyList<int> Of(int productId) => _byProduct.GetValueOrDefault(productId) ?? [];
 
+    /// <summary>Each product's tags' names among <paramref name="tags"/>, by product: what the list's tag search looks in.</summary>
+    public IReadOnlyDictionary<int, string[]> NamesByProduct(IEnumerable<ProductTag> tags)
+    {
+        var names = tags.ToDictionary(t => t.Id, t => t.Name);
+        return _byProduct.ToDictionary(p => p.Key, p => p.Value.Select(id => names.GetValueOrDefault(id)).OfType<string>().ToArray());
+    }
+
     /// <summary>Whether <paramref name="other"/> has the same products carrying the same tags.</summary>
     public bool HasSameLinksAs(ProductTagIndex other) =>
         _byProduct.Count == other._byProduct.Count

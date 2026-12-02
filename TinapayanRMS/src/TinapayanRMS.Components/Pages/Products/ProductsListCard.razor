@@ -1,8 +1,8 @@
 @inherits ListCardBase
-@* Products' list: a search box; the list's commands as icons, and the category and tag filters; the
+@* Products' list: the list's commands as icons, then a search, in the products' names, their categories' or their tags'; the
    products in a folder for their stage (Production, Innovation), then in the user's own folders, as deep as they go, as
    in a file explorer; the deleted ones in a Deleted folder at the end; and what the last move did, with Undo. A folder
-   isn't a category: the filter finds a category's products wherever they're filed. Dragging products, or one folder,
+   isn't a category: a category search finds its products wherever they're filed. Dragging products, or one folder,
    onto a folder moves them there, saved at once, the list scrolling as the pointer nears its top or bottom; so do Cut
    (Ctrl+X) and Paste (Ctrl+V) on a folder, the rows cut faded till then. A deleted product only comes back by Restore,
    from its menu. A name is
@@ -10,10 +10,6 @@
 <section class="card list-card tree-card">
     <div class="list-heading">
         <h2 class="section-header">Products</h2>
-        @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
-        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <TextField @bind-Value="List.SearchText" Placeholder="Search products" CssClass="list-search" />
-        </CascadingValue>
     </div>
 
     <div class="list-toolbar">
@@ -25,16 +21,14 @@
         <ActionButton Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" OnClick="() => Commands.Run(List.CollapseAllCommand, null)" />
     </div>
 
-    @* A row of their own, the two sharing it. Not one of the form's boxes either: picking a category or a tag changes
-       nothing to save. *@
+    @* What the search looks in, then the search, on a row of their own under the buttons. Not the form's boxes: they keep
+       the cursor, and what's typed, when another record takes the form, and change nothing to save. *@
     <div class="list-filter-row">
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <PickField ID="product-category-filter" TItem="ProductCategoryFilter" Items="List.Filters.CategoryFilters" TextField="Label"
-                       @bind-Value="List.Filters.CategoryFilter" CssClass="list-filter"
-                       Tooltip="Show only one category's products, in their folders" />
-            <PickField ID="product-tag-filter" TItem="ProductTagFilter" Items="List.Filters.TagFilters" TextField="Label"
-                       @bind-Value="List.Filters.TagFilter" CssClass="list-filter"
-                       Tooltip="Show only the products carrying one tag, in their folders" />
+            <PickField ID="product-search-by" TItem="ProductSearchField?" Items="ProductListFilters.SearchFields" TextOf="ProductListFilters.LabelOf"
+                       Value="List.Filters.SearchBy" ValueChanged="f => List.Filters.SearchBy = f ?? ProductSearchField.Products" CssClass="list-search-by"
+                       Tooltip="What the search looks in: the products' names, their categories' or their tags'" />
+            <TextField @bind-Value="List.SearchText" Placeholder="@List.Filters.SearchPlaceholder" CssClass="list-search" />
         </CascadingValue>
     </div>
 

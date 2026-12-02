@@ -1,155 +1,127 @@
-using System.Collections.ObjectModel;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Presentation.Products;
 
+/// <summary>What the Products list's search looks in: the products' names, their categories' or their tags'.</summary>
+public enum ProductSearchField
+{
+    Products,
+    Categories,
+    Tags,
+}
+
 /// <summary>
-/// The pickers under the Products list's toolbar that narrow it to some products (ProductsList.Filters; ProductsListCard
-/// draws them): the category filter and the tag filter. Each shows only the products it takes, in their folders, as a
-/// search shows its matches; with the search, a product has to match them all. None is a form's edit, so none is an undo
-/// step.
+/// The picker beside the Products list's search that says what it looks in (ProductsList.Filters; ProductsListCard draws
+/// it): the products' names, their categories' or their tags'. A product shows while what's searched for is in its name,
+/// its category's name or one of its tags' names, each in its folder, with only the folders holding one showing. Not a
+/// form's edit, so no undo step.
 /// </summary>
-/// <param name="categories">Every category, by name, as the view binds them: the category filter's choices.</param>
-/// <param name="changed">What follows a pick changing: the list shows what the filters take (ProductsList.FilterChanged).</param>
+/// <param name="categories">Every category, by name, as the view binds them: the names a category search looks in.</param>
+/// <param name="changed">What follows a change to what's searched: the list shows what it finds (ProductsList.FilterChanged).</param>
 public sealed class ProductListFilters(IReadOnlyList<ProductCategory> categories, Action changed) : ObservableState
 {
-    private ProductCategoryFilter _categoryFilter = new ProductCategoryFilter.All();
-    /// <summary>
-    /// The list's category filter: every product, or only a category's (or the uncategorized ones), each in its folder,
-    /// with only the folders holding one showing, as a search shows its matches. With the search, both have to match.
-    /// </summary>
-    public ProductCategoryFilter CategoryFilter
+    /// <summary>The picker's choices, as it takes them.</summary>
+    public static IReadOnlyList<ProductSearchField?> SearchFields { get; } = [ProductSearchField.Products, ProductSearchField.Categories, ProductSearchField.Tags];
+
+    /// <summary>What the picker shows for <paramref name="field"/>.</summary>
+    public static string LabelOf(ProductSearchField? field) => field switch
     {
-        get => _categoryFilter;
+        ProductSearchField.Categories => "Categories",
+        ProductSearchField.Tags => "Tags",
+        _ => "Products",
+    };
+
+    private ProductSearchField _searchBy = ProductSearchField.Products;
+    /// <summary>What the search looks in: the products' names (as it starts), their categories' or their tags'.</summary>
+    public ProductSearchField SearchBy
+    {
+        get => _searchBy;
         set
         {
-            var filter = value ?? new ProductCategoryFilter.All();
-            if (RaiseAndSetIfChanged(ref _categoryFilter, filter))
+            if (RaiseAndSetIfChanged(ref _searchBy, value))
             {
+                RaisePropertyChanged(nameof(SearchPlaceholder));
                 changed();
             }
         }
     }
 
-    /// <summary>The category filter's choices: All categories, each category by name, then Uncategorized.</summary>
-    public ObservableCollection<ProductCategoryFilter> CategoryFilters { get; } = [new ProductCategoryFilter.All(), new ProductCategoryFilter.Uncategorized()];
-
-    private ProductTagFilter _tagFilter = new ProductTagFilter.All();
-    /// <summary>
-    /// The list's tag filter: every product, or only those carrying a tag (or none), each in its folder, as the category
-    /// filter shows a category's. With the search and the category filter, all have to match.
-    /// </summary>
-    public ProductTagFilter TagFilter
+    /// <summary>The search box's placeholder, saying what it looks in.</summary>
+    public string SearchPlaceholder => SearchBy switch
     {
-        get => _tagFilter;
-        set
-        {
-            var filter = value ?? new ProductTagFilter.All();
-            if (RaiseAndSetIfChanged(ref _tagFilter, filter))
-            {
-                changed();
-            }
-        }
-    }
+        ProductSearchField.Categories => "Search categories",
+        ProductSearchField.Tags => "Search tags",
+        _ => "Search products",
+    };
 
-    /// <summary>The tag filter's choices: All tags, each tag by name, then Untagged.</summary>
-    public ObservableCollection<ProductTagFilter> TagFilters { get; } = [new ProductTagFilter.All(), new ProductTagFilter.Untagged()];
+    /// <summary>Each category's name, by id, as last read (<see cref="TakeCategories"/>).</summary>
+    private Dictionary<int, string> _categoryNames = [];
 
-    /// <summary>Which tags each product carries, as the view last read them (<see cref="TakeTags"/>).</summary>
-    private ProductTagIndex _tagIndex = ProductTagIndex.Empty;
+    /// <summary>Each product's tags' names, by product, as last read (<see cref="TakeTags"/>).</summary>
+    private IReadOnlyDictionary<int, string[]> _tagNames = new Dictionary<int, string[]>();
 
     /// <summary>
-    /// What the filters pick now, as a value: the list filters again only when it changes. With a tag picked, the index it
-    /// goes by is part of it, so products tagged or untagged since show or go.
+    /// What the search looks in now, as a value: the list filters again only when it changes. Searching categories or tags,
+    /// the names it looks in are part of it, so a category or tag renamed, or a product tagged or untagged, since shows or
+    /// goes as the list reads them again.
     /// </summary>
-    public ProductListPicks Picks => new(CategoryFilter, TagFilter, TagFilter is ProductTagFilter.All ? null : _tagIndex);
+    public ProductListPicks Picks => new(
+        SearchBy,
+        SearchBy == ProductSearchField.Categories ? _categoryNames : null,
+        SearchBy == ProductSearchField.Tags ? _tagNames : null);
 
-    /// <summary>Whether a filter is on: the list shows only some products.</summary>
-    public bool IsOn => Picks.IsOn;
-
-    /// <summary>
-    /// The category filter's choices follow the categories: one renamed keeps its place picked, under its new name, and the
-    /// filter on one deleted goes back to All categories.
-    /// </summary>
-    public void RefreshCategoryFilters()
+    /// <summary>The categories read again (the screen's category list follows them): a category search looks in their names now.</summary>
+    public void TakeCategories()
     {
-        var choices = ProductCategoryFilter.ChoicesFor(categories);
-        if (choices.SequenceEqual(CategoryFilters))
+        Dictionary<int, string> names = categories.ToDictionary(c => c.Id, c => c.Name);
+        if (names.Count == _categoryNames.Count && names.All(n => _categoryNames.TryGetValue(n.Key, out var name) && name == n.Value))
         {
             return;
         }
 
-        var picked = CategoryFilter switch
-        {
-            ProductCategoryFilter.Category category => choices.OfType<ProductCategoryFilter.Category>().FirstOrDefault(c => c.Id == category.Id),
-            ProductCategoryFilter.All or ProductCategoryFilter.Uncategorized => CategoryFilter,
-        };
-        CategoryFilters.Clear();
-        foreach (var choice in choices)
-        {
-            CategoryFilters.Add(choice);
-        }
-
-        CategoryFilter = picked ?? new ProductCategoryFilter.All();
-    }
-
-    /// <summary>
-    /// The tags read again (ProductsState's load, or one typed into a form): the tag filter's choices follow them, as the
-    /// category filter's follow the categories, and with a tag picked, the products it shows follow which carry it now.
-    /// </summary>
-    public void TakeTags(IEnumerable<ProductTag> tags, ProductTagIndex index)
-    {
-        var linksChanged = !index.HasSameLinksAs(_tagIndex);
-        _tagIndex = index;
-
-        var choices = ProductTagFilter.ChoicesFor(tags);
-        if (!choices.SequenceEqual(TagFilters))
-        {
-            var picked = TagFilter switch
-            {
-                ProductTagFilter.Tag tag => choices.OfType<ProductTagFilter.Tag>().FirstOrDefault(t => t.Id == tag.Id),
-                ProductTagFilter.All or ProductTagFilter.Untagged => TagFilter,
-            };
-            TagFilters.Clear();
-            foreach (var choice in choices)
-            {
-                TagFilters.Add(choice);
-            }
-
-            if (picked != TagFilter)
-            {
-                // A rename or a delete: the setter refilters the list.
-                TagFilter = picked ?? new ProductTagFilter.All();
-                return;
-            }
-        }
-
-        // The page redraws the choices with the view's load or the form that added one; the list filters again only for
-        // links changed under a tag picked.
-        if (linksChanged && TagFilter is not ProductTagFilter.All)
+        _categoryNames = names;
+        if (SearchBy == ProductSearchField.Categories)
         {
             changed();
         }
     }
 
-    /// <summary>Every filter back on all products, for a row the list has to show.</summary>
-    public void Clear()
+    /// <summary>
+    /// The tags and which products carry them, read again (ProductsState's load, or a tag typed into a form): a tag search
+    /// looks in their names now.
+    /// </summary>
+    public void TakeTags(IEnumerable<ProductTag> tags, ProductTagIndex index)
     {
-        CategoryFilter = new ProductCategoryFilter.All();
-        TagFilter = new ProductTagFilter.All();
+        var names = index.NamesByProduct(tags);
+        if (names.Count == _tagNames.Count && names.All(n => _tagNames.TryGetValue(n.Key, out var had) && had.SequenceEqual(n.Value)))
+        {
+            return;
+        }
+
+        _tagNames = names;
+        if (SearchBy == ProductSearchField.Tags)
+        {
+            changed();
+        }
     }
 }
 
-/// <summary>What the Products list's filters pick (<see cref="ProductListFilters.Picks"/>): a product shows when each takes it.</summary>
-/// <param name="Category">The category filter's pick.</param>
-/// <param name="Tag">The tag filter's pick.</param>
-/// <param name="TagIndex">Which tags each product carries, while a tag filter is on; null with none.</param>
-public readonly record struct ProductListPicks(ProductCategoryFilter Category, ProductTagFilter Tag, ProductTagIndex? TagIndex)
+/// <summary>What the Products list's search looks in (<see cref="ProductListFilters.Picks"/>).</summary>
+/// <param name="By">The products' names, their categories' or their tags'.</param>
+/// <param name="CategoryNames">Each category's name, by id, while searching categories; null otherwise.</param>
+/// <param name="TagNames">Each product's tags' names, by product, while searching tags; null otherwise.</param>
+public readonly record struct ProductListPicks(
+    ProductSearchField By, IReadOnlyDictionary<int, string>? CategoryNames, IReadOnlyDictionary<int, string[]>? TagNames)
 {
-    /// <summary>Whether a filter is on: the list shows only some products.</summary>
-    public bool IsOn => Category is not ProductCategoryFilter.All || Tag is not ProductTagFilter.All;
+    /// <summary>Whether <paramref name="search"/>, typed into the list's search, is in what it looks in for <paramref name="product"/>, in any case.</summary>
+    public bool Matches(Product product, string search) => By switch
+    {
+        ProductSearchField.Categories => product.CategoryId is { } id
+            && CategoryNames?.GetValueOrDefault(id) is { } category && Holds(category, search),
+        ProductSearchField.Tags => TagNames?.GetValueOrDefault(product.Id) is { } tags && tags.Any(tag => Holds(tag, search)),
+        _ => Holds(product.Name, search),
+    };
 
-    /// <summary>Whether every filter takes <paramref name="product"/>.</summary>
-    public bool Shows(Product product) => Category.Shows(product) && (TagIndex is null || Tag.Shows(TagIndex.Of(product.Id)));
+    private static bool Holds(string name, string search) => name.Contains(search, StringComparison.CurrentCultureIgnoreCase);
 }

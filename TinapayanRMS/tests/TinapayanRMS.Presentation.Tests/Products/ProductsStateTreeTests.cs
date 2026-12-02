@@ -591,8 +591,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.SearchText = string.Empty;
         await RunAsync(state.View.List.TreeShortcut("F2")!);
-        state.View.List.Filters.CategoryFilter = new ProductCategoryFilter.Uncategorized();
-        state.View.List.TreeNameEdit.Should().BeNull("and so may the category filter");
+        state.View.List.Filters.SearchBy = ProductSearchField.Categories;
+        state.View.List.TreeNameEdit.Should().BeNull("and so may changing what the search looks in");
 
         state.ErrorMessage.Should().BeNull();
         (await NameOfAsync(mamonId)).Should().Be("Mamon");
@@ -985,7 +985,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task The_category_filter_shows_a_categorys_products_wherever_they_are_filed_and_its_choices_follow_the_categories() => UiThread.RunAsync(async () =>
+    public Task A_search_in_categories_shows_a_categorys_products_wherever_they_are_filed_and_follows_the_categories() => UiThread.RunAsync(async () =>
     {
         var breadsCategory = await AddProductCategoryAsync("Breads");
         var cakesCategory = await AddProductCategoryAsync("Cakes");
@@ -995,59 +995,42 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var pandesalId = await SaveProductAsync("Pandesal", bakeryId, ProductStage.Production, breadsCategory);
         var bibingkaId = await SaveProductAsync("Bibingka", holidayId, ProductStage.Production, cakesCategory);
         var testBunId = await SaveProductAsync("Test Bun", trialsId, categoryId: breadsCategory);
-        var looseId = await SaveProductAsync("Loose Loaf", null, ProductStage.Production);
+        await SaveProductAsync("Loose Loaf", null, ProductStage.Production);
         var oldBunId = await SaveProductAsync("Old Bun", null, categoryId: breadsCategory);
         await new ProductRepository(CreateDbContextFactory()).DeleteAsync(oldBunId, Cancellation);
         var state = await LoadedStateAsync();
-        var tree = state.View.List.ProductTree;
+        var list = state.View.List;
+        var tree = list.ProductTree;
 
-        state.View.List.Filters.CategoryFilters.Select(f => f.Label).Should().Equal("All categories", "Breads", "Cakes", "Uncategorized");
-        state.View.List.Filters.CategoryFilter.Should().Be(new ProductCategoryFilter.All());
+        list.Filters.SearchBy.Should().Be(ProductSearchField.Products, "the search starts in the products' names");
+        list.Filters.SearchBy = ProductSearchField.Categories;
+        list.Filters.SearchPlaceholder.Should().Be("Search categories");
+        list.SearchText = "BREAD";
 
-        state.View.List.Filters.CategoryFilter = state.View.List.Filters.CategoryFilters.Single(f => f.Label == "Breads");
-
-        state.View.List.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, testBunId]);
+        list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, testBunId], "a category's name holds it, in any case");
         TitlesIn(tree.StageFolder(ProductStage.Production)).Should().Equal(["Bakery"], "only the folders holding a match show");
         TitlesIn(tree.Folder(bakeryId)!).Should().Equal("Pandesal");
         TitlesIn(tree.Folder(trialsId)!).Should().Equal("Test Bun");
-        TitlesIn(tree.DeletedFolder).Should().Equal(["Old Bun"], "the Deleted folder is filtered too");
+        TitlesIn(tree.DeletedFolder).Should().Equal(["Old Bun"], "the Deleted folder is searched too");
         tree.Folder(bakeryId)!.Count.Should().Be(1);
 
-        state.View.List.SearchText = "test";
-        state.View.List.VisibleProducts.Select(p => p.Id).Should().Equal([testBunId], "with a search, both have to match");
-        state.View.List.SearchText = string.Empty;
+        // A product opened from elsewhere that the search hides shows: the search goes, and what it looks in stays.
+        list.SearchText = "cake";
+        state.OpenRecord(pandesalId);
+        list.SearchText.Should().BeEmpty();
+        list.Filters.SearchBy.Should().Be(ProductSearchField.Categories);
+        tree.Folder(bakeryId)!.Count.Should().Be(2);
 
-        state.View.List.Filters.CategoryFilter = new ProductCategoryFilter.Uncategorized();
-        state.View.List.VisibleProducts.Select(p => p.Id).Should().Equal(looseId);
-        TitlesIn(tree.StageFolder(ProductStage.Production)).Should().Equal("Loose Loaf");
-
-        // A product opened from elsewhere that the filter hides shows: the filter goes, which the list tells of as its own
-        // change, as the page watches the list and not the parts in it.
-        var filtersChanged = 0;
-        state.View.List.PropertyChanged += (_, e) => filtersChanged += e.PropertyName == nameof(ProductsList.Filters) ? 1 : 0;
-        state.OpenRecord(bibingkaId);
-        state.View.List.Filters.CategoryFilter.Should().Be(new ProductCategoryFilter.All());
-        filtersChanged.Should().BePositive("the page redraws the filter picker for a pick changed in code");
-        state.View.List.SelectedTreeNode.Should().BeSameAs(tree.Find(bibingkaId));
-
-        // Renamed in Settings, the category keeps its place picked; deleted, the filter goes back to All categories.
-        state.View.List.Filters.CategoryFilter = state.View.List.Filters.CategoryFilters.Single(f => f.Label == "Cakes");
+        // Renamed in Settings, a category is found by its new name as the list reads it again.
+        list.SearchText = "tortes";
+        list.VisibleProducts.Should().BeEmpty();
         await new ProductCategoryRepository(CreateDbContextFactory()).UpdateAsync(new ProductCategory { Id = cakesCategory, Name = "Cakes & Tortes" }, Cancellation);
-        filtersChanged = 0;
         await state.LoadCommand.ExecuteAsync();
-        state.View.List.Filters.CategoryFilter.Should().Be(new ProductCategoryFilter.Category(cakesCategory, "Cakes & Tortes"));
-        filtersChanged.Should().BePositive("the page redraws the filter's choices for a category renamed");
-        state.View.List.VisibleProducts.Select(p => p.Id).Should().Equal(bibingkaId);
+        list.VisibleProducts.Select(p => p.Id).Should().Equal(bibingkaId);
 
-        await new ProductCategoryRepository(CreateDbContextFactory()).DeleteAsync(cakesCategory, Cancellation);
-        await state.LoadCommand.ExecuteAsync();
-        state.View.List.Filters.CategoryFilter.Should().Be(new ProductCategoryFilter.All());
-        state.View.List.Filters.CategoryFilters.Select(f => f.Label).Should().Equal("All categories", "Breads", "Uncategorized");
-
-        // New Folder clears the filters, so its row shows.
-        state.View.List.Filters.CategoryFilter = state.View.List.Filters.CategoryFilters.Single(f => f.Label == "Breads");
-        await RunAsync(state.View.List.TreeMenuFor(tree.StageFolder(ProductStage.Production)).Single(i => i.Header == "New Folder"));
-        state.View.List.Filters.CategoryFilter.Should().Be(new ProductCategoryFilter.All());
+        // New Folder clears the search, so its row shows.
+        await RunAsync(list.TreeMenuFor(tree.StageFolder(ProductStage.Production)).Single(i => i.Header == "New Folder"));
+        list.SearchText.Should().BeEmpty();
         TitlesIn(tree.StageFolder(ProductStage.Production)).Should().Contain("New folder");
     });
 

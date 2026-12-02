@@ -67,7 +67,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         _logger = logger;
 
         // The lists the forms and the list read, bound first: each load merges into them rather than replacing them. The
-        // categories before the list's own subscription to them, so the category filter's choices read them changed.
+        // categories before the list's own subscription to them, so a category search reads them changed.
         _productCache.Connect()
             .SortAndBind(out _products, SortExpressionComparer<Product>.Ascending(p => p.Name))
             .Subscribe();

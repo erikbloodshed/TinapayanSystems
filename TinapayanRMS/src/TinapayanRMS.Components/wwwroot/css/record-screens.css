@@ -182,18 +182,21 @@
     margin-bottom: 8px;
 }
 
-/* Products' category filter, on a row of its own under the toolbar, as wide as the list. */
-/* The Products list's category and tag filters, side by side, sharing the list's width. */
+/* The Products list's search, under its buttons: what it looks in, then the box, as wide as what's left. */
 .list-filter-row {
     display: flex;
     gap: 6px;
     margin-bottom: 8px;
 }
 
-.list-filter-row .list-filter {
+.list-filter-row .list-search-by {
+    flex: 0 0 120px;
+}
+
+.list-filter-row .list-search {
     flex: 1 1 0;
     min-width: 0;
-    width: 100%;
+    width: auto;
 }
 
 .drop-down-items {
