@@ -503,7 +503,8 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>
     /// A version's sections put back, <paramref name="sections"/> built one for each of <paramref name="version"/>'s, in its
-    /// order: each known by the sub-assembly it had there, so its lines that were other sections still are, in recipe order.
+    /// order: each known by the sub-assembly it had there, so its lines that were other sections still are, in recipe order,
+    /// each at its place there among its role's (VersionSection.SortOrder) while it's still in that role.
     /// </summary>
     internal static List<ProductUsageEdit> KeyedAsIn(IReadOnlyList<ProductUsageEdit> sections, IReadOnlyList<VersionSection> version) =>
     [
@@ -511,7 +512,8 @@ public sealed class ProductRecipeDraft : ObservableState
             .Select((s, i) => s.Keyed(
                 version[i].SubAssemblyId,
                 [.. (version[i].SectionLines ?? []).Select(l => new UsedSectionEdit(l.SubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
-                version[i].IsUnlocked == true))
+                version[i].IsUnlocked == true,
+                s.Role?.Id == version[i].Role.Id ? version[i].SortOrder ?? 0 : 0))
             .Order(ProductUsageEdit.RecipeOrder),
     ];
 

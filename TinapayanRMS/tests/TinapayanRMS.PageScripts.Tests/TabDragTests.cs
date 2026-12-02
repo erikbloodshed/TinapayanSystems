@@ -5,8 +5,8 @@ namespace TinapayanRMS.PageScripts.Tests;
 
 /// <summary>
 /// A section's tab dragged onto another of its role's on the Recipe Structure (app.js's watchTabDrag, RecipeStructure's
-/// MoveTab): only a tab of the same drag group takes the drop, the click the release makes picks nothing, and a press that
-/// hardly moves is still a click on the tab.
+/// MoveTab): only a tab of the same drag group takes the drop, which names both by their keys (data-tab-key), the click the
+/// release makes picks nothing, after Escape too, and a press that hardly moves is still a click on the tab.
 /// </summary>
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class TabDragTests(EdgeBrowser edge)
@@ -16,8 +16,8 @@ public sealed class TabDragTests(EdgeBrowser edge)
         <style>body { margin: 20px; } #tabs { display: flex; gap: 2px; } .recipe-tab { padding: 6px 12px; user-select: none; }</style>
         <div id="tabs" role="tablist">
             <button class="recipe-tab" id="dough">Dough</button>
-            <button class="recipe-tab" id="ube" data-drag-group="2">Filling: Ube</button>
-            <button class="recipe-tab" id="cheese" data-drag-group="2">Filling: Cheese</button>
+            <button class="recipe-tab" id="ube" data-drag-group="2" data-tab-key="41">Filling: Ube</button>
+            <button class="recipe-tab" id="cheese" data-drag-group="2" data-tab-key="-3">Filling: Cheese</button>
             <button class="recipe-tab" id="packaging">Packaging</button>
         </div>
         """;
@@ -37,8 +37,8 @@ public sealed class TabDragTests(EdgeBrowser edge)
     private static Task<string[]> ClicksAsync(ScriptPage page) => page.EvaluateAsync<string[]>("window.clicks");
 
     [Test]
-    [Arguments("#cheese", "#ube", "[2,1]")]
-    [Arguments("#ube", "#cheese", "[1,2]")]
+    [Arguments("#cheese", "#ube", "[\"-3\",\"41\"]")]
+    [Arguments("#ube", "#cheese", "[\"41\",\"-3\"]")]
     public async Task A_tab_dragged_onto_another_of_its_group_is_moved_there_and_isnt_clicked(string from, string onto, string moved)
     {
         await using var page = await OpenTabsAsync();
@@ -76,13 +76,19 @@ public sealed class TabDragTests(EdgeBrowser edge)
     }
 
     [Test]
-    public async Task Escape_drops_nothing_and_a_press_that_hardly_moves_is_a_click()
+    public async Task Escape_drops_nothing_its_release_picks_nothing_and_a_press_that_hardly_moves_is_a_click()
     {
         await using var page = await OpenTabsAsync();
 
+        // Dragged off and back over the tab, Escape, then let go on it: the release's click comes long after Escape.
         await page.DragAsync("#cheese", await page.MiddleOfAsync("#ube"), release: false);
+        var cheese = await page.MiddleOfAsync("#cheese");
+        await page.Page.Mouse.MoveAsync(cheese.X, cheese.Y, new() { Steps = 4 });
         await page.Keyboard.PressAsync("Escape");
+        await page.Page.WaitForTimeoutAsync(100);
         await page.Page.Mouse.UpAsync();
+        (await ClicksAsync(page)).Should().BeEmpty("the release ends the drag Escape cancelled");
+
         await page.Page.ClickAsync("#cheese");
 
         (await page.CallsOfAsync("MoveTab")).Should().BeEmpty();

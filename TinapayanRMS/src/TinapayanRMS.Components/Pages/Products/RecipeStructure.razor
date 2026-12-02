@@ -6,7 +6,7 @@
    three ways in and Delete Sub-Assembly. Under the tabs, the form for the tab showing. The strip and the heading stay
    put while the form under them scrolls. A section's tab is dragged onto another of its role's to take its place
    (app.js's watchTabDrag, ProductRecipe.MoveRecipeTab): only one whose role the recipe has another section in carries a
-   drag group, the role's id. *@
+   drag group, the role's id, and its section's key, which the drop names it by. *@
 <div class="recipe-structure">
     <div class="recipe-heading">
         <h2 class="panel-header">Recipe Structure</h2>
@@ -36,7 +36,7 @@
         @foreach (var tab in State.Recipe.RecipeTabs)
         {
             var recipeTab = tab;
-            <button type="button" role="tab" class="recipe-tab @(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "active" : "")" data-drag-group="@DragGroupOf(recipeTab)"
+            <button type="button" role="tab" class="recipe-tab @(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "active" : "")" data-drag-group="@DragGroupOf(recipeTab)" data-tab-key="@TabKeyOf(recipeTab)"
                     aria-selected="@(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "true" : "false")"
                     @onclick="() => State.Recipe.PickRecipeTab(recipeTab)">
                 <Icon Of="recipeTab.Icon" />
@@ -76,20 +76,28 @@
             ? role.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : null;
 
+    /// <summary>A section's tab that can be dragged: its section's key (ProductUsageEdit.Key), which a drop names it by; null for any other.</summary>
+    private string? TabKeyOf(RecipeTab tab) =>
+        DragGroupOf(tab) is not null ? ((SubAssemblyRecipeTab)tab).Usage.Key.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+
     /// <summary>
-    /// A tab dragged onto another of its role's (watchTabDrag), by their places as the page last drew them: it takes that
-    /// one's place. A place there's no tab at, or a tab of another role, moves nothing.
+    /// A tab dragged onto another of its role's (watchTabDrag), each named by its section's key: it takes that one's place.
+    /// A key no tab has now (the strip changed since it was drawn), or a tab of another role, moves nothing.
     /// </summary>
-    private Task MoveTab(int from, int to)
+    private Task MoveTab(string from, string to)
     {
-        var tabs = State.Recipe.RecipeTabs;
-        if (from >= 0 && to >= 0 && from < tabs.Count && to < tabs.Count)
+        if (TabOf(from) is { } tab && TabOf(to) is { } onto)
         {
-            State.Recipe.MoveRecipeTab(tabs[from], tabs[to]);
+            State.Recipe.MoveRecipeTab(tab, onto);
         }
 
         return Task.CompletedTask;
     }
+
+    private SubAssemblyRecipeTab? TabOf(string key) =>
+        long.TryParse(key, System.Globalization.CultureInfo.InvariantCulture, out var id)
+            ? State.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().FirstOrDefault(t => t.Usage.Key == id)
+            : null;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -110,12 +118,12 @@
     }
 
     /// <summary>What the page's drag watch calls with a drop: lets go of the strip as it goes, as LineGrid.Drops does.</summary>
-    public sealed class Drops(Func<int, int, Task> move)
+    public sealed class Drops(Func<string, string, Task> move)
     {
-        private Func<int, int, Task>? _move = move;
+        private Func<string, string, Task>? _move = move;
 
         [JSInvokable]
-        public Task MoveTab(int from, int to) => _move?.Invoke(from, to) ?? Task.CompletedTask;
+        public Task MoveTab(string from, string to) => _move?.Invoke(from, to) ?? Task.CompletedTask;
 
         internal void LetGo() => _move = null;
     }

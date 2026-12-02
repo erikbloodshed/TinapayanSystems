@@ -44,6 +44,23 @@ public class ProductVersionTabOrderTests
     }
 
     [Test]
+    public void A_section_moved_into_the_role_isnt_ranked_by_its_old_roles_place()
+    {
+        // Dough's section, first of its role, is moved into Filling and goes last there: Ube and Cheese stay as they were.
+        var dough = new VersionRole(1, "Dough", 1, false, true);
+        var older = Ensaymada(2, 1) with
+        {
+            Sections = [.. Ensaymada(2, 1).Sections, new VersionSection(100, "Ensaymada Dough", true, dough, UsageAuthoredField.WeightPerPiece, 50m, [new VersionLine(Ube, 10m, false, null)], [], SortOrder: 1)],
+        };
+        var newer = Ensaymada(2, 1) with
+        {
+            Sections = [.. Ensaymada(2, 1).Sections, new VersionSection(100, "Ensaymada Dough", true, Filling, UsageAuthoredField.WeightPerPiece, 50m, [new VersionLine(Ube, 10m, false, null)], [], Label: "Dough")],
+        };
+
+        ProductVersionRules.Changes(older, newer).Should().NotContain(change => change.Contains("reordered", StringComparison.Ordinal));
+    }
+
+    [Test]
     public void The_same_order_given_places_is_no_change()
     {
         ProductVersionRules.IsSameRecipe(Ensaymada(null, null), Ensaymada(1, 2)).Should().BeTrue();

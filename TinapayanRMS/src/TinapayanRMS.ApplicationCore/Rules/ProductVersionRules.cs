@@ -165,7 +165,8 @@ public static class ProductVersionRules
     }
 
     /// <summary>
-    /// A role whose sections, those in both versions, now come in another order (a tab dragged onto another of its role):
+    /// A role whose sections, those in both versions and in it in both, now come in another order (a tab dragged onto another
+    /// of its role); one that came from another role is listed as that change, and its old place, another role's, isn't ranked:
     /// "Dough sections reordered: Dough: Lid, Dough: Crust". Each version's order is the recipe's (PricedSection.CompareInRecipe):
     /// a placed section first, by its place, then the order they were saved in.
     /// </summary>
@@ -173,7 +174,7 @@ public static class ProductVersionRules
         List<string> changes, ProductVersionContent newer, List<(VersionSection? Old, VersionSection? New)> pairs)
     {
         static (int Placed, int Saved) Rank(VersionSection s) => (s.SortOrder is > 0 and var place ? place : int.MaxValue, s.SubAssemblyId);
-        foreach (var role in pairs.Where(p => p.Old is not null && p.New is not null).GroupBy(p => p.New!.Role.Id))
+        foreach (var role in pairs.Where(p => p.Old is not null && p.New is not null && p.Old.Role.Id == p.New.Role.Id).GroupBy(p => p.New!.Role.Id))
         {
             var both = role.ToList();
             if (both.Count < 2)

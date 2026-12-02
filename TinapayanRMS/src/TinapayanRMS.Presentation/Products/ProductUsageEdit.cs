@@ -134,15 +134,15 @@ public sealed class ProductUsageEdit : ObservableRow
 
     /// <summary>
     /// The same section known by <paramref name="key"/>, with <paramref name="sectionLines"/>: a version's section put back,
-    /// known by the sub-assembly it had there, as a line that is it names it.
+    /// known by the sub-assembly it had there, as a line that is it names it, at its place there among its role's.
     /// </summary>
-    public ProductUsageEdit Keyed(long key, IReadOnlyList<UsedSectionEdit> sectionLines, bool isUnlocked) =>
+    public ProductUsageEdit Keyed(long key, IReadOnlyList<UsedSectionEdit> sectionLines, bool isUnlocked, int sortOrder) =>
         new(SubAssemblyId, Role, Lines, AuthoredField, AuthoredValue, LinkedName, AddIns, Name, _isOwn, _isReleasing, new KeptLines(_savedLines, LinesTaken), LinkedOwner, _toMadeIngredient)
         {
             Key = key,
             SectionLines = sectionLines,
             IsUnlocked = isUnlocked,
-            SortOrder = SortOrder,
+            SortOrder = sortOrder,
         };
 
     /// <param name="subAssemblyId">The sub-assembly's id, or 0 for a new section, not saved yet.</param>

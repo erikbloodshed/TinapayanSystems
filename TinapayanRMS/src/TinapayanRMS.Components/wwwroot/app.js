@@ -658,10 +658,11 @@ window.tinapayan = {
     // Dragging a section's tab onto another of its role's on the Recipe Structure (RecipeStructure): by the pointer, as a
     // table's lines are (watchLineDrag). A press on a tab marked data-drag-group, moved a few pixels, drags it; a tab of the
     // same group under the pointer shows where it would go (a bar on its left when the tab goes left, its right when it goes
-    // right, the tab dragged faded), and the release there tells the strip (MoveTab(from, to), by the tabs' places as drawn
-    // among the strip's). A tab of another role, anywhere beside the tabs, Escape or a lost pointer moves nothing. The click
-    // a drag's release would make is swallowed, so the tab dragged isn't also picked. Returns an object whose dispose()
-    // lets go of the strip.
+    // right, the tab dragged faded), and the release there tells the strip (MoveTab(from, to), by the two tabs'
+    // data-tab-key, their sections' keys, so a tab the strip redrew meanwhile is still the one meant). A tab of another role,
+    // anywhere beside the tabs, Escape or a lost pointer moves nothing. The click a drag's release makes is swallowed, so
+    // the tab dragged isn't also picked: after Escape, the one the button's release makes later. Returns an object whose
+    // dispose() lets go of the strip.
     watchTabDrag(strip, dotNet) {
         if (!strip) {
             return { dispose() { } };
@@ -680,28 +681,34 @@ window.tinapayan = {
             const from = all.indexOf(drag.source);
             const over = document.elementFromPoint(drag.x, drag.y)?.closest(".recipe-tab");
             const to = over && over !== drag.source && over.dataset.dragGroup === drag.group ? all.indexOf(over) : -1;
-            drag.from = from;
-            drag.to = from >= 0 && to >= 0 ? to : -1;
-            if (drag.to >= 0) {
-                over.classList.add(drag.to < from ? "drop-before" : "drop-after");
+            drag.fromKey = drag.source.dataset.tabKey;
+            drag.toKey = from >= 0 && to >= 0 ? over.dataset.tabKey : null;
+            if (drag.toKey) {
+                over.classList.add(to < from ? "drop-before" : "drop-after");
             }
         };
 
         // The click the release makes lands on the tab dragged (it holds the pointer): it never reaches the page's handler.
-        const swallowClick = () => {
+        // A drag ended with the button still down (Escape) waits for its release, whose click comes then.
+        const swallowClick = released => {
             const swallow = e => {
                 e.stopPropagation();
                 e.preventDefault();
             };
+            const stop = () => setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
             window.addEventListener("click", swallow, { capture: true, once: true });
-            setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+            if (released) {
+                stop();
+            } else {
+                window.addEventListener("pointerup", stop, { capture: true, once: true });
+            }
         };
 
-        const end = drop => {
+        const end = (drop, released = true) => {
             if (!drag) {
                 return;
             }
-            const { source, pointerId, moving, from, to } = drag;
+            const { source, pointerId, moving, fromKey, toKey } = drag;
             drag = null;
             unmark();
             strip.classList.remove("dragging-tabs");
@@ -710,10 +717,10 @@ window.tinapayan = {
                 source.releasePointerCapture(pointerId);
             }
             if (moving) {
-                swallowClick();
+                swallowClick(released);
             }
-            if (drop && moving && from >= 0 && to >= 0) {
-                dotNet.invokeMethodAsync("MoveTab", from, to).catch(() => { });
+            if (drop && moving && fromKey && toKey) {
+                dotNet.invokeMethodAsync("MoveTab", fromKey, toKey).catch(() => { });
             }
         };
 
@@ -721,7 +728,7 @@ window.tinapayan = {
             if (e.key === "Escape") {
                 e.preventDefault();
                 e.stopPropagation();
-                end(false);
+                end(false, false);
             }
         };
 
@@ -733,7 +740,7 @@ window.tinapayan = {
             }
             drag = {
                 source, group: source.dataset.dragGroup, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
-                x: e.clientX, y: e.clientY, moving: false, from: -1, to: -1
+                x: e.clientX, y: e.clientY, moving: false, fromKey: null, toKey: null
             };
             source.setPointerCapture(e.pointerId);
         };

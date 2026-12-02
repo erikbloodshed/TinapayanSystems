@@ -90,6 +90,46 @@ public class ProductsStateTabOrderTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
+    public Task A_tab_dragged_back_where_it_was_leaves_nothing_to_save() => UiThread.RunAsync(async () =>
+    {
+        var state = await OpenTwoFillingsAsync();
+
+        state.Recipe.MoveRecipeTab(Tab(state, "Filling: Cheese"), Tab(state, "Filling: Ube"));
+        state.Recipe.MoveRecipeTab(Tab(state, "Filling: Ube"), Tab(state, "Filling: Cheese"));
+
+        Headers(state).Should().Equal("Dough", "Filling: Ube", "Filling: Cheese", "Packaging");
+        state.Recipe.UsageEdits.Select(u => u.SortOrder).Should().Equal(0, 0, 0);
+        state.History.IsDirty.Should().BeFalse();
+    });
+
+    [Test]
+    public Task A_version_put_back_has_its_order() => UiThread.RunAsync(async () =>
+    {
+        var state = await OpenTwoFillingsAsync();
+        state.Recipe.MoveRecipeTab(Tab(state, "Filling: Cheese"), Tab(state, "Filling: Ube"));
+        await SaveAsync(state);
+        state.Recipe.MoveRecipeTab(Tab(state, "Filling: Ube"), Tab(state, "Filling: Cheese"));
+        await SaveAsync(state);
+        Headers(state).Should().Equal("Dough", "Filling: Ube", "Filling: Cheese", "Packaging");
+        state.SelectedDetailsTab = ProductForm.HistoryTab;
+        await Settle.UntilAsync(state, () => state.VersionHistory.Rows.Count == 3, () => $"rows={state.VersionHistory.Rows.Count}, error={state.ErrorMessage}");
+
+        // Newest first: the one before the last Save is Cheese's first.
+        state.VersionHistory.SelectedRow = state.VersionHistory.Rows[1];
+        await state.VersionHistory.RestoreCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        Headers(state).Should().Equal("Dough", "Filling: Cheese", "Filling: Ube", "Packaging");
+        state.History.IsDirty.Should().BeTrue();
+    });
+
+    private static async Task SaveAsync(ProductForm state)
+    {
+        await state.SaveCommand.ExecuteAsync();
+        await Settle.UntilAsync(state, () => state.AreDetailsReady && !state.History.IsDirty, () => $"ready={state.AreDetailsReady}, dirty={state.History.IsDirty}, error={state.ErrorMessage}");
+    }
+
+    [Test]
     public Task A_tab_dragged_onto_one_of_another_role_stays_where_it_is() => UiThread.RunAsync(async () =>
     {
         var state = await OpenTwoFillingsAsync();

@@ -209,6 +209,16 @@ public sealed class SubAssemblyRepository(IDbContextFactory<TinapayanRMSDbContex
                     + $"a {role.Name} section go into another. Take it off those lines first, or pick a role that can.");
             }
 
+            // A section's place is among its role's sections (ProductSubAssemblyUsage.SortOrder): in another role, every
+            // product linking it has it last there, as the Products form does (ProductUsageEdit.SortOrderIn), until a tab
+            // is dragged. Written in the save's transaction, so a refused save leaves it.
+            if (stored.RoleId != subAssembly.RoleId)
+            {
+                await dbContext.ProductSubAssemblyUsages
+                    .Where(u => u.SubAssemblyId == stored.Id && u.SortOrder != 0)
+                    .ExecuteUpdateAsync(set => set.SetProperty(u => u.SortOrder, 0), cancellationToken);
+            }
+
             stored.Name = name;
             stored.RoleId = subAssembly.RoleId;
         }
