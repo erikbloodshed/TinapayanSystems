@@ -10,6 +10,7 @@ using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.Presentation.Printing;
+using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.PriceSimulator;
 
@@ -135,6 +136,26 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         });
     }
 
+    private ProductTagFilter _tagFilter = new ProductTagFilter.All();
+    /// <summary>
+    /// The table's tag filter: every product, those carrying a tag, or those carrying none, as the Products list's tag
+    /// filter shows them; with Only affected, both have to take a product.
+    /// </summary>
+    public ProductTagFilter TagFilter
+    {
+        get => _tagFilter;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _tagFilter, value ?? new ProductTagFilter.All()))
+            {
+                ShowRows();
+            }
+        }
+    }
+
+    /// <summary>The tag filter's choices: All tags, each tag by name, then Untagged.</summary>
+    public ObservableCollection<ProductTagFilter> TagFilters { get; } = [new ProductTagFilter.All(), new ProductTagFilter.Untagged()];
+
     private bool _onlyAffected;
     public bool OnlyAffected
     {
@@ -236,6 +257,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             _data = await Task.Run(async () => DataOf(await _queries.ReadAsync(CancellationToken.None)));
             Materials = [.. _data.Materials.Values.Where(m => m.Source == RawMaterialSource.Purchased).OrderBy(m => m.Name)];
             ShowScenarios(_data.Scenarios);
+            ShowTagFilters(_data.Tags);
 
             // Each change is pointed at today's copy of its material and price; one whose material is gone goes.
             foreach (var change in Changes.ToList())
@@ -307,7 +329,13 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             {
                 var simulated = PriceChangeSimulation.Run(
                     data.Products, data.Details, data.Materials, data.BomLines, newCosts.ToDictionary(c => c.MaterialId, c => (c.Cost, c.BufferedCost)), basis, cancellationToken);
-                IReadOnlyList<PriceSimulatorProductRow> rows = [.. data.Products.Select(p => new PriceSimulatorProductRow(p, now[p.Id].Costs, simulated.Products[p.Id].Costs))];
+                IReadOnlyList<PriceSimulatorProductRow> rows =
+                [
+                    .. data.Products.Select(p => new PriceSimulatorProductRow(p, now[p.Id].Costs, simulated.Products[p.Id].Costs)
+                    {
+                        TagIds = [.. data.TagsOf[p.Id]],
+                    }),
+                ];
                 List<IReadOnlySet<int>> reaches = [.. newCosts.Select(c => simulated.ReachedBy[c.MaterialId])];
                 return (rows, simulated.Products, reaches);
             },
@@ -466,19 +494,45 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     }
 
     /// <summary>
-    /// Shows the rows the Only affected filter leaves, in one change. They're new rows each time, so the picked products are
-    /// picked again by id: a change typed or the filter ticked doesn't lose them.
+    /// Shows the rows the Only affected filter and the tag filter leave, in one change. They're new rows each time, so the
+    /// picked products are picked again by id: a change typed or a filter changed doesn't lose them.
     /// </summary>
     private void ShowRows()
     {
         HashSet<int> picked = [.. SelectedProducts.OfType<PriceSimulatorProductRow>().Select(r => r.ProductId)];
-        Products.ReplaceWith(_allRows.Where(row => !OnlyAffected || row.IsAffected));
+        Products.ReplaceWith(_allRows.Where(row => (!OnlyAffected || row.IsAffected) && TagFilter.Shows(row.TagIds)));
 
         SelectedProducts.Clear();
         foreach (var row in Products.Where(r => picked.Contains(r.ProductId)))
         {
             SelectedProducts.Add(row);
         }
+    }
+
+    /// <summary>
+    /// The tag filter's choices follow the tags as read: one renamed keeps its place picked, under its new name, and the
+    /// filter on one deleted goes back to All tags.
+    /// </summary>
+    private void ShowTagFilters(IReadOnlyList<ProductTag> tags)
+    {
+        var choices = ProductTagFilter.ChoicesFor(tags);
+        if (choices.SequenceEqual(TagFilters))
+        {
+            return;
+        }
+
+        var picked = TagFilter switch
+        {
+            ProductTagFilter.Tag tag => choices.OfType<ProductTagFilter.Tag>().FirstOrDefault(t => t.Id == tag.Id),
+            ProductTagFilter.All or ProductTagFilter.Untagged => TagFilter,
+        };
+        TagFilters.Clear();
+        foreach (var choice in choices)
+        {
+            TagFilters.Add(choice);
+        }
+
+        TagFilter = picked ?? new ProductTagFilter.All();
     }
 
     /// <summary>
@@ -521,7 +575,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     private static PrintedPriceChange Printed(SimulatedPriceChange change) =>
         new(change.Material!.Name, change.UnitName, change.CurrentPrice, change.ChangePercent, change.NewPrice!.Value);
 
-    /// <summary>What a load read (IPriceSimulatorQueries: every product as saved, and every material, BOM line, brand price and scenario), each product priced as saved at both bases.</summary>
+    /// <summary>What a load read (IPriceSimulatorQueries: every product as saved, and every material, BOM line, brand price, scenario and tag), each product priced as saved at both bases.</summary>
     private static Data DataOf(PriceSimulatorRead read)
     {
         var (products, details) = (read.Products, read.Details);
@@ -533,7 +587,9 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             read.Materials.ToDictionary(m => m.Id),
             [.. read.BomLines],
             read.BrandPrices.ToLookup(p => p.RawMaterialId),
-            read.Scenarios);
+            read.Scenarios,
+            read.Tags,
+            read.TagLinks.ToLookup(l => l.ProductId, l => l.TagId));
     }
 
     /// <summary>A purchased material by id, with what it's bought in; null for one that's gone or isn't purchased.</summary>
@@ -585,7 +641,9 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         IReadOnlyDictionary<int, RawMaterial> Materials,
         IReadOnlyList<IngredientBomLine> BomLines,
         ILookup<int, RawMaterialBrandPrice> Prices,
-        IReadOnlyList<PriceScenario> Scenarios)
+        IReadOnlyList<PriceScenario> Scenarios,
+        IReadOnlyList<ProductTag> Tags,
+        ILookup<int, int> TagsOf)
     {
         /// <summary>Every product as saved, priced at <paramref name="basis"/>.</summary>
         public IReadOnlyDictionary<int, SavedProduct> NowAt(CostBasis basis) => basis == CostBasis.Unbuffered ? NowUnbuffered : NowBuffered;

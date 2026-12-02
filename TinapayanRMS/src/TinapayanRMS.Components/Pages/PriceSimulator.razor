@@ -97,6 +97,12 @@
                 }
             </h2>
             <div class="button-row">
+                @* Not one of a form's boxes: picking a tag changes nothing to save. *@
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <PickField ID="simulator-tag-filter" TItem="ProductTagFilter" Items="State!.TagFilters" TextField="Label"
+                               @bind-Value="State!.TagFilter" CssClass="simulator-tag-filter"
+                               Tooltip="Show only the products carrying one tag: Print Report and Export to Excel then take just them" />
+                </CascadingValue>
                 <SfCheckBox Label="Only affected products" @bind-Checked="State!.OnlyAffected" />
                 <CommandButton Command="State!.ToggleCostBasisCommand" Icon="AppIcon.Calculate" Label="@State!.CostBasisButtonLabel" Tooltip="@State!.CostBasisButtonTooltip" />
                 <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Report"

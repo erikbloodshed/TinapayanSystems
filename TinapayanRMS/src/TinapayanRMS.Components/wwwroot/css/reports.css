@@ -42,6 +42,17 @@
     width: 240px;
 }
 
+/* The Price Simulator's tag filter: the picker sets its own width in its style attribute (100%), which would push the
+   buttons beside it into each other. */
+.report-heading .simulator-tag-filter {
+    width: 200px !important;
+    flex: none;
+}
+
+.report-heading .button-row .e-checkbox-wrapper .e-label {
+    white-space: nowrap;
+}
+
 .stacked-cards {
     flex: 1;
     min-height: 0;

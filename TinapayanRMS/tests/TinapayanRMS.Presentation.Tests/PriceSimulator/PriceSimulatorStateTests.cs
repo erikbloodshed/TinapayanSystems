@@ -12,6 +12,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.PriceSimulator;
 using TinapayanRMS.Presentation.Printing;
+using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.UseCases.PriceSimulator;
 
@@ -88,6 +89,42 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         state.Materials.Select(m => m.Name).Should().Equal("Egg", "Flour");
+    });
+
+    [Test]
+    public Task The_tag_filter_shows_only_a_tags_products_and_keeps_those_picked_that_stay() => UiThread.RunAsync(async () =>
+    {
+        var bakery = await AddBakeryAsync();
+        var tags = new ProductTagRepository(CreateDbContextFactory());
+        var holiday = new ProductTag { Name = "Holiday" };
+        var gift = new ProductTag { Name = "Gift" };
+        await tags.AddAsync(holiday, Cancellation);
+        await tags.AddAsync(gift, Cancellation);
+        await tags.SetTagsAsync(bakery.MeringueId, [holiday.Id, gift.Id], Cancellation);
+        await tags.SetTagsAsync(bakery.BoxId, [holiday.Id], Cancellation);
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(state, () => state.Products.Count == 3, () => $"{state.Products.Count} rows");
+
+        state.TagFilters.Select(f => f.Label).Should().Equal("All tags", "Gift", "Holiday", "Untagged");
+        Row(state, bakery.MeringueId)!.TagIds.Should().BeEquivalentTo([holiday.Id, gift.Id]);
+        state.SelectedProducts.Add(Row(state, bakery.MeringueId)!);
+        state.SelectedProducts.Add(Row(state, bakery.PandesalId)!);
+
+        state.TagFilter = state.TagFilters.Single(f => f.Label == "Holiday");
+
+        state.Products.Select(r => r.ProductId).Should().BeEquivalentTo([bakery.MeringueId, bakery.BoxId]);
+        state.SelectedProducts.OfType<PriceSimulatorProductRow>().Select(r => r.ProductId).Should().Equal([bakery.MeringueId], "a pick the filter hides goes");
+
+        state.TagFilter = new ProductTagFilter.Untagged();
+        state.Products.Select(r => r.ProductId).Should().Equal(bakery.PandesalId);
+
+        // Deleted since, the tag's filter goes back to All tags as the screen reads again.
+        state.TagFilter = state.TagFilters.Single(f => f.Label == "Gift");
+        await tags.DeleteAsync(gift.Id, Cancellation);
+        await state.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(state, () => state.Products.Count == 3, () => $"{state.Products.Count} rows");
+        state.TagFilter.Should().Be(new ProductTagFilter.All());
     });
 
     [Test]
@@ -525,7 +562,8 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
                 new RawMaterialRepository(factory),
                 new IngredientBomLineRepository(factory),
                 new RawMaterialBrandPriceRepository(factory),
-                new PriceScenarioRepository(factory)),
+                new PriceScenarioRepository(factory),
+                new ProductTagRepository(factory)),
             new PriceScenarioEditor(new PriceScenarioRepository(factory)),
             new LoggerConfiguration().CreateLogger());
     }

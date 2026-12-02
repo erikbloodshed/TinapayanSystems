@@ -72,6 +72,7 @@ public class PriceSimulatorUseCasesTests(DatabaseFixture fixture) : PersistenceT
             new RawMaterialRepository(factory),
             new IngredientBomLineRepository(factory),
             new RawMaterialBrandPriceRepository(factory),
-            new PriceScenarioRepository(factory));
+            new PriceScenarioRepository(factory),
+            new ProductTagRepository(factory));
     }
 }

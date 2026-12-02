@@ -12,6 +12,9 @@ public sealed class PriceSimulatorProductRow(Product product, ProductCostSummary
 
     public string Category => product.Category?.Name ?? ProductRules.UncategorizedTitle;
 
+    /// <summary>The tags it carries, by id: what the screen's tag filter goes by.</summary>
+    public IReadOnlyList<int> TagIds { get; init; } = [];
+
     /// <summary>The ingredients and packaging, before labor, overhead and administrative: the Products header's Material Cost.</summary>
     public decimal RawMaterialCost => now.Material;
 
