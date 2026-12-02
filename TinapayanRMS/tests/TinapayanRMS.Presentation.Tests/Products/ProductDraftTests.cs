@@ -71,9 +71,15 @@ public class ProductDraftTests
         var loaves = new ProductCategory { Id = 62, Name = "Loaves", WastagePercent = 5m };
         var product = new Product { Id = 7, Name = "Ube Loaf", Description = null, CategoryId = 62, QuantityRequired = 2, CurrentPrice = 95m };
 
-        world.Draft.ShowFields(product, [loaves]);
+        world.Draft.ShowFields(product, [loaves], [5, 3]);
         (world.Draft.EditingName, world.Draft.EditingDescription, world.Draft.EditingCategory, world.Draft.EditingQuantityRequired, world.Draft.EditingCurrentPrice, world.Draft.EditingCloneName)
             .Should().Be(("Ube Loaf", string.Empty, loaves, 2, 95m, "Ube Loaf Copy"));
+        world.Draft.EditingTagIds.Should().Equal([3, 5], "by id in order");
+        world.Draft.ChangedTagIds().Should().BeNull("they're the tags it was shown with");
+        world.Draft.EditingTagIds = [5, 3, 9, 3];
+        world.Draft.ChangedTagIds().Should().Equal([3, 5, 9], "each once, in order");
+        world.Draft.EditingTagIds = [3, 5];
+        world.Draft.ChangedTagIds().Should().BeNull("put back as shown, there's nothing to write");
         world.Draft.Costing.Costs.WastagePercent.Should().Be(5m, "the category's own wastage prices it at once");
 
         var freshLoaves = new ProductCategory { Id = 62, Name = "Loaves", WastagePercent = 4m };
@@ -346,7 +352,7 @@ public class ProductDraftTests
             var written = Draft.ToProduct(7, ProductStage.Production, folderId: null, DateTime.Now);
             History.Clear();
             _restoring = true;
-            Draft.ShowFields(written, _categories);
+            Draft.ShowFields(written, _categories, Draft.EditingTagIds);
             _restoring = false;
             History.MarkClean();
 

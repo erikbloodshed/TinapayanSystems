@@ -96,6 +96,7 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<UnitOfMeasure>, UnitOfMeasureValidator>();
         services.AddSingleton<IValidator<RawMaterialCategory>, RawMaterialCategoryValidator>();
         services.AddSingleton<IValidator<ProductCategory>, ProductCategoryValidator>();
+        services.AddSingleton<IValidator<ProductTag>, ProductTagValidator>();
         services.AddSingleton<IValidator<RawMaterial>, RawMaterialValidator>();
         services.AddSingleton<IValidator<RawMaterialUnit>, RawMaterialUnitValidator>();
         services.AddSingleton<IValidator<SubAssemblyRole>, SubAssemblyRoleValidator>();
@@ -122,6 +123,7 @@ public static class ServiceRegistration
         services.AddScoped<UnitsOfMeasureState>();
         services.AddScoped<RawMaterialCategoriesState>();
         services.AddScoped<ProductCategoriesState>();
+        services.AddScoped<ProductTagsState>();
         services.AddScoped<SubAssemblyRolesState>();
         services.AddScoped<CostingDefaultsState>();
         services.AddScoped<OptionalFieldsState>();
@@ -222,6 +224,7 @@ public static class ServiceRegistration
         services.AddSingleton<IProductEditor, ProductEditor>();
         services.AddSingleton<IProductListEditor, ProductListEditor>();
         services.AddSingleton<IProductCategoryEditor, ProductCategoryEditor>();
+        services.AddSingleton<IProductTagEditor, ProductTagEditor>();
         services.AddSingleton<ILookupTableEditor<UnitOfMeasure>, UnitOfMeasureEditor>();
         services.AddSingleton<ICostingDefaultsEditor, CostingDefaultsEditor>();
         services.AddSingleton<IPrintSettingsEditor, PrintSettingsEditor>();

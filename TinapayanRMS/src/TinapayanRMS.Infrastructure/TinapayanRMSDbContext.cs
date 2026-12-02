@@ -94,6 +94,10 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<ProductComponent> ProductComponents => Set<ProductComponent>();
 
+    public DbSet<ProductTag> ProductTags => Set<ProductTag>();
+
+    public DbSet<ProductTagLink> ProductTagLinks => Set<ProductTagLink>();
+
     public DbSet<ProductSubAssemblyUsage> ProductSubAssemblyUsages => Set<ProductSubAssemblyUsage>();
 
     public DbSet<UsageAddInLine> UsageAddInLines => Set<UsageAddInLine>();

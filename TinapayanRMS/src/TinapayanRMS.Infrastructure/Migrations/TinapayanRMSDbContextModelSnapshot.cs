@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202042050_SectionSortOrder";
+    public override string LastMigrationId => "20261202075150_ProductTags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -823,6 +823,62 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_ProductSubAssemblyUsages_AuthoredValue", "authored_value >= 0");
                     });
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductTag", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_product_tags");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_product_tags_name");
+
+                b.ToTable("product_tags");
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductTagLink", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<int>("TagId")
+                    .HasColumnType("integer")
+                    .HasColumnName("tag_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_product_tag_links");
+
+                b.HasIndex("TagId")
+                    .HasDatabaseName("ix_product_tag_links_tag_id");
+
+                b.HasIndex("ProductId", "TagId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_product_tag_links_product_id_tag_id");
+
+                b.ToTable("product_tag_links");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductVersion", b =>
@@ -1746,6 +1802,27 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Product");
 
                 b.Navigation("SubAssembly");
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductTagLink", b =>
+            {
+                b.HasOne("TinapayanRMS.Domain.Entities.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_product_tag_links_products_product_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.ProductTag", "Tag")
+                    .WithMany()
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_product_tag_links_product_tags_tag_id");
+
+                b.Navigation("Product");
+
+                b.Navigation("Tag");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductVersion", b =>

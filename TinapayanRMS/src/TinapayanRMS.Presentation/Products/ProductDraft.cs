@@ -134,6 +134,31 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         }
     }
 
+    private IReadOnlyList<int> _editingTagIds = [];
+    /// <summary>
+    /// The tags the product carries, by id in order (the Tags box). Neither its costing nor its versions read them; a Save
+    /// writes them only when they differ from the tags it was shown with (<see cref="ChangedTagIds"/>).
+    /// </summary>
+    public IReadOnlyList<int> EditingTagIds
+    {
+        get => _editingTagIds;
+        set
+        {
+            IReadOnlyList<int> ids = [.. (value ?? []).Distinct().Order()];
+            if (!ids.SequenceEqual(_editingTagIds))
+            {
+                _editingTagIds = ids;
+                RaisePropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>The tags the product was shown with, as saved: what Save compares the Tags box against.</summary>
+    private IReadOnlyList<int> _savedTagIds = [];
+
+    /// <summary>The tags for Save to write, when the Tags box differs from what was saved; null when it doesn't.</summary>
+    public IReadOnlyList<int>? ChangedTagIds() => EditingTagIds.SequenceEqual(_savedTagIds) ? null : EditingTagIds;
+
     /// <summary>
     /// The Category picker's pick: the category, and on a new product (<paramref name="isNewProduct"/>) still showing the
     /// costing defaults of the one it had, the new one's, in the one edit, so an undo puts both back (ProductCosting.FollowCategory).
@@ -158,10 +183,13 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
 
     /// <summary>
     /// A saved product's own fields, as <paramref name="product"/> holds them, its category <paramref name="categories"/>'
-    /// own copy; the Create Variant name starts as the product's own, with " Copy".
+    /// own copy, and the tags it carries, <paramref name="tagIds"/>; the Create Variant name starts as the product's own,
+    /// with " Copy".
     /// </summary>
-    internal void ShowFields(Product product, IReadOnlyList<ProductCategory> categories)
+    internal void ShowFields(Product product, IReadOnlyList<ProductCategory> categories, IReadOnlyList<int> tagIds)
     {
+        EditingTagIds = tagIds;
+        _savedTagIds = EditingTagIds;
         EditingName = product.Name;
         EditingDescription = product.Description ?? string.Empty;
         EditingCategory = categories.FirstOrDefault(c => c.Id == product.CategoryId);
@@ -171,9 +199,11 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         EditingCloneName = $"{product.Name} Copy";
     }
 
-    /// <summary>A new product's own fields: no name, description or category, one piece to a unit, no price.</summary>
+    /// <summary>A new product's own fields: no name, description, category or tags, one piece to a unit, no price.</summary>
     internal void ClearFields()
     {
+        _savedTagIds = [];
+        EditingTagIds = [];
         EditingName = string.Empty;
         EditingDescription = string.Empty;
         EditingCategory = null;
@@ -297,6 +327,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         QuantityRequired = EditingQuantityRequired,
         IncludesComponentPackaging = Components.IncludesPackaging,
         CategoryId = EditingCategory?.Id,
+        TagIds = EditingTagIds,
         CloneName = EditingCloneName,
         Costing = Costing.Percentages,
         Recipe = recipe,
@@ -319,6 +350,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         EditingQuantityRequired = snapshot.QuantityRequired;
         Components.IncludesPackaging = snapshot.IncludesComponentPackaging;
         EditingCloneName = snapshot.CloneName;
+        EditingTagIds = snapshot.TagIds;
         _editingCategory = snapshot.CategoryId is { } categoryId ? categories.FirstOrDefault(c => c.Id == categoryId) : null;
         RaisePropertyChanged(nameof(EditingCategory));
 

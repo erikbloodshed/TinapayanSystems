@@ -183,11 +183,16 @@
 }
 
 /* Products' category filter, on a row of its own under the toolbar, as wide as the list. */
+/* The Products list's category and tag filters, side by side, sharing the list's width. */
 .list-filter-row {
+    display: flex;
+    gap: 6px;
     margin-bottom: 8px;
 }
 
 .list-filter-row .list-filter {
+    flex: 1 1 0;
+    min-width: 0;
     width: 100%;
 }
 
@@ -510,6 +515,16 @@
 
 .header-fields > .field-narrow {
     flex: 0 0 90px;
+}
+
+/* The product's tags, under its fields, as wide as the card. */
+.header-fields.header-tags {
+    margin-top: 8px;
+}
+
+.header-fields > .field-tags {
+    flex: 1;
+    min-width: 0;
 }
 
 /* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */

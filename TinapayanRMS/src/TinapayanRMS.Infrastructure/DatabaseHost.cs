@@ -48,6 +48,7 @@ public static class DatabaseHost
         services.AddSingleton<IUnitOfMeasureRepository, UnitOfMeasureRepository>();
         services.AddSingleton<IRawMaterialCategoryRepository, RawMaterialCategoryRepository>();
         services.AddSingleton<IProductCategoryRepository, ProductCategoryRepository>();
+        services.AddSingleton<IProductTagRepository, ProductTagRepository>();
         services.AddSingleton<IRawMaterialRepository, RawMaterialRepository>();
         services.AddSingleton<IRawMaterialUnitRepository, RawMaterialUnitRepository>();
         services.AddSingleton<IRawMaterialPriceHistoryRepository, RawMaterialPriceHistoryRepository>();

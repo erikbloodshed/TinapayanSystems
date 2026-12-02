@@ -7,7 +7,7 @@ using TinapayanRMS.Pricing.Versions;
 namespace TinapayanRMS.UseCases.Products;
 
 /// <summary>
-/// What can be done to a product: checked, saved with its recipe, packaging and costing (with its versions, all or nothing),
+/// What can be done to a product: checked, saved with its recipe, packaging, costing and tags (with its versions, all or nothing),
 /// deleted to the Deleted folder, restored, deleted for good, cloned or made a variant of, given Settings' costing, and a
 /// version's note set. A refusal is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
 /// </summary>
@@ -54,6 +54,12 @@ public interface IProductEditor
 
     /// <summary>Gives a version a new note, or takes it away (null or blank). Refused when it's too long.</summary>
     Task SetVersionNoteAsync(int versionId, string? note, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A tag typed into a product's Tags box: the tag with that name in any case, or a new one, added at once (outside the
+    /// product's Save, as a category typed into its picker is). Refused when the name can't be a tag's.
+    /// </summary>
+    Task<ProductTag> AddTagAsync(string name, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IProductEditor"/>
@@ -63,7 +69,10 @@ public sealed class ProductEditor(
     IProductCloner cloner,
     VersionedSaves versionedSaves,
     IValidator<Product> validator,
-    IValidator<CostingParameters> costingValidator) : IProductEditor
+    IValidator<CostingParameters> costingValidator,
+    IProductTagEditor tagEditor,
+    IProductTagRepository tagRepository,
+    IUnitOfWork unitOfWork) : IProductEditor
 {
     /// <summary>How a clone's first version names where it came from: "Cloned from Pandesal, version 4".</summary>
     public const string ClonedFrom = "Cloned from";
@@ -79,7 +88,20 @@ public sealed class ProductEditor(
     {
         EnsureValid(request.Product);
         EnsureValid(request.Costing);
-        return await versionedSaves.SaveProductAsync(
+        if (request.TagIds is not { } tagIds)
+        {
+            return await SaveVersionedAsync();
+        }
+
+        // The tags in the same transaction as the rest, after it, so a new product has its id.
+        return await unitOfWork.RunAsync(async () =>
+        {
+            var saved = await SaveVersionedAsync();
+            await tagRepository.SetTagsAsync(saved.Id, tagIds, cancellationToken);
+            return saved;
+        }, cancellationToken);
+
+        Task<ProductSaved> SaveVersionedAsync() => versionedSaves.SaveProductAsync(
             request.Product,
             request.Recipe,
             request.PackagingLink,
@@ -89,6 +111,13 @@ public sealed class ProductEditor(
             request.ChangesSharing,
             savedAt,
             cancellationToken);
+    }
+
+    public async Task<ProductTag> AddTagAsync(string name, CancellationToken cancellationToken)
+    {
+        var given = name.Trim();
+        return (await tagEditor.GetAllAsync(cancellationToken)).FirstOrDefault(t => string.Equals(t.Name, given, StringComparison.OrdinalIgnoreCase))
+            ?? await tagEditor.AddAsync(given, cancellationToken);
     }
 
     public Task DeleteAsync(int productId, CancellationToken cancellationToken) => productRepository.DeleteAsync(productId, cancellationToken);

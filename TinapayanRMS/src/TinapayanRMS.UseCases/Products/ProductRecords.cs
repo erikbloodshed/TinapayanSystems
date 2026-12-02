@@ -33,6 +33,12 @@ public sealed record ProductsLoad(
 {
     /// <summary>The open products' bulk packaging links as saved (PackagingLink.IsBulk), by product; one with none isn't there.</summary>
     public IReadOnlyDictionary<int, PackagingLink> BulkPackagingLinks { get; init; } = new Dictionary<int, PackagingLink>();
+
+    /// <summary>Every product tag, by name.</summary>
+    public IReadOnlyList<ProductTag> Tags { get; init; } = [];
+
+    /// <summary>Which tags each product carries, deleted products' included.</summary>
+    public IReadOnlyList<ProductTagLink> TagLinks { get; init; } = [];
 }
 
 /// <summary>
@@ -71,4 +77,8 @@ public sealed record ProductSaveRequest(
     PackagingLinkDraft? PackagingLink,
     IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? PackagingLines,
     BulkPackagingDraft? BulkPackaging,
-    bool ChangesSharing);
+    bool ChangesSharing)
+{
+    /// <summary>The tags the product carries now, when the form changed them; null when it didn't. Not in its versions.</summary>
+    public IReadOnlyCollection<int>? TagIds { get; init; }
+}

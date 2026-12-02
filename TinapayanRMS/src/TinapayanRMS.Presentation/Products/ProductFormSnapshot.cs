@@ -52,6 +52,9 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
 
     /// <summary>By id: assigning the category object runs the picker's "add new category" sentinel.</summary>
     public required int? CategoryId { get; init; }
+
+    /// <summary>The tags it carries, by id in order (ProductDraft.EditingTagIds).</summary>
+    public IReadOnlyList<int> TagIds { get; init; } = [];
     public required string CloneName { get; init; }
 
     public required (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) Costing { get; init; }
@@ -79,6 +82,7 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
         && QuantityRequired == other.QuantityRequired
         && IncludesComponentPackaging == other.IncludesComponentPackaging
         && CategoryId == other.CategoryId
+        && TagIds.SequenceEqual(other.TagIds)
         && CloneName == other.CloneName
         && Costing == other.Costing
         && Recipe.ShowsSameAs(other.Recipe)

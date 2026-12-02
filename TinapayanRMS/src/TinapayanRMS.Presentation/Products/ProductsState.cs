@@ -131,6 +131,12 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// <summary>What the forms' Category pickers list.</summary>
     public ReadOnlyObservableCollection<ProductCategory> Categories => _categories;
 
+    /// <summary>Every product tag, by name: what the forms' Tags boxes offer, and the list's tag filter.</summary>
+    public ObservableCollection<ProductTag> Tags { get; } = [];
+
+    /// <summary>Which tags each product carries, as last loaded: what a form's Tags box starts from.</summary>
+    public ProductTagIndex TagIndex { get; private set; } = ProductTagIndex.Empty;
+
     public ObservableCollection<SubAssemblyRole> Roles { get; } = [];
 
     /// <summary>The ingredients only, for a sub-assembly's lines: packaging never goes in a recipe.</summary>
@@ -267,6 +273,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             {
                 Roles.MergeFrom(read.Roles, r => r.Id);
                 _categoryCache.MergeFrom(read.Categories);
+                TakeTags(read.Tags, read.TagLinks);
                 Ingredients.MergeFrom([.. read.RawMaterials.Where(m => m.Type == RawMaterialType.Ingredient).OrderBy(m => m.Name)], m => m.Id);
                 PackagingMaterials.MergeFrom([.. read.RawMaterials.Where(m => m.Type == RawMaterialType.Packaging).OrderBy(m => m.Name)], m => m.Id);
 
@@ -351,6 +358,31 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
                 }
             }
         });
+    }
+
+    /// <summary>The tags and which products carry them, read again: merged in, and the list's tag filter follows them.</summary>
+    private void TakeTags(IReadOnlyList<ProductTag> tags, IReadOnlyList<ProductTagLink> links) => TakeTags(tags, ProductTagIndex.From(links));
+
+    private void TakeTags(IReadOnlyList<ProductTag> tags, ProductTagIndex index)
+    {
+        Tags.MergeFrom(tags, t => t.Id);
+        TagIndex = index;
+        List.Filters.TakeTags(Tags, index);
+    }
+
+    /// <summary>
+    /// A name typed into a form's Tags box: the tag of that name in any case, or a new one, added at once, outside the form's
+    /// undo, as a category typed into its picker is (IProductEditor.AddTagAsync). The form's own pick of it is its undo step.
+    /// </summary>
+    public async Task<ProductTag> AddTagAsync(string name)
+    {
+        var tag = await _editor.AddTagAsync(name, CancellationToken.None);
+        if (Tags.All(t => t.Id != tag.Id))
+        {
+            TakeTags([.. Tags.Append(tag).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)], TagIndex);
+        }
+
+        return tag;
     }
 
     /// <summary>A product picked in the list: its tab, or the preview tab.</summary>

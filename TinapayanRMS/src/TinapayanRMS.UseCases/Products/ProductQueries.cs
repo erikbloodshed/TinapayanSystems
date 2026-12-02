@@ -75,6 +75,7 @@ public sealed class ProductQueries(
     IUnitOfWork unitOfWork,
     IProductRepository productRepository,
     IProductCategoryRepository categoryRepository,
+    IProductTagRepository tagRepository,
     IProductFolderRepository folderRepository,
     IProductVersionRepository versionRepository,
     IRawMaterialRepository rawMaterialRepository,
@@ -119,6 +120,8 @@ public sealed class ProductQueries(
             : await packagingLinkRepository.GetForProductsAsync(detailProductIds, cancellationToken);
         var componentLinks = await productRepository.GetAllComponentsAsync(cancellationToken);
         var componentCosts = await savedProducts.ReadComponentCostsAsync(componentIds, cancellationToken);
+        var tags = await tagRepository.GetAllAsync(cancellationToken);
+        var tagLinks = await tagRepository.GetLinksAsync(cancellationToken);
 
         return new ProductsLoad(
             Roles: roles,
@@ -137,6 +140,8 @@ public sealed class ProductQueries(
             ComponentCosts: componentCosts)
         {
             BulkPackagingLinks = packagingLinks.Where(link => link.IsBulk).ToDictionary(link => link.ProductId),
+            Tags = tags,
+            TagLinks = tagLinks,
         };
     }
 

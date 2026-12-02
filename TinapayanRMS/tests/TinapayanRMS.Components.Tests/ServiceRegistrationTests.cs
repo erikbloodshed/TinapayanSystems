@@ -56,6 +56,7 @@ public class ServiceRegistrationTests
     [Arguments(typeof(UnitsOfMeasureState))]
     [Arguments(typeof(RawMaterialCategoriesState))]
     [Arguments(typeof(ProductCategoriesState))]
+    [Arguments(typeof(ProductTagsState))]
     [Arguments(typeof(SubAssemblyRolesState))]
     [Arguments(typeof(CostingDefaultsState))]
     [Arguments(typeof(OptionalFieldsState))]

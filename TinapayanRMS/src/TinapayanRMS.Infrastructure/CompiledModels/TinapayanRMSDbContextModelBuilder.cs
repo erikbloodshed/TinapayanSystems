@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("97460ad8-0318-4973-be78-a7775e77fbf0"), entityTypeCount: 28)
+        : base(skipDetectChanges: false, modelId: new Guid("d8440be1-30aa-45cd-bf94-f6247d8a4498"), entityTypeCount: 30)
     {
     }
 
@@ -32,6 +32,8 @@ public partial class TinapayanRMSDbContextModel
         var productComponent = ProductComponentEntityType.Create(this);
         var productFolder = ProductFolderEntityType.Create(this);
         var productSubAssemblyUsage = ProductSubAssemblyUsageEntityType.Create(this);
+        var productTag = ProductTagEntityType.Create(this);
+        var productTagLink = ProductTagLinkEntityType.Create(this);
         var productVersion = ProductVersionEntityType.Create(this);
         var rawMaterial = RawMaterialEntityType.Create(this);
         var rawMaterialBrandPrice = RawMaterialBrandPriceEntityType.Create(this);
@@ -65,6 +67,8 @@ public partial class TinapayanRMSDbContextModel
         ProductFolderEntityType.CreateForeignKey1(productFolder, productFolder);
         ProductSubAssemblyUsageEntityType.CreateForeignKey1(productSubAssemblyUsage, product);
         ProductSubAssemblyUsageEntityType.CreateForeignKey2(productSubAssemblyUsage, subAssembly);
+        ProductTagLinkEntityType.CreateForeignKey1(productTagLink, product);
+        ProductTagLinkEntityType.CreateForeignKey2(productTagLink, productTag);
         ProductVersionEntityType.CreateForeignKey1(productVersion, product);
         RawMaterialEntityType.CreateForeignKey1(rawMaterial, unitOfMeasure);
         RawMaterialEntityType.CreateForeignKey2(rawMaterial, rawMaterialCategory);
@@ -102,6 +106,8 @@ public partial class TinapayanRMSDbContextModel
         ProductComponentEntityType.CreateAnnotations(productComponent);
         ProductFolderEntityType.CreateAnnotations(productFolder);
         ProductSubAssemblyUsageEntityType.CreateAnnotations(productSubAssemblyUsage);
+        ProductTagEntityType.CreateAnnotations(productTag);
+        ProductTagLinkEntityType.CreateAnnotations(productTagLink);
         ProductVersionEntityType.CreateAnnotations(productVersion);
         RawMaterialEntityType.CreateAnnotations(rawMaterial);
         RawMaterialBrandPriceEntityType.CreateAnnotations(rawMaterialBrandPrice);

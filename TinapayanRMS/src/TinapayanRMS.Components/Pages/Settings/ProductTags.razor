@@ -1,0 +1,22 @@
+@inherits ScreenBase<ProductTagsState>
+
+@* A table typed straight into (LookupTable): the tags products carry, renamed or deleted here. A tag is mostly added by
+   typing it into a product's Tags box. *@
+<LookupTable TRow="ProductTagRow" TItem="ProductTag" State="State!" Title="Product Tags"
+             RemoveTooltip="Takes the picked row out. Save deletes the tag, taking it off its products."
+             Caption="Type into any cell, or into the last row to add a tag, then press Save to save every change at once. A product carries any number of tags, typed or picked in its Tags box on Products, and the Products list's tag filter shows a tag's products together. Deleting a tag takes it off its products.">
+    <Header>
+        <th>Name</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductTagRow.Name), static (ProductTagRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

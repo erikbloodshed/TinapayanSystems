@@ -6,6 +6,7 @@ public enum SettingsSection
     UnitsOfMeasure,
     MaterialCategories,
     ProductCategories,
+    ProductTags,
     Roles,
     CostingDefaults,
     OptionalFields,

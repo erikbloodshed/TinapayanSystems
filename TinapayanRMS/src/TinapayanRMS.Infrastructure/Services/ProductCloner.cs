@@ -95,6 +95,11 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
         };
         await ProductRepository.AddAsync(dbContext, newProduct, cancellationToken);
 
+        // Its tags, as it's the same kind of product: a variant or a clone of a Holiday bread is one too.
+        var tagIds = await dbContext.ProductTagLinks.Where(l => l.ProductId == sourceProductId).Select(l => l.TagId).ToListAsync(cancellationToken);
+        dbContext.ProductTagLinks.AddRange(tagIds.Select(tagId => new ProductTagLink { ProductId = newProduct.Id, TagId = tagId }));
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         // A composite's products are products in their own right whichever way it's copied: the new one holds the same
         // ones. Its own sections (a topping, a filling) are copied or linked as any product's are.
         if (source.IsComposite)

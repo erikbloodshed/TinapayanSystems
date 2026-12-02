@@ -48,6 +48,26 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     }
 
     [Test]
+    public async Task A_save_writes_the_tags_it_carries_and_one_without_them_leaves_them_as_they_are()
+    {
+        var editor = CreateEditor();
+        var holiday = await editor.AddTagAsync("Holiday", Cancellation);
+        (await editor.AddTagAsync("HOLIDAY ", Cancellation)).Id.Should().Be(holiday.Id, "a name in another case is the tag it names");
+        var gift = await editor.AddTagAsync("Gift", Cancellation);
+
+        var saved = await editor.SaveAsync(Request(new Product { Name = "Pandesal", QuantityRequired = 1 }), DateTime.Now, Cancellation);
+        saved = await editor.SaveAsync(
+            Request(saved.Product) with { TagIds = [holiday.Id, gift.Id] }, DateTime.Now, Cancellation);
+        var load = await CreateQueries().ReadLoadAsync([], [], [], Cancellation);
+        load.Tags.Select(t => t.Name).Should().Equal("Gift", "Holiday");
+        load.TagLinks.Select(l => (l.ProductId, l.TagId)).Should().BeEquivalentTo([(saved.Id, holiday.Id), (saved.Id, gift.Id)]);
+
+        await editor.SaveAsync(Request(saved.Product), DateTime.Now, Cancellation);
+        (await CreateQueries().ReadLoadAsync([], [], [], Cancellation)).TagLinks.Should().HaveCount(2, "a Save that didn't change them leaves them");
+        (await CreateQueries().ReadHistoryAsync(saved.Id, Cancellation))!.Versions.Should().HaveCount(1, "tags aren't in a product's versions");
+    }
+
+    [Test]
     public async Task A_new_product_is_saved_read_back_and_given_its_first_version()
     {
         var saved = await CreateEditor().SaveAsync(Request(new Product { Name = "Pandesal", QuantityRequired = 1, CurrentPrice = 5m }), DateTime.Now, Cancellation);
@@ -185,7 +205,10 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             new ProductCloner(factory),
             VersionRecorders.CreateSaves(factory, CreateUnitOfWork()),
             new ProductValidator(),
-            new CostingParametersValidator());
+            new CostingParametersValidator(),
+            new ProductTagEditor(new ProductTagRepository(factory), new ProductTagValidator(), CreateUnitOfWork()),
+            new ProductTagRepository(factory),
+            CreateUnitOfWork());
     }
 
     private ProductListEditor CreateListEditor()
@@ -201,6 +224,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             CreateUnitOfWork(),
             new ProductRepository(factory),
             new ProductCategoryRepository(factory),
+            new ProductTagRepository(factory),
             new ProductFolderRepository(factory),
             new ProductVersionRepository(factory),
             new RawMaterialRepository(factory),

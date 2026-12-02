@@ -945,7 +945,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         EditingId = product.Id;
         SavedVersion = product.UpdatedAt;
-        Draft.ShowFields(product, Categories);
+        Draft.ShowFields(product, Categories, _view.TagIndex.Of(product.Id));
         ShowUpdatedAt(product.UpdatedAt);
     }
 
@@ -1222,7 +1222,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         var bulkToSave = Packaging.Draft.ChangedBulk();
         var changesSharing = Recipe.UsageEdits.Any(u => u.AreLinkedLinesEdited) || packagingLines is not null || packagingLink is not null;
         var request = new ProductSaveRequest(
-            product, costing, Costing.IsChanged, Recipe.Draft.IsAsSaved(recipe) ? null : recipe, packagingLink, packagingLines, bulkToSave, changesSharing);
+            product, costing, Costing.IsChanged, Recipe.Draft.IsAsSaved(recipe) ? null : recipe, packagingLink, packagingLines, bulkToSave, changesSharing) { TagIds = Draft.ChangedTagIds() };
         var saved = await Task.Run(() => _editor.SaveAsync(request, DateTime.Now, CancellationToken.None));
 
         // What's saved is the new starting point: stepping back past it would show changes already written.
