@@ -335,6 +335,10 @@
         <header class="print-title">
             <h1>@printout.ProductName</h1>
             <p class="print-muted">@printout.CategoryName · @printout.StageTitle · @printout.CostUnitCaption@BasisSuffix(printout)@(printout.Simulation is not null ? " · Simulated prices" : "")</p>
+            @if (printout.TagNames.Count > 0)
+            {
+                <p class="print-small">Tags: @string.Join(", ", printout.TagNames)</p>
+            }
             <p class="print-small">Last updated @printout.LastUpdatedText · Printed @Printed(Set.PrintedAt)@(printout.SaveNote is { } note ? " · " + note : "")</p>
             @if (ProductionCopy)
             {

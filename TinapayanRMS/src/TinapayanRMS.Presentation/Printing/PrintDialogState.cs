@@ -92,9 +92,19 @@ public sealed record PrintableCategory(int Id, string Name)
 }
 
 /// <summary>
+/// A product tag the Print dialog's Tags list offers, which a product in use carries; <see cref="None"/> stands for the
+/// products carrying none.
+/// </summary>
+public sealed record PrintableTag(int Id, string Name)
+{
+    /// <summary>The Tags list's id for the products carrying no tag: no saved tag's id is 0.</summary>
+    public const int None = 0;
+}
+
+/// <summary>
 /// The Print dialog's products: what it prints and the pages for it (<see cref="PrintSet"/>), prepared each time the dialog
-/// opens on them (<see cref="LoadCommand"/>, which the dialog runs as a screen runs its load) and each time the products
-/// or categories ticked change. With no product ticked it prints the product of the Products tab showing, as it shows it,
+/// opens on them (<see cref="LoadCommand"/>, which the dialog runs as a screen runs its load) and each time the products,
+/// categories or tags ticked change. With no product ticked it prints the product of the Products tab showing, as it shows it,
 /// unsaved edits included; the products ticked are read as they're saved (SavedProductReader), each starting a page of its own
 /// after a contents page, or on their own with no contents page for one.
 /// </summary>
@@ -115,8 +125,14 @@ public sealed class PrintDialogState : ScreenState
     // Products) while those are the products ticked.
     private (PrintScope Scope, int[] ProductIds)? _ticked;
 
-    // Every product in use, in the Products list's order, before the categories ticked narrow it.
+    // Every product in use, in the Products list's order, before the categories and tags ticked narrow it.
     private IReadOnlyList<PrintableProduct> _everyProduct = [];
+
+    // The tags each product in use carries, by product: what the Tags list narrows the Print list by.
+    private ILookup<int, int> _tagsOf = Array.Empty<int>().ToLookup(id => id);
+
+    // Every tag's name, by id, for the printouts' headers.
+    private IReadOnlyDictionary<int, string> _tagNames = new Dictionary<int, string>();
 
     public PrintDialogState(ProductsState products, IPrintQueries queries, PrintPage page, ILogger logger)
         : base(logger)
@@ -131,7 +147,7 @@ public sealed class PrintDialogState : ScreenState
     private IReadOnlyList<PrintableProduct> _productChoices = [];
     /// <summary>
     /// The products the Print list offers, a flat list in the Products list's order, as they're saved: every one in use, or
-    /// those in the categories ticked. Read each time the dialog prepares its pages, and replaced only when something in it
+    /// those in the categories ticked carrying a tag ticked. Read each time the dialog prepares its pages, and replaced only when something in it
     /// changed, so the list stays as it is while products are ticked in it.
     /// </summary>
     public IReadOnlyList<PrintableProduct> ProductChoices
@@ -146,6 +162,14 @@ public sealed class PrintDialogState : ScreenState
     {
         get => _categoryChoices;
         private set => RaiseAndSetIfChanged(ref _categoryChoices, value);
+    }
+
+    private IReadOnlyList<PrintableTag> _tagChoices = [];
+    /// <summary>The tags the Tags list offers: those a product in use carries, by name, then No tag if any carries none.</summary>
+    public IReadOnlyList<PrintableTag> TagChoices
+    {
+        get => _tagChoices;
+        private set => RaiseAndSetIfChanged(ref _tagChoices, value);
     }
 
     private int[] _chosenProductIds = [];
@@ -191,6 +215,33 @@ public sealed class PrintDialogState : ScreenState
         }
     }
 
+    private int[] _chosenTagIds = [];
+    /// <summary>
+    /// The tags ticked in the Tags list (<see cref="PrintableTag.None"/> for the products carrying none): the Print list
+    /// offers only the products carrying one of them, in the categories ticked, and a product ticked that isn't is unticked.
+    /// None ticked offers every product.
+    /// </summary>
+    public int[] ChosenTagIds
+    {
+        get => _chosenTagIds;
+        set
+        {
+            value ??= [];
+            if (value.Order().SequenceEqual(_chosenTagIds.Order()))
+            {
+                return;
+            }
+
+            _chosenTagIds = value;
+            RaisePropertyChanged();
+            // A set's title may follow the tags ticked (SetTitle), so it's prepared again whenever products are ticked.
+            if (ShowProductChoices() || _chosenProductIds.Length > 0)
+            {
+                _ = LoadCommand.ExecuteAsync();
+            }
+        }
+    }
+
     private ProductPrintSet? _printSet;
     /// <summary>The pages as last prepared; null until the first are, and kept when a preparation brings none.</summary>
     public ProductPrintSet? PrintSet
@@ -220,8 +271,8 @@ public sealed class PrintDialogState : ScreenState
 
     /// <summary>
     /// A Print on Products: the header's for This product unticks every product; a folder's, the products picked or the
-    /// list's tick their products in place of those ticked before, with every category offered, once the next preparation
-    /// has read them. Opening the dialog then prepares the pages.
+    /// list's tick their products in place of those ticked before, with every category and tag offered, once the next
+    /// preparation has read them. Opening the dialog then prepares the pages.
     /// </summary>
     public void Pick(PrintScope scope)
     {
@@ -238,6 +289,12 @@ public sealed class PrintDialogState : ScreenState
         {
             _chosenCategoryIds = [];
             RaisePropertyChanged(nameof(ChosenCategoryIds));
+        }
+
+        if (_chosenTagIds.Length > 0)
+        {
+            _chosenTagIds = [];
+            RaisePropertyChanged(nameof(ChosenTagIds));
         }
     }
 
@@ -260,15 +317,19 @@ public sealed class PrintDialogState : ScreenState
     }
 
     /// <summary>
-    /// Offers the products in the categories ticked, or every one with none ticked, and unticks any product it no longer
-    /// offers. True when it unticked one.
+    /// Offers the products in the categories ticked carrying a tag ticked, every one where none is ticked, and unticks any
+    /// product it no longer offers. True when it unticked one.
     /// </summary>
     private bool ShowProductChoices()
     {
         var categories = _chosenCategoryIds.ToHashSet();
-        List<PrintableProduct> choices = categories.Count == 0
-            ? [.. _everyProduct]
-            : [.. _everyProduct.Where(p => categories.Contains(p.CategoryId ?? PrintableCategory.None))];
+        var tags = _chosenTagIds.ToHashSet();
+        List<PrintableProduct> choices =
+        [
+            .. _everyProduct.Where(p =>
+                (categories.Count == 0 || categories.Contains(p.CategoryId ?? PrintableCategory.None))
+                && (tags.Count == 0 || (_tagsOf[p.Id].Any() ? _tagsOf[p.Id].Any(tags.Contains) : tags.Contains(PrintableTag.None)))),
+        ];
         if (!choices.SequenceEqual(ProductChoices))
         {
             ProductChoices = choices;
@@ -307,7 +368,9 @@ public sealed class PrintDialogState : ScreenState
             // The products, their folders and categories as they're saved now, read together, for the lists and a set alike,
             // not the folders as the Products screen last read them: products another computer filed in a folder it made in
             // the one picked are in the set, in their place.
-            var (products, folders, categories) = await _queries.ReadListsAsync(preparing.Token);
+            var lists = await _queries.ReadListsAsync(preparing.Token);
+            var (products, folders, categories) = lists;
+            ShowTagChoices(products, lists);
             ShowChoices(products, folders, categories);
 
             // A Print on Products ticks its products now, as they're saved.
@@ -399,6 +462,39 @@ public sealed class PrintDialogState : ScreenState
         SetChosenProducts(_chosenProductIds);
     }
 
+    /// <summary>
+    /// The Tags list as the tags and their links are saved now: the tags a product in use carries, by name, then No tag if
+    /// any carries none, and those ticked less any gone since. Before ShowChoices, which offers the products by them.
+    /// </summary>
+    private void ShowTagChoices(IReadOnlyList<Product> products, PrintLists lists)
+    {
+        var inUseIds = products.Select(p => p.Id).ToHashSet();
+        _tagsOf = lists.TagLinks.Where(l => inUseIds.Contains(l.ProductId)).ToLookup(l => l.ProductId, l => l.TagId);
+        _tagNames = lists.Tags.ToDictionary(t => t.Id, t => t.Name);
+
+        var inUse = _tagsOf.SelectMany(g => g).ToHashSet();
+        if (products.Any(p => !_tagsOf[p.Id].Any()))
+        {
+            inUse.Add(PrintableTag.None);
+        }
+
+        List<PrintableTag> tagChoices =
+        [
+            .. lists.Tags.Where(t => inUse.Contains(t.Id)).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).Select(t => new PrintableTag(t.Id, t.Name)),
+            .. inUse.Contains(PrintableTag.None) ? [new PrintableTag(PrintableTag.None, "No tag")] : Array.Empty<PrintableTag>(),
+        ];
+        if (!tagChoices.SequenceEqual(TagChoices))
+        {
+            TagChoices = tagChoices;
+        }
+
+        if (_chosenTagIds.Any(id => !inUse.Contains(id)))
+        {
+            _chosenTagIds = [.. _chosenTagIds.Where(inUse.Contains)];
+            RaisePropertyChanged(nameof(ChosenTagIds));
+        }
+    }
+
     private async Task PrepareSetAsync(
         IReadOnlyList<Product> allProducts, IReadOnlyList<ProductFolder> folders, CancellationToken cancellationToken)
     {
@@ -411,7 +507,13 @@ public sealed class PrintDialogState : ScreenState
         Progress = products.Count == 1 ? "Preparing 1 product…" : $"Preparing {products.Count} products…";
         var saved = await _queries.PriceAsSavedAsync(products, _products.Form?.Costing.CostBasis ?? CostBasis.Buffered, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        List<ProductPrintout> printouts = [.. saved.Select(s => s.ToPrintout(printedAt))];
+        List<ProductPrintout> printouts =
+        [
+            .. saved.Select(s => s.ToPrintout(printedAt) with
+            {
+                TagNames = [.. _tagsOf[s.Product.Id].Select(id => _tagNames.GetValueOrDefault(id)).OfType<string>().Order(StringComparer.CurrentCultureIgnoreCase)],
+            }),
+        ];
 
         // A product open on Products prints as it's saved; its edits there don't reach a set.
         Note = _products.Tabs.All
@@ -425,9 +527,9 @@ public sealed class PrintDialogState : ScreenState
     /// <summary>
     /// The title over a set's contents: the folder's path, as it's named now, or All Products, while the products a Print
     /// on Products ticked are those ticked, a folder's however few; none for one product otherwise, which prints on its
-    /// own with no contents page; the categories' names, in the order they were ticked, as their list's box names them,
-    /// while every product in them is ticked ("Cakes, Breads"), or All
-    /// Products while every product is; Selected Products otherwise.
+    /// own with no contents page; the categories' names, then the tags', each in the order they were ticked, as their
+    /// lists' boxes name them, while every product they offer is ticked ("Cakes, Breads, Holiday"), or All Products while
+    /// every product is; Selected Products otherwise.
     /// </summary>
     private string? SetTitle(int count, IReadOnlyList<ProductFolder> folders)
     {
@@ -443,9 +545,11 @@ public sealed class PrintDialogState : ScreenState
 
         if (_chosenProductIds.Length == ProductChoices.Count)
         {
-            return _chosenCategoryIds.Length == 0
+            return _chosenCategoryIds.Length == 0 && _chosenTagIds.Length == 0
                 ? new PrintScope.AllProducts().Title
-                : string.Join(", ", _chosenCategoryIds.Select(id => CategoryChoices.FirstOrDefault(c => c.Id == id)?.Name).OfType<string>());
+                : string.Join(", ", [
+                    .. _chosenCategoryIds.Select(id => CategoryChoices.FirstOrDefault(c => c.Id == id)?.Name).OfType<string>(),
+                    .. _chosenTagIds.Select(id => TagChoices.FirstOrDefault(t => t.Id == id)?.Name).OfType<string>()]);
         }
 
         return "Selected Products";

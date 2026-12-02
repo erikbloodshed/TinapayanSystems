@@ -1434,7 +1434,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// </summary>
     private ProductPrintout CurrentPrintout() => Draft.ToPrintout(
         ProductRules.StageTitle(SelectedProduct?.Stage ?? NewProductPlace.Stage),
-        LastUpdatedText,
+        LastUpdatedText, _view.Tags,
         _detailProductId is null ? ProductPrintout.NotSavedNote : History.IsDirty ? ProductPrintout.UnsavedChangesNote : null);
 
     /// <summary>

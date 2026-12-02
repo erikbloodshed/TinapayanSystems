@@ -21,11 +21,24 @@
     gap: 8px;
 }
 
+/* One row, going on to a second where the window is too narrow for the pickers and the Include choices; nothing in it
+   shrinks, or a tick box's label runs into the next. */
 .print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    flex: none;
+}
+
+.print-bar > * {
+    flex: none;
+}
+
+.print-includes {
     display: flex;
     align-items: center;
     gap: 12px;
-    flex: none;
 }
 
 /* The picker sets its own width in its style attribute (100%), which would push Include and Print off the bar. */

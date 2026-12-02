@@ -287,11 +287,12 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     };
 
     /// <summary>
-    /// What Print puts on paper: the product as it stands, its details, every section in recipe order, its packaging and
-    /// its costing, filed in <paramref name="stageTitle"/>, last saved <paramref name="lastUpdatedText"/>, with
-    /// <paramref name="note"/> when that isn't what's saved.
+    /// What Print puts on paper: the product as it stands, its details and the names of its tags among
+    /// <paramref name="tags"/>, every section in recipe order, its packaging and its costing, filed in
+    /// <paramref name="stageTitle"/>, last saved <paramref name="lastUpdatedText"/>, with <paramref name="note"/> when that
+    /// isn't what's saved.
     /// </summary>
-    public ProductPrintout ToPrintout(string stageTitle, string lastUpdatedText, string? note) => new(
+    public ProductPrintout ToPrintout(string stageTitle, string lastUpdatedText, IEnumerable<ProductTag> tags, string? note) => new(
         string.IsNullOrWhiteSpace(EditingName) ? (IsEditingComposite ? "New composite product" : "New product") : EditingName.Trim(),
         EditingCategory?.Name ?? "Uncategorized",
         stageTitle,
@@ -311,6 +312,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         IsEditingComposite ? PrintedComponent.From(Components.ComponentEdits) : null)
     {
         CostBasis = Costing.CostBasis,
+        TagNames = [.. tags.Where(t => EditingTagIds.Contains(t.Id)).Select(t => t.Name)],
     };
 
     /// <summary>

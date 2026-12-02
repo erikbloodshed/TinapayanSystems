@@ -53,6 +53,9 @@ public sealed record ProductPrintout(
     /// <summary>A composite: its recipe is the products it holds (<see cref="Components"/>).</summary>
     public bool IsComposite => Components is not null;
 
+    /// <summary>The tags it carries, by name, which its header lists; none for a product with none.</summary>
+    public IReadOnlyList<string> TagNames { get; init; } = [];
+
     /// <summary>
     /// Which of the materials' costs its figures are at: buffered, unless the Products screen was switched to unbuffered
     /// when Print was pressed, which the page then says (<see cref="UnbufferedNote"/>).

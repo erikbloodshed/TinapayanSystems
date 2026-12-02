@@ -1,8 +1,8 @@
 @inherits ScreenBase<PrintDialogState>
 
 @* The Print dialog on products: what to print, then the preview. Print ticks products from one flat list, which print as
-   saved; with none ticked it prints the product Products has open, unsaved edits included. Categories beside it narrows
-   that list. Products' Print, a folder's, the products' and Print All Products open it with their products ticked. Its
+   saved; with none ticked it prints the product Products has open, unsaved edits included. Categories and Tags beside it
+   narrow that list. Products' Print, a folder's, the products' and Print All Products open it with their products ticked. Its
    pages are prepared each time the dialog opens on them (LoadCommand, run as a screen runs its load). *@
 <PrintPane Set="State!.PrintSet" Status="@(State!.Progress ?? State!.Note)" Empty="Nothing to print yet. Open a product on the Products screen, or tick products under Print.">
     <Options>
@@ -24,6 +24,14 @@
                        Placeholder="All categories" CssClass="print-categories"
                        data-title="Tick categories to offer only their products under Print.">
             <MultiSelectFieldSettings Text="@nameof(PrintableCategory.Name)" Value="@nameof(PrintableCategory.Id)" />
+        </SfMultiSelect>
+        <label class="form-label" for="print-tags">Tags</label>
+        <SfMultiSelect ID="print-tags" TValue="int[]" TItem="PrintableTag" DataSource="State!.TagChoices"
+                       @bind-Value="State!.ChosenTagIds" Mode="VisualMode.CheckBox" ShowSelectAll="true" ShowDropDownIcon="true"
+                       EnableSelectionOrder="false" PopupHeight="320px" Width="200px"
+                       Placeholder="All tags" CssClass="print-tags"
+                       data-title="Tick tags to offer only the products carrying one of them under Print.">
+            <MultiSelectFieldSettings Text="@nameof(PrintableTag.Name)" Value="@nameof(PrintableTag.Id)" />
         </SfMultiSelect>
     </Options>
 </PrintPane>

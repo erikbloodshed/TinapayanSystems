@@ -208,6 +208,43 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
     });
 
     [Test]
+    public Task Ticking_tags_offers_only_the_products_carrying_one_with_the_categories_ticked_and_their_pages_list_their_tags() => UiThread.RunAsync(async () =>
+    {
+        await AddCatalogueAsync();
+        var products = await OpenProductsAsync();
+        var tags = new ProductTagRepository(CreateDbContextFactory());
+        var holiday = new ProductTag { Name = "Holiday" };
+        var gift = new ProductTag { Name = "Gift" };
+        await tags.AddAsync(holiday, Cancellation);
+        await tags.AddAsync(gift, Cancellation);
+        await tags.AddAsync(new ProductTag { Name = "Unused" }, Cancellation);
+        await tags.SetTagsAsync(IdOf(products, "Pan de Coco"), [holiday.Id, gift.Id], Cancellation);
+        await tags.SetTagsAsync(IdOf(products, "Mocha Roll"), [holiday.Id], Cancellation);
+        var tab = CreatePrintTab(products);
+        await tab.LoadCommand.ExecuteAsync();
+
+        tab.TagChoices.Select(t => t.Name).Should().Equal(["Gift", "Holiday", "No tag"], "a tag no product carries isn't offered");
+
+        tab.ChosenTagIds = [holiday.Id];
+        tab.ProductChoices.Select(c => c.Name).Should().Equal("Pan de Coco", "Mocha Roll");
+        tab.ChosenCategoryIds = [tab.CategoryChoices.Single(c => c.Name == "Baked").Id];
+        tab.ProductChoices.Select(c => c.Name).Should().Equal(["Pan de Coco"], "with categories ticked too, a product has to be in one and carry one");
+        tab.ChosenCategoryIds = [];
+
+        // Select All ticks the tag's every product: the set is titled by it, and each page lists its tags.
+        tab.ChosenProductIds = [.. tab.ProductChoices.Select(c => c.Id)];
+        await Settle.UntilAsync(tab, () => tab.PrintSet?.Products.Count == 2, () => $"pages: {tab.PrintSet?.Products.Count}");
+        tab.PrintSet!.Title.Should().Be("Holiday");
+        tab.PrintSet.Products.Select(p => string.Join("|", p.TagNames)).Should().Equal("Gift|Holiday", "Holiday");
+
+        // No tag offers the products carrying none.
+        tab.ChosenTagIds = [PrintableTag.None];
+        await Settle.UntilAsync(tab, () => tab.ChosenProductIds.Length == 0 && tab.PrintSet?.Products.Count == 1,
+            () => $"ticked: {tab.ChosenProductIds.Length}");
+        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Loaf", "Test Bread");
+    });
+
+    [Test]
     public Task Ticking_products_in_the_Print_list_prints_them_and_unticking_the_last_goes_back_to_This_product() => UiThread.RunAsync(async () =>
     {
         await AddCatalogueAsync();
@@ -482,7 +519,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var factory = CreateDbContextFactory();
         return new PrintDialogState(
             products.View,
-            new PrintQueries(CreateUnitOfWork(), new ProductRepository(factory), new ProductFolderRepository(factory), new ProductCategoryRepository(factory), CreateReader()),
+            new PrintQueries(CreateUnitOfWork(), new ProductRepository(factory), new ProductFolderRepository(factory), new ProductCategoryRepository(factory), new ProductTagRepository(factory), CreateReader()),
             new PrintPage(new PrintSettingsEditor(new PrintSettingsRepository(factory))),
             new LoggerConfiguration().CreateLogger());
     }

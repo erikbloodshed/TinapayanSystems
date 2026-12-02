@@ -66,6 +66,7 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             new ProductRepository(factory),
             new ProductFolderRepository(factory),
             new ProductCategoryRepository(factory),
+            new ProductTagRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
                 new ProductSubAssemblyUsageRepository(factory),

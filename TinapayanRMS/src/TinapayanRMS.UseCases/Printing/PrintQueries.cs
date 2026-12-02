@@ -13,8 +13,8 @@ namespace TinapayanRMS.UseCases.Printing;
 public interface IPrintQueries
 {
     /// <summary>
-    /// Every product in use, the folders and the categories, as they're saved now, read side by side: the Print list, its
-    /// categories, and the products a Print on Products ticks.
+    /// Every product in use, the folders, the categories and the tags with the products carrying each, as they're saved now,
+    /// read side by side: the Print list, its categories and tags, and the products a Print on Products ticks.
     /// </summary>
     Task<PrintLists> ReadListsAsync(CancellationToken cancellationToken);
 
@@ -25,8 +25,15 @@ public interface IPrintQueries
     Task<IReadOnlyList<SavedProduct>> PriceAsSavedAsync(IReadOnlyList<Product> products, CostBasis basis, CancellationToken cancellationToken);
 }
 
-/// <summary>What the Print dialog's lists are made from: the products in use, the folders and the categories.</summary>
-public sealed record PrintLists(IReadOnlyList<Product> Products, IReadOnlyList<ProductFolder> Folders, IReadOnlyList<ProductCategory> Categories);
+/// <summary>What the Print dialog's lists are made from: the products in use, the folders, the categories and the tags.</summary>
+public sealed record PrintLists(IReadOnlyList<Product> Products, IReadOnlyList<ProductFolder> Folders, IReadOnlyList<ProductCategory> Categories)
+{
+    /// <summary>Every product tag, by name.</summary>
+    public IReadOnlyList<ProductTag> Tags { get; init; } = [];
+
+    /// <summary>Which tags each product carries.</summary>
+    public IReadOnlyList<ProductTagLink> TagLinks { get; init; } = [];
+}
 
 /// <inheritdoc cref="IPrintQueries"/>
 public sealed class PrintQueries(
@@ -34,6 +41,7 @@ public sealed class PrintQueries(
     IProductRepository productRepository,
     IProductFolderRepository folderRepository,
     IProductCategoryRepository categoryRepository,
+    IProductTagRepository tagRepository,
     SavedProductReader savedProducts) : IPrintQueries
 {
     // As of one moment (IUnitOfWork.ReadSnapshotAsync): a product moved meanwhile is in the folder it shows.
@@ -42,7 +50,11 @@ public sealed class PrintQueries(
             async () => new PrintLists(
                 await productRepository.GetAllAsync(cancellationToken),
                 await folderRepository.GetAllAsync(cancellationToken),
-                await categoryRepository.GetAllAsync(cancellationToken)),
+                await categoryRepository.GetAllAsync(cancellationToken))
+            {
+                Tags = await tagRepository.GetAllAsync(cancellationToken),
+                TagLinks = await tagRepository.GetLinksAsync(cancellationToken),
+            },
             cancellationToken),
         cancellationToken);
 
