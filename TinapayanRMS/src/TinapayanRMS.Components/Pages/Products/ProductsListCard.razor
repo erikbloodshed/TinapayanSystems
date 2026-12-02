@@ -29,8 +29,8 @@
        picking a category changes nothing to save. *@
     <div class="list-filter-row">
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <PickField ID="product-category-filter" TItem="ProductCategoryFilter" Items="List.CategoryFilters" TextField="Label"
-                       @bind-Value="List.CategoryFilter" CssClass="list-filter"
+            <PickField ID="product-category-filter" TItem="ProductCategoryFilter" Items="List.Filters.CategoryFilters" TextField="Label"
+                       @bind-Value="List.Filters.CategoryFilter" CssClass="list-filter"
                        Tooltip="Show only one category's products, in their folders" />
         </CascadingValue>
     </div>

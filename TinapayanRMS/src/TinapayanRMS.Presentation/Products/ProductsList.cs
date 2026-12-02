@@ -115,7 +115,6 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
 
     private readonly IProductsListHost _host;
     private readonly SourceCache<Product, int> _productCache;
-    private readonly IReadOnlyList<ProductCategory> _categories;
     private readonly ReadOnlyObservableCollection<Product> _visibleProducts;
     private readonly IProductQueries _queries;
     private readonly IProductListEditor _editor;
@@ -124,13 +123,13 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     /// <summary>Where what the last move took was before it: what Undo on the notice puts back. Null with nothing to undo.</summary>
     private MoveUndo? _moveUndo;
 
-    /// <summary>Each change to the search or the category filter, what the list's filter follows (SearchText, CategoryFilter).</summary>
+    /// <summary>Each change to the search or the filters, what the list's filter follows (SearchText, Filters).</summary>
     private readonly BehaviorSubject<System.Reactive.Unit> _filterChanges = new(System.Reactive.Unit.Default);
 
     /// <param name="host">The view, which the list asks for the form showing, the lists it loaded, and what to do to them.</param>
     /// <param name="productCache">The view's products, which the list searches, filters and moves.</param>
     /// <param name="categoryCache">The view's categories, whose changes the category filter's choices follow.</param>
-    /// <param name="categories">Every category, by name, as the view binds them: the category filter's choices.</param>
+    /// <param name="categories">Every category, by name, as the view binds them: the category filter's choices (Filters).</param>
     /// <param name="queries">What the list reads again after a move: the folders, and the products moved.</param>
     /// <param name="editor">What the list's moves, renames and folders write.</param>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Baseline of 2026-11-20 (ADR 0004): split it when it next changes for another reason.")]
@@ -145,7 +144,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     {
         _host = host;
         _productCache = productCache;
-        _categories = categories;
+        Filters = new ProductListFilters(categories, FilterChanged);
         _queries = queries;
         _editor = editor;
 
@@ -154,19 +153,21 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         ProductTree = new ProductTree(FolderMemory.Read(viewStateStore, ClosedFoldersKey, OpenFoldersKey, ProductFolderNode.CurrentFolderKey));
         _closedFoldersWriter = new FolderStateWriter(viewStateStore, ClosedFoldersKey, ProductTree.ExpansionChanged, ProductTree.ClosedFolderKeys);
 
-        // A product shows when its name has what's searched for and the category filter takes it.
+        // A product shows when its name has what's searched for and the filters take it.
         var listFilter = _filterChanges
-            .Select(_ => (Text: SearchText.Trim(), Category: CategoryFilter))
+            .Select(_ => (Text: SearchText.Trim(), Filters.Picks))
             .DistinctUntilChanged()
-            .Select(f => (Func<Product, bool>)(p => Matches(p, f.Text, f.Category)));
+            .Select(f => (Func<Product, bool>)(p => Matches(p, f.Text, f.Picks)));
 
         // The list's tree follows both lists once each change has reached them: a product added, removed, renamed, moved or
-        // filtered out, and a category added, renamed or deleted, which the category filter offers. The screen binds the
-        // categories first, so the filter's choices read them changed.
+        // filtered out, and a category added, renamed or deleted, which the category filter offers (told as the list's own
+        // change, as the page watches the list, not the parts in it). The screen binds the categories first, so the
+        // filter's choices read them changed.
         categoryCache.Connect()
             .Subscribe(_ =>
             {
-                RefreshCategoryFilters();
+                Filters.RefreshCategoryFilters();
+                RaisePropertyChanged(nameof(Filters));
                 RefreshTree();
             });
 
@@ -175,7 +176,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
             .SortAndBind(out _visibleProducts, SortExpressionComparer<Product>.Ascending(p => p.Name))
             .Subscribe(_ => RefreshTree());
 
-        // The search and the category filter decide whether empty folders show, even when they leave the same products
+        // The search and the filters decide whether empty folders show, even when they leave the same products
         // showing (FilterChanged).
         RefreshTree();
 
@@ -221,7 +222,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     /// <summary>The Products list (ProductsListCard): VisibleProducts filed in their stage, in the user's folders.</summary>
     public ProductTree ProductTree { get; }
 
-    /// <summary>The products the list shows: those whose name matches SearchText, in the category CategoryFilter picks.</summary>
+    /// <summary>The products the list shows: those whose name matches SearchText, and that Filters take.</summary>
     public ReadOnlyObservableCollection<Product> VisibleProducts => _visibleProducts;
 
     /// <summary>The products picked in the list, in the order they were picked, deleted ones left out.</summary>
@@ -241,41 +242,24 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         }
     }
 
-    private ProductCategoryFilter _categoryFilter = new ProductCategoryFilter.All();
-    /// <summary>
-    /// The list's category filter: every product, or only a category's (or the uncategorized ones), each in its folder,
-    /// with only the folders holding one showing, as a search shows its matches. With the search, both have to match.
-    /// </summary>
-    public ProductCategoryFilter CategoryFilter
-    {
-        get => _categoryFilter;
-        set
-        {
-            var filter = value ?? new ProductCategoryFilter.All();
-            if (RaiseAndSetIfChanged(ref _categoryFilter, filter))
-            {
-                FilterChanged();
-            }
-        }
-    }
+    /// <summary>The pickers under the list's toolbar that narrow it to some products: the category filter.</summary>
+    public ProductListFilters Filters { get; }
 
     /// <summary>
-    /// The search or the category filter changed: the list shows what they take, and they decide whether empty folders
-    /// show, even when they leave the same products showing. A name being typed into a row is given up first: either may
-    /// hide the row.
+    /// The search or a filter changed: the list shows what they take, and they decide whether empty folders show, even when
+    /// they leave the same products showing. A name being typed into a row is given up first: either may hide the row. The
+    /// page watches the list, not the parts in it (ScreenBase), so the list tells of a pick changed in code as its own change.
     /// </summary>
     private void FilterChanged()
     {
+        RaisePropertyChanged(nameof(Filters));
         _filterChanges.OnNext(System.Reactive.Unit.Default);
         CancelTreeName();
         RefreshTree();
     }
 
-    /// <summary>The category filter's choices: All categories, each category by name, then Uncategorized.</summary>
-    public ObservableCollection<ProductCategoryFilter> CategoryFilters { get; } = [new ProductCategoryFilter.All(), new ProductCategoryFilter.Uncategorized()];
-
-    /// <summary>Whether the list shows only some products: a search typed, or a category picked.</summary>
-    private bool IsListFiltered => SearchText.Trim().Length > 0 || CategoryFilter is not ProductCategoryFilter.All;
+    /// <summary>Whether the list shows only some products: a search typed, or a filter on.</summary>
+    private bool IsListFiltered => SearchText.Trim().Length > 0 || Filters.IsOn;
 
     private IReadOnlyList<ProductTreeNode> _cutNodes = [];
     /// <summary>
@@ -403,25 +387,25 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     /// </summary>
     public Interaction<TextPromptRequest, string?> PromptForName { get; } = new();
 
-    /// <summary>Whether the list shows <paramref name="product"/>: its name has <paramref name="search"/>, and <paramref name="category"/> takes it.</summary>
-    private static bool Matches(Product product, string search, ProductCategoryFilter category) =>
-        (search.Length == 0 || product.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && category.Shows(product);
+    /// <summary>Whether the list shows <paramref name="product"/>: its name has <paramref name="search"/>, and <paramref name="picks"/> take it.</summary>
+    private static bool Matches(Product product, string search, ProductListPicks picks) =>
+        (search.Length == 0 || product.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && picks.Shows(product);
 
     /// <summary>
-    /// Files the list's rows again from the screen's folders and products, as the search and the category filter show them,
-    /// and the Deleted folder's.
+    /// Files the list's rows again from the screen's folders and products, as the search and the filters show them, and the
+    /// Deleted folder's.
     /// </summary>
     public void RefreshTree()
     {
         // The tree drops a row from its selection as the row leaves its folder, which is no pick of the user's: with
         // several picked, the first left would otherwise become SelectedTreeNode, and its product the one picked.
         var search = SearchText.Trim();
-        var category = CategoryFilter;
+        var picks = Filters.Picks;
         ListSelection.Quietly(() => ProductTree.Refresh(
             _host.Folders,
             VisibleProducts,
             isFiltered: IsListFiltered,
-            [.. _host.DeletedProducts.Where(p => Matches(p, search, category))]));
+            [.. _host.DeletedProducts.Where(p => Matches(p, search, picks))]));
 
         // A folder picked stays picked, and so does a deleted product, which the form never shows. Otherwise the row goes
         // back to the product picked: a product moved to another folder leaves the tree's selection as it goes, and one a
@@ -432,37 +416,11 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         }
     }
 
-    /// <summary>
-    /// The category filter's choices follow the categories: one renamed keeps its place picked, under its new name, and the
-    /// filter on one deleted goes back to All categories.
-    /// </summary>
-    private void RefreshCategoryFilters()
-    {
-        var choices = ProductCategoryFilter.ChoicesFor(_categories);
-        if (choices.SequenceEqual(CategoryFilters))
-        {
-            return;
-        }
-
-        var picked = CategoryFilter switch
-        {
-            ProductCategoryFilter.Category category => choices.OfType<ProductCategoryFilter.Category>().FirstOrDefault(c => c.Id == category.Id),
-            ProductCategoryFilter.All or ProductCategoryFilter.Uncategorized => CategoryFilter,
-        };
-        CategoryFilters.Clear();
-        foreach (var choice in choices)
-        {
-            CategoryFilters.Add(choice);
-        }
-
-        CategoryFilter = picked ?? new ProductCategoryFilter.All();
-    }
-
-    /// <summary>Shows every product again: the search cleared, and the category filter on All categories. For a row the list has to show.</summary>
+    /// <summary>Shows every product again: the search cleared, and every filter off. For a row the list has to show.</summary>
     public void ClearListFilters()
     {
         SearchText = string.Empty;
-        CategoryFilter = new ProductCategoryFilter.All();
+        Filters.Clear();
     }
 
     protected override object? ShowingRow => _host.SelectedProduct is { } product ? ProductTree.Find(product.Id) : ProductTree.PendingProduct;
@@ -1033,8 +991,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     /// <summary>
     /// New and New Product Here: the screen's new product (<see cref="IProductsListHost.StartNew"/>), and its row in the
     /// list, in the folder Save would file it in, picked, with its name ready to be typed, as a new file in a file explorer.
-    /// The name typed saves it (<see cref="RecordList.CommitTreeNameAsync"/>). The search and the category filter are
-    /// cleared first, so the row shows.
+    /// The name typed saves it (<see cref="RecordList.CommitTreeNameAsync"/>). The search and the filters are cleared
+    /// first, so the row shows.
     /// </summary>
     public void NewInList(ProductStage? stage = null, int? folderId = null, bool isComposite = false)
     {
