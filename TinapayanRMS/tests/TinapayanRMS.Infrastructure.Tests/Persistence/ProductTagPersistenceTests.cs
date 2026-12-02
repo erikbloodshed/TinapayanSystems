@@ -103,4 +103,20 @@ public class ProductTagPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         (await LinksAsync()).Should().BeEquivalentTo([(pandesalId, holidayId), (cloneId, holidayId), (variantId, holidayId)]);
     }
+
+    [Test]
+    public async Task Tags_added_to_several_products_join_the_ones_each_carries_once_leaving_out_a_tag_deleted_since()
+    {
+        var pandesalId = await AddProductAsync("Pandesal");
+        var bibingkaId = await AddProductAsync("Bibingka");
+        var holidayId = await AddTagAsync("Holiday");
+        var giftId = await AddTagAsync("Gift");
+        await CreateRepository().SetTagsAsync(bibingkaId, [holidayId], Cancellation);
+
+        await CreateRepository().AddLinksAsync([pandesalId, bibingkaId, bibingkaId], [holidayId, giftId, 999_999], Cancellation);
+
+        (await LinksAsync()).Should().BeEquivalentTo(
+            [(pandesalId, holidayId), (pandesalId, giftId), (bibingkaId, holidayId), (bibingkaId, giftId)],
+            "each carries each tag once, the one it had kept");
+    }
 }

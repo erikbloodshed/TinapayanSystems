@@ -596,6 +596,14 @@ html, body {
     justify-content: center;
 }
 
+/* A dialog's buttons drawn in its content rather than its footer (Add Tags), at its bottom right as the footer's are. */
+.dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
 .sign-in-error {
     margin: 8px 0 0;
     color: #d20f39; /* Latte Red */

@@ -45,7 +45,7 @@ internal static class ProductsViews
                 new ProductTagEditor(new ProductTagRepository(factory), new ProductTagValidator(), unitOfWork),
                 new ProductTagRepository(factory),
                 unitOfWork),
-            new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory)),
+            new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory), new ProductTagRepository(factory)),
             new ProductCategoryEditor(new ProductCategoryRepository(factory), new ProductCategoryValidator(), unitOfWork),
             viewStateStore ?? new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());

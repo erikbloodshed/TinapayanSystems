@@ -1,6 +1,7 @@
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Printing;
+using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.Trees;
 
 namespace TinapayanRMS.Presentation.Products;
@@ -74,6 +75,12 @@ public interface IProductsListHost : IRecordListHost
 
     /// <summary>Deletes a product in the Deleted folder for good, once it's confirmed.</summary>
     Task DeletePermanentlyAsync(Product product);
+
+    /// <summary>
+    /// Add Tags on the products picked in the list (or the one its menu was opened on): asks which tags, then adds them to
+    /// each at once, beside the tags it carries (ProductTagAdding.AddCommand).
+    /// </summary>
+    ScreenCommand<IReadOnlyList<Product>> AddTagsCommand { get; }
 
     /// <summary>Sets the products' costing to Settings' costing defaults, once it's confirmed.</summary>
     Task ApplyCostingDefaultsAsync(IReadOnlyList<Product> products);

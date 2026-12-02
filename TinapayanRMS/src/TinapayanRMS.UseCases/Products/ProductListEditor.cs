@@ -7,7 +7,7 @@ namespace TinapayanRMS.UseCases.Products;
 
 /// <summary>
 /// What the Products list does to its products and folders: moves and renames products, promotes them to another stage,
-/// and adds, renames, moves and deletes folders. A move or rename over a save made since <c>checks</c> were taken is refused
+/// adds tags to them, and adds, renames, moves and deletes folders. A move or rename over a save made since <c>checks</c> were taken is refused
 /// (SavedVersionRules), as a <see cref="BusinessRuleException"/>.
 /// </summary>
 public interface IProductListEditor
@@ -39,11 +39,21 @@ public interface IProductListEditor
 
     /// <summary>Deletes those of <paramref name="folderIds"/> that hold nothing, deepest first: an Undo of a Promote, taking away the folders it made.</summary>
     Task DeleteFoldersIfEmptyAsync(IReadOnlyCollection<int> folderIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Each of <paramref name="productIds"/> carries <paramref name="tagIds"/> too, beside its own, at once, as a move saves:
+    /// the list's Add Tags. Not in the products' versions, as tags never are, and their saved time stays as it is.
+    /// </summary>
+    Task AddTagsAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IProductListEditor"/>
-public sealed class ProductListEditor(IProductRepository productRepository, IProductFolderRepository folderRepository) : IProductListEditor
+public sealed class ProductListEditor(IProductRepository productRepository, IProductFolderRepository folderRepository, IProductTagRepository tagRepository)
+    : IProductListEditor
 {
+    public Task AddTagsAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken) =>
+        tagRepository.AddLinksAsync(productIds, tagIds, cancellationToken);
+
     public Task MoveAsync(IReadOnlyCollection<ProductMove> moves, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken) =>
         productRepository.MoveAsync(moves, checks, cancellationToken);
 

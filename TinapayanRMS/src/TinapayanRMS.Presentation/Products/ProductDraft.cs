@@ -156,6 +156,17 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     /// <summary>The tags the product was shown with, as saved: what Save compares the Tags box against.</summary>
     private IReadOnlyList<int> _savedTagIds = [];
 
+    /// <summary>
+    /// Tags added to the product as saved, from the list (Add Tags): the Tags box and what Save compares it against both
+    /// carry them, so Save neither writes them again nor takes them off.
+    /// </summary>
+    internal void TakeAddedTags(IEnumerable<int> tagIds)
+    {
+        IReadOnlyList<int> added = [.. tagIds];
+        _savedTagIds = [.. _savedTagIds.Union(added).Order()];
+        EditingTagIds = [.. EditingTagIds.Union(added)];
+    }
+
     /// <summary>The tags for Save to write, when the Tags box differs from what was saved; null when it doesn't.</summary>
     public IReadOnlyList<int>? ChangedTagIds() => EditingTagIds.SequenceEqual(_savedTagIds) ? null : EditingTagIds;
 

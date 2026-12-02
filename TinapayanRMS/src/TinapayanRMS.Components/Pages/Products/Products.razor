@@ -14,6 +14,7 @@
     <ProductsListCard List="State!.List" />
 
     <div class="record-details">
+        <AddTagsDialog @ref="_addTags" Adding="State!.TagAdding" />
         <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Products open" />
 
         @if (State!.Form is { } form)
@@ -31,6 +32,8 @@
 </div>
 
 @code {
+    private AddTagsDialog? _addTags;
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
     protected override string AddressRoot => "products";
@@ -42,5 +45,9 @@
         // A name asked for by the list's menu: a clone's or a variant's. The list names everything else in place.
         AddSubscription(State!.List.PromptForName.RegisterHandler(async interaction =>
             interaction.SetOutput(await Prompts.AskAsync(interaction.Input))));
+
+        // Which tags the list's Add Tags adds: the page's dialog asks.
+        AddSubscription(State!.TagAdding.PromptForTags.RegisterHandler(async interaction =>
+            interaction.SetOutput(await _addTags!.AskAsync(interaction.Input))));
     }
 }

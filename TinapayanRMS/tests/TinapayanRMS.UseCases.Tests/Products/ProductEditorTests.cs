@@ -214,7 +214,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private ProductListEditor CreateListEditor()
     {
         var factory = CreateDbContextFactory();
-        return new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory));
+        return new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory), new ProductTagRepository(factory));
     }
 
     private ProductQueries CreateQueries()

@@ -24,4 +24,10 @@ public interface IProductTagRepository
     /// the product's Save writes them. A tag deleted since it was picked is left out.
     /// </summary>
     Task SetTagsAsync(int productId, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Each of <paramref name="productIds"/> carries <paramref name="tagIds"/> too, beside the tags it carries already, all
+    /// in one transaction: the Products list's Add Tags. A tag or product deleted since is left out.
+    /// </summary>
+    Task AddLinksAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken);
 }

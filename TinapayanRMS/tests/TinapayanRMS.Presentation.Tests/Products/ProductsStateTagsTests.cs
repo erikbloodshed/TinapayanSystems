@@ -109,6 +109,52 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         list.VisibleProducts.Select(p => p.Id).Should().Equal(pandesalId);
     });
 
+    [Test]
+    public Task Add_Tags_on_several_products_picked_adds_the_tags_to_each_and_an_open_form_takes_them_as_saved() => UiThread.RunAsync(async () =>
+    {
+        var holidayId = await AddTagAsync("Holiday");
+        var giftId = await AddTagAsync("Gift");
+        var pandesalId = await SaveProductAsync("Pandesal");
+        var bibingkaId = await SaveProductAsync("Bibingka");
+        var ensaymadaId = await SaveProductAsync("Ensaymada");
+        await TagAsync(bibingkaId, giftId);
+        var state = await OpenedStateAsync(pandesalId);
+        var list = state.View.List;
+        var tree = list.ProductTree;
+
+        // The form showing Pandesal has an edit of its own, a tag picked and not saved.
+        PickTags(state, [giftId]);
+        List<AddTagsRequest> asked = [];
+        state.View.TagAdding.PromptForTags.RegisterHandler(interaction =>
+        {
+            asked.Add(interaction.Input);
+            interaction.SetOutput([holidayId]);
+        });
+
+        list.SelectedTreeNodes.Add(tree.Find(bibingkaId)!);
+        var item = list.TreeMenuFor(tree.Find(bibingkaId)).Single(i => i.Header == "Add Tags to 2 Products…");
+        await ((ScreenCommand<IReadOnlyList<Product>>)item.Command!).ExecuteAsync((IReadOnlyList<Product>)item.Parameter!);
+
+        state.ErrorMessage.Should().BeNull();
+        asked.Should().Equal(new AddTagsRequest("Add Tags to 2 Products", "The tags to add to Pandesal, Bibingka, beside the ones each carries."));
+        state.SuccessMessage.Should().Be("Added Holiday to 2 products.", "the view says so on the form showing");
+        (await TagsOfAsync(pandesalId)).Should().Equal([holidayId], "the form's own pick isn't saved by it");
+        (await TagsOfAsync(bibingkaId)).Should().BeEquivalentTo([giftId, holidayId], "added beside the tag it carried");
+        (await TagsOfAsync(ensaymadaId)).Should().BeEmpty("it wasn't picked");
+
+        // The open form carries the tag added beside its own pick, which is still an edit to save; undone, the added stays.
+        state.Draft.EditingTagIds.Should().BeEquivalentTo([giftId, holidayId]);
+        state.SaveCommand.CanExecute().Should().BeTrue();
+        await state.UndoCommand.ExecuteAsync();
+        state.Draft.EditingTagIds.Should().Equal([holidayId], "the tag added in the list isn't an edit to undo");
+        state.SaveCommand.CanExecute().Should().BeFalse("undone back to as saved, the added tag included");
+
+        // The list's tag search finds both now.
+        list.Filters.SearchBy = ProductSearchField.Tags;
+        list.SearchText = "holiday";
+        list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, bibingkaId]);
+    });
+
     // As the Tags box picks: one undo step.
     private static void PickTags(ProductForm state, int[] ids) => ((IUndoRecorder)state).AsUndoStep(() => state.Draft.EditingTagIds = ids);
 

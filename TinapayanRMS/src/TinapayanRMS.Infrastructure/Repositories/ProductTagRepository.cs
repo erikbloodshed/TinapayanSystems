@@ -52,4 +52,29 @@ public sealed class ProductTagRepository(IDbContextFactory<TinapayanRMSDbContext
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public async Task AddLinksAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+
+        var productIdList = productIds.Distinct().ToList();
+        var tagIdList = tagIds.Distinct().ToList();
+        var products = await dbContext.Products.Where(p => productIdList.Contains(p.Id)).Select(p => p.Id).ToListAsync(cancellationToken);
+        var tags = await dbContext.ProductTags.Where(t => tagIdList.Contains(t.Id)).Select(t => t.Id).ToListAsync(cancellationToken);
+        var carried = (await dbContext.ProductTagLinks
+                .Where(l => productIdList.Contains(l.ProductId) && tagIdList.Contains(l.TagId))
+                .Select(l => new { l.ProductId, l.TagId })
+                .ToListAsync(cancellationToken))
+            .Select(l => (l.ProductId, l.TagId))
+            .ToHashSet();
+
+        dbContext.ProductTagLinks.AddRange(
+            from productId in products
+            from tagId in tags
+            where !carried.Contains((productId, tagId))
+            select new ProductTagLink { ProductId = productId, TagId = tagId });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 }

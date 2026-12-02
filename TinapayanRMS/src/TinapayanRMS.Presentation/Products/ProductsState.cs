@@ -26,7 +26,7 @@ namespace TinapayanRMS.Presentation.Products;
 /// the list's actions on products as records (delete, restore, clone, the costing defaults, print). It opens on a blank new
 /// product in the preview tab, as the screen always has.
 /// </summary>
-public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListHost
+public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListHost, IProductTagAddingHost
 {
     // What the view and its forms read and write: every form's.
     private readonly IProductQueries _queries;
@@ -76,6 +76,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             .Subscribe();
 
         List = new ProductsList(this, _productCache, _categoryCache, Categories, queries, listEditor, viewStateStore);
+        TagAdding = new ProductTagAdding(this, listEditor);
 
         // The list's flags for a price short of its target markup and a section with no piece size, after each load: a newer
         // load cancels one still working. Each runs as the form showing does, as the load that asks for it did (Runner), so
@@ -136,6 +137,9 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     /// <summary>Which tags each product carries, as last loaded: what a form's Tags box starts from.</summary>
     public ProductTagIndex TagIndex { get; private set; } = ProductTagIndex.Empty;
+
+    /// <summary>The list's Add Tags: tags added to the products picked, at once.</summary>
+    public ProductTagAdding TagAdding { get; }
 
     public ObservableCollection<SubAssemblyRole> Roles { get; } = [];
 
@@ -636,6 +640,12 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     NewProductPlace? IProductsListHost.NewProductPlace => Form?.NewProductPlace;
 
     Task IProductsListHost.LoadAsync() => LoadCommand.ExecuteAsync();
+
+    Task IProductTagAddingHost.LoadAsync() => LoadCommand.ExecuteAsync();
+
+    IEnumerable<ProductForm> IProductTagAddingHost.FormsHolding(IEnumerable<int> productIds) => productIds.Select(id => Tabs.Holding(id)?.Form).OfType<ProductForm>();
+
+    ScreenCommand<IReadOnlyList<Product>> IProductsListHost.AddTagsCommand => TagAdding.AddCommand;
 
     void IProductsListHost.Pick(Product product) => OpenFromList(product);
 
