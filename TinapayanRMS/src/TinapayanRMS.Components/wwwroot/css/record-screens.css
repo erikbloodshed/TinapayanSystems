@@ -520,14 +520,17 @@
     flex: 0 0 90px;
 }
 
-/* The product's tags, under its fields, as wide as the card. */
-.header-fields.header-tags {
-    margin-top: 8px;
+/* A product's Extra Info tab: each field's label beside it, the fields as wide as the tab allows. */
+.extra-info {
+    padding: 4px 8px;
 }
 
-.header-fields > .field-tags {
-    flex: 1;
-    min-width: 0;
+.extra-info-fields {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 720px);
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: 8px;
 }
 
 /* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */

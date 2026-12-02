@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Products view: the product's header and its tabs along the bottom. Every tab but Clone and History is
-   part of the one form Save writes. Clone and History only apply to a saved product. Between picking a product and its
+   part of the one form Save writes, Extra Info's tags and description included. Clone and History only apply to a saved product. Between picking a product and its
    details arriving, the tabs ignore the mouse (AreDetailsReady). Drawn afresh each time its tab shows (keyed by its form),
    which keeps everything typed. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -41,6 +41,10 @@
                 <TabItem Visible="State!.ShowLinks">
                     <ChildContent><TabHeader Text="History" /></ChildContent>
                     <ContentTemplate><History State="State!" /></ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Extra Info" /></ChildContent>
+                    <ContentTemplate><ExtraInfo State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>

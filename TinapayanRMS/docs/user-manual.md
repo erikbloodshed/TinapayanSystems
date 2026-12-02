@@ -345,7 +345,7 @@ A percentage cell left blank uses Costing Defaults' figure (the shop's, for Wast
 
 ### Product Tags
 
-The tags are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case. A tag is a label any number of products can carry, such as *Holiday*, *Best seller* or *Gift box*, to find them together whatever their category and folder. You'll mostly add one by typing it into a product's **Tags** box (see [The header](#the-header-1) under Products); here you can rename one, which renames it on every product carrying it, or delete one, which takes it off them. Nothing else about a product changes: a tag isn't part of its costing.
+The tags are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case. A tag is a label any number of products can carry, such as *Holiday*, *Best seller* or *Gift box*, to find them together whatever their category and folder. You'll mostly add one by typing it into a product's **Tags** box (see [Extra Info tab](#extra-info-tab) under Products); here you can rename one, which renames it on every product carrying it, or delete one, which takes it off them. Nothing else about a product changes: a tag isn't part of its costing.
 
 ### Roles
 
@@ -747,7 +747,7 @@ A sub-assembly can't be switched between a recipe role and the Packaging role on
 
 ## 7. Products
 
-The Products screen has the product list on the left, and to its right a tab for each product you open, with its header, its details, and four tabs of its own along the bottom: **Recipe**, **Costing**, **Clone** and **History**.
+The Products screen has the product list on the left, and to its right a tab for each product you open, with its header, its details, and five tabs of its own along the bottom: **Recipe**, **Costing**, **Clone**, **History** and **Extra Info**. A product not saved yet has no Clone or History.
 
 ### Tabs
 
@@ -826,7 +826,8 @@ Below the header are the fields you fill in:
 - **Category**: pick one, or type a new name to add it. A name a category already has, in any case, picks that category rather than adding another.
 - **Quantity Required**: how many finished pieces make one sellable unit. A composite product doesn't have one.
 - **Current Price**: the price the shop charges now, per sellable unit, VAT included. It's for comparison only and doesn't change the computed selling price.
-- **Tags**, on a row of their own under those: any number of labels to find the product by with others, such as *Holiday* or *Best seller*. Click the box and pick one, or type a name and press **Enter**: a tag with that name, in any case, is picked, and a new name adds the tag at once. Click a tag's **✕** to take it off. Tags are saved with **Save**, and **Undo** takes one back; the list's search finds them (with **Tags** beside it), and so do **Tags** in the Print window and the Price Simulator's tag picker, and the printout lists them under the product's title. Clone and Create Variant give the new product its source's tags.
+
+The product's tags and description are on its [Extra Info tab](#extra-info-tab).
 
 **Unbuffered** switches every cost in the product's tab to the materials' true costs, without their cost buffers. That covers the figures above, the Cost/g and cost columns, the batch cost and cost per piece, packaging, the Costing tab, the recipe cost of a composite product's products, and the cost column in the packaging pickers. While it's on, the button's name reads **Buffered** and an **Unbuffered costs** badge shows at the left of the header's buttons. Press **Buffered** to go back to buffered costs.
 
@@ -1075,6 +1076,13 @@ The figures follow the screen's buffered or unbuffered costs, as the Costing tab
 - If a material, role or product the version needs has been deleted, Restore refuses and names it, and nothing in the form changes.
 
 A product moved to the Deleted folder keeps its history. **Delete Permanently** deletes the history with it.
+
+### Extra Info tab
+
+The last tab holds what you keep about a product beside its recipe and costing. Like the fields in the header, it's saved with **Save**, and **Undo** takes a change back. Nothing here changes the product's costing, and its versions on the History tab don't keep it.
+
+- **Tags**: any number of labels to find the product by with others, such as *Holiday* or *Best seller*. Click the box and pick one, or type a name and press **Enter**: a tag with that name, in any case, is picked, and a new name adds the tag at once. Click a tag's **✕** to take it off. The list's search finds them (with **Tags** beside it), and so do **Tags** in the Print window and the Price Simulator's tag picker, and the printout lists them under the product's title. Clone and Create Variant give the new product its source's tags. Rename or delete tags in [Settings → Product Tags](#product-tags).
+- **Description**: a short description of the product, such as *Soft bread with a creamy filling*, up to 500 characters.
 
 ---
 

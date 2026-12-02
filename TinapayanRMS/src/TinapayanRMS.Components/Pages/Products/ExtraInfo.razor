@@ -1,0 +1,44 @@
+@* A product's Extra Info tab: what's kept about it beside its recipe and costing, part of the one form Save writes. Its
+   tags, to find it by with others, and a description. Neither prices it, and its versions keep neither. *@
+<div class="extra-info">
+    <h2 class="section-header">Extra Info</h2>
+    <p class="caption">More about the product, saved with it by Save. Neither changes its costing.</p>
+
+    <div class="extra-info-fields">
+        <label class="form-label" for="product-tags">Tags</label>
+        <SfMultiSelect ID="product-tags" TValue="int[]" TItem="ProductTag" DataSource="State.View.Tags"
+                       Value="ShownTagIds" ValueChanged="PickTags" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="true"
+                       ShowClearButton="false" PopupHeight="320px" Placeholder="None" CssClass="field-tags"
+                       data-title="Labels to find it by with others, in any category or folder, with the Products list's search in tags, Print's Tags or the Price Simulator's. Pick any number, or type a new one and press Enter to add it.">
+            <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
+            <MultiSelectEvents TValue="int[]" TItem="ProductTag" CustomValueSpecifier="AddTagAsync" />
+        </SfMultiSelect>
+
+        <label class="form-label" for="product-description">Description</label>
+        <TextField ID="product-description" @bind-Value="State.EditingDescription" Placeholder="None"
+                   Tooltip="A short description of it, such as &quot;Soft bread with a creamy filling&quot;. At most 500 characters." />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
+
+    // The product's tags the box shows: those still kept, as one deleted in Settings meanwhile has no name to show.
+    private int[] ShownTagIds => [.. State.Draft.EditingTagIds.Where(id => State.View.Tags.Any(t => t.Id == id))];
+
+    // A pick or a tag taken off: one undo step, as a typed field's change is.
+    private void PickTags(int[]? ids) => ((IUndoRecorder)State).AsUndoStep(() => State.Draft.EditingTagIds = ids ?? []);
+
+    // A name typed that isn't listed: the tag of that name in another case, or a new one, added at once to the tags the box
+    // lists (the view's), and picked, as a pick is (PickTags). The box's own adding of it is declined: it would list the
+    // tag twice. A name a tag can't take says why, and nothing is added.
+    private async Task AddTagAsync(CustomValueEventArgs<ProductTag> args)
+    {
+        args.Cancel = true;
+        await ((IScreenPartHost)State).RunSafelyAsync(async () =>
+        {
+            var tag = await State.View.AddTagAsync(args.Text);
+            PickTags([.. State.Draft.EditingTagIds, tag.Id]);
+        });
+    }
+}

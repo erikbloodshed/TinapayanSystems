@@ -1,6 +1,6 @@
 @* The picked product's header: a tag while its costs show unbuffered and one saying where a new product will be filed;
    Save, Undo, Redo, Revert, Print, Export to PDF, the Buffered/Unbuffered switch and Delete, as icons, each named by its
-   tooltip; its figures in coloured tiles; then what's typed in about it on one row, and its tags on another. No name (its tab shows it) and no New
+   tooltip; its figures in coloured tiles; then what's typed in about it on one row. Its tags and description are on the Extra Info tab. No name (its tab shows it) and no New
    (the list's toolbar has it). A composite has no Quantity Required: it's one unit of the products it holds. *@
 <section class="card header-card">
     <div class="header-title-row">
@@ -85,41 +85,10 @@
         <NumberField ID="product-price" TValue="decimal?" @bind-Value="State.EditingCurrentPrice" Format="N2" Min="0" CssClass="field-medium"
                      Tooltip="@($"{State.Costing.CostUnitCaption}, with VAT: what the shop charges now. The Markup % in the header shows what it earns.")" />
     </div>
-
-    @* A row of its own, so a product's chips have room. *@
-    <div class="header-fields header-tags">
-        <label class="form-label" for="product-tags">Tags</label>
-        <SfMultiSelect ID="product-tags" TValue="int[]" TItem="ProductTag" DataSource="State.View.Tags"
-                       Value="ShownTagIds" ValueChanged="PickTags" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="true"
-                       ShowClearButton="false" PopupHeight="320px" Placeholder="None" CssClass="field-tags"
-                       data-title="Labels to find it by with others, in any category or folder, with the Products list's search in tags, Print's Tags or the Price Simulator's. Pick any number, or type a new one and press Enter to add it.">
-            <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
-            <MultiSelectEvents TValue="int[]" TItem="ProductTag" CustomValueSpecifier="AddTagAsync" />
-        </SfMultiSelect>
-    </div>
 </section>
 
 @code {
     [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
-
-    // The product's tags the box shows: those still kept, as one deleted in Settings meanwhile has no name to show.
-    private int[] ShownTagIds => [.. State.Draft.EditingTagIds.Where(id => State.View.Tags.Any(t => t.Id == id))];
-
-    // A pick or a tag taken off: one undo step, as a typed field's change is.
-    private void PickTags(int[]? ids) => ((IUndoRecorder)State).AsUndoStep(() => State.Draft.EditingTagIds = ids ?? []);
-
-    // A name typed that isn't listed: the tag of that name in another case, or a new one, added at once to the tags the box
-    // lists (the view's), and picked, as a pick is (PickTags). The box's own adding of it is declined: it would list the
-    // tag twice. A name a tag can't take says why, and nothing is added.
-    private async Task AddTagAsync(CustomValueEventArgs<ProductTag> args)
-    {
-        args.Cancel = true;
-        await ((IScreenPartHost)State).RunSafelyAsync(async () =>
-        {
-            var tag = await State.View.AddTagAsync(args.Text);
-            PickTags([.. State.Draft.EditingTagIds, tag.Id]);
-        });
-    }
 
     // The picker's text: the category's name as it takes the cursor, or what's typed since; settled once it's left.
     private void ArriveAtCategory()

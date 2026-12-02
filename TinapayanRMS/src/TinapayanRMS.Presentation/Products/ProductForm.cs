@@ -34,7 +34,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 #pragma warning restore CA1506
     IProductDraftHost, IProductRecipeHost, IProductPackagingHost, IProductVersionHistoryHost, IProductUsageFormHost, IProductComponentsHost
 {
-    /// <summary>The details tabs along the bottom: Recipe, Costing, Clone, then History.</summary>
+    /// <summary>The details tabs along the bottom: Recipe, Costing, Clone, History, then Extra Info (4).</summary>
     public const int RecipeTab = 0;
 
     /// <summary>Recipe 0, Costing 1, then Clone.</summary>
