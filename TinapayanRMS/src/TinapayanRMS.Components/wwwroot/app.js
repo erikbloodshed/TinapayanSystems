@@ -923,6 +923,19 @@ window.tinapayan = {
         return true;
     },
 
+    // A number box (NumberField) with the cursor, not typed into since it took it, shown a new number the screen worked out
+    // meanwhile: a section picked on a line, its grams filled in, with the cursor already in the Grams box by Tab. Only while
+    // the box still holds `drawn`, what it was drawn with: a key typed that the server hasn't heard of yet changed it, and is
+    // kept. The new number is selected, as the box was on taking the cursor, so typing replaces it. True if it shows.
+    showUntyped(input, drawn, number) {
+        if (!(input instanceof HTMLInputElement) || document.activeElement !== input || input.value !== drawn) {
+            return false;
+        }
+        input.value = number;
+        input.select();
+        return true;
+    },
+
     // Keeps the keys a component handles itself (a tree's arrows, say) from also scrolling the page.
     preventKeys(element, keys) {
         if (!element || element.__tinapayanKeys) {

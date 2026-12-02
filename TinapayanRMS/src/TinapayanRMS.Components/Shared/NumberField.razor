@@ -1,10 +1,14 @@
 @typeparam TValue
 @using System.Globalization
 @using System.Text.RegularExpressions
+@inject IJSRuntime JS
 
 @* A number box bound to a screen state's decimal or decimal? (or a count's int or int?, and nothing else): shown in its Format, selected whole on taking the cursor (so
    it's typed over), right-aligned, and kept between Min and Max. As TextField, it's never written to while it has the
-   cursor. Each number typed reaches the screen state as it's typed,
+   cursor, but for a number the screen works out while the box has it and nothing has been typed there yet (a section
+   picked on a line, its grams filled in, the cursor already in Grams by Tab): the page shows that one, selected, only if
+   the box still holds what it was drawn with (tinapayan.showUntyped), so a key on its way is never overwritten. Each
+   number typed reaches the screen state as it's typed,
    so totals and percentages follow it; a box that LandsOnLeave passes its value only once it's left, and keeps Save
    offered from the first key typed until then (IUndoRecorder.IsEditPending), not merely for having the cursor: an undo
    puts the cursor back where it was, and the form it put back read as unsaved. An empty box is null where the value can be, and 0 where it can't.
@@ -13,7 +17,7 @@
 <span class="e-input-group field number-field @CssClass @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
     @* data-whole and data-signed tell the page's script (app.js) what may be typed: no point in a count's box, a minus
        only where the number may go below zero. Anything else typed is refused before it shows. *@
-    <input @key="_box" id="@ID" class="e-input" type="text" inputmode="decimal" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off" data-decimals="@DecimalsOf(Format)"
+    <input @key="_box" @ref="_input" id="@ID" class="e-input" type="text" inputmode="decimal" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off" data-decimals="@DecimalsOf(Format)"
            data-whole="@(IsWhole ? "true" : null)" data-signed="@(Min is null or < 0m ? "true" : null)"
            @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" />
     @if (Suffix is not null)
@@ -54,6 +58,17 @@
 
     private string _text = "";
     private bool _focused;
+    private ElementReference _input;
+
+    // A number the screen worked out while the box had the cursor, nothing typed: shown once drawn (OnAfterRenderAsync).
+    private string? _untyped;
+
+    // What the page put in the box since it took the cursor (tinapayan.showUntyped), in place of _text: _text stays as
+    // drawn, so no drawing while the box has the cursor changes its value and writes over what's typed.
+    private string? _shown;
+
+    // What the box holds, nothing typed: as drawn, or as the page last showed.
+    private string Untyped => _shown ?? _text;
 
     // What the browser's box holds since it was typed into. Typing isn't drawn, so it parts ways with _text.
     private string? _typed;
@@ -110,9 +125,46 @@
     protected override void OnParametersSet()
     {
         IsGivenUp();
+        var number = Current?.ToString(Format, CultureInfo.CurrentCulture) ?? "";
         if (!_focused)
         {
-            _text = Current?.ToString(Format, CultureInfo.CurrentCulture) ?? "";
+            _text = number;
+            _untyped = null;
+            _shown = null;
+        }
+        else if (_typed is null && !ReadOnly && number != Untyped)
+        {
+            // Not drawn into the box (_text stays): the page puts it there only while nothing has been typed.
+            _untyped = number;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_untyped is not { } number)
+        {
+            return;
+        }
+
+        _untyped = null;
+        if (!_focused || _typed is not null)
+        {
+            return;
+        }
+
+        bool shown;
+        try
+        {
+            shown = await JS.InvokeAsync<bool>("tinapayan.showUntyped", _input, Untyped, number);
+        }
+        catch (JSException)
+        {
+            shown = false;
+        }
+
+        if (shown && _focused && _typed is null)
+        {
+            _shown = number;
         }
     }
 
@@ -124,6 +176,7 @@
     {
         if (_focused && Recorder is { } recorder && recorder.FormVersion != _form)
         {
+            _shown = null;
             _focused = false;
             _givenUp = true;
             _typed = null;
@@ -147,6 +200,7 @@
 
         // The box keeps showing the number as it was drawn: a redraw now would overwrite the first keys typed. Its text is
         // selected on the way in (app.js), so typing replaces it, and a typed thousands separator is read past.
+        _shown = null;
         _focused = true;
         _givenUp = false;
         _form = Recorder?.FormVersion ?? 0;
@@ -194,7 +248,7 @@
         // drawn (the Vim keys' Esc lands what's typed by raising one): the number stays as it is. Taken as typed, the
         // rounded figure the box shows replaced it: 1,600 g of water shown as 13.3% became 1,596 g.
         var value = e.Value?.ToString() ?? "";
-        if (_typed is null && value == _text)
+        if (_typed is null && value == Untyped)
         {
             return;
         }
@@ -218,6 +272,7 @@
             return;
         }
 
+        _shown = null;
         _focused = false;
         if (LandsOnLeave && Recorder is not null)
         {
