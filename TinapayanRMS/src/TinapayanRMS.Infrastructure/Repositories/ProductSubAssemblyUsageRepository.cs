@@ -468,6 +468,7 @@ public sealed class ProductSubAssemblyUsageRepository(IDbContextFactory<Tinapaya
                 AuthoredField = section.AuthoredField,
                 AuthoredValue = section.AuthoredValue,
                 IsUnlocked = section.IsUnlocked,
+                SortOrder = section.SortOrder,
             };
             dbContext.ProductSubAssemblyUsages.Add(usage);
             subAssemblyIdOf[RecipeDraft.SectionIdOf(section.Id, index)] = subAssembly.Id;
@@ -495,6 +496,7 @@ public sealed class ProductSubAssemblyUsageRepository(IDbContextFactory<Tinapaya
                 AuthoredField = l.AuthoredField,
                 AuthoredValue = l.AuthoredValue,
                 IsUnlocked = l.IsUnlocked,
+                SortOrder = l.SortOrder,
             })),
         ];
 

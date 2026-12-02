@@ -39,6 +39,9 @@ public sealed record NewSubAssemblyDraft(
     /// <summary>Unlocked while another section uses it on its lines (ProductSubAssemblyUsage.IsUnlocked); false otherwise.</summary>
     public bool IsUnlocked { get; init; }
 
+    /// <summary>Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder): 0 until a tab was dragged.</summary>
+    public int SortOrder { get; init; }
+
     /// <summary>Save keeps it on the Sub-Assemblies screen and links it: moved there, or to In-House.</summary>
     public bool MovesToSubAssemblies => Placement is SectionPlacement.MoveToSubAssemblies or SectionPlacement.MoveToInHouse;
 }
@@ -115,6 +118,9 @@ public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField Auth
 
     /// <summary>Unlocked while another section uses it on its lines (ProductSubAssemblyUsage.IsUnlocked); false otherwise.</summary>
     public bool IsUnlocked { get; init; }
+
+    /// <summary>Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder): 0 until a tab was dragged.</summary>
+    public int SortOrder { get; init; }
 }
 
 /// <summary>

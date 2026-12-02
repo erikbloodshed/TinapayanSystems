@@ -152,6 +152,7 @@ public sealed class ProductRecipeDraft : ObservableState
             Key = usage.Key,
             SectionLines = AfterLines(usage.SectionLines, usage.Lines.Count),
             IsUnlocked = usage.IsUnlocked,
+            SortOrder = usage.SortOrder,
         };
 
     /// <summary>A linked section's lines that are other sections, placed among its add-ins, placed after <paramref name="lineCount"/> lines instead.</summary>
@@ -246,6 +247,7 @@ public sealed class ProductRecipeDraft : ObservableState
             Key = edit.Key,
             SectionLines = AfterLines(edit.SectionLines, linkedLinesById[saved.Id].Count()),
             IsUnlocked = edit.IsUnlocked,
+            SortOrder = edit.Role?.Id == saved.RoleId ? edit.SortOrder : 0,
         };
 
     /// <summary>
@@ -590,6 +592,7 @@ public sealed class ProductRecipeDraft : ObservableState
                 : new SectionPlacement.ByRole(),
             SectionLines = SectionLinesOf(u, sectionIdOf),
             IsUnlocked = u.IsUnlocked && used.Contains(u.Key),
+            SortOrder = u.SortOrder,
         };
 
     /// <summary>A linked section as Save writes it.</summary>
@@ -599,6 +602,7 @@ public sealed class ProductRecipeDraft : ObservableState
             AddIns = [.. u.AddIns.Select(a => (a.Ingredient.Id, a.Grams))],
             SectionLines = SectionLinesOf(u, sectionIdOf),
             IsUnlocked = u.IsUnlocked && used.Contains(u.Key),
+            SortOrder = u.SortOrder,
 
             // Only lines changed here are written, so a product's Save doesn't put back lines the Sub-Assemblies
             // screen has changed since; and with those, the lines they were changed from, so it's refused over others.
@@ -641,6 +645,7 @@ public sealed class ProductRecipeDraft : ObservableState
         && a.AddIns.SequenceEqual(b.AddIns)
         && a.SectionLines.SequenceEqual(b.SectionLines)
         && a.IsUnlocked == b.IsUnlocked
+        && a.SortOrder == b.SortOrder
         && (a.Lines is null) == (b.Lines is null)
         && (a.Lines ?? []).SequenceEqual(b.Lines ?? []);
 
@@ -653,6 +658,7 @@ public sealed class ProductRecipeDraft : ObservableState
         && a.AuthoredValue == b.AuthoredValue
         && a.SectionLines.SequenceEqual(b.SectionLines)
         && a.IsUnlocked == b.IsUnlocked
+        && a.SortOrder == b.SortOrder
         && a.Lines.SequenceEqual(b.Lines);
 
     /// <summary>

@@ -125,6 +125,26 @@
     margin-bottom: -1px;
 }
 
+/* A section's tab dragged onto another of its role's (app.js's watchTabDrag): it shows faded, and a bar on the side of the
+   tab under the pointer that it would go to. */
+.recipe-tabs.dragging-tabs,
+.recipe-tabs.dragging-tabs .recipe-tab {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.recipe-tab.dragging-tab {
+    opacity: 0.5;
+}
+
+.recipe-tab.drop-before {
+    box-shadow: inset 3px 0 0 var(--color-sf-primary);
+}
+
+.recipe-tab.drop-after {
+    box-shadow: inset -3px 0 0 var(--color-sf-primary);
+}
+
 .recipe-form {
     flex: 1;
     min-height: 0;

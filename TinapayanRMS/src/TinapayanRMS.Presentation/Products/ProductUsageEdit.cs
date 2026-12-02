@@ -32,11 +32,11 @@ public sealed record UsedSectionEdit(long Key, decimal Grams, decimal? AuthoredB
 public sealed class ProductUsageEdit : ObservableRow
 {
     /// <summary>
-    /// Sections show in role order (SubAssemblyRole.SortOrder); several in one role, in the order they were saved,
-    /// then any not saved yet.
+    /// Sections show in role order (SubAssemblyRole.SortOrder); several in one role, those given a place by a tab dragged
+    /// (<see cref="SortOrder"/>) first, then the order they were saved in, then any not saved yet.
     /// </summary>
     public static IComparer<ProductUsageEdit> RecipeOrder { get; } =
-        Comparer<ProductUsageEdit>.Create((a, b) => PricedSection.CompareInRecipe(a.Role, a.SubAssemblyId, b.Role, b.SubAssemblyId));
+        Comparer<ProductUsageEdit>.Create((a, b) => PricedSection.CompareInRecipe(a.Role, a.SortOrder, a.SubAssemblyId, b.Role, b.SortOrder, b.SubAssemblyId));
 
     /// <summary>
     /// A saved usage of <paramref name="productName"/>'s as its section: the sub-assembly's lines, this product's add-ins and
@@ -69,6 +69,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = saved.SubAssemblyId,
             SectionLines = [.. saved.SectionLines.Select(l => new UsedSectionEdit(l.SubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = usage.IsUnlocked,
+            SortOrder = usage.SortOrder,
         };
     }
 
@@ -100,6 +101,25 @@ public sealed class ProductUsageEdit : ObservableRow
     public bool IsUnlocked { get; init; }
 
     /// <summary>
+    /// Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder), from 1, once its tab or another
+    /// of its role was dragged (RecipeTabMoves); 0 until then, after any placed ones.
+    /// </summary>
+    public int SortOrder { get; init; }
+
+    /// <summary>Its place, for the same section in <paramref name="role"/>: kept in its own role, none in another (it goes last there).</summary>
+    public int SortOrderIn(SubAssemblyRole? role) => role?.Id == Role?.Id ? SortOrder : 0;
+
+    /// <summary>The same section at another place among its role's (RecipeTabMoves).</summary>
+    public ProductUsageEdit WithSortOrder(int sortOrder) =>
+        new(SubAssemblyId, Role, Lines, AuthoredField, AuthoredValue, LinkedName, AddIns, Name, _isOwn, _isReleasing, new KeptLines(_savedLines, LinesTaken), LinkedOwner, _toMadeIngredient)
+        {
+            Key = Key,
+            SectionLines = SectionLines,
+            IsUnlocked = IsUnlocked,
+            SortOrder = sortOrder,
+        };
+
+    /// <summary>
     /// Refuses Move to Sub-Assemblies and Move to In-House while the section has others of the recipe on its lines: they're
     /// this product's, so the sub-assembly kept there, and a made ingredient's cost, would go without them.
     /// </summary>
@@ -122,6 +142,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = key,
             SectionLines = sectionLines,
             IsUnlocked = isUnlocked,
+            SortOrder = SortOrder,
         };
 
     /// <param name="subAssemblyId">The sub-assembly's id, or 0 for a new section, not saved yet.</param>
@@ -193,6 +214,7 @@ public sealed class ProductUsageEdit : ObservableRow
         {
             SectionLines = [.. SectionLines.Select(l => new SectionUse(l.Key > 0 ? (int)l.Key : 0, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = IsUnlocked,
+            SortOrder = SortOrder,
         };
 
     public int SubAssemblyId { get; }
@@ -374,6 +396,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = Key,
             SectionLines = SectionLines,
             IsUnlocked = IsUnlocked,
+            SortOrder = SortOrderIn(role),
         };
 
     /// <summary>
@@ -393,6 +416,7 @@ public sealed class ProductUsageEdit : ObservableRow
                 Key = Key,
                 SectionLines = SectionLines,
                 IsUnlocked = IsUnlocked,
+                SortOrder = SortOrder,
             };
     }
 
@@ -403,6 +427,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = Key,
             SectionLines = SectionLines,
             IsUnlocked = IsUnlocked,
+            SortOrder = SortOrder,
         };
 
     /// <summary>The same section of the product's own, for Save to turn into <paramref name="made"/> (Move to In-House).</summary>
@@ -412,6 +437,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = Key,
             SectionLines = SectionLines,
             IsUnlocked = IsUnlocked,
+            SortOrder = SortOrder,
         };
 
     /// <summary>
@@ -438,6 +464,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = Key,
             SectionLines = SectionLines,
             IsUnlocked = IsUnlocked,
+            SortOrder = SortOrderIn(role),
         };
     }
 
@@ -454,6 +481,7 @@ public sealed class ProductUsageEdit : ObservableRow
             Key = Key,
             SectionLines = sectionLines,
             IsUnlocked = isUnlocked,
+            SortOrder = SortOrder,
         };
 
     /// <summary>Whether two sets of lines would save the same: the same ingredients, grams and base ticks, in the same order, whatever they cost.</summary>

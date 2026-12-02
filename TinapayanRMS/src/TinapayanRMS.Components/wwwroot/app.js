@@ -655,6 +655,145 @@ window.tinapayan = {
         };
     },
 
+    // Dragging a section's tab onto another of its role's on the Recipe Structure (RecipeStructure): by the pointer, as a
+    // table's lines are (watchLineDrag). A press on a tab marked data-drag-group, moved a few pixels, drags it; a tab of the
+    // same group under the pointer shows where it would go (a bar on its left when the tab goes left, its right when it goes
+    // right, the tab dragged faded), and the release there tells the strip (MoveTab(from, to), by the tabs' places as drawn
+    // among the strip's). A tab of another role, anywhere beside the tabs, Escape or a lost pointer moves nothing. The click
+    // a drag's release would make is swallowed, so the tab dragged isn't also picked. Returns an object whose dispose()
+    // lets go of the strip.
+    watchTabDrag(strip, dotNet) {
+        if (!strip) {
+            return { dispose() { } };
+        }
+        const threshold = 4;
+        let drag = null;
+
+        const tabs = () => [...strip.querySelectorAll(":scope > .recipe-tab")];
+        const unmark = () => strip.querySelectorAll(".drop-before, .drop-after, .dragging-tab")
+            .forEach(tab => tab.classList.remove("drop-before", "drop-after", "dragging-tab"));
+
+        const mark = () => {
+            unmark();
+            drag.source.classList.add("dragging-tab");
+            const all = tabs();
+            const from = all.indexOf(drag.source);
+            const over = document.elementFromPoint(drag.x, drag.y)?.closest(".recipe-tab");
+            const to = over && over !== drag.source && over.dataset.dragGroup === drag.group ? all.indexOf(over) : -1;
+            drag.from = from;
+            drag.to = from >= 0 && to >= 0 ? to : -1;
+            if (drag.to >= 0) {
+                over.classList.add(drag.to < from ? "drop-before" : "drop-after");
+            }
+        };
+
+        // The click the release makes lands on the tab dragged (it holds the pointer): it never reaches the page's handler.
+        const swallowClick = () => {
+            const swallow = e => {
+                e.stopPropagation();
+                e.preventDefault();
+            };
+            window.addEventListener("click", swallow, { capture: true, once: true });
+            setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+        };
+
+        const end = drop => {
+            if (!drag) {
+                return;
+            }
+            const { source, pointerId, moving, from, to } = drag;
+            drag = null;
+            unmark();
+            strip.classList.remove("dragging-tabs");
+            document.removeEventListener("keydown", onKey, true);
+            if (source.hasPointerCapture(pointerId)) {
+                source.releasePointerCapture(pointerId);
+            }
+            if (moving) {
+                swallowClick();
+            }
+            if (drop && moving && from >= 0 && to >= 0) {
+                dotNet.invokeMethodAsync("MoveTab", from, to).catch(() => { });
+            }
+        };
+
+        const onKey = e => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                end(false);
+            }
+        };
+
+        const onDown = e => {
+            end(false);
+            const source = e.button === 0 ? e.target.closest(".recipe-tab[data-drag-group]") : null;
+            if (!source || source.parentElement !== strip) {
+                return;
+            }
+            drag = {
+                source, group: source.dataset.dragGroup, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+                x: e.clientX, y: e.clientY, moving: false, from: -1, to: -1
+            };
+            source.setPointerCapture(e.pointerId);
+        };
+
+        const onMove = e => {
+            if (!drag || e.pointerId !== drag.pointerId) {
+                return;
+            }
+            if (!(e.buttons & 1)) {
+                end(false);
+                return;
+            }
+            drag.x = e.clientX;
+            drag.y = e.clientY;
+            if (!drag.moving) {
+                if (Math.abs(drag.x - drag.startX) < threshold && Math.abs(drag.y - drag.startY) < threshold) {
+                    return;
+                }
+                drag.moving = true;
+                strip.classList.add("dragging-tabs");
+                document.addEventListener("keydown", onKey, true);
+            }
+            e.preventDefault();
+            mark();
+        };
+
+        const onUp = e => {
+            if (drag && e.pointerId === drag.pointerId) {
+                drag.x = e.clientX;
+                drag.y = e.clientY;
+                if (drag.moving) {
+                    mark();
+                }
+                end(true);
+            }
+        };
+
+        const onCancel = e => {
+            if (drag && e.pointerId === drag.pointerId) {
+                end(false);
+            }
+        };
+
+        strip.addEventListener("pointerdown", onDown);
+        strip.addEventListener("pointermove", onMove);
+        strip.addEventListener("pointerup", onUp);
+        strip.addEventListener("pointercancel", onCancel);
+        strip.addEventListener("lostpointercapture", onCancel);
+        return {
+            dispose() {
+                end(false);
+                strip.removeEventListener("pointerdown", onDown);
+                strip.removeEventListener("pointermove", onMove);
+                strip.removeEventListener("pointerup", onUp);
+                strip.removeEventListener("pointercancel", onCancel);
+                strip.removeEventListener("lostpointercapture", onCancel);
+            }
+        };
+    },
+
     // Dragging a list's rows onto a folder (FolderTree): by the pointer, as a table's lines are (watchLineDrag), not the
     // browser's own drag and drop, which the Windows web view doesn't hand back to the page, and under which the list
     // never scrolled. A press on a row marked data-drag, moved a few pixels, drags it with the rows picked (the tree says

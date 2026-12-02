@@ -160,6 +160,34 @@ public static class ProductVersionRules
             AddAddInChanges(changes, title, was.AddIns, now.AddIns, names);
             AddSectionLineChanges(changes, title, SectionLinesOf(was, older), SectionLinesOf(now, newer));
         }
+
+        AddOrderChanges(changes, newer, pairs);
+    }
+
+    /// <summary>
+    /// A role whose sections, those in both versions, now come in another order (a tab dragged onto another of its role):
+    /// "Dough sections reordered: Dough: Lid, Dough: Crust". Each version's order is the recipe's (PricedSection.CompareInRecipe):
+    /// a placed section first, by its place, then the order they were saved in.
+    /// </summary>
+    private static void AddOrderChanges(
+        List<string> changes, ProductVersionContent newer, List<(VersionSection? Old, VersionSection? New)> pairs)
+    {
+        static (int Placed, int Saved) Rank(VersionSection s) => (s.SortOrder is > 0 and var place ? place : int.MaxValue, s.SubAssemblyId);
+        foreach (var role in pairs.Where(p => p.Old is not null && p.New is not null).GroupBy(p => p.New!.Role.Id))
+        {
+            var both = role.ToList();
+            if (both.Count < 2)
+            {
+                continue;
+            }
+
+            var before = both.OrderBy(p => Rank(p.Old!)).Select(p => p.New).ToList();
+            var after = both.OrderBy(p => Rank(p.New!)).Select(p => p.New).ToList();
+            if (!before.SequenceEqual(after))
+            {
+                changes.Add($"{after[0]!.Role.Name} sections reordered: {string.Join(", ", after.Select(s => SectionTitle(s!, newer)))}");
+            }
+        }
     }
 
     /// <summary>

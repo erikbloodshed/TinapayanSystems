@@ -50,7 +50,8 @@ public static class ProductVersionSnapshot
                 SectionLines: sectionUsesByUsage[usage.Id] is var uses && uses.Any()
                     ? [.. uses.Select(l => new VersionSectionLine(l.SectionSubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))]
                     : null,
-                IsUnlocked: usage.IsUnlocked ? true : null));
+                IsUnlocked: usage.IsUnlocked ? true : null,
+                SortOrder: usage.SortOrder > 0 ? usage.SortOrder : null));
         }
 
         // As the Packaging tab shows them (PackagingLineRow.FromSaved): a line saved as pieces per unit is its quantity per
@@ -167,6 +168,7 @@ public static class ProductVersionSnapshot
                 AuthoredField = section.AuthoredField,
                 AuthoredValue = section.AuthoredValue,
                 IsUnlocked = section.IsUnlocked == true,
+                SortOrder = section.SortOrder ?? 0,
             });
             lines.AddRange(section.Lines.Select((l, sortOrder) => new SubAssemblyLine
             {

@@ -169,6 +169,7 @@ public sealed record RecipeSnapshot
                 || a.AuthoredValue != b.AuthoredValue
                 || !SectionFormSnapshot.PlacedSectionLines(a.SectionLines, left).SequenceEqual(SectionFormSnapshot.PlacedSectionLines(b.SectionLines, right))
                 || a.IsUnlocked != b.IsUnlocked
+                || a.SortOrder != b.SortOrder
                 || !LinesShowSame(a.Lines, b.Lines)
                 || !LinesShowSame(a.AddIns, b.AddIns))
             {

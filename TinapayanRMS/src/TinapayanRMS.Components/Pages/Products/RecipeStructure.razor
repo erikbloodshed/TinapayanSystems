@@ -1,7 +1,12 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
 @* A product's Recipe Structure: a tab per section (a composite's Products first, then its
    sub-assemblies, one while a sub-assembly is being added, and Packaging, always), with Add Sub-Assembly's
    three ways in and Delete Sub-Assembly. Under the tabs, the form for the tab showing. The strip and the heading stay
-   put while the form under them scrolls. *@
+   put while the form under them scrolls. A section's tab is dragged onto another of its role's to take its place
+   (app.js's watchTabDrag, ProductRecipe.MoveRecipeTab): only one whose role the recipe has another section in carries a
+   drag group, the role's id. *@
 <div class="recipe-structure">
     <div class="recipe-heading">
         <h2 class="panel-header">Recipe Structure</h2>
@@ -27,11 +32,11 @@
         <p class="caption">Nothing in the recipe yet. Add Sub-Assembly adds a section — a new one, or one linked or copied. Packaging is typed, linked or copied on the Packaging tab.</p>
     }
 
-    <div class="recipe-tabs" role="tablist">
+    <div @ref="_strip" class="recipe-tabs" role="tablist">
         @foreach (var tab in State.Recipe.RecipeTabs)
         {
             var recipeTab = tab;
-            <button type="button" role="tab" class="recipe-tab @(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "active" : "")"
+            <button type="button" role="tab" class="recipe-tab @(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "active" : "")" data-drag-group="@DragGroupOf(recipeTab)"
                     aria-selected="@(ReferenceEquals(recipeTab, State.Recipe.SelectedRecipeTab) ? "true" : "false")"
                     @onclick="() => State.Recipe.PickRecipeTab(recipeTab)">
                 <Icon Of="recipeTab.Icon" />
@@ -57,5 +62,61 @@
 </div>
 
 @code {
+    private ElementReference _strip;
+    private Drops? _drops;
+    private DotNetObjectReference<Drops>? _dropsReference;
+    private IJSObjectReference? _dragWatch;
+    private bool _disposed;
+
     [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
+
+    /// <summary>A section's tab in a role the recipe has another section in: the role's id, which the drag keeps to; null for any other tab.</summary>
+    private string? DragGroupOf(RecipeTab tab) =>
+        tab is SubAssemblyRecipeTab { Usage.Role: { } role } && State.Recipe.UsageEdits.Count(u => u.Role?.Id == role.Id) > 1
+            ? role.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+
+    /// <summary>
+    /// A tab dragged onto another of its role's (watchTabDrag), by their places as the page last drew them: it takes that
+    /// one's place. A place there's no tab at, or a tab of another role, moves nothing.
+    /// </summary>
+    private Task MoveTab(int from, int to)
+    {
+        var tabs = State.Recipe.RecipeTabs;
+        if (from >= 0 && to >= 0 && from < tabs.Count && to < tabs.Count)
+        {
+            State.Recipe.MoveRecipeTab(tabs[from], tabs[to]);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _drops = new Drops(MoveTab);
+            _dropsReference = DotNetObjectReference.Create(_drops);
+            _dragWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTabDrag", _strip, _dropsReference).KeepUnlessGoneAsync(() => _disposed);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await _dragWatch.StopAsync();
+        _drops?.LetGo();
+        _dropsReference?.Dispose();
+    }
+
+    /// <summary>What the page's drag watch calls with a drop: lets go of the strip as it goes, as LineGrid.Drops does.</summary>
+    public sealed class Drops(Func<int, int, Task> move)
+    {
+        private Func<int, int, Task>? _move = move;
+
+        [JSInvokable]
+        public Task MoveTab(int from, int to) => _move?.Invoke(from, to) ?? Task.CompletedTask;
+
+        internal void LetGo() => _move = null;
+    }
 }

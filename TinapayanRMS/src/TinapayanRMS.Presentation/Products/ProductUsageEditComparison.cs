@@ -19,6 +19,7 @@ public static class ProductUsageEditComparison
         && usage.AuthoredValue == other.AuthoredValue
         && usage.SectionLines.SequenceEqual(other.SectionLines)
         && usage.IsUnlocked == other.IsUnlocked
+        && usage.SortOrder == other.SortOrder
         && usage.AreLinkedLinesEdited == other.AreLinkedLinesEdited
         && usage.HasSameKeptLines(other)
         && usage.Lines.Count == other.Lines.Count

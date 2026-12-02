@@ -35,4 +35,10 @@ public sealed class ProductSubAssemblyUsage
     /// starts locked.
     /// </summary>
     public bool IsUnlocked { get; set; }
+
+    /// <summary>
+    /// Its place among the product's sections of its role, from 1, set by dragging one's tab onto another's on the Products
+    /// screen; 0 until then. Placed ones come first, by it, then the rest in the order they were saved.
+    /// </summary>
+    public int SortOrder { get; set; }
 }

@@ -853,6 +853,8 @@ The recipe has a tab for every section: each sub-assembly, named by its role, th
 
 Add Sub-Assembly is only for recipe sections. Packaging is added on the Packaging tab.
 
+**The tabs' order.** The sections come in the order of their roles, as set in **Settings → Roles**. Two or more sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, come in the order they were first saved, until you change it. To change it, drag one of their tabs onto another tab of the same role: it takes that tab's place. Press **Esc** while dragging to cancel. A tab dropped on a tab of another role, or anywhere else, stays where it was, so a Dough tab can't go after a Filling tab. The new order is part of the recipe: **Undo** puts it back, **Save** keeps it and records a version, whose changes read like *Filling sections reordered: Filling: Cheese, Filling: Ube*, and Reports, printouts and the History tab show the sections in the same order.
+
 #### A section's form
 
 Each section's tab shows its form:

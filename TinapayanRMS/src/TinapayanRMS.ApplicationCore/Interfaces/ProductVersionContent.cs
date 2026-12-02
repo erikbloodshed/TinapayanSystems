@@ -21,9 +21,10 @@ public sealed record ProductVersionContent
     /// another (VersionSection.GoesIntoSubAssemblyId), which before 4 none did. 5: a section can be on another's lines, in
     /// grams (VersionSection.SectionLines), which replaced 4's; <see cref="FromJson"/> reads a 4 as lines of the whole batch.
     /// 6: a section the others use can be unlocked (VersionSection.IsUnlocked), which before 6 none was, so an older one reads
-    /// as locked.
+    /// as locked. 7: a section can have a place among its role's (VersionSection.SortOrder), which before 7 none had, so an
+    /// older one reads in the order its role's were saved.
     /// </summary>
-    public const int CurrentSchema = 6;
+    public const int CurrentSchema = 7;
 
     public int Schema { get; init; } = CurrentSchema;
 
@@ -187,6 +188,10 @@ public sealed record VersionCosting(
 /// True when the recipe's other sections used it and it was unlocked (ProductSubAssemblyUsage.IsUnlocked); null otherwise,
 /// and in every snapshot before schema 6.
 /// </param>
+/// <param name="SortOrder">
+/// Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder), once a tab was dragged; null
+/// otherwise, and in every snapshot before schema 7.
+/// </param>
 public sealed record VersionSection(
     int SubAssemblyId,
     string SubAssemblyName,
@@ -199,7 +204,8 @@ public sealed record VersionSection(
     string? Label = null,
     int? GoesIntoSubAssemblyId = null,
     IReadOnlyList<VersionSectionLine>? SectionLines = null,
-    bool? IsUnlocked = null)
+    bool? IsUnlocked = null,
+    int? SortOrder = null)
 {
     /// <summary>
     /// What it went by beside its role in <paramref name="productName"/>'s recipe: its <see cref="Label"/>, or in a

@@ -32,7 +32,7 @@ public sealed record PricedSection(
 
     /// <summary>Sections in recipe order: by their role's sort order, then in the order they were saved, then any not saved yet.</summary>
     public static IComparer<PricedSection> RecipeOrder { get; } =
-        Comparer<PricedSection>.Create((a, b) => CompareInRecipe(a.Role, a.SubAssemblyId, b.Role, b.SubAssemblyId));
+        Comparer<PricedSection>.Create((a, b) => CompareInRecipe(a.Role, a.SortOrder, a.SubAssemblyId, b.Role, b.SortOrder, b.SubAssemblyId));
 
     public string RoleName => Role?.Name ?? string.Empty;
 
@@ -47,6 +47,9 @@ public sealed record PricedSection(
 
     /// <summary>Unlocked while the product's other sections use it (ProductSubAssemblyUsage.IsUnlocked): it can have pieces of what they leave.</summary>
     public bool IsUnlocked { get; init; }
+
+    /// <summary>Its place among the product's sections of its role (ProductSubAssemblyUsage.SortOrder); 0 for none set.</summary>
+    public int SortOrder { get; init; }
 
     /// <summary>
     /// Locked as the ingredient of the product's other sections that use it: no pieces of its own, whatever piece size it
@@ -91,10 +94,12 @@ public sealed record PricedSection(
         $"{linkedName}, from {linkedOwner?.Name ?? StandaloneSourceName}";
 
     /// <summary>
-    /// Recipe order for two sections, by role and saved id: role sort order (a section with no role last), then role name,
-    /// then the order they were saved in, with one not saved yet (id 0) after every saved one.
+    /// Recipe order for two sections: role sort order (a section with no role last), then role name; within a role, those
+    /// given a place (ProductSubAssemblyUsage.SortOrder, a tab dragged) first, by it, then the order they were saved in,
+    /// with one not saved yet (id 0) after every saved one.
     /// </summary>
-    public static int CompareInRecipe(SubAssemblyRole? roleA, int subAssemblyIdA, SubAssemblyRole? roleB, int subAssemblyIdB)
+    public static int CompareInRecipe(
+        SubAssemblyRole? roleA, int sortOrderA, int subAssemblyIdA, SubAssemblyRole? roleB, int sortOrderB, int subAssemblyIdB)
     {
         var byRole = (roleA?.SortOrder ?? int.MaxValue).CompareTo(roleB?.SortOrder ?? int.MaxValue);
         if (byRole == 0)
@@ -102,8 +107,14 @@ public sealed record PricedSection(
             byRole = StringComparer.CurrentCultureIgnoreCase.Compare(roleA?.Name ?? string.Empty, roleB?.Name ?? string.Empty);
         }
 
+        if (byRole == 0)
+        {
+            byRole = Placed(sortOrderA).CompareTo(Placed(sortOrderB));
+        }
+
         return byRole != 0 ? byRole : SavedOrder(subAssemblyIdA).CompareTo(SavedOrder(subAssemblyIdB));
 
+        static int Placed(int sortOrder) => sortOrder > 0 ? sortOrder : int.MaxValue;
         static int SavedOrder(int subAssemblyId) => subAssemblyId > 0 ? subAssemblyId : int.MaxValue;
     }
 
@@ -147,6 +158,7 @@ public sealed record PricedSection(
         {
             SectionLines = [.. sectionUses.Select(l => new SectionUse(l.SectionSubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = usage.IsUnlocked,
+            SortOrder = usage.SortOrder,
         };
     }
 

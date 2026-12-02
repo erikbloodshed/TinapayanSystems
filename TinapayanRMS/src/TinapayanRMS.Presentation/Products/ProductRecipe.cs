@@ -465,6 +465,9 @@ public sealed class ProductRecipe : ObservableState
         }
     }
 
+    /// <summary>A section's tab dragged onto another of its role's: it takes that one's place, as one undo step (RecipeTabMoves).</summary>
+    public void MoveRecipeTab(RecipeTab tab, RecipeTab onto) => RecipeTabMoves.Move(_host, UsageEdits, tab, onto);
+
     private SubAssemblyRecipeTab TabFor(ProductUsageEdit usage) =>
         RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => ReferenceEquals(t.Usage, usage));
 
@@ -678,6 +681,7 @@ public sealed class ProductRecipe : ObservableState
                 Key = linked.Key,
                 SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormAddIns, subAssembly.Name),
                 IsUnlocked = _usageForm.Sections.IsUnlocked,
+                SortOrder = linked.SortOrderIn(role),
             };
             Draft.EnsureSectionsDistinct(replacement, linked);
 
@@ -832,6 +836,7 @@ public sealed class ProductRecipe : ObservableState
                 Key = _usageForm.EditingUsage?.Key ?? ProductUsageEdit.NewKey(),
                 SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormLines, role.Name),
                 IsUnlocked = _usageForm.Sections.IsUnlocked,
+                SortOrder = _usageForm.EditingUsage?.SortOrderIn(role) ?? 0,
             };
         }
         else

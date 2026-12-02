@@ -22,7 +22,7 @@ public partial class ProductSubAssemblyUsageEntityType
             "TinapayanRMS.Domain.Entities.ProductSubAssemblyUsage",
             typeof(ProductSubAssemblyUsage),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 7,
             navigationCount: 2,
             foreignKeyCount: 2,
             unnamedIndexCount: 2,
@@ -76,6 +76,15 @@ public partial class ProductSubAssemblyUsageEntityType
             sentinel: 0);
         productId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         productId.AddAnnotation("Relational:ColumnName", "product_id");
+
+        var sortOrder = runtimeEntityType.AddProperty(
+            "SortOrder",
+            typeof(int),
+            propertyInfo: typeof(ProductSubAssemblyUsage).GetProperty("SortOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ProductSubAssemblyUsage).GetField("<SortOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        sortOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        sortOrder.AddAnnotation("Relational:ColumnName", "sort_order");
 
         var subAssemblyId = runtimeEntityType.AddProperty(
             "SubAssemblyId",
