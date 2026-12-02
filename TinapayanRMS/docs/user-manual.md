@@ -1082,7 +1082,7 @@ A product moved to the Deleted folder keeps its history. **Delete Permanently** 
 The last tab holds what you keep about a product beside its recipe and costing. Like the fields in the header, it's saved with **Save**, and **Undo** takes a change back. Nothing here changes the product's costing, and its versions on the History tab don't keep it.
 
 - **Tags**: any number of labels to find the product by with others, such as *Holiday* or *Best seller*. Click the box and pick one, or type a name and press **Enter**: a tag with that name, in any case, is picked, and a new name adds the tag at once. Click a tag's **✕** to take it off. The list's search finds them (with **Tags** beside it), and so do **Tags** in the Print window and the Price Simulator's tag picker, and the printout lists them under the product's title. Clone and Create Variant give the new product its source's tags. Rename or delete tags in [Settings → Product Tags](#product-tags).
-- **Description**: a short description of the product, such as *Soft bread with a creamy filling*, up to 500 characters.
+- **Description**: a description of the product, such as *Soft bread with a creamy filling*, up to 500 characters, on as many lines as you like: **Enter** starts a new one. Drag the box's bottom right corner to make it taller.
 
 ---
 

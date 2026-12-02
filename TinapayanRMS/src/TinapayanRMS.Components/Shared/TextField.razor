@@ -5,10 +5,19 @@
    redraw for an earlier one would otherwise overwrite those typed since, dropping them. A change from elsewhere (an
    undo, a load) shows once it's left. When another record takes the form's place under the cursor
    (IUndoRecorder.FormVersion), the box is given up: what's typed into it is no longer passed on, and a fresh box, without
-   the cursor, is drawn in its place with the record's own text. *@
-<span class="e-input-group field @CssClass @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
-    <input @key="_box" id="@ID" class="e-input" type="@(Password ? "password" : "text")" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off"
-           @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" @onkeydown="OnKeyDown" />
+   the cursor, is drawn in its place with the record's own text. With Rows over 1 it's a box of that many lines, which
+   Enter breaks (a product's description). *@
+<span class="e-input-group field @CssClass @(Rows > 1 ? "e-multi-line-input" : "") @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
+    @if (Rows > 1)
+    {
+        <textarea @key="_box" id="@ID" class="e-input" rows="@Rows" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off"
+                  @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" @onkeydown="OnKeyDown"></textarea>
+    }
+    else
+    {
+        <input @key="_box" id="@ID" class="e-input" type="@(Password ? "password" : "text")" value="@_text" placeholder="@Placeholder" readonly="@ReadOnly" autocomplete="off"
+               @onfocus="OnFocus" @oninput="OnInput" @onchange="OnChange" @onblur="OnBlur" @onkeydown="OnKeyDown" />
+    }
 </span>
 
 @code {
@@ -38,6 +47,9 @@
     [Parameter] public bool Password { get; set; }
 
     [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>How many lines of text the box shows; over 1 it takes a line break, as Enter makes one. One by default.</summary>
+    [Parameter] public int Rows { get; set; } = 1;
 
     /// <summary>Raised once the box loses the cursor, after its value has landed (the Name field's check that the name is free).</summary>
     [Parameter] public EventCallback OnLeave { get; set; }

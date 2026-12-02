@@ -736,6 +736,18 @@ input.e-input {
     height: 100%;
 }
 
+/* A box of several lines (TextField's Rows): as tall as its lines, the border round all of them. */
+.e-input-group.e-multi-line-input {
+    height: auto;
+}
+
+.e-input-group.e-multi-line-input textarea.e-input {
+    height: auto;
+    padding: 4px 8px;
+    line-height: 1.4;
+    resize: vertical;
+}
+
 /* A picker's arrow and a box's clear and calendar buttons, which held the box at the theme's height. */
 .e-input-group .e-input-group-icon,
 .e-input-group.e-control-wrapper .e-input-group-icon,

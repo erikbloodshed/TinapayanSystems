@@ -528,10 +528,23 @@
 .extra-info-fields {
     display: grid;
     grid-template-columns: max-content minmax(0, 720px);
-    align-items: center;
+    align-items: start;
     gap: 10px 12px;
     margin-top: 8px;
 }
+
+/* Each label level with its box's first line. */
+.extra-info-fields > .form-label {
+    padding-top: 6px;
+}
+
+/* Room for a few lines of tags, the chips wrapping onto the next as they fill one. */
+.extra-info-fields .field-tags.e-multiselect,
+.extra-info-fields .field-tags .e-multi-select-wrapper {
+    min-height: 76px;
+    align-items: flex-start;
+}
+
 
 /* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */
 

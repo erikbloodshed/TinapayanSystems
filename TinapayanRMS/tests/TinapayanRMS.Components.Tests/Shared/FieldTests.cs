@@ -88,6 +88,25 @@ public class FieldTests
     }
 
     [Test]
+    public async Task A_box_of_several_lines_is_a_textarea_that_keeps_its_line_breaks_and_passes_on_each_keystroke()
+    {
+        await using var context = AppServices.NewContext();
+        List<string> typed = [];
+        var field = context.Render<TextField>(parameters => parameters
+            .Add(f => f.Value, "Soft bread")
+            .Add(f => f.Rows, 4)
+            .Add(f => f.ValueChanged, typed.Add));
+
+        field.FindAll("input").Should().BeEmpty();
+        field.Find("textarea").GetAttribute("rows").Should().Be("4");
+        field.Find("textarea").GetAttribute("value").Should().Be("Soft bread");
+
+        field.Find("textarea").Input("Soft bread\nwith a creamy filling");
+
+        typed.Should().Equal("Soft bread\nwith a creamy filling");
+    }
+
+    [Test]
     public async Task A_password_box_hides_its_characters_and_a_text_box_doesnt()
     {
         await using var context = AppServices.NewContext();
