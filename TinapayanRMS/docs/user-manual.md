@@ -871,7 +871,7 @@ A section's changes go into the recipe when you leave its tab, or when you press
 
 #### A section on another section's lines
 
-Some sections go into another: a sponge or a tangzhong into the dough, say. On the dough's tab, pick **Sponge (section)** in a line's Ingredient list, just above the ingredients, and type its grams, or its Baker's %, as for any line:
+Some sections go into another: a sponge or a tangzhong into the dough, say. On the dough's tab, pick **Sponge (section)** in a line's Ingredient list, just above the ingredients. Its **Grams** fill in with the sponge's whole batch weight, its Total weight. To use only part of it, type its grams, or its Baker's %, as for any line. A sponge with no lines yet weighs nothing, so its grams are left for you to type:
 
 - The list only has sections whose role has **Into other sections** ticked in Settings → Roles (see [Roles](#roles)), so a Filling or a Topping isn't offered unless you tick it for that role. A role ticked while a product is open shows up in the list when you come back to Products. A line that already holds a section keeps showing it even if its role is unticked behind the app's back, but **Save** then says what's wrong.
 

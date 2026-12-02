@@ -10,6 +10,9 @@ namespace TinapayanRMS.Presentation.Shared;
 /// </summary>
 public sealed record LineSection(long Key, string Name, decimal BufferedCostPerGram, decimal UnbufferedCostPerGram)
 {
+    /// <summary>What its whole batch weighs in the recipe now, its own lines that are sections included: what a line picked of it starts at.</summary>
+    public decimal BatchWeight { get; init; }
+
     /// <summary>What a gram of it costs at <paramref name="basis"/>.</summary>
     public decimal CostPerGramAt(CostBasis basis) => basis == CostBasis.Unbuffered ? UnbufferedCostPerGram : BufferedCostPerGram;
 

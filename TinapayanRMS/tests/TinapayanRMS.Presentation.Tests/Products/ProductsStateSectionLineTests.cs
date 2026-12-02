@@ -167,6 +167,23 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
+    public Task A_section_picked_starts_at_its_whole_batch_whose_grams_can_then_be_typed() => UiThread.RunAsync(async () =>
+    {
+        var state = await OpenSpongeInDoughAsync(spongeGrams: 0m);
+        state.Recipe.PickRecipeTab(Tab(state, "Dough"));
+        var row = new IngredientLineRow();
+        row.Grams = 50m;
+
+        row.Pick(SpongePick(state));
+
+        row.Grams.Should().Be(400m, "the sponge's whole batch, whatever was typed before");
+        row.Grams = 300m;
+        state.UsageForm.FormLines.Add(row);
+        state.Recipe.PickRecipeTab(Tab(state, "Sponge"));
+        Tab(state, "Dough").Usage.SectionLines.Should().ContainSingle().Which.Grams.Should().Be(300m);
+    });
+
+    [Test]
     public Task A_section_picked_on_the_doughs_lines_offers_Save_and_is_undone() => UiThread.RunAsync(async () =>
     {
         var state = await OpenSpongeInDoughAsync(spongeGrams: 0m);

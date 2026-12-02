@@ -152,6 +152,8 @@ public sealed class IngredientLineRow : ObservableRow
 
     /// <summary>
     /// The user picks what the line is: an ingredient, or another of the recipe's sections, which is never part of the base.
+    /// A section's grams start at its whole batch (LineSection.BatchWeight), typed grams that can then be changed; one that
+    /// weighs nothing yet leaves them as they were.
     /// </summary>
     public void Pick(LinePick? pick)
     {
@@ -161,6 +163,11 @@ public sealed class IngredientLineRow : ObservableRow
             Ingredient = null;
             IsFormulaBase = false;
             Section = section;
+            if (section.BatchWeight > 0)
+            {
+                Grams = section.BatchWeight;
+            }
+
             return;
         }
 

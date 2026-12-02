@@ -13,7 +13,7 @@ internal static class RecipeSectionLines
 {
     /// <summary>
     /// <paramref name="draft"/>'s section keyed <paramref name="key"/> as a line of another can use it, at its cost per gram
-    /// in the recipe; null for none.
+    /// and batch weight in the recipe; null for none.
     /// </summary>
     public static LineSection? Find(ProductRecipeDraft draft, long key) =>
         SectionFormSnapshot.IndexOfKey(draft.UsageEdits, key) is { } i and >= 0 ? At(draft, i) : null;
@@ -22,7 +22,10 @@ internal static class RecipeSectionLines
     {
         var figures = draft.Priced()[index].Figures;
         var section = draft.UsageEdits[index];
-        return new LineSection(section.Key, section.SectionName, figures.CostPerGramAt(CostBasis.Buffered), figures.CostPerGramAt(CostBasis.Unbuffered));
+        return new LineSection(section.Key, section.SectionName, figures.CostPerGramAt(CostBasis.Buffered), figures.CostPerGramAt(CostBasis.Unbuffered))
+        {
+            BatchWeight = figures.TotalWeight,
+        };
     }
 
     /// <summary>
