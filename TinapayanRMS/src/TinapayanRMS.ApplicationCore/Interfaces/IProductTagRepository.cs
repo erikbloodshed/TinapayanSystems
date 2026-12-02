@@ -30,4 +30,7 @@ public interface IProductTagRepository
     /// in one transaction: the Products list's Add Tags. A tag or product deleted since is left out.
     /// </summary>
     Task AddLinksAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken);
+
+    /// <summary>Each of <paramref name="productIds"/> no longer carries <paramref name="tagIds"/>: the Products list's Remove Tags.</summary>
+    Task RemoveLinksAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken);
 }

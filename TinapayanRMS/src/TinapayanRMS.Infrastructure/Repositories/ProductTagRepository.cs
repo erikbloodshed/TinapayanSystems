@@ -77,4 +77,14 @@ public sealed class ProductTagRepository(IDbContextFactory<TinapayanRMSDbContext
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public async Task RemoveLinksAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var productIdList = productIds.Distinct().ToList();
+        var tagIdList = tagIds.Distinct().ToList();
+        await dbContext.ProductTagLinks
+            .Where(l => productIdList.Contains(l.ProductId) && tagIdList.Contains(l.TagId))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 }

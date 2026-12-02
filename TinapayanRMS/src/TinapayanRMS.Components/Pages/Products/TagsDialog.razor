@@ -1,0 +1,98 @@
+@using TinapayanRMS.ApplicationCore.Rules
+@inject IJSRuntime JS
+
+@* The Products list's Add Tags and Remove Tags: which tags, for the products picked. A Tags box as the Extra Info tab's.
+   For Add, every tag, or a name typed and Enter, which adds the tag at once (the tag of that name in another case if there
+   is one), and picks it; Enter never presses Add. For Remove, only the tags the products carry, and nothing new. Its button
+   (Add or Remove) answers with the tags picked; Cancel, Esc or the close button with nothing. *@
+<SfDialog Visible="_request is not null" IsModal="true" Width="460px" ShowCloseIcon="true" CloseOnEscape="true">
+    <DialogEvents OnClose="() => Answer(null)" Opened="OnOpened" />
+    <DialogTemplates>
+        <Header>@_request?.Title</Header>
+        <Content>
+            @if (_request is { } request)
+            {
+                <p class="prompt-message">@request.Message</p>
+                <FormRow Label="Tags" For="list-tags">
+                    <SfMultiSelect ID="list-tags" TValue="int[]" TItem="ProductTag" DataSource="Offered"
+                                   @bind-Value="_picked" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="@(request.Offered is null)"
+                                   ShowClearButton="false" PopupHeight="260px" CssClass="list-tags"
+                                   Placeholder="@(request.Offered is null ? "Pick tags, or type a new one" : "Pick the tags to take off")">
+                        <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
+                        <MultiSelectEvents TValue="int[]" TItem="ProductTag" CustomValueSpecifier="AddTagAsync" />
+                    </SfMultiSelect>
+                </FormRow>
+                @if (_error is not null)
+                {
+                    <p class="sign-in-error">@_error</p>
+                }
+
+                @* Not the dialog's own buttons: Syncfusion's script presses a dialog's primary button on Enter in any box, and
+                   Enter here adds a tag typed. *@
+                <div class="dialog-buttons">
+                    <ActionButton Label="@request.Action" Primary="true" Disabled="_picked.Length == 0" OnClick="() => Answer(_picked)" />
+                    <ActionButton Label="Cancel" OnClick="() => Answer(null)" />
+                </div>
+            }
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private TagsRequest? _request;
+    private IReadOnlyList<ProductTag> _offered = [];
+    private int[] _picked = [];
+    private string? _error;
+    private TaskCompletionSource<IReadOnlyList<int>?>? _pending;
+
+    [Parameter, EditorRequired] public ProductListTags ListTags { get; set; } = null!;
+
+    // Every tag (the view's, which a tag typed joins), or the ones the request offers, by name.
+    private IEnumerable<ProductTag> Offered => _request?.Offered is null ? ListTags.Tags : _offered;
+
+    /// <summary>Opens the dialog for <paramref name="request"/>; the tags picked when its button is pressed, or null when it's cancelled.</summary>
+    public Task<IReadOnlyList<int>?> AskAsync(TagsRequest request)
+    {
+        _pending?.TrySetResult(null);
+        _pending = new TaskCompletionSource<IReadOnlyList<int>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _request = request;
+        _offered = request.Offered is { } offered ? [.. ListTags.Tags.Where(t => offered.Contains(t.Id))] : [];
+        _picked = [];
+        _error = null;
+        StateHasChanged();
+        return _pending.Task;
+    }
+
+    private void Answer(IReadOnlyList<int>? tagIds)
+    {
+        var pending = _pending;
+        _pending = null;
+        _request = null;
+        pending?.TrySetResult(tagIds);
+    }
+
+    // For Add, a name typed that isn't listed: the tag of that name in another case, or a new one, added at once, and picked.
+    // The box's own adding of it is declined: the tags it lists are the view's, which have it now. A name a tag can't take
+    // says why under the box.
+    private async Task AddTagAsync(CustomValueEventArgs<ProductTag> args)
+    {
+        args.Cancel = true;
+        if (_request?.Offered is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var tag = await ListTags.AddTagAsync(args.Text);
+            _picked = [.. _picked.Append(tag.Id).Distinct()];
+            _error = null;
+        }
+        catch (BusinessRuleException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task OnOpened() => await JS.InvokeVoidAsync("tinapayan.focus", "list-tags");
+}

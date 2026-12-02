@@ -671,6 +671,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         items.Add(PasteItem(leaves[0]));
         items.Add(new($"Apply Costing Defaults{(isOne ? string.Empty : $" to {products.Count} Products")}…", ApplyCostingDefaultsCommand, products) { Icon = AppIcon.Calculate });
         items.Add(new($"Add Tags{(isOne ? string.Empty : $" to {products.Count} Products")}…", _host.AddTagsCommand, products) { Icon = AppIcon.Add });
+        items.Add(new($"Remove Tags{(isOne ? string.Empty : $" from {products.Count} Products")}…", _host.RemoveTagsCommand, products) { Icon = AppIcon.Remove });
         items.Add(new($"Print{(isOne ? string.Empty : $" {products.Count} Products")}", PrintProductsCommand, products) { Icon = AppIcon.Print });
 
         if (isOne)

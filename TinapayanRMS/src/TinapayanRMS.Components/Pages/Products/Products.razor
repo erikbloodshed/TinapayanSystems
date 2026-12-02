@@ -14,7 +14,7 @@
     <ProductsListCard List="State!.List" />
 
     <div class="record-details">
-        <AddTagsDialog @ref="_addTags" Adding="State!.TagAdding" />
+        <TagsDialog @ref="_tagsDialog" ListTags="State!.ListTags" />
         <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Products open" />
 
         @if (State!.Form is { } form)
@@ -32,7 +32,7 @@
 </div>
 
 @code {
-    private AddTagsDialog? _addTags;
+    private TagsDialog? _tagsDialog;
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
@@ -46,8 +46,8 @@
         AddSubscription(State!.List.PromptForName.RegisterHandler(async interaction =>
             interaction.SetOutput(await Prompts.AskAsync(interaction.Input))));
 
-        // Which tags the list's Add Tags adds: the page's dialog asks.
-        AddSubscription(State!.TagAdding.PromptForTags.RegisterHandler(async interaction =>
-            interaction.SetOutput(await _addTags!.AskAsync(interaction.Input))));
+        // Which tags the list's Add Tags adds, or its Remove Tags takes off: the page's dialog asks.
+        AddSubscription(State!.ListTags.PromptForTags.RegisterHandler(async interaction =>
+            interaction.SetOutput(await _tagsDialog!.AskAsync(interaction.Input))));
     }
 }

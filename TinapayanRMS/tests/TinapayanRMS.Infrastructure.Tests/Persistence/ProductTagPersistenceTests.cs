@@ -119,4 +119,20 @@ public class ProductTagPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             [(pandesalId, holidayId), (pandesalId, giftId), (bibingkaId, holidayId), (bibingkaId, giftId)],
             "each carries each tag once, the one it had kept");
     }
+
+    [Test]
+    public async Task Tags_taken_off_several_products_leave_their_other_tags_and_other_products_alone()
+    {
+        var pandesalId = await AddProductAsync("Pandesal");
+        var bibingkaId = await AddProductAsync("Bibingka");
+        var ensaymadaId = await AddProductAsync("Ensaymada");
+        var holidayId = await AddTagAsync("Holiday");
+        var giftId = await AddTagAsync("Gift");
+        await CreateRepository().AddLinksAsync([pandesalId, bibingkaId, ensaymadaId], [holidayId, giftId], Cancellation);
+
+        await CreateRepository().RemoveLinksAsync([pandesalId, bibingkaId], [holidayId], Cancellation);
+
+        (await LinksAsync()).Should().BeEquivalentTo([(pandesalId, giftId), (bibingkaId, giftId), (ensaymadaId, holidayId), (ensaymadaId, giftId)]);
+        (await CreateRepository().GetAllAsync(Cancellation)).Should().HaveCount(2, "the tag itself stays");
+    }
 }

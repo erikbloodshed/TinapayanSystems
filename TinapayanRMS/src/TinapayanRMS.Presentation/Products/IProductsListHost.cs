@@ -78,9 +78,12 @@ public interface IProductsListHost : IRecordListHost
 
     /// <summary>
     /// Add Tags on the products picked in the list (or the one its menu was opened on): asks which tags, then adds them to
-    /// each at once, beside the tags it carries (ProductTagAdding.AddCommand).
+    /// each at once, beside the tags it carries (ProductListTags.AddCommand).
     /// </summary>
     ScreenCommand<IReadOnlyList<Product>> AddTagsCommand { get; }
+
+    /// <summary>Remove Tags on the products picked in the list: asks which of their tags, then takes them off each at once (ProductListTags.RemoveCommand).</summary>
+    ScreenCommand<IReadOnlyList<Product>> RemoveTagsCommand { get; }
 
     /// <summary>Sets the products' costing to Settings' costing defaults, once it's confirmed.</summary>
     Task ApplyCostingDefaultsAsync(IReadOnlyList<Product> products);

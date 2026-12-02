@@ -167,6 +167,17 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         EditingTagIds = [.. EditingTagIds.Union(added)];
     }
 
+    /// <summary>
+    /// Tags taken off the product as saved, from the list (Remove Tags): neither the Tags box nor what Save compares it
+    /// against carries them now, so Save doesn't put them back.
+    /// </summary>
+    internal void TakeRemovedTags(IEnumerable<int> tagIds)
+    {
+        IReadOnlyList<int> removed = [.. tagIds];
+        _savedTagIds = [.. _savedTagIds.Except(removed)];
+        EditingTagIds = [.. EditingTagIds.Except(removed)];
+    }
+
     /// <summary>The tags for Save to write, when the Tags box differs from what was saved; null when it doesn't.</summary>
     public IReadOnlyList<int>? ChangedTagIds() => EditingTagIds.SequenceEqual(_savedTagIds) ? null : EditingTagIds;
 

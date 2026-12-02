@@ -124,8 +124,8 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
 
         // The form showing Pandesal has an edit of its own, a tag picked and not saved.
         PickTags(state, [giftId]);
-        List<AddTagsRequest> asked = [];
-        state.View.TagAdding.PromptForTags.RegisterHandler(interaction =>
+        List<TagsRequest> asked = [];
+        state.View.ListTags.PromptForTags.RegisterHandler(interaction =>
         {
             asked.Add(interaction.Input);
             interaction.SetOutput([holidayId]);
@@ -136,7 +136,7 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         await ((ScreenCommand<IReadOnlyList<Product>>)item.Command!).ExecuteAsync((IReadOnlyList<Product>)item.Parameter!);
 
         state.ErrorMessage.Should().BeNull();
-        asked.Should().Equal(new AddTagsRequest("Add Tags to 2 Products", "The tags to add to Pandesal, Bibingka, beside the ones each carries."));
+        asked.Should().Equal(new TagsRequest("Add Tags to 2 Products", "The tags to add to Pandesal, Bibingka, beside the ones each carries.", "Add", null));
         state.SuccessMessage.Should().Be("Added Holiday to 2 products.", "the view says so on the form showing");
         (await TagsOfAsync(pandesalId)).Should().Equal([holidayId], "the form's own pick isn't saved by it");
         (await TagsOfAsync(bibingkaId)).Should().BeEquivalentTo([giftId, holidayId], "added beside the tag it carried");
@@ -153,6 +153,52 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         list.Filters.SearchBy = ProductSearchField.Tags;
         list.SearchText = "holiday";
         list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, bibingkaId]);
+    });
+
+    [Test]
+    public Task Remove_Tags_on_several_products_offers_the_tags_they_carry_and_takes_those_picked_off_each() => UiThread.RunAsync(async () =>
+    {
+        var holidayId = await AddTagAsync("Holiday");
+        var giftId = await AddTagAsync("Gift");
+        await AddTagAsync("Unused");
+        var pandesalId = await SaveProductAsync("Pandesal");
+        var bibingkaId = await SaveProductAsync("Bibingka");
+        var ensaymadaId = await SaveProductAsync("Ensaymada");
+        await TagAsync(pandesalId, holidayId, giftId);
+        await TagAsync(bibingkaId, holidayId);
+        await TagAsync(ensaymadaId, holidayId);
+        var state = await OpenedStateAsync(pandesalId);
+        var list = state.View.List;
+        var tree = list.ProductTree;
+        List<TagsRequest> asked = [];
+        state.View.ListTags.PromptForTags.RegisterHandler(interaction =>
+        {
+            asked.Add(interaction.Input);
+            interaction.SetOutput([holidayId]);
+        });
+
+        list.SelectedTreeNodes.Add(tree.Find(bibingkaId)!);
+        var item = list.TreeMenuFor(tree.Find(bibingkaId)).Single(i => i.Header == "Remove Tags from 2 Products…");
+        await ((ScreenCommand<IReadOnlyList<Product>>)item.Command!).ExecuteAsync((IReadOnlyList<Product>)item.Parameter!);
+
+        state.ErrorMessage.Should().BeNull();
+        asked.Should().ContainSingle().Which.Should().Match<TagsRequest>(r =>
+            r.Title == "Remove Tags from 2 Products" && r.Action == "Remove" && r.Offered!.Order().SequenceEqual(new[] { holidayId, giftId }.Order()),
+            "it offers the tags they carry, and no other");
+        state.SuccessMessage.Should().Be("Removed Holiday from 2 products.");
+        (await TagsOfAsync(pandesalId)).Should().Equal([giftId], "the other tag stays");
+        (await TagsOfAsync(bibingkaId)).Should().BeEmpty();
+        (await TagsOfAsync(ensaymadaId)).Should().Equal([holidayId], "it wasn't picked");
+
+        // The open form shows it gone, with nothing to save.
+        state.Draft.EditingTagIds.Should().Equal(giftId);
+        state.SaveCommand.CanExecute().Should().BeFalse();
+
+        // Products carrying no tags: it says so, and asks nothing.
+        var bibingka = await new ProductRepository(CreateDbContextFactory()).GetByIdAsync(bibingkaId, Cancellation);
+        await state.View.ListTags.RemoveAsync([bibingka!]);
+        asked.Should().HaveCount(1);
+        state.SuccessMessage.Should().Be("Bibingka carries no tags.");
     });
 
     // As the Tags box picks: one undo step.
