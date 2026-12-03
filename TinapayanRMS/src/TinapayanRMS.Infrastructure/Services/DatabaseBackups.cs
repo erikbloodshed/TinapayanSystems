@@ -48,6 +48,13 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
 
     private readonly PostgresTools _tools = new(toolsFolder, toolTimeout);
 
+    /// <summary>How long pg_dump or pg_restore may run before it's stopped, for a test to lengthen once a run it meant to time out has.</summary>
+    internal TimeSpan ToolTimeout
+    {
+        get => _tools.Timeout;
+        set => _tools.Timeout = value;
+    }
+
     /// <summary>
     /// The day's automatic backup starts in the background at startup, while Settings may already be taking one or
     /// restoring, so backups and restores take turns. So do copies out (<see cref="CopyToAsync"/>): the day's backup is

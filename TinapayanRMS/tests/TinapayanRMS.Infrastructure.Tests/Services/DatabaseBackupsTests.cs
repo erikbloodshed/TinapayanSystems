@@ -115,7 +115,11 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         Directory.GetFiles(_folder).Should().BeEmpty("nothing of it is left behind");
     }
 
-    /// <summary>pg_dump waits for as long as a table it needs is held, and nothing else ends that wait. What it left isn't a backup, and it holds no one up.</summary>
+    /// <summary>
+    /// pg_dump waits for as long as a table it needs is held, and nothing else ends that wait. What it left isn't a backup,
+    /// and it holds no one up. The timeout is short only for the hang: the next backup, on the same instance since the turn
+    /// it lets go of is that instance's, gets a minute, as a real pg_dump on a slow CI runner took longer than 3 seconds.
+    /// </summary>
     [Test]
     public async Task A_tool_that_hangs_is_stopped_and_lets_the_next_backup_through()
     {
@@ -132,6 +136,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             backups.List().Should().BeEmpty("what it wrote before it was stopped isn't a backup");
         }
 
+        backups.ToolTimeout = TimeSpan.FromMinutes(1);
         var next = await backups.BackUpDailyIfDueAsync(today, Cancellation);
 
         next.Should().NotBeNull("the one that was stopped wasn't the day's backup, and let go of its turn");

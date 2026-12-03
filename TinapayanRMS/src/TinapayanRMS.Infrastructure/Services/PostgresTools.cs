@@ -20,7 +20,11 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
     /// </summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(30);
 
-    private readonly TimeSpan _timeout = timeout ?? DefaultTimeout;
+    /// <summary>
+    /// How long a tool may run before it's stopped. Only a test changes it, between runs: one whose first run is meant to
+    /// time out lengthens it, so the run after isn't held to a timeout made short for the hang.
+    /// </summary>
+    internal TimeSpan Timeout { get; set; } = timeout ?? DefaultTimeout;
 
     public const string NotFoundText =
         "Backups need PostgreSQL's pg_dump and pg_restore, and they weren't found on this computer. Install PostgreSQL's "
@@ -63,7 +67,7 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
         // Cancelled while it's writing, it's stopped and this throws. Cancelled once it has written everything, it's
         // stopped too, and its exit status says so. The backups never ask for parallel jobs, so the tool is one process.
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        stop.CancelAfter(_timeout);
+        stop.CancelAfter(Timeout);
         ProcessTextOutput run;
         try
         {
@@ -83,7 +87,7 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
         return run.ExitStatus.ExitCode == 0 ? run.StandardOutput : throw new PostgresToolException(tool, run.StandardError.Trim());
     }
 
-    private TimeoutException TimedOut(string tool) => new($"{tool} was still running after {_timeout}, so it was stopped.");
+    private TimeoutException TimedOut(string tool) => new($"{tool} was still running after {Timeout}, so it was stopped.");
 
     /// <summary>
     /// Where libpq looks for the server, the account and its password: the connection string's own, so the tools reach the
