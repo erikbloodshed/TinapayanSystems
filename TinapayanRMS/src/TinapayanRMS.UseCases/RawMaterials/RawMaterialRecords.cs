@@ -38,5 +38,5 @@ public sealed record RawMaterialDetail(
 public sealed record RawMaterialSaveRequest(
     RawMaterial Material,
     IReadOnlyList<RawMaterialUnit> Units,
-    IReadOnlyList<(string? Brand, int? UnitOfMeasureId, decimal Price)>? BrandPrices,
+    IReadOnlyList<BrandPriceEntry>? BrandPrices,
     IReadOnlyList<(int IngredientId, decimal Grams)>? AddIns);

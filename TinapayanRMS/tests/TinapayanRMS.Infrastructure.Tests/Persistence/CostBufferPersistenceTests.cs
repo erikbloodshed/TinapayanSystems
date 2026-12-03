@@ -1,5 +1,6 @@
-﻿using AwesomeAssertions;
+using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -63,7 +64,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         var flourId = await CreateRepository().SaveAsync(
             PurchasedIngredient("Flour", categoryId, costBufferPercent: 5m),
-            [new RawMaterialUnit { UnitOfMeasureId = bagId, BaseUnitsPerUnit = 25000m }], [(null, bagId, 1250m)], addIns: null, Cancellation);
+            [new RawMaterialUnit { UnitOfMeasureId = bagId, BaseUnitsPerUnit = 25000m }], [new BrandPriceEntry(null, null, bagId, 25000m, null, 1250m)], addIns: null, Cancellation);
 
         var flour = await GetMaterialAsync(flourId);
         flour.CostPerBaseUnit.Should().Be(0.05m);
@@ -75,7 +76,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
         var custardId = await SeedSubAssemblyAsync("Custard", sugarId, 1000m);
 
         (await GetSubAssemblyTotalCostAsync(custardId)).Should().Be(90m);
@@ -94,7 +95,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var recipeId = await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)]);
         var syrupId = await repository.SaveAsync(MadeIngredient("Simple Syrup", madeCategoryId, recipeId), [], brandPrices: null, addIns: null, Cancellation);
         var custardId = await SeedSubAssemblyAsync("Custard", syrupId, 1000m);
@@ -120,7 +121,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(
             MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)]), costBufferPercent: 10m, weightLossPercent: 10m),
             [],
@@ -140,7 +141,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
 
         // A percent left on the row from before the rule changed, which no screen can reach.
@@ -153,7 +154,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         }
 
         // Its component is repriced: the cascade, not a save of the made row, is what recomputes it.
-        await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m, id: sugarId), [], [(null, null, 0.20m)], addIns: null, Cancellation);
+        await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m, id: sugarId), [], [BrandPriceEntry.PerBaseUnit(null, 0.20m)], addIns: null, Cancellation);
 
         var syrup = await GetMaterialAsync(syrupId);
         syrup.BufferedCostPerBaseUnit.Should().Be(0.22m, "sugar's buffered ₱0.22, with no 25% on top");
@@ -166,7 +167,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
         var custardId = await SeedSubAssemblyAsync("Custard", syrupId, 500m);
 
@@ -181,9 +182,9 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
 
-        await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 50m, id: sugarId), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 50m, id: sugarId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
 
         var sugar = await GetMaterialAsync(sugarId);
         sugar.CostPerBaseUnit.Should().Be(0.10m);
@@ -197,7 +198,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var pieceId = await SeedUnitOfMeasureAsync("piece", "pc");
         var repository = CreateRepository();
         var box = new RawMaterial { Name = "Cake Box", Type = RawMaterialType.Packaging, CategoryId = await AddPackagingCategoryAsync(), BaseUnitId = pieceId };
-        var boxId = await repository.SaveAsync(box, [], [(null, null, 30m)], addIns: null, Cancellation);
+        var boxId = await repository.SaveAsync(box, [], [BrandPriceEntry.PerBaseUnit(null, 30m)], addIns: null, Cancellation);
 
         box.Id = boxId;
         box.CostBufferPercent = 10m;
@@ -215,7 +216,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
         var custardId = await SeedSubAssemblyAsync("Custard", sugarId, 1000m);
 
         (await GetMaterialAsync(sugarId)).BufferedCostPerBaseUnit.Should().Be(0.099m, "worked out from the first price");
@@ -239,13 +240,13 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
         var custardId = await SeedSubAssemblyAsync("Custard", syrupId, 500m);
 
         var sugar = PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m, id: sugarId);
         sugar.BufferedCostPerBaseUnit = 0.0518948m; // ₱1,297.37 typed for a 25 kg bag
-        await repository.SaveAsync(sugar, [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        await repository.SaveAsync(sugar, [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
 
         (await GetMaterialAsync(sugarId)).BufferedCostPerBaseUnit.Should().Be(0.0518948m, "typed, not ₱0.09 with 10% on top, and not rounded to 4 decimals");
         (await GetMaterialAsync(syrupId)).BufferedCostPerBaseUnit.Should().Be(0.0518948m);
@@ -257,7 +258,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [(null, null, 0.09m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId, costBufferPercent: 10m), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], addIns: null, Cancellation);
 
         await CreateBrandPriceRepository().SetAsync(sugarId, [], Cancellation);
         (await GetMaterialAsync(sugarId)).BufferedCostPerBaseUnit.Should().Be(0m);

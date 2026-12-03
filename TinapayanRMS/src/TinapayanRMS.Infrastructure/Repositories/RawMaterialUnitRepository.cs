@@ -4,7 +4,6 @@ using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Queries;
-using TinapayanRMS.Infrastructure.Services;
 
 namespace TinapayanRMS.Infrastructure.Repositories;
 
@@ -22,16 +21,7 @@ public sealed class RawMaterialUnitRepository(IDbContextFactory<TinapayanRMSDbCo
     public async Task UpdateAsync(RawMaterialUnit unit, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        // One transaction for the unit, the cost and its cascade, so none of them can disagree.
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        if (await UpdateAsync(dbContext, unit, cancellationToken))
-        {
-            // Every made ingredient using this one and every sub-assembly using any of them.
-            await IngredientCostPropagator.RecomputeAndPropagateAsync(dbContext, unit.RawMaterialId, cancellationToken);
-        }
-
-        await transaction.CommitAsync(cancellationToken);
+        await UpdateAsync(dbContext, unit, cancellationToken);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
@@ -70,11 +60,11 @@ public sealed class RawMaterialUnitRepository(IDbContextFactory<TinapayanRMSDbCo
 
     /// <summary>
     /// Changes the unit, multiplier or description of <paramref name="unit"/>, which must belong to its
-    /// RawMaterialId, and saves it. A standard unit takes its fixed multiplier. A new multiplier reprices the material when a brand is priced in
-    /// this unit (logging a new cost in price history); recipe lines are in grams, so nothing else moves. Returns whether that changed an
-    /// ingredient's cost, for the caller to cascade before its transaction commits.
+    /// RawMaterialId, and saves it. A standard unit takes its fixed multiplier. No cost moves: each brand price holds the
+    /// size of its own pack (RawMaterialBrandPrice.BaseUnitsPerPack), recipe lines are in grams, and packaging lines are
+    /// costed from the unit's multiplier as they're read.
     /// </summary>
-    internal static async Task<bool> UpdateAsync(TinapayanRMSDbContext dbContext, RawMaterialUnit unit, CancellationToken cancellationToken)
+    internal static async Task UpdateAsync(TinapayanRMSDbContext dbContext, RawMaterialUnit unit, CancellationToken cancellationToken)
     {
         var existing = await dbContext.RawMaterialUnits
             .Include(u => u.RawMaterial)
@@ -87,29 +77,17 @@ public sealed class RawMaterialUnitRepository(IDbContextFactory<TinapayanRMSDbCo
         RawMaterialRules.EnsureNotTheBaseUnit(material.BaseUnitId, unit.UnitOfMeasureId);
         await EnsureNotAlreadyAddedAsync(dbContext, existing.RawMaterialId, unit.UnitOfMeasureId, existing.Id, cancellationToken);
 
-        var multiplierChanged = existing.BaseUnitsPerUnit != baseUnitsPerUnit;
         existing.UnitOfMeasureId = unit.UnitOfMeasureId;
         existing.BaseUnitsPerUnit = baseUnitsPerUnit;
         existing.Description = unit.Description;
 
         await dbContext.SaveChangesAsync(cancellationToken);
-
-        // The material's cost is its dearest brand price per base unit, which a new multiplier can move
-        // when a brand is priced in this unit. RepriceAsync reads the saved multiplier, so it runs after.
-        var costChanged = false;
-        if (multiplierChanged
-            && await dbContext.RawMaterialBrandPrices.AnyAsync(p => p.UnitId == existing.Id, cancellationToken))
-        {
-            costChanged = await RawMaterialBrandPriceRepository.RepriceAsync(dbContext, material, material.CostPerBaseUnit, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        // Packaging lines need nothing: their cost is worked out from the unit's multiplier each
-        // time a product is read. An ingredient's new cost has to reach what's made from it.
-        return costChanged && material.Type == RawMaterialType.Ingredient;
     }
 
-    /// <summary>Removes the unit and saves, unless a purchase price, a price history entry or (for packaging) a packaging line still uses it.</summary>
+    /// <summary>
+    /// Removes the unit and saves, unless (for packaging) a packaging line still uses it. No price is in it: each brand
+    /// price and price history entry has a pack of its own.
+    /// </summary>
     internal static async Task DeleteAsync(TinapayanRMSDbContext dbContext, int id, CancellationToken cancellationToken)
     {
         var unit = await dbContext.RawMaterialUnits
@@ -117,20 +95,6 @@ public sealed class RawMaterialUnitRepository(IDbContextFactory<TinapayanRMSDbCo
             .Include(u => u.RawMaterial)
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
             ?? throw new BusinessRuleException($"Raw material unit {id} does not exist.");
-
-        var brandCount = await dbContext.RawMaterialBrandPrices.CountAsync(p => p.UnitId == id, cancellationToken);
-        if (brandCount > 0)
-        {
-            throw new BusinessRuleException(
-                $"'{unit.UnitOfMeasure!.Name}' is used by {brandCount} purchase {(brandCount == 1 ? "price" : "prices")}. Change those to another unit first.");
-        }
-
-        var priceCount = await dbContext.RawMaterialPriceHistories.CountAsync(h => h.UnitId == id, cancellationToken);
-        if (priceCount > 0)
-        {
-            throw new BusinessRuleException(
-                $"'{unit.UnitOfMeasure!.Name}' is used by {priceCount} price {(priceCount == 1 ? "entry" : "entries")}. Delete those first.");
-        }
 
         // Recipe lines are in grams, so only a packaging material's units are ever on a line.
         if (unit.RawMaterial!.Type == RawMaterialType.Packaging)

@@ -954,6 +954,48 @@
     width: 90px;
 }
 
+/* Purchase Cost Setup's prices: each figure as wide as its heading or its widest value, whichever is wider (a pack's name
+   like "kilogram" with its picker's arrow, "kg" with the arrow, Purchase Price's heading over 99,999.99), each heading
+   with a few pixels to spare, as one a pixel short ends in an ellipsis; Supplier and Brand share the rest. A width here
+   is the content's: a heading's 16px of padding and its grid line come on top. The table is never narrower than the
+   figures with both names at 150px; a narrower card scrolls it sideways rather than squeezing the names. */
+.brand-prices {
+    overflow-x: auto;
+}
+
+.brand-prices .line-grid {
+    min-width: 866px;
+}
+
+.brand-prices .line-grid th.col-pack {
+    width: 87px;
+}
+
+.brand-prices .line-grid th.col-contents {
+    width: 61px;
+}
+
+.brand-prices .line-grid th.col-contents-unit {
+    width: 51px;
+}
+
+.brand-prices .line-grid th.col-purchase-price {
+    width: 97px;
+}
+
+.brand-prices .line-grid th.col-unit-price {
+    width: 67px;
+}
+
+.brand-prices .line-grid th.col-buffer {
+    width: 60px;
+}
+
+/* The pickers' boxes keep 4px, not 12, before their arrow: in a column this narrow those 8px are a unit's "kg". */
+.brand-prices .line-grid .cell-field.e-ddl input.e-input {
+    padding-right: 4px;
+}
+
 .pick-columns-4 {
     grid-template-columns: minmax(0, 1fr) auto auto auto;
 }

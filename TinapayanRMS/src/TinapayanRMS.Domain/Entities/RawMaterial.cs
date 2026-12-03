@@ -95,11 +95,14 @@ public sealed class RawMaterial
     public decimal? TargetCostBufferPercent { get; set; }
 
     /// <summary>
-    /// Purchased only: the brand its cost comes from, the dearest of that brand's prices when it's priced in more than one
-    /// unit. Null for the dearest brand, which
-    /// is also what a brand that no longer has a price falls back to (RawMaterialRules.FindCostBrandPrice).
+    /// Purchased only, with <see cref="PreferredSupplier"/>: the brand its cost comes from, the dearest of that supplier's
+    /// and brand's prices when it's bought in more than one pack. Both null for the dearest price, which is also what a pick
+    /// that no longer has a price falls back to (RawMaterialRules.FindCostBrandPrice).
     /// </summary>
     public string? PreferredBrand { get; set; }
+
+    /// <summary>Purchased only: the supplier its cost comes from, with <see cref="PreferredBrand"/>; null for none named.</summary>
+    public string? PreferredSupplier { get; set; }
 
     /// <summary>
     /// The cost of one base unit with the buffer on top: what recipes, sub-assemblies, packaging lines and products are

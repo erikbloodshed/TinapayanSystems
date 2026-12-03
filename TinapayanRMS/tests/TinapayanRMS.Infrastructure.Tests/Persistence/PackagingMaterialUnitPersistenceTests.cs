@@ -151,7 +151,7 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
     }
 
     [Test]
-    public async Task Correcting_the_multiplier_of_the_latest_prices_unit_reprices_the_material()
+    public async Task Correcting_the_multiplier_of_the_unit_a_price_was_bought_in_moves_no_cost()
     {
         var (ribbonId, _) = await SeedRibbonAsync();
         var rollUnitOfMeasureId = await SeedUnitOfMeasureAsync("roll", "roll");
@@ -165,7 +165,7 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
         roll.BaseUnitsPerUnit = 900m;
         await repository.UpdateAsync(roll, Cancellation);
 
-        (await GetCostPerBaseUnitAsync(ribbonId)).Should().Be(0.05m); // 45 / 900 cm
+        (await GetCostPerBaseUnitAsync(ribbonId)).Should().Be(0.045m, "the price's roll is its own, holding the 1,000 cm it was saved with");
     }
 
     [Test]
@@ -198,7 +198,7 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
     }
 
     [Test]
-    public async Task DeleteAsync_rejects_a_unit_a_price_is_recorded_in()
+    public async Task DeleteAsync_takes_a_unit_a_price_was_bought_in_and_leaves_the_price()
     {
         var (ribbonId, _) = await SeedRibbonAsync();
         var rollUnitOfMeasureId = await SeedUnitOfMeasureAsync("roll", "roll");
@@ -207,9 +207,10 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
         var roll = (await repository.GetForRawMaterialAsync(ribbonId, Cancellation)).Single();
         await SetPriceAsync(ribbonId, roll.Id, 45m);
 
-        var act = () => repository.DeleteAsync(roll.Id, Cancellation);
+        await repository.DeleteAsync(roll.Id, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("'roll' is used by 1 purchase price*");
+        (await repository.GetForRawMaterialAsync(ribbonId, Cancellation)).Should().BeEmpty();
+        (await GetCostPerBaseUnitAsync(ribbonId)).Should().Be(0.045m, "the price's roll is its own");
     }
 
     [Test]

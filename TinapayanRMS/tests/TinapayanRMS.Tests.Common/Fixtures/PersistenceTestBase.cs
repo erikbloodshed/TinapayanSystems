@@ -47,11 +47,35 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     protected RawMaterialBrandPriceRepository CreateBrandPriceRepository() => new(CreateDbContextFactory());
 
     /// <summary>
-    /// Prices a purchased material at a single, unnamed brand (<paramref name="unitId"/> one of its own units, or null for
-    /// a price per base unit), replacing any it had, as the Purchase Cost Setup's Save does. The cost cascades.
+    /// Prices a purchased material at a single, unnamed brand, replacing any it had, as the Purchase Cost Setup's Save does.
+    /// The cost cascades. <paramref name="unitId"/> is one of its alternative units, which the price is bought in a pack of
+    /// (that unit's unit of measure, holding its multiplier in base units), or null for a price per base unit.
     /// </summary>
-    protected Task SetPriceAsync(int rawMaterialId, int? unitId, decimal price) =>
-        CreateBrandPriceRepository().SetAsync(rawMaterialId, [new RawMaterialBrandPrice { UnitId = unitId, Price = price }], Cancellation);
+    protected async Task SetPriceAsync(int rawMaterialId, int? unitId, decimal price)
+    {
+        var brandPrice = new RawMaterialBrandPrice { Price = price };
+        if (unitId is { } id)
+        {
+            await using var dbContext = CreateDbContext();
+            var unit = await dbContext.RawMaterialUnits.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id && u.RawMaterialId == rawMaterialId, Cancellation)
+                ?? throw new InvalidOperationException($"Unit {id} isn't one of raw material {rawMaterialId}'s.");
+            brandPrice.PackUnitId = unit.UnitOfMeasureId;
+            brandPrice.BaseUnitsPerPack = unit.BaseUnitsPerUnit;
+            brandPrice.ContentsQuantity = unit.BaseUnitsPerUnit;
+        }
+
+        await CreateBrandPriceRepository().SetAsync(rawMaterialId, [brandPrice], Cancellation);
+    }
+
+    /// <summary>
+    /// Prices a purchased material at a single, unnamed brand bought in a pack of <paramref name="packUnitOfMeasureId"/>
+    /// holding <paramref name="baseUnitsPerPack"/> base units, replacing any it had. The cost cascades.
+    /// </summary>
+    protected Task SetPackPriceAsync(int rawMaterialId, int packUnitOfMeasureId, decimal baseUnitsPerPack, decimal price) =>
+        CreateBrandPriceRepository().SetAsync(
+            rawMaterialId,
+            [new RawMaterialBrandPrice { PackUnitId = packUnitOfMeasureId, BaseUnitsPerPack = baseUnitsPerPack, ContentsQuantity = baseUnitsPerPack, Price = price }],
+            Cancellation);
 
     /// <summary>
     /// SetPriceAsync, then the screen's Recalculate and Save: a price change alone leaves a priced material's fixed

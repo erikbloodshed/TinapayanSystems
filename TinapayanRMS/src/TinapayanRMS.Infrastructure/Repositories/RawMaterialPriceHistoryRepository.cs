@@ -13,32 +13,32 @@ namespace TinapayanRMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class RawMaterialPriceHistoryRepository(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory) : IRawMaterialPriceHistoryRepository
 {
-    /// <summary>Newest first, each with its unit (if any) and that unit's unit of measure.</summary>
+    /// <summary>Newest first, each with its pack's and its contents' units of measure (if any).</summary>
     public Task<IReadOnlyList<RawMaterialPriceHistory>> GetForRawMaterialAsync(int rawMaterialId, CancellationToken cancellationToken) =>
         GetAsync("WHERE h.raw_material_id = @rawMaterialId", new { rawMaterialId }, cancellationToken);
 
-    /// <summary>Every material's entries, grouped by material and newest first within each, each with its unit as above.</summary>
+    /// <summary>Every material's entries, grouped by material and newest first within each, each with its units as above.</summary>
     public Task<IReadOnlyList<RawMaterialPriceHistory>> GetAllAsync(CancellationToken cancellationToken) =>
         GetAsync(string.Empty, null, cancellationToken);
 
     private Task<IReadOnlyList<RawMaterialPriceHistory>> GetAsync(string filter, object? parameters, CancellationToken cancellationToken) =>
         dbContextFactory.ReadAsync<IReadOnlyList<RawMaterialPriceHistory>>(
-            async dbContext => (await dbContext.Connection().QueryAsync<RawMaterialPriceHistory, RawMaterialUnit?, UnitOfMeasure?, RawMaterialPriceHistory>(
+            async dbContext => (await dbContext.Connection().QueryAsync<RawMaterialPriceHistory, UnitOfMeasure?, UnitOfMeasure?, RawMaterialPriceHistory>(
                 dbContext.Command(
                     $"""
-                    SELECT {Columns.Of<RawMaterialPriceHistory>("h")}, {Columns.Of<RawMaterialUnit>("u")}, {Columns.Of<UnitOfMeasure>("m")}
+                    SELECT {Columns.Of<RawMaterialPriceHistory>("h")}, {Columns.Of<UnitOfMeasure>("pu")}, {Columns.Of<UnitOfMeasure>("cu")}
                     FROM raw_material_price_histories h
-                    LEFT JOIN raw_material_units u ON u.id = h.unit_id
-                    LEFT JOIN units_of_measure m ON m.id = u.unit_of_measure_id
+                    LEFT JOIN units_of_measure pu ON pu.id = h.pack_unit_id
+                    LEFT JOIN units_of_measure cu ON cu.id = h.contents_unit_id
                     {filter}
                     ORDER BY h.raw_material_id, h.date DESC, h.id DESC
                     """,
                     parameters,
                     cancellationToken),
-                (entry, unit, unitOfMeasure) =>
+                (entry, packUnit, contentsUnit) =>
                 {
-                    entry.Unit = unit;
-                    unit?.UnitOfMeasure = unitOfMeasure;
+                    entry.PackUnit = packUnit;
+                    entry.ContentsUnit = contentsUnit;
                     return entry;
                 },
                 splitOn: "Id,Id")).AsList(),

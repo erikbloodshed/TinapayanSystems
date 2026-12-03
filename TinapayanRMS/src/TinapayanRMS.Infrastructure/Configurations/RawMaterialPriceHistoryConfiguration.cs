@@ -9,6 +9,7 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
 {
     public void Configure(EntityTypeBuilder<RawMaterialPriceHistory> builder)
     {
+        builder.Property(h => h.Supplier).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
         builder.Property(h => h.Brand).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
 
         builder.HasOne(h => h.RawMaterial)
@@ -16,9 +17,19 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
             .HasForeignKey(h => h.RawMaterialId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // A unit something was priced in can't be deleted while that price entry exists: deleting the unit mustn't take the
-        // price history with it.
-        builder.HasOne(h => h.Unit)
+        // A unit of measure something was priced in can't be deleted while that price entry exists: deleting it mustn't
+        // take the price history with it.
+        builder.HasOne(h => h.PackUnit)
+            .WithMany()
+            .HasForeignKey(h => h.PackUnitId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(h => h.ContentsUnit)
+            .WithMany()
+            .HasForeignKey(h => h.ContentsUnitId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Old: the alternative unit an entry was for, which BrandPricePacksUpgrade moves into the pack and clears.
+        builder.HasOne<RawMaterialUnit>()
             .WithMany()
             .HasForeignKey(h => h.UnitId)
             .OnDelete(DeleteBehavior.Restrict);

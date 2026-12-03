@@ -136,7 +136,7 @@ public class IngredientUnitPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Test]
-    public async Task Correcting_the_multiplier_of_the_latest_prices_unit_reprices_the_ingredient_and_everything_built_from_it()
+    public async Task Correcting_the_multiplier_of_the_unit_a_price_was_bought_in_moves_no_cost()
     {
         var sugarId = await SeedIngredientAsync("Sugar");
         var sackUnitOfMeasureId = await SeedUnitOfMeasureAsync("sack", "sk");
@@ -155,9 +155,10 @@ public class IngredientUnitPersistenceTests(DatabaseFixture fixture) : Persisten
         await repository.UpdateAsync(sack, Cancellation);
         await RecalculateBufferAsync(sugarId); // the buffered cost recipes use is fixed until it's recalculated
 
-        (await GetCostPerGramAsync(sugarId)).Should().Be(0.1m); // 90 / 900 g
-        (await GetCostPerGramAsync(syrupId)).Should().Be(0.1m, "the made ingredient using sugar is recomputed");
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(50m, "the sub-assembly using sugar is costed at its new cost: 500 g at 0.10/g");
+        // The price's sack is its own, holding the 1,000 g it was saved with: a sack that holds 900 g is a price to retype.
+        (await GetCostPerGramAsync(sugarId)).Should().Be(0.09m);
+        (await GetCostPerGramAsync(syrupId)).Should().Be(0.09m);
+        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(45m, "500 g at 0.09/g");
     }
 
     [Test]
@@ -261,7 +262,7 @@ public class IngredientUnitPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Test]
-    public async Task DeleteAsync_rejects_a_unit_a_price_is_recorded_in()
+    public async Task DeleteAsync_takes_a_unit_a_price_was_bought_in_and_leaves_the_price()
     {
         var flourId = await SeedIngredientAsync("Flour");
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
@@ -270,10 +271,12 @@ public class IngredientUnitPersistenceTests(DatabaseFixture fixture) : Persisten
         var bag = (await repository.GetForRawMaterialAsync(flourId, Cancellation)).Single();
         await SetPriceAsync(flourId, bag.Id, 1250m);
 
-        var act = () => repository.DeleteAsync(bag.Id, Cancellation);
+        await repository.DeleteAsync(bag.Id, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("'bag' is used by 1 purchase price*");
-        (await repository.GetForRawMaterialAsync(flourId, Cancellation)).Should().ContainSingle();
+        (await repository.GetForRawMaterialAsync(flourId, Cancellation)).Should().BeEmpty();
+        (await GetCostPerGramAsync(flourId)).Should().Be(0.05m, "the price's bag is its own");
+        (await CreateBrandPriceRepository().GetForRawMaterialAsync(flourId, Cancellation)).Should().ContainSingle()
+            .Which.PackUnit!.Name.Should().Be("bag");
     }
 
     [Test]

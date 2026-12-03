@@ -56,7 +56,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var categoryId = await AddCategoryAsync();
 
         var id = await CreateEditor().SaveAsync(
-            new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [("Sugarland", null, 0.09m)], null), Cancellation);
+            new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit("Sugarland", 0.09m)], null), Cancellation);
 
         var queries = CreateQueries();
         var saved = (await queries.ReadAsync(id, Cancellation))!;
@@ -72,11 +72,11 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var categoryId = await AddCategoryAsync();
         var editor = CreateEditor();
         var queries = CreateQueries();
-        var id = await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [(null, null, 0.09m)], null), Cancellation);
+        var id = await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
         var openedAt = (await queries.ReadAsync(id, Cancellation))!.UpdatedAt!.Value;
 
         // Another PC saves it after the list read it.
-        await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId, id, openedAt), [], [(null, null, 0.10m)], null), Cancellation);
+        await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId, id, openedAt), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], null), Cancellation);
 
         await editor.Awaiting(e => e.RenameAsync(id, "Brown Sugar", [new SavedVersionCheck(id, openedAt)], Cancellation))
             .Should().ThrowAsync<SavedSinceException>();
@@ -87,7 +87,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     public async Task The_catalog_reads_each_materials_dependents_once_however_many_tabs_show_it()
     {
         var categoryId = await AddCategoryAsync();
-        var id = await CreateEditor().SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [(null, null, 0.09m)], null), Cancellation);
+        var id = await CreateEditor().SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
 
         var catalog = await CreateQueries().ReadCatalogAsync([id, id], Cancellation);
 

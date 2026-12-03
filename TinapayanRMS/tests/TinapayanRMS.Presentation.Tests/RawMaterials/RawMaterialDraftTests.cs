@@ -575,7 +575,7 @@ public class RawMaterialDraftTests
                 case AddPricedBrand(var brand, var price) when draft.ShowPurchaseSetup:
                     // As the add row with its base unit picked: priced at once, so the material is costed at it.
                     var priced = draft.PurchaseCost.NewBrandPriceRow();
-                    priced.UnitKey = PurchaseUnitChoice.BaseUnitKey;
+                    priced.PackKey = PurchaseUnitChoice.BaseUnitKey;
                     priced.Price = price / 10000m;
                     brands.Add(priced);
                     priced.Brand = Brands[brand];

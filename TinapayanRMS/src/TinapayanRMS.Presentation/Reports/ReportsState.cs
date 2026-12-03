@@ -107,7 +107,7 @@ public sealed class RawMaterialPriceSummaryRow
         }
 
         var latest = history[0];
-        UnitName = latest.Unit?.UnitOfMeasure?.Name ?? BaseUnitText.NameOf(material);
+        UnitName = PackText.Of(latest, material);
         Price = latest.Price;
         PriceDate = latest.Date.ToDateTime(TimeOnly.MinValue);
 
@@ -128,7 +128,7 @@ public sealed class RawMaterialPriceSummaryRow
 
     public string Category { get; }
 
-    /// <summary>What the price is for: one of the material's units, or its base unit. Empty with no price.</summary>
+    /// <summary>What the price is for: its pack ("case of 20 kg"), or the base unit. Empty with no price.</summary>
     public string UnitName { get; }
 
     /// <summary>The latest price, per <see cref="UnitName"/>; null with no price.</summary>
@@ -141,7 +141,7 @@ public sealed class RawMaterialPriceSummaryRow
     public DateTime? PriceDate { get; }
 
     private static decimal CostPerBaseUnit(RawMaterialPriceHistory entry) =>
-        UnitConversionRules.CostPerBaseUnit(entry.Price, entry.Unit?.BaseUnitsPerUnit);
+        UnitConversionRules.CostPerBaseUnit(entry.Price, entry.BaseUnitsPerPack);
 }
 
 /// <summary>

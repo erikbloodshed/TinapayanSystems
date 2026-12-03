@@ -21,10 +21,10 @@ public partial class RawMaterialBrandPriceEntityType
             "TinapayanRMS.Domain.Entities.RawMaterialBrandPrice",
             typeof(RawMaterialBrandPrice),
             baseEntityType,
-            propertyCount: 5,
-            navigationCount: 2,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 2,
+            propertyCount: 10,
+            navigationCount: 3,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -38,6 +38,17 @@ public partial class RawMaterialBrandPriceEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
 
+        var baseUnitsPerPack = runtimeEntityType.AddProperty(
+            "BaseUnitsPerPack",
+            typeof(decimal),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("BaseUnitsPerPack", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<BaseUnitsPerPack>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        baseUnitsPerPack.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        baseUnitsPerPack.AddAnnotation("Relational:ColumnName", "base_units_per_pack");
+
         var brand = runtimeEntityType.AddProperty(
             "Brand",
             typeof(string),
@@ -47,6 +58,35 @@ public partial class RawMaterialBrandPriceEntityType
             maxLength: 100);
         brand.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         brand.AddAnnotation("Relational:ColumnName", "brand");
+
+        var contentsQuantity = runtimeEntityType.AddProperty(
+            "ContentsQuantity",
+            typeof(decimal),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("ContentsQuantity", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<ContentsQuantity>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        contentsQuantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        contentsQuantity.AddAnnotation("Relational:ColumnName", "contents_quantity");
+
+        var contentsUnitId = runtimeEntityType.AddProperty(
+            "ContentsUnitId",
+            typeof(int?),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("ContentsUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<ContentsUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        contentsUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        contentsUnitId.AddAnnotation("Relational:ColumnName", "contents_unit_id");
+
+        var packUnitId = runtimeEntityType.AddProperty(
+            "PackUnitId",
+            typeof(int?),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("PackUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<PackUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        packUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        packUnitId.AddAnnotation("Relational:ColumnName", "pack_unit_id");
 
         var price = runtimeEntityType.AddProperty(
             "Price",
@@ -68,6 +108,16 @@ public partial class RawMaterialBrandPriceEntityType
         rawMaterialId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         rawMaterialId.AddAnnotation("Relational:ColumnName", "raw_material_id");
 
+        var supplier = runtimeEntityType.AddProperty(
+            "Supplier",
+            typeof(string),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("Supplier", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<Supplier>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        supplier.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        supplier.AddAnnotation("Relational:ColumnName", "supplier");
+
         var unitId = runtimeEntityType.AddProperty(
             "UnitId",
             typeof(int?),
@@ -83,17 +133,61 @@ public partial class RawMaterialBrandPriceEntityType
         key.AddAnnotation("Relational:Name", "pk_raw_material_brand_prices");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { rawMaterialId });
-        index.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_raw_material_id");
+            new[] { contentsUnitId });
+        index.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_contents_unit_id");
 
         var index0 = runtimeEntityType.AddIndex(
+            new[] { packUnitId });
+        index0.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_pack_unit_id");
+
+        var index1 = runtimeEntityType.AddIndex(
+            new[] { rawMaterialId });
+        index1.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_raw_material_id");
+
+        var index2 = runtimeEntityType.AddIndex(
             new[] { unitId });
-        index0.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_unit_id");
+        index2.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_unit_id");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ContentsUnitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        var contentsUnit = declaringEntityType.AddNavigation("ContentsUnit",
+            runtimeForeignKey,
+            onDependent: true,
+            typeof(UnitOfMeasure),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("ContentsUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<ContentsUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_material_brand_prices_units_of_measure_contents_unit_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PackUnitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        var packUnit = declaringEntityType.AddNavigation("PackUnit",
+            runtimeForeignKey,
+            onDependent: true,
+            typeof(UnitOfMeasure),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("PackUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<PackUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_material_brand_prices_units_of_measure_pack_unit_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("RawMaterialId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -112,19 +206,12 @@ public partial class RawMaterialBrandPriceEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
             deleteBehavior: DeleteBehavior.Restrict);
-
-        var unit = declaringEntityType.AddNavigation("Unit",
-            runtimeForeignKey,
-            onDependent: true,
-            typeof(RawMaterialUnit),
-            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("Unit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<Unit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_material_brand_prices_raw_material_units_unit_id");
         return runtimeForeignKey;

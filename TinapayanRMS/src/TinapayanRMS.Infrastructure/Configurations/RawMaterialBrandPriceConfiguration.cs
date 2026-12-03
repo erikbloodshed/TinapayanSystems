@@ -9,6 +9,7 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<RawMaterialBrandPrice> builder)
     {
+        builder.Property(p => p.Supplier).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
         builder.Property(p => p.Brand).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
 
         builder.HasOne(p => p.RawMaterial)
@@ -16,9 +17,18 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
             .HasForeignKey(p => p.RawMaterialId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // A unit a brand is priced in can't be deleted while that price exists. Not Cascade: SQL
-        // Server rejects a second cascade path from RawMaterials (through RawMaterialUnits) to this table.
-        builder.HasOne(p => p.Unit)
+        // A unit of measure a pack is bought in, or its contents are typed in, can't be deleted while that price exists.
+        builder.HasOne(p => p.PackUnit)
+            .WithMany()
+            .HasForeignKey(p => p.PackUnitId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(p => p.ContentsUnit)
+            .WithMany()
+            .HasForeignKey(p => p.ContentsUnitId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Old: the alternative unit a price was for, which BrandPricePacksUpgrade moves into the pack and clears.
+        builder.HasOne<RawMaterialUnit>()
             .WithMany()
             .HasForeignKey(p => p.UnitId)
             .OnDelete(DeleteBehavior.Restrict);

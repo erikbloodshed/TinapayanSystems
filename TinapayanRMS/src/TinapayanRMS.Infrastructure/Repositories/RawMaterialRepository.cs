@@ -188,7 +188,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         return reapplied.Count;
     }
 
-    /// <summary>A purchased material's preferred brand as it's saved (trimmed, null for the dearest); none for any other.</summary>
+    /// <summary>A purchased material's preferred brand or supplier as it's saved (trimmed, null for none); none for any other.</summary>
     private static string? StoredPreferredBrand(RawMaterialSource source, string? brand) =>
         source == RawMaterialSource.Purchased ? RawMaterialRules.NormalizeBrand(brand) : null;
 
@@ -277,7 +277,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     public async Task<int> SaveAsync(
         RawMaterial material,
         IReadOnlyList<RawMaterialUnit> units,
-        IReadOnlyList<(string? Brand, int? UnitOfMeasureId, decimal Price)>? brandPrices,
+        IReadOnlyList<BrandPriceEntry>? brandPrices,
         IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken)
     {
@@ -310,6 +310,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 CostBufferPercent = material.CostBufferPercent,
                 TargetCostBufferPercent = material.TargetCostBufferPercent,
                 PreferredBrand = material.PreferredBrand,
+                PreferredSupplier = material.PreferredSupplier,
                 BufferedCostPerBaseUnit = material.BufferedCostPerBaseUnit,
 
                 // When the material the form opened had last been saved, for UpdateAsync's check (SavedVersionRules).
@@ -331,29 +332,18 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             // way, so a Save logs at most one price, and only when it leaves the cost changed.
             var costBefore = await dbContext.RawMaterials.Where(m => m.Id == id).Select(m => m.CostPerBaseUnit).SingleAsync(cancellationToken);
 
-            // The old brand prices go before the units do, so a unit only they were in can be removed.
+            await SaveUnitsAsync(dbContext, id, units, cancellationToken);
+
             if (brandPrices is not null)
             {
                 await RawMaterialBrandPriceRepository.RemoveAllAsync(dbContext, id, cancellationToken);
-            }
-
-            costChanged |= await SaveUnitsAsync(dbContext, id, units, cancellationToken);
-
-            if (brandPrices is not null)
-            {
-                // Each price's unit is named by its unit of measure, since a unit added in this Save had no id: the
-                // material's units are read once for all of them, now that they're saved.
-                var unitIds = brandPrices.Any(p => p.UnitOfMeasureId is not null)
-                    ? await dbContext.RawMaterialUnits.Where(u => u.RawMaterialId == id).ToDictionaryAsync(u => u.UnitOfMeasureId, u => u.Id, cancellationToken)
-                    : [];
-                List<RawMaterialBrandPrice> rows =
-                [
-                    .. brandPrices.Select(p => new RawMaterialBrandPrice { Brand = p.Brand, UnitId = UnitIdOf(unitIds, p.UnitOfMeasureId), Price = p.Price }),
-                ];
 
                 // Tracked already, by the add or update above: Find reads it again only if it isn't.
                 var saved = await dbContext.RawMaterials.FindAsync([id], cancellationToken)
                     ?? throw new BusinessRuleException($"Raw material {id} does not exist.");
+
+                // Each pack's base units from its contents, as the material's type and base unit now are.
+                var rows = await RawMaterialBrandPriceRepository.PricesOfAsync(dbContext, saved, brandPrices, cancellationToken);
 
                 // No buffered cost sent: it's worked out from the new prices, not the old ones UpdateAsync had.
                 if (fields.Source == RawMaterialSource.Purchased && material.BufferedCostPerBaseUnit == 0m)
@@ -443,6 +433,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         material.CostBufferPercent = RawMaterialRules.StoredCostBufferPercent(material.Source, inheritedBuffer, material.CostBufferPercent);
         material.TargetCostBufferPercent = StoredTarget(material.Source, material.TargetCostBufferPercent, material.CostBufferPercent);
         material.PreferredBrand = StoredPreferredBrand(material.Source, material.PreferredBrand);
+        material.PreferredSupplier = StoredPreferredBrand(material.Source, material.PreferredSupplier);
 
         material.BufferedCostPerBaseUnit = material.Source == RawMaterialSource.Purchased
             ? RawMaterialRules.StoredCost(material.BufferedCostPerBaseUnit)
@@ -635,6 +626,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         existing.TargetCostBufferPercent = StoredTarget(
             existing.Source, material.TargetCostBufferPercent ?? existing.TargetCostBufferPercent, existing.CostBufferPercent);
         existing.PreferredBrand = StoredPreferredBrand(existing.Source, material.PreferredBrand);
+        existing.PreferredSupplier = StoredPreferredBrand(existing.Source, material.PreferredSupplier);
         // None sent (0) is worked out afresh from the cost and the percent, as for a first price.
         // Stored to the column's places, so a buffered cost sent again unchanged compares equal and doesn't cascade.
         if (existing.Source == RawMaterialSource.Purchased)
@@ -703,9 +695,9 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     /// <summary>
     /// Makes the material's alternative units match <paramref name="units"/>: removes the saved ones
     /// missing from it, then updates those with an id, then adds those without. Removing first lets a
-    /// removed unit of measure come back as a new row. Returns whether a corrected multiplier changed an ingredient's cost.
+    /// removed unit of measure come back as a new row. No cost moves with them: each brand price has a pack of its own.
     /// </summary>
-    private static async Task<bool> SaveUnitsAsync(
+    private static async Task SaveUnitsAsync(
         TinapayanRMSDbContext dbContext, int rawMaterialId, IReadOnlyList<RawMaterialUnit> units, CancellationToken cancellationToken)
     {
         var keptIds = units.Where(u => u.Id != 0).Select(u => u.Id).ToList();
@@ -719,18 +711,15 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             await RawMaterialUnitRepository.DeleteAsync(dbContext, removedId, cancellationToken);
         }
 
-        var costChanged = false;
         foreach (var unit in units.Where(u => u.Id != 0))
         {
-            costChanged |= await RawMaterialUnitRepository.UpdateAsync(dbContext, ForMaterial(unit, rawMaterialId), cancellationToken);
+            await RawMaterialUnitRepository.UpdateAsync(dbContext, ForMaterial(unit, rawMaterialId), cancellationToken);
         }
 
         foreach (var unit in units.Where(u => u.Id == 0))
         {
             await RawMaterialUnitRepository.AddAsync(dbContext, ForMaterial(unit, rawMaterialId), cancellationToken);
         }
-
-        return costChanged;
 
         // The caller's units are never changed: a new material's didn't know its id yet.
         static RawMaterialUnit ForMaterial(RawMaterialUnit unit, int rawMaterialId) => new()
@@ -742,15 +731,4 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             Description = unit.Description,
         };
     }
-
-    /// <summary>
-    /// The id of the material's unit in <paramref name="unitOfMeasureId"/>, or null for a price per base
-    /// unit. A new price names its unit by unit of measure because a unit added in the same save had no
-    /// id yet; a material has each unit of measure at most once.
-    /// </summary>
-    /// <summary>The material's own unit a price is in, by unit of measure; null for a price per base unit.</summary>
-    private static int? UnitIdOf(Dictionary<int, int> unitIdsByUnitOfMeasure, int? unitOfMeasureId) =>
-        unitOfMeasureId is not { } unitOfMeasure ? null
-        : unitIdsByUnitOfMeasure.TryGetValue(unitOfMeasure, out var unitId) ? unitId
-        : throw new BusinessRuleException("A price's unit must be one of that material's own units.");
 }

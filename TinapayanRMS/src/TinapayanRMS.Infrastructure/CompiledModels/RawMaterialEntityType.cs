@@ -22,7 +22,7 @@ public partial class RawMaterialEntityType
             "TinapayanRMS.Domain.Entities.RawMaterial",
             typeof(RawMaterial),
             baseEntityType,
-            propertyCount: 20,
+            propertyCount: 21,
             navigationCount: 5,
             foreignKeyCount: 4,
             unnamedIndexCount: 5,
@@ -147,6 +147,16 @@ public partial class RawMaterialEntityType
             maxLength: 100);
         preferredBrand.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         preferredBrand.AddAnnotation("Relational:ColumnName", "preferred_brand");
+
+        var preferredSupplier = runtimeEntityType.AddProperty(
+            "PreferredSupplier",
+            typeof(string),
+            propertyInfo: typeof(RawMaterial).GetProperty("PreferredSupplier", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterial).GetField("<PreferredSupplier>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        preferredSupplier.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        preferredSupplier.AddAnnotation("Relational:ColumnName", "preferred_supplier");
 
         var source = runtimeEntityType.AddProperty(
             "Source",

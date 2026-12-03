@@ -19,10 +19,19 @@ internal static class Columns
             "id", "name", "type", "category_id", "source", "weight_loss_percent", "linked_to_id", "weight_share_percent",
             "cost_share_percent", "base_unit_id", "cost_per_base_unit", "cost_buffer_percent", "buffered_cost_per_base_unit",
             "updated_at", "cost_updated_at", "sub_assembly_id", "target_cost_buffer_percent", "preferred_brand", "allergens", "tolerance_percent",
+            "preferred_supplier",
         ],
         [typeof(RawMaterialUnit)] = ["id", "raw_material_id", "unit_of_measure_id", "base_units_per_unit", "description"],
-        [typeof(RawMaterialBrandPrice)] = ["id", "raw_material_id", "brand", "unit_id", "price"],
-        [typeof(RawMaterialPriceHistory)] = ["id", "raw_material_id", "date", "unit_id", "brand", "price"],
+        [typeof(RawMaterialBrandPrice)] =
+        [
+            "id", "raw_material_id", "supplier", "brand", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id",
+            "price", "unit_id",
+        ],
+        [typeof(RawMaterialPriceHistory)] =
+        [
+            "id", "raw_material_id", "date", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id", "supplier",
+            "brand", "price", "unit_id",
+        ],
         [typeof(IngredientAddInLine)] = ["id", "ingredient_id", "add_in_ingredient_id", "grams", "sort_order"],
         [typeof(SubAssemblyRole)] = ["id", "name", "sort_order", "is_packaging", "is_product_owned", "can_go_into_other_sections"],
         [typeof(SubAssembly)] = ["id", "name", "role_id", "owner_product_id", "section_name", "updated_at"],

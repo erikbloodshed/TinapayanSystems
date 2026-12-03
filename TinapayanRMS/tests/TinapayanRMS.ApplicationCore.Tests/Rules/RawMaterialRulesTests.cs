@@ -1,4 +1,4 @@
-﻿using AwesomeAssertions;
+using AwesomeAssertions;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -589,29 +589,69 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void EnsureDistinctBrandPrices_accepts_one_brand_in_two_units()
+    public void EnsureDistinctBrandPrices_accepts_one_brand_in_two_packs_two_sizes_of_one_pack_and_two_suppliers()
     {
-        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([("Gold Medal", 1), ("Gold Medal", 2), (null, 1)]);
+        var act = () => RawMaterialRules.EnsureDistinctBrandPrices(
+        [
+            (null, "Gold Medal", 1, 25000m), (null, "Gold Medal", 2, 1000m), (null, "Gold Medal", 1, 20000m),
+            ("Mill A", "Gold Medal", 1, 25000m), (null, null, 1, 25000m),
+        ]);
 
         act.Should().NotThrow();
     }
 
     [Test]
-    public void EnsureDistinctBrandPrices_rejects_a_brand_twice_in_one_unit_whatever_its_case_or_spacing()
+    public void EnsureDistinctBrandPrices_rejects_a_supplier_and_brand_twice_in_one_pack_whatever_its_case_or_spacing()
     {
-        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([("Gold Medal", 1), (" gold medal ", 1)]);
+        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([("Mill A", "Gold Medal", 1, 25000m), (" mill a ", " gold medal ", 1, 25000m)]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("'Gold Medal' is priced twice*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("'Gold Medal from Mill A' is priced twice*");
     }
 
     [Test]
-    public void EnsureDistinctBrandPrices_rejects_two_unnamed_brands_in_one_unit()
+    public void EnsureDistinctBrandPrices_rejects_two_unnamed_prices_in_one_pack()
     {
-        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([(null, null), ("  ", null)]);
+        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([(null, null, null, 1m), ("  ", "  ", null, 1m)]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Two prices without a brand*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Two prices without a supplier or brand*");
     }
 
+    [Test]
+    public void A_pack_holds_its_contents_in_base_units()
+    {
+        RawMaterialRules.BaseUnitsPerPack(20m, 1000m).Should().Be(20000m, "20 kg is 20,000 g");
+        RawMaterialRules.BaseUnitsPerPack(500m, 1m).Should().Be(500m, "a box of 500 pieces");
+    }
+
+    [Test]
+    public void A_pack_holding_nothing_or_in_a_unit_that_does_not_convert_is_refused()
+    {
+        var empty = () => RawMaterialRules.BaseUnitsPerPack(0m, 1000m);
+        var unconverted = () => RawMaterialRules.BaseUnitsPerPack(20m, null);
+
+        empty.Should().Throw<BusinessRuleException>().WithMessage("*more than 0*");
+        unconverted.Should().Throw<BusinessRuleException>().WithMessage("*converts to it*");
+    }
+
+    [Test]
+    public void A_preferred_supplier_and_brand_pair_costs_the_material_and_a_pair_with_no_price_falls_back_to_the_dearest()
+    {
+        (string?, string?, decimal, decimal?)[] prices =
+            [("Mill A", "Gold", 1000m, 25000m), ("Mill B", "Gold", 900m, 20000m), ("Mill B", "Kingbake", 1300m, 25000m)];
+
+        RawMaterialRules.FindCostBrandPrice(prices, "mill a", " GOLD ").Should().Be(0, "Gold from Mill A, though Mill B's is dearer");
+        RawMaterialRules.FindCostBrandPrice(prices, "Mill C", "Gold").Should().Be(2, "no such pair: the dearest, ₱0.052 a gram");
+        RawMaterialRules.FindCostBrandPrice(prices, null, null).Should().Be(2);
+    }
+
+    [Test]
+    public void A_supplier_and_brand_are_named_together()
+    {
+        RawMaterialRules.SourceName(" Divisoria Trading ", "Unibake").Should().Be("Unibake from Divisoria Trading");
+        RawMaterialRules.SourceName("Divisoria Trading", null).Should().Be("Divisoria Trading");
+        RawMaterialRules.SourceName(null, "Unibake").Should().Be("Unibake");
+        RawMaterialRules.SourceName(" ", null).Should().BeNull();
+    }
     public static IEnumerable<(decimal, decimal, decimal)> BufferedCosts() =>
     [
         (10m, 0m, 10m),

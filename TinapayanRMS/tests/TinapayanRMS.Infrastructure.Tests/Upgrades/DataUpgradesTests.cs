@@ -26,7 +26,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await dbContext.Database.MigrateAsync(Cancellation);
 
         (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain(
-            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections"]);
+            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs"]);
     }
 
     [Test]
@@ -227,6 +227,79 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             FolderOf("Old Bread").Should().Be("Production/Breads", "a deleted one goes in its category's folder when there's one, for its restore");
             FolderOf("Old Cake").Should().BeNull();
             (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-11-12 product folders");
+        }
+    }
+
+    [Test]
+    public async Task The_brand_price_packs_upgrade_gives_each_price_the_pack_of_the_unit_it_was_in_once()
+    {
+        var kilogramId = await SeedUnitOfMeasureAsync("kilogram", "kg");
+        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        var trayId = await SeedUnitOfMeasureAsync("tray", "tray");
+        var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
+        var meterId = await SeedUnitOfMeasureAsync("meter", "m");
+        var rollId = await SeedUnitOfMeasureAsync("roll", "roll");
+        int flourId, eggId, ribbonId;
+        await using (var dbContext = CreateDbContext())
+        {
+            RawMaterialUnit Unit(int unitOfMeasureId, decimal baseUnitsPerUnit) => new() { UnitOfMeasureId = unitOfMeasureId, BaseUnitsPerUnit = baseUnitsPerUnit };
+            var category = new RawMaterialCategory { Name = "Dry goods" };
+            var bag = Unit(bagId, 25000m);
+            var tray = Unit(trayId, 1500m);
+            var roll = Unit(rollId, 1000m);
+            var flour = new RawMaterial { Name = "Flour", Category = category, Source = RawMaterialSource.Purchased, Units = [bag], CostPerBaseUnit = 0.05m };
+            var egg = new RawMaterial { Name = "Egg", Category = category, Source = RawMaterialSource.Purchased, Units = [tray], CostPerBaseUnit = 0.12m };
+            var ribbon = new RawMaterial
+            {
+                Name = "Satin Ribbon", Type = RawMaterialType.Packaging, Category = new RawMaterialCategory { Name = "Ribbons" }, BaseUnitId = centimeterId,
+                Units = [roll], CostPerBaseUnit = 0.045m,
+            };
+            dbContext.RawMaterials.AddRange(flour, egg, ribbon);
+            await dbContext.SaveChangesAsync(Cancellation);
+            (flourId, eggId, ribbonId) = (flour.Id, egg.Id, ribbon.Id);
+
+            // As saved before packs were a price's own: in one of the material's units, or none for a price per base unit.
+            dbContext.RawMaterialBrandPrices.AddRange(
+                new RawMaterialBrandPrice { RawMaterialId = flourId, Brand = "Gold", UnitId = bag.Id, Price = 1250m },
+                new RawMaterialBrandPrice { RawMaterialId = flourId, Brand = "Loose", Price = 0.04m },
+                new RawMaterialBrandPrice { RawMaterialId = eggId, UnitId = tray.Id, Price = 180m },
+                new RawMaterialBrandPrice { RawMaterialId = ribbonId, UnitId = roll.Id, Price = 45m });
+            dbContext.RawMaterialPriceHistories.Add(
+                new RawMaterialPriceHistory { RawMaterialId = flourId, Date = new DateOnly(2026, 11, 1), Brand = "Gold", UnitId = bag.Id, Price = 1200m });
+            await dbContext.SaveChangesAsync(Cancellation);
+
+            // The migration added each pack's size as 0.
+            await dbContext.RawMaterialBrandPrices.ExecuteUpdateAsync(set => set.SetProperty(p => p.BaseUnitsPerPack, 0m).SetProperty(p => p.ContentsQuantity, 0m), Cancellation);
+            await dbContext.RawMaterialPriceHistories.ExecuteUpdateAsync(set => set.SetProperty(p => p.BaseUnitsPerPack, 0m).SetProperty(p => p.ContentsQuantity, 0m), Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            var prices = await dbContext.RawMaterialBrandPrices.AsNoTracking().OrderBy(p => p.Id).ToListAsync(Cancellation);
+            prices.Select(p => (p.UnitId, p.PackUnitId, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId)).Should().Equal(
+                [
+                    (null, bagId, 25000m, 25m, kilogramId),
+                    (null, null, 1m, 1m, null),
+                    (null, trayId, 1500m, 1500m, null),
+                    (null, rollId, 1000m, 10m, meterId),
+                ],
+                "a 25 kg bag reads in kilograms, a 1,500 g tray in grams, a 1,000 cm roll in meters, and a price per gram holds one");
+            var entry = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(Cancellation);
+            (entry.UnitId, entry.PackUnitId, entry.BaseUnitsPerPack, entry.ContentsQuantity, entry.ContentsUnitId).Should().Be(((int?)null, (int?)bagId, 25000m, 25m, (int?)kilogramId));
+            (await dbContext.RawMaterials.AsNoTracking().OrderBy(m => m.Id).Select(m => m.CostPerBaseUnit).ToListAsync(Cancellation))
+                .Should().Equal([0.05m, 0.12m, 0.045m], "every pack holds what its unit did, so no cost moves");
+
+            // Made once: a pack retyped since stays as it is.
+            await dbContext.RawMaterialBrandPrices.Where(p => p.PackUnitId == bagId).ExecuteUpdateAsync(
+                set => set.SetProperty(p => p.BaseUnitsPerPack, 20000m).SetProperty(p => p.ContentsQuantity, 20m), Cancellation);
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+            (await dbContext.RawMaterialBrandPrices.AsNoTracking().SingleAsync(p => p.PackUnitId == bagId, Cancellation)).BaseUnitsPerPack.Should().Be(20000m);
+            (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-12-03 brand price packs");
         }
     }
 

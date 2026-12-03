@@ -6,7 +6,7 @@ SubAssemblies.ReadCatalog | sql = 7 | allocated = 726 KB
 Reports.Read | sql = 21 | allocated = 2507 KB
 PriceSimulator.Read | sql = 25 | allocated = 2520 KB
 PriceSimulator.Simulate | sql = 0 | allocated = 1331 KB
-Cascade.SaveFlourPrice | sql = 26 | allocated = 710 KB
+Cascade.SaveFlourPrice | sql = 25 | allocated = 710 KB
 Screens.OpenProduct | sql = 43 | allocated = 6063 KB
 Screens.PickProduct | sql = 13 | allocated = 1779 KB
 Screens.OpenRawMaterials | sql = 7 | allocated = 1215 KB

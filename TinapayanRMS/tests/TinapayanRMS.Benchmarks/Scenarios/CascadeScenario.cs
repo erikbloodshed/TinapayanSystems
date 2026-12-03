@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.UseCases.RawMaterials;
@@ -18,8 +19,8 @@ public sealed class CascadeScenario : Scenario
     private IRawMaterialQueries _queries = null!;
     private IRawMaterialEditor _editor = null!;
     private int _flourId;
-    private IReadOnlyList<(string? Brand, int? UnitOfMeasureId, decimal Price)> _fixturePrices = [];
-    private IReadOnlyList<(string? Brand, int? UnitOfMeasureId, decimal Price)> _raisedPrices = [];
+    private IReadOnlyList<BrandPriceEntry> _fixturePrices = [];
+    private IReadOnlyList<BrandPriceEntry> _raisedPrices = [];
     private bool _raise = true;
     private RawMaterialSaveRequest? _request;
     private decimal _costBefore;
@@ -71,11 +72,11 @@ public sealed class CascadeScenario : Scenario
         var saved = (await _queries.ReadAsync(_flourId, CancellationToken.None))!;
         var detail = await _queries.ReadDetailAsync(saved, CancellationToken.None);
         Screens.Ensure(detail.BrandPrices.Count > 0, $"{FixtureRecords.Flour} has no price to change.");
-        _fixturePrices = [.. detail.BrandPrices.Select(p => (p.Brand, UnitOfMeasureOf(saved, p), p.Price))];
-        _raisedPrices = [.. detail.BrandPrices.Select(p => (p.Brand, UnitOfMeasureOf(saved, p), decimal.Round(p.Price * 1.1m, 2)))];
+        _fixturePrices = [.. detail.BrandPrices.Select(p => EntryOf(p, p.Price))];
+        _raisedPrices = [.. detail.BrandPrices.Select(p => EntryOf(p, decimal.Round(p.Price * 1.1m, 2)))];
     }
 
-    /// <summary>The unit of measure a brand price is in, as a save names it: null for one in the base unit.</summary>
-    private static int? UnitOfMeasureOf(RawMaterial material, RawMaterialBrandPrice price) =>
-        price.UnitId is { } unitId ? material.Units.Single(u => u.Id == unitId).UnitOfMeasureId : null;
+    /// <summary>A saved brand price as a save sends it, at <paramref name="price"/>: its supplier, brand, pack and contents.</summary>
+    private static BrandPriceEntry EntryOf(RawMaterialBrandPrice saved, decimal price) =>
+        new(saved.Supplier, saved.Brand, saved.PackUnitId, saved.ContentsQuantity, saved.ContentsUnitId, price);
 }

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -79,7 +80,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [(null, null, 0.05m)], addIns: null, Cancellation);
+        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
 
         var priced = await GetMaterialAsync(flourId);
         priced.CostPerBaseUnit.Should().Be(0.05m);
@@ -99,7 +100,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [(null, null, 0.05m)], addIns: null, Cancellation);
+        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
         var priced = await GetMaterialAsync(flourId);
 
         // The Purchase Cost Setup's own path, an hour later, not a form save of the material.
@@ -118,7 +119,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(
             MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
 
@@ -141,7 +142,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [(null, null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(
             MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
         var before = await GetMaterialAsync(syrupId);

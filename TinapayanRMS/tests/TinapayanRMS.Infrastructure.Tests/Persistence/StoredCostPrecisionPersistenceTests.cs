@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -30,11 +31,11 @@ public class StoredCostPrecisionPersistenceTests(DatabaseFixture fixture) : Pers
             Name = "Cello Sheet", Type = RawMaterialType.Packaging, CategoryId = await AddPackagingCategoryAsync(), BaseUnitId = pieceId,
         };
 
-        var wrapperId = await repository.SaveAsync(wrapper, [new RawMaterialUnit { UnitOfMeasureId = packId, BaseUnitsPerUnit = 240m }], [(null, packId, 170m)], addIns: null, Cancellation);
+        var wrapperId = await repository.SaveAsync(wrapper, [new RawMaterialUnit { UnitOfMeasureId = packId, BaseUnitsPerUnit = 240m }], [new BrandPriceEntry(null, null, packId, 240m, null, 170m)], addIns: null, Cancellation);
         var saved = (await repository.GetByIdAsync(wrapperId, Cancellation))!;
         var costDate = saved.CostUpdatedAt;
 
-        await repository.SaveAsync(saved, [.. saved.Units], [(null, packId, 170m)], addIns: null, Cancellation);
+        await repository.SaveAsync(saved, [.. saved.Units], [new BrandPriceEntry(null, null, packId, 240m, null, 170m)], addIns: null, Cancellation);
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterialPriceHistories.CountAsync(h => h.RawMaterialId == wrapperId, Cancellation))

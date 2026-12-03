@@ -11,31 +11,31 @@ namespace TinapayanRMS.Infrastructure.Repositories;
 
 public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory) : IRawMaterialBrandPriceRepository
 {
-    /// <summary>In the order they were added, each with its unit (if any) and that unit's unit of measure.</summary>
+    /// <summary>In the order they were added, each with its pack's and its contents' units of measure (if any).</summary>
     public Task<IReadOnlyList<RawMaterialBrandPrice>> GetForRawMaterialAsync(int rawMaterialId, CancellationToken cancellationToken) =>
         ReadAsync("WHERE p.raw_material_id = @rawMaterialId ORDER BY p.id", new { rawMaterialId }, cancellationToken);
 
     public Task<IReadOnlyList<RawMaterialBrandPrice>> GetAllAsync(CancellationToken cancellationToken) =>
         ReadAsync("ORDER BY p.raw_material_id, p.id", null, cancellationToken);
 
-    /// <summary>Brand prices with their unit and its unit of measure, filtered and ordered by <paramref name="whereAndOrder"/>.</summary>
+    /// <summary>Brand prices with their pack's and contents' units of measure, filtered and ordered by <paramref name="whereAndOrder"/>.</summary>
     private Task<IReadOnlyList<RawMaterialBrandPrice>> ReadAsync(string whereAndOrder, object? parameters, CancellationToken cancellationToken) =>
         dbContextFactory.ReadAsync<IReadOnlyList<RawMaterialBrandPrice>>(
-            async dbContext => (await dbContext.Connection().QueryAsync<RawMaterialBrandPrice, RawMaterialUnit?, UnitOfMeasure?, RawMaterialBrandPrice>(
+            async dbContext => (await dbContext.Connection().QueryAsync<RawMaterialBrandPrice, UnitOfMeasure?, UnitOfMeasure?, RawMaterialBrandPrice>(
                 dbContext.Command(
                     $"""
-                    SELECT {Columns.Of<RawMaterialBrandPrice>("p")}, {Columns.Of<RawMaterialUnit>("u")}, {Columns.Of<UnitOfMeasure>("m")}
+                    SELECT {Columns.Of<RawMaterialBrandPrice>("p")}, {Columns.Of<UnitOfMeasure>("pu")}, {Columns.Of<UnitOfMeasure>("cu")}
                     FROM raw_material_brand_prices p
-                    LEFT JOIN raw_material_units u ON u.id = p.unit_id
-                    LEFT JOIN units_of_measure m ON m.id = u.unit_of_measure_id
+                    LEFT JOIN units_of_measure pu ON pu.id = p.pack_unit_id
+                    LEFT JOIN units_of_measure cu ON cu.id = p.contents_unit_id
                     {whereAndOrder}
                     """,
                     parameters,
                     cancellationToken),
-                (brandPrice, unit, unitOfMeasure) =>
+                (brandPrice, packUnit, contentsUnit) =>
                 {
-                    brandPrice.Unit = unit;
-                    unit?.UnitOfMeasure = unitOfMeasure;
+                    brandPrice.PackUnit = packUnit;
+                    brandPrice.ContentsUnit = contentsUnit;
                     return brandPrice;
                 },
                 splitOn: "Id,Id")).AsList(),
@@ -64,13 +64,56 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>Removes every brand price of the material, so the units they were in can be removed too.</summary>
+    /// <summary>Removes every brand price of the material.</summary>
     internal static Task RemoveAllAsync(TinapayanRMSDbContext dbContext, int rawMaterialId, CancellationToken cancellationToken) =>
         dbContext.RawMaterialBrandPrices.Where(p => p.RawMaterialId == rawMaterialId).ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>
-    /// Adds <paramref name="brandPrices"/> to a purchased material that has none, and saves. Each must be
-    /// positive, in one of the material's own units (or the base unit), and a brand is priced once per unit.
+    /// <paramref name="entries"/> as the prices they save as, for <paramref name="material"/>: each pack's base units worked
+    /// out from its contents (none for a price per base unit, which holds 1), a contents unit converting as
+    /// StandardUnitRules has it for the material's type and base unit, so one that doesn't is refused.
+    /// </summary>
+    internal static async Task<IReadOnlyList<RawMaterialBrandPrice>> PricesOfAsync(
+        TinapayanRMSDbContext dbContext, RawMaterial material, IReadOnlyList<BrandPriceEntry> entries, CancellationToken cancellationToken)
+    {
+        if (entries.Count == 0)
+        {
+            return [];
+        }
+
+        var unitsOfMeasure = await dbContext.UnitsOfMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, cancellationToken);
+        var baseUnit = material.BaseUnitId is { } baseUnitId ? unitsOfMeasure.GetValueOrDefault(baseUnitId) : null;
+
+        UnitOfMeasure? Find(int? id) =>
+            id is not { } key ? null
+            : unitsOfMeasure.TryGetValue(key, out var unit) ? unit
+            : throw new BusinessRuleException("A price's unit isn't one of the units of measure.");
+
+        return
+        [
+            .. entries.Select(e =>
+            {
+                var pack = Find(e.PackUnitOfMeasureId);
+                var contentsUnit = pack is null ? null : Find(e.ContentsUnitOfMeasureId);
+                var contentsQuantity = pack is null ? 1m : e.ContentsQuantity;
+                var size = contentsUnit is null ? 1m : StandardUnitRules.BaseUnitsPerUnit(contentsUnit, material.Type, baseUnit);
+                return new RawMaterialBrandPrice
+                {
+                    Supplier = e.Supplier,
+                    Brand = e.Brand,
+                    PackUnitId = pack?.Id,
+                    ContentsQuantity = contentsQuantity,
+                    ContentsUnitId = contentsUnit?.Id,
+                    BaseUnitsPerPack = RawMaterialRules.BaseUnitsPerPack(contentsQuantity, size),
+                    Price = e.Price,
+                };
+            }),
+        ];
+    }
+
+    /// <summary>
+    /// Adds <paramref name="brandPrices"/> to a purchased material that has none, and saves. Each must be positive, its pack
+    /// hold more than 0, and a supplier's brand is priced once per pack.
     /// </summary>
     internal static async Task AddAllAsync(
         TinapayanRMSDbContext dbContext, RawMaterial material, IReadOnlyList<RawMaterialBrandPrice> brandPrices, CancellationToken cancellationToken)
@@ -85,27 +128,26 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             throw new BusinessRuleException("Only a purchased material has purchase prices.");
         }
 
-        RawMaterialRules.EnsureDistinctBrandPrices(brandPrices.Select(p => (p.Brand, p.UnitId)));
-
-        var unitIds = await dbContext.RawMaterialUnits
-            .Where(u => u.RawMaterialId == material.Id)
-            .Select(u => u.Id)
-            .ToListAsync(cancellationToken);
+        RawMaterialRules.EnsureDistinctBrandPrices(brandPrices.Select(p => (p.Supplier, p.Brand, p.PackUnitId, p.BaseUnitsPerPack)));
 
         foreach (var brandPrice in brandPrices)
         {
             RawMaterialRules.EnsureValidBrandPrice(brandPrice.Price);
-            if (brandPrice.UnitId is { } unitId && !unitIds.Contains(unitId))
+            if (brandPrice.BaseUnitsPerPack <= 0 || brandPrice.ContentsQuantity <= 0)
             {
-                throw new BusinessRuleException("A price's unit must be one of that material's own units.");
+                throw new BusinessRuleException("A pack's contents must be more than 0.");
             }
 
             // A copy: the caller's row is never attached, and never given an id by a save that then rolls back.
             dbContext.RawMaterialBrandPrices.Add(new RawMaterialBrandPrice
             {
                 RawMaterialId = material.Id,
+                Supplier = RawMaterialRules.NormalizeBrand(brandPrice.Supplier),
                 Brand = RawMaterialRules.NormalizeBrand(brandPrice.Brand),
-                UnitId = brandPrice.UnitId,
+                PackUnitId = brandPrice.PackUnitId,
+                BaseUnitsPerPack = brandPrice.PackUnitId is null ? 1m : brandPrice.BaseUnitsPerPack,
+                ContentsQuantity = brandPrice.PackUnitId is null ? 1m : brandPrice.ContentsQuantity,
+                ContentsUnitId = brandPrice.PackUnitId is null ? null : brandPrice.ContentsUnitId,
                 Price = brandPrice.Price,
             });
         }
@@ -132,12 +174,13 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         var brandPrices = await dbContext.RawMaterialBrandPrices
             .Where(p => p.RawMaterialId == material.Id)
             .OrderBy(p => p.Id)
-            .Select(p => new { p.Brand, p.UnitId, p.Price, BaseUnitsPerUnit = p.Unit == null ? (decimal?)null : p.Unit.BaseUnitsPerUnit })
+            .Select(p => new { p.Supplier, p.Brand, p.PackUnitId, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId, p.Price })
             .ToListAsync(cancellationToken);
 
         // The buffered cost only moves here on a first pricing, or back to 0 with the last price gone.
         var bufferedBefore = material.BufferedCostPerBaseUnit;
-        var dearest = RawMaterialRules.ApplyBrandPrices(material, [.. brandPrices.Select(p => (p.Brand, p.Price, p.BaseUnitsPerUnit))]);
+        var dearest = RawMaterialRules.ApplyBrandPrices(
+            material, [.. brandPrices.Select(p => (p.Supplier, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))]);
         if (material.CostPerBaseUnit == costBefore)
         {
             return material.BufferedCostPerBaseUnit != bufferedBefore && material.Type == RawMaterialType.Ingredient;
@@ -151,7 +194,11 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                 RawMaterialId = material.Id,
                 // The context's clock, as every time a save stamps (TinapayanRMSDbContext.Clock).
                 Date = DateOnly.FromDateTime(dbContext.LocalNow()),
-                UnitId = brandPrices[index].UnitId,
+                PackUnitId = brandPrices[index].PackUnitId,
+                BaseUnitsPerPack = brandPrices[index].BaseUnitsPerPack,
+                ContentsQuantity = brandPrices[index].ContentsQuantity,
+                ContentsUnitId = brandPrices[index].ContentsUnitId,
+                Supplier = brandPrices[index].Supplier,
                 Brand = brandPrices[index].Brand,
                 Price = brandPrices[index].Price,
             });

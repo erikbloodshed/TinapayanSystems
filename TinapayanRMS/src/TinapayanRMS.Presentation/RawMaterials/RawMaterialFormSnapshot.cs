@@ -12,11 +12,11 @@ namespace TinapayanRMS.Presentation.RawMaterials;
 public readonly record struct UnitRowSnapshot(int Id, int RawMaterialId, int? UnitOfMeasureId, decimal BaseUnitsPerUnit, string BaseUnitAbbreviation);
 
 /// <summary>
-/// One brand price, by what the user typed. Its Quantity isn't carried: the row has no field of its own for it and
-/// reads it back through the unit it names, which <see cref="RawMaterialFormSnapshot.UnitRows"/> already holds — so
-/// capturing it here would record the same figure twice and restore it twice.
+/// One brand price, by what the user typed: who it's from, its pack and what the pack holds, and its price. The base units
+/// the pack holds aren't carried: they're worked out from the contents.
 /// </summary>
-public readonly record struct BrandPriceSnapshot(string? Brand, int? UnitKey, decimal? Price);
+public readonly record struct BrandPriceSnapshot(
+    string? Supplier, string? Brand, int? PackKey, decimal? ContentsQuantity, int? ContentsUnitKey, decimal? Price);
 
 /// <summary>
 /// The Raw Materials screen's editable state at one instant: everything one undo step puts back.
@@ -50,6 +50,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     public required decimal? CostBufferPercent { get; init; }
     public required decimal? TargetCostBufferPercent { get; init; }
     public required string? PreferredBrand { get; init; }
+    public required string? PreferredSupplier { get; init; }
     public required decimal? BufferedCost { get; init; }
     public required int? BufferedCostUnitKey { get; init; }
 
@@ -80,6 +81,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
         && CostBufferPercent == other.CostBufferPercent
         && TargetCostBufferPercent == other.TargetCostBufferPercent
         && PreferredBrand == other.PreferredBrand
+        && PreferredSupplier == other.PreferredSupplier
         && BufferedCost == other.BufferedCost
         && BufferedCostUnitKey == other.BufferedCostUnitKey
         && UnitRows.SequenceEqual(other.UnitRows)

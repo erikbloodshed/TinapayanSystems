@@ -78,8 +78,8 @@ public interface IRawMaterialRepository
     /// </param>
     /// <param name="brandPrices">
     /// A purchased material's complete set of brand prices, replacing the saved ones, or null to leave
-    /// them as they are. Each unit is named by unit of measure, since a unit added in the same save has
-    /// no id yet; a null unit means a price per base unit. The material is costed at the dearest per base
+    /// them as they are. Each names its pack and the contents' unit by unit of measure (null for the base unit), and the
+    /// base units its pack holds are worked out from its contents. The material is costed at the dearest per base
     /// unit, and a new cost is logged in price history, dated today (RawMaterialBrandPriceRepository).
     /// </param>
     /// <param name="addIns">
@@ -90,7 +90,7 @@ public interface IRawMaterialRepository
     Task<int> SaveAsync(
         RawMaterial material,
         IReadOnlyList<RawMaterialUnit> units,
-        IReadOnlyList<(string? Brand, int? UnitOfMeasureId, decimal Price)>? brandPrices,
+        IReadOnlyList<BrandPriceEntry>? brandPrices,
         IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken);
 

@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("d8440be1-30aa-45cd-bf94-f6247d8a4498"), entityTypeCount: 30)
+        : base(skipDetectChanges: false, modelId: new Guid("d919fff2-96dc-4691-a5a2-8b06496c9e1e"), entityTypeCount: 30)
     {
     }
 
@@ -74,10 +74,14 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialEntityType.CreateForeignKey2(rawMaterial, rawMaterialCategory);
         RawMaterialEntityType.CreateForeignKey3(rawMaterial, rawMaterial);
         RawMaterialEntityType.CreateForeignKey4(rawMaterial, subAssembly);
-        RawMaterialBrandPriceEntityType.CreateForeignKey1(rawMaterialBrandPrice, rawMaterial);
-        RawMaterialBrandPriceEntityType.CreateForeignKey2(rawMaterialBrandPrice, rawMaterialUnit);
-        RawMaterialPriceHistoryEntityType.CreateForeignKey1(rawMaterialPriceHistory, rawMaterial);
-        RawMaterialPriceHistoryEntityType.CreateForeignKey2(rawMaterialPriceHistory, rawMaterialUnit);
+        RawMaterialBrandPriceEntityType.CreateForeignKey1(rawMaterialBrandPrice, unitOfMeasure);
+        RawMaterialBrandPriceEntityType.CreateForeignKey2(rawMaterialBrandPrice, unitOfMeasure);
+        RawMaterialBrandPriceEntityType.CreateForeignKey3(rawMaterialBrandPrice, rawMaterial);
+        RawMaterialBrandPriceEntityType.CreateForeignKey4(rawMaterialBrandPrice, rawMaterialUnit);
+        RawMaterialPriceHistoryEntityType.CreateForeignKey1(rawMaterialPriceHistory, unitOfMeasure);
+        RawMaterialPriceHistoryEntityType.CreateForeignKey2(rawMaterialPriceHistory, unitOfMeasure);
+        RawMaterialPriceHistoryEntityType.CreateForeignKey3(rawMaterialPriceHistory, rawMaterial);
+        RawMaterialPriceHistoryEntityType.CreateForeignKey4(rawMaterialPriceHistory, rawMaterialUnit);
         RawMaterialUnitEntityType.CreateForeignKey1(rawMaterialUnit, rawMaterial);
         RawMaterialUnitEntityType.CreateForeignKey2(rawMaterialUnit, unitOfMeasure);
         SubAssemblyEntityType.CreateForeignKey1(subAssembly, product);

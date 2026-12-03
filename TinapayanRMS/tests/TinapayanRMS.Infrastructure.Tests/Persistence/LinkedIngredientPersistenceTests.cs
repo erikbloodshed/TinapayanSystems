@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -57,7 +58,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         return await CreateRepository().SaveAsync(
             Purchased("Egg", categoryId, costBufferPercent),
             [new RawMaterialUnit { UnitOfMeasureId = trayId, BaseUnitsPerUnit = 1500m }],
-            [(null, trayId, price)],
+            [new BrandPriceEntry(null, null, trayId, 1500m, null, price)],
             addIns: null,
             Cancellation);
     }
@@ -119,7 +120,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
 
         // ₱180 a tray is ₱0.12 a gram.
         var trayUnitId = await TrayUnitOfMeasureIdAsync();
-        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), await UnitsOfAsync(eggId), [(null, trayUnitId, 180m)], addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), await UnitsOfAsync(eggId), [new BrandPriceEntry(null, null, trayUnitId, 1500m, null, 180m)], addIns: null, Cancellation);
 
         (await GetMaterialAsync(whiteId)).CostPerBaseUnit.Should().BeApproximately(0.0514286m, StoredPrecision, "₱0.12 × 30 / 70");
         (await GetMaterialAsync(yolkId)).CostPerBaseUnit.Should().Be(0.28m, "₱0.12 × 70 / 30");

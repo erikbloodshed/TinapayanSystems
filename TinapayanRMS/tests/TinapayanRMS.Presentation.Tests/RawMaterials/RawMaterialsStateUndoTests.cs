@@ -1,4 +1,4 @@
-﻿using System.Reactive.Linq;
+using System.Reactive.Linq;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.Domain.Entities;
@@ -82,7 +82,9 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         {
             var row = state.PurchaseCost.NewBrandPriceRow();
             row.Brand = "Baker's Best";
-            row.UnitKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+            row.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+            row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
+            row.ContentsQuantity = 25000m;
             row.Price = 1200m;
             state.PurchaseCost.BrandPriceRows.Add(row);
         });
@@ -334,7 +336,9 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
 
         // A 25 kg bag at 1,250, 0.05 a gram, the 10% buffer on top: 0.055. Then it rises to 1,300, 0.052, and the buffer wears to 5.77%.
         var brand = state.PurchaseCost.NewBrandPriceRow();
-        brand.UnitKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+        brand.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+        brand.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
+        brand.ContentsQuantity = 25000m;
         brand.Price = 1250m;
         state.PurchaseCost.BrandPriceRows.Add(brand);
         state.PurchaseCost.TypedCostBufferPercent = 10m;
@@ -366,14 +370,16 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
             {
                 var row = state.PurchaseCost.NewBrandPriceRow();
                 row.Brand = brand;
-                row.UnitKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+                row.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+            row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
+            row.ContentsQuantity = 25000m;
                 row.Price = price;
                 state.PurchaseCost.BrandPriceRows.Add(row);
             }
 
             state.PurchaseCost.TypedCostBufferPercent = 10m;
         });
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Dearest brand", "Kingbake", "Gold");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Dearest price", "Kingbake", "Gold");
         state.PurchaseCost.DearestPurchaseCost.Should().Be(0.052m);
 
         Edit(state, () => state.PurchaseCost.CostFrom = state.PurchaseCost.CostFromOptions.Single(o => o.Brand == "Gold"));

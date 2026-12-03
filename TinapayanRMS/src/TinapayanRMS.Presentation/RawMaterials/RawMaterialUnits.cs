@@ -20,15 +20,14 @@ public interface IRawMaterialUnitsHost : IUndoRecorder
     /// <summary>The base unit's abbreviation, as the form shows it: "g", or a packaging material's own.</summary>
     string BaseUnitAbbreviation { get; }
 
-    /// <summary>The units changed (one taken out): the brands bought in them are priced again.</summary>
+    /// <summary>The units changed (one taken out): what the buffered cost shows in them follows.</summary>
     void UnitsChanged();
 }
 
 /// <summary>
 /// A material's alternative units on the Raw Materials screen (through RawMaterialForm.Units; AlternativeUnits draws
 /// them): each a unit of measure and how many base units it holds, typed straight into the table, saved with the material.
-/// A unit picked on a brand row that the material didn't have is added here too, with its multiplier typed as the row's
-/// quantity, and goes again once no row is in it (the Cost Setup tab, RawMaterialPurchaseCost, asks for both).
+/// No price is in them: each brand price has a pack of its own (BrandPriceRow).
 /// </summary>
 public sealed class RawMaterialUnits : ObservableState
 {
@@ -36,13 +35,7 @@ public sealed class RawMaterialUnits : ObservableState
     private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
     private readonly Action<RawMaterialUnit> _ensureValid;
 
-    /// <summary>
-    /// The alternative units added by picking, on a brand row, a unit the material didn't have. Each goes again once no row is
-    /// in it, so trying units out leaves nothing behind.
-    /// </summary>
-    private readonly HashSet<RawMaterialUnit> _brandAddedUnits = [];
-
-    /// <param name="host">The draft: its type and base unit, and the brands to price again when a unit goes.</param>
+    /// <param name="host">The draft: its type and base unit, and what follows when a unit goes.</param>
     /// <param name="unitsOfMeasure">Every unit of measure, as the screen last loaded them, which a row's unit is one of.</param>
     /// <param name="ensureValid">Refuses a unit its fields can't be saved as (IRawMaterialEditor.EnsureValid), as each row is checked.</param>
     public RawMaterialUnits(IRawMaterialUnitsHost host, IReadOnlyList<UnitOfMeasure> unitsOfMeasure, Action<RawMaterialUnit> ensureValid)
@@ -56,7 +49,6 @@ public sealed class RawMaterialUnits : ObservableState
             () => host.AsUndoStep(() =>
             {
                 var removed = SelectedRow!.Unit;
-                _brandAddedUnits.Remove(removed);
                 Replace([.. Rows.Select(r => r.Unit).Where(u => !ReferenceEquals(u, removed))], selectedUnit: null);
                 host.UnitsChanged();
             }),
@@ -100,7 +92,6 @@ public sealed class RawMaterialUnits : ObservableState
             Description = u.Description,
         });
 
-        _brandAddedUnits.Clear();
         Replace([.. units], selectedUnit: null);
     }
 
@@ -159,57 +150,6 @@ public sealed class RawMaterialUnits : ObservableState
     /// <summary>A standard unit's fixed multiplier for the material being edited (StandardUnitRules), or null for one that's typed.</summary>
     public decimal? StandardMultiplierOf(UnitOfMeasure unit) => StandardUnitRules.BaseUnitsPerUnit(unit, _host.EditingType, _host.EditingBaseUnit);
 
-    /// <summary>The material's unit of <paramref name="unitOfMeasureId"/>, saved or not, or null when it has none.</summary>
-    public RawMaterialUnit? FindUnit(int unitOfMeasureId) => Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == unitOfMeasureId)?.Unit;
-
-    /// <summary>Whether the unit of <paramref name="unitOfMeasureId"/> is a standard one, whose multiplier is fixed rather than typed.</summary>
-    public bool IsMultiplierFixed(int unitOfMeasureId) =>
-        Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == unitOfMeasureId) is { CanTypeMultiplier: false };
-
-    /// <summary>The multiplier of the unit of <paramref name="unitOfMeasureId"/>, typed as a brand row's quantity: not the user's edit of this table. False when there's no such unit.</summary>
-    public bool SetMultiplier(int unitOfMeasureId, decimal baseUnitsPerUnit)
-    {
-        if (Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == unitOfMeasureId) is not { } row)
-        {
-            return false;
-        }
-
-        Sync(() => row.BaseUnitsPerUnit = baseUnitsPerUnit);
-        return true;
-    }
-
-    /// <summary>Whether a unit of <paramref name="unitOfMeasureId"/> was added by picking it on a brand row.</summary>
-    public bool IsBrandAdded(int unitOfMeasureId) => _brandAddedUnits.Any(u => u.UnitOfMeasureId == unitOfMeasureId);
-
-    /// <summary>A unit of <paramref name="unitOfMeasureId"/> the material didn't have, picked on a brand row: added, its multiplier to come from the row.</summary>
-    public void AddBrandUnit(int unitOfMeasureId)
-    {
-        var unit = new RawMaterialUnit { UnitOfMeasureId = unitOfMeasureId, UnitOfMeasure = FindUnitOfMeasure(unitOfMeasureId) };
-        _brandAddedUnits.Add(unit);
-        Replace([.. Rows.Select(r => r.Unit), unit], SelectedRow?.Unit);
-    }
-
-    /// <summary>
-    /// Takes back out each unit added by picking it on a brand row that no row's unit (<paramref name="usedKeys"/>) is any
-    /// more. False when none went.
-    /// </summary>
-    public bool DropBrandUnits(IReadOnlySet<int?> usedKeys)
-    {
-        var unused = _brandAddedUnits.Where(u => !usedKeys.Contains(u.UnitOfMeasureId)).ToList();
-        if (unused.Count == 0)
-        {
-            return false;
-        }
-
-        foreach (var unit in unused)
-        {
-            _brandAddedUnits.Remove(unit);
-        }
-
-        Replace([.. Rows.Select(r => r.Unit).Where(u => !unused.Contains(u))], SelectedRow?.Unit);
-        return true;
-    }
-
     /// <summary>
     /// The checks the Alternative Units form's Apply used to make, now that units are typed straight into the table: every row
     /// has a unit and a positive multiplier, none is the base unit or repeats another's unit. Throws BusinessRuleException for
@@ -227,9 +167,7 @@ public sealed class RawMaterialUnits : ObservableState
 
             if (unit.BaseUnitsPerUnit <= 0)
             {
-                // A unit added by picking it on a brand row gets its multiplier from that row's quantity.
-                var where = _brandAddedUnits.Contains(unit) ? "Qty per Purchase Unit" : "Alternative Units";
-                throw new BusinessRuleException($"Enter how many {_host.BaseUnitAbbreviation} are in one {unit.UnitOfMeasure?.Name ?? "unit"} ({where}).");
+                throw new BusinessRuleException($"Enter how many {_host.BaseUnitAbbreviation} are in one {unit.UnitOfMeasure?.Name ?? "unit"} (Alternative Units).");
             }
 
             _ensureValid(unit);

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using DynamicData;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -39,10 +40,10 @@ public interface IRawMaterialPurchaseCostHost : IUndoRecorder
 
 /// <summary>
 /// A purchased material's cost on the Raw Materials screen (through RawMaterialForm.PurchaseCost; PurchaseCostSetup
-/// draws it): a price per brand, typed straight into the table, which brand the cost comes from (the dearest, or one picked
-/// in Basis), the fixed buffered cost on top of it and the Cost Buffer % it comes to, with the target buffer it was typed
-/// at; and the header's saved costs, in the unit picked to show them in (Per). The brand rows' units are the form's
-/// alternative units (RawMaterialUnits): a unit picked on a row that the material didn't have is added there.
+/// draws it): a price per supplier, brand and pack, typed straight into the table, each pack holding what its row says,
+/// which price the cost comes from (the dearest, or a supplier and brand picked in Basis), the fixed buffered cost on top of
+/// it and the Cost Buffer % it comes to, with the target buffer it was typed at; and the header's saved costs, in the unit
+/// picked to show them in (Per), one of the form's alternative units (RawMaterialUnits).
 /// </summary>
 public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHost
 {
@@ -51,6 +52,9 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
     private readonly Action<RawMaterialBrandPrice> _ensureValid;
     private readonly DerivedUpdates _updates;
+
+    /// <summary>The standard units the contents can be typed in (<see cref="ContentsUnitOptions"/>), by id, with their base units.</summary>
+    private Dictionary<int, decimal> _contentsUnitSizes = [];
 
     /// <summary>
     /// Set while RebuildBufferedCostUnitOptions replaces the choices. Clearing them makes the picker write back an empty
@@ -61,7 +65,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     private bool _rebuildingCostFromOptions;
 
     /// <param name="host">The draft: its type and base unit, the material picked (its form's), and a made ingredient's batch.</param>
-    /// <param name="units">The form's alternative units, which the brands are bought in.</param>
+    /// <param name="units">The form's alternative units, which the buffered cost can be shown in.</param>
     /// <param name="unitsOfMeasure">Every unit of measure, as the screen last loaded them, for the purchase unit choices.</param>
     /// <param name="updates">The screen's derived updates, so an undo putting the form back works the texts out once.</param>
     public RawMaterialPurchaseCost(
@@ -83,11 +87,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
         // Nothing to confirm: the brand only leaves the table, and its price goes when the material is saved.
         RemoveBrandPriceCommand = ScreenCommand.Of(
-            () => host.AsUndoStep(() =>
-            {
-                BrandPriceRows.Remove(SelectedBrandPriceRow!);
-                DropUnusedAddedUnits(pickedRow: null);
-            }),
+            () => host.AsUndoStep(() => BrandPriceRows.Remove(SelectedBrandPriceRow!)),
             () => SelectedBrandPriceRow is not null);
     }
 
@@ -106,8 +106,11 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// <summary>Takes the brand picked out of the table; Save deletes its price.</summary>
     public ScreenCommand RemoveBrandPriceCommand { get; }
 
-    /// <summary>The brand table's unit choices: the base unit, then every unit of measure it can be bought in.</summary>
+    /// <summary>The brand table's Pack choices: the base unit, then every unit of measure it can be bought in.</summary>
     public ObservableCollection<PurchaseUnitChoice> PurchaseUnitOptions { get; } = [];
+
+    /// <summary>The brand table's Contents unit choices: the base unit, then the standard units of its kind (kg for an ingredient).</summary>
+    public ObservableCollection<PurchaseUnitChoice> ContentsUnitOptions { get; } = [];
 
     /// <summary>How many brand prices the material has saved, which fix a packaging material's base unit.</summary>
     public int SavedBrandPriceCount { get; private set; }
@@ -140,8 +143,9 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
     private string? _editingPreferredBrand;
     /// <summary>
-    /// The brand a purchased material's cost comes from, as Save will keep it: null for the dearest brand. The
-    /// costs and texts below follow it at once, as they follow the table (UpdatePurchaseCostTexts).
+    /// The brand a purchased material's cost comes from, with <see cref="EditingPreferredSupplier"/>, as Save will keep it:
+    /// both null for the dearest price. The costs and texts below follow it at once, as they follow the table
+    /// (UpdatePurchaseCostTexts).
     /// </summary>
     public string? EditingPreferredBrand
     {
@@ -155,13 +159,27 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         }
     }
 
-    /// <summary>The Basis picker's choices: the dearest brand, then each brand in the table (RebuildCostFromOptions).</summary>
-    public ObservableCollection<CostFromOption> CostFromOptions { get; } = [new(null)];
+    private string? _editingPreferredSupplier;
+    /// <summary>The supplier a purchased material's cost comes from, with <see cref="EditingPreferredBrand"/>.</summary>
+    public string? EditingPreferredSupplier
+    {
+        get => _editingPreferredSupplier;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _editingPreferredSupplier, value))
+            {
+                _updates.Run(UpdatePurchaseCostTexts);
+            }
+        }
+    }
 
-    /// <summary>The Basis picker's pick, <see cref="EditingPreferredBrand"/> as one of its choices.</summary>
+    /// <summary>The Basis picker's choices: the dearest price, then each supplier and brand in the table (RebuildCostFromOptions).</summary>
+    public ObservableCollection<CostFromOption> CostFromOptions { get; } = [CostFromOption.Dearest];
+
+    /// <summary>The Basis picker's pick, <see cref="EditingPreferredSupplier"/> and <see cref="EditingPreferredBrand"/> as one of its choices.</summary>
     public CostFromOption? CostFrom
     {
-        get => CostFromOptions.FirstOrDefault(o => string.Equals(o.Brand, EditingPreferredBrand, StringComparison.OrdinalIgnoreCase)) ?? CostFromOptions[0];
+        get => CostFromOptions.FirstOrDefault(o => o.Is(EditingPreferredSupplier, EditingPreferredBrand)) ?? CostFromOptions[0];
         set
         {
             // While the choices are replaced, the picker writes back an empty pick, as the Per picker does.
@@ -170,7 +188,12 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
                 return;
             }
 
-            EditingPreferredBrand = value.Brand;
+            // One step: the texts follow the pair once both are set.
+            _updates.Batch(() =>
+            {
+                EditingPreferredSupplier = value.Supplier;
+                EditingPreferredBrand = value.Brand;
+            });
         }
     }
 
@@ -282,7 +305,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         private set => RaiseAndSetIfChanged(ref field, value);
     } = "—";
 
-    /// <summary>What EditingBufferedCost comes to over the dearest brand, e.g. "0.0391/g is 5.11% over the dearest brand's 0.0372/g.", or empty while unpriced.</summary>
+    /// <summary>What EditingBufferedCost comes to over the dearest brand, e.g. "0.0391/g is 5.11% over the dearest price's 0.0372/g.", or empty while unpriced.</summary>
     public string PurchaseBufferedCostText
     {
         get;
@@ -303,7 +326,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         private set => RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Which brand the cost comes from, when there's more than one, e.g. "From Gold Medal, the dearest of 2 brands."</summary>
+    /// <summary>Which brand the cost comes from, when there's more than one, e.g. "From Gold Medal, the dearest of 2 prices."</summary>
     public string PurchaseCostSourceText
     {
         get;
@@ -350,22 +373,25 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     public void ShowBrandPrices(IReadOnlyList<RawMaterialBrandPrice> prices)
     {
         BrandPriceRows.Clear();
-        BrandPriceRows.AddRange(prices.Select(p =>
-            new BrandPriceRow(this, p.Brand, p.Unit?.UnitOfMeasureId ?? PurchaseUnitChoice.BaseUnitKey, p.Price)));
+        BrandPriceRows.AddRange(prices.Select(p => new BrandPriceRow(this, new BrandPriceSnapshot(
+            p.Supplier,
+            p.Brand,
+            p.PackUnitId ?? PurchaseUnitChoice.BaseUnitKey,
+            p.ContentsQuantity,
+            p.ContentsUnitId ?? PurchaseUnitChoice.BaseUnitKey,
+            p.Price))));
         SavedBrandPriceCount = prices.Count;
     }
 
     /// <summary>The brand rows as an undo step keeps them.</summary>
-    public IReadOnlyList<BrandPriceSnapshot> CaptureBrandPrices() => [.. BrandPriceRows.Select(r => new BrandPriceSnapshot(r.Brand, r.UnitKey, r.Price))];
+    public IReadOnlyList<BrandPriceSnapshot> CaptureBrandPrices() =>
+        [.. BrandPriceRows.Select(r => new BrandPriceSnapshot(r.Supplier, r.Brand, r.PackKey, r.ContentsQuantity, r.ContentsUnitKey, r.Price))];
 
     /// <summary>The brand rows an undo step kept, in place of the table's.</summary>
     public void RestoreBrandPrices(IEnumerable<BrandPriceSnapshot> prices)
     {
         BrandPriceRows.Clear();
-        foreach (var price in prices)
-        {
-            BrandPriceRows.Add(new BrandPriceRow(this) { Brand = price.Brand, UnitKey = price.UnitKey, Price = price.Price });
-        }
+        BrandPriceRows.AddRange(prices.Select(p => new BrandPriceRow(this, p)));
     }
 
     /// <summary>The Cost Buffer % box shows TypedCostBufferPercent, which an undo leaving the buffer as it was doesn't raise.</summary>
@@ -423,11 +449,14 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         }
     }
 
-    /// <summary>The unit of the brand price the cost comes from as the table now is, among the picker's choices; the base unit while unpriced.</summary>
+    /// <summary>
+    /// The pack of the brand price the cost comes from as the table now is, when it's one of the picker's choices (an
+    /// alternative unit of the same unit of measure); the base unit otherwise, and while unpriced.
+    /// </summary>
     public PurchaseUnitChoice DearestBrandUnit()
     {
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
-        var key = CostBrandIndex(priced) is { } source ? priced[source].UnitKey : null;
+        var key = CostBrandIndex(priced) is { } source ? priced[source].PackKey : null;
         return BufferedCostUnitOptions.FirstOrDefault(c => c.Key == key) ?? BufferedCostUnitOptions[0];
     }
 
@@ -441,29 +470,30 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         return CostBrandIndex(priced) is { } source ? priced[source].CostPerBaseUnit : null;
     }
 
-    /// <summary>The row of <paramref name="priced"/> the cost comes from: the preferred brand's, else the dearest.</summary>
+    /// <summary>The row of <paramref name="priced"/> the cost comes from: the preferred supplier's and brand's, else the dearest.</summary>
     private int? CostBrandIndex(IReadOnlyList<BrandPriceRow> priced) =>
-        RawMaterialRules.FindCostBrandPrice([.. priced.Select(r => (r.Brand, r.Price!.Value, r.Quantity))], EditingPreferredBrand);
+        RawMaterialRules.FindCostBrandPrice(
+            [.. priced.Select(r => (r.Supplier, r.Brand, r.Price!.Value, r.Quantity))], EditingPreferredSupplier, EditingPreferredBrand);
 
     /// <summary>
-    /// The Basis picker's choices as the table now is: the dearest brand, each named brand once, and the preferred brand
-    /// still, saying so, when its prices have gone.
+    /// The Basis picker's choices as the table now is: the dearest price, each named supplier and brand once, and the pair
+    /// preferred still, saying so, when its prices have gone.
     /// </summary>
     private void RebuildCostFromOptions()
     {
-        List<CostFromOption> choices = [new(null)];
-        foreach (var brand in BrandPriceRows.Select(r => RawMaterialRules.NormalizeBrand(r.Brand)).OfType<string>())
+        List<CostFromOption> choices = [CostFromOption.Dearest];
+        foreach (var row in BrandPriceRows.Where(r => RawMaterialRules.IsPreferring(r.Supplier, r.Brand)))
         {
-            if (!choices.Any(c => string.Equals(c.Brand, brand, StringComparison.OrdinalIgnoreCase)))
+            if (!choices.Any(c => c.Is(row.Supplier, row.Brand)))
             {
-                choices.Add(new(brand));
+                choices.Add(new(RawMaterialRules.NormalizeBrand(row.Supplier), RawMaterialRules.NormalizeBrand(row.Brand)));
             }
         }
 
-        if (RawMaterialRules.NormalizeBrand(EditingPreferredBrand) is { } preferred
-            && !choices.Any(c => string.Equals(c.Brand, preferred, StringComparison.OrdinalIgnoreCase)))
+        if (RawMaterialRules.IsPreferring(EditingPreferredSupplier, EditingPreferredBrand)
+            && !choices.Any(c => c.Is(EditingPreferredSupplier, EditingPreferredBrand)))
         {
-            choices.Add(new(preferred, HasPrice: false));
+            choices.Add(new(RawMaterialRules.NormalizeBrand(EditingPreferredSupplier), RawMaterialRules.NormalizeBrand(EditingPreferredBrand), HasPrice: false));
         }
 
         if (choices.SequenceEqual(CostFromOptions))
@@ -486,24 +516,35 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     }
 
     /// <summary>
-    /// The brand table's unit choices: the base unit, then every unit of measure but one that is (or is named like) the base
-    /// unit. Left alone when nothing changed, so the table's open unit cell keeps its list.
+    /// The brand table's Pack choices: the base unit, then every unit of measure but one that is (or is named like) the base
+    /// unit; and its Contents unit choices, the base unit, then those of them that are standard units of its kind, largest
+    /// first. Left alone when nothing changed, so the table's open unit cell keeps its list; a change reprices the rows.
     /// </summary>
     public void RebuildPurchaseUnitOptions()
     {
         var baseUnitId = _host.EditingType == RawMaterialType.Packaging ? _host.EditingBaseUnit?.Id : null;
-        List<PurchaseUnitChoice> choices =
-        [
-            new(PurchaseUnitChoice.BaseUnitKey, BaseUnitText.NameOf(_host.EditingType, _host.EditingBaseUnit), BaseUnitText.AbbreviationOf(_host.EditingType, _host.EditingBaseUnit)),
-            .. _unitsOfMeasure
-                .Where(u => u.Id != baseUnitId && !IsNamedLikeTheBaseUnit(u))
-                .Select(u => new PurchaseUnitChoice(u.Id, u.Name, u.Abbreviation)),
-        ];
-
+        var baseChoice = new PurchaseUnitChoice(
+            PurchaseUnitChoice.BaseUnitKey, BaseUnitText.NameOf(_host.EditingType, _host.EditingBaseUnit), BaseUnitText.AbbreviationOf(_host.EditingType, _host.EditingBaseUnit));
+        var units = _unitsOfMeasure.Where(u => u.Id != baseUnitId && !IsNamedLikeTheBaseUnit(u)).ToList();
+        List<PurchaseUnitChoice> choices = [baseChoice, .. units.Select(u => new PurchaseUnitChoice(u.Id, u.Name, u.Abbreviation))];
         if (!choices.SequenceEqual(PurchaseUnitOptions))
         {
             PurchaseUnitOptions.Clear();
             PurchaseUnitOptions.AddRange(choices);
+        }
+
+        var standard = units
+            .Select(u => (Unit: u, Size: StandardUnitRules.BaseUnitsPerUnit(u, _host.EditingType, _host.EditingBaseUnit)))
+            .Where(s => s.Size is > 0)
+            .OrderByDescending(s => s.Size)
+            .ToList();
+        List<PurchaseUnitChoice> contents = [baseChoice, .. standard.Select(s => new PurchaseUnitChoice(s.Unit.Id, s.Unit.Name, s.Unit.Abbreviation))];
+        _contentsUnitSizes = standard.ToDictionary(s => s.Unit.Id, s => s.Size!.Value);
+        if (!contents.SequenceEqual(ContentsUnitOptions))
+        {
+            ContentsUnitOptions.Clear();
+            ContentsUnitOptions.AddRange(contents);
+            RefreshBrandPriceRows();
         }
     }
 
@@ -540,9 +581,9 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         var cost = priced[dearest].CostPerBaseUnit!.Value;
         var unit = BufferedCostUnit?.Abbreviation ?? _host.BaseUnitAbbreviation;
 
-        // What the cost comes from, as the texts name it: the brand picked in Basis while it has a price, else the dearest.
-        var isPreferred = RawMaterialRules.IsBrandPriced(priced.Select(r => r.Brand), EditingPreferredBrand);
-        var source = isPreferred ? RawMaterialRules.NormalizeBrand(priced[dearest].Brand)! : "the dearest brand";
+        // What the cost comes from, as the texts name it: the pair picked in Basis while it has a price, else the dearest.
+        var isPreferred = RawMaterialRules.IsBrandPriced(priced.Select(r => (r.Supplier, r.Brand)), EditingPreferredSupplier, EditingPreferredBrand);
+        var source = isPreferred ? RawMaterialRules.SourceName(priced[dearest].Supplier, priced[dearest].Brand)! : "the dearest price";
         DearestPurchaseCost = cost;
         PurchaseCostText = $"{cost:N4}";
         if (EditingBufferedCost is > 0 and var buffered)
@@ -567,115 +608,79 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         }
 
         PurchaseCostSourceText = isPreferred
-            ? $"From {source}, the brand picked in Basis."
+            ? $"From {source}, picked in Basis."
             : priced.Count > 1
-                ? $"From {RawMaterialRules.NormalizeBrand(priced[dearest].Brand) ?? "the unnamed brand"}, the dearest of {priced.Count} brands."
+                ? $"From {RawMaterialRules.SourceName(priced[dearest].Supplier, priced[dearest].Brand) ?? "the unnamed brand"}, the dearest of {priced.Count} prices."
                 : string.Empty;
     }
 
     /// <summary>
-    /// The brand rows as Save sends them. Each needs a unit and a price, and its quantity when the unit is new; a row
-    /// with nothing typed into it is left out. Throws BusinessRuleException for the first problem, which RunSafelyAsync shows.
+    /// The brand rows as Save sends them. Each needs a pack, its contents above 0 and a price; a row with nothing typed into
+    /// it is left out. Throws BusinessRuleException for the first problem, which RunSafelyAsync shows.
     /// </summary>
-    public List<(string? Brand, int? UnitOfMeasureId, decimal Price)> CompleteBrandPrices()
+    public List<BrandPriceEntry> CompleteBrandPrices()
     {
-        var prices = new List<(string? Brand, int? UnitOfMeasureId, decimal Price)>();
+        var prices = new List<(BrandPriceEntry Entry, decimal Size)>();
         foreach (var row in BrandPriceRows)
         {
+            var supplier = RawMaterialRules.NormalizeBrand(row.Supplier);
             var brand = RawMaterialRules.NormalizeBrand(row.Brand);
-            if (brand is null && row.UnitKey is null && row.Price is null)
+            var name = RawMaterialRules.SourceName(supplier, brand);
+            if (name is null && row.PackKey is null && row.Price is null)
             {
                 continue;
             }
 
-            if (row.UnitKey is not { } key)
+            if (row.PackKey is not { } pack)
             {
-                throw new BusinessRuleException(brand is null
-                    ? "Pick the purchase unit every price is for, or remove the empty row."
-                    : $"Pick the purchase unit '{brand}' is priced in.");
+                throw new BusinessRuleException(name is null
+                    ? "Pick the pack every price is for, or remove the empty row."
+                    : $"Pick the pack '{name}' is priced in.");
             }
 
-            if (key != PurchaseUnitChoice.BaseUnitKey && _units.FindUnit(key) is null)
+            if (row.Quantity is not { } size)
             {
-                throw new BusinessRuleException(
-                    $"{(brand is null ? "A price" : $"'{brand}'")} is in a unit this material doesn't have. Pick another, or add it in Alternative Units.");
+                throw new BusinessRuleException($"Enter what one {PurchaseUnitOptions.FirstOrDefault(o => o.Key == pack)?.Name ?? "pack"}{(name is null ? string.Empty : $" of '{name}'")} holds (Contents).");
             }
 
-            _ensureValid(new RawMaterialBrandPrice { Brand = brand, Price = row.Price ?? 0m });
+            _ensureValid(new RawMaterialBrandPrice { Supplier = supplier, Brand = brand, ContentsQuantity = row.ContentsQuantity ?? 0m, Price = row.Price ?? 0m });
 
-            prices.Add((brand, key == PurchaseUnitChoice.BaseUnitKey ? null : key, row.Price!.Value));
+            prices.Add((new BrandPriceEntry(
+                supplier,
+                brand,
+                pack == PurchaseUnitChoice.BaseUnitKey ? null : pack,
+                row.ContentsQuantity!.Value,
+                row.ContentsUnitKey is PurchaseUnitChoice.BaseUnitKey or null ? null : row.ContentsUnitKey,
+                row.Price!.Value), size));
         }
 
-        RawMaterialRules.EnsureDistinctBrandPrices(prices.Select(p => (p.Brand, p.UnitOfMeasureId)));
-        return prices;
+        RawMaterialRules.EnsureDistinctBrandPrices(prices.Select(p => (p.Entry.Supplier, p.Entry.Brand, p.Entry.PackUnitOfMeasureId, p.Size)));
+        return [.. prices.Select(p => p.Entry)];
     }
 
     /// <summary>
-    /// A packaging material's unit picked on a brand row before it was made the base unit: the rows priced in it are now
-    /// priced in the base unit, and the alternative unit the pick added goes with them (OnUnitPicked). Kept, Save would
-    /// refuse it as the base unit. One added in the Alternative Units table is left for Save to refuse.
+    /// A new packaging material's base unit was picked after being picked as a row's pack: those rows are now priced per base
+    /// unit, which the Pack choices offer it as.
     /// </summary>
     public void MoveBrandRowsOntoTheBaseUnit()
     {
-        if (_host.EditingType != RawMaterialType.Packaging
-            || _host.EditingBaseUnit is not { } baseUnit
-            || !_units.IsBrandAdded(baseUnit.Id))
+        if (_host.EditingType != RawMaterialType.Packaging || _host.EditingBaseUnit is not { } baseUnit)
         {
             return;
         }
 
-        foreach (var row in BrandPriceRows.Where(r => r.UnitKey == baseUnit.Id).ToList())
+        foreach (var row in BrandPriceRows.Where(r => r.PackKey == baseUnit.Id).ToList())
         {
-            row.UnitKey = PurchaseUnitChoice.BaseUnitKey;
+            row.PackKey = PurchaseUnitChoice.BaseUnitKey;
         }
     }
 
-    /// <summary>
-    /// Takes back out of the alternative units each one added by picking it on a brand row that no row, nor
-    /// <paramref name="pickedRow"/> (a row still being added), is in any more.
-    /// </summary>
-    private void DropUnusedAddedUnits(BrandPriceRow? pickedRow)
-    {
-        if (_units.DropBrandUnits(BrandPriceRows.Append(pickedRow).Select(r => r?.UnitKey).ToHashSet()))
-        {
-            RefreshBrandPriceRows();
-            UpdatePurchaseCostTexts();
-        }
-    }
+    decimal? IBrandPriceRowHost.BaseUnitsOf(int unitOfMeasureId) => _contentsUnitSizes.GetValueOrDefault(unitOfMeasureId) is > 0 and var size ? size : null;
 
-    RawMaterialUnit? IBrandPriceRowHost.FindUnit(int unitOfMeasureId) => _units.FindUnit(unitOfMeasureId);
-
-    bool IBrandPriceRowHost.IsMultiplierFixed(int unitOfMeasureId) => _units.IsMultiplierFixed(unitOfMeasureId);
-
-    void IBrandPriceRowHost.SetMultiplier(int unitOfMeasureId, decimal baseUnitsPerUnit)
-    {
-        if (_units.SetMultiplier(unitOfMeasureId, baseUnitsPerUnit))
-        {
-            RefreshBrandPriceRows();
-            UpdatePurchaseCostTexts();
-        }
-    }
+    int IBrandPriceRowHost.DefaultContentsUnitKey => ContentsUnitOptions.Count > 1 ? ContentsUnitOptions[1].Key : PurchaseUnitChoice.BaseUnitKey;
 
     decimal? IBrandPriceRowHost.BufferedCostPerBaseUnit =>
         EditingBufferedCost is > 0 ? EditingBufferedCost
         : DearestLiveCost() is { } cost ? RawMaterialRules.BufferedCost(cost, EditingCostBufferPercent ?? 0m)
         : null;
-
-    /// <summary>
-    /// What picking a unit on a brand row does: one the material doesn't have yet is added as an alternative unit, with its
-    /// multiplier typed as the row's quantity; and one added that way that no row is in any more goes. <paramref name="row"/>
-    /// may still be the table's add row, which isn't in BrandPriceRows yet.
-    /// </summary>
-    void IBrandPriceRowHost.OnUnitPicked(BrandPriceRow row)
-    {
-        DropUnusedAddedUnits(row);
-
-        if (row.UnitKey is not { } key || key == PurchaseUnitChoice.BaseUnitKey || _units.FindUnit(key) is not null)
-        {
-            return;
-        }
-
-        _units.AddBrandUnit(key);
-        RefreshBrandPriceRows();
-    }
 }

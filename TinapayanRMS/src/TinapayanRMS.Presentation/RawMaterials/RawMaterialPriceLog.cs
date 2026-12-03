@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using DynamicData;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Pricing;
 using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.RawMaterials;
 
@@ -57,8 +56,7 @@ public sealed class RawMaterialPriceLog : ObservableState
     /// <summary><paramref name="material"/>'s price history, newest first, in place of what showed; none for no material.</summary>
     public void Show(RawMaterial? material, IReadOnlyList<RawMaterialPriceHistory> entries)
     {
-        var baseUnitName = material is null ? string.Empty : BaseUnitText.NameOf(material);
         Entries.Clear();
-        Entries.AddRange(entries.Select(e => new RawMaterialPriceRow(e, baseUnitName)));
+        Entries.AddRange(entries.Select(e => new RawMaterialPriceRow(e, material)));
     }
 }
