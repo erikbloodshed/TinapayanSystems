@@ -30,15 +30,24 @@ public sealed class BrandPriceRow : ObservableRow
         _host = host;
     }
 
-    /// <summary>A row as saved or as an undo step kept it, its fields set as they were, without the picks' defaults.</summary>
+    /// <summary>
+    /// A row as saved or as an undo step kept it, its fields set as they were, without the picks' defaults. A pack that
+    /// holds one of itself (the base unit, a kilogram) keeps no contents of its own, as a new row's doesn't: that 1 was
+    /// never typed, and kept, a per-gram price turned into a sack would be a sack of 1 g that Save took.
+    /// </summary>
     public BrandPriceRow(IBrandPriceRowHost host, BrandPriceSnapshot saved)
         : this(host)
     {
         _supplier = saved.Supplier;
         _brand = saved.Brand;
         _packKey = saved.PackKey;
-        _contentsQuantity = saved.ContentsQuantity;
-        _contentsUnitKey = saved.ContentsUnitKey;
+        var holdsOneOfItself = saved.PackKey is { } pack && (pack == PurchaseUnitChoice.BaseUnitKey || saved.ContentsUnitKey == pack);
+        if (!holdsOneOfItself)
+        {
+            _contentsQuantity = saved.ContentsQuantity;
+            _contentsUnitKey = saved.ContentsUnitKey;
+        }
+
         _price = saved.Price;
     }
 
@@ -61,7 +70,8 @@ public sealed class BrandPriceRow : ObservableRow
     private int? _packKey;
     /// <summary>
     /// The pack picked (a <see cref="PurchaseUnitChoice.Key"/>); null until one is. Picking one whose contents are typed
-    /// starts them in the largest unit they can be (kg for an ingredient) when none was picked yet.
+    /// starts them in the largest unit they can be (kg for an ingredient) when none was picked yet. Contents typed for
+    /// one pack come back when it's picked again after a fixed one.
     /// </summary>
     public int? PackKey
     {

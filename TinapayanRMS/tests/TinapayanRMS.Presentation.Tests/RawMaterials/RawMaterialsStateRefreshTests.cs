@@ -409,6 +409,58 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
     });
 
+    // A saved per-gram price holds one gram, which nobody typed: turned into a sack, it would be a sack of 1 g, costing the
+    // flour at the sack's whole price a gram (and cascading that) if Save took it.
+    [Test]
+    public Task A_price_per_gram_turned_into_a_sack_asks_what_the_sack_holds() => UiThread.RunAsync(async () =>
+    {
+        var kilogramId = await SeedUnitOfMeasureAsync("kilogram", "kg");
+        var sackId = await SeedUnitOfMeasureAsync("sack", "sk");
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await SetPriceAsync(flourId, null, 0.04m);
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+        await SelectAsync(state, state.RawMaterials.Single());
+        var row = state.PurchaseCost.BrandPriceRows.Single();
+        row.ContentsQuantity.Should().Be(1m, "a price per gram holds one gram");
+
+        row.PackKey = sackId;
+        row.Price = 930m;
+
+        row.ContentsQuantity.Should().BeNull("the gram was the base unit's, not typed for the sack");
+        row.ContentsUnitKey.Should().Be(kilogramId, "the sack's contents start in the largest unit, as a new pack's do");
+        row.CostPerBaseUnit.Should().BeNull("there's no size to work it out from yet");
+        await state.SaveCommand.ExecuteAsync();
+        state.ErrorMessage.Should().Be("Enter what one sack holds (Contents).");
+        await using (var dbContext = CreateDbContext())
+        {
+            var saved = await dbContext.RawMaterialBrandPrices.AsNoTracking().SingleAsync(p => p.RawMaterialId == flourId, Cancellation);
+            saved.PackUnitId.Should().BeNull("the refused Save left the per-gram price as it was");
+            saved.Price.Should().Be(0.04m);
+        }
+
+        row.ContentsQuantity = 25m;
+        row.CostPerBaseUnit.Should().Be(0.0372m, "₱930 for 25 kg is ₱0.0372 a gram");
+    });
+
+    // Per starts on the costed price's pack only when the alternative unit of that name holds what the pack does: shown per
+    // the 25 kg case beside a 20 kg case's price, the buffered cost would read as that case's.
+    [Test]
+    public Task Per_starts_on_the_base_unit_when_the_costed_pack_isnt_the_size_of_the_alternative_unit_of_its_name() => UiThread.RunAsync(async () =>
+    {
+        var caseId = await SeedUnitOfMeasureAsync("case", "cs");
+        var flourId = await SeedPurchasedIngredientAsync("Flour", (caseId, 25000m));
+        await SetPackPriceAsync(flourId, caseId, 20000m, 1100m);
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+
+        await SelectAsync(state, state.RawMaterials.Single());
+
+        state.PurchaseCost.BufferedCostUnitOptions.Should().Contain(o => o.Key == caseId, "the alternative unit case is a Per choice");
+        state.PurchaseCost.BufferedCostUnit!.Key.Should().Be(PurchaseUnitChoice.BaseUnitKey, "the price is for a case of 20 kg, the unit a case of 25");
+        state.PurchaseCost.PurchaseCostText.Should().Be("0.0550", "₱1,100 for 20,000 g");
+    });
+
     [Test]
     public Task Leaving_a_purchased_material_while_on_price_history_goes_back_to_cost_setup() => UiThread.RunAsync(async () =>
     {

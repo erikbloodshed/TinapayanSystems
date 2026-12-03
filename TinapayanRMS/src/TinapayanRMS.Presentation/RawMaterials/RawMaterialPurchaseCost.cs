@@ -450,14 +450,17 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     }
 
     /// <summary>
-    /// The pack of the brand price the cost comes from as the table now is, when it's one of the picker's choices (an
-    /// alternative unit of the same unit of measure); the base unit otherwise, and while unpriced.
+    /// The pack of the brand price the cost comes from as the table now is, when it's one of the picker's choices: an
+    /// alternative unit of the same unit of measure holding the same amount, as a case of 20 kg isn't an alternative unit
+    /// case of 25 kg. The base unit otherwise, and while unpriced.
     /// </summary>
     public PurchaseUnitChoice DearestBrandUnit()
     {
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
-        var key = CostBrandIndex(priced) is { } source ? priced[source].PackKey : null;
-        return BufferedCostUnitOptions.FirstOrDefault(c => c.Key == key) ?? BufferedCostUnitOptions[0];
+        var costed = CostBrandIndex(priced) is { } source ? priced[source] : null;
+        var sameSize = costed is { PackKey: { } key }
+            && _units.Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == key)?.Unit.BaseUnitsPerUnit == costed.Quantity;
+        return (sameSize ? BufferedCostUnitOptions.FirstOrDefault(c => c.Key == costed!.PackKey) : null) ?? BufferedCostUnitOptions[0];
     }
 
     /// <summary>
