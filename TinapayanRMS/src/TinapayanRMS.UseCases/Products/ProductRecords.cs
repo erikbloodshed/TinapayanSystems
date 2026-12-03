@@ -39,6 +39,9 @@ public sealed record ProductsLoad(
 
     /// <summary>Which tags each product carries, deleted products' included.</summary>
     public IReadOnlyList<ProductTagLink> TagLinks { get; init; } = [];
+
+    /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
+    public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
 }
 
 /// <summary>
@@ -75,7 +78,7 @@ public sealed record ProductSaveRequest(
     bool CostingChanged,
     RecipeDraft? Recipe,
     PackagingLinkDraft? PackagingLink,
-    IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? PackagingLines,
+    IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? PackagingLines,
     BulkPackagingDraft? BulkPackaging,
     bool ChangesSharing)
 {

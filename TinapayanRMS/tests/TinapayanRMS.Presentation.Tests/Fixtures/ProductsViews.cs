@@ -34,6 +34,7 @@ internal static class ProductsViews
                 new CostingDefaultsRepository(factory),
                 new PackagingLinkRepository(factory),
                 new PackagingLineRepository(factory),
+                new UnitOfMeasureRepository(factory),
                 VersionRecorders.CreateReader(factory, unitOfWork)),
             new ProductEditor(
                 new ProductRepository(factory),

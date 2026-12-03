@@ -145,7 +145,7 @@ public class ProductQuantityRequiredPersistenceTests(DatabaseFixture fixture) : 
 
         var lines = await CreatePackagingLineRepository().GetEffectiveForProductAsync(variantId, Cancellation);
         var packagingCosts = lines
-            .Select(l => ProductRules.CalculatePackagingLineCost(l.PackagingMaterial!.BufferedCostPerBaseUnit, l.QtyPerUnit, l.Unit?.BaseUnitsPerUnit))
+            .Select(l => ProductRules.CalculatePackagingLineCost(l.PackagingMaterial!.BufferedCostPerBaseUnit, l.QtyPerUnit, l.UnitOfMeasure is { } unit ? StandardUnitRules.BaseUnitsPerUnit(unit, RawMaterialType.Packaging, l.PackagingMaterial.BaseUnit) : null))
             .ToList();
         packagingCosts.Should().Equal(2m, 12m);
 

@@ -85,34 +85,13 @@ public sealed class RawMaterialUnitRepository(IDbContextFactory<TinapayanRMSDbCo
     }
 
     /// <summary>
-    /// Removes the unit and saves, unless (for packaging) a packaging line still uses it. No price is in it: each brand
-    /// price and price history entry has a pack of its own.
+    /// Removes the unit and saves. Nothing is in it: each brand price and price history entry has a pack of its own, and a
+    /// packaging line holds the unit of measure it's typed in (2026-12-04).
     /// </summary>
     internal static async Task DeleteAsync(TinapayanRMSDbContext dbContext, int id, CancellationToken cancellationToken)
     {
-        var unit = await dbContext.RawMaterialUnits
-            .Include(u => u.UnitOfMeasure)
-            .Include(u => u.RawMaterial)
-            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
+        var unit = await dbContext.RawMaterialUnits.FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
             ?? throw new BusinessRuleException($"Raw material unit {id} does not exist.");
-
-        // Recipe lines are in grams, so only a packaging material's units are ever on a line.
-        if (unit.RawMaterial!.Type == RawMaterialType.Packaging)
-        {
-            var lineCount = await dbContext.PackagingLines.CountAsync(l => l.UnitId == id, cancellationToken);
-            if (lineCount > 0)
-            {
-                throw new BusinessRuleException(
-                    $"'{unit.UnitOfMeasure!.Name}' is used by {lineCount} packaging {(lineCount == 1 ? "line" : "lines")}. Change those to another unit first.");
-            }
-
-            var setCount = await dbContext.SubAssemblyPackagingLines.CountAsync(l => l.UnitId == id, cancellationToken);
-            if (setCount > 0)
-            {
-                throw new BusinessRuleException(
-                    $"'{unit.UnitOfMeasure!.Name}' is used by {setCount} packaging set {(setCount == 1 ? "line" : "lines")}. Change those to another unit first.");
-            }
-        }
 
         dbContext.RawMaterialUnits.Remove(unit);
         await dbContext.SaveChangesAsync(cancellationToken);

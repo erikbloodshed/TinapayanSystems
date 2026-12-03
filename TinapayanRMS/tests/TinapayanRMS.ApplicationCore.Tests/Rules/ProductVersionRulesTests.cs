@@ -11,6 +11,9 @@ public class ProductVersionRulesTests
     private const int Sugar = 2;
     private const int Salt = 3;
     private const int Bag = 10;
+    private const int Tape = 11;
+
+    private static readonly VersionUnitOfMeasure Inch = new(7, "inch", "in");
 
     private static readonly VersionRole Dough = new(1, "Dough", 1, false, false);
     private static readonly VersionRole Filling = new(2, "Filling", 2, false, true);
@@ -22,6 +25,10 @@ public class ProductVersionRulesTests
         new(Salt, "Salt", RawMaterialType.Ingredient, null, 0.02m, 0.022m, []),
         new(Bag, "Paper Bag", RawMaterialType.Packaging, new VersionUnitOfMeasure(5, "piece", "pc"), 1.5m, 1.65m,
             [new VersionMaterialUnit(20, new VersionUnitOfMeasure(6, "pack", "pack"), 100m, null)]),
+
+        // Recorded with its alternative units, as a version saved before they were retired (2026-12-04) was.
+        new(Tape, "Scotch Tape", RawMaterialType.Packaging, new VersionUnitOfMeasure(8, "millimeter", "mm"), 0.01m, 0.011m,
+            [new VersionMaterialUnit(30, Inch, 25.4m, null)]),
     ];
 
     private static VersionSection DoughSection(params VersionLine[] lines) =>
@@ -141,8 +148,27 @@ public class ProductVersionRulesTests
         ProductVersionRules.Changes(Base, later).Should().Equal(
             "Quantity Required: 1 → 2",
             "Current Price: 5.00 → 6.00",
-            "Packaging: Paper Bag 1 pc → 0.02 pack",
+            "Packaging: Paper Bag 1 pc → 2 pc",
             "Markup %: 30 → 35");
+    }
+
+    [Test]
+    public void A_line_saved_in_an_alternative_unit_reads_as_the_unit_of_measure_it_comes_to_so_none_moved_across_their_retirement()
+    {
+        // Before: tape in its alternative unit inch, and a bag in a pack of 100. After: the same, as since saved.
+        var before = Base with { PackagingLines = [new VersionPackagingLine(Tape, 30, 2m), new VersionPackagingLine(Bag, 20, 0.02m)] };
+        var after = Base with { PackagingLines = [new VersionPackagingLine(Tape, null, 2m, Unit: Inch), new VersionPackagingLine(Bag, null, 2m)] };
+
+        ProductVersionRules.Changes(before, after).Should().BeEmpty("2 inches is 2 inches, and 0.02 of a 100-piece pack is 2 pieces");
+        before.PackagingLines[0].InUnitOfMeasure(Materials.Single(m => m.Id == Tape)).Should().Be((Inch, 2m), "an inch is a standard unit of millimetres");
+        before.PackagingLines[1].InUnitOfMeasure(Materials.Single(m => m.Id == Bag)).Should().Be(((VersionUnitOfMeasure?)null, 2m), "a pack isn't");
+        ProductVersionRules.Changes(after, after with { PackagingLines = [new VersionPackagingLine(Tape, null, 3m, Unit: Inch), after.PackagingLines[1]] })
+            .Should().Equal("Packaging: Scotch Tape 2 in → 3 in");
+
+        // As a version saved since records its materials: with no alternative units, which only the older one has.
+        var savedSince = after with { Materials = [.. Materials.Select(m => m with { Units = [] })] };
+        ProductVersionRules.Changes(before, savedSince).Should().BeEmpty("the older line reads through its own version's units");
+        ProductVersionRules.IsSameRecipe(before, savedSince).Should().BeTrue("so a Save that changes nothing records no version");
     }
 
     [Test]

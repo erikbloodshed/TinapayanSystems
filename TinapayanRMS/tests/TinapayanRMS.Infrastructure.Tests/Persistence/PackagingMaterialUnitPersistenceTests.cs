@@ -214,7 +214,7 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
     }
 
     [Test]
-    public async Task DeleteAsync_rejects_a_unit_a_packaging_line_is_entered_in()
+    public async Task DeleteAsync_takes_out_an_alternative_unit_though_a_packaging_line_is_in_the_unit_of_measure_it_names()
     {
         var (ribbonId, _) = await SeedRibbonAsync();
         var meterUnitOfMeasureId = await SeedUnitOfMeasureAsync("meter", "m");
@@ -230,11 +230,13 @@ public class PackagingMaterialUnitPersistenceTests(DatabaseFixture fixture) : Pe
             productId = product.Id;
         }
         await new PackagingLineRepository(CreateDbContextFactory()).SetLinesAsync(
-            productId, [(ribbonId, meter.Id, PackagingLineAuthoredField.QtyPerUnit, 0.5m)], Cancellation);
+            productId, [(ribbonId, meterUnitOfMeasureId, PackagingLineAuthoredField.QtyPerUnit, 0.5m)], Cancellation);
 
-        var act = () => repository.DeleteAsync(meter.Id, Cancellation);
+        await repository.DeleteAsync(meter.Id, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("'meter' is used by 1 packaging line*");
+        (await repository.GetForRawMaterialAsync(ribbonId, Cancellation)).Should().BeEmpty("a line holds the unit of measure itself (2026-12-04)");
+        (await new PackagingLineRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation)).Single().UnitOfMeasureId
+            .Should().Be(meterUnitOfMeasureId);
     }
 
     [Test]

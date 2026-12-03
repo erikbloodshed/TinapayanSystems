@@ -341,7 +341,7 @@ public static class ProductVersionRules
                     case (null, { } removed):
                         changes.Add($"{label}: {names.Of(removed.MaterialId)} removed");
                         break;
-                    case ({ } line, { } old) when old.QtyPerUnit != line.QtyPerUnit || old.UnitId != line.UnitId:
+                    case ({ } line, { } old) when names.InUnitOfMeasure(old) != names.InUnitOfMeasure(line):
                         changes.Add($"{label}: {names.Of(line.MaterialId)} {names.Quantity(old)} → {names.Quantity(line)}");
                         break;
                 }
@@ -413,16 +413,34 @@ public static class ProductVersionRules
             .DistinctBy(m => m.Id)
             .ToDictionary(m => m.Id);
 
+        // The materials as a version that recorded their alternative units has them (one saved before 2026-12-04; none
+        // since), for a line naming one of those: its own version's, as a newer version's copy has none.
+        private readonly Dictionary<int, VersionMaterial> _withUnits = older.Materials
+            .Concat(newer.Materials)
+            .Where(m => m.Units.Count > 0)
+            .DistinctBy(m => m.Id)
+            .ToDictionary(m => m.Id);
+
+        private VersionMaterial? MaterialOf(VersionPackagingLine line) =>
+            (line.UnitId is null ? null : _withUnits.GetValueOrDefault(line.MaterialId)) ?? _materials.GetValueOrDefault(line.MaterialId);
+
         public string Of(int materialId) => _materials.TryGetValue(materialId, out var material) ? material.Name : $"Material {materialId}";
 
-        /// <summary>"2 pc", "1 roll": the quantity in the line's unit, or the material's base unit.</summary>
+        /// <summary>
+        /// The line by its unit of measure's id (null for the base unit) and its quantity in it, however its version recorded
+        /// the unit (VersionPackagingLine.InUnitOfMeasure), so a line kept in inches reads the same from either side of
+        /// 2026-12-04.
+        /// </summary>
+        public (int? UnitId, decimal QtyPerUnit) InUnitOfMeasure(VersionPackagingLine line) =>
+            line.InUnitOfMeasure(MaterialOf(line)) is var (unit, qty) ? (unit?.Id, qty) : default;
+
+        /// <summary>"2 pc", "3 in": the quantity in the line's unit, or the material's base unit.</summary>
         public string Quantity(VersionPackagingLine line)
         {
-            var material = _materials.GetValueOrDefault(line.MaterialId);
-            var unit = line.UnitId is { } unitId
-                ? material?.Units.FirstOrDefault(u => u.Id == unitId)?.UnitOfMeasure.Abbreviation
-                : material?.BaseUnit?.Abbreviation;
-            return unit is null ? Amount(line.QtyPerUnit) : $"{Amount(line.QtyPerUnit)} {unit}";
+            var material = MaterialOf(line);
+            var (unit, qty) = line.InUnitOfMeasure(material);
+            var abbreviation = unit?.Abbreviation ?? material?.BaseUnit?.Abbreviation;
+            return abbreviation is null ? Amount(qty) : $"{Amount(qty)} {abbreviation}";
         }
     }
 }

@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203112330_Suppliers";
+    public override string LastMigrationId => "20261203210012_PackagingLineUnits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,10 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_bulk");
 
+                b.Property<int?>("LegacyUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
                 b.Property<int>("PackagingMaterialId")
                     .HasColumnType("integer")
                     .HasColumnName("packaging_material_id");
@@ -281,9 +285,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
 
-                b.Property<int?>("UnitId")
+                b.Property<int?>("UnitOfMeasureId")
                     .HasColumnType("integer")
-                    .HasColumnName("unit_id");
+                    .HasColumnName("unit_of_measure_id");
 
                 b.Property<decimal>("UnitsPerPackagingUnit")
                     .HasPrecision(18, 4)
@@ -296,8 +300,8 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PackagingMaterialId")
                     .HasDatabaseName("ix_packaging_lines_packaging_material_id");
 
-                b.HasIndex("UnitId")
-                    .HasDatabaseName("ix_packaging_lines_unit_id");
+                b.HasIndex("UnitOfMeasureId")
+                    .HasDatabaseName("ix_packaging_lines_unit_of_measure_id");
 
                 b.HasIndex("ProductId", "PackagingMaterialId", "IsBulk")
                     .IsUnique()
@@ -1430,6 +1434,10 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("LegacyUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
                 b.Property<int>("PackagingMaterialId")
                     .HasColumnType("integer")
                     .HasColumnName("packaging_material_id");
@@ -1447,9 +1455,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("sub_assembly_id");
 
-                b.Property<int?>("UnitId")
+                b.Property<int?>("UnitOfMeasureId")
                     .HasColumnType("integer")
-                    .HasColumnName("unit_id");
+                    .HasColumnName("unit_of_measure_id");
 
                 b.HasKey("Id")
                     .HasName("pk_sub_assembly_packaging_lines");
@@ -1457,8 +1465,8 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PackagingMaterialId")
                     .HasDatabaseName("ix_sub_assembly_packaging_lines_packaging_material_id");
 
-                b.HasIndex("UnitId")
-                    .HasDatabaseName("ix_sub_assembly_packaging_lines_unit_id");
+                b.HasIndex("UnitOfMeasureId")
+                    .HasDatabaseName("ix_sub_assembly_packaging_lines_unit_of_measure_id");
 
                 b.HasIndex("SubAssemblyId", "PackagingMaterialId")
                     .IsUnique()
@@ -1787,17 +1795,17 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_packaging_lines_products_product_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.RawMaterialUnit", "Unit")
+                b.HasOne("TinapayanRMS.Domain.Entities.UnitOfMeasure", "UnitOfMeasure")
                     .WithMany()
-                    .HasForeignKey("UnitId")
+                    .HasForeignKey("UnitOfMeasureId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_packaging_lines_raw_material_units_unit_id");
+                    .HasConstraintName("fk_packaging_lines_units_of_measure_unit_of_measure_id");
 
                 b.Navigation("PackagingMaterial");
 
                 b.Navigation("Product");
 
-                b.Navigation("Unit");
+                b.Navigation("UnitOfMeasure");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.PackagingLink", b =>
@@ -2150,17 +2158,17 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_sub_assembly_packaging_lines_sub_assemblies_sub_assembly_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.RawMaterialUnit", "Unit")
+                b.HasOne("TinapayanRMS.Domain.Entities.UnitOfMeasure", "UnitOfMeasure")
                     .WithMany()
-                    .HasForeignKey("UnitId")
+                    .HasForeignKey("UnitOfMeasureId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_sub_assembly_packaging_lines_raw_material_units_unit_id");
+                    .HasConstraintName("fk_sub_assembly_packaging_lines_units_of_measure_unit_of_measu");
 
                 b.Navigation("PackagingMaterial");
 
                 b.Navigation("SubAssembly");
 
-                b.Navigation("Unit");
+                b.Navigation("UnitOfMeasure");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.UsageAddInLine", b =>

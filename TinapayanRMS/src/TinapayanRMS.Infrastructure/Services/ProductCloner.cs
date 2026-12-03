@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -152,9 +152,9 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
     }
 
     /// <summary>Saved packaging lines as SetLinesAsync takes them: each as it was typed.</summary>
-    private static List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> AsTyped(
+    private static List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> AsTyped(
         IEnumerable<PackagingLine> lines) =>
-        [.. lines.Select(l => (l.PackagingMaterialId, l.UnitId, l.AuthoredField,
+        [.. lines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.AuthoredField,
             l.AuthoredField == PackagingLineAuthoredField.QtyPerUnit ? l.QtyPerUnit : l.UnitsPerPackagingUnit))];
 
     /// <summary>

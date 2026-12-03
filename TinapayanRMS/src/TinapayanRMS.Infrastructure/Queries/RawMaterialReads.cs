@@ -68,7 +68,7 @@ internal static class RawMaterialReads
             (line, material, unit) =>
             {
                 line.PackagingMaterial = material;
-                line.Unit = unit;
+                line.UnitOfMeasure = unit;
             },
             cancellationToken);
 
@@ -97,7 +97,7 @@ internal static class RawMaterialReads
             (line, material, unit) =>
             {
                 line.PackagingMaterial = material;
-                line.Unit = unit;
+                line.UnitOfMeasure = unit;
             },
             cancellationToken);
 
@@ -105,8 +105,8 @@ internal static class RawMaterialReads
     /// The lines of <paramref name="table"/> that <paramref name="filter"/> (a WHERE over <c>l</c>) selects, in
     /// <paramref name="order"/>: a product's packaging lines and a packaging set's are two tables of one shape, a
     /// material and the unit it's entered in, so one query reads both, and a column or join it needs is added once.
-    /// <paramref name="attach"/> gives a line its material, with the material's details, and its unit, null for the
-    /// material's base unit. Two queries, as of one moment (DapperReads.AsOfOneMomentAsync).
+    /// <paramref name="attach"/> gives a line its material, with the material's details, and its unit of measure, null for
+    /// the material's base unit. Two queries, as of one moment (DapperReads.AsOfOneMomentAsync).
     /// </summary>
     private static Task<IReadOnlyList<TLine>> ReadLinesAsync<TLine>(
         TinapayanRMSDbContext dbContext,
@@ -114,7 +114,7 @@ internal static class RawMaterialReads
         string filter,
         string order,
         object? parameters,
-        Action<TLine, RawMaterial, RawMaterialUnit?> attach,
+        Action<TLine, RawMaterial, UnitOfMeasure?> attach,
         CancellationToken cancellationToken) =>
         dbContext.AsOfOneMomentAsync(() => ReadLinesNowAsync(dbContext, table, filter, order, parameters, attach, cancellationToken), cancellationToken);
 
@@ -124,31 +124,30 @@ internal static class RawMaterialReads
         string filter,
         string order,
         object? parameters,
-        Action<TLine, RawMaterial, RawMaterialUnit?> attach,
+        Action<TLine, RawMaterial, UnitOfMeasure?> attach,
         CancellationToken cancellationToken)
     {
         List<RawMaterial> materials = [];
-        var lines = (await dbContext.Connection().QueryAsync<TLine, RawMaterial, RawMaterialCategory, UnitOfMeasure?, RawMaterialUnit?, UnitOfMeasure?, TLine>(
+        var lines = (await dbContext.Connection().QueryAsync<TLine, RawMaterial, RawMaterialCategory, UnitOfMeasure?, UnitOfMeasure?, TLine>(
             dbContext.Command(
                 $"""
-                SELECT {Columns.Of<TLine>("l")}, {MaterialColumns}, {Columns.Of<RawMaterialUnit>("lu")}, {Columns.Of<UnitOfMeasure>("lum")}
+                SELECT {Columns.Of<TLine>("l")}, {MaterialColumns}, {Columns.Of<UnitOfMeasure>("lum")}
                 FROM {table} l
                 JOIN raw_materials m ON m.id = l.packaging_material_id
                 {MaterialJoins}
-                LEFT JOIN raw_material_units lu ON lu.id = l.unit_id
-                LEFT JOIN units_of_measure lum ON lum.id = lu.unit_of_measure_id
+                LEFT JOIN units_of_measure lum ON lum.id = l.unit_of_measure_id
                 {filter}
                 {order}
                 """,
                 parameters,
                 cancellationToken),
-            (line, material, category, baseUnit, unit, unitOfMeasure) =>
+            (line, material, category, baseUnit, unitOfMeasure) =>
             {
                 materials.Add(WithDetails(material, category, baseUnit));
-                attach(line, material, unit is null ? null : WithUnitOfMeasure(unit, unitOfMeasure!));
+                attach(line, material, unitOfMeasure);
                 return line;
             },
-            splitOn: "Id,Id,Id,Id,Id")).AsList();
+            splitOn: "Id,Id,Id,Id")).AsList();
 
         // Each line's material, in the lines' order: AsList has run the mapping above for every row by now.
         await AttachUnitsAsync(dbContext, materials, cancellationToken);

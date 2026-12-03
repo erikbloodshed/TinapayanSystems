@@ -274,14 +274,14 @@ public class ProductPackagingDraftTests
         public World(bool linked)
         {
             Load(costsChanged: false, renamed: false);
-            Draft = new ProductPackagingDraft(this, Materials);
+            Draft = new ProductPackagingDraft(this, Materials, UnitsOfMeasure);
             History = new UndoHistory<PackagingSnapshot>(
                 Draft.Capture, (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.ShowsSameAs(b));
             Draft.Changed += History.RefreshDirty;
 
             // As the form loads a saved product's packaging (ProductForm.ShowDetails): the link, its lines, the bulk packaging.
             Draft.LoadLink(linked ? new PackagingLink { LinkedSubAssemblyId = SetId, LinkedSubAssembly = new SubAssembly { Id = SetId, Name = "Gift Box Set" } } : null);
-            Draft.LoadLines([Saved(61, 30m, unitId: 611), Saved(62, 1m)]);
+            Draft.LoadLines([Saved(61, 0.3m, Metre), Saved(62, 1m)]);
             Draft.LoadBulk(linked ? [] : [Saved(63, 5m)], linked ? null : 6);
             History.MarkClean();
             _model = new UndoModel<PackagingSnapshot>(Draft.Capture(), (a, b) => a.ShowsSameAs(b));
@@ -472,35 +472,39 @@ public class ProductPackagingDraftTests
         }
 
         /// <summary>A line as it was saved, its material the one the screen holds.</summary>
-        private PackagingLine Saved(int materialId, decimal qtyPerUnit, int? unitId = null) => new()
+        private PackagingLine Saved(int materialId, decimal qtyPerUnit, UnitOfMeasure? unit = null) => new()
         {
             PackagingMaterialId = materialId,
             PackagingMaterial = Materials.First(m => m.Id == materialId),
-            UnitId = unitId,
+            UnitOfMeasureId = unit?.Id,
+            UnitOfMeasure = unit,
             QtyPerUnit = qtyPerUnit,
             AuthoredField = PackagingLineAuthoredField.QtyPerUnit,
         };
 
-        /// <summary>Fresh copies of the packaging materials, in place of the ones held: a ribbon by the centimetre (and by the roll), a box, tape.</summary>
+        private static readonly UnitOfMeasure Centimetre = new() { Id = 1, Name = "centimetre", Abbreviation = "cm" };
+        private static readonly UnitOfMeasure Metre = new() { Id = 2, Name = "metre", Abbreviation = "m" };
+        private static readonly UnitOfMeasure Piece = new() { Id = 3, Name = "piece", Abbreviation = "pc" };
+
+        /// <summary>The shop's Units of Measure: a ribbon or tape by the centimetre can also be typed in metres.</summary>
+        private static readonly IReadOnlyList<UnitOfMeasure> UnitsOfMeasure = [Centimetre, Metre, Piece];
+
+        /// <summary>Fresh copies of the packaging materials, in place of the ones held: a ribbon by the centimetre, a box, tape.</summary>
         private void Load(bool costsChanged, bool renamed)
         {
             var factor = costsChanged ? 1m + (++_loads % 3) * 0.25m : 1m;
             var suffix = renamed ? $" ({++_renames})" : string.Empty;
-            var centimetre = new UnitOfMeasure { Id = 1, Name = "centimetre", Abbreviation = "cm" };
-            var roll = new UnitOfMeasure { Id = 2, Name = "roll" + suffix, Abbreviation = "roll" };
-            var piece = new UnitOfMeasure { Id = 3, Name = "piece", Abbreviation = "pc" };
 
             Materials.Clear();
-            Materials.Add(Material(61, "Satin Ribbon" + suffix, centimetre, 0.24m * factor, new RawMaterialUnit { Id = 611, RawMaterialId = 61, UnitOfMeasureId = roll.Id, UnitOfMeasure = roll, BaseUnitsPerUnit = 2000m }));
-            Materials.Add(Material(62, "Box 8 x 8" + suffix, piece, 26.4m * factor));
-            Materials.Add(Material(63, "Scotch Tape" + suffix, centimetre, 0.0014m * factor));
+            Materials.Add(Material(61, "Satin Ribbon" + suffix, Centimetre, 0.24m * factor));
+            Materials.Add(Material(62, "Box 8 x 8" + suffix, Piece, 26.4m * factor));
+            Materials.Add(Material(63, "Scotch Tape" + suffix, Centimetre, 0.0014m * factor));
         }
 
-        private static RawMaterial Material(int id, string name, UnitOfMeasure baseUnit, decimal cost, params RawMaterialUnit[] units) => new()
+        private static RawMaterial Material(int id, string name, UnitOfMeasure baseUnit, decimal cost) => new()
         {
             Id = id, Name = name, Type = RawMaterialType.Packaging, Source = RawMaterialSource.Purchased,
             BaseUnitId = baseUnit.Id, BaseUnit = baseUnit, CostPerBaseUnit = cost, BufferedCostPerBaseUnit = cost * 1.1m, CostBufferPercent = 10m,
-            Units = [.. units],
         };
     }
 }

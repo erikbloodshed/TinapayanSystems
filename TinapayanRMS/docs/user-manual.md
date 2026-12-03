@@ -315,7 +315,7 @@ Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a
 
 The units are a table you type into (see [Settings](#4-settings)). Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase, so typing *Kilogram* over *kilogram* changes nothing. No two units share a name or an abbreviation, in any case.
 
-A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which; Save then saves none of the table's changes, so put the unit's row back with **Discard Changes**, or make the other changes again. Renaming a unit renames it everywhere.
+A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which; Save then saves none of the table's changes, so put the unit's row back with **Discard Changes**, or make the other changes again. Renaming a unit renames it everywhere. A unit's name also says its size, though: millimetres, centimetres, metres, inches, grams, kilograms and the like are known by name, and packaging lines typed in one are costed through it. So a unit a packaging line is typed in, or the base unit of a material with such lines, can only be renamed to another name of the same size (*inch* to *inches*, say, keeping *in*); Save says which lines stand in the way of any other.
 
 ### Material Categories
 
@@ -642,7 +642,7 @@ Add as many alternative units as you need. Pick the **Alternative Unit** and typ
 
 The **Unit Conversion Overview** beside the table shows how each unit converts to the base unit.
 
-Alternative units are for packaging lines, the Usage Example and the buffered cost's **Per**. A price isn't in one: each price row has a pack of its own, so correcting a multiplier, or removing a unit, changes no price.
+Alternative units are for the Usage Example and the buffered cost's **Per**. A price isn't in one: each price row has a pack of its own, so correcting a multiplier, or removing a unit, changes no price. Nor is a packaging line, which is typed in the material's base unit or a standard unit of its kind (see [Packaging](#packaging)).
 
 ### Usage Example tab
 
@@ -936,7 +936,7 @@ A linked section has a badge saying where it's from. Click the badge to open the
 
 The **Packaging** tab is on every product, with two tables, both always there: **Packaging per Piece** and **Bulk Packaging**.
 
-**Packaging per Piece** is what one sellable unit takes, such as its bag and label. Type it straight into the table. Its columns are **Material**, **Qty**, **Unit** (the base unit or one of the material's alternative units), **Unit Cost** and **Cost per Unit**. **Insert Line** puts a blank line in above the selected one, and **Remove Line** takes the selected one out. While the table is empty, a line under it says what to add.
+**Packaging per Piece** is what one sellable unit takes, such as its bag and label. Type it straight into the table. Its columns are **Material**, **Qty**, **Unit**, **Unit Cost** and **Cost per Unit**. **Unit** is the material's base unit, or another unit of the same kind from Settings → Units of Measure: a tape counted in millimetres can be typed in centimetres, metres or inches too, while a box counted in pieces is always in pieces. A line typed in one of a material's own alternative units before December 2026 kept its unit when that's one of these, as Scotch Tape's inches did, and otherwise shows in the base unit, at the same cost. **Insert Line** puts a blank line in above the selected one, and **Remove Line** takes the selected one out. While the table is empty, a line under it says what to add.
 
 Beside the heading, **Per piece** (or the unit the product is sold in) shows what these lines cost one sellable unit. The bulk packaging's share isn't in it: that's under the Bulk Packaging table. The Costing tab's **Packaging** holds both.
 

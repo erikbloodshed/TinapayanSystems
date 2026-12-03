@@ -8,6 +8,7 @@ using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Printing;
+using TinapayanRMS.Pricing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Shared;
 
@@ -227,6 +228,56 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         await state.PrintCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().Be("Pick a version in the History tab's table to print it.");
+    });
+
+    [Test]
+    public Task Restore_puts_a_packaging_line_whose_unit_is_gone_in_base_units_holding_what_it_did() => UiThread.RunAsync(async () =>
+    {
+        var millimetreId = await SeedUnitOfMeasureAsync("millimeter", "mm");
+        var inchId = await SeedUnitOfMeasureAsync("inch", "in");
+        int tapeId;
+        await using (var dbContext = CreateDbContext())
+        {
+            var tape = new RawMaterial
+            {
+                Name = "Scotch Tape", Type = RawMaterialType.Packaging, Category = new RawMaterialCategory { Name = "Tapes", Type = RawMaterialCategoryType.Packaging },
+                BaseUnitId = millimetreId, CostPerBaseUnit = 0.01m, BufferedCostPerBaseUnit = 0.01m,
+            };
+            dbContext.RawMaterials.Add(tape);
+            await dbContext.SaveChangesAsync(Cancellation);
+            tapeId = tape.Id;
+        }
+
+        var (state, _) = await OpenToppedProductAsync();
+        var line = state.Packaging.NewLineEdit();
+        Edit(state, () =>
+        {
+            line.PackagingMaterialId = tapeId;
+            line.UnitKey = inchId;
+            line.QtyPerUnit = 2m;
+            state.Packaging.LineEdits.Add(line);
+        });
+        await state.SaveCommand.ExecuteAsync();
+        Edit(state, () =>
+        {
+            var saved = state.Packaging.LineEdits.Single();
+            saved.UnitKey = PackagingUnitChoice.BaseUnitKey;
+            saved.QtyPerUnit = 50.8m;
+        });
+        await state.SaveCommand.ExecuteAsync();
+        state.ErrorMessage.Should().BeNull();
+
+        // Nothing saved is in inches any more, so the unit can go; version 2 still names it.
+        await new UnitOfMeasureRepository(CreateDbContextFactory()).DeleteAsync(inchId, Cancellation);
+        await state.LoadCommand.ExecuteAsync();
+        await OpenHistoryAsync(state, rows: 3);
+        state.VersionHistory.SelectedRow = state.VersionHistory.Rows[1];
+        await state.VersionHistory.RestoreCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        var restored = state.Packaging.LineEdits.Single();
+        (restored.UnitOfMeasureId, restored.QtyPerUnit, restored.CostPerUnit).Should().Be(
+            ((int?)null, 50.8m, 0.508m), "2 inches are 50.8 mm: read in millimetres as typed, they would be 2 mm");
     });
 
     [Test]

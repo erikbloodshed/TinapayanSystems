@@ -148,20 +148,20 @@ public class ProductPrintoutTests
         {
             Name = "Ribbon",
             Type = RawMaterialType.Packaging,
-            BaseUnit = new UnitOfMeasure { Name = "centimetre", Abbreviation = "cm" },
+            BaseUnit = new UnitOfMeasure { Id = 1, Name = "centimetre", Abbreviation = "cm" },
             BufferedCostPerBaseUnit = 0.05m,
-            Units = [new RawMaterialUnit { Id = 7, UnitOfMeasure = new UnitOfMeasure { Name = "roll", Abbreviation = "roll" }, BaseUnitsPerUnit = 1000m }],
         };
+        var metre = new UnitOfMeasure { Id = 7, Name = "metre", Abbreviation = "m" };
 
         var packaging = PrintedPackaging.From(
-            [new PackagingLineRow(box, 1m).ToPriced(), new PackagingLineRow(ribbon, 0.5m, unitId: 7).ToPriced(), new PackagingLineRow().ToPriced()],
+            [new PackagingLineRow(box, 1m).ToPriced(), new PackagingLineRow(ribbon, 0.5m, metre).ToPriced(), new PackagingLineRow().ToPriced()],
             linkedTo: "Linked to Gift Box Set (Sub-Assemblies)");
 
         packaging.LinkedTo.Should().Be("Linked to Gift Box Set (Sub-Assemblies)");
         packaging.Lines.Should().Equal(
             new PrintedPackagingLine("Gift Box", 1m, "pc", 30m, 30m),
-            new PrintedPackagingLine("Ribbon", 0.5m, "roll", 50m, 25m));
-        packaging.Total.Should().Be(55m);
+            new PrintedPackagingLine("Ribbon", 0.5m, "m", 5m, 2.5m));
+        packaging.Total.Should().Be(32.5m);
     }
 
     [Test]

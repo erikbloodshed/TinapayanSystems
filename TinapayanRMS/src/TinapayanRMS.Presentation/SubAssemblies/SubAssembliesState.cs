@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Subjects;
 using TinapayanRMS.ApplicationCore.Interfaces;
@@ -79,6 +79,9 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
     /// <summary>The packaging materials, for a packaging set's lines.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials { get; } = [];
 
+    /// <summary>The shop's Units of Measure, whose standard units a packaging set's line can be typed in.</summary>
+    public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
+
     /// <summary>Reads the roles, the materials and the sub-assemblies again, and merges them into the list and every open form.</summary>
     public override ScreenCommand LoadCommand { get; }
 
@@ -111,7 +114,8 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
     {
         // Off the UI thread, as Products reads its lists: on it, each read came back to it before the next began, and waited its
         // turn behind whatever the screen was drawing. The reads are one moment (ReadCatalogAsync).
-        var (roles, rawMaterials, subAssemblies, linkedBy, madeFrom) = await Task.Run(() => _queries.ReadCatalogAsync(CancellationToken.None));
+        var catalog = await Task.Run(() => _queries.ReadCatalogAsync(CancellationToken.None));
+        var (roles, rawMaterials, subAssemblies, linkedBy, madeFrom) = catalog;
 
         // What each form shows, by id, before anything it reads is replaced.
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
@@ -125,6 +129,7 @@ public sealed class SubAssembliesState : RecordViewState<SubAssemblyForm>, ISubA
                 Roles.MergeFrom(roles, r => r.Id);
                 Ingredients.MergeFrom([.. rawMaterials.Where(m => m.Type == RawMaterialType.Ingredient).OrderBy(m => m.Name)], m => m.Id);
                 PackagingMaterials.MergeFrom([.. rawMaterials.Where(m => m.Type == RawMaterialType.Packaging).OrderBy(m => m.Name)], m => m.Id);
+                UnitsOfMeasure.MergeFrom([.. catalog.UnitsOfMeasure.OrderBy(u => u.Name)], u => u.Id);
                 List.TakeRows(subAssemblies.Select(s => new StandaloneSubAssemblyRow(s, linkedBy.GetValueOrDefault(s.Id) ?? [], madeFrom.GetValueOrDefault(s.Id))));
             });
 

@@ -27,6 +27,7 @@ internal static class DataUpgrades
         ("2026-11-26 roles into other sections", MigrationId<_20261126144828_RoleCanGoIntoOtherSections>(), RolesIntoOtherSectionsUpgrade.RunAsync),
         ("2026-12-03 brand price packs", MigrationId<_20261203064522_BrandPricePacks>(), BrandPricePacksUpgrade.RunAsync),
         ("2026-12-03 suppliers", MigrationId<_20261203112330_Suppliers>(), SuppliersUpgrade.RunAsync),
+        ("2026-12-04 packaging line units", MigrationId<_20261203210012_PackagingLineUnits>(), PackagingLineUnitsUpgrade.RunAsync),
     ];
 
     /// <summary>The migration that made data_upgrades, which no upgrade can be recorded without.</summary>

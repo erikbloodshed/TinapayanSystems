@@ -21,7 +21,7 @@ public partial class SubAssemblyPackagingLineEntityType
             "TinapayanRMS.Domain.Entities.SubAssemblyPackagingLine",
             typeof(SubAssemblyPackagingLine),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 7,
             navigationCount: 3,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
@@ -37,6 +37,15 @@ public partial class SubAssemblyPackagingLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var legacyUnitId = runtimeEntityType.AddProperty(
+            "LegacyUnitId",
+            typeof(int?),
+            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("LegacyUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<LegacyUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        legacyUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        legacyUnitId.AddAnnotation("Relational:ColumnName", "unit_id");
 
         var packagingMaterialId = runtimeEntityType.AddProperty(
             "PackagingMaterialId",
@@ -76,14 +85,14 @@ public partial class SubAssemblyPackagingLineEntityType
         subAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         subAssemblyId.AddAnnotation("Relational:ColumnName", "sub_assembly_id");
 
-        var unitId = runtimeEntityType.AddProperty(
-            "UnitId",
+        var unitOfMeasureId = runtimeEntityType.AddProperty(
+            "UnitOfMeasureId",
             typeof(int?),
-            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("UnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<UnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("UnitOfMeasureId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<UnitOfMeasureId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
-        unitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        unitId.AddAnnotation("Relational:ColumnName", "unit_id");
+        unitOfMeasureId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        unitOfMeasureId.AddAnnotation("Relational:ColumnName", "unit_of_measure_id");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });
@@ -95,8 +104,8 @@ public partial class SubAssemblyPackagingLineEntityType
         index.AddAnnotation("Relational:Name", "ix_sub_assembly_packaging_lines_packaging_material_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { unitId });
-        index0.AddAnnotation("Relational:Name", "ix_sub_assembly_packaging_lines_unit_id");
+            new[] { unitOfMeasureId });
+        index0.AddAnnotation("Relational:Name", "ix_sub_assembly_packaging_lines_unit_of_measure_id");
 
         var index1 = runtimeEntityType.AddIndex(
             new[] { subAssemblyId, packagingMaterialId },
@@ -146,19 +155,19 @@ public partial class SubAssemblyPackagingLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitId") },
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitOfMeasureId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
             deleteBehavior: DeleteBehavior.Restrict);
 
-        var unit = declaringEntityType.AddNavigation("Unit",
+        var unitOfMeasure = declaringEntityType.AddNavigation("UnitOfMeasure",
             runtimeForeignKey,
             onDependent: true,
-            typeof(RawMaterialUnit),
-            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("Unit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<Unit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            typeof(UnitOfMeasure),
+            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("UnitOfMeasure", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<UnitOfMeasure>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_sub_assembly_packaging_lines_raw_material_units_unit_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_sub_assembly_packaging_lines_units_of_measure_unit_of_measu");
         return runtimeForeignKey;
     }
 

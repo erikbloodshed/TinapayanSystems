@@ -386,9 +386,9 @@ public sealed class ProductPackaging : ObservableState, IDisposable
         IReadOnlyList<PackagingLineRow> rows = target switch
         {
             PackagingLinkTarget.Set(var setId, _) => [.. (await _queries.ReadPackagingSetLinesAsync(setId, cancellationToken))
-                .Select(l => new PackagingLineRow(Draft.FindMaterial(l.PackagingMaterialId) ?? l.PackagingMaterial!, l.QtyPerSet, l.UnitId))],
+                .Select(l => new PackagingLineRow(Draft.FindMaterial(l.PackagingMaterialId) ?? l.PackagingMaterial!, l.QtyPerSet, l.UnitOfMeasure, Draft.UnitsOfMeasure))],
             PackagingLinkTarget.OtherProduct(var productId, _) =>
-                [.. (await _queries.ReadEffectivePackagingAsync(productId, cancellationToken)).Select(PackagingLineRow.FromSaved)],
+                [.. (await _queries.ReadEffectivePackagingAsync(productId, cancellationToken)).Select(l => PackagingLineRow.FromSaved(l, Draft.UnitsOfMeasure))],
         };
         cancellationToken.ThrowIfCancellationRequested();
 

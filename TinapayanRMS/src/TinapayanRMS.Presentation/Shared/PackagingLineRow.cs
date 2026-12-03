@@ -9,7 +9,8 @@ namespace TinapayanRMS.Presentation.Shared;
 /// One row of the Recipe Structure's Packaging table and of a packaging set's Lines table, both typed into directly.
 /// The grid's material cell sets <see cref="PackagingMaterialId"/>; the screen points <see cref="PackagingMaterial"/>
 /// at that material (<see cref="Resolve"/>), which prices the row and fills <see cref="UnitOptions"/>. The quantity is
-/// in <see cref="UnitKey"/>'s unit — the material's base unit, or one of its alternative units — and
+/// in <see cref="UnitKey"/>'s unit — the material's base unit, or a standard unit of its kind among the shop's Units of
+/// Measure (StandardUnitRules: an inch of tape measured in millimetres) — and
 /// <see cref="BaseQty"/> is what that comes to in base units — never shown, but what the line's total cost is
 /// worked out from; <see cref="UnitCost"/> is what one of the *picked* unit costs, which follows <see cref="UnitKey"/>.
 /// A row can be half filled in: <see cref="CompleteLines"/> checks them all before they're saved.
@@ -18,6 +19,15 @@ public sealed class PackagingLineRow : ObservableRow
 {
     /// <summary>Looks up a packaging material by id as the screen has it; null for a row the screen resolves itself.</summary>
     private readonly Func<int, RawMaterial?>? _findMaterial;
+
+    /// <summary>The shop's Units of Measure as the screen last loaded them, whose standard units the row offers.</summary>
+    private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure = [];
+
+    /// <summary>
+    /// The unit the row was made in (a saved line's), offered whether or not the screen's list has it: a line read in a unit
+    /// the row didn't offer would fall back to the base unit, and its quantity would be read in that.
+    /// </summary>
+    private readonly UnitOfMeasure? _madeIn;
 
     public PackagingLineRow()
     {
@@ -28,34 +38,40 @@ public sealed class PackagingLineRow : ObservableRow
     /// (LineGrid's NewItem): until it's committed it isn't in the screen's lines, so the screen
     /// can't resolve it.
     /// </summary>
-    public PackagingLineRow(Func<int, RawMaterial?> findMaterial)
+    /// <param name="unitsOfMeasure">The shop's Units of Measure, whose standard units the row offers.</param>
+    public PackagingLineRow(Func<int, RawMaterial?> findMaterial, IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         _findMaterial = findMaterial;
+        _unitsOfMeasure = unitsOfMeasure;
     }
 
-    /// <param name="qtyPerUnit">How much of the material, in <paramref name="unitId"/>'s unit, one piece — or one set — takes.</param>
-    /// <param name="unitId">One of the material's alternative units, or null for its base unit.</param>
-    public PackagingLineRow(RawMaterial packagingMaterial, decimal qtyPerUnit, int? unitId = null)
+    /// <param name="qtyPerUnit">How much of the material, in <paramref name="unit"/>, one piece — or one set — takes.</param>
+    /// <param name="unit">A standard unit of the material's kind, or null for its base unit.</param>
+    /// <param name="unitsOfMeasure">The shop's Units of Measure, whose standard units the row offers besides <paramref name="unit"/>.</param>
+    public PackagingLineRow(RawMaterial packagingMaterial, decimal qtyPerUnit, UnitOfMeasure? unit = null, IReadOnlyList<UnitOfMeasure>? unitsOfMeasure = null)
     {
         _packagingMaterialId = packagingMaterial.Id;
         _packagingMaterial = packagingMaterial;
         _qtyPerUnit = qtyPerUnit;
+        _unitsOfMeasure = unitsOfMeasure ?? [];
+        _madeIn = unit;
         _unitOptions = OptionsFor(packagingMaterial, CostBasis.Buffered);
-        _unitKey = KeptKey(unitId ?? PackagingUnitChoice.BaseUnitKey, _unitOptions);
+        _unitKey = KeptKey(unit?.Id ?? PackagingUnitChoice.BaseUnitKey, _unitOptions);
     }
 
     /// <summary>
     /// A saved packaging line as a table row, its quantity in the unit it was entered in. A line saved as pieces per unit
     /// shows as the quantity it comes to, at the same cost, and is saved that way once the packaging changes.
     /// </summary>
-    public static PackagingLineRow FromSaved(PackagingLine line) => FromSaved(line, CostBasis.Buffered);
+    public static PackagingLineRow FromSaved(PackagingLine line, IReadOnlyList<UnitOfMeasure> unitsOfMeasure) =>
+        FromSaved(line, CostBasis.Buffered, unitsOfMeasure);
 
     /// <summary>The same, priced at <paramref name="basis"/>.</summary>
-    public static PackagingLineRow FromSaved(PackagingLine line, CostBasis basis)
+    public static PackagingLineRow FromSaved(PackagingLine line, CostBasis basis, IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         var authoredValue = line.AuthoredField == PackagingLineAuthoredField.QtyPerUnit ? line.QtyPerUnit : line.UnitsPerPackagingUnit;
         var qtyPerUnit = ProductRules.ReconcileReciprocal(line.AuthoredField, authoredValue).QtyPerUnit;
-        return new PackagingLineRow(line.PackagingMaterial!, qtyPerUnit, line.UnitId) { CostBasis = basis };
+        return new PackagingLineRow(line.PackagingMaterial!, qtyPerUnit, line.UnitOfMeasure, unitsOfMeasure) { CostBasis = basis };
     }
 
     /// <summary>
@@ -64,11 +80,11 @@ public sealed class PackagingLineRow : ObservableRow
     /// goes on first: it brings the units the row can be in, and a key it doesn't offer falls back to the base unit, which
     /// would drop a restored unit set the other way round.
     /// </summary>
-    public static PackagingLineRow Restore(PackagingLineSnapshot state, Func<int, RawMaterial?> findMaterial) =>
-        new(findMaterial)
+    public static PackagingLineRow Restore(PackagingLineSnapshot state, Func<int, RawMaterial?> findMaterial, IReadOnlyList<UnitOfMeasure> unitsOfMeasure) =>
+        new(findMaterial, unitsOfMeasure)
         {
             PackagingMaterialId = state.PackagingMaterialId,
-            UnitKey = state.UnitId ?? PackagingUnitChoice.BaseUnitKey,
+            UnitKey = state.UnitOfMeasureId ?? PackagingUnitChoice.BaseUnitKey,
             QtyPerUnit = state.QtyPerUnit,
         };
 
@@ -126,9 +142,8 @@ public sealed class PackagingLineRow : ObservableRow
 
     private IReadOnlyList<PackagingUnitChoice> _unitOptions = [];
     /// <summary>
-    /// The units this row's quantity can be entered in: the material's base unit first, then its alternative units
-    /// (any number of them). The grid's unit cell reads them per row
-    /// through <c>PackagingUnitSelector</c>, since each row has its own material.
+    /// The units this row's quantity can be entered in: the material's base unit first, then the standard units of its
+    /// kind, largest first. The grid's unit cell reads them per row, since each row has its own material.
     /// </summary>
     public IReadOnlyList<PackagingUnitChoice> UnitOptions
     {
@@ -162,8 +177,8 @@ public sealed class PackagingLineRow : ObservableRow
         }
     }
 
-    /// <summary>The unit as a line stores it: null for the base unit, which has no row of its own.</summary>
-    public int? UnitId => _unitKey == PackagingUnitChoice.BaseUnitKey ? null : _unitKey;
+    /// <summary>The unit as a line stores it: its unit of measure's id, or null for the base unit.</summary>
+    public int? UnitOfMeasureId => _unitKey == PackagingUnitChoice.BaseUnitKey ? null : _unitKey;
 
     private decimal? _qtyPerUnit;
     /// <summary>
@@ -184,13 +199,13 @@ public sealed class PackagingLineRow : ObservableRow
     /// <summary>The material's own base unit, which its cost is per; blank until a material is picked.</summary>
     public string BaseUnitAbbreviation => PackagingMaterial is { } material ? BaseUnitText.AbbreviationOf(material) : string.Empty;
 
-    /// <summary>What the typed quantity comes to in the material's base unit: 1 roll of a 1,000 cm roll is 1,000.</summary>
+    /// <summary>What the typed quantity comes to in the material's base unit: 2 inches of tape measured in millimetres is 50.8.</summary>
     public decimal? BaseQty => ToPriced().BaseQty;
 
     /// <summary>
     /// What one of the row's currently selected unit costs at <see cref="CostBasis"/> — what the grid's Unit Cost column shows, and
     /// the same figure each <see cref="UnitOptions"/> choice previews in the picker's popup before it's picked.
-    /// ₱0.05 for the base unit (a cm of ribbon), ₱50.00 once a 1,000 cm roll is picked.
+    /// ₱0.05 for the base unit (a mm of tape), ₱1.27 once inches are picked.
     /// </summary>
     public decimal UnitCost => ToPriced().UnitCost;
 
@@ -200,13 +215,19 @@ public sealed class PackagingLineRow : ObservableRow
     /// <summary>Nothing typed into it: the grid's add row left as it was, which isn't a line at all.</summary>
     private bool IsBlank => PackagingMaterialId is null && QtyPerUnit is null or 0m;
 
-    /// <summary>The material's base unit first, then its alternative units, priced at <paramref name="basis"/>; empty until a material is picked.</summary>
-    private static IReadOnlyList<PackagingUnitChoice> OptionsFor(RawMaterial? material, CostBasis basis) =>
-        PricedPackagingLine.UnitChoices(material, basis);
+    /// <summary>
+    /// The material's base unit first, then the standard units of its kind among the screen's Units of Measure and the unit
+    /// the row was made in, priced at <paramref name="basis"/>; empty until a material is picked.
+    /// </summary>
+    private IReadOnlyList<PackagingUnitChoice> OptionsFor(RawMaterial? material, CostBasis basis) =>
+        PricedPackagingLine.UnitChoices(
+            material,
+            _madeIn is { } madeIn && _unitsOfMeasure.All(u => u.Id != madeIn.Id) ? [.. _unitsOfMeasure, madeIn] : _unitsOfMeasure,
+            basis);
 
     /// <summary>The row as it stands, priced at its <see cref="CostBasis"/>: what printouts and saved products read.</summary>
     public PricedPackagingLine ToPriced() =>
-        PricedPackagingLine.Price(PackagingMaterialId, PackagingMaterial, QtyPerUnit, UnitKey, CostBasis);
+        PricedPackagingLine.Price(PackagingMaterialId, PackagingMaterial, QtyPerUnit, _unitOptions.FirstOrDefault(o => o.Key == _unitKey)?.Unit, CostBasis);
 
     /// <summary><paramref name="key"/> when <paramref name="options"/> still offers it, else the base unit.</summary>
     private static int KeptKey(int key, IReadOnlyList<PackagingUnitChoice> options) =>
@@ -225,7 +246,7 @@ public sealed class PackagingLineRow : ObservableRow
                 : null;
             if (!ReferenceEquals(resolved, row.PackagingMaterial))
             {
-                // The unit survives a re-resolve to the same material: its alternative units come back with it.
+                // The unit survives a re-resolve to the same material: its standard units come back with it.
                 var key = row._unitKey;
                 row.PackagingMaterial = resolved;
                 row.UnitKey = KeptKey(key, row.UnitOptions);
@@ -238,10 +259,10 @@ public sealed class PackagingLineRow : ObservableRow
     /// is a material on two rows, each with a message naming it.
     /// </summary>
     /// <param name="unitNoun">What one of these lines packs, for the messages: "piece", or "set".</param>
-    public static IReadOnlyList<(RawMaterial PackagingMaterial, int? UnitId, decimal QtyPerUnit)> CompleteLines(
+    public static IReadOnlyList<(RawMaterial PackagingMaterial, int? UnitOfMeasureId, decimal QtyPerUnit)> CompleteLines(
         IEnumerable<PackagingLineRow> rows, string unitNoun = "piece")
     {
-        List<(RawMaterial PackagingMaterial, int? UnitId, decimal QtyPerUnit)> lines = [];
+        List<(RawMaterial PackagingMaterial, int? UnitOfMeasureId, decimal QtyPerUnit)> lines = [];
         foreach (var row in rows.Where(r => !r.IsBlank))
         {
             if (row.PackagingMaterial is not { } material)
@@ -260,7 +281,7 @@ public sealed class PackagingLineRow : ObservableRow
                     $"{material.Name} is on two of the same {unitNoun}'s packaging lines — put its quantity on one line and delete the other.");
             }
 
-            lines.Add((material, row.UnitId, row.QtyPerUnit.Value));
+            lines.Add((material, row.UnitOfMeasureId, row.QtyPerUnit.Value));
         }
 
         return lines;
@@ -269,10 +290,10 @@ public sealed class PackagingLineRow : ObservableRow
 
 /// <summary>
 /// One packaging line, by material id rather than the object for the reason <see cref="IngredientLineSnapshot"/> gives,
-/// and by unit id for the unit it's entered in.
+/// and by its unit of measure's id for the unit it's entered in.
 /// </summary>
-public readonly record struct PackagingLineSnapshot(int? PackagingMaterialId, int? UnitId, decimal? QtyPerUnit)
+public readonly record struct PackagingLineSnapshot(int? PackagingMaterialId, int? UnitOfMeasureId, decimal? QtyPerUnit)
 {
     /// <summary>A packaging table's row as an undo step, or a version restored, keeps it.</summary>
-    public static PackagingLineSnapshot Of(PackagingLineRow row) => new(row.PackagingMaterialId, row.UnitId, row.QtyPerUnit);
+    public static PackagingLineSnapshot Of(PackagingLineRow row) => new(row.PackagingMaterialId, row.UnitOfMeasureId, row.QtyPerUnit);
 }

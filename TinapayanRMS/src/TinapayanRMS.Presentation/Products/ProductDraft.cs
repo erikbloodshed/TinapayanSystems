@@ -19,7 +19,11 @@ public sealed record ProductLists(
     IReadOnlyList<RawMaterial> Ingredients,
     IReadOnlyList<SubAssemblyRole> Roles,
     IReadOnlyList<RawMaterial> PackagingMaterials,
-    IReadOnlyList<Product> Products);
+    IReadOnlyList<Product> Products)
+{
+    /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in.</summary>
+    public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
+}
 
 /// <summary>
 /// A product as its form edits it (ADR 0002): its own fields (name, description, quantity, current price, category, kind
@@ -42,7 +46,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
 
         // The costing first, as the parts read its cost basis. Its costs are worked out from the parts only as they're read.
         Costing = new ProductCosting(CostingInputs);
-        Packaging = new ProductPackagingDraft(this, lists.PackagingMaterials);
+        Packaging = new ProductPackagingDraft(this, lists.PackagingMaterials, lists.UnitsOfMeasure);
         Components = new ProductComponentsDraft(this, lists.Products);
         Recipe = new ProductRecipeDraft(this, lists.Ingredients, lists.Roles, Components);
     }

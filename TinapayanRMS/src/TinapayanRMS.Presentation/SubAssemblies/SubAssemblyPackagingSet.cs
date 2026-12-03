@@ -15,15 +15,18 @@ namespace TinapayanRMS.Presentation.SubAssemblies;
 public sealed class SubAssemblyPackagingSet : ObservableState
 {
     private readonly IReadOnlyList<RawMaterial> _packagingMaterials;
+    private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
 
     /// <summary>What one set costs, worked out from the lines when read.</summary>
     private readonly Derived<decimal> _cost;
 
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, which a line prices itself from.</param>
+    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a line offers.</param>
     /// <param name="updates">The screen's derived updates, so an undo putting the lines back points them at their materials once.</param>
-    public SubAssemblyPackagingSet(IReadOnlyList<RawMaterial> packagingMaterials, DerivedUpdates updates)
+    public SubAssemblyPackagingSet(IReadOnlyList<RawMaterial> packagingMaterials, IReadOnlyList<UnitOfMeasure> unitsOfMeasure, DerivedUpdates updates)
     {
         _packagingMaterials = packagingMaterials;
+        _unitsOfMeasure = unitsOfMeasure;
 
         // A line prices itself as its material is picked, and the set's cost follows any change to the lines.
         Lines.ToObservableChangeSet()
@@ -37,7 +40,7 @@ public sealed class SubAssemblyPackagingSet : ObservableState
     public ObservableCollection<PackagingLineRow> Lines { get; } = [];
 
     /// <summary>The line the table's add row edits: it prices itself as its material is picked.</summary>
-    public Func<PackagingLineRow> NewLine => () => new PackagingLineRow(FindMaterial);
+    public Func<PackagingLineRow> NewLine => () => new PackagingLineRow(FindMaterial, _unitsOfMeasure);
 
     private PackagingLineRow? _selectedLine;
     public PackagingLineRow? SelectedLine
@@ -68,7 +71,7 @@ public sealed class SubAssemblyPackagingSet : ObservableState
         var packagingById = _packagingMaterials.ToDictionary(m => m.Id);
         SelectedLine = null;
         Lines.Clear();
-        Lines.AddRange(saved.Select(l => new PackagingLineRow(packagingById.GetValueOrDefault(l.PackagingMaterialId) ?? l.PackagingMaterial!, l.QtyPerSet, l.UnitId)));
+        Lines.AddRange(saved.Select(l => new PackagingLineRow(packagingById.GetValueOrDefault(l.PackagingMaterialId) ?? l.PackagingMaterial!, l.QtyPerSet, l.UnitOfMeasure, _unitsOfMeasure)));
     }
 
     /// <summary>The lines as an undo step keeps them.</summary>
@@ -80,11 +83,11 @@ public sealed class SubAssemblyPackagingSet : ObservableState
         Lines.Clear();
         foreach (var line in lines)
         {
-            Lines.Add(PackagingLineRow.Restore(line, FindMaterial));
+            Lines.Add(PackagingLineRow.Restore(line, FindMaterial, _unitsOfMeasure));
         }
     }
 
     /// <summary>The lines as Save writes them, those filled in; a line half filled in is refused (BusinessRuleException).</summary>
-    public List<(int PackagingMaterialId, int? UnitId, decimal QtyPerUnit)> CurrentLines() =>
-        [.. PackagingLineRow.CompleteLines(Lines, "set").Select(l => (l.PackagingMaterial.Id, l.UnitId, l.QtyPerUnit))];
+    public List<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerUnit)> CurrentLines() =>
+        [.. PackagingLineRow.CompleteLines(Lines, "set").Select(l => (l.PackagingMaterial.Id, l.UnitOfMeasureId, l.QtyPerUnit))];
 }

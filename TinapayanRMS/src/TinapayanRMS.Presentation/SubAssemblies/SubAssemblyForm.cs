@@ -59,7 +59,7 @@ public sealed class SubAssemblyForm : RecordScreenState<SubAssemblyFormSnapshot>
 
         // The draft and the parts first: the subscriptions below, and the blank form they start with, reach every one. Each
         // makes its own subscriptions as it's made, to what it holds alone.
-        Draft = new SubAssemblyDraft(this, ((IScreenPartHost)this).ShowError, Roles, Ingredients, PackagingMaterials);
+        Draft = new SubAssemblyDraft(this, ((IScreenPartHost)this).ShowError, Roles, Ingredients, PackagingMaterials, _view.UnitsOfMeasure);
         Dependents = new SubAssemblyDependents();
 
         // The form's own names for the draft's fields, which the page binds and the list reads, follow them.

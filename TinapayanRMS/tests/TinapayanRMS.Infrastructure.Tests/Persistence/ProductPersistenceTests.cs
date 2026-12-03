@@ -80,13 +80,12 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
-    public async Task SetLinesAsync_stores_a_line_entered_in_one_of_the_materials_units()
+    public async Task SetLinesAsync_stores_a_line_entered_in_a_standard_unit_of_its_materials_kind()
     {
         var categoryId = await SeedPackagingCategoryAsync("Ribbons");
         var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
-        var meterUnitOfMeasureId = await SeedUnitOfMeasureAsync("meter", "m");
+        var meterId = await SeedUnitOfMeasureAsync("meter", "m");
         var ribbonId = await SeedPackagingMaterialAsync("Satin Ribbon", categoryId, centimeterId, purchaseUnitQty: 1000m, currentCost: 45m);
-        var meterId = await AddPackagingMaterialUnitAsync(ribbonId, meterUnitOfMeasureId, baseUnitsPerUnit: 100m);
         var productId = await SeedProductAsync("Gift Box Set");
 
         await CreatePackagingLineRepository().SetLinesAsync(productId,
@@ -96,8 +95,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
 
         var line = (await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation)).Should().ContainSingle().Subject;
         line.QtyPerUnit.Should().Be(0.127m, "quantities are stored as entered, in the line's unit");
-        line.Unit!.UnitOfMeasure!.Abbreviation.Should().Be("m");
-        line.PackagingMaterial!.Units.Should().ContainSingle("the Products editor needs the material's units");
+        (line.UnitOfMeasureId, line.UnitOfMeasure!.Abbreviation).Should().Be(((int?)meterId, "m"));
     }
 
     [Test]
@@ -108,8 +106,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
         var pieceId = await SeedUnitOfMeasureAsync("piece", "pc");
         var ribbonId = await SeedPackagingMaterialAsync("Satin Ribbon", ribbonsId, centimeterId, purchaseUnitQty: 1000m, currentCost: 45m);
-        var meterId = await AddPackagingMaterialUnitAsync(ribbonId, await SeedUnitOfMeasureAsync("meter", "m"), baseUnitsPerUnit: 100m);
-        await AddPackagingMaterialUnitAsync(ribbonId, await SeedUnitOfMeasureAsync("roll", "roll"), baseUnitsPerUnit: 1000m);
+        var meterId = await SeedUnitOfMeasureAsync("meter", "m");
         var boxId = await SeedPackagingMaterialAsync("Gift Box", boxesId, pieceId, purchaseUnitQty: 1m, currentCost: 30m);
         var productId = await SeedProductAsync("Gift Box Set");
         await CreatePackagingLineRepository().SetLinesAsync(productId,
@@ -120,38 +117,26 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
 
         var lines = await CreatePackagingLineRepository().GetForProductAsync(productId, Cancellation);
 
-        lines.Select(l => (l.PackagingMaterial!.Name, l.PackagingMaterial.Category!.Name, l.PackagingMaterial.BaseUnit!.Abbreviation, l.Unit?.UnitOfMeasure!.Abbreviation))
+        lines.Select(l => (l.PackagingMaterial!.Name, l.PackagingMaterial.Category!.Name, l.PackagingMaterial.BaseUnit!.Abbreviation, l.UnitOfMeasure?.Abbreviation))
             .Should().Equal(("Satin Ribbon", "Ribbons", "cm", "m"), ("Gift Box", "Boxes", "pc", null));
-        lines[0].PackagingMaterial!.Units.Select(u => u.UnitOfMeasure!.Abbreviation).Should().Equal(["roll", "m"], "largest first");
-        lines[1].PackagingMaterial!.Units.Should().BeEmpty();
     }
 
     [Test]
-    public async Task SetLinesAsync_rejects_a_unit_that_belongs_to_another_material()
+    public async Task SetLinesAsync_rejects_a_unit_that_isnt_a_standard_unit_of_the_materials_kind()
     {
         var categoryId = await SeedPackagingCategoryAsync("Ribbons");
         var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
-        var meterUnitOfMeasureId = await SeedUnitOfMeasureAsync("meter", "m");
+        var rollId = await SeedUnitOfMeasureAsync("roll", "roll");
         var ribbonId = await SeedPackagingMaterialAsync("Satin Ribbon", categoryId, centimeterId, purchaseUnitQty: 1000m, currentCost: 45m);
-        var twineId = await SeedPackagingMaterialAsync("Twine", categoryId, centimeterId, purchaseUnitQty: 1000m, currentCost: 20m);
-        var twineMeterId = await AddPackagingMaterialUnitAsync(twineId, meterUnitOfMeasureId, baseUnitsPerUnit: 100m);
         var productId = await SeedProductAsync("Gift Box Set");
 
         var act = () => CreatePackagingLineRepository().SetLinesAsync(productId,
         [
-            (ribbonId, twineMeterId, PackagingLineAuthoredField.QtyPerUnit, 0.127m),
+            (ribbonId, rollId, PackagingLineAuthoredField.QtyPerUnit, 0.127m),
         ], Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>();
-    }
-
-    private async Task<int> AddPackagingMaterialUnitAsync(int packagingMaterialId, int unitOfMeasureId, decimal baseUnitsPerUnit)
-    {
-        await using var dbContext = CreateDbContext();
-        var unit = new RawMaterialUnit { RawMaterialId = packagingMaterialId, UnitOfMeasureId = unitOfMeasureId, BaseUnitsPerUnit = baseUnitsPerUnit };
-        dbContext.RawMaterialUnits.Add(unit);
-        await dbContext.SaveChangesAsync(Cancellation);
-        return unit.Id;
+        await act.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("A packaging line's unit must be centimeter or a standard unit of its kind: Satin Ribbon can't be counted in that unit.");
     }
 
     [Test]

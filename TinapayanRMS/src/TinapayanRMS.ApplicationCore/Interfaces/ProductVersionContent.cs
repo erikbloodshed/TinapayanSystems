@@ -231,11 +231,44 @@ public sealed record VersionSectionLine(int SubAssemblyId, decimal Grams, decima
 public sealed record VersionPackagingLink(int? ProductId, int? SubAssemblyId, string Name);
 
 /// <summary>
-/// A packaging line, its quantity per sellable unit in <see cref="UnitId"/> (one of the material's units) or, when null, its
-/// base unit; or with <see cref="IsBulk"/>, a line of its bulk packaging, its quantity per bulk pack (2026-11-10: a
-/// version saved before reads as none).
+/// A packaging line, its quantity per sellable unit in <see cref="Unit"/> (a standard unit of the material's kind, since
+/// 2026-12-04) or, when null, its base unit; or with <see cref="IsBulk"/>, a line of its bulk packaging, its quantity per
+/// bulk pack (2026-11-10: a version saved before reads as none). A version saved before 2026-12-04 names the line's unit as
+/// one of the material's alternative units instead (<see cref="UnitId"/>, in <see cref="VersionMaterial.Units"/>): read it
+/// through <see cref="InUnitOfMeasure"/>.
 /// </summary>
-public sealed record VersionPackagingLine(int MaterialId, int? UnitId, decimal QtyPerUnit, bool IsBulk = false);
+public sealed record VersionPackagingLine(int MaterialId, int? UnitId, decimal QtyPerUnit, bool IsBulk = false, VersionUnitOfMeasure? Unit = null)
+{
+    /// <summary>
+    /// The line as one in a unit of measure, or in its base unit for none, whichever way its version recorded it: an
+    /// alternative unit (<see cref="UnitId"/>) is its unit of measure when that's a standard unit of the material's kind
+    /// holding as much (an inch of tape measured in millimetres), else the quantity it held in base units. A method, not a
+    /// property, so the version's JSON doesn't carry it.
+    /// </summary>
+    public (VersionUnitOfMeasure? Unit, decimal QtyPerUnit) InUnitOfMeasure(VersionMaterial? material)
+    {
+        if (UnitId is not { } unitId)
+        {
+            return (Unit, QtyPerUnit);
+        }
+
+        if (material?.Units.FirstOrDefault(u => u.Id == unitId) is not { } recorded)
+        {
+            return (null, QtyPerUnit);
+        }
+
+        var standardSize = StandardUnitRules.BaseUnitsPerUnit(recorded.UnitOfMeasure.ToUnitOfMeasure(), material.Type, material.BaseUnit?.ToUnitOfMeasure());
+        return standardSize == recorded.BaseUnitsPerUnit
+            ? (recorded.UnitOfMeasure, QtyPerUnit)
+            : (null, UnitConversionRules.ToBaseQuantity(QtyPerUnit, recorded.BaseUnitsPerUnit));
+    }
+
+    /// <summary>The line's quantity in the material's base unit, as its version had the material (<see cref="InUnitOfMeasure"/>).</summary>
+    public decimal BaseQuantity(VersionMaterial? material) =>
+        InUnitOfMeasure(material) is (Unit: { } unit, var qty) && material is not null
+            ? UnitConversionRules.ToBaseQuantity(qty, StandardUnitRules.BaseUnitsPerUnit(unit.ToUnitOfMeasure(), material.Type, material.BaseUnit?.ToUnitOfMeasure()))
+            : InUnitOfMeasure(material).QtyPerUnit;
+}
 
 /// <summary>One product in a composite, and what one sellable unit of it brought at each basis (SavedProductReader's ComponentCosts).</summary>
 public sealed record VersionComponent(
@@ -247,7 +280,10 @@ public sealed record VersionComponent(
     decimal PackagingBuffered,
     decimal PackagingUnbuffered);
 
-/// <summary>A raw material as it was costed then: per base unit, buffered and not, with its units.</summary>
+/// <summary>
+/// A raw material as it was costed then: per base unit, buffered and not, and, in a version saved before 2026-12-04, its
+/// alternative units, which that version's packaging lines may name (none since).
+/// </summary>
 public sealed record VersionMaterial(
     int Id,
     string Name,
@@ -257,7 +293,11 @@ public sealed record VersionMaterial(
     decimal BufferedCostPerBaseUnit,
     IReadOnlyList<VersionMaterialUnit> Units);
 
-public sealed record VersionUnitOfMeasure(int Id, string Name, string Abbreviation);
+public sealed record VersionUnitOfMeasure(int Id, string Name, string Abbreviation)
+{
+    /// <summary>As the entity, for the rules that read one (StandardUnitRules). A method, so the version's JSON doesn't carry it.</summary>
+    public Domain.Entities.UnitOfMeasure ToUnitOfMeasure() => new() { Id = Id, Name = Name, Abbreviation = Abbreviation };
+}
 
 /// <summary>One of a material's alternative units (RawMaterialUnit): how many base units one of it holds.</summary>
 public sealed record VersionMaterialUnit(int Id, VersionUnitOfMeasure UnitOfMeasure, decimal BaseUnitsPerUnit, string? Description);

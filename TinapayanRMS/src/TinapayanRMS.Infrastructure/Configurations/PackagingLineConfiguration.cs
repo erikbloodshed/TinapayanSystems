@@ -27,11 +27,14 @@ public sealed class PackagingLineConfiguration : IEntityTypeConfiguration<Packag
             .HasForeignKey(l => l.PackagingMaterialId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // A material's unit can't be deleted while a line is entered in it.
-        builder.HasOne(l => l.Unit)
+        // A unit of measure can't be deleted while a line is entered in it: the key refuses it, which Failure words as in use.
+        builder.HasOne(l => l.UnitOfMeasure)
             .WithMany()
-            .HasForeignKey(l => l.UnitId)
+            .HasForeignKey(l => l.UnitOfMeasureId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // The retired alternative unit, kept until the shop has run PackagingLineUnitsUpgrade (the build plan's open items).
+        builder.Property(l => l.LegacyUnitId).HasColumnName("unit_id");
 
         // One line per material per product, and per bulk pack: a material used twice by a unit belongs on a single line,
         // but tape can close each unit's bag and the bulk box too.

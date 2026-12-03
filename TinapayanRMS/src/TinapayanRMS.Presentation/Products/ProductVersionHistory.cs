@@ -701,27 +701,26 @@ public sealed class ProductVersionHistory : ObservableState
         return link switch
         {
             PackagingLinkTarget.Set(var setId, _) => [.. (await Task.Run(() => _queries.ReadPackagingSetLinesAsync(setId, CancellationToken.None)))
-                .Select(l => new PackagingLineSnapshot(l.PackagingMaterialId, l.UnitId, l.QtyPerSet))],
+                .Select(l => new PackagingLineSnapshot(l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet))],
             PackagingLinkTarget.OtherProduct(var linkedProductId, _) => [.. (await Task.Run(() => _queries.ReadEffectivePackagingAsync(linkedProductId, CancellationToken.None)))
-                .Select(l => PackagingLineRow.FromSaved(l))
+                .Select(l => PackagingLineRow.FromSaved(l, _host.Packaging.Draft.UnitsOfMeasure))
                 .Select(PackagingLineSnapshot.Of)],
         };
     }
 
     /// <summary>
-    /// A version's packaging line as the product's own: in the unit it was in, or in base units when the material has lost
-    /// that unit since.
+    /// A version's packaging line as the product's own: in the unit of measure it comes to (VersionPackagingLine.InUnitOfMeasure)
+    /// while the shop's list still has that unit and it holds as much for the material now, else in base units: a row in a
+    /// unit it doesn't offer would read the quantity in its base unit.
     /// </summary>
-    private static PackagingLineSnapshot OwnPackagingLineOf(
-        VersionPackagingLine line, ProductVersionContent content, Dictionary<int, RawMaterial> packagingById)
+    private PackagingLineSnapshot OwnPackagingLineOf(VersionPackagingLine line, ProductVersionContent content, Dictionary<int, RawMaterial> packagingById)
     {
-        if (line.UnitId is { } unitId && packagingById[line.MaterialId].Units.All(u => u.Id != unitId))
-        {
-            var baseUnitsPerUnit = content.Materials.FirstOrDefault(m => m.Id == line.MaterialId)?.Units.FirstOrDefault(u => u.Id == unitId)?.BaseUnitsPerUnit ?? 1m;
-            return new PackagingLineSnapshot(line.MaterialId, null, UnitConversionRules.ToBaseQuantity(line.QtyPerUnit, baseUnitsPerUnit));
-        }
-
-        return new PackagingLineSnapshot(line.MaterialId, line.UnitId, line.QtyPerUnit);
+        var then = content.Materials.FirstOrDefault(m => m.Id == line.MaterialId);
+        var (unit, qtyPerUnit) = line.InUnitOfMeasure(then);
+        var (now, unitNow) = (packagingById[line.MaterialId], _host.Packaging.Draft.UnitsOfMeasure.FirstOrDefault(u => u.Id == unit?.Id));
+        var keepsUnit = unit is null || (unitNow is not null && StandardUnitRules.StandardUnitsOf([unitNow], now.Type, now.BaseUnit) is [var size]
+            && size.BaseUnitsPerUnit * qtyPerUnit == line.BaseQuantity(then));
+        return keepsUnit ? new(line.MaterialId, unit?.Id, qtyPerUnit) : new(line.MaterialId, null, line.BaseQuantity(then));
     }
 
     /// <summary>

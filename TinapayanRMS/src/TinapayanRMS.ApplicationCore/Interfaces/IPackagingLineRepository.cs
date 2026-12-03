@@ -43,12 +43,12 @@ public interface IPackagingLineRepository
     /// Replaces the product's whole packaging line set, leaving its bulk packaging as it is. AuthoredValue is whichever of
     /// QtyPerUnit/UnitsPerPackagingUnit the user actually typed for that line (per
     /// AuthoredField) — the repository derives the other one (ProductRules.ReconcileReciprocal).
-    /// Each line's quantities are in UnitId, one of that material's own units, or in its base unit
+    /// Each line's quantities are in UnitOfMeasureId, a standard unit of that material's kind, or in its base unit
     /// when that's null. Every line must be a packaging material (RawMaterialRules.EnsureUsableAsPackaging).
     /// Rejected while the packaging is linked; unlink it first.
     /// </summary>
     Task SetLinesAsync(
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         CancellationToken cancellationToken);
 }

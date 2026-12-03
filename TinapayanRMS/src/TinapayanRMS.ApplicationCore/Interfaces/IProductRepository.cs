@@ -1,4 +1,4 @@
-﻿using TinapayanRMS.ApplicationCore.Rules;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 
@@ -197,7 +197,7 @@ public closed record PackagingLinkDraft
 /// <param name="Lines">The product's own lines for one pack: none while it links a set.</param>
 /// <param name="SetId">The packaging set its bulk packaging links (PackagingLink.IsBulk), or null for its own lines.</param>
 public sealed record BulkPackagingDraft(
-    IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> Lines,
+    IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> Lines,
     int? Quantity,
     int? SetId = null)
 {
@@ -340,7 +340,7 @@ public interface IProductRepository
         Product product,
         RecipeDraft? recipe,
         PackagingLinkDraft? packagingLink,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
         BulkPackagingDraft? bulkPackaging,
         CostingParameters? costing,
         CancellationToken cancellationToken);
@@ -350,7 +350,7 @@ public interface IProductRepository
         Product product,
         RecipeDraft? recipe,
         PackagingLinkDraft? packagingLink,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
         CostingParameters? costing,
         CancellationToken cancellationToken);
 

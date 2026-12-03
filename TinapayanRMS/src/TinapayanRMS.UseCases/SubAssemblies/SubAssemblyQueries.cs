@@ -11,7 +11,8 @@ public sealed class SubAssemblyQueries(
     ISubAssemblyLineRepository lineRepository,
     ISubAssemblyRoleRepository roleRepository,
     IRawMaterialRepository rawMaterialRepository,
-    IRawMaterialCategoryRepository rawMaterialCategoryRepository) : ISubAssemblyQueries
+    IRawMaterialCategoryRepository rawMaterialCategoryRepository,
+    IUnitOfMeasureRepository unitOfMeasureRepository) : ISubAssemblyQueries
 {
     // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, so a save committing while
     // they run is in none of them, where read side by side each had a moment of its own. SubAssembliesState runs it off the
@@ -23,7 +24,10 @@ public sealed class SubAssemblyQueries(
                 await rawMaterialRepository.GetAllAsync(cancellationToken),
                 await subAssemblyRepository.GetStandaloneAsync(cancellationToken),
                 await subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken),
-                await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken)),
+                await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken))
+            {
+                UnitsOfMeasure = await unitOfMeasureRepository.GetAllAsync(cancellationToken),
+            },
             cancellationToken);
 
     public async Task<SubAssemblyContent> ReadContentAsync(int subAssemblyId, bool isPackagingSet, CancellationToken cancellationToken) =>

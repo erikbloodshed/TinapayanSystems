@@ -80,7 +80,7 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
         await PackagingLineRepository.SetLinesAsync(
             dbContext,
             productId,
-            [.. effectiveLines.Select(l => (l.PackagingMaterialId, l.UnitId, l.AuthoredField,
+            [.. effectiveLines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.AuthoredField,
                 l.AuthoredField == PackagingLineAuthoredField.QtyPerUnit ? l.QtyPerUnit : l.UnitsPerPackagingUnit))],
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -125,7 +125,7 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
     internal static async Task LinkNewSetAsync(
         TinapayanRMSDbContext dbContext,
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         CancellationToken cancellationToken)
     {
         // Read in the caller's transaction, so a product added or renamed by the same save is named as it now is.
@@ -144,7 +144,7 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
         var setId = await SubAssemblyRepository.SavePackagingSetAsync(
             dbContext,
             new SubAssembly { Name = name, RoleId = role.Id },
-            [.. lines.Select(l => (l.PackagingMaterialId, l.UnitId, ProductRules.ReconcileReciprocal(l.AuthoredField, l.AuthoredValue).QtyPerUnit))],
+            [.. lines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, ProductRules.ReconcileReciprocal(l.AuthoredField, l.AuthoredValue).QtyPerUnit))],
             cancellationToken);
 
         await dbContext.PackagingLines.Where(l => l.ProductId == productId && !l.IsBulk).ExecuteDeleteAsync(cancellationToken);

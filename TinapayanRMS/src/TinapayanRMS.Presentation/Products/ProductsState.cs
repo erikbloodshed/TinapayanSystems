@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -143,11 +143,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     public ObservableCollection<SubAssemblyRole> Roles { get; } = [];
 
-    /// <summary>The ingredients only, for a sub-assembly's lines: packaging never goes in a recipe.</summary>
-    public ObservableCollection<RawMaterial> Ingredients { get; } = [];
-
-    /// <summary>The packaging materials only: ingredients never go on a packaging line.</summary>
-    public ObservableCollection<RawMaterial> PackagingMaterials { get; } = [];
+    /// <summary>The ingredients, packaging materials and Units of Measure the forms pick from.</summary>
+    public ProductMaterials Materials { get; } = new();
 
     /// <summary>
     /// Every sub-assembly that could be linked or copied, as last loaded; a section form's LinkableSubAssemblies filters it.
@@ -278,8 +275,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
                 Roles.MergeFrom(read.Roles, r => r.Id);
                 _categoryCache.MergeFrom(read.Categories);
                 TakeTags(read.Tags, read.TagLinks);
-                Ingredients.MergeFrom([.. read.RawMaterials.Where(m => m.Type == RawMaterialType.Ingredient).OrderBy(m => m.Name)], m => m.Id);
-                PackagingMaterials.MergeFrom([.. read.RawMaterials.Where(m => m.Type == RawMaterialType.Packaging).OrderBy(m => m.Name)], m => m.Id);
+                Materials.Merge(read);
 
                 // The Deleted folder and the folders first, so the tree, refreshed as the products merge, files a product
                 // deleted, restored or moved since in its new place in one go. The tree is refreshed again for a change to

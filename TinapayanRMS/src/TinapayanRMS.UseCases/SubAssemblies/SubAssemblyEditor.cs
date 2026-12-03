@@ -51,7 +51,7 @@ public sealed class SubAssemblyEditor(
         var subAssembly = new SubAssembly { Id = request.Id, Name = request.Name, RoleId = request.RoleId, UpdatedAt = request.SavedVersion };
         Func<CancellationToken, Task<int>> save = request.IsPackagingSet
             ? token => subAssemblyRepository.SaveStandalonePackagingAsync(
-                subAssembly, [.. request.PackagingLines.Select(l => (l.PackagingMaterialId, l.UnitId, l.QtyPerSet))], token)
+                subAssembly, [.. request.PackagingLines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet))], token)
             : token => subAssemblyRepository.SaveStandaloneAsync(
                 subAssembly, [.. request.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], token);
 

@@ -36,6 +36,44 @@ public class UnitOfMeasurePersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
+    public async Task A_unit_a_packaging_line_is_costed_through_is_renamed_only_to_a_name_of_the_same_size()
+    {
+        var millimetreId = await SeedUnitOfMeasureAsync("millimeter", "mm");
+        var inchId = await SeedUnitOfMeasureAsync("inch", "in");
+        int productId;
+        await using (var dbContext = CreateDbContext())
+        {
+            var tape = new RawMaterial
+            {
+                Name = "Scotch Tape", Type = RawMaterialType.Packaging, Category = new RawMaterialCategory { Name = "Tapes", Type = RawMaterialCategoryType.Packaging },
+                BaseUnitId = millimetreId, CostPerBaseUnit = 0.01m, BufferedCostPerBaseUnit = 0.01m,
+            };
+            var product = new Product { Name = "Ensaymada" };
+            dbContext.AddRange(tape, product);
+            await dbContext.SaveChangesAsync(Cancellation);
+            productId = product.Id;
+            dbContext.PackagingLines.Add(new PackagingLine
+            {
+                ProductId = productId, PackagingMaterialId = tape.Id, UnitOfMeasureId = inchId,
+                AuthoredField = PackagingLineAuthoredField.QtyPerUnit, QtyPerUnit = 2m, UnitsPerPackagingUnit = 0.5m,
+            });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var toAnotherSize = () => CreateRepository().UpdateAsync(new UnitOfMeasure { Id = inchId, Name = "inch roll", Abbreviation = "iroll" }, Cancellation);
+        var theBaseUnitToAnotherKind = () => CreateRepository().UpdateAsync(new UnitOfMeasure { Id = millimetreId, Name = "tape", Abbreviation = "tp" }, Cancellation);
+
+        await toAnotherSize.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("'inch' can't be renamed 'inch roll': 1 packaging line of Scotch Tape would no longer hold what it does*");
+        await theBaseUnitToAnotherKind.Should().ThrowAsync<BusinessRuleException>().WithMessage("'millimeter' can't be renamed 'tape'*");
+
+        // A name of the same size is fine: "inches" isn't one StandardUnitRules knows, but "in" still is.
+        await CreateRepository().UpdateAsync(new UnitOfMeasure { Id = inchId, Name = "inches", Abbreviation = "in" }, Cancellation);
+        await CreateRepository().UpdateAsync(new UnitOfMeasure { Id = millimetreId, Name = "millimetre", Abbreviation = "mm" }, Cancellation);
+        (await CreateRepository().GetAllAsync(Cancellation)).Select(u => u.Name).Should().Contain(["inches", "millimetre"]);
+    }
+
+    [Test]
     public async Task UpdateAsync_renames_a_unit()
     {
         var repository = CreateRepository();

@@ -30,26 +30,9 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
     private Task<int> SaveSetAsync(string name, int roleId, IReadOnlyList<(int PackagingMaterialId, decimal QtyPerSet)> lines, int id = 0) =>
         SaveSetInUnitsAsync(name, roleId, [.. lines.Select(l => (l.PackagingMaterialId, (int?)null, l.QtyPerSet))], id);
 
-    /// <summary>A set whose lines name the unit they're entered in: null for the material's base unit.</summary>
-    private Task<int> SaveSetInUnitsAsync(string name, int roleId, IReadOnlyList<(int PackagingMaterialId, int? UnitId, decimal QtyPerSet)> lines, int id = 0) =>
+    /// <summary>A set whose lines name the unit of measure they're entered in: null for the material's base unit.</summary>
+    private Task<int> SaveSetInUnitsAsync(string name, int roleId, IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerSet)> lines, int id = 0) =>
         CreateRepository().SaveStandalonePackagingAsync(new SubAssembly { Id = id, Name = name, RoleId = roleId }, lines, Cancellation);
-
-    /// <summary>An alternative unit on a packaging material: one <paramref name="unit"/> is <paramref name="baseUnitsPerUnit"/> base units.</summary>
-    private async Task<int> AddAlternativeUnitAsync(int materialId, string unit, decimal baseUnitsPerUnit)
-    {
-        var unitOfMeasureId = await GetOrCreateUnitOfMeasureAsync(unit, unit);
-
-        await using var dbContext = CreateDbContext();
-        var alternative = new RawMaterialUnit
-        {
-            RawMaterialId = materialId,
-            UnitOfMeasureId = unitOfMeasureId,
-            BaseUnitsPerUnit = baseUnitsPerUnit,
-        };
-        dbContext.RawMaterialUnits.Add(alternative);
-        await dbContext.SaveChangesAsync(Cancellation);
-        return alternative.Id;
-    }
 
     /// <summary>A packaging material with <paramref name="baseUnit"/> as its base unit, costing <paramref name="cost"/> a base unit.</summary>
     private async Task<int> AddPackagingAsync(string name, decimal cost, string baseUnit = "pc")
@@ -108,11 +91,11 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var ribbonId = await AddPackagingAsync("Ribbon", 0.05m, "cm");
-        var rollId = await AddAlternativeUnitAsync(ribbonId, "roll", 1000m);
+        var meterId = await GetOrCreateUnitOfMeasureAsync("m", "m");
         var productId = await AddProductAsync("Ensaymada");
         await CreatePackagingLineRepository().SetLinesAsync(
             productId,
-            [(ribbonId, rollId, PackagingLineAuthoredField.QtyPerUnit, 0.03m), (boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)],
+            [(ribbonId, meterId, PackagingLineAuthoredField.QtyPerUnit, 0.3m), (boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)],
             Cancellation);
         var before = await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation);
 
@@ -120,7 +103,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
             new Product { Id = productId, Name = "Ensaymada" },
             recipe: null,
             new PackagingLinkDraft.NewSet(),
-            [(ribbonId, rollId, PackagingLineAuthoredField.QtyPerUnit, 0.03m), (boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)],
+            [(ribbonId, meterId, PackagingLineAuthoredField.QtyPerUnit, 0.3m), (boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)],
             costing: null,
             Cancellation);
 
@@ -128,14 +111,14 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         set.Name.Should().Be("Ensaymada Packaging");
         set.Role!.IsPackaging.Should().BeTrue();
         set.OwnerProductId.Should().BeNull("it's kept on the Sub-Assemblies screen, for any product to link");
-        (await CreateRepository().GetPackagingLinesAsync(set.Id, Cancellation)).Select(l => (l.PackagingMaterialId, l.UnitId, l.QtyPerSet)).Should()
-            .Equal([(ribbonId, rollId, 0.03m), (boxId, null, 1m)], "the lines as they were, in their units and order, one set per sellable unit");
+        (await CreateRepository().GetPackagingLinesAsync(set.Id, Cancellation)).Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet)).Should()
+            .Equal([(ribbonId, meterId, 0.3m), (boxId, null, 1m)], "the lines as they were, in their units and order, one set per sellable unit");
 
         (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubAssemblyId.Should().Be(set.Id);
         (await CreatePackagingLineRepository().GetForProductAsync(productId, Cancellation)).Should().BeEmpty("the product keeps no lines of its own");
         (await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation))
-            .Select(l => (l.PackagingMaterialId, l.UnitId, l.QtyPerUnit)).Should()
-            .Equal(before.Select(l => (l.PackagingMaterialId, l.UnitId, l.QtyPerUnit)), "its packaging reads, and so costs, as it did");
+            .Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerUnit)).Should()
+            .Equal(before.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerUnit)), "its packaging reads, and so costs, as it did");
     }
 
     [Test]
@@ -287,7 +270,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         lines.Select(l => (l.PackagingMaterialId, l.QtyPerUnit, l.AuthoredField)).Should().Equal(
             (boxId, 1m, PackagingLineAuthoredField.QtyPerUnit),
             (ribbonId, 30m, PackagingLineAuthoredField.QtyPerUnit));
-        lines.Should().OnlyContain(l => l.ProductId == productId && l.UnitId == null && l.PackagingMaterial != null);
+        lines.Should().OnlyContain(l => l.ProductId == productId && l.UnitOfMeasureId == null && l.PackagingMaterial != null);
         var link = await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation);
         link!.LinkedSubAssembly!.Name.Should().Be("Gift Box Set");
         link.LinkedProductId.Should().BeNull();
@@ -464,55 +447,58 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task A_set_line_keeps_the_alternative_unit_it_was_entered_in_and_is_costed_through_it()
+    public async Task A_set_line_keeps_the_unit_of_measure_it_was_entered_in_and_is_costed_through_it()
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var ribbonId = await AddPackagingAsync("Ribbon", 0.05m, "cm");
-        var rollId = await AddAlternativeUnitAsync(ribbonId, "roll", 1000m);
+        var meterId = await GetOrCreateUnitOfMeasureAsync("m", "m");
 
-        var setId = await SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(ribbonId, rollId, 1m)]);
+        var setId = await SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(ribbonId, meterId, 1m)]);
 
         var line = (await CreateRepository().GetPackagingLinesAsync(setId, Cancellation)).Should().ContainSingle().Subject;
-        line.QtyPerSet.Should().Be(1m, "one roll is what was typed, not the 1,000 cm it comes to");
-        line.UnitId.Should().Be(rollId);
-        line.Unit!.BaseUnitsPerUnit.Should().Be(1000m, "the read brings the unit back, so the line can be costed and shown");
-        line.Unit.UnitOfMeasure!.Abbreviation.Should().Be("roll");
+        line.QtyPerSet.Should().Be(1m, "one metre is what was typed, not the 100 cm it comes to");
+        line.UnitOfMeasureId.Should().Be(meterId);
+        line.UnitOfMeasure!.Abbreviation.Should().Be("m", "the read brings the unit back, so the line can be costed and shown");
 
         var productId = await AddProductAsync("Gift Ensaymada");
         await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
 
         var resolved = (await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation))
             .Should().ContainSingle().Subject;
-        resolved.UnitId.Should().Be(rollId, "a product linking the set reads the line in the unit the set holds it in");
+        resolved.UnitOfMeasureId.Should().Be(meterId, "a product linking the set reads the line in the unit the set holds it in");
         ProductRules.CalculatePackagingLineCost(
-            resolved.PackagingMaterial!.BufferedCostPerBaseUnit, resolved.QtyPerUnit, resolved.Unit?.BaseUnitsPerUnit)
-            .Should().Be(50m, "1 roll is 1,000 cm at ₱0.05");
+            resolved.PackagingMaterial!.BufferedCostPerBaseUnit,
+            resolved.QtyPerUnit,
+            StandardUnitRules.BaseUnitsPerUnit(resolved.UnitOfMeasure!, RawMaterialType.Packaging, resolved.PackagingMaterial.BaseUnit))
+            .Should().Be(5m, "1 m is 100 cm at ₱0.05");
     }
 
     [Test]
-    public async Task A_set_line_cant_be_entered_in_another_materials_unit()
+    public async Task A_line_in_a_unit_that_isnt_a_standard_unit_of_its_materials_kind_is_refused()
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var ribbonId = await AddPackagingAsync("Ribbon", 0.05m, "cm");
         var boxId = await AddPackagingAsync("Gift Box", 30m);
-        var rollId = await AddAlternativeUnitAsync(ribbonId, "roll", 1000m);
+        var pieceId = await GetOrCreateUnitOfMeasureAsync("pc", "pc");
+        var meterId = await GetOrCreateUnitOfMeasureAsync("m", "m");
 
-        var act = () => SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(boxId, rollId, 1m)]);
+        var ribbonInPieces = () => SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(ribbonId, pieceId, 1m)]);
+        var boxInMeters = () => SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(boxId, meterId, 1m)]);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*must be one of that material's own units*");
+        await ribbonInPieces.Should().ThrowAsync<BusinessRuleException>().WithMessage("A packaging set line's unit must be cm or a standard unit of its kind*");
+        await boxInMeters.Should().ThrowAsync<BusinessRuleException>().WithMessage("A packaging set line's unit must be pc or a standard unit of its kind*");
     }
 
     [Test]
-    public async Task A_unit_a_set_line_is_entered_in_cant_be_deleted()
+    public async Task A_unit_of_measure_a_set_line_is_entered_in_cant_be_deleted()
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var ribbonId = await AddPackagingAsync("Ribbon", 0.05m, "cm");
-        var rollId = await AddAlternativeUnitAsync(ribbonId, "roll", 1000m);
-        await SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(ribbonId, rollId, 1m)]);
+        var meterId = await GetOrCreateUnitOfMeasureAsync("m", "m");
+        await SaveSetInUnitsAsync("Gift Box Set", packagingRoleId, [(ribbonId, meterId, 1m)]);
 
-        var act = () => new RawMaterialUnitRepository(CreateDbContextFactory())
-            .DeleteAsync(rollId, Cancellation);
+        var act = () => new UnitOfMeasureRepository(CreateDbContextFactory()).DeleteAsync(meterId, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*packaging set line*");
+        (await act.Should().ThrowAsync<Npgsql.PostgresException>()).Which.SqlState.Should().Be("23001", "the line's Restrict foreign key refuses it, which Failure words as in use");
     }
 }

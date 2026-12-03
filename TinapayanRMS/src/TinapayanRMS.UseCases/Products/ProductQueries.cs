@@ -86,6 +86,7 @@ public sealed class ProductQueries(
     ICostingDefaultsRepository costingDefaultsRepository,
     IPackagingLinkRepository packagingLinkRepository,
     IPackagingLineRepository packagingLineRepository,
+    IUnitOfMeasureRepository unitOfMeasureRepository,
     SavedProductReader savedProducts) : IProductQueries
 {
     // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, in one Repeatable Read
@@ -122,6 +123,7 @@ public sealed class ProductQueries(
         var componentCosts = await savedProducts.ReadComponentCostsAsync(componentIds, cancellationToken);
         var tags = await tagRepository.GetAllAsync(cancellationToken);
         var tagLinks = await tagRepository.GetLinksAsync(cancellationToken);
+        var unitsOfMeasure = await unitOfMeasureRepository.GetAllAsync(cancellationToken);
 
         return new ProductsLoad(
             Roles: roles,
@@ -142,6 +144,7 @@ public sealed class ProductQueries(
             BulkPackagingLinks = packagingLinks.Where(link => link.IsBulk).ToDictionary(link => link.ProductId),
             Tags = tags,
             TagLinks = tagLinks,
+            UnitsOfMeasure = unitsOfMeasure,
         };
     }
 

@@ -176,7 +176,7 @@ public class SubAssemblyDraftTests
         public World()
         {
             Load(costsChanged: false, renamed: false);
-            Draft = new SubAssemblyDraft(this, _ => { }, Roles, Ingredients, PackagingMaterials);
+            Draft = new SubAssemblyDraft(this, _ => { }, Roles, Ingredients, PackagingMaterials, unitsOfMeasure: []);
             History = new UndoHistory<SubAssemblyFormSnapshot>(() => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring);
             Draft.Changed += History.RefreshDirty;
             Draft.Clear(role: null);
@@ -288,7 +288,7 @@ public class SubAssemblyDraftTests
                 })],
                 [.. request.PackagingLines.Select((l, i) => new SubAssemblyPackagingLine
                 {
-                    PackagingMaterialId = l.PackagingMaterialId, UnitId = l.UnitId, QtyPerSet = l.QtyPerSet, SortOrder = i,
+                    PackagingMaterialId = l.PackagingMaterialId, UnitOfMeasureId = l.UnitOfMeasureId, QtyPerSet = l.QtyPerSet, SortOrder = i,
                 })]));
             History.MarkClean();
 
@@ -301,7 +301,7 @@ public class SubAssemblyDraftTests
         private static string Written(SubAssemblySaveRequest request) =>
             $"{request.Name}|{request.RoleId}|{request.IsPackagingSet}|"
             + string.Join(";", request.Lines.Select(l => $"{l.Ingredient.Id}:{l.Grams}:{l.IsFormulaBase}:{l.AuthoredBakersPercent}"))
-            + "|" + string.Join(";", request.PackagingLines.Select(l => $"{l.PackagingMaterialId}:{l.UnitId}:{l.QtyPerSet}"));
+            + "|" + string.Join(";", request.PackagingLines.Select(l => $"{l.PackagingMaterialId}:{l.UnitOfMeasureId}:{l.QtyPerSet}"));
 
         /// <summary>After a load, the role and every line refer to the load's copies, so their names and costs are the ones saved now.</summary>
         private void ShouldReferToTheFreshCopies(Load load)

@@ -99,7 +99,7 @@ public sealed class VersionedSaves(
         Product product,
         RecipeDraft? recipe,
         PackagingLinkDraft? packagingLink,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
         BulkPackagingDraft? bulkPackaging,
         CostingParameters? costing,
         bool changesSharing,

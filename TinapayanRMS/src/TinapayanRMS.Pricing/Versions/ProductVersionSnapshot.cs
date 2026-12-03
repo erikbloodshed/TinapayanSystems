@@ -55,18 +55,19 @@ public static class ProductVersionSnapshot
         }
 
         // As the Packaging tab shows them (PackagingLineRow.FromSaved): a line saved as pieces per unit is its quantity per
-        // unit, in its unit while the material still has that unit, else in the base unit. Its bulk packaging after, each
-        // line's quantity per bulk pack.
+        // unit, in its unit of measure while that's a standard unit of the material's kind, else in the base unit. Its bulk
+        // packaging after, each line's quantity per bulk pack.
         List<VersionPackagingLine> packaging = [];
         foreach (var line in detail.Lines.Concat(detail.BulkLines))
         {
             Use(line.PackagingMaterial);
             var authoredValue = line.AuthoredField == PackagingLineAuthoredField.QtyPerUnit ? line.QtyPerUnit : line.UnitsPerPackagingUnit;
             var qtyPerUnit = ProductRules.ReconcileReciprocal(line.AuthoredField, authoredValue).QtyPerUnit;
-            int? unitId = line.UnitId is { } id && PricedPackagingLine.UnitChoices(line.PackagingMaterial, CostBasis.Buffered).Any(c => c.Key == id)
-                ? id
+            var unit = line.UnitOfMeasure is { } u && line.PackagingMaterial is { } material
+                && StandardUnitRules.StandardUnitsOf([u], material.Type, material.BaseUnit).Count > 0
+                ? ToVersionUnit(u)
                 : null;
-            packaging.Add(new VersionPackagingLine(line.PackagingMaterialId, unitId, qtyPerUnit, line.IsBulk));
+            packaging.Add(new VersionPackagingLine(line.PackagingMaterialId, UnitId: null, qtyPerUnit, line.IsBulk, unit));
         }
 
         var costing = detail.Costing;
@@ -198,20 +199,7 @@ public static class ProductVersionSnapshot
             }));
         }
 
-        List<PackagingLine> PackagingOf(bool isBulk) =>
-        [
-            .. content.PackagingLines.Where(l => l.IsBulk == isBulk).Select((l, sortOrder) => new PackagingLine
-            {
-                ProductId = productId,
-                PackagingMaterialId = l.MaterialId,
-                PackagingMaterial = MaterialOf(l.MaterialId),
-                UnitId = l.UnitId,
-                QtyPerUnit = l.QtyPerUnit,
-                AuthoredField = PackagingLineAuthoredField.QtyPerUnit,
-                SortOrder = sortOrder,
-                IsBulk = isBulk,
-            }),
-        ];
+        List<PackagingLine> PackagingOf(bool isBulk) => PackagingLinesOf(content, productId, isBulk, MaterialOf);
         var packaging = PackagingOf(isBulk: false);
 
         var costing = content.Costing is { } c
@@ -261,6 +249,35 @@ public static class ProductVersionSnapshot
         return (product, detail);
     }
 
+    /// <summary>
+    /// The version's packaging lines, or its bulk packaging's (<paramref name="isBulk"/>), as the product's: a line of a
+    /// version saved before alternative units were retired (2026-12-04) in the unit of measure it comes to
+    /// (VersionPackagingLine.InUnitOfMeasure).
+    /// </summary>
+    private static List<PackagingLine> PackagingLinesOf(ProductVersionContent content, int productId, bool isBulk, Func<int, RawMaterial> materialOf)
+    {
+        var versionMaterials = content.Materials.ToDictionary(m => m.Id);
+        return
+        [
+            .. content.PackagingLines.Where(l => l.IsBulk == isBulk).Select((l, sortOrder) =>
+            {
+                var (unit, qtyPerUnit) = l.InUnitOfMeasure(versionMaterials.GetValueOrDefault(l.MaterialId));
+                return new PackagingLine
+                {
+                    ProductId = productId,
+                    PackagingMaterialId = l.MaterialId,
+                    PackagingMaterial = materialOf(l.MaterialId),
+                    UnitOfMeasureId = unit?.Id,
+                    UnitOfMeasure = unit?.ToUnitOfMeasure(),
+                    QtyPerUnit = qtyPerUnit,
+                    AuthoredField = PackagingLineAuthoredField.QtyPerUnit,
+                    SortOrder = sortOrder,
+                    IsBulk = isBulk,
+                };
+            }),
+        ];
+    }
+
     private static VersionMaterial ToVersionMaterial(RawMaterial material) =>
         new(
             material.Id,
@@ -269,11 +286,9 @@ public static class ProductVersionSnapshot
             material.BaseUnit is { } baseUnit ? ToVersionUnit(baseUnit) : null,
             material.CostPerBaseUnit,
             material.BufferedCostPerBaseUnit,
-            [
-                .. material.Units
-                    .Where(u => u.UnitOfMeasure is not null)
-                    .Select(u => new VersionMaterialUnit(u.Id, ToVersionUnit(u.UnitOfMeasure!), u.BaseUnitsPerUnit, u.Description)),
-            ]);
+
+            // Since 2026-12-04 a line names its unit of measure itself, so no alternative units are recorded.
+            []);
 
     private static VersionUnitOfMeasure ToVersionUnit(UnitOfMeasure unit) => new(unit.Id, unit.Name, unit.Abbreviation);
 
@@ -289,18 +304,6 @@ public static class ProductVersionSnapshot
             BaseUnit = baseUnit,
             CostPerBaseUnit = material.CostPerBaseUnit,
             BufferedCostPerBaseUnit = material.BufferedCostPerBaseUnit,
-            Units =
-            [
-                .. material.Units.Select(u => new RawMaterialUnit
-                {
-                    Id = u.Id,
-                    RawMaterialId = material.Id,
-                    UnitOfMeasureId = u.UnitOfMeasure.Id,
-                    UnitOfMeasure = ToUnitOfMeasure(u.UnitOfMeasure),
-                    BaseUnitsPerUnit = u.BaseUnitsPerUnit,
-                    Description = u.Description,
-                }),
-            ],
         };
     }
 

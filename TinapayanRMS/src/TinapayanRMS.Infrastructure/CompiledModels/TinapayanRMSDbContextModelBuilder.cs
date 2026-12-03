@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("0d8a852f-5a25-45c2-a32d-26719eff9170"), entityTypeCount: 31)
+        : base(skipDetectChanges: false, modelId: new Guid("45d6130c-e67c-4189-9527-cc8e2533694f"), entityTypeCount: 31)
     {
     }
 
@@ -55,7 +55,7 @@ public partial class TinapayanRMSDbContextModel
         IngredientAddInLineEntityType.CreateForeignKey2(ingredientAddInLine, rawMaterial);
         PackagingLineEntityType.CreateForeignKey1(packagingLine, rawMaterial);
         PackagingLineEntityType.CreateForeignKey2(packagingLine, product);
-        PackagingLineEntityType.CreateForeignKey3(packagingLine, rawMaterialUnit);
+        PackagingLineEntityType.CreateForeignKey3(packagingLine, unitOfMeasure);
         PackagingLinkEntityType.CreateForeignKey1(packagingLink, product);
         PackagingLinkEntityType.CreateForeignKey2(packagingLink, subAssembly);
         PackagingLinkEntityType.CreateForeignKey3(packagingLink, product);
@@ -94,7 +94,7 @@ public partial class TinapayanRMSDbContextModel
         SubAssemblyLineEntityType.CreateForeignKey2(subAssemblyLine, subAssembly);
         SubAssemblyPackagingLineEntityType.CreateForeignKey1(subAssemblyPackagingLine, rawMaterial);
         SubAssemblyPackagingLineEntityType.CreateForeignKey2(subAssemblyPackagingLine, subAssembly);
-        SubAssemblyPackagingLineEntityType.CreateForeignKey3(subAssemblyPackagingLine, rawMaterialUnit);
+        SubAssemblyPackagingLineEntityType.CreateForeignKey3(subAssemblyPackagingLine, unitOfMeasure);
         UsageAddInLineEntityType.CreateForeignKey1(usageAddInLine, rawMaterial);
         UsageAddInLineEntityType.CreateForeignKey2(usageAddInLine, productSubAssemblyUsage);
         UsageSectionLineEntityType.CreateForeignKey1(usageSectionLine, subAssembly);

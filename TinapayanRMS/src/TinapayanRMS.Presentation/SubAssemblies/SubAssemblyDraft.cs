@@ -24,15 +24,17 @@ public sealed class SubAssemblyDraft : ObservableState
     /// <param name="roles">The roles as the screen last loaded them, which <see cref="Role"/> is one of.</param>
     /// <param name="ingredients">The ingredients as the screen last loaded them, which a recipe's line prices itself from.</param>
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, for a packaging set's lines.</param>
+    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a set's line offers.</param>
     public SubAssemblyDraft(
         IUndoRecorder recorder,
         Action<string?> showError,
         IReadOnlyList<SubAssemblyRole> roles,
         IReadOnlyList<RawMaterial> ingredients,
-        IReadOnlyList<RawMaterial> packagingMaterials)
+        IReadOnlyList<RawMaterial> packagingMaterials,
+        IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         _roles = roles;
-        PackagingSet = new SubAssemblyPackagingSet(packagingMaterials, _updates);
+        PackagingSet = new SubAssemblyPackagingSet(packagingMaterials, unitsOfMeasure, _updates);
         Batch = new SubAssemblyBatch(recorder, showError, ingredients, _updates, () => !IsPackaging);
 
         // Every change to anything the draft holds, its lines' cells included, moves its version: what's worked out from
@@ -156,7 +158,7 @@ public sealed class SubAssemblyDraft : ObservableState
     {
         var name = Name.Trim();
         return IsPackaging
-            ? new SubAssemblySaveRequest(id, name, Role!.Id, true, savedVersion, [], [.. PackagingSet.CurrentLines().Select(l => new PackagingLineDraft(l.PackagingMaterialId, l.UnitId, l.QtyPerUnit))])
+            ? new SubAssemblySaveRequest(id, name, Role!.Id, true, savedVersion, [], [.. PackagingSet.CurrentLines().Select(l => new PackagingLineDraft(l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerUnit))])
             : new SubAssemblySaveRequest(
                 id, name, Role?.Id ?? 0, false, savedVersion,
                 [.. IngredientLineRow.CompleteLines(Batch.Lines, name).Select(l => new IngredientLineDraft(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],

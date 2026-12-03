@@ -155,7 +155,8 @@ public class SubAssemblyEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new SubAssemblyLineRepository(factory),
             new SubAssemblyRoleRepository(factory),
             new RawMaterialRepository(factory),
-            new RawMaterialCategoryRepository(factory));
+            new RawMaterialCategoryRepository(factory),
+            new UnitOfMeasureRepository(factory));
     }
 
     private SubAssemblyEditor CreateEditor(bool asksAboutCosts = false)

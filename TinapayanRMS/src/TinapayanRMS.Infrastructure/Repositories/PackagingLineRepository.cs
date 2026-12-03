@@ -181,8 +181,8 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
                     ProductId = productId,
                     PackagingMaterialId = l.PackagingMaterialId,
                     PackagingMaterial = l.PackagingMaterial,
-                    UnitId = l.UnitId,
-                    Unit = l.Unit,
+                    UnitOfMeasureId = l.UnitOfMeasureId,
+                    UnitOfMeasure = l.UnitOfMeasure,
                     QtyPerUnit = qtyPerUnit,
                     UnitsPerPackagingUnit = unitsPerPackagingUnit,
                     AuthoredField = PackagingLineAuthoredField.QtyPerUnit,
@@ -193,7 +193,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
 
     public async Task SetLinesAsync(
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         CancellationToken cancellationToken)
     {
         // The old lines' delete, which runs at once, and the new lines' insert commit together.
@@ -210,7 +210,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
     internal static async Task SetLinesAsync(
         TinapayanRMSDbContext dbContext,
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         CancellationToken cancellationToken)
     {
         var isLinked = await dbContext.PackagingLinks.AnyAsync(l => l.ProductId == productId && !l.IsBulk, cancellationToken);
@@ -230,7 +230,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
     internal static async Task SetBulkLinesAsync(
         TinapayanRMSDbContext dbContext,
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         CancellationToken cancellationToken)
     {
         if (lines.Count > 0 && await dbContext.PackagingLinks.AnyAsync(l => l.ProductId == productId && l.IsBulk, cancellationToken))
@@ -248,7 +248,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
     private static async Task ReplaceLinesAsync(
         TinapayanRMSDbContext dbContext,
         int productId,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> lines,
         bool isBulk,
         CancellationToken cancellationToken)
     {
@@ -261,7 +261,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
             throw new BusinessRuleException($"Product {productId} does not exist.");
         }
 
-        await LineChecks.EnsureUsablePackagingAsync(dbContext, [.. lines.Select(l => (l.PackagingMaterialId, l.UnitId))], "packaging line", cancellationToken);
+        await LineChecks.EnsureUsablePackagingAsync(dbContext, [.. lines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId))], "packaging line", cancellationToken);
 
         await dbContext.PackagingLines
             .Where(l => l.ProductId == productId && l.IsBulk == isBulk)
@@ -274,7 +274,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
             {
                 ProductId = productId,
                 PackagingMaterialId = l.PackagingMaterialId,
-                UnitId = l.UnitId,
+                UnitOfMeasureId = l.UnitOfMeasureId,
                 QtyPerUnit = qtyPerUnit,
                 UnitsPerPackagingUnit = unitsPerPackagingUnit,
                 AuthoredField = l.AuthoredField,

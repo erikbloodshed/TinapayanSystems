@@ -19,10 +19,19 @@ public sealed class PackagingLine
 
     public RawMaterial? PackagingMaterial { get; set; }
 
-    /// <summary>The unit this line's quantities are entered in: one of the material's own units, or null for its base unit.</summary>
-    public int? UnitId { get; set; }
+    /// <summary>
+    /// The unit this line's quantities are entered in: a standard unit of the base unit's kind (an inch of tape measured in
+    /// millimetres, StandardUnitRules), or null for its base unit.
+    /// </summary>
+    public int? UnitOfMeasureId { get; set; }
 
-    public RawMaterialUnit? Unit { get; set; }
+    public UnitOfMeasure? UnitOfMeasure { get; set; }
+
+    /// <summary>
+    /// The alternative unit (RawMaterialUnit) the line was entered in before those were retired (2026-12-04), column
+    /// <c>unit_id</c>: read only by PackagingLineUnitsUpgrade, which moves it onto <see cref="UnitOfMeasureId"/> and clears it.
+    /// </summary>
+    public int? LegacyUnitId { get; set; }
 
     /// <summary>Amount of the packaging material, in the line's unit, used by one sellable unit of the product.</summary>
     public decimal QtyPerUnit { get; set; }

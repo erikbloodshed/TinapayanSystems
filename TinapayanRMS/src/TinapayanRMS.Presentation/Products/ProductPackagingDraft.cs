@@ -33,16 +33,17 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 {
     private readonly IProductPackagingDraftHost _host;
     private readonly IReadOnlyList<RawMaterial> _packagingMaterials;
+    private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
     private readonly List<IDisposable> _subscriptions = [];
 
     /// <summary>The key of the link last loaded or saved, or null for none: Save writes the link only when it differs.</summary>
     private int? _savedLinkKey;
 
     /// <summary>The lines last loaded, so Save only sends them when they changed.</summary>
-    private List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> _savedLines = [];
+    private List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> _savedLines = [];
 
     /// <summary>The bulk lines last loaded, so Save only sends the bulk packaging when it changed.</summary>
-    private List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> _savedBulkLines = [];
+    private List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> _savedBulkLines = [];
 
     /// <summary>How many products a bulk pack held as last loaded.</summary>
     private int? _savedBulkQuantity;
@@ -52,10 +53,12 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     /// <param name="host">The form: the cost basis the rows are priced at.</param>
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, which a row prices itself from.</param>
-    public ProductPackagingDraft(IProductPackagingDraftHost host, IReadOnlyList<RawMaterial> packagingMaterials)
+    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a row offers.</param>
+    public ProductPackagingDraft(IProductPackagingDraftHost host, IReadOnlyList<RawMaterial> packagingMaterials, IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         _host = host;
         _packagingMaterials = packagingMaterials;
+        _unitsOfMeasure = unitsOfMeasure;
 
         // Every row put in a table, however it got there (a product read, an undo, a link or copy), is priced at the
         // screen's costs, buffered or not; the add rows' factories see to a row still being typed.
@@ -92,10 +95,13 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     public IEnumerable<PackagingLineRow> AllLineEdits => LineEdits.Concat(BulkEdits);
 
     /// <summary>A new row for a table's add row: it offers its material's units and prices itself before it's committed.</summary>
-    public PackagingLineRow NewRow() => new(FindMaterial) { CostBasis = _host.CostBasis };
+    public PackagingLineRow NewRow() => new(FindMaterial, _unitsOfMeasure) { CostBasis = _host.CostBasis };
 
     /// <summary>A packaging material as the screen last loaded it, for a row that prices itself.</summary>
     public RawMaterial? FindMaterial(int id) => _packagingMaterials.FirstOrDefault(m => m.Id == id);
+
+    /// <summary>The shop's Units of Measure as the screen last loaded them, whose standard units a row offers.</summary>
+    public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure => _unitsOfMeasure;
 
     private int? _bulkQuantity;
     /// <summary>How many products one bulk pack holds (Product.BulkPackagingQuantity), typed beside its table; null until it is.</summary>
@@ -368,7 +374,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
             ShowBulkLink(savedBulkLink);
             if (!AsTyped(bulkLines).SequenceEqual(_savedBulkLines))
             {
-                ShowBulkLines(bulkLines.Select(PackagingLineRow.FromSaved));
+                ShowBulkLines(bulkLines.Select(l => PackagingLineRow.FromSaved(l, _unitsOfMeasure)));
                 _savedBulkLines = CurrentBulkLines();
                 changed = true;
             }
@@ -413,7 +419,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// <summary>Shows <paramref name="lines"/> as saved, and makes them what Save compares against.</summary>
     public void LoadLines(IReadOnlyList<PackagingLine> lines)
     {
-        ShowLines(lines.Select(PackagingLineRow.FromSaved));
+        ShowLines(lines.Select(l => PackagingLineRow.FromSaved(l, _unitsOfMeasure)));
         _savedLines = CurrentLines();
     }
 
@@ -436,12 +442,12 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     }
 
     /// <summary>Saved lines as the rows they show would be read back (<see cref="CurrentLines"/>): each quantity per unit, in its unit.</summary>
-    private static IEnumerable<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> AsTyped(IEnumerable<PackagingLine> lines) =>
+    private static IEnumerable<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> AsTyped(IEnumerable<PackagingLine> lines) =>
         lines.Select(line =>
         {
             var authoredValue = line.AuthoredField == PackagingLineAuthoredField.QtyPerUnit ? line.QtyPerUnit : line.UnitsPerPackagingUnit;
             var qtyPerUnit = ProductRules.ReconcileReciprocal(line.AuthoredField, authoredValue).QtyPerUnit;
-            return (line.PackagingMaterialId, line.UnitId, PackagingLineAuthoredField.QtyPerUnit, qtyPerUnit);
+            return (line.PackagingMaterialId, line.UnitOfMeasureId, PackagingLineAuthoredField.QtyPerUnit, qtyPerUnit);
         });
 
     /// <summary>
@@ -453,7 +459,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
         var target = link is null ? null : PackagingLinkTarget.From(link);
         _savedBulkLinkKey = target?.Key;
         ShowBulkLink(target);
-        ShowBulkLines(lines.Select(PackagingLineRow.FromSaved));
+        ShowBulkLines(lines.Select(l => PackagingLineRow.FromSaved(l, _unitsOfMeasure)));
         BulkQuantity = lines.Count > 0 || target is not null ? quantity : null;
         _savedBulkLines = CurrentBulkLines();
         _savedBulkQuantity = BulkQuantity;
@@ -491,26 +497,26 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
         LineEdits.Clear();
         foreach (var line in snapshot.Lines)
         {
-            LineEdits.Add(PackagingLineRow.Restore(line, FindMaterial));
+            LineEdits.Add(PackagingLineRow.Restore(line, FindMaterial, _unitsOfMeasure));
         }
 
         ShowBulkLink(snapshot.BulkLink);
         BulkEdits.Clear();
         foreach (var line in snapshot.BulkLines)
         {
-            BulkEdits.Add(PackagingLineRow.Restore(line, FindMaterial));
+            BulkEdits.Add(PackagingLineRow.Restore(line, FindMaterial, _unitsOfMeasure));
         }
 
         BulkQuantity = snapshot.BulkQuantity;
     }
 
     /// <summary>The packaging lines as they're typed, those filled in; a line half filled in is refused (BusinessRuleException).</summary>
-    public List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> CurrentLines() =>
-        [.. PackagingLineRow.CompleteLines(LineEdits).Select(l => (l.PackagingMaterial.Id, l.UnitId, PackagingLineAuthoredField.QtyPerUnit, l.QtyPerUnit))];
+    public List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> CurrentLines() =>
+        [.. PackagingLineRow.CompleteLines(LineEdits).Select(l => (l.PackagingMaterial.Id, l.UnitOfMeasureId, PackagingLineAuthoredField.QtyPerUnit, l.QtyPerUnit))];
 
     /// <summary>The bulk lines as they're typed, each quantity per pack, those filled in; one half filled in is refused (BusinessRuleException).</summary>
-    public List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> CurrentBulkLines() =>
-        [.. PackagingLineRow.CompleteLines(BulkEdits, "pack").Select(l => (l.PackagingMaterial.Id, l.UnitId, PackagingLineAuthoredField.QtyPerUnit, l.QtyPerUnit))];
+    public List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)> CurrentBulkLines() =>
+        [.. PackagingLineRow.CompleteLines(BulkEdits, "pack").Select(l => (l.PackagingMaterial.Id, l.UnitOfMeasureId, PackagingLineAuthoredField.QtyPerUnit, l.QtyPerUnit))];
 
     /// <summary>
     /// The bulk packaging, its lines or the set it links and how many products a pack holds, when any differs from what was
@@ -533,7 +539,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// The packaging lines when they differ from those last loaded, else null. Linked packaging is never saved here. Lines
     /// moving to the Sub-Assemblies screen always go, since they're what the new packaging set is made of.
     /// </summary>
-    public List<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? ChangedLines()
+    public List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? ChangedLines()
     {
         if (IsPackagingLinked)
         {

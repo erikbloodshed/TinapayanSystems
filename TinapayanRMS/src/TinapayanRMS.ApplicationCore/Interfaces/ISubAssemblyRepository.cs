@@ -37,17 +37,17 @@ public interface ISubAssemblyRepository
     /// </summary>
     Task<int> SaveStandaloneAsync(SubAssembly subAssembly, IReadOnlyList<RecipeLine> lines, CancellationToken cancellationToken);
 
-    /// <summary>A packaging set's lines, each with its material, the material's base unit and alternative units.</summary>
+    /// <summary>A packaging set's lines, each with its material, the material's base unit, and its unit of measure.</summary>
     Task<IReadOnlyList<SubAssemblyPackagingLine>> GetPackagingLinesAsync(int subAssemblyId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Adds (Id 0) or updates a packaging set — a sub-assembly in the Packaging role — and replaces its
-    /// lines (packaging materials, per set, each in <c>UnitId</c>, one of that material's own units, or in its base
+    /// lines (packaging materials, per set, each in <c>UnitOfMeasureId</c>, a standard unit of that material's kind, or in its base
     /// unit when that's null), in one transaction; every product whose packaging links it follows. A saved recipe
     /// can't become a set. Returns its id.
     /// </summary>
     Task<int> SaveStandalonePackagingAsync(
-        SubAssembly subAssembly, IReadOnlyList<(int PackagingMaterialId, int? UnitId, decimal QtyPerSet)> lines, CancellationToken cancellationToken);
+        SubAssembly subAssembly, IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerSet)> lines, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gives each sub-assembly another role, all in one transaction, and changes nothing else: the Sub-Assemblies list's

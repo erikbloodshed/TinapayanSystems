@@ -262,7 +262,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
         Product product,
         RecipeDraft? recipe,
         PackagingLinkDraft? packagingLink,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
         CostingParameters? costing,
         CancellationToken cancellationToken) =>
         SaveAsync(product, recipe, packagingLink, packagingLines, bulkPackaging: null, costing, cancellationToken);
@@ -271,7 +271,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
         Product product,
         RecipeDraft? recipe,
         PackagingLinkDraft? packagingLink,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? packagingLines,
         BulkPackagingDraft? bulkPackaging,
         CostingParameters? costing,
         CancellationToken cancellationToken)

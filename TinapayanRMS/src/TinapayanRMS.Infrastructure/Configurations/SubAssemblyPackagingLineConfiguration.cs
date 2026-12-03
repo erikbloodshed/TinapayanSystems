@@ -22,12 +22,15 @@ public sealed class SubAssemblyPackagingLineConfiguration : IEntityTypeConfigura
             .HasForeignKey(l => l.PackagingMaterialId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // The unit the quantity is entered in, when it isn't the material's base unit. A unit a set line uses
-        // can't be deleted (RawMaterialUnitRepository.DeleteAsync says which sets are on it).
-        builder.HasOne(l => l.Unit)
+        // The unit the quantity is entered in, when it isn't the material's base unit. A unit of measure a set line uses
+        // can't be deleted: the key refuses it, which Failure words as in use.
+        builder.HasOne(l => l.UnitOfMeasure)
             .WithMany()
-            .HasForeignKey(l => l.UnitId)
+            .HasForeignKey(l => l.UnitOfMeasureId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // The retired alternative unit, kept until the shop has run PackagingLineUnitsUpgrade (the build plan's open items).
+        builder.Property(l => l.LegacyUnitId).HasColumnName("unit_id");
 
         builder.HasIndex(l => new { l.SubAssemblyId, l.PackagingMaterialId }).IsUnique();
     }

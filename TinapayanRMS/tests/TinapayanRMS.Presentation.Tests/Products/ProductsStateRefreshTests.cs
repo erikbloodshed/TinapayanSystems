@@ -237,7 +237,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
             lines.Should().HaveCount(2);
             lines.Should().AllSatisfy(l =>
             {
-                l.UnitId.Should().BeNull("a line is always in its material's base unit");
+                l.UnitOfMeasureId.Should().BeNull("a line is in its material's base unit unless another is picked");
                 l.AuthoredField.Should().Be(PackagingLineAuthoredField.QtyPerUnit);
             });
             lines[0].PackagingMaterialId.Should().Be(boxId);
@@ -256,27 +256,28 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
     public Task A_packaging_line_saved_in_another_unit_shows_in_that_unit_with_what_it_comes_to_in_base_units() => UiThread.RunAsync(async () =>
     {
         var productId = await AddProductAsync("Gift loaf");
-        int rollId;
+        int meterId;
         await using (var dbContext = CreateDbContext())
         {
-            var roll = new RawMaterialUnit { UnitOfMeasure = new UnitOfMeasure { Name = "roll", Abbreviation = "roll" }, BaseUnitsPerUnit = 1000m };
+            var meter = new UnitOfMeasure { Name = "meter", Abbreviation = "m" };
             var ribbon = new RawMaterial
             {
                 Name = "Ribbon", Type = RawMaterialType.Packaging, Category = new RawMaterialCategory { Name = "Packaging" },
                 BaseUnit = new UnitOfMeasure { Name = "centimeter", Abbreviation = "cm" },
-                CostPerBaseUnit = 0.02m, BufferedCostPerBaseUnit = 0.02m, Units = [roll],
+                CostPerBaseUnit = 0.02m, BufferedCostPerBaseUnit = 0.02m,
             };
             dbContext.RawMaterials.Add(ribbon);
+            dbContext.UnitsOfMeasure.Add(meter);
             await dbContext.SaveChangesAsync(Cancellation);
 
-            // One roll serves 50 pieces: 20 cm a piece.
+            // One metre serves 5 pieces: 20 cm a piece.
             dbContext.PackagingLines.Add(new PackagingLine
             {
-                ProductId = productId, PackagingMaterialId = ribbon.Id, UnitId = roll.Id,
-                AuthoredField = PackagingLineAuthoredField.UnitsPerPackagingUnit, UnitsPerPackagingUnit = 50m, QtyPerUnit = 0.02m,
+                ProductId = productId, PackagingMaterialId = ribbon.Id, UnitOfMeasureId = meter.Id,
+                AuthoredField = PackagingLineAuthoredField.UnitsPerPackagingUnit, UnitsPerPackagingUnit = 5m, QtyPerUnit = 0.2m,
             });
             await dbContext.SaveChangesAsync(Cancellation);
-            rollId = roll.Id;
+            meterId = meter.Id;
         }
 
         var state = CreateState();
@@ -285,9 +286,10 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await Settle.UntilAsync(state, () => state.Packaging.LineEdits.Count == 1, () => $"lines={state.Packaging.LineEdits.Count}");
 
         var line = state.Packaging.LineEdits.Single();
-        line.QtyPerUnit.Should().Be(0.02m, "a line saved as 50 pieces per roll is 0.02 of a roll a piece");
-        line.UnitId.Should().Be(rollId, "the line stays in the unit it was saved in");
-        line.BaseQty.Should().Be(20m, "0.02 of a 1,000 cm roll is 20 cm");
+        line.QtyPerUnit.Should().Be(0.2m, "a line saved as 5 pieces per metre is 0.2 of a metre a piece");
+        line.UnitOfMeasureId.Should().Be(meterId, "the line stays in the unit it was saved in");
+        line.UnitOptions.Select(o => o.Abbreviation).Should().Equal("cm", "m");
+        line.BaseQty.Should().Be(20m, "0.2 of a 100 cm metre is 20 cm");
         line.BaseUnitAbbreviation.Should().Be("cm");
         state.Costing.Costs.Packaging.Should().Be(0.4m, "20 cm at ₱0.02, as before");
     });

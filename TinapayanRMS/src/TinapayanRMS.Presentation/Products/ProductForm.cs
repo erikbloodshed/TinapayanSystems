@@ -87,7 +87,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         // The product as it's edited: its own fields and its parts' drafts, the costing first among them. Its fields are the
         // form's to the page, under the same names (DraftChanged).
-        Draft = new ProductDraft(this, new ProductLists(Ingredients, Roles, PackagingMaterials, Products));
+        Draft = new ProductDraft(this, new ProductLists(Ingredients, Roles, PackagingMaterials, Products) { UnitsOfMeasure = _view.Materials.UnitsOfMeasure });
         Draft.PropertyChanged += DraftChanged;
         CategoryPicker = new CategoryPicker<ProductCategory>(
             () => EditingCategory, category => AsUndoStep(() => Draft.PickCategory(category, isNewProduct: EditingId == 0)), () => Categories, c => c.Name,
@@ -291,10 +291,10 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     public ObservableCollection<SubAssemblyRole> Roles => _view.Roles;
 
     /// <summary>The ingredients only, for a sub-assembly's lines, the view's: packaging never goes in a recipe.</summary>
-    public ObservableCollection<RawMaterial> Ingredients => _view.Ingredients;
+    public ObservableCollection<RawMaterial> Ingredients => _view.Materials.Ingredients;
 
     /// <summary>The packaging materials only, the view's: ingredients never go on a packaging line.</summary>
-    public ObservableCollection<RawMaterial> PackagingMaterials => _view.PackagingMaterials;
+    public ObservableCollection<RawMaterial> PackagingMaterials => _view.Materials.PackagingMaterials;
 
     /// <summary>The view read the folders again: a new product's place follows a folder moved to the other stage, and the header's tag its path.</summary>
     internal void TakeFolders(IReadOnlyList<ProductFolder> folders)

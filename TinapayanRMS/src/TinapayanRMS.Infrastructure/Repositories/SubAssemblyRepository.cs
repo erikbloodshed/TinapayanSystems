@@ -85,7 +85,7 @@ public sealed class SubAssemblyRepository(IDbContextFactory<TinapayanRMSDbContex
     }
 
     public async Task<int> SaveStandalonePackagingAsync(
-        SubAssembly subAssembly, IReadOnlyList<(int PackagingMaterialId, int? UnitId, decimal QtyPerSet)> lines, CancellationToken cancellationToken)
+        SubAssembly subAssembly, IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerSet)> lines, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
@@ -104,13 +104,13 @@ public sealed class SubAssemblyRepository(IDbContextFactory<TinapayanRMSDbContex
     internal static async Task<int> SavePackagingSetAsync(
         TinapayanRMSDbContext dbContext,
         SubAssembly subAssembly,
-        IReadOnlyList<(int PackagingMaterialId, int? UnitId, decimal QtyPerSet)> lines,
+        IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerSet)> lines,
         CancellationToken cancellationToken)
     {
         var stored = await StageStandaloneAsync(dbContext, subAssembly, isPackaging: true, cancellationToken);
 
         SubAssemblyRules.EnsureValidPackagingLines(lines);
-        await LineChecks.EnsureUsablePackagingAsync(dbContext, [.. lines.Select(l => (l.PackagingMaterialId, l.UnitId))], "packaging set line", cancellationToken);
+        await LineChecks.EnsureUsablePackagingAsync(dbContext, [.. lines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId))], "packaging set line", cancellationToken);
 
         // Saved here so a new one has its id for its lines. A set is costed on read, so its stored totals stay 0.
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -119,7 +119,7 @@ public sealed class SubAssemblyRepository(IDbContextFactory<TinapayanRMSDbContex
         {
             SubAssemblyId = stored.Id,
             PackagingMaterialId = l.PackagingMaterialId,
-            UnitId = l.UnitId,
+            UnitOfMeasureId = l.UnitOfMeasureId,
             QtyPerSet = l.QtyPerSet,
             SortOrder = index,
         }));

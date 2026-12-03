@@ -26,7 +26,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await dbContext.Database.MigrateAsync(Cancellation);
 
         (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain(
-            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers"]);
+            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers", "2026-12-04 packaging line units"]);
     }
 
     [Test]
@@ -397,6 +397,94 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             supplier.Name.Should().Be(Typed, "spelt as first typed");
             (await dbContext.RawMaterialBrandPrices.AsNoTracking().Select(p => p.SupplierId).ToListAsync(Cancellation))
                 .Should().Equal([supplier.Id, supplier.Id]);
+        }
+    }
+
+    [Test]
+    public async Task The_packaging_line_units_upgrade_keeps_a_standard_unit_moves_any_other_into_base_units_and_runs_once()
+    {
+        var millimeterId = await SeedUnitOfMeasureAsync("millimeter", "mm");
+        var inchId = await SeedUnitOfMeasureAsync("inch", "in");
+        var rollId = await SeedUnitOfMeasureAsync("roll", "roll");
+        var pieceId = await SeedUnitOfMeasureAsync("piece", "pc");
+        var caseId = await SeedUnitOfMeasureAsync("case", "case");
+        var millimetreId = await SeedUnitOfMeasureAsync("millimetre", "mmt");
+        var roleId = await AddRoleAsync("Packaging", isPackaging: true);
+        var productId = await AddProductAsync("Ensaymada");
+        int tapeId, boxId, setId;
+        await using (var dbContext = CreateDbContext())
+        {
+            RawMaterialUnit Unit(int unitOfMeasureId, decimal baseUnitsPerUnit) => new() { UnitOfMeasureId = unitOfMeasureId, BaseUnitsPerUnit = baseUnitsPerUnit };
+            var category = new RawMaterialCategory { Name = "Packaging", Type = RawMaterialCategoryType.Packaging };
+            var inch = Unit(inchId, 25.4m);
+            var roll = Unit(rollId, 33000m);
+            var @case = Unit(caseId, 100m);
+            var sameSize = Unit(millimetreId, 1m);
+            var tape = new RawMaterial
+            {
+                Name = "Scotch Tape", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = millimeterId, Units = [inch, roll, sameSize],
+                CostPerBaseUnit = 0.01m, BufferedCostPerBaseUnit = 0.01m,
+            };
+            var box = new RawMaterial
+            {
+                Name = "Gift Box", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = pieceId, Units = [@case],
+                CostPerBaseUnit = 30m, BufferedCostPerBaseUnit = 30m,
+            };
+            var set = new SubAssembly { Name = "Gift Box Set", RoleId = roleId };
+            dbContext.AddRange(tape, box, set);
+            await dbContext.SaveChangesAsync(Cancellation);
+            (tapeId, boxId, setId) = (tape.Id, box.Id, set.Id);
+
+            // As saved before alternative units were retired: tape by the inch, and a box typed as 50 products per case of 100.
+            dbContext.PackagingLines.AddRange(
+                new PackagingLine
+                {
+                    ProductId = productId, PackagingMaterialId = tapeId, LegacyUnitId = inch.Id,
+                    AuthoredField = PackagingLineAuthoredField.QtyPerUnit, QtyPerUnit = 2m, UnitsPerPackagingUnit = 0.5m,
+                },
+                new PackagingLine
+                {
+                    ProductId = productId, PackagingMaterialId = boxId, LegacyUnitId = @case.Id, SortOrder = 1,
+                    AuthoredField = PackagingLineAuthoredField.UnitsPerPackagingUnit, QtyPerUnit = 0.02m, UnitsPerPackagingUnit = 50m,
+                },
+
+                // A unit of the base unit's size: a line may not be in one (StandardUnitsOf), so it goes to the base unit.
+                new PackagingLine
+                {
+                    ProductId = productId, PackagingMaterialId = tapeId, LegacyUnitId = sameSize.Id, SortOrder = 2, IsBulk = true,
+                    AuthoredField = PackagingLineAuthoredField.QtyPerUnit, QtyPerUnit = 40m, UnitsPerPackagingUnit = 0.025m,
+                });
+            dbContext.SubAssemblyPackagingLines.AddRange(
+                new SubAssemblyPackagingLine { SubAssemblyId = setId, PackagingMaterialId = tapeId, LegacyUnitId = roll.Id, QtyPerSet = 0.001m },
+                new SubAssemblyPackagingLine { SubAssemblyId = setId, PackagingMaterialId = boxId, LegacyUnitId = @case.Id, QtyPerSet = 1m, SortOrder = 1 });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            var lines = await dbContext.PackagingLines.AsNoTracking().OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
+            lines.Select(l => (l.UnitOfMeasureId, l.LegacyUnitId, l.AuthoredField, l.QtyPerUnit, l.UnitsPerPackagingUnit)).Should().Equal(
+                [
+                    (inchId, null, PackagingLineAuthoredField.QtyPerUnit, 2m, 0.5m),
+                    (null, null, PackagingLineAuthoredField.QtyPerUnit, 2m, 0.5m),
+                    (null, null, PackagingLineAuthoredField.QtyPerUnit, 40m, 0.025m),
+                ],
+                "an inch is a standard unit of millimetres; 50 products per case of 100 is 2 pieces each; 40 of a 1 mm unit is 40 mm");
+            var setLines = await dbContext.SubAssemblyPackagingLines.AsNoTracking().OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
+            setLines.Select(l => (l.UnitOfMeasureId, l.LegacyUnitId, l.QtyPerSet)).Should().Equal(
+                [(null, null, 33m), (null, null, 100m)], "a thousandth of a 33 m roll is 33 mm, and a case 100 boxes");
+
+            // Made once: a line given a legacy unit since isn't moved again.
+            await dbContext.SubAssemblyPackagingLines.Where(l => l.PackagingMaterialId == boxId)
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.LegacyUnitId, dbContext.RawMaterialUnits.Where(u => u.RawMaterialId == boxId).Select(u => (int?)u.Id).First()), Cancellation);
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+            (await dbContext.SubAssemblyPackagingLines.AsNoTracking().SingleAsync(l => l.PackagingMaterialId == boxId, Cancellation)).QtyPerSet.Should().Be(100m);
+            (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-12-04 packaging line units");
         }
     }
 

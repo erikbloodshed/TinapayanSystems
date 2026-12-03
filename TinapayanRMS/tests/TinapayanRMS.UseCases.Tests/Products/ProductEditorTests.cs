@@ -235,6 +235,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             new CostingDefaultsRepository(factory),
             new PackagingLinkRepository(factory),
             new PackagingLineRepository(factory),
+            new UnitOfMeasureRepository(factory),
             VersionRecorders.CreateReader(factory, CreateUnitOfWork()));
     }
 }
