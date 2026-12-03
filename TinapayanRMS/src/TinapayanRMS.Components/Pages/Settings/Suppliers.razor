@@ -1,0 +1,22 @@
+@inherits ScreenBase<SuppliersState>
+
+@* A table typed straight into (LookupTable): who purchased materials are bought from, picked in a price's Supplier cell on
+   Raw Materials. A supplier still named on a price, a price history entry or a Basis can't be deleted. *@
+<LookupTable TRow="SupplierRow" TItem="Supplier" State="State!" Title="Suppliers"
+             RemoveTooltip="Takes the picked row out. Save deletes the supplier, unless a price still names it."
+             Caption="Type into any cell, or into the last row to add a supplier, then press Save to save every change at once. A purchased material's prices each name the supplier they're from, picked in Purchase Cost Setup's Supplier column on Raw Materials, where typing a new name adds it here too. Renaming a supplier renames it on every price, price history entry and Basis. One a price, a price history entry or a Basis still names can't be deleted.">
+    <Header>
+        <th>Name</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(SupplierRow.Name), static (SupplierRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

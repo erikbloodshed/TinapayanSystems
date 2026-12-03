@@ -99,7 +99,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                 var size = contentsUnit is null ? 1m : StandardUnitRules.BaseUnitsPerUnit(contentsUnit, material.Type, baseUnit);
                 return new RawMaterialBrandPrice
                 {
-                    Supplier = e.Supplier,
+                    SupplierId = e.SupplierId,
                     Brand = e.Brand,
                     PackUnitId = pack?.Id,
                     ContentsQuantity = contentsQuantity,
@@ -109,6 +109,21 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                 };
             }),
         ];
+    }
+
+    /// <summary>
+    /// Refuses a supplier <paramref name="supplierIds"/> names that's no longer listed: one deleted in Settings → Suppliers
+    /// after a form picked it, which nothing saved named yet, so its delete wasn't refused. Read only when a supplier is named.
+    /// </summary>
+    internal static async Task EnsureSuppliersListedAsync(
+        TinapayanRMSDbContext dbContext, IEnumerable<int?> supplierIds, CancellationToken cancellationToken)
+    {
+        var ids = supplierIds.OfType<int>().Distinct().ToList();
+        if (ids.Count > 0 && await dbContext.Suppliers.CountAsync(s => ids.Contains(s.Id), cancellationToken) < ids.Count)
+        {
+            throw new BusinessRuleException(
+                "A supplier picked here, on a price or in Basis, has been deleted in Settings → Suppliers. Pick another, or leave it empty.");
+        }
     }
 
     /// <summary>
@@ -128,7 +143,14 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             throw new BusinessRuleException("Only a purchased material has purchase prices.");
         }
 
-        RawMaterialRules.EnsureDistinctBrandPrices(brandPrices.Select(p => (p.Supplier, p.Brand, p.PackUnitId, p.BaseUnitsPerPack)));
+        // The screen has checked them, naming the supplier; this is the backstop, which reads its name only to refuse.
+        if (RawMaterialRules.FindDuplicateBrandPrice(brandPrices.Select(p => (p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack))) is { } duplicate)
+        {
+            var supplierName = duplicate.SupplierId is { } supplierId
+                ? await dbContext.Suppliers.Where(s => s.Id == supplierId).Select(s => s.Name).FirstOrDefaultAsync(cancellationToken)
+                : null;
+            throw RawMaterialRules.DuplicateBrandPrice(supplierName, duplicate.Brand);
+        }
 
         foreach (var brandPrice in brandPrices)
         {
@@ -142,7 +164,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             dbContext.RawMaterialBrandPrices.Add(new RawMaterialBrandPrice
             {
                 RawMaterialId = material.Id,
-                Supplier = RawMaterialRules.NormalizeBrand(brandPrice.Supplier),
+                SupplierId = brandPrice.SupplierId,
                 Brand = RawMaterialRules.NormalizeBrand(brandPrice.Brand),
                 PackUnitId = brandPrice.PackUnitId,
                 BaseUnitsPerPack = brandPrice.PackUnitId is null ? 1m : brandPrice.BaseUnitsPerPack,
@@ -174,13 +196,13 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         var brandPrices = await dbContext.RawMaterialBrandPrices
             .Where(p => p.RawMaterialId == material.Id)
             .OrderBy(p => p.Id)
-            .Select(p => new { p.Supplier, p.Brand, p.PackUnitId, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId, p.Price })
+            .Select(p => new { p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId, p.Price })
             .ToListAsync(cancellationToken);
 
         // The buffered cost only moves here on a first pricing, or back to 0 with the last price gone.
         var bufferedBefore = material.BufferedCostPerBaseUnit;
         var dearest = RawMaterialRules.ApplyBrandPrices(
-            material, [.. brandPrices.Select(p => (p.Supplier, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))]);
+            material, [.. brandPrices.Select(p => (p.SupplierId, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))]);
         if (material.CostPerBaseUnit == costBefore)
         {
             return material.BufferedCostPerBaseUnit != bufferedBefore && material.Type == RawMaterialType.Ingredient;
@@ -198,7 +220,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                 BaseUnitsPerPack = brandPrices[index].BaseUnitsPerPack,
                 ContentsQuantity = brandPrices[index].ContentsQuantity,
                 ContentsUnitId = brandPrices[index].ContentsUnitId,
-                Supplier = brandPrices[index].Supplier,
+                SupplierId = brandPrices[index].SupplierId,
                 Brand = brandPrices[index].Brand,
                 Price = brandPrices[index].Price,
             });

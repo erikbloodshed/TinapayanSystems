@@ -339,6 +339,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     {
         await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedPurchasedIngredientAsync("Flour");
+        await SupplierIdAsync("Mill A");
+        await SupplierIdAsync("Mill B");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
@@ -357,7 +359,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             () => $"price rows={state.PriceLog.Entries.Count}, brands={state.PurchaseCost.BrandPriceRows.Count}, error={state.ErrorMessage ?? "none"}");
         state.ErrorMessage.Should().BeNull();
         state.SelectedRawMaterial!.CostPerBaseUnit.Should().Be(0.055m);
-        state.PurchaseCost.BrandPriceRows.Select(r => (r.Supplier, r.Quantity)).Should().Equal(("Mill A", 25000m), ("Mill B", 20000m));
+        state.PurchaseCost.BrandPriceRows.Select(r => (r.SupplierPicker.Suppliers.NameOf(r.SupplierId), r.Quantity)).Should().Equal(("Mill A", 25000m), ("Mill B", 20000m));
     });
 
 
@@ -366,6 +368,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     {
         await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedPurchasedIngredientAsync("Flour");
+        var millA = await SupplierIdAsync("Mill A");
+        await SupplierIdAsync("Mill B");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
@@ -384,7 +388,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.SelectedRawMaterial!.CostPerBaseUnit.Should().Be(0.05m);
         await using var dbContext = CreateDbContext();
         var flour = await dbContext.RawMaterials.SingleAsync(Cancellation);
-        (flour.PreferredSupplier, flour.PreferredBrand).Should().Be(("Mill A", "Gold Medal"));
+        (flour.PreferredSupplierId, flour.PreferredBrand).Should().Be(((int?)millA, "Gold Medal"));
     });
 
 
@@ -2139,7 +2143,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         RawMaterialForm state, string? brand, string packName, decimal price, decimal? contents = null, string? supplier = null)
     {
         var row = state.PurchaseCost.NewBrandPriceRow();
-        row.Supplier = supplier;
+        row.SupplierId = supplier is null ? null : state.PurchaseCost.SupplierPicker.Suppliers.Options.Single(s => s.Name == supplier).Id;
         row.Brand = brand;
         row.PackKey = state.PurchaseCost.PurchaseUnitOptions.Single(o => o.Name == packName).Key;
         if (!row.IsContentsFixed && (contents ?? state.Units.Rows.FirstOrDefault(r => r.UnitName == packName)?.BaseUnitsPerUnit) is { } baseUnits)

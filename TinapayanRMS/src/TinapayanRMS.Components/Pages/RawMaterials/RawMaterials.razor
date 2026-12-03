@@ -3,6 +3,7 @@
 @page "/raw-materials/new/{Number:int}"
 @inherits RecordViewBase<RawMaterialsState, RawMaterialForm>
 @inject IJSRuntime JS
+@inject Prompts Prompts
 
 <PageTitle>@(State!.Form?.SelectedRawMaterial?.Name ?? "Raw Materials") · TinapayanRMS</PageTitle>
 
@@ -44,6 +45,11 @@
         // where its row's box has the cursor.
         view.List.Copied += FocusName;
         AddSubscription(System.Reactive.Disposables.Disposable.Create(() => view.List.Copied -= FocusName));
+
+        // A name typed into a price's Supplier cell, on any tab, that isn't a supplier yet: asks whether to add it, starting
+        // with the name.
+        AddSubscription(view.Suppliers.PromptForNew.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Supplier", "Name", interaction.Input, $"“{interaction.Input}” isn't a supplier yet. Add it?")))));
     }
 
     private void FocusName() => _ = FocusNameAsync();

@@ -9,8 +9,16 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
 {
     public void Configure(EntityTypeBuilder<RawMaterialPriceHistory> builder)
     {
-        builder.Property(h => h.Supplier).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
         builder.Property(h => h.Brand).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
+
+        // A supplier can't be deleted while a price entry names it: deleting it mustn't rewrite the history.
+        builder.HasOne<Supplier>()
+            .WithMany()
+            .HasForeignKey(h => h.SupplierId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Old: the supplier as typed, which SuppliersUpgrade turns into SupplierId and clears.
+        builder.Property(h => h.LegacySupplier).HasColumnName("supplier").HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
 
         builder.HasOne(h => h.RawMaterial)
             .WithMany()

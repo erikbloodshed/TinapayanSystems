@@ -26,7 +26,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await dbContext.Database.MigrateAsync(Cancellation);
 
         (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain(
-            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs"]);
+            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers"]);
     }
 
     [Test]
@@ -300,6 +300,103 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             await DataUpgrades.RunAsync(dbContext, Cancellation);
             (await dbContext.RawMaterialBrandPrices.AsNoTracking().SingleAsync(p => p.PackUnitId == bagId, Cancellation)).BaseUnitsPerPack.Should().Be(20000m);
             (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-12-03 brand price packs");
+        }
+    }
+
+    [Test]
+    public async Task The_suppliers_upgrade_makes_one_supplier_per_name_typed_whatever_its_case_and_points_each_row_at_it_once()
+    {
+        var kept = await SupplierIdAsync("Multi-M Food Corporation");
+        int flourId, sugarId;
+        await using (var dbContext = CreateDbContext())
+        {
+            var category = new RawMaterialCategory { Name = "Dry goods" };
+            var flour = new RawMaterial { Name = "Flour", Category = category, Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.05m, PreferredBrand = "Gold" };
+            var sugar = new RawMaterial { Name = "Sugar", Category = category, Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.07m };
+            dbContext.RawMaterials.AddRange(flour, sugar);
+            await dbContext.SaveChangesAsync(Cancellation);
+            (flourId, sugarId) = (flour.Id, sugar.Id);
+
+            // As typed before suppliers were a list: spelt as each was typed, one already on the list, and one blank.
+            dbContext.RawMaterialBrandPrices.AddRange(
+                new RawMaterialBrandPrice { RawMaterialId = flourId, LegacySupplier = "Divisoria Trading", Brand = "Gold", Price = 0.05m },
+                new RawMaterialBrandPrice { RawMaterialId = flourId, LegacySupplier = " divisoria trading ", Brand = "Silver", Price = 0.04m },
+                new RawMaterialBrandPrice { RawMaterialId = sugarId, LegacySupplier = "MULTI-M FOOD CORPORATION", Price = 0.07m },
+                new RawMaterialBrandPrice { RawMaterialId = sugarId, LegacySupplier = "  ", Brand = "Loose", Price = 0.06m });
+            dbContext.RawMaterialPriceHistories.Add(
+                new RawMaterialPriceHistory { RawMaterialId = flourId, Date = new DateOnly(2026, 12, 1), LegacySupplier = "Old Mill", Brand = "Gold", Price = 0.045m });
+            await dbContext.SaveChangesAsync(Cancellation);
+            await dbContext.RawMaterials.Where(m => m.Id == flourId)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.LegacyPreferredSupplier, "DIVISORIA TRADING"), Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            var suppliers = await dbContext.Suppliers.AsNoTracking().OrderBy(s => s.Id).ToListAsync(Cancellation);
+            suppliers.Select(s => s.Name).Should().Equal(
+                ["Multi-M Food Corporation", "Divisoria Trading", "Old Mill"],
+                "one per name in any case, spelt as first typed; the one already listed keeps its spelling");
+            var divisoria = suppliers[1].Id;
+            var oldMill = suppliers[2].Id;
+
+            var prices = await dbContext.RawMaterialBrandPrices.AsNoTracking().OrderBy(p => p.Id).ToListAsync(Cancellation);
+            prices.Select(p => (p.SupplierId, p.LegacySupplier)).Should().Equal(
+                ((int?)divisoria, (string?)null), (divisoria, null), (kept, null), (null, null));
+            var entry = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(Cancellation);
+            (entry.SupplierId, entry.LegacySupplier).Should().Be(((int?)oldMill, (string?)null));
+            var flour = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == flourId, Cancellation);
+            (flour.PreferredSupplierId, flour.LegacyPreferredSupplier, flour.PreferredBrand).Should().Be(((int?)divisoria, (string?)null, "Gold"));
+            (await dbContext.RawMaterials.AsNoTracking().OrderBy(m => m.Id).Select(m => m.CostPerBaseUnit).ToListAsync(Cancellation))
+                .Should().Equal([0.05m, 0.07m], "a Basis is the same supplier and brand it was, so no cost moves");
+
+            // Made once: a supplier typed into the old column since isn't turned.
+            await dbContext.RawMaterialBrandPrices.Where(p => p.RawMaterialId == sugarId && p.Brand == "Loose")
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.LegacySupplier, "Late Mill"), Cancellation);
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+            (await dbContext.Suppliers.CountAsync(Cancellation)).Should().Be(3);
+            (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-12-03 suppliers");
+        }
+    }
+
+
+    [Test]
+    public async Task The_suppliers_upgrade_makes_one_supplier_of_names_the_database_holds_equal_though_spelt_apart()
+    {
+        // "Peñafrancia" typed on a keyboard (ñ as one character) and pasted from a document in capitals (N, then the
+        // tilde as a character of its own): one name to the database's case-insensitive collation, as its unique index
+        // compares them, though no upper-casing in .NET makes them alike.
+        const string Typed = "Peñafrancia Trading";
+        const string Pasted = "PEÑAFRANCIA TRADING";
+        await using (var dbContext = CreateDbContext())
+        {
+            var flour = new RawMaterial
+            {
+                Name = "Flour", Category = new RawMaterialCategory { Name = "Dry goods" }, Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.05m,
+            };
+            dbContext.RawMaterials.Add(flour);
+            await dbContext.SaveChangesAsync(Cancellation);
+            dbContext.RawMaterialBrandPrices.AddRange(
+                new RawMaterialBrandPrice { RawMaterialId = flour.Id, LegacySupplier = Typed, Brand = "Gold", Price = 0.05m },
+                new RawMaterialBrandPrice { RawMaterialId = flour.Id, LegacySupplier = Pasted, Brand = "Silver", Price = 0.04m });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            await DataUpgrades.RunAsync(dbContext, Cancellation);
+        }
+
+        await using (var dbContext = CreateDbContext())
+        {
+            var supplier = await dbContext.Suppliers.AsNoTracking().SingleAsync(Cancellation);
+            supplier.Name.Should().Be(Typed, "spelt as first typed");
+            (await dbContext.RawMaterialBrandPrices.AsNoTracking().Select(p => p.SupplierId).ToListAsync(Cancellation))
+                .Should().Equal([supplier.Id, supplier.Id]);
         }
     }
 

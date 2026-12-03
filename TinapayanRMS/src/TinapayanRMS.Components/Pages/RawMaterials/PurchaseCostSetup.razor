@@ -20,7 +20,15 @@
             <th class="col-number col-buffer">Buffer %</th>
         </Header>
         <Row Context="row">
-            <td><TextField Value="@row.Supplier" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Supplier), static (BrandPriceRow r, string v) => r.Supplier = v))" CssClass="cell-field" /></td>
+            @* A supplier from Settings → Suppliers; a name typed that isn't one yet offers to add it, once the cell is left. *@
+            <td>
+                <PickField TItem="Supplier" Items="Suppliers.Options" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="300px"
+                           Value="Suppliers.Find(row.SupplierId)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.SupplierId), static (BrandPriceRow r, Supplier? s) => r.SupplierPicker.Pick(r, s)))"
+                           OnArrive="@(Cells.Of(row, "SupplierArrive", static (BrandPriceRow r) => r.SupplierPicker.Begin(r)))"
+                           OnTyped="@(Cells.Of(row, "SupplierTyped", static (BrandPriceRow r, string text) => r.SupplierPicker.SearchText = text))"
+                           OnLeave="@(Cells.Of(row, "SupplierLeave", static (BrandPriceRow r) => r.SupplierPicker.CommitAsync()))"
+                           Tooltip="Pick a supplier, or type a new one's name to add it." />
+            </td>
             <td><TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" /></td>
             <td>
                 <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
@@ -95,4 +103,7 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
+
+    // The suppliers the Supplier cells pick from: the view's, shared by every tab.
+    private RawMaterialSuppliers Suppliers => State.PurchaseCost.SupplierPicker.Suppliers;
 }

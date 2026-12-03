@@ -33,4 +33,35 @@ public sealed class RowHandlers(IHandleEvent receiver)
 
         return (EventCallback<T>)callback;
     }
+
+    /// <summary>
+    /// The callback that runs <paramref name="handle"/> on <paramref name="row"/> for its <paramref name="cell"/>'s event that
+    /// carries nothing (the cell took the cursor), made the first time it's asked for, as <see cref="Of{TRow,T}"/>.
+    /// </summary>
+    public EventCallback Of<TRow>(TRow row, string cell, Action<TRow> handle)
+        where TRow : class
+    {
+        var made = _made.GetOrCreateValue(row);
+        if (!made.TryGetValue(cell, out var callback))
+        {
+            callback = EventCallback.Factory.Create(receiver, () => handle(row));
+            made[cell] = callback;
+        }
+
+        return (EventCallback)callback;
+    }
+
+    /// <summary>The same, for a handler with work to await (the cell was left, and what was typed is settled).</summary>
+    public EventCallback Of<TRow>(TRow row, string cell, Func<TRow, Task> handle)
+        where TRow : class
+    {
+        var made = _made.GetOrCreateValue(row);
+        if (!made.TryGetValue(cell, out var callback))
+        {
+            callback = EventCallback.Factory.Create(receiver, () => handle(row));
+            made[cell] = callback;
+        }
+
+        return (EventCallback)callback;
+    }
 }

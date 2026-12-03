@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -188,7 +188,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         return reapplied.Count;
     }
 
-    /// <summary>A purchased material's preferred brand or supplier as it's saved (trimmed, null for none); none for any other.</summary>
+    /// <summary>A purchased material's preferred brand as it's saved (trimmed, null for none); none for any other.</summary>
     private static string? StoredPreferredBrand(RawMaterialSource source, string? brand) =>
         source == RawMaterialSource.Purchased ? RawMaterialRules.NormalizeBrand(brand) : null;
 
@@ -310,12 +310,18 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 CostBufferPercent = material.CostBufferPercent,
                 TargetCostBufferPercent = material.TargetCostBufferPercent,
                 PreferredBrand = material.PreferredBrand,
-                PreferredSupplier = material.PreferredSupplier,
+                PreferredSupplierId = material.PreferredSupplierId,
                 BufferedCostPerBaseUnit = material.BufferedCostPerBaseUnit,
 
                 // When the material the form opened had last been saved, for UpdateAsync's check (SavedVersionRules).
                 UpdatedAt = material.UpdatedAt,
             };
+
+            // Basis is kept for a purchased material only (StoredPreferredBrand), so only then is its supplier checked.
+            await RawMaterialBrandPriceRepository.EnsureSuppliersListedAsync(
+                dbContext,
+                [fields.Source == RawMaterialSource.Purchased ? fields.PreferredSupplierId : null, .. brandPrices?.Select(p => p.SupplierId) ?? []],
+                cancellationToken);
 
             if (fields.Id == 0)
             {
@@ -433,7 +439,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         material.CostBufferPercent = RawMaterialRules.StoredCostBufferPercent(material.Source, inheritedBuffer, material.CostBufferPercent);
         material.TargetCostBufferPercent = StoredTarget(material.Source, material.TargetCostBufferPercent, material.CostBufferPercent);
         material.PreferredBrand = StoredPreferredBrand(material.Source, material.PreferredBrand);
-        material.PreferredSupplier = StoredPreferredBrand(material.Source, material.PreferredSupplier);
+        material.PreferredSupplierId = material.Source == RawMaterialSource.Purchased ? material.PreferredSupplierId : null;
 
         material.BufferedCostPerBaseUnit = material.Source == RawMaterialSource.Purchased
             ? RawMaterialRules.StoredCost(material.BufferedCostPerBaseUnit)
@@ -626,7 +632,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         existing.TargetCostBufferPercent = StoredTarget(
             existing.Source, material.TargetCostBufferPercent ?? existing.TargetCostBufferPercent, existing.CostBufferPercent);
         existing.PreferredBrand = StoredPreferredBrand(existing.Source, material.PreferredBrand);
-        existing.PreferredSupplier = StoredPreferredBrand(existing.Source, material.PreferredSupplier);
+        existing.PreferredSupplierId = existing.Source == RawMaterialSource.Purchased ? material.PreferredSupplierId : null;
         // None sent (0) is worked out afresh from the cost and the percent, as for a first price.
         // Stored to the column's places, so a buffered cost sent again unchanged compares equal and doesn't cascade.
         if (existing.Source == RawMaterialSource.Purchased)

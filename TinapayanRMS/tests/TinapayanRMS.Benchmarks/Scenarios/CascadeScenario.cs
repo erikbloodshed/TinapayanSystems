@@ -78,5 +78,5 @@ public sealed class CascadeScenario : Scenario
 
     /// <summary>A saved brand price as a save sends it, at <paramref name="price"/>: its supplier, brand, pack and contents.</summary>
     private static BrandPriceEntry EntryOf(RawMaterialBrandPrice saved, decimal price) =>
-        new(saved.Supplier, saved.Brand, saved.PackUnitId, saved.ContentsQuantity, saved.ContentsUnitId, price);
+        new(saved.SupplierId, saved.Brand, saved.PackUnitId, saved.ContentsQuantity, saved.ContentsUnitId, price);
 }

@@ -5,6 +5,7 @@ public enum SettingsSection
 {
     UnitsOfMeasure,
     MaterialCategories,
+    Suppliers,
     ProductCategories,
     ProductTags,
     Roles,

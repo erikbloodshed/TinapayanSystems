@@ -31,6 +31,7 @@ internal static class RawMaterialsViews
                 new RawMaterialCategoryRepository(factory),
                 new UnitOfMeasureRepository(factory),
                 new CostingDefaultsRepository(factory),
+                new SupplierRepository(factory),
                 costShares)),
             new RawMaterialEditor(
                 new RawMaterialRepository(factory),
@@ -39,6 +40,7 @@ internal static class RawMaterialsViews
                 new RawMaterialUnitValidator(),
                 new RawMaterialBrandPriceValidator()),
             new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator(), (IUnitOfWork)factory),
+            new SupplierEditor(new SupplierRepository(factory), new SupplierValidator(), (IUnitOfWork)factory),
             viewStateStore ?? new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());
 }

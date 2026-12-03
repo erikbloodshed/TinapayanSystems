@@ -9,8 +9,16 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<RawMaterialBrandPrice> builder)
     {
-        builder.Property(p => p.Supplier).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
         builder.Property(p => p.Brand).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
+
+        // A supplier can't be deleted while a price names it (SupplierRepository says which).
+        builder.HasOne<Supplier>()
+            .WithMany()
+            .HasForeignKey(p => p.SupplierId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Old: the supplier as typed, which SuppliersUpgrade turns into SupplierId and clears.
+        builder.Property(p => p.LegacySupplier).HasColumnName("supplier").HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
 
         builder.HasOne(p => p.RawMaterial)
             .WithMany()

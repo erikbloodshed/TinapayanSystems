@@ -224,6 +224,12 @@ public class RawMaterialDraftTests
 
     private sealed record RemoveBrandPrice(int Row) : Step;
 
+    /// <summary>A supplier picked in a brand row's Supplier cell, or the cell emptied: none, Mill A or Mill B.</summary>
+    private sealed record PickSupplier(int Row, int Index) : Step;
+
+    /// <summary>The supplier of the pair Basis picks, with the brand TypePreferredBrand picks: none, Mill A or Mill B.</summary>
+    private sealed record PickPreferredSupplier(int Index) : Step;
+
     private sealed record AddUnit(int Unit, int Multiplier) : Step;
 
     private sealed record RemoveUnit(int Row) : Step;
@@ -259,6 +265,9 @@ public class RawMaterialDraftTests
 
     private static readonly string?[] Brands = [null, "Sugarland", "Victory"];
 
+    /// <summary>The suppliers' ids (ListedSuppliers gives Mill A 1 and Mill B 2), or none.</summary>
+    private static readonly int?[] Suppliers = [null, 1, 2];
+
     private static readonly Gen<Step> Steps = Gen.Frequency(
         (12, Gen.OneOf<Step>(
             Gen.Int[0, 3].Select(index => (Step)new Rename(Names[index])),
@@ -275,6 +284,8 @@ public class RawMaterialDraftTests
             Gen.Select(Gen.Int[0, 2], Gen.Int[1, 2000], (brand, price) => (Step)new AddBrandPrice(brand, price)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[1, 2000], (brand, price) => (Step)new AddPricedBrand(brand, price)),
             Gen.Int[0, 9].Select(row => (Step)new RemoveBrandPrice(row)),
+            Gen.Select(Gen.Int[0, 9], Gen.Int[0, 2], (row, index) => (Step)new PickSupplier(row, index)),
+            Gen.Int[0, 2].Select(index => (Step)new PickPreferredSupplier(index)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[1, 1000], (unit, multiplier) => (Step)new AddUnit(unit, multiplier)),
             Gen.Int[0, 9].Select(row => (Step)new RemoveUnit(row)),
             Gen.Int[0, 1].Select(index => (Step)new PickSubAssembly(index)),
@@ -319,7 +330,7 @@ public class RawMaterialDraftTests
             Load(costsChanged: false, renamed: false);
             Draft = new RawMaterialDraft(
                 this,
-                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subAssemblies),
+                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subAssemblies, ListedSuppliers.Of("Mill A", "Mill B")),
                 new RawMaterialRowChecks(_ => { }, _ => { }));
             History = new UndoHistory<RawMaterialFormSnapshot>(
                 () => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.SavesSameAs(b));
@@ -582,6 +593,16 @@ public class RawMaterialDraftTests
                     break;
                 case RemoveBrandPrice(var at) when brands.Count > 0:
                     brands.RemoveAt(at % brands.Count);
+                    break;
+                case PickSupplier(var at, var index) when brands.Count > 0:
+                    // As the cell does: emptied by hand, the text goes first, then the pick.
+                    var supplierRow = brands[at % brands.Count];
+                    var supplier = supplierRow.SupplierPicker.Suppliers.Find(Suppliers[index]);
+                    supplierRow.SupplierPicker.SearchText = supplier?.Name ?? "";
+                    supplierRow.SupplierPicker.Pick(supplierRow, supplier);
+                    break;
+                case PickPreferredSupplier(var index) when draft.ShowPurchaseSetup:
+                    draft.PurchaseCost.EditingPreferredSupplierId = Suppliers[index];
                     break;
                 case AddUnit(var unit, var multiplier):
                     var unitRow = draft.Units.NewRow();

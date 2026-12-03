@@ -95,14 +95,21 @@ public sealed class RawMaterial
     public decimal? TargetCostBufferPercent { get; set; }
 
     /// <summary>
-    /// Purchased only, with <see cref="PreferredSupplier"/>: the brand its cost comes from, the dearest of that supplier's
+    /// Purchased only, with <see cref="PreferredSupplierId"/>: the brand its cost comes from, the dearest of that supplier's
     /// and brand's prices when it's bought in more than one pack. Both null for the dearest price, which is also what a pick
     /// that no longer has a price falls back to (RawMaterialRules.FindCostBrandPrice).
     /// </summary>
     public string? PreferredBrand { get; set; }
 
-    /// <summary>Purchased only: the supplier its cost comes from, with <see cref="PreferredBrand"/>; null for none named.</summary>
-    public string? PreferredSupplier { get; set; }
+    /// <summary>Purchased only: the supplier its cost comes from (a <see cref="Supplier"/>), with <see cref="PreferredBrand"/>; null for none named.</summary>
+    public int? PreferredSupplierId { get; set; }
+
+    /// <summary>
+    /// Old: the preferred supplier as it was typed, before suppliers were a list (2026-12-03, column preferred_supplier).
+    /// Read only by SuppliersUpgrade, which turns it into <see cref="PreferredSupplierId"/> and clears it; dropped once
+    /// every database has had it.
+    /// </summary>
+    public string? LegacyPreferredSupplier { get; set; }
 
     /// <summary>
     /// The cost of one base unit with the buffer on top: what recipes, sub-assemblies, packaging lines and products are

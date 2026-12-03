@@ -42,10 +42,12 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <param name="queries">What the view and its forms read.</param>
     /// <param name="editor">What the forms and the list save, delete, rename and move.</param>
     /// <param name="categoryEditor">What the list and the forms' Category pickers do to the categories.</param>
+    /// <param name="supplierEditor">What the forms' Supplier cells add a supplier with.</param>
     public RawMaterialsState(
         IRawMaterialQueries queries,
         IRawMaterialEditor editor,
         IRawMaterialCategoryEditor categoryEditor,
+        ISupplierEditor supplierEditor,
         IViewStateStore viewStateStore,
         ILogger logger)
         : base(logger)
@@ -54,6 +56,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         _editor = editor;
         _categoryEditor = categoryEditor;
         _logger = logger;
+        Suppliers = new RawMaterialSuppliers(supplierEditor, this);
 
         // The lists the forms and the list read, bound first. The categories before the list's own subscriptions to them, so
         // its folders read them changed.
@@ -110,6 +113,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// recipes, packaging sets left out. The view's, so a form made after the last load lists them too.
     /// </summary>
     public ObservableCollection<SubAssembly> SubAssemblyOptions { get; } = [];
+
+    /// <summary>The suppliers every form's prices pick from (Settings → Suppliers), as of the last load or a Supplier cell's add.</summary>
+    public RawMaterialSuppliers Suppliers { get; }
 
     /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
@@ -173,8 +179,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         // What each form's Dependents tiles were as the load set out: a form showing others by the time the load reaches it
         // (another material picked, or this one read again) keeps its own, newer than the load's read.
         var tilesAtStart = Tabs.All.ToDictionary(tab => tab.Form, tab => tab.Form.Dependents.Shown);
-        var (categories, units, rawMaterials, costingDefaults, subAssemblies, dependentsRead) =
-            await Task.Run(() => _queries.ReadCatalogAsync(dependentsFor, CancellationToken.None));
+        var catalog = await Task.Run(() => _queries.ReadCatalogAsync(dependentsFor, CancellationToken.None));
 
         // What each form shows, by id, before anything it reads is replaced.
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
@@ -183,32 +188,36 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         // Within every form's refresh at once, so nothing the merge writes, into the lists or the forms, is taken for an edit.
         RefreshingEach(forms, () =>
         {
-            ApplyRefresh(() =>
-            {
-                CategoryCache.MergeFrom(categories);
-                UnitsOfMeasure.MergeFrom([.. units.OrderBy(u => u.Name)], u => u.Id);
-
-                // A packaging set is never a recipe to make an ingredient from.
-                SubAssemblyOptions.MergeFrom([.. subAssemblies.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
-                RawMaterialCache.MergeFrom(rawMaterials);
-                DefaultCostBufferPercent = costingDefaults.CostBufferPercent;
-                ShowAllergens = costingDefaults.ShowAllergens;
-                ShowTolerance = costingDefaults.ShowTolerance;
-            });
+            ApplyRefresh(() => Merge(catalog));
 
             foreach (var (form, load) in loads)
             {
-                form.TakeLoad(load, costingDefaults.CostBufferPercent);
+                form.TakeLoad(load, catalog.CostingDefaults.CostBufferPercent);
             }
         });
 
         foreach (var (form, load) in loads)
         {
             await form.EndLoadAsync(load, materialId =>
-                tilesAtStart.TryGetValue(form, out var shown) && shown == form.Dependents.Shown ? dependentsRead.GetValueOrDefault(materialId) : null);
+                tilesAtStart.TryGetValue(form, out var shown) && shown == form.Dependents.Shown ? catalog.Dependents.GetValueOrDefault(materialId) : null);
         }
 
         OpenRecordWaiting();
+    }
+
+    /// <summary>The view's lists and Settings' figures as <paramref name="catalog"/> read them, each row unchanged kept as it was.</summary>
+    private void Merge(RawMaterialsCatalog catalog)
+    {
+        CategoryCache.MergeFrom(catalog.Categories);
+        UnitsOfMeasure.MergeFrom([.. catalog.UnitsOfMeasure.OrderBy(u => u.Name)], u => u.Id);
+
+        // A packaging set is never a recipe to make an ingredient from.
+        SubAssemblyOptions.MergeFrom([.. catalog.SubAssemblies.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
+        RawMaterialCache.MergeFrom(catalog.RawMaterials);
+        Suppliers.Show(catalog.Suppliers);
+        DefaultCostBufferPercent = catalog.CostingDefaults.CostBufferPercent;
+        ShowAllergens = catalog.CostingDefaults.ShowAllergens;
+        ShowTolerance = catalog.CostingDefaults.ShowTolerance;
     }
 
     /// <summary>A form's own Save read its material back: the list takes the fresh copy at once.</summary>

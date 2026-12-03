@@ -64,8 +64,8 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         return await dbContext.RawMaterialPriceHistories.AsNoTracking().Where(h => h.RawMaterialId == id).OrderBy(h => h.Id).ToListAsync(Cancellation);
     }
 
-    private static RawMaterialBrandPrice Brand(string? brand, int? packId, decimal baseUnitsPerPack, decimal price, string? supplier = null) =>
-        new() { Supplier = supplier, Brand = brand, PackUnitId = packId, BaseUnitsPerPack = baseUnitsPerPack, ContentsQuantity = baseUnitsPerPack, Price = price };
+    private static RawMaterialBrandPrice Brand(string? brand, int? packId, decimal baseUnitsPerPack, decimal price, int? supplierId = null) =>
+        new() { SupplierId = supplierId, Brand = brand, PackUnitId = packId, BaseUnitsPerPack = baseUnitsPerPack, ContentsQuantity = baseUnitsPerPack, Price = price };
 
     [Test]
     public async Task GetAllAsync_reads_every_materials_prices_with_their_units_material_by_material()
@@ -232,14 +232,16 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     public async Task Two_suppliers_bags_of_different_sizes_are_each_priced_per_gram_by_their_own_size()
     {
         var (ingredientId, bagId, _) = await SeedPurchasedIngredientAsync();
+        var millA = await SupplierIdAsync("Mill A");
+        var millB = await SupplierIdAsync("Mill B");
 
         // ₱900 a 25 kg bag is ₱0.036/g; ₱800 a 20 kg bag is ₱0.04/g, the dearer.
         await CreateBrandPriceRepository().SetAsync(
-            ingredientId, [Brand("Gold Medal", bagId, 25000m, 900m, "Mill A"), Brand("Gold Medal", bagId, 20000m, 800m, "Mill B")], Cancellation);
+            ingredientId, [Brand("Gold Medal", bagId, 25000m, 900m, millA), Brand("Gold Medal", bagId, 20000m, 800m, millB)], Cancellation);
 
         (await GetMaterialAsync(ingredientId)).CostPerBaseUnit.Should().Be(0.04m);
         var entry = (await GetHistoryAsync(ingredientId)).Should().ContainSingle().Subject;
-        (entry.Supplier, entry.BaseUnitsPerPack).Should().Be(("Mill B", 20000m));
+        (entry.SupplierId, entry.BaseUnitsPerPack).Should().Be(((int?)millB, 20000m));
     }
 
     [Test]

@@ -230,10 +230,10 @@ public static class RawMaterialRules
     /// of the brand price the cost came from.
     /// </summary>
     public static int? ApplyBrandPrices(
-        RawMaterial material, IReadOnlyList<(string? Supplier, string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices)
+        RawMaterial material, IReadOnlyList<(int? SupplierId, string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices)
     {
         // Worked out at full precision and rounded only as it's stored, the buffered cost from the cost before rounding.
-        var dearest = FindCostBrandPrice(brandPrices, material.PreferredSupplier, material.PreferredBrand);
+        var dearest = FindCostBrandPrice(brandPrices, material.PreferredSupplierId, material.PreferredBrand);
         var cost = dearest is { } index
             ? UnitConversionRules.CostPerBaseUnit(brandPrices[index].Price, brandPrices[index].BaseUnitsPerUnit)
             : 0m;
@@ -263,27 +263,27 @@ public static class RawMaterialRules
 
     /// <summary>ApplyBrandPrices for prices with brands and no suppliers.</summary>
     public static int? ApplyBrandPrices(RawMaterial material, IReadOnlyList<(string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices) =>
-        ApplyBrandPrices(material, [.. brandPrices.Select(p => ((string?)null, p.Brand, p.Price, p.BaseUnitsPerUnit))]);
+        ApplyBrandPrices(material, [.. brandPrices.Select(p => ((int?)null, p.Brand, p.Price, p.BaseUnitsPerUnit))]);
 
     /// <summary>ApplyBrandPrices for prices without brands: the dearest is the cost.</summary>
     public static int? ApplyBrandPrices(RawMaterial material, IReadOnlyList<(decimal Price, decimal? BaseUnitsPerUnit)> brandPrices) =>
-        ApplyBrandPrices(material, [.. brandPrices.Select(p => ((string?)null, (string?)null, p.Price, p.BaseUnitsPerUnit))]);
+        ApplyBrandPrices(material, [.. brandPrices.Select(p => ((int?)null, (string?)null, p.Price, p.BaseUnitsPerUnit))]);
 
     /// <summary>
     /// The index of the brand price a material's cost comes from: the dearest per base unit of the prices of
-    /// <paramref name="preferredSupplier"/> and <paramref name="preferredBrand"/> together, each matched as brands are
-    /// (trimmed, whatever the case, none matching none); the dearest of them all when neither is preferred, or the pair
+    /// <paramref name="preferredSupplierId"/> and <paramref name="preferredBrand"/> together (the same supplier, and the brand
+    /// matched trimmed, whatever its case, none matching none); the dearest of them all when neither is preferred, or the pair
     /// preferred has no price. Null for no prices.
     /// </summary>
     public static int? FindCostBrandPrice(
-        IReadOnlyList<(string? Supplier, string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices,
-        string? preferredSupplier,
+        IReadOnlyList<(int? SupplierId, string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices,
+        int? preferredSupplierId,
         string? preferredBrand)
     {
-        if (IsPreferring(preferredSupplier, preferredBrand))
+        if (IsPreferring(preferredSupplierId, preferredBrand))
         {
             List<int> ofPick = [.. Enumerable.Range(0, brandPrices.Count)
-                .Where(i => IsSamePick(brandPrices[i].Supplier, brandPrices[i].Brand, preferredSupplier, preferredBrand))];
+                .Where(i => IsSamePick(brandPrices[i].SupplierId, brandPrices[i].Brand, preferredSupplierId, preferredBrand))];
             if (FindDearestBrandPrice([.. ofPick.Select(i => (brandPrices[i].Price, brandPrices[i].BaseUnitsPerUnit))]) is { } dearestOfPick)
             {
                 return ofPick[dearestOfPick];
@@ -295,35 +295,38 @@ public static class RawMaterialRules
 
     /// <summary>FindCostBrandPrice for prices with brands and no suppliers.</summary>
     public static int? FindCostBrandPrice(IReadOnlyList<(string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices, string? preferredBrand) =>
-        FindCostBrandPrice([.. brandPrices.Select(p => ((string?)null, p.Brand, p.Price, p.BaseUnitsPerUnit))], null, preferredBrand);
+        FindCostBrandPrice([.. brandPrices.Select(p => ((int?)null, p.Brand, p.Price, p.BaseUnitsPerUnit))], null, preferredBrand);
 
     /// <summary>
-    /// Whether the pair <paramref name="preferredSupplier"/> and <paramref name="preferredBrand"/> is one of
+    /// Whether the pair <paramref name="preferredSupplierId"/> and <paramref name="preferredBrand"/> is one of
     /// <paramref name="prices"/>', so the cost comes from it rather than from the dearest. False for none preferred.
     /// </summary>
-    public static bool IsBrandPriced(IEnumerable<(string? Supplier, string? Brand)> prices, string? preferredSupplier, string? preferredBrand) =>
-        IsPreferring(preferredSupplier, preferredBrand)
-        && prices.Any(p => IsSamePick(p.Supplier, p.Brand, preferredSupplier, preferredBrand));
+    public static bool IsBrandPriced(IEnumerable<(int? SupplierId, string? Brand)> prices, int? preferredSupplierId, string? preferredBrand) =>
+        IsPreferring(preferredSupplierId, preferredBrand)
+        && prices.Any(p => IsSamePick(p.SupplierId, p.Brand, preferredSupplierId, preferredBrand));
 
     /// <summary>IsBrandPriced for brands with no suppliers.</summary>
     public static bool IsBrandPriced(IEnumerable<string?> brands, string? preferredBrand) =>
-        IsBrandPriced(brands.Select(b => ((string?)null, b)), null, preferredBrand);
+        IsBrandPriced(brands.Select(b => ((int?)null, b)), null, preferredBrand);
 
     /// <summary>Whether a supplier or a brand is picked for the cost to come from: neither means the dearest.</summary>
-    public static bool IsPreferring(string? preferredSupplier, string? preferredBrand) =>
-        NormalizeBrand(preferredSupplier) is not null || NormalizeBrand(preferredBrand) is not null;
+    public static bool IsPreferring(int? preferredSupplierId, string? preferredBrand) =>
+        preferredSupplierId is not null || NormalizeBrand(preferredBrand) is not null;
 
-    /// <summary>Whether a price's supplier and brand are the pair picked: each matched trimmed, whatever the case, none matching none.</summary>
-    public static bool IsSamePick(string? supplier, string? brand, string? pickedSupplier, string? pickedBrand) =>
-        string.Equals(NormalizeBrand(supplier), NormalizeBrand(pickedSupplier), StringComparison.OrdinalIgnoreCase)
+    /// <summary>
+    /// Whether a price's supplier and brand are the pair picked: the same supplier (none matching none), and the brand
+    /// matched trimmed, whatever its case, none matching none.
+    /// </summary>
+    public static bool IsSamePick(int? supplierId, string? brand, int? pickedSupplierId, string? pickedBrand) =>
+        supplierId == pickedSupplierId
         && string.Equals(NormalizeBrand(brand), NormalizeBrand(pickedBrand), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A supplier and brand as the screen names them together: "Unibake from Divisoria Trading", or either alone; null for
-    /// neither.
+    /// A supplier's name and a brand as the screen names them together: "Unibake from Divisoria Trading", or either alone;
+    /// null for neither.
     /// </summary>
-    public static string? SourceName(string? supplier, string? brand) =>
-        (NormalizeBrand(supplier), NormalizeBrand(brand)) switch
+    public static string? SourceName(string? supplierName, string? brand) =>
+        (NormalizeBrand(supplierName), NormalizeBrand(brand)) switch
         {
             ({ } s, { } b) => $"{b} from {s}",
             ({ } s, null) => s,
@@ -362,30 +365,40 @@ public static class RawMaterialRules
         return trimmed.Length > 0 ? trimmed : throw new BusinessRuleException("Every raw material needs a name.");
     }
 
-    /// <summary>A brand or supplier name as it's saved: trimmed, and null when there's none.</summary>
+    /// <summary>A brand as it's saved: trimmed, and null when there's none.</summary>
     public static string? NormalizeBrand(string? brand) =>
         string.IsNullOrWhiteSpace(brand) ? null : brand.Trim();
 
     /// <summary>
     /// A supplier's brand is priced once per pack: it can be bought by the 25 kg sack and the 1 kg pack, or in cases of 20
-    /// and of 25 kg, but two prices for the same pack would leave it unclear which is current. Suppliers and brands match
-    /// whatever their case, and an unnamed one is one too. Packs are the same when their unit (a unit of measure id, null
-    /// for the base unit) and the base units they hold are.
+    /// and of 25 kg, but two prices for the same pack would leave it unclear which is current. Brands match whatever their
+    /// case, and no supplier or brand is one too. Packs are the same when their unit (a unit of measure id, null for the
+    /// base unit) and the base units they hold are. <paramref name="supplierNameOf"/> names a supplier in the refusal.
     /// </summary>
-    public static void EnsureDistinctBrandPrices(IEnumerable<(string? Supplier, string? Brand, int? PackUnitKey, decimal BaseUnitsPerPack)> brandPrices)
+    public static void EnsureDistinctBrandPrices(
+        IEnumerable<(int? SupplierId, string? Brand, int? PackUnitKey, decimal BaseUnitsPerPack)> brandPrices,
+        Func<int, string?> supplierNameOf)
     {
-        var duplicate = brandPrices
-            .GroupBy(p => (Supplier: NormalizeBrand(p.Supplier)?.ToUpperInvariant(), Brand: NormalizeBrand(p.Brand)?.ToUpperInvariant(), p.PackUnitKey, p.BaseUnitsPerPack))
-            .FirstOrDefault(g => g.Count() > 1);
-
-        if (duplicate is not null)
+        if (FindDuplicateBrandPrice(brandPrices) is { } duplicate)
         {
-            var name = SourceName(duplicate.First().Supplier, duplicate.First().Brand);
-            throw new BusinessRuleException(name is null
-                ? "Two prices without a supplier or brand are for the same pack. Name them, or remove one."
-                : $"'{name}' is priced twice for the same pack. Remove one.");
+            throw DuplicateBrandPrice(duplicate.SupplierId is { } supplierId ? supplierNameOf(supplierId) : null, duplicate.Brand);
         }
     }
+
+    /// <summary>The first supplier and brand <see cref="EnsureDistinctBrandPrices"/> refuses, priced twice for one pack; null for none.</summary>
+    public static (int? SupplierId, string? Brand)? FindDuplicateBrandPrice(
+        IEnumerable<(int? SupplierId, string? Brand, int? PackUnitKey, decimal BaseUnitsPerPack)> brandPrices) =>
+        brandPrices
+            .GroupBy(p => (p.SupplierId, Brand: NormalizeBrand(p.Brand)?.ToUpperInvariant(), p.PackUnitKey, p.BaseUnitsPerPack))
+            .Where(g => g.Count() > 1)
+            .Select(g => ((int? SupplierId, string? Brand)?)(g.First().SupplierId, g.First().Brand))
+            .FirstOrDefault();
+
+    /// <summary><see cref="EnsureDistinctBrandPrices"/>' refusal of a supplier, by name, and a brand priced twice for one pack.</summary>
+    public static BusinessRuleException DuplicateBrandPrice(string? supplierName, string? brand) =>
+        new(SourceName(supplierName, brand) is { } name
+            ? $"'{name}' is priced twice for the same pack. Remove one."
+            : "Two prices without a supplier or brand are for the same pack. Name them, or remove one.");
 
     /// <summary>
     /// How many base units a pack holds, from its contents as typed: <paramref name="quantity"/> of a unit holding

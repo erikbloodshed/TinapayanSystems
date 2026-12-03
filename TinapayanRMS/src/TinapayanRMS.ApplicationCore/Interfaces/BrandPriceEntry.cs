@@ -6,11 +6,12 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 /// (RawMaterialRules.BaseUnitsPerPack), so a pack of the base unit holds 1, and a standard contents unit converts as
 /// StandardUnitRules has it.
 /// </summary>
+/// <param name="SupplierId">Who it's bought from (a Supplier), or null for none named.</param>
 /// <param name="PackUnitOfMeasureId">The pack's unit of measure, or null for a price per base unit.</param>
 /// <param name="ContentsQuantity">How many of the contents unit one pack holds: the 20 of "20 kg".</param>
 /// <param name="ContentsUnitOfMeasureId">The contents' unit of measure, or null for the base unit.</param>
 public sealed record BrandPriceEntry(
-    string? Supplier,
+    int? SupplierId,
     string? Brand,
     int? PackUnitOfMeasureId,
     decimal ContentsQuantity,
@@ -18,6 +19,6 @@ public sealed record BrandPriceEntry(
     decimal Price)
 {
     /// <summary>A price per base unit: a pack of one base unit.</summary>
-    public static BrandPriceEntry PerBaseUnit(string? brand, decimal price, string? supplier = null) =>
-        new(supplier, brand, null, 1m, null, price);
+    public static BrandPriceEntry PerBaseUnit(string? brand, decimal price, int? supplierId = null) =>
+        new(supplierId, brand, null, 1m, null, price);
 }

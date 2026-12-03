@@ -38,7 +38,7 @@ public sealed class BrandPriceRow : ObservableRow
     public BrandPriceRow(IBrandPriceRowHost host, BrandPriceSnapshot saved)
         : this(host)
     {
-        _supplier = saved.Supplier;
+        _supplierId = saved.SupplierId;
         _brand = saved.Brand;
         _packKey = saved.PackKey;
         var holdsOneOfItself = saved.PackKey is { } pack && (pack == PurchaseUnitChoice.BaseUnitKey || saved.ContentsUnitKey == pack);
@@ -51,13 +51,16 @@ public sealed class BrandPriceRow : ObservableRow
         _price = saved.Price;
     }
 
-    private string? _supplier;
-    /// <summary>Optional: who it's bought from.</summary>
-    public string? Supplier
+    private int? _supplierId;
+    /// <summary>Optional: who it's bought from, one of Settings → Suppliers (a Supplier's id).</summary>
+    public int? SupplierId
     {
-        get => _supplier;
-        set => RaiseAndSetIfChanged(ref _supplier, value);
+        get => _supplierId;
+        set => RaiseAndSetIfChanged(ref _supplierId, value);
     }
+
+    /// <summary>What the row's Supplier cell picks with, and names its supplier by: its form's.</summary>
+    public BrandPriceSupplierPicker SupplierPicker => _host.SupplierPicker;
 
     private string? _brand;
     /// <summary>Optional: a material bought in one brand needn't name it.</summary>
@@ -219,4 +222,7 @@ public interface IBrandPriceRowHost
     /// brand and the buffer percent; null while there's neither.
     /// </summary>
     decimal? BufferedCostPerBaseUnit { get; }
+
+    /// <summary>The Supplier cells' picking: the suppliers, and what a name typed into a cell does.</summary>
+    BrandPriceSupplierPicker SupplierPicker { get; }
 }

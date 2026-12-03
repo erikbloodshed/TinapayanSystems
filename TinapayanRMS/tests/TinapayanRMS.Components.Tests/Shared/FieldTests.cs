@@ -539,6 +539,59 @@ public class FieldTests
     }
 
     [Test]
+    public async Task A_picker_left_after_Escape_tells_a_screen_that_settles_typed_text_that_nothing_is_typed()
+    {
+        // A price's Supplier cell: a name typed, Escape, then the cell left. The screen settles typed text as the picker is
+        // left, so without word that the Escape took it back it added or picked what was typed before.
+        await using var context = AppServices.NewContext();
+        List<string> heard = [];
+        var field = context.Render<PickField<string>>(parameters => parameters
+            .Add(f => f.Items, ["Mill A", "Mill B"])
+            .Add(f => f.Value, "Mill A")
+            .Add(f => f.AllowEmpty, true)
+            .Add(f => f.OnTyped, text => heard.Add($"typed '{text}'"))
+            .Add(f => f.OnLeave, () => heard.Add("left")));
+        var box = field.FindComponent<PickComboBox<string>>();
+        var events = field.FindComponent<ComboBoxEvents<int?, PickField<string>.Choice>>();
+
+        await field.InvokeAsync(() => events.Instance.Focus.InvokeAsync(new object()));
+        await field.InvokeAsync(() => events.Instance.Filtering.InvokeAsync(Typed("Zed")));
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(null));
+        await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
+
+        heard.Should().Equal("typed 'Zed'", "typed ''", "left");
+    }
+
+    [Test]
+    public async Task A_picker_left_with_a_name_typed_or_an_item_picked_leaves_the_screen_that_text_to_settle()
+    {
+        await using var context = AppServices.NewContext();
+        List<string> heard = [];
+        var field = context.Render<PickField<string>>(parameters => parameters
+            .Add(f => f.Items, ["Mill A", "Mill B"])
+            .Add(f => f.Value, "Mill A")
+            .Add(f => f.AllowEmpty, true)
+            .Add(f => f.OnTyped, text => heard.Add($"typed '{text}'"))
+            .Add(f => f.OnLeave, () => heard.Add("left")));
+        var box = field.FindComponent<PickComboBox<string>>();
+        var events = field.FindComponent<ComboBoxEvents<int?, PickField<string>.Choice>>();
+
+        // A new name, left with Tab: the combo box says it was left with typed text, then answers it no pick.
+        await field.InvokeAsync(() => events.Instance.Focus.InvokeAsync(new object()));
+        await field.InvokeAsync(() => events.Instance.Filtering.InvokeAsync(Typed("Zeta Mills")));
+        box.Instance.LeftWithTypedText = true;
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(null));
+        await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
+
+        // Mill B clicked in the list, then left.
+        await field.InvokeAsync(() => events.Instance.Focus.InvokeAsync(new object()));
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(1));
+        await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
+
+        heard.Should().Equal("typed 'Zeta Mills'", "left", "typed 'Mill B'", "left");
+    }
+
+    [Test]
     public async Task Enter_or_tab_on_text_naming_no_item_exactly_picks_the_item_the_arrow_keys_moved_to()
     {
         await using var context = AppServices.NewContext();

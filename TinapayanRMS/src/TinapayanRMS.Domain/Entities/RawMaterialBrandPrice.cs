@@ -14,8 +14,8 @@ public sealed class RawMaterialBrandPrice
 
     public RawMaterial? RawMaterial { get; set; }
 
-    /// <summary>Optional: who it's bought from, when that's worth telling apart from the brand.</summary>
-    public string? Supplier { get; set; }
+    /// <summary>Optional: who it's bought from (Settings → Suppliers), when that's worth telling apart from the brand.</summary>
+    public int? SupplierId { get; set; }
 
     /// <summary>Optional: a material bought in one brand needn't name it.</summary>
     public string? Brand { get; set; }
@@ -51,4 +51,10 @@ public sealed class RawMaterialBrandPrice
     /// BrandPricePacksUpgrade, which moves it into the pack and clears it; dropped once every database has had it.
     /// </summary>
     public int? UnitId { get; set; }
+
+    /// <summary>
+    /// Old: the supplier as it was typed, before suppliers were a list (2026-12-03, column supplier). Read only by
+    /// SuppliersUpgrade, which turns it into <see cref="SupplierId"/> and clears it; dropped once every database has had it.
+    /// </summary>
+    public string? LegacySupplier { get; set; }
 }

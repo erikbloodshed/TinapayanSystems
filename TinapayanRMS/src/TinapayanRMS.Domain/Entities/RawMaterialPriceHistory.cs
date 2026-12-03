@@ -32,8 +32,8 @@ public sealed class RawMaterialPriceHistory
 
     public UnitOfMeasure? ContentsUnit { get; set; }
 
-    /// <summary>Who it was bought from, if that was named.</summary>
-    public string? Supplier { get; set; }
+    /// <summary>Who it was bought from (Settings → Suppliers), if that was named.</summary>
+    public int? SupplierId { get; set; }
 
     /// <summary>The brand whose price this was, if it was named.</summary>
     public string? Brand { get; set; }
@@ -46,4 +46,10 @@ public sealed class RawMaterialPriceHistory
     /// BrandPricePacksUpgrade, which moves it into the pack and clears it; dropped once every database has had it.
     /// </summary>
     public int? UnitId { get; set; }
+
+    /// <summary>
+    /// Old: the supplier as it was typed, before suppliers were a list (2026-12-03, column supplier). Read only by
+    /// SuppliersUpgrade, which turns it into <see cref="SupplierId"/> and clears it; dropped once every database has had it.
+    /// </summary>
+    public string? LegacySupplier { get; set; }
 }

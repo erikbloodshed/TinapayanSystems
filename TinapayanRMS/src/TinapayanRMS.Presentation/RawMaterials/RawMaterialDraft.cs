@@ -29,7 +29,8 @@ public sealed record RawMaterialLists(
     IReadOnlyList<RawMaterialCategory> Categories,
     IReadOnlyList<RawMaterial> Ingredients,
     IReadOnlyList<UnitOfMeasure> UnitsOfMeasure,
-    ObservableCollection<SubAssembly> SubAssemblies);
+    ObservableCollection<SubAssembly> SubAssemblies,
+    RawMaterialSuppliers Suppliers);
 
 /// <summary>The checks a draft's tables run on each row as Save reads them (IRawMaterialEditor's).</summary>
 public sealed record RawMaterialRowChecks(Action<RawMaterialUnit> Unit, Action<RawMaterialBrandPrice> BrandPrice);
@@ -60,7 +61,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
         // The parts, each its own subscriptions to what it holds alone; what reaches from one to another is below.
         Units = new RawMaterialUnits(this, lists.UnitsOfMeasure, checks.Unit);
-        PurchaseCost = new RawMaterialPurchaseCost(this, Units, lists.UnitsOfMeasure, checks.BrandPrice, _updates);
+        PurchaseCost = new RawMaterialPurchaseCost(this, Units, lists.UnitsOfMeasure, lists.Suppliers, checks.BrandPrice, _updates);
         Recipe = new RawMaterialRecipe(this, lists.Ingredients, lists.SubAssemblies);
 
         // Every change to anything the draft holds, its tables' cells included, moves its version: what's worked out from
@@ -78,7 +79,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             .AutoRefresh(r => r.Price)
             .AutoRefresh(r => r.Quantity)
             .AutoRefresh(r => r.Brand)
-            .AutoRefresh(r => r.Supplier)
+            .AutoRefresh(r => r.SupplierId)
             .Subscribe(_ => _updates.Run(PurchaseCost.UpdatePurchaseCostTexts));
 
         // Each brand's buffered price follows the fixed buffered cost (the Cost Setup's BufferEdited).
@@ -328,7 +329,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         PurchaseCost.EditingCostBufferPercent = material.CostBufferPercent;
         PurchaseCost.EditingTargetCostBufferPercent = RawMaterialRules.TargetBufferPercentOf(material);
         PurchaseCost.EditingPreferredBrand = material.PreferredBrand;
-        PurchaseCost.EditingPreferredSupplier = material.PreferredSupplier;
+        PurchaseCost.EditingPreferredSupplierId = material.PreferredSupplierId;
         PurchaseCost.EditingBufferedCost = material.BufferedCostPerBaseUnit;
         BaseUnit = _lists.UnitsOfMeasure.FirstOrDefault(u => u.Id == material.BaseUnitId);
     }
@@ -361,7 +362,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         PurchaseCost.EditingCostBufferPercent = defaultCostBufferPercent;
         PurchaseCost.EditingTargetCostBufferPercent = defaultCostBufferPercent;
         PurchaseCost.EditingPreferredBrand = null;
-        PurchaseCost.EditingPreferredSupplier = null;
+        PurchaseCost.EditingPreferredSupplierId = null;
         PurchaseCost.EditingBufferedCost = null;
         ChangeBaseUnit(null);
     }
@@ -417,8 +418,10 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             Units.UpdateBaseUnit();
         }
 
-        // Every time, so a unit of measure created or renamed in Settings shows as a purchase unit.
+        // Every time, so a unit of measure created or renamed in Settings shows as a purchase unit, and a supplier renamed
+        // there in the texts that name where the cost comes from.
         PurchaseCost.RebuildPurchaseUnitOptions();
+        _updates.Run(PurchaseCost.UpdatePurchaseCostTexts);
     }
 
     /// <summary>The draft as an undo step keeps it, for the material <paramref name="editingId"/>: what it refers to, by id.</summary>
@@ -441,7 +444,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         CostBufferPercent = PurchaseCost.EditingCostBufferPercent,
         TargetCostBufferPercent = PurchaseCost.EditingTargetCostBufferPercent,
         PreferredBrand = PurchaseCost.EditingPreferredBrand,
-        PreferredSupplier = PurchaseCost.EditingPreferredSupplier,
+        PreferredSupplierId = PurchaseCost.EditingPreferredSupplierId,
         BufferedCost = PurchaseCost.EditingBufferedCost,
         BufferedCostUnitKey = PurchaseCost.BufferedCostUnit?.Key,
         UnitRows = Units.Capture(),
@@ -482,7 +485,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             PurchaseCost.EditingCostBufferPercent = snapshot.CostBufferPercent;
             PurchaseCost.EditingTargetCostBufferPercent = snapshot.TargetCostBufferPercent;
             PurchaseCost.EditingPreferredBrand = snapshot.PreferredBrand;
-            PurchaseCost.EditingPreferredSupplier = snapshot.PreferredSupplier;
+            PurchaseCost.EditingPreferredSupplierId = snapshot.PreferredSupplierId;
             PurchaseCost.EditingBufferedCost = snapshot.BufferedCost;
 
             Units.Restore(snapshot.UnitRows);
@@ -555,7 +558,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         {
             material.TargetCostBufferPercent = PurchaseCost.EditingTargetCostBufferPercent ?? 0m;
             material.PreferredBrand = PurchaseCost.EditingPreferredBrand;
-            material.PreferredSupplier = PurchaseCost.EditingPreferredSupplier;
+            material.PreferredSupplierId = PurchaseCost.EditingPreferredSupplierId;
             material.BufferedCostPerBaseUnit = PurchaseCost.EditingBufferedCost ?? 0m;
         }
 

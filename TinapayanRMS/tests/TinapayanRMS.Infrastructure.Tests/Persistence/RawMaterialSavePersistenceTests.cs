@@ -53,8 +53,9 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
         var packId = await SeedUnitOfMeasureAsync("pack", "pack");
         var flour = PurchasedIngredient("Flour", categoryId);
+        var millA = await SupplierIdAsync("Mill A");
 
-        var flourId = await CreateRepository().SaveAsync(flour, [Unit(bagId, 25000m), Unit(packId, 1000m)], [new BrandPriceEntry("Mill A", "Gold", bagId, 25000m, null, 1250m)], addIns: null, Cancellation);
+        var flourId = await CreateRepository().SaveAsync(flour, [Unit(bagId, 25000m), Unit(packId, 1000m)], [new BrandPriceEntry(millA, "Gold", bagId, 25000m, null, 1250m)], addIns: null, Cancellation);
 
         flour.Id.Should().Be(0, "the caller's entity is only read, never attached");
         var saved = await CreateRepository().GetByIdAsync(flourId, Cancellation);
@@ -63,8 +64,8 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
 
         await using var dbContext = CreateDbContext();
         var price = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(Cancellation);
-        (price.Supplier, price.Brand, price.PackUnitId, price.BaseUnitsPerPack, price.ContentsQuantity, price.ContentsUnitId)
-            .Should().Be(("Mill A", "Gold", bagId, 25000m, 25000m, (int?)null), "the price's bag holds what was typed with it");
+        (price.SupplierId, price.Brand, price.PackUnitId, price.BaseUnitsPerPack, price.ContentsQuantity, price.ContentsUnitId)
+            .Should().Be(((int?)millA, "Gold", bagId, 25000m, 25000m, (int?)null), "the price's bag holds what was typed with it");
         price.UnitId.Should().BeNull("no price is in an alternative unit any more");
         price.Date.Should().Be(Today, "a new cost is logged the day it's saved");
         price.Price.Should().Be(1250m);
@@ -159,11 +160,13 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         var categoryId = await SeedCategoryAsync();
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
         var kilogramId = await SeedUnitOfMeasureAsync("kilogram", "kg");
+        var millA = await SupplierIdAsync("Mill A");
+        var millB = await SupplierIdAsync("Mill B");
         var repository = CreateRepository();
 
         var flourId = await repository.SaveAsync(
             PurchasedIngredient("Flour", categoryId), [],
-            [new BrandPriceEntry("Mill A", "Gold", bagId, 25m, kilogramId, 1250m), new BrandPriceEntry("Mill B", "Gold", bagId, 20m, kilogramId, 1100m)],
+            [new BrandPriceEntry(millA, "Gold", bagId, 25m, kilogramId, 1250m), new BrandPriceEntry(millB, "Gold", bagId, 20m, kilogramId, 1100m)],
             addIns: null, Cancellation);
 
         var flour = await repository.GetByIdAsync(flourId, Cancellation);
@@ -171,23 +174,24 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         flour.CostPerBaseUnit.Should().Be(0.055m, "the dearest: ₱1,100 a 20 kg bag, over ₱1,250 a 25 kg one");
         await using var dbContext = CreateDbContext();
         var prices = await dbContext.RawMaterialBrandPrices.AsNoTracking().ToListAsync(Cancellation);
-        prices.Select(p => (p.Supplier, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId))
-            .Should().BeEquivalentTo([("Mill A", 25000m, 25m, (int?)kilogramId), ("Mill B", 20000m, 20m, (int?)kilogramId)]);
+        prices.Select(p => (p.SupplierId, p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId))
+            .Should().BeEquivalentTo([((int?)millA, 25000m, 25m, (int?)kilogramId), ((int?)millB, 20000m, 20m, (int?)kilogramId)]);
     }
 
     [Test]
-    public async Task The_same_supplier_brand_and_pack_twice_is_rejected_but_another_size_of_it_is_not()
+    public async Task The_same_supplier_brand_and_pack_twice_is_rejected_naming_them_but_another_size_of_it_is_not()
     {
         var categoryId = await SeedCategoryAsync();
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        var millA = await SupplierIdAsync("Mill A");
         var repository = CreateRepository();
 
         var twice = () => repository.SaveAsync(
             PurchasedIngredient("Flour", categoryId), [],
-            [new BrandPriceEntry("Mill A", "Gold", bagId, 25000m, null, 1250m), new BrandPriceEntry(" mill a ", "GOLD", bagId, 25000m, null, 1200m)],
+            [new BrandPriceEntry(millA, "Gold", bagId, 25000m, null, 1250m), new BrandPriceEntry(millA, " GOLD ", bagId, 25000m, null, 1200m)],
             addIns: null, Cancellation);
 
-        await twice.Should().ThrowAsync<BusinessRuleException>();
+        await twice.Should().ThrowAsync<BusinessRuleException>().WithMessage("'Gold from Mill A' is priced twice*");
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
@@ -195,7 +199,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
 
         var flourId = await repository.SaveAsync(
             PurchasedIngredient("Flour", categoryId), [],
-            [new BrandPriceEntry("Mill A", "Gold", bagId, 25000m, null, 1250m), new BrandPriceEntry("Mill A", "Gold", bagId, 20000m, null, 1000m)],
+            [new BrandPriceEntry(millA, "Gold", bagId, 25000m, null, 1250m), new BrandPriceEntry(millA, "Gold", bagId, 20000m, null, 1000m)],
             addIns: null, Cancellation);
         (await repository.GetByIdAsync(flourId, Cancellation))!.CostPerBaseUnit.Should().Be(0.05m);
     }

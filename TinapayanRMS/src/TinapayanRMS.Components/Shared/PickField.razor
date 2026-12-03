@@ -5,7 +5,7 @@
    into, and picks only what it lists. The choice is
    the item itself (an entity, an enum, a unit), shown by its TextField, or as itself without one. The combo box holds
    each item's place in the list rather than the item, since it reads an enum's first value as no value at all. Within
-   an undo screen the pick is one undo step. A picker on a screen that adds what's typed (the Category pickers) passes
+   an undo screen the pick is one undo step. A picker on a screen that adds what's typed (the Category pickers, a price's Supplier) passes
    OnTyped and OnLeave, and the screen settles the text itself. The list is sorted best match first for what's typed
    (each item's Rank, RecordNameMatch.Rank, set as it's typed, before the combo box filters), and the best match is
    highlighted for Enter or Tab to pick, the box
@@ -124,7 +124,11 @@ else
     /// </summary>
     [Parameter] public bool Deferred { get; set; }
 
-    /// <summary>What's being typed, as it's typed: for a screen that settles typed text itself.</summary>
+    /// <summary>
+    /// What's being typed, as it's typed: for a screen that settles typed text itself. Left with nothing typed to settle
+    /// (Escape put the item's name back, or an item was picked), the box says so just before OnLeave: the name of the item
+    /// picked, or nothing, in place of what was typed last.
+    /// </summary>
     [Parameter] public EventCallback<string> OnTyped { get; set; }
 
     [Parameter] public EventCallback OnArrive { get; set; }
@@ -280,6 +284,14 @@ else
 
         _hasCursor = false;
         Recorder?.EndUndoStep();
+
+        // Left with nothing typed to settle (Escape put the item's name back, or an item was picked): a screen that settles
+        // typed text as the box is left would otherwise settle what was typed before the Escape, and add or pick it.
+        if (_box?.LeftWithTypedText != true)
+        {
+            await OnTyped.InvokeAsync(_typed?.Text ?? "");
+        }
+
         await OnLeave.InvokeAsync();
 
         // Deferred: the look-alike takes the combo box's place again. What the combo box still does after saying it was

@@ -16,8 +16,8 @@ public sealed record PurchaseUnit(string Name, decimal BaseUnitsPerUnit, decimal
     public static PurchaseUnit Of(RawMaterial material, IReadOnlyList<RawMaterialBrandPrice> brandPrices)
     {
         if (RawMaterialRules.FindCostBrandPrice(
-                [.. brandPrices.Select(p => (p.Supplier, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))],
-                material.PreferredSupplier,
+                [.. brandPrices.Select(p => (p.SupplierId, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))],
+                material.PreferredSupplierId,
                 material.PreferredBrand) is { } dearest)
         {
             var price = brandPrices[dearest];

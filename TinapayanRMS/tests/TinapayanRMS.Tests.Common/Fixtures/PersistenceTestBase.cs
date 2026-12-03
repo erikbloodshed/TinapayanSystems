@@ -217,6 +217,21 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         return category.Id;
     }
 
+    /// <summary>The id of the supplier named <paramref name="name"/> (Settings → Suppliers): the test's one, added the first time it's asked for.</summary>
+    protected async Task<int> SupplierIdAsync(string name)
+    {
+        await using var dbContext = CreateDbContext();
+        var supplier = await dbContext.Suppliers.FirstOrDefaultAsync(s => s.Name == name, Cancellation);
+        if (supplier is null)
+        {
+            supplier = new Supplier { Name = name };
+            dbContext.Suppliers.Add(supplier);
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        return supplier.Id;
+    }
+
     /// <summary>
     /// The id of a Made category, which is all a made ingredient can be filed under (RawMaterialRules.CategoryTypeFor): the
     /// test's one by that name, added the first time it's asked for.

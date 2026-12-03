@@ -93,10 +93,10 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         // The draft and the parts. The draft makes its own parts (Cost Setup, Alternative Units, the recipe) and wires them to
         // each other; each part makes its commands, and subscribes to what it holds alone; what reaches from a part to the
         // form is subscribed below, in the order it always ran. The lists they read are the view's.
-        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions), new RawMaterialRowChecks(editor.EnsureValid, editor.EnsureValid));
+        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions, view.Suppliers), new RawMaterialRowChecks(editor.EnsureValid, editor.EnsureValid));
         Draft.PropertyChanged += (_, e) => DraftChanged(e.PropertyName);
         UsageExample = new RawMaterialUsageExample();
-        PriceLog = new RawMaterialPriceLog(this, queries, editor);
+        PriceLog = new RawMaterialPriceLog(this, queries, editor, view.Suppliers);
         Dependents = new RawMaterialDependents(queries);
 
         // What follows the form's fields as they change is called by their setters (SelectionChanged here, the draft's own in
