@@ -195,15 +195,15 @@ public class RawMaterialsStateSupplierTests(DatabaseFixture fixture) : Persisten
         await OpenAsync(state, flourId);
         var gold = state.PurchaseCost.BrandPriceRows.Single(r => r.Brand == "Gold");
 
-        // As the cell does: a name typed, then Escape, on which the combo box puts the supplier's name back and answers no
-        // pick; left, it says nothing was typed to settle (PickField's OnTyped), then that it was left.
+        // In the window's order: a name typed, then Escape and leaving, on which the combo box answers no pick, and PickField
+        // says the cell holds its supplier still (OnTyped), then that it was left.
         string[] typedBeforeEscape = ["Zed", "Mill B"];
         foreach (var typed in typedBeforeEscape)
         {
             state.PurchaseCost.SupplierPicker.Begin(gold);
             state.PurchaseCost.SupplierPicker.SearchText = typed;
             state.PurchaseCost.SupplierPicker.Pick(gold, null);
-            state.PurchaseCost.SupplierPicker.SearchText = "";
+            state.PurchaseCost.SupplierPicker.SearchText = "Mill A";
             await state.PurchaseCost.SupplierPicker.CommitAsync();
         }
 
@@ -261,9 +261,13 @@ public class RawMaterialsStateSupplierTests(DatabaseFixture fixture) : Persisten
         await OpenAsync(state, flourId);
         var gold = state.PurchaseCost.BrandPriceRows.Single(r => r.Brand == "Gold");
 
+        // In the window's order: the combo box answers no pick as the text is rubbed out, before the empty text arrives;
+        // then, left, PickField says the cell holds nothing.
         state.PurchaseCost.SupplierPicker.Begin(gold);
-        state.PurchaseCost.SupplierPicker.SearchText = "";
         state.PurchaseCost.SupplierPicker.Pick(gold, null);
+        SupplierOf(gold).Should().Be("Mill A", "the no pick alone can't tell a cell rubbed out from Escape");
+        state.PurchaseCost.SupplierPicker.SearchText = "";
+        state.PurchaseCost.SupplierPicker.SearchText = "";
         await state.PurchaseCost.SupplierPicker.CommitAsync();
 
         prompted.Should().BeFalse();

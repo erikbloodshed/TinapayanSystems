@@ -539,10 +539,11 @@ public class FieldTests
     }
 
     [Test]
-    public async Task A_picker_left_after_Escape_tells_a_screen_that_settles_typed_text_that_nothing_is_typed()
+    public async Task A_picker_left_after_Escape_tells_a_screen_that_settles_typed_text_it_holds_its_item_still()
     {
-        // A price's Supplier cell: a name typed, Escape, then the cell left. The screen settles typed text as the picker is
-        // left, so without word that the Escape took it back it added or picked what was typed before.
+        // A price's Supplier cell: a name typed, Escape, then the cell left; as measured in the window, the combo box's no
+        // pick comes as it's left. The screen settles typed text as the picker is left, so without word that the Escape took
+        // it back it added or picked what was typed before.
         await using var context = AppServices.NewContext();
         List<string> heard = [];
         var field = context.Render<PickField<string>>(parameters => parameters
@@ -559,7 +560,53 @@ public class FieldTests
         await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(null));
         await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
 
-        heard.Should().Equal("typed 'Zed'", "typed ''", "left");
+        heard.Should().Equal("typed 'Zed'", "typed 'Mill A'", "left");
+    }
+
+    [Test]
+    public async Task A_picker_rubbed_out_and_left_tells_a_screen_that_settles_typed_text_it_holds_nothing()
+    {
+        // As measured in the window: the combo box answers no pick as the text is rubbed out, then the empty text arrives.
+        await using var context = AppServices.NewContext();
+        List<string> heard = [];
+        var field = context.Render<PickField<string>>(parameters => parameters
+            .Add(f => f.Items, ["Mill A", "Mill B"])
+            .Add(f => f.Value, "Mill A")
+            .Add(f => f.AllowEmpty, true)
+            .Add(f => f.OnTyped, text => heard.Add($"typed '{text}'"))
+            .Add(f => f.OnLeave, () => heard.Add("left")));
+        var box = field.FindComponent<PickComboBox<string>>();
+        var events = field.FindComponent<ComboBoxEvents<int?, PickField<string>.Choice>>();
+
+        await field.InvokeAsync(() => events.Instance.Focus.InvokeAsync(new object()));
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(null));
+        await field.InvokeAsync(() => events.Instance.Filtering.InvokeAsync(Typed("")));
+        await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
+
+        heard.Should().Equal("typed ''", "typed ''", "left");
+    }
+
+    [Test]
+    public async Task A_picker_rubbed_out_then_given_an_item_from_its_list_says_it_holds_that_item()
+    {
+        await using var context = AppServices.NewContext();
+        List<string> heard = [];
+        var field = context.Render<PickField<string>>(parameters => parameters
+            .Add(f => f.Items, ["Mill A", "Mill B"])
+            .Add(f => f.Value, "Mill A")
+            .Add(f => f.AllowEmpty, true)
+            .Add(f => f.OnTyped, text => heard.Add($"typed '{text}'"))
+            .Add(f => f.OnLeave, () => heard.Add("left")));
+        var box = field.FindComponent<PickComboBox<string>>();
+        var events = field.FindComponent<ComboBoxEvents<int?, PickField<string>.Choice>>();
+
+        await field.InvokeAsync(() => events.Instance.Focus.InvokeAsync(new object()));
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(null));
+        await field.InvokeAsync(() => events.Instance.Filtering.InvokeAsync(Typed("")));
+        await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(1));
+        await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
+
+        heard.Should().Equal("typed ''", "typed 'Mill B'", "left");
     }
 
     [Test]

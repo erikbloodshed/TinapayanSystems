@@ -1796,9 +1796,9 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "  dry GOODS ");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeFalse("it's a category already");
         state.EditingCategory!.Name.Should().Be("Dry goods");
@@ -1821,14 +1821,14 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "Dry");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         state.ErrorMessage.Should().Contain("The prompt couldn't open.");
 
         failing = false;
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         state.EditingCategory!.Name.Should().Be("Dry goods");
     });
@@ -1845,9 +1845,9 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, " Spices ");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         promptedWith.Should().Be("Spices", "the prompt starts with the name typed, so it needn't be typed again");
         state.ErrorMessage.Should().BeNull();
@@ -1867,9 +1867,9 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PromptForNewCategory.RegisterHandler(interaction => interaction.SetOutput("spices"));
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "Spice");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         state.EditingCategory!.Name.Should().Be("Spices");
         state.ErrorMessage.Should().BeNull();
@@ -1890,16 +1890,53 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.LoadCommand.ExecuteAsync();
         PickCategory(state);
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "Spi");
-        state.EditingCategory.Should().BeNull("the picker lets go of its pick as a name it doesn't list is typed");
-        await state.CommitCategoryTextAsync();
+        state.EditingCategory!.Name.Should().Be("Dry goods", "the no pick for a name the picker doesn't list changes nothing");
+        await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeTrue();
         state.EditingCategory!.Name.Should().Be("Dry goods");
         state.CategorySearchText.Should().Be("Dry goods", "the picker shows the category again, not what was typed");
         state.Categories.Should().ContainSingle("nothing was added");
         state.ErrorMessage.Should().BeNull();
+    });
+
+    [Test]
+    public Task Escape_after_typing_or_a_cancelled_prompt_leaves_a_saved_materials_category_with_nothing_to_save_or_undo() => UiThread.RunAsync(async () =>
+    {
+        await SeedPurchasedIngredientAsync("Flour");
+        await SeedCategoryAsync("Dry goods");
+        var state = CreateState();
+        var asked = new List<string>();
+        state.PromptForNewCategory.RegisterHandler(interaction =>
+        {
+            asked.Add(interaction.Input);
+            interaction.SetOutput(null);
+        });
+        await state.LoadCommand.ExecuteAsync();
+        await SelectAsync(state, state.RawMaterials.Single());
+
+        // Escape, in the window's order: a listed name typed, then, as the picker is left, the combo box's no pick and
+        // PickField's word that the box holds its category still.
+        state.CategoryPicker.Begin();
+        state.CategorySearchText = "Dry goods";
+        state.CategoryPicker.Pick(null);
+        state.CategorySearchText = "Flour goods";
+        await state.CategoryPicker.CommitAsync();
+
+        asked.Should().BeEmpty();
+        state.EditingCategory!.Name.Should().Be("Flour goods");
+
+        // A new name left with Tab, the prompt cancelled.
+        state.CategoryPicker.Begin();
+        TypeCategory(state, "Spices");
+        await state.CategoryPicker.CommitAsync();
+
+        asked.Should().Equal("Spices");
+        (state.EditingCategory!.Name, state.CategorySearchText).Should().Be(("Flour goods", "Flour goods"));
+        state.History.IsDirty.Should().BeFalse();
+        state.UndoCommand.CanExecute().Should().BeFalse("the material never lost its category");
     });
 
     [Test]
@@ -1916,14 +1953,14 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.LoadCommand.ExecuteAsync();
         PickCategory(state);
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "Dry goods");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
         state.EditingCategory!.Name.Should().Be("Dry goods");
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         TypeCategory(state, "");
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeFalse();
         state.EditingCategory.Should().BeNull("deleting the picker's text leaves the material with no category");
@@ -2158,15 +2195,16 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     }
 
     /// <summary>
-    /// Types into the Category picker: the text lands, and a name the picker doesn't list (exactly, whatever its case)
-    /// clears the category it held, as typing can (CategoryPicker.Begin).
+    /// Types into the Category picker and leaves it with Tab, as the window does: the text lands, and to a name it doesn't
+    /// list (exactly, whatever its case) the combo box answers no pick before it says it was left, which changes nothing
+    /// (CategoryPicker.Pick): the leaving settles it.
     /// </summary>
     private static void TypeCategory(RawMaterialForm state, string text)
     {
         state.CategorySearchText = text;
         if (!state.CategoryOptions.Any(c => string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase)))
         {
-            state.EditingCategory = null;
+            state.CategoryPicker.Pick(null);
         }
     }
 

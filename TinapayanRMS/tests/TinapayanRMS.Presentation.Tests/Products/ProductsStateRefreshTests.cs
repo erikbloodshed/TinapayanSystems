@@ -1,4 +1,4 @@
-﻿using System.Reactive.Linq;
+using System.Reactive.Linq;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
@@ -2116,14 +2116,14 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         state.CategorySearchText = "Pas";
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         state.ErrorMessage.Should().Contain("The prompt couldn't open.");
 
         failing = false;
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         state.EditingCategory!.Name.Should().Be("Pastries");
     });
@@ -2140,9 +2140,9 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         state.CategorySearchText = "Pas";
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         promptedWith.Should().Be("Pas", "the prompt starts with what was typed");
         state.ErrorMessage.Should().BeNull();
@@ -2167,9 +2167,9 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         });
         await state.LoadCommand.ExecuteAsync();
 
-        state.BeginCategoryEdit();
+        state.CategoryPicker.Begin();
         state.CategorySearchText = "breads";
-        await state.CommitCategoryTextAsync();
+        await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeFalse();
         state.EditingCategory!.Name.Should().Be("Breads");
@@ -2189,11 +2189,13 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.LoadCommand.ExecuteAsync();
         state.EditingCategory = state.Categories.Single();
 
-        // A name the picker doesn't list can clear its pick as it's typed (CategoryPicker.Begin).
-        state.BeginCategoryEdit();
+        // A name the picker doesn't list, left with Tab: the combo box's no pick comes first, and changes nothing
+        // (CategoryPicker.Pick); the leaving asks.
+        state.CategoryPicker.Begin();
         state.CategorySearchText = "Cakes";
-        state.EditingCategory = null;
-        await state.CommitCategoryTextAsync();
+        state.CategoryPicker.Pick(null);
+        state.EditingCategory!.Name.Should().Be("Breads");
+        await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeTrue();
         state.EditingCategory!.Name.Should().Be("Breads");

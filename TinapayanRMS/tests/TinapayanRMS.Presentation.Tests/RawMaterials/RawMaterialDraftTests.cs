@@ -595,11 +595,21 @@ public class RawMaterialDraftTests
                     brands.RemoveAt(at % brands.Count);
                     break;
                 case PickSupplier(var at, var index) when brands.Count > 0:
-                    // As the cell does: emptied by hand, the text goes first, then the pick.
+                    // As the cell does: a supplier picked from its list; or the cell rubbed out, which the combo box answers
+                    // with no pick (no change) and its leaving settles, with nothing in it, as none.
                     var supplierRow = brands[at % brands.Count];
-                    var supplier = supplierRow.SupplierPicker.Suppliers.Find(Suppliers[index]);
-                    supplierRow.SupplierPicker.SearchText = supplier?.Name ?? "";
-                    supplierRow.SupplierPicker.Pick(supplierRow, supplier);
+                    var picker = supplierRow.SupplierPicker;
+                    picker.Begin(supplierRow);
+                    if (picker.Suppliers.Find(Suppliers[index]) is { } supplier)
+                    {
+                        picker.Pick(supplierRow, supplier);
+                    }
+                    else
+                    {
+                        picker.Pick(supplierRow, null);
+                        picker.SearchText = "";
+                        picker.CommitAsync().IsCompletedSuccessfully.Should().BeTrue("a cell left empty is settled without a prompt");
+                    }
                     break;
                 case PickPreferredSupplier(var index) when draft.ShowPurchaseSetup:
                     draft.PurchaseCost.EditingPreferredSupplierId = Suppliers[index];

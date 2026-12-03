@@ -1,12 +1,15 @@
 namespace TinapayanRMS.Presentation.Shared;
 
 /// <summary>
-/// The Category picker of a record's form that takes a name typed into it, on Raw Materials and Products: once the picker
-/// is left, or Enter is pressed in it, the category of that name, whatever its case, is picked, and a name that isn't one
-/// yet brings up a prompt to add it, so filing a record under a new category doesn't mean a trip to Settings. A cancelled
-/// prompt, or a name refused, puts back the category the picker had; a name that turns out to be listed is picked instead.
-/// The screen keeps what the page binds (its EditingCategory, the text typed and the prompt) and says how a category is
-/// added; every change of the pick is one undo step.
+/// The Category picker of a record's form that takes a name typed into it, on Raw Materials and Products (and, through
+/// BrandPriceSupplierPicker, a price's Supplier cell): once the picker is left, the category of that name, whatever its
+/// case, is picked, and a name that isn't one yet brings up a prompt to add it, so filing a record under a new category
+/// doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back the category the picker had; a name
+/// that turns out to be listed is picked instead; a picker emptied has none. Only a pick from the list takes effect at
+/// once (<see cref="Pick"/>): the picker's "no pick" comes as much from a name it doesn't list, Escape and a box rubbed
+/// out, so it's settled as the picker is left, from what PickField says it holds then. The screen keeps what the page
+/// binds (its EditingCategory, the text typed and the prompt) and says how a category is added; every change of the pick
+/// is one undo step.
 /// </summary>
 public sealed class CategoryPicker<TCategory>
     where TCategory : class
@@ -67,26 +70,48 @@ public sealed class CategoryPicker<TCategory>
     }
 
     /// <summary>
-    /// The picker took the cursor. Typing a name it doesn't list can clear its pick, so the category it holds now is
-    /// remembered here, for a cancelled prompt to put back.
+    /// The picker took the cursor: its text starts as the category's name, and the category is remembered, for a cancelled
+    /// prompt to put back.
     /// </summary>
     public void Begin()
     {
         if (!_isCommitting)
         {
             _before = _current();
+            _showText(_before is { } category ? _nameOf(category) : string.Empty);
         }
     }
 
     /// <summary>
-    /// Settles what's typed: the category of that name, whatever its case, is picked; a name that isn't one yet asks
-    /// whether to add it. Nothing typed, or the name of the category held, leaves it as it is.
+    /// A category picked from the picker's list: the form's now, and the picker's text its name. No pick (null) changes
+    /// nothing: the combo box answers it to a name it doesn't list (Tab), after Escape, and to a box rubbed out before its
+    /// empty text arrives, which only the picker's leaving tells apart (<see cref="CommitAsync"/>).
+    /// </summary>
+    public void Pick(TCategory? category)
+    {
+        if (category is not null)
+        {
+            _pick(category);
+            _showText(_nameOf(category));
+        }
+    }
+
+    /// <summary>
+    /// Settles what the picker was left holding (PickField says, as it's left): the category of the name typed, whatever
+    /// its case, is picked; a name that isn't one yet asks whether to add it; nothing, the picker rubbed out, is no category.
+    /// The name of the category held leaves it as it is.
     /// </summary>
     public async Task CommitAsync()
     {
         var typed = _typed().Trim();
-        if (_isCommitting || typed.Length == 0 || IsNamed(_current(), typed))
+        if (_isCommitting || IsNamed(_current(), typed))
         {
+            return;
+        }
+
+        if (typed.Length == 0)
+        {
+            _pick(default);
             return;
         }
 

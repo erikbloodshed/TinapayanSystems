@@ -126,8 +126,10 @@ else
 
     /// <summary>
     /// What's being typed, as it's typed: for a screen that settles typed text itself. Left with nothing typed to settle
-    /// (Escape put the item's name back, or an item was picked), the box says so just before OnLeave: the name of the item
-    /// picked, or nothing, in place of what was typed last.
+    /// (Escape, an item picked, or the box rubbed out), the box says what it holds just before OnLeave: the item's name, or
+    /// nothing once rubbed out. Such a screen takes no pick (null) as no change: the combo box answers that to a name it
+    /// doesn't list, after Escape, and to a box rubbed out before its empty text arrives, so what the box was left holding
+    /// is settled as it's left.
     /// </summary>
     [Parameter] public EventCallback<string> OnTyped { get; set; }
 
@@ -149,6 +151,10 @@ else
     private bool _hasCursor;
 
     private Choice? _typed;
+
+    // What was last typed into the box since it took the cursor, or null for nothing (and once an item is picked): a box
+    // left empty holds no item (OnBlur).
+    private string? _lastTyped;
 
     private int? ShownIndex => _hasCursor ? (_typed is null ? null : IndexOf(_typed.Item)) : SelectedIndex;
 
@@ -255,6 +261,7 @@ else
     private async Task OnFocus(object args)
     {
         _typed = SelectedIndex is { } i ? _choices[i] : null;
+        _lastTyped = null;
         _highlighted = null;
         _highlightTaken = false;
         foreach (var choice in _choices)
@@ -285,11 +292,13 @@ else
         _hasCursor = false;
         Recorder?.EndUndoStep();
 
-        // Left with nothing typed to settle (Escape put the item's name back, or an item was picked): a screen that settles
-        // typed text as the box is left would otherwise settle what was typed before the Escape, and add or pick it.
+        // Left with nothing typed to settle (Escape, an item picked, or the box rubbed out), a screen that settles typed
+        // text as the box is left is told what the box holds: the item's name, or nothing once rubbed out. The combo box
+        // answers each with no pick, as it does a name it doesn't list, and a box rubbed out before its empty text arrives,
+        // so such a screen settles the picker only as it's left; else it settled what was typed before an Escape.
         if (_box?.LeftWithTypedText != true)
         {
-            await OnTyped.InvokeAsync(_typed?.Text ?? "");
+            await OnTyped.InvokeAsync(_lastTyped is "" ? "" : (_typed?.Text ?? NameShown));
         }
 
         await OnLeave.InvokeAsync();
@@ -307,6 +316,7 @@ else
     private async Task OnFiltering(FilteringEventArgs args)
     {
         var text = args.Text ?? "";
+        _lastTyped = text;
         _highlighted = null;
         _highlightTaken = false;
         foreach (var choice in _choices)
@@ -376,6 +386,7 @@ else
     private async Task PassOnAsync(Choice picked)
     {
         _typed = picked;
+        _lastTyped = null;
         _highlighted = null;
         await ValueChanged.InvokeAsync(picked.Item);
     }

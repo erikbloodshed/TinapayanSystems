@@ -553,7 +553,7 @@ Below the figures are the fields you fill in:
 
 - **Name**: must be unique. The app tells you straight away if another material already has it.
 - **Type**: Ingredient or Packaging. Only chosen for a new material.
-- **Category**: pick one, or type a new name to add it. The app asks before adding. It lists only the categories the material can go in: the Made ones for a made ingredient, and the ingredient or packaging ones for the rest. A name another category already has, in any case, isn't added, even one of another type: typing *flour* on a packaging material, with an ingredient category *Flour*, says so and leaves the Category as it was. On a new material, changing the Type or Source to one the picked category doesn't take empties the Category.
+- **Category**: pick one, or type a new name to add it. The app asks before adding, and **Esc** after typing puts back the category it had. It lists only the categories the material can go in: the Made ones for a made ingredient, and the ingredient or packaging ones for the rest. A name another category already has, in any case, isn't added, even one of another type: typing *flour* on a packaging material, with an ingredient category *Flour*, says so and leaves the Category as it was. On a new material, changing the Type or Source to one the picked category doesn't take empties the Category.
 
 - **Source** (ingredients): Purchased, Made or Linked. Only chosen for a new material.
 - **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has alternative units, prices, or packaging lines that use it.
@@ -836,7 +836,7 @@ The header has **Save**, **Undo**, **Redo**, **Revert**, **Print**, **Export to 
 Below the header are the fields you fill in:
 
 - **Product Name**.
-- **Category**: pick one, or type a new name to add it. A name a category already has, in any case, picks that category rather than adding another.
+- **Category**: pick one, or type a new name to add it. A name a category already has, in any case, picks that category rather than adding another. **Esc** after typing puts back the category it had, and emptying the box leaves the product without one.
 - **Quantity Required**: how many finished pieces make one sellable unit. A composite product doesn't have one.
 - **Current Price**: the price the shop charges now, per sellable unit, VAT included. It's for comparison only and doesn't change the computed selling price.
 

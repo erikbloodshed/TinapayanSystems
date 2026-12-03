@@ -63,9 +63,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// <summary>Each details tab shown, Cost Setup first: the Dependents tab's shares are worked out as it shows.</summary>
     private readonly BehaviorSubject<int> _detailsTabs = new(0);
 
-    /// <summary>The Category picker's naming of a new category (BeginCategoryEdit, CommitCategoryTextAsync).</summary>
-    private readonly CategoryPicker<RawMaterialCategory> _categoryPicker;
-
     // What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the view's last load.
     private decimal _defaultCostBufferPercent;
 
@@ -84,7 +81,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         : base(logger)
     {
         _view = view;
-        _categoryPicker = NewCategoryPicker();
+        CategoryPicker = NewCategoryPicker();
         _queries = queries;
         _editor = editor;
         _categoryEditor = categoryEditor;
@@ -264,7 +261,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     /// <summary>
     /// What the Category picker lists: the categories of the material's type. A name that isn't one of them is added by
-    /// typing it (CommitCategoryTextAsync).
+    /// typing it (CategoryPicker).
     /// </summary>
     public ReadOnlyObservableCollection<RawMaterialCategory> CategoryOptions => _categoryOptions;
 
@@ -278,7 +275,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     private string _categorySearchText = string.Empty;
     /// <summary>
     /// What's typed into the Category picker (bound to its Text): settled into a category, or a new one, once the picker is
-    /// left (CommitCategoryTextAsync).
+    /// left (CategoryPicker.CommitAsync).
     /// </summary>
     public string CategorySearchText
     {
@@ -620,14 +617,11 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         }
     }
 
-    /// <summary>The Category picker took the cursor (CategoryPicker.Begin).</summary>
-    public void BeginCategoryEdit() => _categoryPicker.Begin();
-
     /// <summary>
-    /// What's typed into the Category picker, settled as it's left (CategoryPicker.CommitAsync): a name that isn't one of
-    /// the material type's categories is offered as a new one of that type.
+    /// The Category picker: a pick from its list, and what it holds settled as it's left, a name that isn't one of the
+    /// material type's categories offered as a new one of that type.
     /// </summary>
-    public Task CommitCategoryTextAsync() => _categoryPicker.CommitAsync();
+    public CategoryPicker<RawMaterialCategory> CategoryPicker { get; }
 
     /// <summary>The material whose details the tables hold, which the view's load reads the products using it for; null for none.</summary>
     internal int? DetailMaterialId => _detailMaterialId;

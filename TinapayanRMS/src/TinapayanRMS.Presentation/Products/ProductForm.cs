@@ -59,9 +59,6 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// </summary>
     private readonly BehaviorSubject<Product?> _picks = new(null);
 
-    /// <summary>The Category picker's naming of a new category (BeginCategoryEdit, CommitCategoryTextAsync).</summary>
-    private readonly CategoryPicker<ProductCategory> _categoryPicker;
-
     private readonly Subject<PrintScope> _printRequests = new();
     private readonly Subject<int> _subAssemblyOpenRequests = new();
 
@@ -92,7 +89,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // form's to the page, under the same names (DraftChanged).
         Draft = new ProductDraft(this, new ProductLists(Ingredients, Roles, PackagingMaterials, Products));
         Draft.PropertyChanged += DraftChanged;
-        _categoryPicker = new CategoryPicker<ProductCategory>(
+        CategoryPicker = new CategoryPicker<ProductCategory>(
             () => EditingCategory, category => AsUndoStep(() => Draft.PickCategory(category, isNewProduct: EditingId == 0)), () => Categories, c => c.Name,
             () => CategorySearchText, text => CategorySearchText = text, async typed => await PromptForNewCategory.Handle(typed),
             SaveNewCategoryAsync, RunSafelyAsync, message => SuccessMessage = message, ex => ShowFailure(ex));
@@ -287,7 +284,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>Where Save files a new product: its stage and folder, as New, New Product Here and Settings decide them.</summary>
     public NewProductPlace NewProductPlace { get; } = new();
 
-    /// <summary>What the Category picker lists, the view's. A name that isn't one of them is added by typing it (CommitCategoryTextAsync).</summary>
+    /// <summary>What the Category picker lists, the view's. A name that isn't one of them is added by typing it (CategoryPicker).</summary>
     public ReadOnlyObservableCollection<ProductCategory> Categories => _view.Categories;
 
     /// <summary>The roles, the view's.</summary>
@@ -431,7 +428,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     private string _categorySearchText = string.Empty;
     /// <summary>
     /// What's typed into the Category picker (bound to its Text): settled into a category, or a new one, once the
-    /// picker is left (CommitCategoryTextAsync).
+    /// picker is left (CategoryPicker.CommitAsync).
     /// </summary>
     public string CategorySearchText
     {
@@ -1488,14 +1485,11 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>The Category picker back on <paramref name="categoryId"/>'s fresh copy, after the view merged the categories.</summary>
     internal void TakeCategory(int? categoryId) => EditingCategory = Categories.FirstOrDefault(c => c.Id == categoryId);
 
-    /// <summary>The Category picker took the cursor (CategoryPicker.Begin).</summary>
-    public void BeginCategoryEdit() => _categoryPicker.Begin();
-
     /// <summary>
-    /// What's typed into the Category picker, settled as it's left (CategoryPicker.CommitAsync), as on Raw Materials: a
-    /// name that isn't a category yet is offered as a new one. Save saves the product's choice.
+    /// The Category picker, as on Raw Materials: a pick from its list, and what it holds settled as it's left, a name that
+    /// isn't a category yet offered as a new one. Save saves the product's choice.
     /// </summary>
-    public Task CommitCategoryTextAsync() => _categoryPicker.CommitAsync();
+    public CategoryPicker<ProductCategory> CategoryPicker { get; }
 
     /// <summary>Nothing is recorded until a product's details have arrived, nor while the screen is being written to wholesale.</summary>
     protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying;
