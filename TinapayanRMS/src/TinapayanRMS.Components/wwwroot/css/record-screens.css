@@ -155,7 +155,7 @@
 }
 
 .tree-card {
-    width: 404px;
+    width: 363px;
     flex: none;
 }
 
@@ -875,9 +875,12 @@
     color: var(--muted-foreground);
 }
 
+/* Beside the list's heading (Raw Materials, Sub-Assemblies), the search takes what the heading leaves, as wide as the
+   card allows beside each heading. */
 .list-heading .list-search {
-    width: 190px;
-    flex: none;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
 }
 
 .list-heading .section-header {
