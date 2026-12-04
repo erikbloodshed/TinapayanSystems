@@ -143,7 +143,7 @@ public sealed class SignInState : ScreenState
                 case ServerAccess.NotAnswering:
                     ShowFailure(failure);
                     ErrorMessage = $"PostgreSQL isn't answering on this PC ({_server.Server}). If it isn't installed yet, install "
-                        + "PostgreSQL 18. If it is, start its service (postgresql-x64-18) in Windows' Services. Then press Try Again.";
+                        + "PostgreSQL 19. If it is, start its service (postgresql-x64-19) in Windows' Services. Then press Try Again.";
                     return;
                 default:
                     throw;

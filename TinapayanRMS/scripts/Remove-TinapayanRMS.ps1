@@ -41,7 +41,7 @@ param(
     [string]$Server = 'localhost',
     [int]$Port = 5432,
     [string]$BackupsFolder = (Join-Path $env:ProgramData 'TinapayanRMS\Backups'),
-    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin',
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
     [switch]$Force
 )
 
@@ -73,7 +73,7 @@ if (-not $isAdmin) {
 }
 
 $psql = Join-Path $PostgresBin 'psql.exe'
-if (-not (Test-Path -LiteralPath $psql)) { throw "$psql isn't there. Pass -PostgresBin with PostgreSQL 18's bin folder." }
+if (-not (Test-Path -LiteralPath $psql)) { throw "$psql isn't there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
 
 # A command line tool run with what it writes kept: Windows PowerShell turns a native tool's error output into errors.
 function Invoke-Tool([string]$File, [string[]]$Arguments) {

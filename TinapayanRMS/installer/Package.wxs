@@ -49,13 +49,13 @@
         <Control Id="NameEdit" Type="Edit" X="20" Y="132" Width="320" Height="18" Property="DATABASENAME" Text="{63}" />
         <Control Id="NameHint" Type="Text" X="20" Y="156" Width="330" Height="30" NoPrefix="yes"
                  Text="Letters, digits and underscores, not starting with a digit. Left blank, it's tinapayanrms." />
-        <!-- Whether this PC has PostgreSQL 18 (POSTGRESQL18, found by AppSearch below): the app needs it, and sets up its
+        <!-- Whether this PC has PostgreSQL 19 (POSTGRESQL19, found by AppSearch below): the app needs it, and sets up its
              own account there the first time it opens. Not found, the install still goes ahead, as PostgreSQL can come
              after. -->
-        <Control Id="PostgresFound" Type="Text" X="20" Y="190" Width="330" Height="40" NoPrefix="yes" Hidden="yes" ShowCondition="POSTGRESQL18"
-                 Text="PostgreSQL 18 is installed on this PC. The first time TinapayanRMS opens, it sets itself up there: it asks for the password of PostgreSQL's postgres account, chosen when PostgreSQL was installed." />
-        <Control Id="PostgresMissing" Type="Text" X="20" Y="190" Width="330" Height="40" NoPrefix="yes" Hidden="yes" ShowCondition="NOT POSTGRESQL18"
-                 Text="PostgreSQL 18 isn't installed on this PC, and TinapayanRMS keeps its data in it. Install it (EDB's installer, from postgresql.org) before you open the app, which then sets itself up there." />
+        <Control Id="PostgresFound" Type="Text" X="20" Y="190" Width="330" Height="40" NoPrefix="yes" Hidden="yes" ShowCondition="POSTGRESQL19"
+                 Text="PostgreSQL 19 is installed on this PC. The first time TinapayanRMS opens, it sets itself up there: it asks for the password of PostgreSQL's postgres account, chosen when PostgreSQL was installed." />
+        <Control Id="PostgresMissing" Type="Text" X="20" Y="190" Width="330" Height="40" NoPrefix="yes" Hidden="yes" ShowCondition="NOT POSTGRESQL19"
+                 Text="PostgreSQL 19 isn't installed on this PC, and TinapayanRMS keeps its data in it. Install it (EDB's installer, from postgresql.org) before you open the app, which then sets itself up there." />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="WelcomeDlg" />
         </Control>
@@ -130,9 +130,9 @@
          the Recipe API, which they read over their appsettings.json (InstallationSettings), and the scripts read it from
          HKLM. -->
     <Property Id="DATABASENAME" Secure="yes" />
-    <!-- PostgreSQL 18's folder, as EDB's installer records it, for the Database page to say whether it's there. -->
-    <Property Id="POSTGRESQL18">
-      <RegistrySearch Id="PostgreSql18" Root="HKLM" Key="SOFTWARE\PostgreSQL\Installations\postgresql-x64-18" Name="Base Directory" Type="raw" Bitness="always64" />
+    <!-- PostgreSQL 19's folder, as EDB's installer records it, for the Database page to say whether it's there. -->
+    <Property Id="POSTGRESQL19">
+      <RegistrySearch Id="PostgreSql19" Root="HKLM" Key="SOFTWARE\PostgreSQL\Installations\postgresql-x64-19" Name="Base Directory" Type="raw" Bitness="always64" />
     </Property>
     <Property Id="QUOTE_CHARACTER" Value="&quot;" />
     <Property Id="REMEMBERED_DATABASENAME" Secure="yes">

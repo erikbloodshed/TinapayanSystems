@@ -21,14 +21,14 @@
     The role's name: lower-case letters, digits and underscores. Defaults to tinapayanrms_reader.
 
 .PARAMETER Psql
-    PostgreSQL's psql. Defaults to PostgreSQL 18's.
+    PostgreSQL's psql. Defaults to PostgreSQL 19's.
 #>
 [CmdletBinding()]
 param(
     [string]$Role = 'tinapayanrms_reader',
     [string]$Server = 'localhost',
     [int]$Port = 5432,
-    [string]$Psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
+    [string]$Psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 )
 
 $ErrorActionPreference = 'Stop'

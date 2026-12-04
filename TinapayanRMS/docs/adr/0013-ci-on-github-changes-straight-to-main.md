@@ -33,8 +33,9 @@ are in each user's `pgpass.conf`, the keys in user environment variables and the
 ## Decision
 
 - **GitHub CI is the one check** (`.github/workflows/build.yml`, its steps as they were on 2026-11-21): on GitHub's
-  Windows runner, the .NET SDK `global.json` names with the MAUI workload it ships with, EDB's PostgreSQL 18.7 set up as
-  the developer's (the `tinapayanrms` role, its password in `pgpass.conf`, the tools in `Program Files\PostgreSQL\18`),
+  Windows runner, the .NET SDK `global.json` names with the MAUI workload it ships with, EDB's PostgreSQL of the developer's version
+  (18.7 then, 19.0 since 2026-12-05: ADR 0014) set up as the developer's (the `tinapayanrms` role, its password in
+  `pgpass.conf`, the tools in `Program Files\PostgreSQL\<major>`),
   the whole solution built with warnings as errors, `dotnet ef migrations has-pending-model-changes`, and the whole
   suite, the costing golden master and the performance budgets in it, each step stopping the run when it fails. Of a new
   migration it checks that none is missing and that it applies to data: the golden master's and the benchmarks' tests
