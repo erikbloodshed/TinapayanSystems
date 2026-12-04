@@ -721,12 +721,20 @@
     width: 176px;
 }
 
+/* 24px drawn, borders in: no padding, as a heading cell's 8px each side would widen it. */
 .line-grid .row-header {
+    box-sizing: border-box;
     width: 24px;
+    padding: 0;
     text-align: center;
     color: var(--muted-foreground);
     font-size: 10px;
     background: var(--card-background);
+}
+
+/* Its glyph a block, which the cell centres: inline, it sat on the line of the cell's text, 1.2px above the middle. */
+.line-grid .row-header .glyph {
+    display: block;
 }
 
 /* A line's row header drags it into order (app.js's watchLineDrag): by the pointer, so pressing it selects no text and a
