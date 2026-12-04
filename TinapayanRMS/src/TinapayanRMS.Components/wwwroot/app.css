@@ -803,6 +803,62 @@ input.e-input {
     padding-bottom: 0;
 }
 
+/* A box of tags (SfMultiSelect in Box mode: Extra Info's Tags, the Products list's Add Tags and Remove Tags): at least
+   three lines of chips tall, and taller as more wrap, where every box is held to --control-height and the theme's 28px
+   lines cropped the second. Its chips sit 4px apart and 4px in from its border (2px each side, and 2px of the box's
+   own), each line 26px, the box at least 3 × 26 + 4 inside its 1px border; the text typed sits on a chip's line. */
+.tags-box.e-multiselect.e-input-group {
+    height: auto;
+    min-height: 84px;
+    align-items: flex-start;
+}
+
+.tags-box.e-multiselect.e-input-group .e-multi-select-wrapper {
+    min-height: 82px;
+    padding: 2px;
+}
+
+/* Its label in a form row (Add Tags) level with its first line of chips, as Extra Info's is, not halfway down it. */
+.form-row:has(.tags-box) {
+    align-items: start;
+}
+
+.form-row:has(.tags-box) > .form-label {
+    padding-top: 6px;
+}
+
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips {
+    margin: 2px;
+}
+
+.tags-box.e-multiselect.e-input-group .e-multi-select-wrapper input.e-dropdownbase {
+    margin: 2px 0;
+}
+
+/* Its chips in a Sky tint with a Sky edge and the dark ink, where the theme drew #f5f5f5 on white, which couldn't be
+   seen; deeper as the pointer is over one, and Sky itself for the one Backspace or the arrows pick. The theme colours
+   the name by -webkit-text-fill-color too. */
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips {
+    background-color: #c0e8f8;
+    border-color: var(--color-sf-primary);
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips:hover {
+    background-color: #a3ddf5;
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected,
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected:hover {
+    background-color: var(--color-sf-primary);
+}
+
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent,
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent:hover,
+.tags-box.e-multiselect .e-multi-select-wrapper .e-chips .e-chips-close::before {
+    color: var(--color-sf-primary-text-color);
+    -webkit-text-fill-color: var(--color-sf-primary-text-color);
+}
+
 /* A picker's list (PickField). Every highlight in it looks the same: the pale Sky the screens' lists and tables mark
    their selected row with, in the list's own ink and weight (the theme's, #f5f5f5 on the list's white, couldn't be
    seen). The item Enter takes also has a deep Sky bar down its left side: the theme marks it e-item-focus (the first

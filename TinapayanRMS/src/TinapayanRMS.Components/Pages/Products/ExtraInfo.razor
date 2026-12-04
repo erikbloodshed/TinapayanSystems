@@ -8,7 +8,7 @@
         <label class="form-label" for="product-tags">Tags</label>
         <SfMultiSelect ID="product-tags" TValue="int[]" TItem="ProductTag" DataSource="State.View.Tags"
                        Value="ShownTagIds" ValueChanged="PickTags" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="true"
-                       ShowClearButton="false" PopupHeight="320px" Placeholder="None" CssClass="field-tags"
+                       ShowClearButton="false" PopupHeight="320px" Placeholder="None" CssClass="tags-box"
                        data-title="Labels to find it by with others, in any category or folder, with the Products list's search in tags, Print's Tags or the Price Simulator's. Pick any number, or type a new one and press Enter to add it.">
             <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
             <MultiSelectEvents TValue="int[]" TItem="ProductTag" CustomValueSpecifier="AddTagAsync" />
