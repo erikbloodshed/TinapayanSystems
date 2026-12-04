@@ -432,6 +432,23 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         (await dbContext.Database.GetAppliedMigrationsAsync(Cancellation)).Should().NotContain("99991231000000_FromTheFuture");
     }
 
+    // Its migrations are all there, but not the record of an upgrade retired with its columns (DropLegacyColumns): its
+    // seeding never finished, so its prices' packs may never have been filled in, and no copy of this version can now.
+    [Test]
+    public async Task A_backup_without_an_upgrade_this_version_retired_is_refused_and_nothing_changes()
+    {
+        await AddCategoryAsync("Breads");
+        await ExecuteAsync("DELETE FROM data_upgrades WHERE id = '2026-12-03 brand price packs'");
+        var unfinished = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await ExecuteAsync("INSERT INTO data_upgrades (id, applied_at) VALUES ('2026-12-03 brand price packs', now())");
+        await AddCategoryAsync("Cakes");
+
+        var restore = () => _backups.RestoreAsync(unfinished, Cancellation);
+
+        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.TooOldText);
+        (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
+    }
+
     [Test]
     public async Task The_daily_backup_is_taken_once_a_day()
     {

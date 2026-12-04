@@ -106,14 +106,22 @@ public class QuantityCheckConstraintTests(DatabaseFixture fixture) : Persistence
     [Test]
     [Arguments(0)]
     [Arguments(-1)]
-    public async Task A_units_multiplier_has_to_be_positive(int baseUnitsPerUnit)
+    public async Task A_prices_pack_has_to_hold_something(int quantity)
     {
         var flourId = await AddIngredientAsync("Flour", 0.05m);
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
 
         await SavingShouldBeRefusedByAsync(
-            "CK_RawMaterialUnits_BaseUnitsPerUnit",
-            new RawMaterialUnit { RawMaterialId = flourId, UnitOfMeasureId = bagId, BaseUnitsPerUnit = baseUnitsPerUnit });
+            "CK_RawMaterialBrandPrices_BaseUnitsPerPack",
+            new RawMaterialBrandPrice { RawMaterialId = flourId, Price = 1250m, BaseUnitsPerPack = quantity });
+        await SavingShouldBeRefusedByAsync(
+            "CK_RawMaterialBrandPrices_ContentsQuantity",
+            new RawMaterialBrandPrice { RawMaterialId = flourId, Price = 1250m, ContentsQuantity = quantity });
+        await SavingShouldBeRefusedByAsync(
+            "CK_RawMaterialPriceHistories_BaseUnitsPerPack",
+            new RawMaterialPriceHistory { RawMaterialId = flourId, Date = new DateOnly(2026, 12, 4), Price = 1250m, BaseUnitsPerPack = quantity });
+        await SavingShouldBeRefusedByAsync(
+            "CK_RawMaterialPriceHistories_ContentsQuantity",
+            new RawMaterialPriceHistory { RawMaterialId = flourId, Date = new DateOnly(2026, 12, 4), Price = 1250m, ContentsQuantity = quantity });
     }
 
     [Test]

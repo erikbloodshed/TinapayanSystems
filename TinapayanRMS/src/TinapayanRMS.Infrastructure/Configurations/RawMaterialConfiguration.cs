@@ -19,8 +19,6 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
             .HasForeignKey(m => m.PreferredSupplierId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Old: the preferred supplier as typed, which SuppliersUpgrade turns into PreferredSupplierId and clears.
-        builder.Property(m => m.LegacyPreferredSupplier).HasColumnName("preferred_supplier").HasMaxLength(100);
         builder.HasIndex(m => m.Name).IsUnique();
 
         builder.Property(m => m.Type)

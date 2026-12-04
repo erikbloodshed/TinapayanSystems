@@ -52,6 +52,19 @@ public static class BackupRules
     public const string LaterVersionText =
         "That backup was made by a later version of TinapayanRMS, so this version can't use it. Nothing has changed: update the app, then restore it.";
 
+    /// <summary>
+    /// A backup from before the oldest update this version can bring a database up from (UpdatesNeeded's
+    /// <c>oldestUpdatable</c>): version 1.0.678 is the last that carries its prices' packs, its suppliers and its packaging
+    /// lines' units over. Named by version, not date: the update came on 4 December 2026, and a backup taken that morning
+    /// before it is as old.
+    /// </summary>
+    public const string TooOldText =
+        "That backup is older than this version can bring up to date: its prices and packaging lines need an update that version 1.0.678 was the last to have, so it wasn't restored. Nothing has changed: restore it with TinapayanRMS 1.0.678 first, then update the app.";
+
+    /// <summary>The app's own database, from before the oldest update this version can bring one up from: as <see cref="TooOldText"/>.</summary>
+    public const string DatabaseTooOldText =
+        "The database is older than this version can bring up to date: its prices and packaging lines need an update that version 1.0.678 was the last to have, so the app left it alone. Nothing was changed: open it with TinapayanRMS 1.0.678 first, then install this version.";
+
     /// <summary>The app's own database has an update this copy doesn't know: another PC's newer copy updated it.</summary>
     public const string DatabaseFromLaterVersionText =
         "The database has been updated by a newer version of TinapayanRMS than this one, so this copy can't open it. Nothing was changed: install the newer version on this PC.";
@@ -216,23 +229,35 @@ public static class BackupRules
     /// <summary>
     /// The app updates (migrations) a restored database still needs, in order: the ones this version has that it hasn't,
     /// which a backup from an earlier version lacks. A database with an update this version doesn't know is from a later
-    /// version, and one with none at all isn't this app's; both are refused.
+    /// version, and one with none at all isn't this app's; both are refused. So is one without
+    /// <paramref name="oldestUpdatable"/>: the data it holds needs an update this version no longer has.
     /// </summary>
     /// <param name="applied">The updates the restored database has.</param>
     /// <param name="known">Every update this version of the app has, in order.</param>
-    public static IReadOnlyList<string> UpdatesNeeded(IReadOnlyCollection<string> applied, IReadOnlyList<string> known) =>
-        Needed(applied, known, NotThisAppsText, LaterVersionText);
+    /// <param name="oldestUpdatable">
+    /// The oldest update a database must have already, or none: one without it holds data that only a data upgrade since
+    /// retired carried over (DataUpgrades.OldestUpdatable).
+    /// </param>
+    public static IReadOnlyList<string> UpdatesNeeded(
+        IReadOnlyCollection<string> applied, IReadOnlyList<string> known, string? oldestUpdatable = null) =>
+        Needed(applied, known, oldestUpdatable, NotThisAppsText, LaterVersionText, TooOldText);
 
     /// <summary>
     /// The same for the app's own database as an updated copy opens it (IDatabaseUpdater): the updates this copy has that
     /// it hasn't, refusing one a newer copy has updated, and one with tables but none of the app's updates. An empty
     /// database, with no tables at all, isn't asked: it's given every update, as a new one is.
     /// </summary>
-    public static IReadOnlyList<string> DatabaseUpdatesNeeded(IReadOnlyCollection<string> applied, IReadOnlyList<string> known) =>
-        Needed(applied, known, DatabaseNotThisAppsText, DatabaseFromLaterVersionText);
+    public static IReadOnlyList<string> DatabaseUpdatesNeeded(
+        IReadOnlyCollection<string> applied, IReadOnlyList<string> known, string? oldestUpdatable = null) =>
+        Needed(applied, known, oldestUpdatable, DatabaseNotThisAppsText, DatabaseFromLaterVersionText, DatabaseTooOldText);
 
     private static IReadOnlyList<string> Needed(
-        IReadOnlyCollection<string> applied, IReadOnlyList<string> known, string notThisAppsText, string laterVersionText)
+        IReadOnlyCollection<string> applied,
+        IReadOnlyList<string> known,
+        string? oldestUpdatable,
+        string notThisAppsText,
+        string laterVersionText,
+        string tooOldText)
     {
         if (applied.Count == 0)
         {
@@ -242,6 +267,11 @@ public static class BackupRules
         if (applied.Any(update => !known.Contains(update)))
         {
             throw new BusinessRuleException(laterVersionText);
+        }
+
+        if (oldestUpdatable is not null && !applied.Contains(oldestUpdatable))
+        {
+            throw new BusinessRuleException(tooOldText);
         }
 
         return [.. known.Where(update => !applied.Contains(update))];

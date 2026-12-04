@@ -44,8 +44,8 @@ public sealed class DatabaseUpdater(IDbContextFactory<TinapayanRMSDbContext> dbC
             return new DatabaseUpdate(known.Count, null, Created: false, recovered);
         }
 
-        var needed = BackupRules.DatabaseUpdatesNeeded(applied, known);
-        var updates = needed.Count + (await DataUpgrades.OverdueAsync(dbContext, applied, cancellationToken)).Count;
+        var needed = BackupRules.DatabaseUpdatesNeeded(applied, known, DataUpgrades.OldestUpdatable);
+        var updates = needed.Count + (await DataUpgrades.OverdueAsync(dbContext, applied, BackupRules.DatabaseTooOldText, cancellationToken)).Count;
         if (updates == 0)
         {
             return new DatabaseUpdate(0, null, Created: false, recovered);

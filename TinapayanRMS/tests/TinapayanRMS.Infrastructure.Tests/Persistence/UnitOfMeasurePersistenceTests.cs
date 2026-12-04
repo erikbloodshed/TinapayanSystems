@@ -154,30 +154,6 @@ public class UnitOfMeasurePersistenceTests(DatabaseFixture fixture) : Persistenc
         await act.Should().ThrowAsync<Npgsql.PostgresException>();
     }
 
-    // Retired 2026-12-04, alternative units have no screen left to take one out from, so one alone doesn't hold a unit up.
-    [Test]
-    public async Task A_unit_only_a_retired_alternative_unit_names_is_deleted_with_it()
-    {
-        var repository = CreateRepository();
-        await repository.AddAsync(new UnitOfMeasure { Name = "tray", Abbreviation = "tray" }, Cancellation);
-        var tray = (await repository.GetAllAsync(Cancellation)).Single(u => u.Name == "tray");
-        var categoryId = await SeedCategoryAsync();
-        await using (var dbContext = CreateDbContext())
-        {
-            var egg = new RawMaterial { Name = "Egg", CategoryId = categoryId, Source = RawMaterialSource.Purchased };
-            dbContext.RawMaterials.Add(egg);
-            dbContext.RawMaterialUnits.Add(new RawMaterialUnit { RawMaterial = egg, UnitOfMeasureId = tray.Id, BaseUnitsPerUnit = 1500m });
-            await dbContext.SaveChangesAsync(Cancellation);
-        }
-
-        await repository.DeleteAsync(tray.Id, Cancellation);
-
-        (await repository.GetAllAsync(Cancellation)).Should().NotContain(u => u.Id == tray.Id);
-        await using var check = CreateDbContext();
-        (await check.RawMaterialUnits.AnyAsync(Cancellation)).Should().BeFalse();
-        (await check.RawMaterials.CountAsync(Cancellation)).Should().Be(1, "the material stays");
-    }
-
     [Test]
     public async Task Duplicate_unit_names_are_rejected()
     {

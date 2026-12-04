@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("15129bc0-a045-4521-8a7e-a6449f7231d4"), entityTypeCount: 31)
+        : base(skipDetectChanges: false, modelId: new Guid("73d5e952-8bc8-4dd1-951a-35a628c0b754"), entityTypeCount: 30)
     {
     }
 
@@ -39,7 +39,6 @@ public partial class TinapayanRMSDbContextModel
         var rawMaterialBrandPrice = RawMaterialBrandPriceEntityType.Create(this);
         var rawMaterialCategory = RawMaterialCategoryEntityType.Create(this);
         var rawMaterialPriceHistory = RawMaterialPriceHistoryEntityType.Create(this);
-        var rawMaterialUnit = RawMaterialUnitEntityType.Create(this);
         var subAssembly = SubAssemblyEntityType.Create(this);
         var subAssemblyLine = SubAssemblyLineEntityType.Create(this);
         var subAssemblyPackagingLine = SubAssemblyPackagingLineEntityType.Create(this);
@@ -80,14 +79,10 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialBrandPriceEntityType.CreateForeignKey2(rawMaterialBrandPrice, unitOfMeasure);
         RawMaterialBrandPriceEntityType.CreateForeignKey3(rawMaterialBrandPrice, rawMaterial);
         RawMaterialBrandPriceEntityType.CreateForeignKey4(rawMaterialBrandPrice, supplier);
-        RawMaterialBrandPriceEntityType.CreateForeignKey5(rawMaterialBrandPrice, rawMaterialUnit);
         RawMaterialPriceHistoryEntityType.CreateForeignKey1(rawMaterialPriceHistory, unitOfMeasure);
         RawMaterialPriceHistoryEntityType.CreateForeignKey2(rawMaterialPriceHistory, unitOfMeasure);
         RawMaterialPriceHistoryEntityType.CreateForeignKey3(rawMaterialPriceHistory, rawMaterial);
         RawMaterialPriceHistoryEntityType.CreateForeignKey4(rawMaterialPriceHistory, supplier);
-        RawMaterialPriceHistoryEntityType.CreateForeignKey5(rawMaterialPriceHistory, rawMaterialUnit);
-        RawMaterialUnitEntityType.CreateForeignKey1(rawMaterialUnit, rawMaterial);
-        RawMaterialUnitEntityType.CreateForeignKey2(rawMaterialUnit, unitOfMeasure);
         SubAssemblyEntityType.CreateForeignKey1(subAssembly, product);
         SubAssemblyEntityType.CreateForeignKey2(subAssembly, subAssemblyRole);
         SubAssemblyLineEntityType.CreateForeignKey1(subAssemblyLine, rawMaterial);
@@ -121,7 +116,6 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialBrandPriceEntityType.CreateAnnotations(rawMaterialBrandPrice);
         RawMaterialCategoryEntityType.CreateAnnotations(rawMaterialCategory);
         RawMaterialPriceHistoryEntityType.CreateAnnotations(rawMaterialPriceHistory);
-        RawMaterialUnitEntityType.CreateAnnotations(rawMaterialUnit);
         SubAssemblyEntityType.CreateAnnotations(subAssembly);
         SubAssemblyLineEntityType.CreateAnnotations(subAssemblyLine);
         SubAssemblyPackagingLineEntityType.CreateAnnotations(subAssemblyPackagingLine);

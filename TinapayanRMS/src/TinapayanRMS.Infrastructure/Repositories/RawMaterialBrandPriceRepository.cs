@@ -127,6 +127,25 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
     }
 
     /// <summary>
+    /// <paramref name="brandPrice"/> as it's stored on <paramref name="materialId"/>: a copy, so the caller's row is never
+    /// attached, nor given an id by a save that then rolls back; one per base unit holding one; its figures at their columns'
+    /// 4 places (as <see cref="RawMaterialRules.StoredCost"/> keeps a cost at its own).
+    /// </summary>
+    private static RawMaterialBrandPrice Stored(int materialId, RawMaterialBrandPrice brandPrice) => new()
+    {
+        RawMaterialId = materialId,
+        SupplierId = brandPrice.SupplierId,
+        Brand = RawMaterialRules.NormalizeBrand(brandPrice.Brand),
+        PackUnitId = brandPrice.PackUnitId,
+        BaseUnitsPerPack = brandPrice.PackUnitId is null ? 1m : AtColumnScale(brandPrice.BaseUnitsPerPack),
+        ContentsQuantity = brandPrice.PackUnitId is null ? 1m : AtColumnScale(brandPrice.ContentsQuantity),
+        ContentsUnitId = brandPrice.PackUnitId is null ? null : brandPrice.ContentsUnitId,
+        Price = AtColumnScale(brandPrice.Price),
+    };
+
+    private static decimal AtColumnScale(decimal value) => decimal.Round(value, 4, MidpointRounding.AwayFromZero);
+
+    /// <summary>
     /// Adds <paramref name="brandPrices"/> to a purchased material that has none, and saves. Each must be positive, its pack
     /// hold more than 0, and a supplier's brand is priced once per pack.
     /// </summary>
@@ -143,8 +162,12 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             throw new BusinessRuleException("Only a purchased material has purchase prices.");
         }
 
+        // Each as it will be stored: a price per base unit holds one, and the figures are kept at their columns' 4 places, so
+        // the checks below see what the check constraints and the next read will.
+        var stored = brandPrices.Select(p => Stored(material.Id, p)).ToList();
+
         // The screen has checked them, naming the supplier; this is the backstop, which reads its name only to refuse.
-        if (RawMaterialRules.FindDuplicateBrandPrice(brandPrices.Select(p => (p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack))) is { } duplicate)
+        if (RawMaterialRules.FindDuplicateBrandPrice(stored.Select(p => (p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack))) is { } duplicate)
         {
             var supplierName = duplicate.SupplierId is { } supplierId
                 ? await dbContext.Suppliers.Where(s => s.Id == supplierId).Select(s => s.Name).FirstOrDefaultAsync(cancellationToken)
@@ -152,28 +175,22 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             throw RawMaterialRules.DuplicateBrandPrice(supplierName, duplicate.Brand);
         }
 
-        foreach (var brandPrice in brandPrices)
+        foreach (var (typed, brandPrice) in brandPrices.Zip(stored))
         {
-            RawMaterialRules.EnsureValidBrandPrice(brandPrice.Price);
-            if (brandPrice.BaseUnitsPerPack <= 0 || brandPrice.ContentsQuantity <= 0)
+            RawMaterialRules.EnsureValidBrandPrice(typed.Price);
+            if (typed.PackUnitId is not null && (typed.BaseUnitsPerPack <= 0 || typed.ContentsQuantity <= 0))
             {
                 throw new BusinessRuleException("A pack's contents must be more than 0.");
             }
 
-            // A copy: the caller's row is never attached, and never given an id by a save that then rolls back.
-            dbContext.RawMaterialBrandPrices.Add(new RawMaterialBrandPrice
+            if (brandPrice.Price <= 0 || brandPrice.BaseUnitsPerPack <= 0 || brandPrice.ContentsQuantity <= 0)
             {
-                RawMaterialId = material.Id,
-                SupplierId = brandPrice.SupplierId,
-                Brand = RawMaterialRules.NormalizeBrand(brandPrice.Brand),
-                PackUnitId = brandPrice.PackUnitId,
-                BaseUnitsPerPack = brandPrice.PackUnitId is null ? 1m : brandPrice.BaseUnitsPerPack,
-                ContentsQuantity = brandPrice.PackUnitId is null ? 1m : brandPrice.ContentsQuantity,
-                ContentsUnitId = brandPrice.PackUnitId is null ? null : brandPrice.ContentsUnitId,
-                Price = brandPrice.Price,
-            });
-        }
+                throw new BusinessRuleException(
+                    "A price or a pack's contents is too small to keep: prices and packs are kept to 4 decimal places, of a peso and of the material's base unit.");
+            }
 
+            dbContext.RawMaterialBrandPrices.Add(brandPrice);
+        }
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

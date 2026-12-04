@@ -299,5 +299,8 @@ public sealed record VersionUnitOfMeasure(int Id, string Name, string Abbreviati
     public Domain.Entities.UnitOfMeasure ToUnitOfMeasure() => new() { Id = Id, Name = Name, Abbreviation = Abbreviation };
 }
 
-/// <summary>One of a material's alternative units (RawMaterialUnit): how many base units one of it holds.</summary>
+/// <summary>
+/// One of a material's alternative units, as a version saved before they were retired (2026-12-04) recorded it: how many
+/// base units one of it holds. Kept so those versions still read; nothing records one now.
+/// </summary>
 public sealed record VersionMaterialUnit(int Id, VersionUnitOfMeasure UnitOfMeasure, decimal BaseUnitsPerUnit, string? Description);

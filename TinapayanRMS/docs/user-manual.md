@@ -477,7 +477,7 @@ Backups of all of the data in the database the app has open: every raw material,
 - **Back Up Now** takes a backup straight away.
 - **Copy To…** saves a copy of the backup picked in the list where you choose, such as a USB stick. Do this now and then: backups kept only on this computer are lost with it if it breaks.
 - **Restore** puts the backup picked in the list back, in place of all of the app's data. It asks first, saying when the backup was taken. Then it takes a safety backup of the data as it is, puts the backup back, and every screen starts afresh with the restored data. Anything saved since the backup was taken is lost, and so is anything not yet saved on another screen.
-  - A backup from an earlier version of TinapayanRMS is brought up to date as it's restored.
+  - A backup from an earlier version of TinapayanRMS is brought up to date as it's restored. One older than version 1.0.678 can bring up to date (most backups taken before 4 December 2026) is refused, with nothing changed: its prices' packs, its suppliers and its packaging lines' units need an update that 1.0.678 was the last to have. Restore it with version 1.0.678 first, then update the app.
   - A backup from a later version is refused, and nothing changes. Update the app first.
   - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
   - A backup of another database (its **Database** isn't the one open) can be restored too, and the question says so first: its data takes the place of the open database's. To keep both, use **Restore as New Database…** instead.
@@ -1599,7 +1599,7 @@ Without `-Msi`, the script puts the data back only, and you install the older ve
 2. Copy the newest backup from the old PC to the new one: the folder **Also Copy To** copies to, or **Copy To…** in **Settings → Backups**. If the old PC won't start, the copy in the **Also Copy To** folder is the one to use.
 3. Install TinapayanRMS from its installer (see [Install TinapayanRMS from its installer (MSI)](#install-tinapayanrms-from-its-installer-msi)), but don't open it yet. On its Database page, give the name the data had on the old PC, which is in the backup's file name before the date: *tinapayanrms* in *tinapayanrms_20261124_000512_auto.backup*.
 4. Open PowerShell on the new PC, as the Windows user who'll use the app, and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Setup-Database.ps1" -Backup <the backup file>`. It asks for the password of PostgreSQL's *postgres* account, chosen when PostgreSQL was installed. It sets up the app's sign-in to PostgreSQL and restores the backup as the app's data, under the name the installer was given.
-5. Open TinapayanRMS. If the backup is from an earlier version, the first start updates it.
+5. Open TinapayanRMS. If the backup is from an earlier version, the first start updates it. One older than version 1.0.678 can bring up to date is refused: set it up with version 1.0.678 first, then update the app.
 
 
 Each other Windows user of the PC who'll use the app just opens it: the sign-in page asks them for the password of the app's account in PostgreSQL, which is in the first user's `%APPDATA%\postgresql\pgpass.conf` (or they run `Setup-Database.ps1` without `-Backup`, which asks for the same). To start with no data at all, leave out step 4: the first time the app opens, it asks for the *postgres* password, sets itself up, and makes an empty database.

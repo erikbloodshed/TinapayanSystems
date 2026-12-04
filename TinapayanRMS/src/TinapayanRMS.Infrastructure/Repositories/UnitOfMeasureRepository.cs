@@ -3,7 +3,6 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Queries;
-using TinapayanRMS.Infrastructure.Services;
 
 namespace TinapayanRMS.Infrastructure.Repositories;
 
@@ -77,12 +76,6 @@ public sealed class UnitOfMeasureRepository(IDbContextFactory<TinapayanRMSDbCont
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-
-        // A retired alternative unit naming it holds nothing up: no screen shows one to take out, and the data upgrades that
-        // read them have run as the database opened. Without this its foreign key would refuse the delete as "in use".
-        await dbContext.RawMaterialUnits.Where(u => u.UnitOfMeasureId == id).ExecuteDeleteAsync(cancellationToken);
         await dbContext.UnitsOfMeasure.Where(u => u.Id == id).ExecuteDeleteAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }

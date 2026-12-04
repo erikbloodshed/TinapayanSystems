@@ -61,8 +61,8 @@ public sealed class RawMaterial
 
     /// <summary>
     /// Packaging only: the unit its quantities and cost are tracked in, chosen per material —
-    /// typically a piece for boxes, a length for ribbon. Fixed once the material has alternative
-    /// units, prices or packaging lines, which are all measured against it. Null for an ingredient,
+    /// typically a piece for boxes, a length for ribbon. Fixed once the material has prices or
+    /// packaging lines, which are all measured against it. Null for an ingredient,
     /// whose base unit is always the gram: recipes, BOMs and sub-assembly weights all add up grams.
     /// </summary>
     public int? BaseUnitId { get; set; }
@@ -103,13 +103,6 @@ public sealed class RawMaterial
 
     /// <summary>Purchased only: the supplier its cost comes from (a <see cref="Supplier"/>), with <see cref="PreferredBrand"/>; null for none named.</summary>
     public int? PreferredSupplierId { get; set; }
-
-    /// <summary>
-    /// Old: the preferred supplier as it was typed, before suppliers were a list (2026-12-03, column preferred_supplier).
-    /// Read only by SuppliersUpgrade, which turns it into <see cref="PreferredSupplierId"/> and clears it; dropped once
-    /// every database has had it.
-    /// </summary>
-    public string? LegacyPreferredSupplier { get; set; }
 
     /// <summary>
     /// The cost of one base unit with the buffer on top: what recipes, sub-assemblies, packaging lines and products are

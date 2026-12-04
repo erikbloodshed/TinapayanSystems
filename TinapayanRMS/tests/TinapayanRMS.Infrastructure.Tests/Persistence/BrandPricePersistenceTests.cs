@@ -228,6 +228,49 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*more than 0*");
     }
 
+    // The columns keep 4 places, so each would be stored as 0 and refused by a check constraint, unexplained.
+    public static IEnumerable<(decimal, decimal)> TooSmallToStore() =>
+    [
+        (0.00004m, 900m),
+        (25000m, 0.00004m),
+    ];
+
+    [Test]
+    [MethodDataSource(nameof(TooSmallToStore))]
+    public async Task SetAsync_rejects_a_pack_or_price_too_small_to_store(decimal baseUnitsPerPack, decimal price)
+    {
+        var (ingredientId, bagId, _) = await SeedPurchasedIngredientAsync();
+
+        var act = () => CreateBrandPriceRepository().SetAsync(ingredientId, [Brand("Gold Medal", bagId, baseUnitsPerPack, price)], Cancellation);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*too small to keep*");
+    }
+
+    // A price per base unit holds one, whatever contents came with it, so those are never checked.
+    [Test]
+    public async Task A_price_per_base_unit_is_kept_whatever_contents_it_was_sent_with()
+    {
+        var (ingredientId, _, _) = await SeedPurchasedIngredientAsync();
+
+        await CreateBrandPriceRepository().SetAsync(ingredientId, [Brand("Gold Medal", null, 0m, 5m)], Cancellation);
+
+        await using var dbContext = CreateDbContext();
+        var stored = await dbContext.RawMaterialBrandPrices.AsNoTracking().SingleAsync(p => p.RawMaterialId == ingredientId, Cancellation);
+        (stored.BaseUnitsPerPack, stored.ContentsQuantity).Should().Be((1m, 1m));
+    }
+
+    // Packs that differ only past the 4th place are stored as the same pack, so they're the same pack priced twice.
+    [Test]
+    public async Task SetAsync_rejects_a_brand_priced_twice_in_packs_that_differ_only_past_what_is_kept()
+    {
+        var (ingredientId, bagId, _) = await SeedPurchasedIngredientAsync();
+
+        var act = () => CreateBrandPriceRepository().SetAsync(
+            ingredientId, [Brand("Gold Medal", bagId, 1000.00001m, 900m), Brand("Gold Medal", bagId, 1000.00002m, 950m)], Cancellation);
+
+        await act.Should().ThrowAsync<BusinessRuleException>();
+    }
+
     [Test]
     public async Task Two_suppliers_bags_of_different_sizes_are_each_priced_per_gram_by_their_own_size()
     {

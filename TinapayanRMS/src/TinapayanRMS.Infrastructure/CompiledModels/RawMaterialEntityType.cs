@@ -22,7 +22,7 @@ public partial class RawMaterialEntityType
             "TinapayanRMS.Domain.Entities.RawMaterial",
             typeof(RawMaterial),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 21,
             navigationCount: 4,
             foreignKeyCount: 5,
             unnamedIndexCount: 6,
@@ -119,16 +119,6 @@ public partial class RawMaterialEntityType
         costUpdatedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         costUpdatedAt.AddAnnotation("Relational:ColumnName", "cost_updated_at");
         costUpdatedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
-
-        var legacyPreferredSupplier = runtimeEntityType.AddProperty(
-            "LegacyPreferredSupplier",
-            typeof(string),
-            propertyInfo: typeof(RawMaterial).GetProperty("LegacyPreferredSupplier", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RawMaterial).GetField("<LegacyPreferredSupplier>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 100);
-        legacyPreferredSupplier.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        legacyPreferredSupplier.AddAnnotation("Relational:ColumnName", "preferred_supplier");
 
         var linkedToId = runtimeEntityType.AddProperty(
             "LinkedToId",

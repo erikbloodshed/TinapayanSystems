@@ -603,7 +603,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.CountAsync(Cancellation)).Should().Be(1);
-        (await dbContext.RawMaterialUnits.AnyAsync(Cancellation)).Should().BeFalse();
         (await dbContext.RawMaterialBrandPrices.AnyAsync(Cancellation)).Should().BeFalse();
         (await dbContext.RawMaterialPriceHistories.AnyAsync(Cancellation)).Should().BeFalse();
     });

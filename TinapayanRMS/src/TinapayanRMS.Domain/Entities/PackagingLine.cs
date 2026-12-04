@@ -27,12 +27,6 @@ public sealed class PackagingLine
 
     public UnitOfMeasure? UnitOfMeasure { get; set; }
 
-    /// <summary>
-    /// The alternative unit (RawMaterialUnit) the line was entered in before those were retired (2026-12-04), column
-    /// <c>unit_id</c>: read only by PackagingLineUnitsUpgrade, which moves it onto <see cref="UnitOfMeasureId"/> and clears it.
-    /// </summary>
-    public int? LegacyUnitId { get; set; }
-
     /// <summary>Amount of the packaging material, in the line's unit, used by one sellable unit of the product.</summary>
     public decimal QtyPerUnit { get; set; }
 

@@ -10,6 +10,7 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
+using TinapayanRMS.Infrastructure.Upgrades;
 using TinapayanRMS.Tests.Common.Fixtures;
 
 namespace TinapayanRMS.Infrastructure.Tests.Services;
@@ -220,6 +221,37 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
         (await AppliedAsync()).Should().Contain("99991231000000_FromTheFuture");
         (await CategoryNamesAsync()).Should().Equal("Breads");
         _backups.List().Should().BeEmpty();
+    }
+
+    // The upgrades of 2026-12-03 and 2026-12-04 went with the columns they read (DropLegacyColumns), and an upgrade runs after
+    // every migration, so on a database from before them they'd find nothing to read and its prices would lose their packs.
+    [Test]
+    public async Task A_database_from_before_the_oldest_update_this_copy_can_bring_up_is_refused_and_left_as_it_was()
+    {
+        var migrations = await MigrationsAsync();
+        var before = migrations[Array.IndexOf(migrations, DataUpgrades.OldestUpdatable) - 1];
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            await dbContext.GetService<IMigrator>().MigrateAsync(before, cancellationToken: Cancellation);
+        }
+
+        var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseTooOldText);
+        (await AppliedAsync()).Should().Equal(migrations[..(Array.IndexOf(migrations, before) + 1)]);
+        _backups.List().Should().BeEmpty("nothing was changed, so nothing needed a way back");
+    }
+
+    // Its migrations are all there, but its seeding never finished: no copy of this version can make the retired upgrade.
+    [Test]
+    public async Task A_database_without_an_upgrade_this_copy_retired_is_refused_and_left_as_it_was()
+    {
+        await ExecuteAsync("DELETE FROM data_upgrades WHERE id = '2026-12-04 packaging line units'");
+
+        var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseTooOldText);
+        _backups.List().Should().BeEmpty("nothing was changed, so nothing needed a way back");
     }
 
     [Test]

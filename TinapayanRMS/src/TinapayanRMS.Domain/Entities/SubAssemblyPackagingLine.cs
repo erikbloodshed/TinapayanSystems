@@ -25,12 +25,6 @@ public sealed class SubAssemblyPackagingLine
 
     public UnitOfMeasure? UnitOfMeasure { get; set; }
 
-    /// <summary>
-    /// The alternative unit (RawMaterialUnit) the line was entered in before those were retired (2026-12-04), column
-    /// <c>unit_id</c>: read only by PackagingLineUnitsUpgrade, which moves it onto <see cref="UnitOfMeasureId"/> and clears it.
-    /// </summary>
-    public int? LegacyUnitId { get; set; }
-
     /// <summary>How much of the material one set takes, in the line's unit: 1 box, 30 cm of ribbon, 2 inches of tape.</summary>
     public decimal QtyPerSet { get; set; }
 

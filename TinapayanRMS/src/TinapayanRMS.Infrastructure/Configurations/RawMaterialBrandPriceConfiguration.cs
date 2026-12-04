@@ -17,9 +17,6 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
             .HasForeignKey(p => p.SupplierId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Old: the supplier as typed, which SuppliersUpgrade turns into SupplierId and clears.
-        builder.Property(p => p.LegacySupplier).HasColumnName("supplier").HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
-
         builder.HasOne(p => p.RawMaterial)
             .WithMany()
             .HasForeignKey(p => p.RawMaterialId)
@@ -35,14 +32,15 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
             .HasForeignKey(p => p.ContentsUnitId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Old: the alternative unit a price was for, which BrandPricePacksUpgrade moves into the pack and clears.
-        builder.HasOne<RawMaterialUnit>()
-            .WithMany()
-            .HasForeignKey(p => p.UnitId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasIndex(p => p.RawMaterialId);
 
-        builder.ToTable(t => t.HasCheckConstraint("CK_RawMaterialBrandPrices_Price", "price > 0"));
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_RawMaterialBrandPrices_Price", "price > 0");
+
+            // A price is divided by what its pack holds (RawMaterialRules.CostPerBaseUnit), so a pack holds something.
+            t.HasCheckConstraint("CK_RawMaterialBrandPrices_BaseUnitsPerPack", "base_units_per_pack > 0");
+            t.HasCheckConstraint("CK_RawMaterialBrandPrices_ContentsQuantity", "contents_quantity > 0");
+        });
     }
 }

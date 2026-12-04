@@ -22,7 +22,7 @@ public partial class PackagingLineEntityType
             "TinapayanRMS.Domain.Entities.PackagingLine",
             typeof(PackagingLine),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 9,
             navigationCount: 3,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
@@ -56,15 +56,6 @@ public partial class PackagingLineEntityType
             sentinel: false);
         isBulk.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         isBulk.AddAnnotation("Relational:ColumnName", "is_bulk");
-
-        var legacyUnitId = runtimeEntityType.AddProperty(
-            "LegacyUnitId",
-            typeof(int?),
-            propertyInfo: typeof(PackagingLine).GetProperty("LegacyUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PackagingLine).GetField("<LegacyUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        legacyUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        legacyUnitId.AddAnnotation("Relational:ColumnName", "unit_id");
 
         var packagingMaterialId = runtimeEntityType.AddProperty(
             "PackagingMaterialId",

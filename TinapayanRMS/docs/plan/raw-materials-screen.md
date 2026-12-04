@@ -100,7 +100,7 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Raw Materials screen as
 
 ### No Alternative Units tab
 
-- **Retired on 2026-12-04**: the tab (a table of the material's alternative units, `RawMaterialUnit`, with a Unit Conversion Overview beside it) went once prices had packs of their own (2026-12-03) and packaging lines units of measure (2026-12-04), leaving it nothing to feed but Per and the Usage Example, which now offer standard units and packs. The form, its draft and its Save carry no units; the table stays, unwritten, until the legacy columns are dropped (the build plan's open items).
+- **Retired on 2026-12-04**: the tab (a table of the material's alternative units, `RawMaterialUnit`, with a Unit Conversion Overview beside it) went once prices had packs of their own (2026-12-03) and packaging lines units of measure (2026-12-04), leaving it nothing to feed but Per and the Usage Example, which now offer standard units and packs. The form, its draft and its Save carry no units, and the table was dropped the same day (`DropLegacyColumns`).
 
 ### Usage Example
 

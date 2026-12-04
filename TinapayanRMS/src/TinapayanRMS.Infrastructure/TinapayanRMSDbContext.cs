@@ -50,7 +50,7 @@ public sealed class TinapayanRMSDbContext : DbContext
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, DbConnection connection) =>
         WithDataUpgrades(options.UseNpgsql(connection, npgsql => npgsql.SetPostgresVersion(18, 0)).UseSnakeCaseNamingConvention());
 
-    /// <summary>EF Core's seeding hook, which Migrate runs after the migrations and inside their transaction: the data upgrades.</summary>
+    /// <summary>EF Core's seeding hook, which Migrate runs after the migrations (each committed as it's applied): the data upgrades.</summary>
     private static DbContextOptionsBuilder WithDataUpgrades(DbContextOptionsBuilder options) =>
         options
             .UseSeeding((context, _) => Upgrades.DataUpgrades.Run(context))
@@ -69,8 +69,6 @@ public sealed class TinapayanRMSDbContext : DbContext
     public DbSet<RawMaterialCategory> RawMaterialCategories => Set<RawMaterialCategory>();
 
     public DbSet<RawMaterial> RawMaterials => Set<RawMaterial>();
-
-    public DbSet<RawMaterialUnit> RawMaterialUnits => Set<RawMaterialUnit>();
 
     public DbSet<RawMaterialBrandPrice> RawMaterialBrandPrices => Set<RawMaterialBrandPrice>();
 

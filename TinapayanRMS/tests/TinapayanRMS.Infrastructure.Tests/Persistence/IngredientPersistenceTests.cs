@@ -194,7 +194,6 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
-        (await dbContext.RawMaterialUnits.AnyAsync(Cancellation)).Should().BeFalse();
         (await dbContext.RawMaterialPriceHistories.AnyAsync(Cancellation)).Should().BeFalse();
     }
 

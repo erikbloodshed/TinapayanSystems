@@ -61,7 +61,6 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         var price = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(Cancellation);
         (price.SupplierId, price.Brand, price.PackUnitId, price.BaseUnitsPerPack, price.ContentsQuantity, price.ContentsUnitId)
             .Should().Be(((int?)millA, "Gold", bagId, 25000m, 25000m, (int?)null), "the price's bag holds what was typed with it");
-        price.UnitId.Should().BeNull("no price is in an alternative unit any more");
         price.Date.Should().Be(Today, "a new cost is logged the day it's saved");
         price.Price.Should().Be(1250m);
     }

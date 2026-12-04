@@ -171,6 +171,20 @@ public class BackupRulesTests
     }
 
     [Test]
+    public void A_backup_or_database_from_before_the_oldest_update_this_version_can_bring_it_up_from_is_refused()
+    {
+        string[] known = ["01_Initial", "02_Packs", "03_DropOldUnits"];
+
+        var backup = () => BackupRules.UpdatesNeeded(["01_Initial"], known, oldestUpdatable: "02_Packs");
+        var database = () => BackupRules.DatabaseUpdatesNeeded(["01_Initial"], known, oldestUpdatable: "02_Packs");
+
+        backup.Should().Throw<BusinessRuleException>().WithMessage(BackupRules.TooOldText);
+        database.Should().Throw<BusinessRuleException>().WithMessage(BackupRules.DatabaseTooOldText);
+        BackupRules.UpdatesNeeded(["01_Initial", "02_Packs"], known, oldestUpdatable: "02_Packs").Should().Equal("03_DropOldUnits");
+        BackupRules.DatabaseUpdatesNeeded(known, known, oldestUpdatable: "02_Packs").Should().BeEmpty();
+    }
+
+    [Test]
     public void A_file_still_being_written_isnt_read_as_a_backup()
     {
         var name = BackupRules.FileNameFor("TinapayanRMS", BackupKind.Automatic, Morning) + BackupRules.PartialSuffix;

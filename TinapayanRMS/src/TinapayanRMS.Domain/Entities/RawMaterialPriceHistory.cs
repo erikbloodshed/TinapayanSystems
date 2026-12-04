@@ -40,16 +40,4 @@ public sealed class RawMaterialPriceHistory
 
     /// <summary>Per pack (the price of one sack, one roll, …), as it appears on the receipt.</summary>
     public decimal Price { get; set; }
-
-    /// <summary>
-    /// Old: the alternative unit the price was for, before each price had a pack of its own (2026-12-03). Read only by
-    /// BrandPricePacksUpgrade, which moves it into the pack and clears it; dropped once every database has had it.
-    /// </summary>
-    public int? UnitId { get; set; }
-
-    /// <summary>
-    /// Old: the supplier as it was typed, before suppliers were a list (2026-12-03, column supplier). Read only by
-    /// SuppliersUpgrade, which turns it into <see cref="SupplierId"/> and clears it; dropped once every database has had it.
-    /// </summary>
-    public string? LegacySupplier { get; set; }
 }

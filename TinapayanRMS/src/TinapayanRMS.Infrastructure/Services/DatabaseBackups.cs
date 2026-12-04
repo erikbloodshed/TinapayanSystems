@@ -688,17 +688,18 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
 
     /// <summary>
     /// Brings the restored backup up to this version of the app: the updates it lacks are
-    /// applied, so the app works with it straight away. One from a later version, or of another app's database, is refused
-    /// (BackupRules.UpdatesNeeded) before it takes the database's place.
+    /// applied, so the app works with it straight away. One from a later version, of another app's database, or from before
+    /// the oldest version this one can update (DataUpgrades.OldestUpdatable) is refused (BackupRules.UpdatesNeeded) before
+    /// it takes the database's place.
     /// </summary>
     private static async Task<int> BringUpToDateAsync(Target scratch, CancellationToken cancellationToken)
     {
         await using var dbContext = new TinapayanRMSDbContext(TinapayanRMSDbContext.CreateOptions(scratch.Connection.ConnectionString));
         var applied = (await dbContext.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
-        var needed = BackupRules.UpdatesNeeded(applied, [.. dbContext.Database.GetMigrations()]);
+        var needed = BackupRules.UpdatesNeeded(applied, [.. dbContext.Database.GetMigrations()], DataUpgrades.OldestUpdatable);
 
         // A data upgrade added to the app after the backup's database had its migration: only a migrate makes it.
-        var updates = needed.Count + (await DataUpgrades.OverdueAsync(dbContext, applied, cancellationToken)).Count;
+        var updates = needed.Count + (await DataUpgrades.OverdueAsync(dbContext, applied, BackupRules.TooOldText, cancellationToken)).Count;
         if (updates > 0)
         {
             await dbContext.Database.MigrateAsync(cancellationToken);

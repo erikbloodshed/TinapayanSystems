@@ -21,7 +21,7 @@ public partial class SubAssemblyPackagingLineEntityType
             "TinapayanRMS.Domain.Entities.SubAssemblyPackagingLine",
             typeof(SubAssemblyPackagingLine),
             baseEntityType,
-            propertyCount: 7,
+            propertyCount: 6,
             navigationCount: 3,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
@@ -37,15 +37,6 @@ public partial class SubAssemblyPackagingLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var legacyUnitId = runtimeEntityType.AddProperty(
-            "LegacyUnitId",
-            typeof(int?),
-            propertyInfo: typeof(SubAssemblyPackagingLine).GetProperty("LegacyUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SubAssemblyPackagingLine).GetField("<LegacyUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        legacyUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        legacyUnitId.AddAnnotation("Relational:ColumnName", "unit_id");
 
         var packagingMaterialId = runtimeEntityType.AddProperty(
             "PackagingMaterialId",

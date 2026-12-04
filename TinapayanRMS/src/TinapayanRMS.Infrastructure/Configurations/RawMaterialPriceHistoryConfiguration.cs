@@ -17,9 +17,6 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
             .HasForeignKey(h => h.SupplierId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Old: the supplier as typed, which SuppliersUpgrade turns into SupplierId and clears.
-        builder.Property(h => h.LegacySupplier).HasColumnName("supplier").HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
-
         builder.HasOne(h => h.RawMaterial)
             .WithMany()
             .HasForeignKey(h => h.RawMaterialId)
@@ -36,12 +33,13 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
             .HasForeignKey(h => h.ContentsUnitId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Old: the alternative unit an entry was for, which BrandPricePacksUpgrade moves into the pack and clears.
-        builder.HasOne<RawMaterialUnit>()
-            .WithMany()
-            .HasForeignKey(h => h.UnitId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasIndex(h => new { h.RawMaterialId, h.Date });
+
+        // As a brand price's: an entry's pack held something when it was priced.
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_RawMaterialPriceHistories_BaseUnitsPerPack", "base_units_per_pack > 0");
+            t.HasCheckConstraint("CK_RawMaterialPriceHistories_ContentsQuantity", "contents_quantity > 0");
+        });
     }
 }

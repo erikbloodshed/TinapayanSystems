@@ -33,9 +33,6 @@ public sealed class PackagingLineConfiguration : IEntityTypeConfiguration<Packag
             .HasForeignKey(l => l.UnitOfMeasureId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // The retired alternative unit, kept until the shop has run PackagingLineUnitsUpgrade (the build plan's open items).
-        builder.Property(l => l.LegacyUnitId).HasColumnName("unit_id");
-
         // One line per material per product, and per bulk pack: a material used twice by a unit belongs on a single line,
         // but tape can close each unit's bag and the bulk box too.
         builder.HasIndex(l => new { l.ProductId, l.PackagingMaterialId, l.IsBulk }).IsUnique();

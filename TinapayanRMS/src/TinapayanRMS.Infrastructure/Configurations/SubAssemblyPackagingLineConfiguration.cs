@@ -29,9 +29,6 @@ public sealed class SubAssemblyPackagingLineConfiguration : IEntityTypeConfigura
             .HasForeignKey(l => l.UnitOfMeasureId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // The retired alternative unit, kept until the shop has run PackagingLineUnitsUpgrade (the build plan's open items).
-        builder.Property(l => l.LegacyUnitId).HasColumnName("unit_id");
-
         builder.HasIndex(l => new { l.SubAssemblyId, l.PackagingMaterialId }).IsUnique();
     }
 }
