@@ -1,6 +1,7 @@
 # What "done" means (CLAUDE.md), checked on GitHub on every push to main and every pull request (docs/adr/0013): the
 # solution builds with no warnings, every test passes on PostgreSQL 19 (the version the app runs on), and the model has no
-# change a migration is missing. Changes go straight to main, so this runs after the push: a run that fails is fixed first.
+# change a migration is missing. Changes go straight to main (but for one sent through a pull request for CodeRabbit's
+# review, docs/adr/0022), so this runs after the push: a run that fails is fixed first.
 #
 # The repository is public, so GitHub's runners cost nothing. The docs are checked too (DocPathsTests reads the paths they
 # name), so only a push of .claude/ alone runs nothing. Every push to main gets a run of its own, never cancelled by the next,
