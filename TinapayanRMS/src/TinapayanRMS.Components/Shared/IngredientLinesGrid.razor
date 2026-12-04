@@ -46,7 +46,7 @@
             <td class="cell-check">
                 @if (Items.Contains(row) && !row.IsSection)
                 {
-                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="@(Cells.Of(row, nameof(IngredientLineRow.IsFormulaBase), (IngredientLineRow r, ChangeEventArgs e) => SetBase(r, e.Value is true)))"
+                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="@(Cells.Of(row, nameof(IngredientLineRow.IsFormulaBase), static (IngredientLinesGrid grid, IngredientLineRow r, ChangeEventArgs e) => grid.SetBase(r, e.Value is true)))"
                            data-title="The line the others' Baker's % are of: the flour, usually." />
                 }
             </td>
