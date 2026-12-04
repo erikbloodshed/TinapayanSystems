@@ -32,7 +32,10 @@ public sealed class DatabaseBackups(
 {
     private readonly TakenBackups? _taken = takenRecord is null ? null : new TakenBackups(takenRecord, folder);
 
-    /// <summary>%ProgramData%\TinapayanRMS\Backups: one folder for everyone using the app on this computer, as the database is.</summary>
+    /// <summary>
+    /// %ProgramData%\TinapayanRMS\Backups: one folder on the computer, as the database is one, kept for the Windows user
+    /// using the app (BackupFolder).
+    /// </summary>
     public static string DefaultFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanRMS", "Backups");
 
@@ -642,7 +645,7 @@ public sealed class DatabaseBackups(
         Path.Combine(folder, BackupRules.FreeFileNameFor(databaseName, kind, takenAt, name =>
             File.Exists(Path.Combine(folder, name)) || File.Exists(Path.Combine(folder, name + BackupRules.PartialSuffix))));
 
-    /// <summary>Creates the folder if it's missing, open to every Windows user of the computer (BackupFolder).</summary>
+    /// <summary>Creates the folder if it's missing, and keeps it for the Windows user running the app (BackupFolder).</summary>
     public void EnsureFolder()
     {
         if (OperatingSystem.IsWindows())

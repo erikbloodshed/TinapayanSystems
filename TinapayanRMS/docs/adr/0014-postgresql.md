@@ -3,7 +3,8 @@
 **Status:** Accepted, 2026-10-21, at the owner's request (commit d942c7d1). Recorded after the fact on 2026-11-25, from
 the build plan's log, PLAN.md ("Development Environment") and the commit, as the open item from the ADR review of
 2026-11-23 asked; the log gave no reason, and the owner gave it that day: "Postgresql has been selected because it is
-free and does not have limitations unlike Sql Server Express".
+free and does not have limitations unlike Sql Server Express". Amended 2026-12-04: the backups folder is kept for one
+Windows user (below).
 
 ## Context
 
@@ -37,7 +38,8 @@ database is on the same PostgreSQL server.
 
 ## Consequences
 
-- The backups run as the user, so the folder needs only `BUILTIN\Users`' Modify, and a restore can't leave the
+- The backups run as the user, so the folder needs no grant for a service's account (amended 2026-12-04, below: it
+  was `BUILTIN\Users`' Modify), and a restore can't leave the
   database half-replaced; the restore through a scratch database also became how the golden master and the benchmarks
   restore their fixture (ADR 0008).
 - The tests run on the same server as the app, each project on databases of its own reset by Respawn's Postgres
@@ -59,3 +61,20 @@ database is on the same PostgreSQL server.
 - **A paid edition of SQL Server.** It lifts the limits, at a cost PostgreSQL doesn't have.
 - **Porting the SQL Server migrations.** Their SQL was SQL Server's; one generated `InitialCreate` started the history
   afresh, with the data copied across rather than migrated.
+
+## Amendment, 2026-12-04: the backups folder is kept for one Windows user
+
+The owner: "limit folder access to the current user with installed TinapayanRMS", after that day's security review
+found the folder gave `BUILTIN\Users` Modify. Any Windows user of the PC could read every backup (the whole database,
+the app's password hash included), and put a file there for a restore to run: restoring runs whatever SQL a file holds,
+as the app's role.
+
+- **`BackupFolder` keeps the folder for the Windows user running the app**: out of ProgramData's inheritance (which lets
+  every user read, and make files), Full Control for that user, SYSTEM and the Administrators alone, inherited by every
+  file, and that user its owner. A folder that isn't so yet is made so by its owner's next backup, the files in it
+  included; one another Windows user owns is refused with a message, and an administrator settles it.
+- **One Windows user uses the app's backups on a PC.** A second one can't take or restore them until an administrator
+  hands the folder over. The shop's app is installed on one laptop, used by one person (2026-12-04), so nothing is lost;
+  a PC with several users of the app would need a group in place of the one user, made by the installer.
+- The weekly proof's own guard stays (only a backup the app took, as it took it: `TakenBackups`), as an administrator
+  can still write to the folder.

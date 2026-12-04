@@ -24,8 +24,8 @@ namespace TinapayanRMS.Maui;
 public static class MauiProgram
 {
     /// <summary>
-    /// The app's folder in the Windows user's app data: its view state and its log. The backups are in a folder every
-    /// Windows user on the PC shares (DatabaseBackups.DefaultFolder).
+    /// The app's folder in the Windows user's app data: its view state and its log. The backups are under ProgramData, in
+    /// a folder kept for the Windows user using the app (DatabaseBackups.DefaultFolder).
     /// </summary>
     public static string DataFolder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TinapayanRMS", "Maui");

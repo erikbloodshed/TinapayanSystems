@@ -6,51 +6,85 @@ using TinapayanRMS.ApplicationCore.Rules;
 namespace TinapayanRMS.Infrastructure.Services;
 
 /// <summary>
-/// The backups folder, shared by every Windows user of the computer. The app keeps its backups in a folder under
-/// ProgramData that it creates and gives an allow-Modify entry for Users, inherited by every file in it, so whoever uses the
-/// app can take, copy, restore and delete them, whoever took them. pg_dump writes a backup as the user running the app.
-/// Whoever creates the
-/// folder owns it, and an owner may always change its permissions, so this needs no administrator.
+/// The backups folder, kept for the one Windows user who uses the app on the computer (2026-12-04, the user's choice).
+/// A backup holds the whole database, the app's password hash included, and restoring one runs whatever SQL it holds as
+/// the app's role, so no other Windows user may read the folder or put a file in it. The app keeps it under ProgramData,
+/// out of its own inheritance (which lets every user read, and make files), with Full Control for that user, SYSTEM and
+/// the Administrators (the scripts that restore or remove the data run as one), inherited by every file in it. pg_dump
+/// writes a backup as the user running the app. Whoever creates the folder owns it, and an owner may always change its
+/// permissions, so this needs no administrator, and a folder made open to everyone, as the app made it before, is
+/// closed by its owner's next backup. One another Windows user owns isn't used at all.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal static class BackupFolder
 {
     private const InheritanceFlags ToFilesAndFolders = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
 
-    /// <summary>Creates <paramref name="folder"/> if it's missing, and adds the Users entry if it lacks it.</summary>
+    private static readonly SecurityIdentifier System = new(WellKnownSidType.LocalSystemSid, null);
+    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+
+    /// <summary>
+    /// Creates <paramref name="folder"/> if it's missing, and makes it private to the Windows user running the app if it
+    /// isn't: a BusinessRuleException when it belongs to another Windows user, which only an administrator can change.
+    /// </summary>
     public static void Ensure(string folder)
     {
+        var user = WindowsIdentity.GetCurrent().User!;
         var directory = Directory.CreateDirectory(folder);
-        var security = directory.GetAccessControl();
-        var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
-        if (AllowsModify(security, users))
-        {
-            return;
-        }
-
-        security.AddAccessRule(new FileSystemAccessRule(
-            users, FileSystemRights.Modify | FileSystemRights.Synchronize, ToFilesAndFolders, PropagationFlags.None, AccessControlType.Allow));
         try
         {
-            directory.SetAccessControl(security);
+            var security = directory.GetAccessControl();
+            if (IsPrivateTo(security, user))
+            {
+                return;
+            }
+
+            directory.SetAccessControl(PrivateTo(user));
         }
         catch (UnauthorizedAccessException ex)
         {
-            // Someone else's folder, without the entry: only its owner or an administrator can add it.
             throw new BusinessRuleException(
-                $"The backups folder ({folder}) was made by another Windows user, without the access everyone needs. "
-                + @"Ask an administrator to give BUILTIN\Users Modify on it.",
+                $"The backups folder ({folder}) belongs to another Windows user, so this one can't keep backups in it. "
+                + "Ask an administrator to make you its owner, or to delete it so the app makes it again for you.",
                 ex);
         }
     }
 
-    /// <summary>Whether <paramref name="account"/> may already modify the folder and everything made in it.</summary>
-    private static bool AllowsModify(DirectorySecurity security, SecurityIdentifier account) =>
-        security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
-            .OfType<FileSystemAccessRule>()
-            .Any(rule => rule.AccessControlType == AccessControlType.Allow
-                && rule.IdentityReference.Equals(account)
+    /// <summary>
+    /// Whether <paramref name="security"/> already keeps the folder for <paramref name="user"/>: none of its parent's
+    /// entries, none but the user's, SYSTEM's and the Administrators' own, the user's reaching every file, and owned by
+    /// one of them (an owner may always change its permissions).
+    /// </summary>
+    private static bool IsPrivateTo(DirectorySecurity security, SecurityIdentifier user)
+    {
+        var rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>().ToList();
+        var owner = security.GetOwner(typeof(SecurityIdentifier));
+        return security.AreAccessRulesProtected
+            && (owner is null || owner.Equals(user) || owner.Equals(System) || owner.Equals(Administrators))
+            && rules.All(rule => rule.AccessControlType == AccessControlType.Deny
+                || rule.IdentityReference.Equals(user) || rule.IdentityReference.Equals(System) || rule.IdentityReference.Equals(Administrators))
+            && rules.Any(rule => rule.AccessControlType == AccessControlType.Allow
+                && rule.IdentityReference.Equals(user)
                 && (rule.FileSystemRights & FileSystemRights.Modify) == FileSystemRights.Modify
                 && (rule.InheritanceFlags & ToFilesAndFolders) == ToFilesAndFolders
                 && (rule.PropagationFlags & PropagationFlags.InheritOnly) == 0);
+    }
+
+    /// <summary>
+    /// The folder's permissions for <paramref name="user"/> alone: its parent's left out, and Full Control for the user,
+    /// SYSTEM and the Administrators, inherited by everything in it, the files already there included as it's set. The
+    /// user is made its owner, which a folder another user owns refuses without an administrator.
+    /// </summary>
+    private static DirectorySecurity PrivateTo(SecurityIdentifier user)
+    {
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.SetOwner(user);
+        foreach (var account in new[] { user, System, Administrators })
+        {
+            security.AddAccessRule(new FileSystemAccessRule(account, FileSystemRights.FullControl, ToFilesAndFolders, PropagationFlags.None, AccessControlType.Allow));
+        }
+
+        return security;
+    }
 }

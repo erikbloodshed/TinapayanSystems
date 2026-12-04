@@ -459,7 +459,7 @@ Each database has its own backups, named after it, in the same folder (see [Back
 
 Backups of all of the data in the database the app has open: every raw material, price, sub-assembly, product and setting.
 
-- **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanRMS\Backups*. **Open Folder** shows it in File Explorer. Everyone who uses the app on this computer shares the folder.
+- **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanRMS\Backups*. **Open Folder** shows it in File Explorer. Only the Windows user who uses TinapayanRMS on this computer (and its administrators) can open the folder: a backup holds all the data.
 - The list shows every backup, newest first: when it was **Taken**, the **Database** it's of, its **Kind** and its **Size (MB)**. Backups of every database on the PC are listed together.
   - **Manual**: taken with **Back Up Now**.
   - **Automatic**: the app takes one by itself each day, while it's open: when it starts, and if it's left open overnight, within the hour after midnight. The newest 14 are kept, and older automatic ones are deleted.
@@ -1711,8 +1711,8 @@ Update the app on this computer to the version the backup came from, then restor
 **"Another program kept using the database, so it couldn't be restored."**
 Something else, such as another copy of the app or pgAdmin, had the database open. Close it, then restore again. Nothing was changed.
 
-**"The backups folder … was made by another Windows user, without the access everyone needs."**
-Ask whoever looks after the computer to give **Users** **Modify** on that folder, in the folder's **Properties**, **Security** tab.
+**"The backups folder … belongs to another Windows user, so this one can't keep backups in it."**
+The backups folder is kept for one Windows user, the first to take a backup on this computer. To use the app's backups from this Windows user instead, ask whoever looks after the computer to make you the folder's owner (in the folder's **Properties**, **Security** tab, **Advanced**), or to delete the folder, after copying out any backups worth keeping, so the app makes it again for you.
 
 **"A number is too large to save."**
 A figure has more digits than the app keeps, for example a price typed with too many zeros. Check what you typed.

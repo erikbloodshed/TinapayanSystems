@@ -41,8 +41,8 @@ public static class BackupRules
 
     /// <summary>
     /// How far ahead of now a backup's name may date it and still count. The app names a backup by the clock as it takes
-    /// it, so one dated later than this wasn't taken here (it was put in the folder by hand, every Windows user being
-    /// able to write there), and is passed over as the newest, the one proved and the automatic ones kept. Otherwise it
+    /// it, so one dated later than this wasn't taken here (it was put in the folder by hand, or the folder was open to
+    /// every Windows user, as the app made it before 2026-12-04), and is passed over as the newest, the one proved and the automatic ones kept. Otherwise it
     /// would stay "the newest" until its date came, hiding that backups had stopped (<see cref="IsOverdue"/>). A day
     /// leaves room for the clock going back an hour.
     /// </summary>

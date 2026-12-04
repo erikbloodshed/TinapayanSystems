@@ -52,32 +52,62 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
     [Test]
     [SupportedOSPlatform("windows")]
-    public async Task A_backup_is_written_to_a_folder_every_windows_user_can_use()
+    public async Task A_backup_is_written_to_a_folder_only_this_windows_user_and_the_administrators_can_use()
     {
-        await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
 
-        FolderRules().Should().Contain(rule => AllowsUsersToModify(rule));
+        var folder = new DirectoryInfo(_folder).GetAccessControl();
+        folder.AreAccessRulesProtected.Should().BeTrue("ProgramData's own entries let every Windows user read and make files");
+        folder.GetOwner(typeof(SecurityIdentifier)).Should().Be(CurrentUser);
+        Accounts(Rules(folder)).Should().BeEquivalentTo([CurrentUser, Sid(WellKnownSidType.LocalSystemSid), Sid(WellKnownSidType.BuiltinAdministratorsSid)]);
+        Accounts(Rules(new FileInfo(backup.Path).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
     }
 
     [Test]
     [SupportedOSPlatform("windows")]
-    public void The_folder_made_before_any_backup_is_one_every_windows_user_can_use()
+    public void The_folder_made_before_any_backup_is_only_this_windows_users()
     {
         _backups.EnsureFolder();
 
-        FolderRules().Should().Contain(rule => AllowsUsersToModify(rule));
+        Accounts(Rules(new DirectoryInfo(_folder).GetAccessControl())).Should().Contain(CurrentUser).And.NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
         _backups.List().Should().BeEmpty("making the folder takes no backup");
     }
 
+    // Until 2026-12-04 the app gave every Windows user Modify on the folder: its owner's next backup takes that away, from
+    // the files already in it too.
+    [Test]
     [SupportedOSPlatform("windows")]
-    private IEnumerable<FileSystemAccessRule> FolderRules() =>
-        new DirectoryInfo(_folder).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>();
+    public async Task A_folder_open_to_every_windows_user_is_made_private_by_the_next_backup()
+    {
+        var directory = Directory.CreateDirectory(_folder);
+        var open = directory.GetAccessControl();
+        open.AddAccessRule(new FileSystemAccessRule(
+            Sid(WellKnownSidType.BuiltinUsersSid), FileSystemRights.Modify, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+            PropagationFlags.None, AccessControlType.Allow));
+        directory.SetAccessControl(open);
+        var earlier = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddDays(-1)));
+        await File.WriteAllTextAsync(earlier, "an earlier backup", Cancellation);
+        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().Contain(Sid(WellKnownSidType.BuiltinUsersSid), "it's open to begin with");
+
+        await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+
+        Accounts(Rules(new DirectoryInfo(_folder).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+    }
 
     [SupportedOSPlatform("windows")]
-    private static bool AllowsUsersToModify(FileSystemAccessRule rule) =>
-        rule.IdentityReference == new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null)
-        && rule.AccessControlType == AccessControlType.Allow
-        && (rule.FileSystemRights & FileSystemRights.Modify) == FileSystemRights.Modify;
+    private static SecurityIdentifier CurrentUser => WindowsIdentity.GetCurrent().User!;
+
+    [SupportedOSPlatform("windows")]
+    private static SecurityIdentifier Sid(WellKnownSidType type) => new(type, null);
+
+    [SupportedOSPlatform("windows")]
+    private static List<FileSystemAccessRule> Rules(FileSystemSecurity security) =>
+        [.. security.GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>()];
+
+    [SupportedOSPlatform("windows")]
+    private static IEnumerable<IdentityReference> Accounts(IEnumerable<FileSystemAccessRule> rules) =>
+        rules.Where(rule => rule.AccessControlType == AccessControlType.Allow).Select(rule => rule.IdentityReference).Distinct();
 
     [Test]
     public async Task A_backup_is_written_to_the_folder_and_listed()

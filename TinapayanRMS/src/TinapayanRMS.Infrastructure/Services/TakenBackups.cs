@@ -5,9 +5,9 @@ namespace TinapayanRMS.Infrastructure.Services;
 
 /// <summary>
 /// The backups the app took for this Windows user, each by its file name and the SHA-256 of what pg_dump wrote, kept in
-/// the user's view state (<see cref="IViewStateStore"/>), which no other Windows user can write. The backups folder is
-/// one every Windows user of the computer can write to (BackupFolder), and restoring a file runs whatever SQL it holds,
-/// so the weekly proof, which restores a backup with nobody asking, only restores one this records, and only as it was
+/// the user's view state (<see cref="IViewStateStore"/>), which no other Windows user can write. Restoring a file runs
+/// whatever SQL it holds, and the backups folder, private to this user since 2026-12-04 (BackupFolder), was open to every
+/// Windows user before, and an administrator can still write to it, so the weekly proof, which restores a backup with nobody asking, only restores one this records, and only as it was
 /// written (DatabaseBackups.ProveAsync). A file put there by hand, or one changed since, isn't proved.
 /// </summary>
 /// <param name="store">The user's view state.</param>
