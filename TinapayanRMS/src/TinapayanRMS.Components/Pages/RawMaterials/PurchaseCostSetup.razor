@@ -36,7 +36,7 @@
                     <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
                 </PickField>
             </td>
-            <td><NumberField TValue="decimal?" Value="row.ContentsQuantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsQuantity), static (BrandPriceRow r, decimal? v) => r.ContentsQuantity = v))" Format="#,0.####" Min="0" ReadOnly="row.IsContentsFixed" CssClass="cell-field" /></td>
+            <td><NumberField TValue="decimal?" Value="row.ContentsQuantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsQuantity), static (BrandPriceRow r, decimal? v) => r.ContentsQuantity = v))" Format="N1" Min="0" ReadOnly="row.IsContentsFixed" CssClass="cell-field" /></td>
             @if (row.IsContentsFixed)
             {
                 @* A pack of the base unit holds one of it, and a kilogram one kilogram: nothing to pick. *@
