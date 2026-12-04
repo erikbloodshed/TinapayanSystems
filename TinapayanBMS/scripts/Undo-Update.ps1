@@ -42,7 +42,7 @@
     Where the app keeps its backups. Defaults to %ProgramData%\TinapayanBMS\Backups.
 
 .PARAMETER PostgresBin
-    PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 18's.
+    PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 19's.
 
 .PARAMETER Force
     Goes ahead without asking first.
@@ -59,7 +59,7 @@ param(
     [string]$Server = 'localhost',
     [int]$Port = 5432,
     [string]$BackupsFolder = (Join-Path $env:ProgramData 'TinapayanBMS\Backups'),
-    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin',
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
     [switch]$Force
 )
 
@@ -74,7 +74,7 @@ if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za
 $psql = Join-Path $PostgresBin 'psql.exe'
 $pgRestore = Join-Path $PostgresBin 'pg_restore.exe'
 foreach ($tool in $psql, $pgRestore) {
-    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Pass -PostgresBin with PostgreSQL 18's bin folder." }
+    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
 }
 
 if ($Msi) {

@@ -20,7 +20,7 @@ How the code is put together and how to work on it. The design decisions and the
 - **Knowledge**: C#, Blazor components and Razor, EF Core, and PostgreSQL basics. .NET MAUI only as far as the window's host (`src/TinapayanBMS.Maui`), which is TinapayanRMS's.
 - **Software**:
   - the .NET 11 SDK pinned in `global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
-  - PostgreSQL 18 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
+  - PostgreSQL 19 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
   - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
   - Microsoft Edge, which `PageScripts.Tests` drives, and Node.js, which the `run-tinapayanbms` skill drives the window with;
@@ -45,7 +45,7 @@ How the code is put together and how to work on it. The design decisions and the
 | Add a migration | `dotnet ef migrations add <Name>` |
 | Apply migrations | `dotnet ef database update` |
 | Regenerate the compiled model | `dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBMS.Infrastructure.CompiledModels` |
-| Query the database | `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U tinapayanbms -d tinapayanbms` |
+| Query the database | `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanbms -d tinapayanbms` |
 
 **A change is done** when:
 

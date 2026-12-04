@@ -4,7 +4,7 @@
     points another PC's TinapayanBMS at it.
 
 .DESCRIPTION
-    Run it twice: once with -Server on the PC whose PostgreSQL 18 server holds the database (where Setup-Database.ps1 ran),
+    Run it twice: once with -Server on the PC whose PostgreSQL 19 server holds the database (where Setup-Database.ps1 ran),
     then once with -Client on each other PC that runs TinapayanBMS. It's safe to run again: what's already set is left alone.
 
     -Server, in an administrator PowerShell (it changes PostgreSQL's settings and Windows Firewall):
@@ -38,10 +38,10 @@
     With -Client: where the MSI installed TinapayanBMS. Defaults to Program Files\TinapayanBMS.
 
 .PARAMETER PsqlFolder
-    Where psql.exe is. Defaults to PostgreSQL 18's install folder.
+    Where psql.exe is. Defaults to PostgreSQL 19's install folder.
 
 .PARAMETER ServiceName
-    With -Server: PostgreSQL's Windows service. Defaults to the PostgreSQL 18 installer's.
+    With -Server: PostgreSQL's Windows service. Defaults to the PostgreSQL 19 installer's.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Server')]
 param(
@@ -57,10 +57,10 @@ param(
     [Parameter(ParameterSetName = 'Client')]
     [string]$InstallFolder = (Join-Path $env:ProgramFiles 'TinapayanBMS'),
 
-    [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\18\bin',
+    [string]$PsqlFolder = 'C:\Program Files\PostgreSQL\19\bin',
 
     [Parameter(ParameterSetName = 'Server')]
-    [string]$ServiceName = 'postgresql-x64-18'
+    [string]$ServiceName = 'postgresql-x64-19'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,7 +71,7 @@ $port = 5432
 $pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
 
 if (-not (Test-Path $psql)) {
-    throw "psql.exe isn't in $PsqlFolder. Pass -PsqlFolder with the folder PostgreSQL 18's bin is in."
+    throw "psql.exe isn't in $PsqlFolder. Pass -PsqlFolder with the folder PostgreSQL 19's bin is in."
 }
 
 if ($Server) {

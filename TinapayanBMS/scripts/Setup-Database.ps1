@@ -4,7 +4,7 @@
     the shop's data.
 
 .DESCRIPTION
-    Run it on the PC that will hold TinapayanBMS's database, once PostgreSQL 18 is installed (EDB's installer), as the
+    Run it on the PC that will hold TinapayanBMS's database, once PostgreSQL 19 is installed (EDB's installer), as the
     Windows user who'll use the app. Then install the app (the MSI) and open it. It's safe to run again: what's there
     already is left as it is.
 
@@ -38,7 +38,7 @@
     The password file the role's password goes in. Defaults to this Windows user's, %APPDATA%\postgresql\pgpass.conf.
 
 .PARAMETER PostgresBin
-    PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 18's.
+    PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 19's.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\Setup-Database.ps1 -Backup E:\Backups\tinapayanbms_20261124_000512_auto.backup
@@ -51,7 +51,7 @@ param(
     [string]$Server = 'localhost',
     [int]$Port = 5432,
     [string]$PgPassFile = (Join-Path $env:APPDATA 'postgresql\pgpass.conf'),
-    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\18\bin'
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,7 +62,7 @@ if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za
 $psql = Join-Path $PostgresBin 'psql.exe'
 $pgRestore = Join-Path $PostgresBin 'pg_restore.exe'
 foreach ($tool in $psql, $pgRestore) {
-    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Install PostgreSQL 18, or pass -PostgresBin with its bin folder." }
+    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Install PostgreSQL 19, or pass -PostgresBin with its bin folder." }
 }
 if ($Backup) { $Backup = (Resolve-Path -LiteralPath $Backup).Path }
 $PgPassFile = [IO.Path]::GetFullPath($PgPassFile)

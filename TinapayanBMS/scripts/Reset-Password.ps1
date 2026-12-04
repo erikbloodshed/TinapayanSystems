@@ -18,7 +18,7 @@
     The PostgreSQL role to connect as. Defaults to tinapayanbms, the app's.
 
 .PARAMETER Psql
-    PostgreSQL's psql. Defaults to PostgreSQL 18's.
+    PostgreSQL's psql. Defaults to PostgreSQL 19's.
 
 .PARAMETER Force
     Clears it without asking first.
@@ -29,7 +29,7 @@ param(
     [string]$User = 'tinapayanbms',
     [string]$Server = 'localhost',
     [int]$Port = 5432,
-    [string]$Psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe',
+    [string]$Psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe',
     [switch]$Force
 )
 

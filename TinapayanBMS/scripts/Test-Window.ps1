@@ -85,7 +85,7 @@ $tools = Join-Path $env:LOCALAPPDATA 'TinapayanBMS\dev\playwright'
 $dataFolder = Join-Path $env:LOCALAPPDATA 'TinapayanBMS\Maui'
 $logFolder = Join-Path $dataFolder 'logs'
 $viewState = Join-Path $dataFolder 'view-state.json'
-$psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
+$psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 $backupsFolder = Join-Path $env:ProgramData 'TinapayanBMS\Backups'
 # A Release copy's sign-in: the scratch copy's password, set on it as the panel offers (driver.js signin).
 $windowPassword = 'window-check-' + [guid]::NewGuid().ToString('N').Substring(0, 8)

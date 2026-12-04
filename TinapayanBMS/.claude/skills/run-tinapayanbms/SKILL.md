@@ -26,7 +26,7 @@ after a Before-update backup there. Those are the writes a check makes. The user
 
 - The .NET MAUI workload (`maui-windows`), Node.js, and the `SYNCFUSION_LICENSE_KEY` user environment variable
   (compiled into the build; without it the window shows Syncfusion's licence notice).
-- PostgreSQL 18 running, with the `tinapayanbms` database (see CLAUDE.md).
+- PostgreSQL 19 running, with the `tinapayanbms` database (see CLAUDE.md).
 - For anything that reads recipes afresh, TinapayanRMS's Recipe API running: `dotnet run --project
   src/TinapayanRMS.RecipeApi` in `../TinapayanRMS` (run it in the background), or the installed copy. Check it with
   `curl http://localhost:5290/api/v1/status`. Without it the screens read the last copy, and the start says it couldn't
@@ -86,13 +86,13 @@ button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')]
 To find data worth looking at, query the dev database read-only, e.g. the groups:
 
 ```bash
-"/c/Program Files/PostgreSQL/18/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT id, name, sort_order, use_by_hours FROM component_groups ORDER BY sort_order;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT id, name, sort_order, use_by_hours FROM component_groups ORDER BY sort_order;"
 ```
 
 Before you start, and again once the window has closed, check nothing was recorded or saved (the same both times):
 
 ```bash
-"/c/Program Files/PostgreSQL/18/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT max(prepared_at) FROM prep_sessions; SELECT count(*), max(saved_at) FROM saved_plans; SELECT count(*) FROM packs;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT max(prepared_at) FROM prep_sessions; SELECT count(*), max(saved_at) FROM saved_plans; SELECT count(*) FROM packs;"
 ```
 
 ## Run (human path)
