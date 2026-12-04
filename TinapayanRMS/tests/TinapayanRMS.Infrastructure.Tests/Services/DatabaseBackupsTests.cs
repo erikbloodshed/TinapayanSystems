@@ -668,6 +668,147 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("with none set aside there's nothing to put back");
     }
 
+    // The app ended as a restore waited for everyone to leave the database it had closed, before it renamed it aside: the
+    // database is there, but nothing can open it.
+    [Test]
+    public async Task A_restore_cut_short_after_it_closed_the_database_is_opened_again_at_the_next_start()
+    {
+        await AddCategoryAsync("Breads");
+        NpgsqlConnection.ClearAllPools();
+        await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS false");
+
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeTrue();
+
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("an open database has nothing to put back");
+    }
+
+    // Another copy of the app (another Windows user's) is swapping a restored copy in, and closed the database on purpose:
+    // opening it again would let connections in that keep the swap from renaming it.
+    [Test]
+    public async Task A_database_closed_by_a_swap_under_way_is_left_closed()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = "postgres", Pooling = false };
+        await using var swapping = new NpgsqlConnection(settings.ConnectionString);
+        await swapping.OpenAsync(Cancellation);
+        await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", swapping))
+        {
+            take.Parameters.AddWithValue("key", DatabaseBackups.SwapLockKey);
+            take.Parameters.AddWithValue("name", _database.Name);
+            await take.ExecuteNonQueryAsync(Cancellation);
+        }
+
+        NpgsqlConnection.ClearAllPools();
+        await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS false");
+        try
+        {
+            (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse();
+
+            (await AllowsConnectionsAsync()).Should().BeFalse();
+        }
+        finally
+        {
+            await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS true");
+        }
+
+        await swapping.CloseAsync();
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("it was opened again, as a swap ends");
+    }
+
+    [Test]
+    public async Task A_restore_still_goes_through_with_its_swap_lock()
+    {
+        await AddCategoryAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await AddCategoryAsync("Cakes");
+
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("the lock went with the swap's connection");
+    }
+
+    [Test]
+    public async Task A_backup_the_app_took_is_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+
+        (await backups.NewestTakenAsync(Cancellation)).Should().Be(backup);
+        (await backups.ProveAsync(backup, Cancellation)).Backup.Should().Be(backup);
+    }
+
+    // Every Windows user can write to the backups folder, and restoring a file runs whatever SQL it holds: a file named as
+    // the newest backup, put there by hand, would be restored by the weekly proof with nobody asking.
+    [Test]
+    public async Task A_file_put_in_the_folder_by_hand_is_neither_the_newest_taken_nor_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var taken = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        var planted = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddMinutes(5)));
+        File.Copy(taken.Path, planted);
+        var plantedBackup = backups.List().Single(b => b.Path == planted);
+
+        (await backups.NewestAsync(Cancellation))!.Path.Should().Be(planted, "it's the newest in the folder all the same");
+        (await backups.NewestTakenAsync(Cancellation)).Should().Be(taken);
+        var prove = () => backups.ProveAsync(plantedBackup, Cancellation);
+        await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
+    }
+
+    [Test]
+    public async Task A_backup_changed_since_the_app_took_it_isnt_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        await using (var file = new FileStream(backup.Path, FileMode.Append))
+        {
+            file.WriteByte(0);
+        }
+
+        var prove = () => backups.ProveAsync(backup, Cancellation);
+
+        await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
+        (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse("it's refused before anything is restored");
+    }
+
+    [Test]
+    public async Task The_record_of_backups_taken_lets_go_of_one_deleted()
+    {
+        using var backups = RecordingTaken(out var record);
+        var first = await backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        File.Delete(first.Path);
+
+        await backups.BackUpAsync(BackupKind.Manual, Cancellation);
+
+        record.ReadList("backups-taken").Should().ContainSingle();
+    }
+
+    /// <summary>Backups that record each one taken, in a view state of their own (<paramref name="record"/>), as the app's do.</summary>
+    private DatabaseBackups RecordingTaken(out InMemoryViewState record)
+    {
+        record = new InMemoryViewState();
+        return new DatabaseBackups(_database.CreateDbContextFactory(), _folder, takenRecord: record);
+    }
+
+    private async Task<bool> AllowsConnectionsAsync()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = "postgres", Pooling = false };
+        await using var connection = new NpgsqlConnection(settings.ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand("SELECT datallowconn FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", _database.Name);
+        return (bool)(await command.ExecuteScalarAsync(Cancellation))!;
+    }
+
+    private sealed class InMemoryViewState : IViewStateStore
+    {
+        private readonly Dictionary<string, IReadOnlyList<string>> _values = [];
+
+        public IReadOnlyList<string>? ReadList(string key) => _values.GetValueOrDefault(key);
+
+        public void WriteList(string key, IReadOnlyList<string> values) => _values[key] = [.. values];
+    }
+
     /// <summary>
     /// Waits until a backup's pg_dump is held up by a lock on this test's database, its turn taken, or until
     /// <paramref name="backUp"/> has ended without that.

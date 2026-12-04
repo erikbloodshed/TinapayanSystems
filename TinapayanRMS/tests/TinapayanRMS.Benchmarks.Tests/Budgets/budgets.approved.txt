@@ -11,4 +11,4 @@ Screens.OpenProduct | sql = 39 | allocated = 6242 KB
 Screens.PickProduct | sql = 12 | allocated = 1809 KB
 Screens.OpenRawMaterials | sql = 7 | allocated = 1210 KB
 Screens.OpenSubAssemblies | sql = 7 | allocated = 1074 KB
-Start.SignInAndFirstScreen | sql = 14 | allocated = 1809 KB
+Start.SignInAndFirstScreen | sql = 15 | allocated = 1809 KB

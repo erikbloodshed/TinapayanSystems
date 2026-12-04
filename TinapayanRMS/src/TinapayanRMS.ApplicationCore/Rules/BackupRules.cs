@@ -39,6 +39,22 @@ public static class BackupRules
     /// <summary>How long after a proof that failed it's tried again: the next day, not every hour.</summary>
     public static readonly TimeSpan ProveAgainAfter = TimeSpan.FromDays(1);
 
+    /// <summary>
+    /// How far ahead of now a backup's name may date it and still count. The app names a backup by the clock as it takes
+    /// it, so one dated later than this wasn't taken here (it was put in the folder by hand, every Windows user being
+    /// able to write there), and is passed over as the newest, the one proved and the automatic ones kept. Otherwise it
+    /// would stay "the newest" until its date came, hiding that backups had stopped (<see cref="IsOverdue"/>). A day
+    /// leaves room for the clock going back an hour.
+    /// </summary>
+    public static readonly TimeSpan FutureDatedAfter = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// A file that's in the backups folder but isn't the one the app wrote when it took that backup (it was changed or put
+    /// there since): the weekly proof won't restore it, as restoring a file runs whatever it holds.
+    /// </summary>
+    public const string NotAsTakenText =
+        "It isn't the file the app wrote when it took that backup: it was changed or put in the backups folder since, so it wasn't checked.";
+
     /// <summary>A backup that restored but holds no record of the app's updates: it isn't TinapayanRMS's data.</summary>
     public const string ProvedNotThisAppsText = "It restored, but it holds none of TinapayanRMS's data.";
 
@@ -157,19 +173,28 @@ public static class BackupRules
 
     /// <summary>
     /// <paramref name="databaseName"/>'s automatic backups beyond its newest <paramref name="keep"/>, oldest last. Nothing else is
-    /// ever deleted: no manual, safety or copied-in backup, and no other database's.
+    /// ever deleted: no manual, safety or copied-in backup, and no other database's. One dated in the future
+    /// (<see cref="IsFutureDated"/>) is neither kept nor deleted: counted among those kept, a file put there by hand would
+    /// push out one the app took.
     /// </summary>
-    public static IReadOnlyList<DatabaseBackup> AutomaticToDelete(IEnumerable<DatabaseBackup> backups, string databaseName, int keep = AutomaticBackupsKept) =>
-        [.. AutomaticOf(backups, databaseName).OrderByDescending(backup => backup.TakenAt).Skip(keep)];
+    public static IReadOnlyList<DatabaseBackup> AutomaticToDelete(
+        IEnumerable<DatabaseBackup> backups, string databaseName, DateTime now, int keep = AutomaticBackupsKept) =>
+        [.. AutomaticOf(backups, databaseName).Where(backup => !IsFutureDated(backup, now)).OrderByDescending(backup => backup.TakenAt).Skip(keep)];
 
     /// <summary>
-    /// <paramref name="databaseName"/>'s newest backup, of any kind but one copied in, whose name dates it to when it arrived
-    /// rather than to the data it holds. Null when it has none. Another database's in the same folder don't count.
+    /// <paramref name="databaseName"/>'s newest backup at <paramref name="now"/>, of any kind but one copied in, whose name
+    /// dates it to when it arrived rather than to the data it holds, nor one dated in the future (<see cref="IsFutureDated"/>).
+    /// Null when it has none. Another database's in the same folder don't count.
     /// </summary>
-    public static DatabaseBackup? Newest(IEnumerable<DatabaseBackup> backups, string databaseName) =>
+    public static DatabaseBackup? Newest(IEnumerable<DatabaseBackup> backups, string databaseName, DateTime now) =>
         backups
-            .Where(backup => backup.Kind != BackupKind.CopiedIn && string.Equals(backup.DatabaseName, databaseName, StringComparison.OrdinalIgnoreCase))
+            .Where(backup => backup.Kind != BackupKind.CopiedIn
+                && string.Equals(backup.DatabaseName, databaseName, StringComparison.OrdinalIgnoreCase)
+                && !IsFutureDated(backup, now))
             .MaxBy(backup => backup.TakenAt);
+
+    /// <summary>Whether <paramref name="backup"/>'s name dates it more than <see cref="FutureDatedAfter"/> after <paramref name="now"/>.</summary>
+    public static bool IsFutureDated(DatabaseBackup backup, DateTime now) => backup.TakenAt > now + FutureDatedAfter;
 
     /// <summary>Whether <paramref name="newest"/> is too old to go on relying on at <paramref name="now"/>, or there's none at all (<see cref="OverdueAfter"/>).</summary>
     public static bool IsOverdue(DatabaseBackup? newest, DateTime now) =>

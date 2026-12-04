@@ -23,6 +23,9 @@ public interface IBackupLibrary
     /// <summary>The newest backup of this database in <see cref="Folder"/>; null when it has none.</summary>
     Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken);
 
+    /// <summary>The newest backup of this database the app took for this Windows user: the one the weekly check proves.</summary>
+    Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken);
+
     /// <summary>Backs the database up now, at the user's ask (Back Up Now), to a new file in <see cref="Folder"/>.</summary>
     Task<DatabaseBackup> BackUpNowAsync(CancellationToken cancellationToken);
 
@@ -83,6 +86,8 @@ public sealed class BackupLibrary(IDatabaseBackups backups, IAccessSettingsRepos
     public IReadOnlyList<DatabaseBackup> List() => backups.List();
 
     public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => backups.NewestAsync(cancellationToken);
+
+    public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => backups.NewestTakenAsync(cancellationToken);
 
     public Task<DatabaseBackup> BackUpNowAsync(CancellationToken cancellationToken) => backups.BackUpAsync(BackupKind.Manual, cancellationToken);
 

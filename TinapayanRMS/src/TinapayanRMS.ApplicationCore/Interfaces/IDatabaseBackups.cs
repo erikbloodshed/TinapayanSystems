@@ -25,6 +25,12 @@ public interface IDatabaseBackups
     /// <summary>The newest backup in <see cref="Folder"/> taken of this database (BackupRules.Newest); null when it has none.</summary>
     Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The newest backup of this database that the app recorded taking for this Windows user (BackupRules.Newest), the one
+    /// the weekly proof restores; null when it has none. A file put in the shared folder by hand is never it.
+    /// </summary>
+    Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken);
+
     /// <summary>Backs the database up now, to a new file in <see cref="Folder"/>.</summary>
     Task<DatabaseBackup> BackUpAsync(BackupKind kind, CancellationToken cancellationToken);
 
@@ -102,7 +108,8 @@ public interface IDatabaseBackups
     /// <summary>
     /// Proves <paramref name="backup"/> can be restored: restores it into a scratch database of its own, as a restore does
     /// before the swap, counts what it holds, and drops it again. The database itself is never touched. A file that isn't a
-    /// backup, one that fails to restore, or one that isn't the app's data throws.
+    /// backup, one that fails to restore, or one that isn't the app's data throws, as does one the app didn't record taking
+    /// for this Windows user or that has changed since (BackupRules.NotAsTakenText): restoring a file runs whatever it holds.
     /// </summary>
     Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken);
 

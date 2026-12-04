@@ -19,6 +19,8 @@ public sealed class EmptyBackups : IBackupLibrary
 
     public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
 
+    public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
+
     public Task<DatabaseBackup> BackUpNowAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);

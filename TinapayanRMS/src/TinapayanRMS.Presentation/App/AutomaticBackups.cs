@@ -159,14 +159,16 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
     }
 
     /// <summary>
-    /// Proves the newest backup, when a week has gone since the last that went through (BackupRules.IsProofDue): restored
+    /// Proves the newest backup the app took for this Windows user (IBackupLibrary.NewestTakenAsync: never a file put in the
+    /// shared folder by hand, since restoring one runs whatever it holds), when a week has gone since the last that went
+    /// through (BackupRules.IsProofDue): restored
     /// into a scratch database and dropped again, the database untouched. What it found, or why it failed, is kept for the
     /// Backups tab and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
     /// there was no backup to prove, or it failed.
     /// </summary>
     public async Task<BackupProof?> ProveIfDueAsync(DateTime now, CancellationToken cancellationToken)
     {
-        if (!BackupRules.IsProofDue(ProvedAt, ProofTriedAt, now) || await backups.NewestAsync(cancellationToken) is not { } newest)
+        if (!BackupRules.IsProofDue(ProvedAt, ProofTriedAt, now) || await backups.NewestTakenAsync(cancellationToken) is not { } newest)
         {
             return null;
         }
@@ -240,7 +242,7 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         try
         {
             await backups.CopyToAsync(backup, Path.Combine(folder, Path.GetFileName(backup.Path)), cancellationToken);
-            foreach (var old in BackupRules.AutomaticToDelete(BackupsIn(folder), backup.DatabaseName ?? string.Empty))
+            foreach (var old in BackupRules.AutomaticToDelete(BackupsIn(folder), backup.DatabaseName ?? string.Empty, backup.TakenAt))
             {
                 File.Delete(old.Path);
             }

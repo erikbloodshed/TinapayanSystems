@@ -17,9 +17,21 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// <param name="folder">Where the backups go: <see cref="DefaultFolder"/>, or a test's own folder.</param>
 /// <param name="toolsFolder">The folder holding pg_dump and pg_restore (Backups:ToolsFolder), or null to look for them.</param>
 /// <param name="toolTimeout">How long pg_dump or pg_restore may run before it's stopped; half an hour unless a test says otherwise.</param>
-public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory, string folder, string? toolsFolder = null, TimeSpan? toolTimeout = null)
+/// <param name="takenRecord">
+/// Where the backups the app takes are recorded for this Windows user (TakenBackups): the app's view state. With one, the
+/// weekly proof only restores a backup recorded there, as it was written. Null in a host that keeps none (the tests of
+/// other things, the benchmarks), where every backup in the folder counts as taken.
+/// </param>
+public sealed class DatabaseBackups(
+    IDbContextFactory<TinapayanRMSDbContext> dbContextFactory,
+    string folder,
+    string? toolsFolder = null,
+    TimeSpan? toolTimeout = null,
+    IViewStateStore? takenRecord = null)
     : IDatabaseBackups, IDisposable
 {
+    private readonly TakenBackups? _taken = takenRecord is null ? null : new TakenBackups(takenRecord, folder);
+
     /// <summary>%ProgramData%\TinapayanRMS\Backups: one folder for everyone using the app on this computer, as the database is.</summary>
     public static string DefaultFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanRMS", "Backups");
@@ -74,7 +86,14 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             : [];
 
     public async Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) =>
-        BackupRules.Newest(List(), (await TargetAsync(cancellationToken)).Database);
+        BackupRules.Newest(List(), (await TargetAsync(cancellationToken)).Database, DateTime.Now);
+
+    public async Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken)
+    {
+        var database = (await TargetAsync(cancellationToken)).Database;
+        var taken = _taken is null ? List() : [.. List().Where(backup => _taken.Has(Path.GetFileName(backup.Path)))];
+        return BackupRules.Newest(taken, database, DateTime.Now);
+    }
 
     public async Task<DatabaseBackup> BackUpAsync(BackupKind kind, CancellationToken cancellationToken)
     {
@@ -447,31 +466,71 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
     /// does, counts what it holds and drops it. It needs no turn: it reads a finished file and never touches the database.
     /// Two copies of the app on one server take turns by an advisory lock held on the maintenance connection meanwhile, as
     /// they'd otherwise drop each other's scratch database part-way. One cut short (the app ended) leaves the scratch
-    /// database to the next proof, which drops it first.
+    /// database to the next proof, which drops it first. With a record of the backups taken (TakenBackups), only a file
+    /// the app took for this Windows user is restored, and from a private copy checked against it
+    /// (<see cref="PrivateCopyAsTakenAsync"/>).
     /// </summary>
     public async Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken)
     {
         var target = await TargetAsync(cancellationToken);
-        await ReadHeaderAsync(target, backup.Path, cancellationToken);
-        var scratch = target.WithDatabase(target.Database + ProvingSuffix);
-        await using var turn = await OpenMaintenanceAsync(target, cancellationToken);
-        await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", turn))
-        {
-            take.Parameters.AddWithValue("key", ProvingLockKey);
-            take.Parameters.AddWithValue("name", scratch.Database);
-            await take.ExecuteNonQueryAsync(cancellationToken);
-        }
-
+        var copy = _taken is null ? null : await PrivateCopyAsTakenAsync(backup, cancellationToken);
         try
         {
-            await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
-            await RestoreFileAsync(scratch, backup.Path, cancellationToken);
-            return await CountAsync(scratch, backup, cancellationToken);
+            var path = copy ?? backup.Path;
+            await ReadHeaderAsync(target, path, cancellationToken);
+            var scratch = target.WithDatabase(target.Database + ProvingSuffix);
+            await using var turn = await OpenMaintenanceAsync(target, cancellationToken);
+            await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", turn))
+            {
+                take.Parameters.AddWithValue("key", ProvingLockKey);
+                take.Parameters.AddWithValue("name", scratch.Database);
+                await take.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            try
+            {
+                await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
+                await RestoreFileAsync(scratch, path, cancellationToken);
+                return await CountAsync(scratch, backup, cancellationToken);
+            }
+            finally
+            {
+                // The lock goes with the maintenance connection, as it closes.
+                await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+            }
         }
         finally
         {
-            // The lock goes with the maintenance connection, as it closes.
-            await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+            if (copy is not null)
+            {
+                DeleteIfPossible(copy);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A copy of <paramref name="backup"/> in the Windows user's own temporary folder, which no other user can write to,
+    /// once it's found to hold what the app wrote when it took it (TakenBackups); a BusinessRuleException when it doesn't, or
+    /// the app has no record of taking it. The proof restores the copy, so the file in the shared folder can't be swapped
+    /// between the check and the restore.
+    /// </summary>
+    private async Task<string> PrivateCopyAsTakenAsync(DatabaseBackup backup, CancellationToken cancellationToken)
+    {
+        var copy = Path.Combine(Path.GetTempPath(), $"tinapayanrms-proof-{Guid.NewGuid():N}{BackupRules.Extension}");
+        try
+        {
+            await using (var source = new FileStream(backup.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
+            await using (var destination = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                await source.CopyToAsync(destination, cancellationToken);
+            }
+
+            return _taken!.IsAsTaken(Path.GetFileName(backup.Path), copy) ? copy : throw new BusinessRuleException(BackupRules.NotAsTakenText);
+        }
+        catch
+        {
+            DeleteIfPossible(copy);
+            throw;
         }
     }
 
@@ -513,11 +572,14 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
     }
 
     /// <summary>
-    /// <see cref="SwapInAsync"/> renames the database aside (<see cref="ReplacedSuffix"/>), closed to connections, before it
-    /// renames the restored copy in its place: cut short between the two (the app ended, a power cut), nothing has the
-    /// database's name and every screen fails to load. This renames the one set aside back and opens it again, as it was
-    /// before the restore began; the restored copy is left to the next restore, which drops it first. Nothing is done when
-    /// the database is there, or there's none set aside.
+    /// <see cref="SwapInAsync"/> closes the database to connections and waits for everyone to leave it (up to
+    /// <see cref="DisconnectTimeout"/>), then renames it aside (<see cref="ReplacedSuffix"/>) before it renames the restored
+    /// copy in its place. Cut short (the app ended, a power cut) after it closed the database and before it renamed it, the
+    /// database is left closed and nothing can open it; cut short between the two renames, nothing has the database's
+    /// name. Either way every screen fails to load. This opens the closed database again, or renames the one set aside back
+    /// and opens it, as it was before the restore began; the restored copy is left to the next restore, which drops it
+    /// first. Nothing is done when the database is there and open, or gone with none set aside, or while another copy of
+    /// the app holds the swap's lock (<see cref="SwapLockKey"/>): that one is swapping it now, and closed it on purpose.
     /// </summary>
     public async Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken)
     {
@@ -526,19 +588,36 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
         await _turn.WaitAsync(cancellationToken);
         try
         {
+            // Held until the connection closes, as this returns: a swap another copy starts meanwhile waits for it.
             await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
-            await using var command = new NpgsqlCommand("SELECT datname FROM pg_database WHERE datname = ANY(@names)", connection);
+            if (!await TakeSwapLockAsync(connection, target.Database, wait: false, cancellationToken))
+            {
+                return false;
+            }
+
+            await using var command = new NpgsqlCommand("SELECT datname, datallowconn FROM pg_database WHERE datname = ANY(@names)", connection);
             command.Parameters.AddWithValue("names", new[] { target.Database, replaced });
-            var present = new HashSet<string>(StringComparer.Ordinal);
+            var present = new Dictionary<string, bool>(StringComparer.Ordinal);
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
             {
                 while (await reader.ReadAsync(cancellationToken))
                 {
-                    present.Add(reader.GetString(0));
+                    present[reader.GetString(0)] = reader.GetBoolean(1);
                 }
             }
 
-            if (present.Contains(target.Database) || !present.Contains(replaced))
+            if (present.TryGetValue(target.Database, out var allowsConnections))
+            {
+                if (allowsConnections)
+                {
+                    return false;
+                }
+
+                await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", cancellationToken);
+                return true;
+            }
+
+            if (!present.ContainsKey(replaced))
             {
                 return false;
             }
@@ -604,6 +683,8 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
             throw;
         }
 
+        _taken?.Record(path);
+
         DeleteAbandonedPartials();
         if (kind == BackupKind.Automatic)
         {
@@ -619,7 +700,7 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
     /// </summary>
     private void DeleteOldAutomaticBackups(string databaseName)
     {
-        foreach (var old in BackupRules.AutomaticToDelete(List(), databaseName))
+        foreach (var old in BackupRules.AutomaticToDelete(List(), databaseName, DateTime.Now))
         {
             DeleteIfPossible(old.Path);
         }
@@ -712,14 +793,17 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
     /// Puts the restored scratch database in the database's place by renaming the two, and drops the one it replaced.
     /// Everyone is put out of the database first (the app's own pooled connections included, which the app reloads after
     /// anyway) and kept out while the names change. If either rename fails, the database gets its name back and is opened
-    /// to everyone again, as it was.
+    /// to everyone again, as it was. The swap's lock (<see cref="SwapLockKey"/>) is held throughout, on the connection the
+    /// statements run on, so the server lets it go however this ends: while it's held, another copy of the app starting
+    /// doesn't take the closed database for one a swap cut short left closed (<see cref="RecoverInterruptedRestoreAsync"/>).
     /// </summary>
     private static async Task SwapInAsync(Target target, string scratchDatabase, CancellationToken cancellationToken)
     {
         var replaced = target.Database + ReplacedSuffix;
+        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
+        await TakeSwapLockAsync(connection, target.Database, wait: true, cancellationToken);
         await DropDatabaseAsync(target, replaced, cancellationToken);
         NpgsqlConnection.ClearAllPools();
-        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
         await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS false", cancellationToken);
         try
         {
@@ -746,6 +830,31 @@ public sealed class DatabaseBackups(IDbContextFactory<TinapayanRMSDbContext> dbC
 
         // It's closed to new connections, and everyone was put out of it before the rename.
         await ExecuteAsync(connection, $"DROP DATABASE {Quote(replaced)}", CancellationToken.None);
+    }
+
+    /// <summary>
+    /// The advisory lock's first key a swap holds, with the database's name as its second ("TRMS"): a session lock, so the
+    /// server lets it go when the connection holding it ends, the app ending or the power going included.
+    /// </summary>
+    public const int SwapLockKey = 0x54524D53;
+
+    /// <summary>
+    /// Takes the swap's lock on <paramref name="database"/> for <paramref name="connection"/>'s session: waiting for it when
+    /// <paramref name="wait"/>, else only when it's free, saying whether it was.
+    /// </summary>
+    private static async Task<bool> TakeSwapLockAsync(NpgsqlConnection connection, string database, bool wait, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            wait ? "SELECT pg_advisory_lock(@key, hashtext(@name))" : "SELECT pg_try_advisory_lock(@key, hashtext(@name))", connection);
+        command.Parameters.AddWithValue("key", SwapLockKey);
+        command.Parameters.AddWithValue("name", database);
+        if (wait)
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        }
+
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>

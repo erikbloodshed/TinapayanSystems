@@ -207,6 +207,30 @@ public sealed class AutomaticBackupsTests : IDisposable
     });
 
     [Test]
+    public Task A_file_put_in_the_folder_by_hand_is_never_the_one_proved() => UiThread.RunAsync(async () =>
+    {
+        var taken = Backup(Today.AddHours(-1));
+        var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today.AddMinutes(-5)), NewestTaken = taken };
+        var automatic = new AutomaticBackups(new BackupLibrary(backups), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().NotBeNull();
+
+        backups.Proved.Should().Equal(taken);
+    });
+
+    [Test]
+    public Task With_no_backup_the_app_took_nothing_is_proved() => UiThread.RunAsync(async () =>
+    {
+        var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today.AddMinutes(-5)), NewestTaken = null };
+        var automatic = new AutomaticBackups(new BackupLibrary(backups), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().BeNull();
+
+        backups.Proved.Should().BeEmpty();
+        automatic.ProofWarning.Should().BeNull("there's nothing wrong to say: the next backup the app takes is proved");
+    });
+
+    [Test]
     public Task A_backup_that_wont_restore_is_said_over_every_screen_and_tried_again_the_next_day() => UiThread.RunAsync(async () =>
     {
         var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today), ProofRefusal = new PostgresFailure("pg_restore: error: could not read input file") };
@@ -342,6 +366,21 @@ public sealed class AutomaticBackupsTests : IDisposable
         public IReadOnlyList<DatabaseBackup> List() => [];
 
         public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => Task.FromResult(Newest);
+
+        /// <summary>The newest backup the app recorded taking; <see cref="Newest"/> until set, as when it took them all.</summary>
+        public DatabaseBackup? NewestTaken
+        {
+            get => _newestTakenSet ? field : Newest;
+            set
+            {
+                field = value;
+                _newestTakenSet = true;
+            }
+        }
+
+        private bool _newestTakenSet;
+
+        public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult(NewestTaken);
 
         public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken)
         {

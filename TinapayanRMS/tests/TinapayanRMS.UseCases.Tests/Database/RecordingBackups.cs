@@ -37,6 +37,8 @@ internal sealed class RecordingBackups : IDatabaseBackups
 
     public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task AnalyzeAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
