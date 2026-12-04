@@ -15,7 +15,7 @@
                 <p class="prompt-message">@request.Message</p>
                 <FormRow Label="Tags" For="list-tags">
                     <SfMultiSelect ID="list-tags" TValue="int[]" TItem="ProductTag" DataSource="Offered"
-                                   @bind-Value="_picked" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="@(request.Offered is null)"
+                                   Value="_picked" ValueChanged="Pick" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="@(request.Offered is null)"
                                    ShowClearButton="false" PopupHeight="260px" CssClass="list-tags"
                                    Placeholder="@(request.Offered is null ? "Pick tags, or type a new one" : "Pick the tags to take off")">
                         <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
@@ -62,6 +62,9 @@
         StateHasChanged();
         return _pending.Task;
     }
+
+    // The box gives null, not an empty array, once its last chip is taken off.
+    private void Pick(int[]? ids) => _picked = ids ?? [];
 
     private void Answer(IReadOnlyList<int>? tagIds)
     {
