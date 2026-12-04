@@ -51,7 +51,6 @@ public static class DatabaseHost
         services.AddSingleton<IProductTagRepository, ProductTagRepository>();
         services.AddSingleton<ISupplierRepository, SupplierRepository>();
         services.AddSingleton<IRawMaterialRepository, RawMaterialRepository>();
-        services.AddSingleton<IRawMaterialUnitRepository, RawMaterialUnitRepository>();
         services.AddSingleton<IRawMaterialPriceHistoryRepository, RawMaterialPriceHistoryRepository>();
         services.AddSingleton<IRawMaterialBrandPriceRepository, RawMaterialBrandPriceRepository>();
         services.AddSingleton<IIngredientBomLineRepository, IngredientBomLineRepository>();

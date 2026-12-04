@@ -32,7 +32,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
         Products.SaveAsync(product, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
 
     private Task<int> SaveAsync(RawMaterial material) =>
-        RawMaterials.SaveAsync(material, [], brandPrices: null, addIns: null, Cancellation);
+        RawMaterials.SaveAsync(material, brandPrices: null, addIns: null, Cancellation);
 
     private async Task<Product> ProductAsync(int id) => (await Products.GetByIdAsync(id, Cancellation))!;
 
@@ -106,12 +106,12 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     public async Task A_cost_the_cascade_moves_isnt_a_save_of_the_ingredient()
     {
         var sugarId = await AddIngredientAsync("Sugar");
-        await SetPriceAsync(sugarId, unitId: null, price: 0.05m);
+        await SetPriceAsync(sugarId, 0.05m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
         var opened = await RawMaterialAsync(syrupId);
 
         // Sugar's new price cascades into the syrup while its form is open.
-        await SetPriceAsync(sugarId, unitId: null, price: 0.09m);
+        await SetPriceAsync(sugarId, 0.09m);
 
         opened.Name = "Simple Syrup";
         var act = () => SaveAsync(opened);

@@ -72,7 +72,7 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
         var failing = FactoryFailingWhen(entry => entry is { Entity: RawMaterial { Source: RawMaterialSource.Made }, State: EntityState.Modified }
             && entry.Property(nameof(RawMaterial.CostPerBaseUnit)).IsModified);
 
-        var act = () => new RawMaterialRepository(failing).SaveAsync(syrup, [], brandPrices: null, addIns: null, Cancellation);
+        var act = () => new RawMaterialRepository(failing).SaveAsync(syrup, brandPrices: null, addIns: null, Cancellation);
 
         await act.Should().ThrowAsync<SimulatedFailureException>();
         var stored = (await repository.GetByIdAsync(syrupId, Cancellation))!;
@@ -140,7 +140,7 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
     private async Task<(int FlourId, int SyrupId)> SeedFlourAndSyrupAsync()
     {
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
 
         var syrupId = await AddMadeIngredientAsync("Syrup", [(flourId, 1000m)]);
         return (flourId, syrupId);

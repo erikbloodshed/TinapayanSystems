@@ -35,7 +35,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var doughId = await AddRoleAsync("Dough");
         var eggId = await AddIngredientAsync("Egg", 0.014m);
-        await SetPriceAsync(eggId, null, 0.014m);
+        await SetPriceAsync(eggId, 0.014m);
         var flourId = await AddIngredientAsync("Flour", 0.05m);
         int whiteId;
         await using (var dbContext = CreateDbContext())
@@ -366,7 +366,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         state.HasUnsavedChanges.Should().BeFalse();
 
         // The egg's price moves, then the app is opened again.
-        await SetPriceAsync(bakery.EggId, null, 0.02m);
+        await SetPriceAsync(bakery.EggId, 0.02m);
         var later = await CreateLoadedStateAsync();
         later.Changes.Should().BeEmpty();
         later.SelectedScenario.Should().BeNull();
@@ -466,7 +466,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
     public Task Unbuffered_prices_every_figure_and_the_report_at_true_costs_and_Buffered_switches_back() => UiThread.RunAsync(async () =>
     {
         var bakery = await AddBakeryAsync();
-        await SetPriceAsync(bakery.FlourId, null, 0.05m);
+        await SetPriceAsync(bakery.FlourId, 0.05m);
         await using (var dbContext = CreateDbContext())
         {
             dbContext.RawMaterials.Single(m => m.Id == bakery.FlourId).BufferedCostPerBaseUnit = 0.06m;

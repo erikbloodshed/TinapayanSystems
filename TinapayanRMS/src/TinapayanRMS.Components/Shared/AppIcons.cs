@@ -57,7 +57,6 @@ public static class AppIcons
         AppIcon.CollapseAll => IconName.ChevronUpDouble,
         AppIcon.CurrentRow => IconName.ChevronRight,
         AppIcon.DragHandle => IconName.GripVertical,
-        AppIcon.ConvertsTo => IconName.ArrowRight,
         AppIcon.Search => IconName.Search,
         AppIcon.Warning => IconName.Warning,
         AppIcon.Back => IconName.ArrowLeft,

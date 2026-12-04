@@ -151,10 +151,9 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     public Task The_price_summary_shows_each_purchased_materials_latest_price_and_its_change_per_gram() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddIngredientAsync("Flour");
-        var kilogramId = await AddKilogramUnitAsync(flourId);
         await AddIngredientAsync("Salt");
-        await SetPriceAsync(flourId, null, 0.05m);
-        await SetPriceAsync(flourId, kilogramId, 60m);
+        await SetPriceAsync(flourId, 0.05m);
+        await SetKilogramPriceAsync(flourId, 60m);
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();

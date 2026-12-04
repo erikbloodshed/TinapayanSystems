@@ -44,44 +44,7 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
         packagingMaterial.BaseUnitId.Should().Be(centimeterId);
         packagingMaterial.Category.Should().NotBeNull();
         packagingMaterial.BaseUnit!.Abbreviation.Should().Be("cm");
-        packagingMaterial.Units.Should().BeEmpty();
         packagingMaterial.CostPerBaseUnit.Should().Be(0m);
-    }
-
-    [Test]
-    public async Task GetAllAsync_and_GetByIdAsync_include_the_units_largest_first_with_their_unit_of_measure()
-    {
-        var categoryId = await SeedCategoryAsync();
-        var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
-        var meterId = await SeedUnitOfMeasureAsync("meter", "m");
-        var rollId = await SeedUnitOfMeasureAsync("roll", "roll");
-        await using (var dbContext = CreateDbContext())
-        {
-            dbContext.RawMaterials.Add(new RawMaterial
-            {
-                Type = RawMaterialType.Packaging,
-                Name = "Satin Ribbon",
-                CategoryId = categoryId,
-                BaseUnitId = centimeterId,
-                Units =
-                [
-                    new RawMaterialUnit { UnitOfMeasureId = meterId, BaseUnitsPerUnit = 100m },
-                    new RawMaterialUnit { UnitOfMeasureId = rollId, BaseUnitsPerUnit = 1000m, Description = "10 m roll" },
-                ],
-            });
-            await dbContext.SaveChangesAsync(Cancellation);
-        }
-
-        var repository = CreateRepository();
-        var fromAll = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        var byId = await repository.GetByIdAsync(fromAll.Id, Cancellation);
-
-        foreach (var material in new[] { fromAll, byId! })
-        {
-            material.BaseUnit.Should().NotBeNull();
-            material.Units.Select(u => u.UnitOfMeasure!.Name).Should().Equal("roll", "meter");
-            material.Units[0].Description.Should().Be("10 m roll");
-        }
     }
 
     [Test]
@@ -99,7 +62,7 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
 
         await repository.AddAsync(new RawMaterial { Type = RawMaterialType.Packaging, Name = "Satin Ribbon", CategoryId = categoryId, BaseUnitId = centimeterId }, Cancellation);
         var packagingMaterial = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        await SetPriceAsync(packagingMaterial.Id, null, 0.045m);
+        await SetPriceAsync(packagingMaterial.Id, 0.045m);
 
         packagingMaterial = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
         packagingMaterial.Name = "Grosgrain Ribbon";
@@ -130,25 +93,6 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
     }
 
     [Test]
-    public async Task UpdateAsync_rejects_changing_the_base_unit_once_the_material_has_an_alternative_unit()
-    {
-        var categoryId = await SeedCategoryAsync();
-        var centimeterId = await SeedUnitOfMeasureAsync("centimeter", "cm");
-        var inchId = await SeedUnitOfMeasureAsync("inch", "in");
-        var rollId = await SeedUnitOfMeasureAsync("roll", "roll");
-        var repository = CreateRepository();
-        await repository.AddAsync(new RawMaterial { Type = RawMaterialType.Packaging, Name = "Satin Ribbon", CategoryId = categoryId, BaseUnitId = centimeterId }, Cancellation);
-        var packagingMaterial = (await repository.GetAllAsync(Cancellation)).Single();
-        await new RawMaterialUnitRepository(CreateDbContextFactory()).AddAsync(
-            new RawMaterialUnit { RawMaterialId = packagingMaterial.Id, UnitOfMeasureId = rollId, BaseUnitsPerUnit = 1000m }, Cancellation);
-
-        packagingMaterial.BaseUnitId = inchId;
-        var act = () => repository.UpdateAsync(packagingMaterial, Cancellation);
-
-        await act.Should().ThrowAsync<BusinessRuleException>();
-    }
-
-    [Test]
     public async Task UpdateAsync_rejects_changing_the_base_unit_once_the_material_is_priced()
     {
         var categoryId = await SeedCategoryAsync();
@@ -157,7 +101,7 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
         var repository = CreateRepository();
         await repository.AddAsync(new RawMaterial { Type = RawMaterialType.Packaging, Name = "Satin Ribbon", CategoryId = categoryId, BaseUnitId = centimeterId }, Cancellation);
         var packagingMaterial = (await repository.GetAllAsync(Cancellation)).Single();
-        await SetPriceAsync(packagingMaterial.Id, null, 0.045m);
+        await SetPriceAsync(packagingMaterial.Id, 0.045m);
 
         packagingMaterial.BaseUnitId = inchId;
         var act = () => repository.UpdateAsync(packagingMaterial, Cancellation);
@@ -184,7 +128,7 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
     }
 
     [Test]
-    public async Task DeleteAsync_removes_the_packaging_material_with_its_units_and_prices()
+    public async Task DeleteAsync_removes_the_packaging_material_with_its_prices()
     {
         var categoryId = await SeedCategoryAsync();
         var meterId = await SeedUnitOfMeasureAsync("meter", "m");
@@ -193,16 +137,13 @@ public class PackagingMaterialPersistenceTests(DatabaseFixture fixture) : Persis
 
         await repository.AddAsync(new RawMaterial { Type = RawMaterialType.Packaging, Name = "Twine", CategoryId = categoryId, BaseUnitId = meterId }, Cancellation);
         var packagingMaterial = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        var unitRepository = new RawMaterialUnitRepository(CreateDbContextFactory());
-        await unitRepository.AddAsync(new RawMaterialUnit { RawMaterialId = packagingMaterial.Id, UnitOfMeasureId = spoolId, BaseUnitsPerUnit = 50m }, Cancellation);
-        var spool = (await unitRepository.GetForRawMaterialAsync(packagingMaterial.Id, Cancellation)).Single();
-        await SetPriceAsync(packagingMaterial.Id, spool.Id, 100m);
+        await SetPackPriceAsync(packagingMaterial.Id, spoolId, 50m, 100m);
 
         await repository.DeleteAsync(packagingMaterial.Id, Cancellation);
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
-        (await dbContext.RawMaterialUnits.AnyAsync(Cancellation)).Should().BeFalse();
+        (await dbContext.RawMaterialBrandPrices.AnyAsync(Cancellation)).Should().BeFalse();
         (await dbContext.RawMaterialPriceHistories.AnyAsync(Cancellation)).Should().BeFalse();
     }
 

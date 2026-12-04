@@ -38,24 +38,28 @@ A **raw material** is anything the shop buys or makes to use in its products. Ea
 
 A material's type can't be changed after it's saved.
 
-### Units: base unit and alternative units
+### Units: base unit, standard units and packs
 
 Every material's quantities and costs are tracked in its **base unit**: the gram for an ingredient, or the unit you chose for a packaging material.
 
-You can also give a material any number of **alternative units**. Each one is a multiple of the base unit. Examples:
+A material is bought in **packs**, and each price says what its pack holds (see [Purchase Cost Setup](#purchased-materials-purchase-cost-setup)). Examples:
 
-- a *bag* of flour = 25,000 g
-- a *tray* of eggs = 1,500 g
-- a *pack* of boxes = 100 pieces
-- a *roll* of ribbon = 1,000 cm
+- a *bag* of flour holding 25 kg
+- a *tray* of eggs holding 1,500 g
+- a *box* of 100 pieces
+- a *roll* of ribbon holding 1,000 cm
 
-**Standard units have fixed multipliers**, and the app fills them in for you. A kilogram of an ingredient is always 1,000 g. An inch of a packaging material measured in centimetres is always 2.54 cm. The app recognises these standard units by their name or abbreviation:
+So the same pack can hold different amounts from different suppliers, each priced as it is.
+
+**Standard units have fixed sizes**, and the app knows them. A kilogram of an ingredient is always 1,000 g. An inch of a packaging material measured in centimetres is always 2.54 cm. The app recognises these standard units by their name or abbreviation:
 
 - **Mass**: mg, g, kg (kilo), oz, lb
 - **Length**: mm, cm, m, in, ft
 - **Volume**: ml, l
 
-You type every other multiplier yourself. This includes a bag, and a litre of an ingredient, because only its density says how many grams a litre weighs.
+Where the app offers units of a material's own kind (a pack's Contents, a packaging line, the buffered cost's **Per**, the Usage Example), these are the ones it offers. A litre of an ingredient isn't one, because only its density says how many grams a litre weighs.
+
+Until December 2026 a material also had **alternative units** of its own, such as a bag of 25,000 g, on an Alternative Units tab. Prices took their packs from them and packaging lines their units, and both kept what they were when that changed, so no cost moved. The tab is gone.
 
 ### Where a cost comes from: the source
 
@@ -535,7 +539,7 @@ To make a made ingredient from a recipe that's already written, use **Make In-Ho
 
 Dragging materials onto another category moves them straight away. A material can't be dragged into a category of another type, so a made ingredient only drops into a Made category, and nothing else does.
 
-**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, alternative units, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-assembly. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy opens in the preview tab, so a tab with unsaved changes stays as it is.
+**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-assembly. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy opens in the preview tab, so a tab with unsaved changes stays as it is.
 
 ### The header
 
@@ -547,7 +551,7 @@ At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at o
 - **Total Weight** and **Total Cost**, for a made ingredient only: what its batch yields after weight loss, and what that batch costs.
 - **Last Updated**: when the material was last saved, and when its cost last changed.
 
-**Delete** removes the material with its prices and alternative units, and closes its tab. While anything uses it, it stays, and the message names each one and how it uses it: a recipe or packaging set with it in its lines, a product with it in its packaging or as an add-in, a made ingredient with it as an add-in, or an ingredient linked to it. Take it out of those first.
+**Delete** removes the material with its prices, and closes its tab. While anything uses it, it stays, and the message names each one and how it uses it: a recipe or packaging set with it in its lines, a product with it in its packaging or as an add-in, a made ingredient with it as an add-in, or an ingredient linked to it. Take it out of those first.
 
 Below the figures are the fields you fill in:
 
@@ -556,7 +560,7 @@ Below the figures are the fields you fill in:
 - **Category**: pick one, or type a new name to add it. The app asks before adding, and **Esc** after typing puts back the category it had. It lists only the categories the material can go in: the Made ones for a made ingredient, and the ingredient or packaging ones for the rest. A name another category already has, in any case, isn't added, even one of another type: typing *flour* on a packaging material, with an ingredient category *Flour*, says so and leaves the Category as it was. On a new material, changing the Type or Source to one the picked category doesn't take empties the Category.
 
 - **Source** (ingredients): Purchased, Made or Linked. Only chosen for a new material.
-- **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has alternative units, prices, or packaging lines that use it.
+- **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has prices, or packaging lines that use it.
 - **Weight Loss %** (made ingredients): how much of the batch's weight is lost while making it. A new made ingredient starts at 3%.
 - **Allergens** (ingredients, shown only when ticked in [Settings → Optional Fields](#optional-fields)): the allergens it carries (Milk, Egg, Wheat, Soy, Peanut, Tree nuts, Fish, Shellfish, Sesame), ticked in the list; none ticked shows *None*. Mark a made ingredient with its own allergens: they aren't added up from its recipe. TinapayanBMS weighs a batch without allergens before one with them, and prints them on its Batch Sheets.
 - **Tolerance %** (ingredients, optional, shown only when ticked in [Settings → Optional Fields](#optional-fields)): how far either way a weighed amount may be off the recipe and still pass the check-weigh on TinapayanBMS's Batch Sheets, above 0 and at most 50. Leave it empty for no tolerance.
@@ -579,7 +583,7 @@ Enter one row for each way you buy it: each supplier, brand and pack.
 | **Unit Price** | Read-only. What one base unit costs at this price: the Purchase Price divided by what the pack holds. A case of 600 at 900.00 is 1.5000 a piece. Use it to compare packs of different sizes. |
 | **Buffer %** | Read-only. How far the buffered cost is above this row's price. |
 
-**Each row's pack holds its own amount.** If one supplier sells it in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. A pack is not an alternative unit, and picking one adds none. The same supplier and brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
+**Each row's pack holds its own amount.** If one supplier sells it in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. The same supplier and brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
 
 The material's **current cost** comes from the **dearest** price per base unit: the price divided by what its pack holds. For example, a 25 kg bag at 1,250.00 costs 1,250 ÷ 25,000 = 0.05 per gram, and a 20 kg bag at 1,100.00 costs 0.055 per gram, so the 20 kg bag is the dearer.
 
@@ -592,7 +596,7 @@ The material's **current cost** comes from the **dearest** price per base unit: 
 - A new material's **Cost Buffer %** starts at the default in Settings → Costing Defaults, 10% unless you change it there. Set it to 0 for no buffer.
 - Typing the **Cost Buffer %** works out the **Buffered Cost** as the brand it's costed at (see Basis) plus that percentage.
 - Typing the **Buffered Cost** works out the percentage.
-- **Per** chooses the unit the buffered cost is shown and typed in, such as per gram or per bag. It's always stored per base unit, so choosing another unit there isn't a change to save: **Save** doesn't light up for it, though **Undo** takes it back. A material opens on the pack of the price it's costed at, when that pack is one of its alternative units, and otherwise on the base unit.
+- **Per** chooses the unit the buffered cost is shown and typed in, and the header's costs with it: the base unit, a standard unit of its kind (a kilogram, for an ingredient), or one of the packs its prices are for, named with what it holds, such as *bag of 25 kg*. Two sizes of one pack are two choices. It's always stored per base unit, so choosing another unit there isn't a change to save: **Save** doesn't light up for it, though **Undo** takes it back. A material opens on the pack of the price it's costed at (see Basis), or on the base unit while it has no price in a pack.
 
 The buffered cost stays **fixed** when brand prices change. The percentage then follows, showing how far the fixed amount now sits above the price it's costed at. If that brand goes above the buffered cost, a warning says so. **To put the buffer back on top of a new price, type the Cost Buffer % again**, then Save.
 
@@ -636,17 +640,9 @@ Cost per gram = linked-to ingredient's cost per gram × Cost Share % ÷ Weight S
 
 The parts of one ingredient can't add up to more than 100% of its weight or 100% of its cost. The card lists the ingredient's other parts so you can check.
 
-### Alternative Units tab
-
-Add as many alternative units as you need. Pick the **Alternative Unit** and type its **Multiplier**, which is how many base units it holds. The multiplier of a standard unit is filled in and can't be changed.
-
-The **Unit Conversion Overview** beside the table shows how each unit converts to the base unit.
-
-Alternative units are for the Usage Example and the buffered cost's **Per**. A price isn't in one: each price row has a pack of its own, so correcting a multiplier, or removing a unit, changes no price. Nor is a packaging line, which is typed in the material's base unit or a standard unit of its kind (see [Packaging](#packaging)).
-
 ### Usage Example tab
 
-This tab is a calculator. Type a **Use Quantity**, pick a unit and press **Calculate**. It shows the quantity in the base unit, the cost per base unit, the calculated cost, the buffer, and the buffered cost.
+This tab is a calculator. Type a **Use Quantity**, pick a unit and press **Calculate**. The units are the base unit and the standard units of its kind, and, for the material open in the form, each pack it's priced in as last saved; it starts on the largest. Another material picked there offers only its base and standard units. It shows the quantity in the base unit, the cost per base unit, the calculated cost, the buffer, and the buffered cost.
 
 ### Dependents tab
 

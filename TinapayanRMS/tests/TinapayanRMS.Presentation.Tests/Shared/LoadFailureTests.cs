@@ -97,7 +97,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         foreach (var name in (string[])["Butter", "Flour", "Sugar"])
         {
             var id = await AddIngredientAsync(name);
-            await SetPriceAsync(id, unitId: null, price: 0.05m);
+            await SetPriceAsync(id, 0.05m);
             ids.Add(id);
         }
 
@@ -222,7 +222,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     public Task Raw_materials_a_form_that_cant_be_read_back_on_leaving_says_so_and_stays() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = CreateRawMaterialsState(factory);
         await state.LoadCommand.ExecuteAsync();
@@ -273,7 +273,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         foreach (var name in (string[])["Butter", "Flour"])
         {
             var id = await AddIngredientAsync(name);
-            await SetPriceAsync(id, unitId: null, price: 0.05m);
+            await SetPriceAsync(id, 0.05m);
             ids.Add(id);
         }
 

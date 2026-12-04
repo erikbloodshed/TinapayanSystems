@@ -100,7 +100,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var (packagingMaterialId, _) = await SeedPackagingMaterialAsync();
 
-        await SetPriceAsync(packagingMaterialId, null, 0.05m);
+        await SetPriceAsync(packagingMaterialId, 0.05m);
 
         (await GetMaterialAsync(packagingMaterialId)).CostPerBaseUnit.Should().Be(0.05m);
     }
@@ -260,7 +260,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         dbContext.RawMaterials.Add(syrup);
         await dbContext.SaveChangesAsync(Cancellation);
 
-        var act = () => SetPriceAsync(syrup.Id, null, 0.05m);
+        var act = () => SetPriceAsync(syrup.Id, 0.05m);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*purchased*");
     }
@@ -268,7 +268,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task SetAsync_rejects_a_nonexistent_material()
     {
-        var act = () => SetPriceAsync(999_999, null, 0.05m);
+        var act = () => SetPriceAsync(999_999, 0.05m);
 
         await act.Should().ThrowAsync<BusinessRuleException>();
     }
@@ -277,7 +277,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     public async Task The_price_history_lists_newest_first_with_each_entrys_unit()
     {
         var (ingredientId, bagId, _) = await SeedPurchasedIngredientAsync();
-        await SetPriceAsync(ingredientId, null, 0.05m);
+        await SetPriceAsync(ingredientId, 0.05m);
         await SetPackPriceAsync(ingredientId, bagId, 25000m, 900m);
 
         var history = await new RawMaterialPriceHistoryRepository(CreateDbContextFactory()).GetForRawMaterialAsync(ingredientId, Cancellation);
@@ -290,7 +290,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var (ingredientId, bagId, _) = await SeedPurchasedIngredientAsync();
         var (ribbonId, rollId) = await SeedPackagingMaterialAsync();
-        await SetPriceAsync(ingredientId, null, 0.05m);
+        await SetPriceAsync(ingredientId, 0.05m);
         await SetPackPriceAsync(ribbonId, rollId, 1000m, 120m);
         await SetPackPriceAsync(ingredientId, bagId, 25000m, 900m);
 

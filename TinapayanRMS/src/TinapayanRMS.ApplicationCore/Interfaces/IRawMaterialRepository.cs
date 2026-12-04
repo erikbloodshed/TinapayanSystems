@@ -11,7 +11,7 @@ public sealed record RawMaterialMove(int RawMaterialId, int CategoryId);
 
 public interface IRawMaterialRepository
 {
-    /// <summary>Every raw material, both types, with its category, base unit and alternative units, by name.</summary>
+    /// <summary>Every raw material, both types, with its category and base unit, by name.</summary>
     Task<IReadOnlyList<RawMaterial>> GetAllAsync(CancellationToken cancellationToken);
 
     Task<RawMaterial?> GetByIdAsync(int id, CancellationToken cancellationToken);
@@ -67,15 +67,11 @@ public interface IRawMaterialRepository
     /// <summary>
     /// Saves everything the Raw Materials screen edits in one transaction, so nothing is saved unless
     /// every part passes: the material itself (added when its Id is 0, otherwise updated as
-    /// UpdateAsync does), its alternative units, its brand prices and a made ingredient's add-ins, each checked as
+    /// UpdateAsync does), its brand prices and a made ingredient's add-ins, each checked as
     /// their own repositories check them. A made ingredient is refused when its sub-assembly is a packaging set or a
     /// product's own, an add-in is already in that recipe, or the recipe has the made ingredient in it, however deep.
     /// Returns the material's id.
     /// </summary>
-    /// <param name="units">
-    /// The material's complete set of alternative units: saved ones missing from it are removed,
-    /// those with an Id are updated and those without are added. Only their fields are read.
-    /// </param>
     /// <param name="brandPrices">
     /// A purchased material's complete set of brand prices, replacing the saved ones, or null to leave
     /// them as they are. Each names its pack and the contents' unit by unit of measure (null for the base unit), and the
@@ -89,7 +85,6 @@ public interface IRawMaterialRepository
     /// </param>
     Task<int> SaveAsync(
         RawMaterial material,
-        IReadOnlyList<RawMaterialUnit> units,
         IReadOnlyList<BrandPriceEntry>? brandPrices,
         IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken);

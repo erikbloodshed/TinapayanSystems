@@ -800,31 +800,7 @@
     color: var(--muted-foreground);
 }
 
-/* ---- Unit Conversion Overview, Usage Example and Dependents. ---- */
-
-.conversions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.conversion {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: var(--list-background);
-}
-
-.glyph.conversion-arrow {
-    color: var(--muted-foreground);
-    font-size: 12px;
-}
-
-.conversion-base-row {
-    background: var(--accent-soft);
-}
+/* ---- Usage Example and Dependents. ---- */
 
 .example-result {
     margin-top: 16px;

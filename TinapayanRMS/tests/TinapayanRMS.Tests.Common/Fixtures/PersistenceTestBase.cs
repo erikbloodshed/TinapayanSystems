@@ -47,25 +47,18 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     protected RawMaterialBrandPriceRepository CreateBrandPriceRepository() => new(CreateDbContextFactory());
 
     /// <summary>
-    /// Prices a purchased material at a single, unnamed brand, replacing any it had, as the Purchase Cost Setup's Save does.
-    /// The cost cascades. <paramref name="unitId"/> is one of its alternative units, which the price is bought in a pack of
-    /// (that unit's unit of measure, holding its multiplier in base units), or null for a price per base unit.
+    /// Prices a purchased material at a single, unnamed brand per base unit, replacing any it had, as the Purchase Cost
+    /// Setup's Save does. The cost cascades.
     /// </summary>
-    protected async Task SetPriceAsync(int rawMaterialId, int? unitId, decimal price)
-    {
-        var brandPrice = new RawMaterialBrandPrice { Price = price };
-        if (unitId is { } id)
-        {
-            await using var dbContext = CreateDbContext();
-            var unit = await dbContext.RawMaterialUnits.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id && u.RawMaterialId == rawMaterialId, Cancellation)
-                ?? throw new InvalidOperationException($"Unit {id} isn't one of raw material {rawMaterialId}'s.");
-            brandPrice.PackUnitId = unit.UnitOfMeasureId;
-            brandPrice.BaseUnitsPerPack = unit.BaseUnitsPerUnit;
-            brandPrice.ContentsQuantity = unit.BaseUnitsPerUnit;
-        }
+    protected Task SetPriceAsync(int rawMaterialId, decimal price) =>
+        CreateBrandPriceRepository().SetAsync(rawMaterialId, [new RawMaterialBrandPrice { Price = price }], Cancellation);
 
-        await CreateBrandPriceRepository().SetAsync(rawMaterialId, [brandPrice], Cancellation);
-    }
+    /// <summary>
+    /// Prices an ingredient at a single, unnamed brand bought by the kilogram (₱90 a kilogram is ₱0.09 a gram), replacing
+    /// any it had. The cost cascades.
+    /// </summary>
+    protected async Task SetKilogramPriceAsync(int ingredientId, decimal pricePerKilogram) =>
+        await SetPackPriceAsync(ingredientId, await GetOrCreateUnitOfMeasureAsync("kilogram", "kg"), 1000m, pricePerKilogram);
 
     /// <summary>
     /// Prices a purchased material at a single, unnamed brand bought in a pack of <paramref name="packUnitOfMeasureId"/>
@@ -78,13 +71,13 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             Cancellation);
 
     /// <summary>
-    /// SetPriceAsync, then the screen's Recalculate and Save: a price change alone leaves a priced material's fixed
+    /// SetKilogramPriceAsync, then the screen's Recalculate and Save: a price change alone leaves a priced material's fixed
     /// buffered cost where it was, so this is how a new price reaches what recipes are costed with.
     /// </summary>
-    protected async Task SetPriceAndRecalculateBufferAsync(int rawMaterialId, int? unitId, decimal price)
+    protected async Task SetKilogramPriceAndRecalculateBufferAsync(int ingredientId, decimal pricePerKilogram)
     {
-        await SetPriceAsync(rawMaterialId, unitId, price);
-        await RecalculateBufferAsync(rawMaterialId);
+        await SetKilogramPriceAsync(ingredientId, pricePerKilogram);
+        await RecalculateBufferAsync(ingredientId);
     }
 
     /// <summary>Sets a purchased material's fixed buffered cost to its cost with its buffer percent on top, and saves it. It cascades.</summary>
@@ -129,31 +122,6 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         dbContext.UnitsOfMeasure.Add(unit);
         await dbContext.SaveChangesAsync(Cancellation);
         return unit.Id;
-    }
-
-    /// <summary>
-    /// Gives an ingredient a "kilogram" alternative unit of 1,000 g and returns the unit's id, so a
-    /// test can price it per kilogram (₱90 a kilogram is ₱0.09 a gram).
-    /// </summary>
-    protected async Task<int> AddKilogramUnitAsync(int ingredientId)
-    {
-        var kilogramId = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-
-        await using var dbContext = CreateDbContext();
-        var unit = new RawMaterialUnit { RawMaterialId = ingredientId, UnitOfMeasureId = kilogramId, BaseUnitsPerUnit = 1000m };
-        dbContext.RawMaterialUnits.Add(unit);
-        await dbContext.SaveChangesAsync(Cancellation);
-        return unit.Id;
-    }
-
-    /// <summary>The id of the kilogram unit AddKilogramUnitAsync gave <paramref name="ingredientId"/>.</summary>
-    protected async Task<int> KilogramUnitIdAsync(int ingredientId)
-    {
-        await using var dbContext = CreateDbContext();
-        return await dbContext.RawMaterialUnits
-            .Where(u => u.RawMaterialId == ingredientId && u.UnitOfMeasure!.Name == "kilogram")
-            .Select(u => u.Id)
-            .SingleAsync(Cancellation);
     }
 
     /// <summary>An empty product, for a test to fill.</summary>
@@ -337,7 +305,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             WeightLossPercent = weightLossPercent,
             SubAssemblyId = recipeId,
         };
-        return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(made, [], brandPrices: null, addIns: null, Cancellation);
+        return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
     }
 
     /// <summary>The id of the sub-assembly <paramref name="madeIngredientId"/> is made from.</summary>

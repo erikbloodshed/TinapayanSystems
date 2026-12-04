@@ -14,8 +14,18 @@ namespace TinapayanRMS.Presentation.RawMaterials;
 /// </summary>
 public sealed class RawMaterialUsageExample : ObservableState
 {
-    public RawMaterialUsageExample()
+    private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
+
+    /// <summary>The packs the form's material is priced in, as saved (<see cref="ShowPacks"/>), by that material's id.</summary>
+    private (int? MaterialId, IReadOnlyList<MeasureChoice> Packs) _packs = (null, []);
+
+    /// <summary>The unit the choices last started on, with nothing to keep (ReplaceUnitOptions).</summary>
+    private MeasureChoice? _startedOn;
+
+    /// <param name="unitsOfMeasure">Every unit of measure, as the screen last loaded them, for each material's standard units.</param>
+    public RawMaterialUsageExample(IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
+        _unitsOfMeasure = unitsOfMeasure;
         ReplaceUnitOptions(null, kept: null);
         CalculateCommand = ScreenCommand.Of(Calculate, () => Material is not null && Unit is not null && Quantity > 0);
     }
@@ -50,10 +60,13 @@ public sealed class RawMaterialUsageExample : ObservableState
         }
     } = 1m;
 
-    /// <summary>The units <see cref="Material"/> can be counted in: its base unit, then its alternative units.</summary>
-    public ObservableCollection<RawMaterialUnitOption> UnitOptions { get; } = [];
+    /// <summary>
+    /// The units <see cref="Material"/> can be counted in: its base unit, the standard units of its kind, and, for the form's
+    /// own material, each pack it's priced in (MeasureChoice.For).
+    /// </summary>
+    public ObservableCollection<MeasureChoice> UnitOptions { get; } = [];
 
-    public RawMaterialUnitOption? Unit
+    public MeasureChoice? Unit
     {
         get;
         set
@@ -77,38 +90,71 @@ public sealed class RawMaterialUsageExample : ObservableState
     private void InputsEdited() => Result = null;
 
     /// <summary>
-    /// A load's fresh copy of the material picked (<paramref name="material"/>): another material means other units, so they're
-    /// replaced, keeping <paramref name="keptUnit"/> where there's one like it, and the result goes.
+    /// A load's fresh copy of the material picked (<paramref name="material"/>). Its units are worked out again, keeping
+    /// <paramref name="keptUnit"/> where there's one like it, the same material's too: a unit of measure added, renamed or
+    /// deleted in Settings leaves its row as it was. The result goes with another material, or another unit.
     /// </summary>
-    public void Refresh(RawMaterial? material, RawMaterialUnitOption? keptUnit)
+    public void Refresh(RawMaterial? material, MeasureChoice? keptUnit)
     {
         var previous = Material;
         Material = material;
+        ReplaceUnitOptions(Material, keptUnit);
         if (!ReferenceEquals(previous, Material))
         {
-            ReplaceUnitOptions(Material, keptUnit);
             Result = null;
         }
     }
 
     /// <summary>
-    /// The unit choices for <paramref name="material"/>. Keeps the unit picked before (<paramref name="kept"/>, matched by id —
-    /// the base unit's is null) when there was one; otherwise starts on its largest alternative unit, else its base unit.
+    /// The packs the form's material <paramref name="materialId"/> is priced in, as its saved brand prices have them, which
+    /// it offers beside its standard units; the unit picked stays while it's still offered.
     /// </summary>
-    private void ReplaceUnitOptions(RawMaterial? material, RawMaterialUnitOption? kept)
+    public void ShowPacks(int? materialId, IEnumerable<MeasureChoice> packs)
     {
+        _packs = (materialId, [.. packs]);
+        if (Material is { } material && material.Id == materialId)
+        {
+            var kept = Unit;
+            ReplaceUnitOptions(material, kept);
+            if (Unit != kept)
+            {
+                InputsEdited();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The unit choices for <paramref name="material"/>. Keeps the unit picked before (<paramref name="kept"/>, or one holding
+    /// as much) when there was one; otherwise starts on the largest. A unit it started on that nobody picked since follows the
+    /// largest, so the packs arriving with the material's details (<see cref="ShowPacks"/>) move it onto the largest pack.
+    /// </summary>
+    private void ReplaceUnitOptions(RawMaterial? material, MeasureChoice? kept)
+    {
+        kept = kept?.Key == _startedOn?.Key ? null : kept;
+        List<MeasureChoice> choices = material is null
+            ? []
+            : MeasureChoice.For(material.Type, material.BaseUnit, _unitsOfMeasure, material.Id == _packs.MaterialId ? _packs.Packs : []);
+        var unit = MeasureChoice.Find(choices, kept) ?? choices.MaxBy(c => c.BaseUnitsPerUnit);
+        if (kept is null)
+        {
+            _startedOn = unit;
+        }
+
+        if (choices.SequenceEqual(UnitOptions) && Unit == unit)
+        {
+            return;
+        }
+
         UnitOptions.Clear();
-        UnitOptions.AddRange(RawMaterialUnitOption.For(material));
-        Unit = (kept is null ? null : UnitOptions.FirstOrDefault(o => o.UnitId == kept.UnitId))
-            ?? UnitOptions.Skip(1).FirstOrDefault()
-            ?? UnitOptions.FirstOrDefault();
+        UnitOptions.AddRange(choices);
+        Unit = unit;
     }
 
     private void Calculate()
     {
         var material = Material!;
         var unit = Unit!;
-        var baseQuantity = UnitConversionRules.ToBaseQuantity(Quantity, unit.Unit?.BaseUnitsPerUnit);
+        var baseQuantity = UnitConversionRules.ToBaseQuantity(Quantity, unit.BaseUnitsPerUnit);
         Result = new UsageExampleResult(
             $"Cost for {Quantity:#,0.####} {unit.Abbreviation} of {material.Name}",
             baseQuantity,

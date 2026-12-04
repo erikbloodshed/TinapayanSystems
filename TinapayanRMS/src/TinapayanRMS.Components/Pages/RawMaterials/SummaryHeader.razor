@@ -74,7 +74,7 @@
         {
             <label class="form-label" for="rm-base-unit">Base Unit</label>
             <PickField ID="rm-base-unit" TItem="UnitOfMeasure" Items="State.UnitsOfMeasure" TextField="Name" Value="State.EditingBaseUnit" ValueChanged="State.ChangeBaseUnit" Disabled="!State.CanChangeBaseUnit"
-                       Tooltip="Fixed once the material has alternative units, prices or packaging lines." />
+                       Tooltip="Fixed once the material has prices or packaging lines." />
         }
         @if (State.IsEditingMade)
         {

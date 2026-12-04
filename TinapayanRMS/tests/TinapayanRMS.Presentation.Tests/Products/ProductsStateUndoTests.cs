@@ -376,7 +376,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         var recorder = (IUndoRecorder)state;
 
         recorder.BeginUndoStep();
-        await SetPriceAndRecalculateBufferAsync(seeded.Ingredients.FlourId, null, 0.09m);
+        await SetPriceAsync(seeded.Ingredients.FlourId, 0.09m);
+        await RecalculateBufferAsync(seeded.Ingredients.FlourId);
         await state.LoadCommand.ExecuteAsync();
         recorder.EndUndoStep();
 

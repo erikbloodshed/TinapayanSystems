@@ -37,7 +37,6 @@ internal static class RawMaterialsViews
                 new RawMaterialRepository(factory),
                 new RawMaterialPriceHistoryRepository(factory),
                 new RawMaterialValidator(),
-                new RawMaterialUnitValidator(),
                 new RawMaterialBrandPriceValidator()),
             new RawMaterialCategoryEditor(new RawMaterialCategoryRepository(factory), new RawMaterialCategoryValidator(), (IUnitOfWork)factory),
             new SupplierEditor(new SupplierRepository(factory), new SupplierValidator(), (IUnitOfWork)factory),

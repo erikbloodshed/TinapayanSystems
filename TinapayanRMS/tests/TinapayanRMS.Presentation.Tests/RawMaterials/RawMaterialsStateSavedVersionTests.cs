@@ -304,7 +304,7 @@ public class RawMaterialsStateSavedVersionTests(DatabaseFixture fixture) : Persi
         }
 
         var material = new RawMaterial { Name = name, Type = RawMaterialType.Ingredient, CategoryId = category.Id, Source = RawMaterialSource.Purchased };
-        return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(material, [], brandPrices: null, addIns: null, Cancellation);
+        return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(material, brandPrices: null, addIns: null, Cancellation);
     }
 
     private async Task<int> AddCategoryAsync(string name)
@@ -322,7 +322,7 @@ public class RawMaterialsStateSavedVersionTests(DatabaseFixture fixture) : Persi
         var materials = new RawMaterialRepository(CreateDbContextFactory());
         var theirs = (await materials.GetByIdAsync(id, Cancellation))!;
         theirs.Name = name;
-        await materials.SaveAsync(theirs, [], brandPrices: null, addIns: null, Cancellation);
+        await materials.SaveAsync(theirs, brandPrices: null, addIns: null, Cancellation);
     }
 
     private async Task<(string Name, decimal BufferPercent)> StoredAsync(int id)

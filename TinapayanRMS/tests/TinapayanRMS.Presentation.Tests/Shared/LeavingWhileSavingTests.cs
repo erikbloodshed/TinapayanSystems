@@ -70,7 +70,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
     public Task Raw_materials_leaving_while_a_Save_runs_waits_for_it_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = CreateRawMaterialsState(factory);
         await state.LoadCommand.ExecuteAsync();
@@ -114,7 +114,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
     public Task Raw_materials_leaving_while_a_refused_Save_runs_asks_once_its_back() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = CreateRawMaterialsState(factory);
         await state.LoadCommand.ExecuteAsync();

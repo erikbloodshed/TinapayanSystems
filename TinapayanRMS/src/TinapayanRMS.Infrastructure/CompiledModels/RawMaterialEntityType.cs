@@ -23,7 +23,7 @@ public partial class RawMaterialEntityType
             typeof(RawMaterial),
             baseEntityType,
             propertyCount: 22,
-            navigationCount: 5,
+            navigationCount: 4,
             foreignKeyCount: 5,
             unnamedIndexCount: 6,
             keyCount: 1);

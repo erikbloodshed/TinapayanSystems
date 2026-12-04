@@ -105,7 +105,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>Every category, by name.</summary>
     public ReadOnlyObservableCollection<RawMaterialCategory> Categories => _categories;
 
-    /// <summary>Every unit of measure, by name, for the forms' base unit pickers and Alternative Units tables.</summary>
+    /// <summary>Every unit of measure, by name, for the forms' base unit and pack pickers and the standard units they offer.</summary>
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
 
     /// <summary>

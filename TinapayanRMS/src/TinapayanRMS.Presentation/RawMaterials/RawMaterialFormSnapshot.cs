@@ -4,14 +4,6 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Presentation.RawMaterials;
 
 /// <summary>
-/// One alternative unit, by value. RawMaterialUnitRow writes straight through into the stored RawMaterialUnit, and
-/// Save hands those very entities to the repository, so neither the row nor the entity can be held by reference.
-/// <paramref name="Id"/> has to survive for the same reason a pack's does: a unit that lost its id would be saved
-/// as a new one and the stored one deleted.
-/// </summary>
-public readonly record struct UnitRowSnapshot(int Id, int RawMaterialId, int? UnitOfMeasureId, decimal BaseUnitsPerUnit, string BaseUnitAbbreviation);
-
-/// <summary>
 /// One brand price, by what the user typed: who it's from, its pack and what the pack holds, and its price. The base units
 /// the pack holds aren't carried: they're worked out from the contents.
 /// </summary>
@@ -52,9 +44,9 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     public required string? PreferredBrand { get; init; }
     public required int? PreferredSupplierId { get; init; }
     public required decimal? BufferedCost { get; init; }
-    public required int? BufferedCostUnitKey { get; init; }
+    /// <summary>The unit the buffered cost is shown in (Per), compared by its key (unit of measure and size), so a rename isn't an edit.</summary>
+    public required MeasureChoice? BufferedCostUnit { get; init; }
 
-    public required IReadOnlyList<UnitRowSnapshot> UnitRows { get; init; }
     public required IReadOnlyList<BrandPriceSnapshot> BrandPrices { get; init; }
     /// <summary>A made ingredient's add-ins. Its sub-assembly's lines aren't the form's: they follow <see cref="SubAssemblyId"/>.</summary>
     public required IReadOnlyList<IngredientLineSnapshot> AddIns { get; init; }
@@ -83,8 +75,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
         && PreferredBrand == other.PreferredBrand
         && PreferredSupplierId == other.PreferredSupplierId
         && BufferedCost == other.BufferedCost
-        && BufferedCostUnitKey == other.BufferedCostUnitKey
-        && UnitRows.SequenceEqual(other.UnitRows)
+        && BufferedCostUnit?.Key == other.BufferedCostUnit?.Key
         && BrandPrices.SequenceEqual(other.BrandPrices)
         && AddIns.SequenceEqual(other.AddIns);
 
@@ -95,5 +86,5 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     /// undo step.
     /// </summary>
     public bool SavesSameAs(RawMaterialFormSnapshot other) =>
-        (this with { BufferedCostUnitKey = other.BufferedCostUnitKey }).ShowsSameAs(other);
+        (this with { BufferedCostUnit = other.BufferedCostUnit }).ShowsSameAs(other);
 }

@@ -276,7 +276,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     public async Task<int> SaveAsync(
         RawMaterial material,
-        IReadOnlyList<RawMaterialUnit> units,
         IReadOnlyList<BrandPriceEntry>? brandPrices,
         IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken)
@@ -337,8 +336,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             // The cost the brand prices are compared against, whatever the steps below do to it on the
             // way, so a Save logs at most one price, and only when it leaves the cost changed.
             var costBefore = await dbContext.RawMaterials.Where(m => m.Id == id).Select(m => m.CostPerBaseUnit).SingleAsync(cancellationToken);
-
-            await SaveUnitsAsync(dbContext, id, units, cancellationToken);
 
             if (brandPrices is not null)
             {
@@ -599,7 +596,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         if (existing.BaseUnitId != material.BaseUnitId)
         {
             RawMaterialRules.EnsureBaseUnitCanChange(
-                hasUnits: await dbContext.RawMaterialUnits.AnyAsync(u => u.RawMaterialId == existing.Id, cancellationToken),
                 hasPrices: await dbContext.RawMaterialBrandPrices.AnyAsync(p => p.RawMaterialId == existing.Id, cancellationToken)
                     || await dbContext.RawMaterialPriceHistories.AnyAsync(h => h.RawMaterialId == existing.Id, cancellationToken),
                 hasLines: await dbContext.PackagingLines.AnyAsync(l => l.PackagingMaterialId == existing.Id, cancellationToken)
@@ -607,7 +603,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         }
 
         // Field by field, not a blind Update(): CostPerBaseUnit and BufferedCostPerBaseUnit are owned
-        // by the price-history and BOM rollups, and the units by RawMaterialUnitRepository, not by this form.
+        // by the price-history and BOM rollups, not by this form.
         existing.Name = RawMaterialRules.StoredName(material.Name);
         existing.CategoryId = material.CategoryId;
         existing.WeightLossPercent = material.WeightLossPercent;
@@ -698,43 +694,4 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         return linkedTo.CostBufferPercent;
     }
 
-    /// <summary>
-    /// Makes the material's alternative units match <paramref name="units"/>: removes the saved ones
-    /// missing from it, then updates those with an id, then adds those without. Removing first lets a
-    /// removed unit of measure come back as a new row. No cost moves with them: each brand price has a pack of its own.
-    /// </summary>
-    private static async Task SaveUnitsAsync(
-        TinapayanRMSDbContext dbContext, int rawMaterialId, IReadOnlyList<RawMaterialUnit> units, CancellationToken cancellationToken)
-    {
-        var keptIds = units.Where(u => u.Id != 0).Select(u => u.Id).ToList();
-        var removedIds = await dbContext.RawMaterialUnits
-            .Where(u => u.RawMaterialId == rawMaterialId && !keptIds.Contains(u.Id))
-            .Select(u => u.Id)
-            .ToListAsync(cancellationToken);
-
-        foreach (var removedId in removedIds)
-        {
-            await RawMaterialUnitRepository.DeleteAsync(dbContext, removedId, cancellationToken);
-        }
-
-        foreach (var unit in units.Where(u => u.Id != 0))
-        {
-            await RawMaterialUnitRepository.UpdateAsync(dbContext, ForMaterial(unit, rawMaterialId), cancellationToken);
-        }
-
-        foreach (var unit in units.Where(u => u.Id == 0))
-        {
-            await RawMaterialUnitRepository.AddAsync(dbContext, ForMaterial(unit, rawMaterialId), cancellationToken);
-        }
-
-        // The caller's units are never changed: a new material's didn't know its id yet.
-        static RawMaterialUnit ForMaterial(RawMaterialUnit unit, int rawMaterialId) => new()
-        {
-            Id = unit.Id,
-            RawMaterialId = rawMaterialId,
-            UnitOfMeasureId = unit.UnitOfMeasureId,
-            BaseUnitsPerUnit = unit.BaseUnitsPerUnit,
-            Description = unit.Description,
-        };
-    }
 }

@@ -33,11 +33,10 @@ public sealed record RawMaterialDetail(
 
 /// <summary>
 /// What a Raw Materials form's Save writes, all or nothing: the material (with when it had last been saved as the form took
-/// it, which a save made since by another PC refuses it over), its alternative units, a purchased one's brand prices and a
-/// made one's add-ins, as the form has them.
+/// it, which a save made since by another PC refuses it over), a purchased one's brand prices and a made one's add-ins, as
+/// the form has them.
 /// </summary>
 public sealed record RawMaterialSaveRequest(
     RawMaterial Material,
-    IReadOnlyList<RawMaterialUnit> Units,
     IReadOnlyList<BrandPriceEntry>? BrandPrices,
     IReadOnlyList<(int IngredientId, decimal Grams)>? AddIns);

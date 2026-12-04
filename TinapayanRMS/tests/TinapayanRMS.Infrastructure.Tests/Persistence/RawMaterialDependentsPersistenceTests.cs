@@ -126,7 +126,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var vanillaId = await AddIngredientAsync("Vanilla");
         var custardId = await AddMadeIngredientAsync("Custard", [(milkId, 400m)]);
         var rawMaterials = CreateRepository();
-        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(custardId, Cancellation))!, [], brandPrices: null, [(vanillaId, 5m)], Cancellation);
+        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(custardId, Cancellation))!, brandPrices: null, [(vanillaId, 5m)], Cancellation);
         await AddProductWithSubAssemblyAsync("Custard Cake", fillingRoleId, [(custardId, 300m)]);
 
         (await DependentNamesAsync(vanillaId)).Should().Equal("Custard Cake");

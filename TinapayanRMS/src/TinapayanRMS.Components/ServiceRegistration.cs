@@ -99,7 +99,6 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<ProductTag>, ProductTagValidator>();
         services.AddSingleton<IValidator<Supplier>, SupplierValidator>();
         services.AddSingleton<IValidator<RawMaterial>, RawMaterialValidator>();
-        services.AddSingleton<IValidator<RawMaterialUnit>, RawMaterialUnitValidator>();
         services.AddSingleton<IValidator<SubAssemblyRole>, SubAssemblyRoleValidator>();
         services.AddSingleton<IValidator<SubAssembly>, SubAssemblyValidator>();
         services.AddSingleton<IValidator<Product>, ProductValidator>();

@@ -48,7 +48,6 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         await dbContext.SaveChangesAsync(Cancellation);
 
         // Bought by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).
-        await AddKilogramUnitAsync(ingredient.Id);
         return ingredient.Id;
     }
 
@@ -66,13 +65,13 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m); // 0.09/g
+        await SetKilogramPriceAsync(sugarId, 90m); // 0.09/g
         var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, sugarId, 1000m);
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(90m);
 
         // Sugar's price doubles — no direct edit to the sub-assembly.
-        await SetPriceAndRecalculateBufferAsync(sugarId, await KilogramUnitIdAsync(sugarId), 180m);
+        await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m);
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(180m);
     }
@@ -85,14 +84,14 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]); // syrup: 0.09/g
         var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(45m);
 
         // Sugar's price doubles: syrup becomes 0.18/g, which should ripple into Custard too.
-        await SetPriceAndRecalculateBufferAsync(sugarId, await KilogramUnitIdAsync(sugarId), 180m);
+        await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m);
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(90m); // 500g @ 0.18/g
     }
@@ -105,7 +104,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]); // syrup: 1000g -> 0.09/g
         var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 1000m); // 1000g syrup @ 0.09/g -> 90
 
@@ -133,7 +132,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var waterId = await SeedPurchasedIngredientAsync("Water", categoryId);
         var roleId = await AddRoleAsync("Filling");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
         var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
 
@@ -149,18 +148,18 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var vanillaId = await SeedPurchasedIngredientAsync("Vanilla", categoryId);
         var roleId = await AddRoleAsync("Filling");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
-        await SetPriceAsync(vanillaId, await KilogramUnitIdAsync(vanillaId), 1000m);
+        await SetKilogramPriceAsync(sugarId, 90m);
+        await SetKilogramPriceAsync(vanillaId, 1000m);
         var syrupId = await AddMadeIngredientAsync("Vanilla Syrup", [(sugarId, 900m)]);
         var rawMaterials = CreateIngredientRepository();
-        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(syrupId, Cancellation))!, [], brandPrices: null, [(vanillaId, 100m)], Cancellation);
+        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(syrupId, Cancellation))!, brandPrices: null, [(vanillaId, 100m)], Cancellation);
         var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 1000m); // ₱81 + ₱100 over 1,000 g -> 181
         var baseId = await RecipeIdOfAsync(syrupId);
         var baseCost = (await SubAssemblyTotalsAsync(baseId)).TotalCost;
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(181m);
 
-        await SetPriceAndRecalculateBufferAsync(vanillaId, await KilogramUnitIdAsync(vanillaId), 2000m);
+        await SetKilogramPriceAndRecalculateBufferAsync(vanillaId, 2000m);
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(281m);
         (await SubAssemblyTotalsAsync(baseId)).TotalCost.Should().Be(baseCost, "an add-in is the made ingredient's, never its sub-assembly's");
@@ -173,11 +172,11 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var custardId = await SeedSubAssemblyAsync("Custard", roleId, sugarId, 500m);
         var caramelId = await SeedSubAssemblyAsync("Caramel Sauce", roleId, sugarId, 200m);
 
-        await SetPriceAndRecalculateBufferAsync(sugarId, await KilogramUnitIdAsync(sugarId), 180m); // 0.18/g
+        await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m); // 0.18/g
 
         (await SubAssemblyTotalsAsync(custardId)).TotalCost.Should().Be(90m); // 500 * 0.18
         (await SubAssemblyTotalsAsync(caramelId)).TotalCost.Should().Be(36m); // 200 * 0.18
@@ -191,14 +190,14 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Dough");
 
-        await SetPriceAsync(flourId, await KilogramUnitIdAsync(flourId), 50m); // 0.05/g
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m); // 0.09/g
+        await SetKilogramPriceAsync(flourId, 50m); // 0.05/g
+        await SetKilogramPriceAsync(sugarId, 90m); // 0.09/g
         var (_, subAssemblyId) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [(flourId, 800m), (sugarId, 200m)]);
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(58m); // 800*0.05 + 200*0.09
 
         // Only flour's price changes; sugar's line cost must still use its own current cost.
-        await SetPriceAndRecalculateBufferAsync(flourId, await KilogramUnitIdAsync(flourId), 100m); // 0.10/g
+        await SetKilogramPriceAndRecalculateBufferAsync(flourId, 100m); // 0.10/g
 
         (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(98m); // 800*0.10 + 200*0.09
     }
@@ -213,7 +212,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         // 100g @ 0.09/g -> 9, TotalWeight 100g, used at 10g a piece.
         var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(sugarId, 100m)], weightPerPiece: 10m);
 
@@ -229,7 +228,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         (await ReadUsageCostPerPieceAsync()).Should().Be(0.9m); // 9 * 10 / 100
 
-        await SetPriceAndRecalculateBufferAsync(sugarId, await KilogramUnitIdAsync(sugarId), 180m);
+        await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m);
 
         (await ReadUsageCostPerPieceAsync()).Should().Be(1.8m); // sugar doubled -> usage cost doubled, with zero product-level code involved
     }
@@ -245,8 +244,8 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var ubeId = await SeedPurchasedIngredientAsync("Ube Flavour", categoryId);
         var roleId = await AddRoleAsync("Dough");
 
-        await SetPriceAsync(flourId, await KilogramUnitIdAsync(flourId), 50m);
-        await SetPriceAsync(ubeId, await KilogramUnitIdAsync(ubeId), 800m);
+        await SetKilogramPriceAsync(flourId, 50m);
+        await SetKilogramPriceAsync(ubeId, 800m);
 
         // Cream Loaf owns a 1,000 g / ₱50 dough; Cream Loaf Ube links it and stirs in 20 g of ube (₱16).
         var (_, doughId) = await AddProductWithSubAssemblyAsync("Cream Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
@@ -271,7 +270,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         // A 1,020 g / ₱66 effective batch at 30 g a piece.
         (await ReadUsageCostPerPieceAsync()).Should().Be(66m * 30m / 1020m);
 
-        await SetPriceAndRecalculateBufferAsync(ubeId, await KilogramUnitIdAsync(ubeId), 1600m);
+        await SetKilogramPriceAndRecalculateBufferAsync(ubeId, 1600m);
 
         // ₱82 now: the ube doubled to ₱32, with no add-in-level propagation code anywhere.
         (await ReadUsageCostPerPieceAsync()).Should().Be(82m * 30m / 1020m);
@@ -302,7 +301,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
             materialId = material.Id;
         }
 
-        await SetPriceAsync(materialId, null, 30m);
+        await SetPriceAsync(materialId, 30m);
 
         async Task<decimal> ReadCostPerBaseUnitAsync()
         {
@@ -312,7 +311,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         (await ReadCostPerBaseUnitAsync()).Should().Be(30m);
 
-        await SetPriceAsync(materialId, null, 36m);
+        await SetPriceAsync(materialId, 36m);
 
         (await ReadCostPerBaseUnitAsync()).Should().Be(36m);
     }

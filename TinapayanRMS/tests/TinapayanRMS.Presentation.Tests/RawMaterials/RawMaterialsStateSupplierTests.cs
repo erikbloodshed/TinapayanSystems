@@ -35,7 +35,7 @@ public class RawMaterialsStateSupplierTests(DatabaseFixture fixture) : Persisten
 
         var flour = new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased, PreferredSupplierId = supplierId, PreferredBrand = "Gold" };
         return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(
-            flour, [], [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, supplierId), BrandPriceEntry.PerBaseUnit("Silver", 0.06m)], addIns: null, Cancellation);
+            flour, [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, supplierId), BrandPriceEntry.PerBaseUnit("Silver", 0.06m)], addIns: null, Cancellation);
     }
 
     private static async Task OpenAsync(RawMaterialForm state, int id)

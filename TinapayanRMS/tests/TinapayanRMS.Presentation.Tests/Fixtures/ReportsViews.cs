@@ -38,7 +38,6 @@ internal static class ReportsViews
                 new RawMaterialRepository(factory),
                 new RawMaterialPriceHistoryRepository(factory),
                 new RawMaterialValidator(),
-                new RawMaterialUnitValidator(),
                 new RawMaterialBrandPriceValidator()),
             new LoggerConfiguration().CreateLogger());
     }

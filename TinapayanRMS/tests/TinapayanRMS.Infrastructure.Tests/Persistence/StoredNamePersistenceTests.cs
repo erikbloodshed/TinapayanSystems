@@ -67,7 +67,7 @@ public class StoredNamePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var materials = RawMaterials();
 
-        var id = await materials.SaveAsync(NewIngredient("  Flour ", categoryId), [], null, null, Cancellation);
+        var id = await materials.SaveAsync(NewIngredient("  Flour ", categoryId), null, null, Cancellation);
         (await materials.GetByIdAsync(id, Cancellation))!.Name.Should().Be("Flour", "a new material");
 
         var saved = (await materials.GetByIdAsync(id, Cancellation))!;
@@ -84,9 +84,9 @@ public class StoredNamePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     {
         var categoryId = await SeedCategoryAsync();
         var materials = RawMaterials();
-        await materials.SaveAsync(NewIngredient("Flour", categoryId), [], null, null, Cancellation);
+        await materials.SaveAsync(NewIngredient("Flour", categoryId), null, null, Cancellation);
 
-        var again = () => materials.SaveAsync(NewIngredient("Flour ", categoryId), [], null, null, Cancellation);
+        var again = () => materials.SaveAsync(NewIngredient("Flour ", categoryId), null, null, Cancellation);
 
         await again.Should().ThrowAsync<DbUpdateException>();
         (await materials.GetAllAsync(Cancellation)).Should().ContainSingle();
@@ -98,7 +98,7 @@ public class StoredNamePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var categoryId = await SeedCategoryAsync();
         var materials = RawMaterials();
 
-        var add = () => materials.SaveAsync(NewIngredient("   ", categoryId), [], null, null, Cancellation);
+        var add = () => materials.SaveAsync(NewIngredient("   ", categoryId), null, null, Cancellation);
 
         await add.Should().ThrowAsync<BusinessRuleException>().WithMessage("Every raw material needs a name.");
         (await materials.GetAllAsync(Cancellation)).Should().BeEmpty();

@@ -13,7 +13,7 @@ namespace TinapayanRMS.Presentation.Tests.RawMaterials;
 /// <summary>
 /// The Raw Materials draft on its own, with no database and no screen (docs/adr/0006): random sequences of what a user does
 /// to a new material (its name, type, source, category, weight loss, a link and its shares, a base unit, the cost buffer and
-/// preferred brand, brand prices, alternative units, a made ingredient's sub-assembly and add-ins), each an undo step, with
+/// preferred brand, brand prices, the unit the buffered cost is shown in, a made ingredient's sub-assembly and add-ins), each an undo step, with
 /// undos, redos and Saves among them, loads that bring fresh copies of what it refers to, renamed or repriced or not, and
 /// Settings' cost buffer for a new material read again, moved or not.
 /// After every step the draft is where its history says it is, the dirty check says whether it would save differently from
@@ -230,9 +230,8 @@ public class RawMaterialDraftTests
     /// <summary>The supplier of the pair Basis picks, with the brand TypePreferredBrand picks: none, Mill A or Mill B.</summary>
     private sealed record PickPreferredSupplier(int Index) : Step;
 
-    private sealed record AddUnit(int Unit, int Multiplier) : Step;
-
-    private sealed record RemoveUnit(int Row) : Step;
+    /// <summary>The unit the buffered cost is shown in (Per): the base unit, a standard unit or a priced pack, by its place.</summary>
+    private sealed record PickPer(int Index) : Step;
 
     private sealed record PickSubAssembly(int Index) : Step;
 
@@ -286,8 +285,7 @@ public class RawMaterialDraftTests
             Gen.Int[0, 9].Select(row => (Step)new RemoveBrandPrice(row)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 2], (row, index) => (Step)new PickSupplier(row, index)),
             Gen.Int[0, 2].Select(index => (Step)new PickPreferredSupplier(index)),
-            Gen.Select(Gen.Int[0, 2], Gen.Int[1, 1000], (unit, multiplier) => (Step)new AddUnit(unit, multiplier)),
-            Gen.Int[0, 9].Select(row => (Step)new RemoveUnit(row)),
+            Gen.Int[0, 9].Select(index => (Step)new PickPer(index)),
             Gen.Int[0, 1].Select(index => (Step)new PickSubAssembly(index)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[0, 500], (ingredient, grams) => (Step)new AddAddIn(ingredient, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 500], (row, grams) => (Step)new TypeAddInGrams(row, grams)),
@@ -331,7 +329,7 @@ public class RawMaterialDraftTests
             Draft = new RawMaterialDraft(
                 this,
                 new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subAssemblies, ListedSuppliers.Of("Mill A", "Mill B")),
-                new RawMaterialRowChecks(_ => { }, _ => { }));
+                new RawMaterialRowChecks(_ => { }));
             History = new UndoHistory<RawMaterialFormSnapshot>(
                 () => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.SavesSameAs(b));
             Draft.Changed += History.RefreshDirty;
@@ -537,7 +535,6 @@ public class RawMaterialDraftTests
         {
             var draft = Draft;
             var brands = draft.PurchaseCost.BrandPriceRows;
-            var units = draft.Units.Rows;
             var addIns = draft.Recipe.AddIns;
             switch (step)
             {
@@ -614,20 +611,9 @@ public class RawMaterialDraftTests
                 case PickPreferredSupplier(var index) when draft.ShowPurchaseSetup:
                     draft.PurchaseCost.EditingPreferredSupplierId = Suppliers[index];
                     break;
-                case AddUnit(var unit, var multiplier):
-                    var unitRow = draft.Units.NewRow();
-                    unitRow.UnitOfMeasureId = UnitsOfMeasure[unit].Id;
-                    units.Add(unitRow);
-
-                    // As the table lets it be typed: a standard unit's (a kilogram's, for an ingredient in grams) is fixed.
-                    if (unitRow.CanTypeMultiplier)
-                    {
-                        unitRow.BaseUnitsPerUnit = multiplier;
-                    }
-
-                    break;
-                case RemoveUnit(var at) when units.Count > 0:
-                    units.RemoveAt(at % units.Count);
+                case PickPer(var index) when draft.ShowPurchaseSetup:
+                    var per = draft.PurchaseCost.BufferedCostUnitOptions;
+                    draft.PurchaseCost.BufferedCostUnit = per[index % per.Count];
                     break;
                 case PickSubAssembly(var index) when draft.IsEditingMade:
                     draft.Recipe.PickSubAssembly(draft.Recipe.SubAssemblyOptions[index]);

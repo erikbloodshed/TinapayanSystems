@@ -24,9 +24,9 @@ public class CostCascadeConcurrencyPersistenceTests(DatabaseFixture fixture) : P
     {
         // Syrup is made from 1 kg of flour and 1 kg of sugar, each at 0.05 a gram.
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
         var sugarId = await AddIngredientAsync("Sugar");
-        await SetPriceAsync(sugarId, unitId: null, price: 0.05m);
+        await SetPriceAsync(sugarId, 0.05m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(flourId, 1000m), (sugarId, 1000m)]);
 
         // The flour's new price is held as it's about to commit, its cascade done; the sugar's is saved meanwhile.
@@ -53,9 +53,9 @@ public class CostCascadeConcurrencyPersistenceTests(DatabaseFixture fixture) : P
     {
         // Syrup is made from 1 kg of sugar at 0.05 a gram; flour, at 0.05, isn't in it yet.
         var flourId = await AddIngredientAsync("Flour");
-        await SetPriceAsync(flourId, unitId: null, price: 0.05m);
+        await SetPriceAsync(flourId, 0.05m);
         var sugarId = await AddIngredientAsync("Sugar");
-        await SetPriceAsync(sugarId, unitId: null, price: 0.05m);
+        await SetPriceAsync(sugarId, 0.05m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
         var recipeId = await RecipeIdOfAsync(syrupId);
         SubAssembly recipe;

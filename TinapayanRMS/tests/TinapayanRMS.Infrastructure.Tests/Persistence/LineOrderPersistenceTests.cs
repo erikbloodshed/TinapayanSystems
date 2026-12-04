@@ -119,7 +119,7 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         var madeId = await AddMadeIngredientAsync("Streusel", [(flourId, 100m), (butterId, 50m), (sugarId, 50m)]);
         await SetRecipeLinesAsync(madeId, [(sugarId, 50m), (flourId, 100m), (butterId, 50m)]);
         var rawMaterials = new RawMaterialRepository(CreateDbContextFactory());
-        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(madeId, Cancellation))!, [], brandPrices: null, [(vanillaId, 2m), (cinnamonId, 1m)], Cancellation);
+        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(madeId, Cancellation))!, brandPrices: null, [(vanillaId, 2m), (cinnamonId, 1m)], Cancellation);
 
         var lines = await new IngredientBomLineRepository(CreateDbContextFactory()).GetForIngredientAsync(madeId, Cancellation);
 

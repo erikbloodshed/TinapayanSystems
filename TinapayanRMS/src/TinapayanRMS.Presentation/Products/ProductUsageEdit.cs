@@ -24,7 +24,7 @@ public sealed record UsedSectionEdit(long Key, decimal Grams, decimal? AuthoredB
 /// <summary>
 /// One sub-assembly in the product's recipe, saved or not: a section of the Recipe Structure, called by its
 /// role, and by its name too when the recipe has more than one in that role (<see cref="SectionName"/>), with its
-/// ingredient lines, and a box in the Unit Conversion Overview (a batch in pieces). Either new (the form edits its
+/// ingredient lines. Either new (the form edits its
 /// lines, and Save keeps it on the Sub-Assemblies screen), or one the product links (read-only lines, edited on the
 /// Sub-Assemblies screen, at the product's own piece size). Its batch totals come from its lines, so they follow its
 /// ingredients' costs.

@@ -37,40 +37,25 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
-    public Task Undoing_an_alternative_units_edit_keeps_its_id_so_Save_updates_it() => UiThread.RunAsync(async () =>
+    public Task Per_offers_the_standard_units_and_each_priced_pack_and_undoing_a_pick_puts_it_back() => UiThread.RunAsync(async () =>
     {
-        // RawMaterialUnitRow writes straight through into the stored RawMaterialUnit, and Save hands those very
-        // entities to the repository — a unit that lost its id would be saved as a new one and the stored one deleted.
-        var (state, materialId) = await OpenPurchasedIngredientAsync();
-        var savedUnitId = state.Units.Rows.Should().ContainSingle().Subject.Unit.Id;
-        savedUnitId.Should().NotBe(0);
-
-        Edit(state, () => state.Units.Rows[0].BaseUnitsPerUnit = 50000m);
-        state.TryUndo().Should().BeTrue();
-
-        state.Units.Rows[0].BaseUnitsPerUnit.Should().Be(25000m);
-        state.Units.Rows[0].Unit.Id.Should().Be(savedUnitId, "an id of 0 would make Save add a replacement");
-
-        await state.SaveCommand.ExecuteAsync();
-        state.ErrorMessage.Should().BeNull();
-
-        await using var dbContext = CreateDbContext();
-        var unit = await dbContext.RawMaterialUnits.SingleAsync(u => u.RawMaterialId == materialId, Cancellation);
-        unit.Id.Should().Be(savedUnitId, "the stored unit was updated, not deleted and recreated");
-        unit.BaseUnitsPerUnit.Should().Be(25000m);
-    });
-
-    [Test]
-    public Task Undoing_a_removed_alternative_unit_puts_it_back() => UiThread.RunAsync(async () =>
-    {
+        await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var (state, _) = await OpenPurchasedIngredientAsync();
-        state.Units.SelectedRow = state.Units.Rows[0];
+        AddBagPrices(state, ("Kingbake", 1300m));
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => (o.Name, o.BaseUnitsPerUnit)).Should().Equal(
+            ("gram", 1m), ("kilogram", 1000m), ("bag of 25,000 g", 25000m));
 
-        await state.Units.DeleteCommand.ExecuteAsync();
-        state.Units.Rows.Should().BeEmpty();
+        Edit(state, () => state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions[2]);
+        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g");
+        state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1430m, "10% over 1,300 a bag");
+        CanSave(state).Should().BeTrue("the price is new");
+
+        Edit(state, () => state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions[1]);
+        state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(57.20m);
 
         state.TryUndo().Should().BeTrue();
-        state.Units.Rows.Should().ContainSingle().Which.BaseUnitsPerUnit.Should().Be(25000m);
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g");
+        state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1430m);
     });
 
     [Test]
@@ -82,7 +67,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         {
             var row = state.PurchaseCost.NewBrandPriceRow();
             row.Brand = "Baker's Best";
-            row.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+            row.PackKey = _bagId;
             row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
             row.ContentsQuantity = 25000m;
             row.Price = 1200m;
@@ -244,7 +229,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
     public Task Save_stops_being_offered_once_the_change_is_taken_back() => UiThread.RunAsync(async () =>
     {
         var (state, _) = await OpenPurchasedIngredientAsync();
-        Edit(state, () => state.Units.Rows[0].BaseUnitsPerUnit = 50000m);
+        Edit(state, () => state.EditingName = "Flour, Renamed");
         CanSave(state).Should().BeTrue();
 
         state.TryUndo().Should().BeTrue();
@@ -328,7 +313,6 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         recorder.EndUndoStep();
     }
 
-    /// <summary>A saved purchased ingredient with one alternative unit (a 25 kg bag), open in the form.</summary>
     [Test]
     public Task Re_apply_Target_types_the_buffer_last_typed_again_once_a_price_has_worn_it_down() => UiThread.RunAsync(async () =>
     {
@@ -336,7 +320,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
 
         // A 25 kg bag at 1,250, 0.05 a gram, the 10% buffer on top: 0.055. Then it rises to 1,300, 0.052, and the buffer wears to 5.77%.
         var brand = state.PurchaseCost.NewBrandPriceRow();
-        brand.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
+        brand.PackKey = _bagId;
         brand.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
         brand.ContentsQuantity = 25000m;
         brand.Price = 1250m;
@@ -364,21 +348,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         var (state, _) = await OpenPurchasedIngredientAsync();
 
         // Kingbake at 1,300 a 25 kg bag (0.052/g) and Gold at 1,100 (0.044/g); 10% on the dearest is 0.0572.
-        Edit(state, () =>
-        {
-            foreach (var (brand, price) in new[] { ("Kingbake", 1300m), ("Gold", 1100m) })
-            {
-                var row = state.PurchaseCost.NewBrandPriceRow();
-                row.Brand = brand;
-                row.PackKey = state.Units.Rows[0].UnitOfMeasureId!.Value;
-            row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
-            row.ContentsQuantity = 25000m;
-                row.Price = price;
-                state.PurchaseCost.BrandPriceRows.Add(row);
-            }
-
-            state.PurchaseCost.TypedCostBufferPercent = 10m;
-        });
+        AddBagPrices(state, ("Kingbake", 1300m), ("Gold", 1100m));
         state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Dearest price", "Kingbake", "Gold");
         state.PurchaseCost.DearestPurchaseCost.Should().Be(0.052m);
 
@@ -398,9 +368,34 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         raised.Should().Contain(nameof(RawMaterialPurchaseCost.TypedCostBufferPercent), "the Cost Buffer % box shows it");
     });
 
+    /// <summary>The bag unit of measure <see cref="OpenPurchasedIngredientAsync"/> makes, which its prices can be bought in.</summary>
+    private int _bagId;
+
+    /// <summary>
+    /// Brand prices for a 25 kg bag (typed as 25,000 g) at each of <paramref name="prices"/>, and a 10% buffer typed over the
+    /// dearest, as one step.
+    /// </summary>
+    private void AddBagPrices(RawMaterialForm state, params (string Brand, decimal Price)[] prices) =>
+        Edit(state, () =>
+        {
+            foreach (var (brand, price) in prices)
+            {
+                var row = state.PurchaseCost.NewBrandPriceRow();
+                row.Brand = brand;
+                row.PackKey = _bagId;
+                row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
+                row.ContentsQuantity = 25000m;
+                row.Price = price;
+                state.PurchaseCost.BrandPriceRows.Add(row);
+            }
+
+            state.PurchaseCost.TypedCostBufferPercent = 10m;
+        });
+
+    /// <summary>A saved purchased ingredient, Flour, unpriced, open in the form; a bag unit of measure (<see cref="_bagId"/>) to price it in.</summary>
     private async Task<(RawMaterialForm State, int MaterialId)> OpenPurchasedIngredientAsync()
     {
-        var bagId = await GetOrCreateUnitOfMeasureAsync("bag", "bag");
+        _bagId = await GetOrCreateUnitOfMeasureAsync("bag", "bag");
         int materialId;
         await using (var dbContext = CreateDbContext())
         {
@@ -412,7 +407,6 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
                 Type = RawMaterialType.Ingredient,
                 Category = category,
                 Source = RawMaterialSource.Purchased,
-                Units = [new RawMaterialUnit { UnitOfMeasureId = bagId, BaseUnitsPerUnit = 25000m }],
             };
             dbContext.RawMaterials.Add(material);
             await dbContext.SaveChangesAsync(Cancellation);
@@ -423,8 +417,8 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         await state.LoadCommand.ExecuteAsync();
         state.Pick(state.RawMaterials.Single(m => m.Id == materialId));
         await Settle.UntilAsync(state,
-            () => state.AreDetailsReady && state.Units.Rows.Count == 1,
-            () => $"ready={state.AreDetailsReady}, units={state.Units.Rows.Count}");
+            () => state.AreDetailsReady,
+            () => $"ready={state.AreDetailsReady}");
 
         state.History.CanUndo.Should().BeFalse("the load itself isn't a change");
         return (state, materialId);

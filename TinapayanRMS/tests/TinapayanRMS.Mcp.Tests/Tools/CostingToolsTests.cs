@@ -39,7 +39,7 @@ public class CostingToolsTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await WithoutWastageAsync();
         var doughId = await AddRoleAsync("Dough");
         var eggId = await AddIngredientAsync("Egg", 0.014m);
-        await SetPriceAsync(eggId, null, 0.014m);
+        await SetPriceAsync(eggId, 0.014m);
         var flourId = await AddIngredientAsync("Flour", 0.05m);
         int whiteId;
         await using (var dbContext = CreateDbContext())

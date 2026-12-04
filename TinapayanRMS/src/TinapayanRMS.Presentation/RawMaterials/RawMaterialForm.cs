@@ -19,22 +19,21 @@ namespace TinapayanRMS.Presentation.RawMaterials;
 /// One tab of the Raw Materials view (<see cref="RawMaterialsState"/>): a material's form, a new one's, or a copy's. A
 /// material's type decides which parts of its details apply — an ingredient is measured in grams and can be made from a
 /// sub-assembly or linked to another, a packaging material has a base unit of its own and is always purchased. Its details,
-/// alternative units, brand prices and a made ingredient's sub-assembly and add-ins are all edited in memory, and Save writes
-/// them together. Its parts each hold a piece of it: the Cost Setup tab (<see cref="PurchaseCost"/>), the Alternative Units
-/// tab (<see cref="Units"/>), a made ingredient's recipe (<see cref="Recipe"/>), the Usage Example, Price History and
-/// Dependents tabs. What's edited is the draft (<see cref="Draft"/>: the material's own fields, and the Cost Setup, Alternative
-/// Units and recipe parts). The form keeps which material it shows, the details it reads, Save through the editor
+/// brand prices and a made ingredient's sub-assembly and add-ins are all edited in memory, and Save writes them together. Its
+/// parts each hold a piece of it: the Cost Setup tab (<see cref="PurchaseCost"/>), a made ingredient's recipe
+/// (<see cref="Recipe"/>), the Usage Example, Price History and Dependents tabs. What's edited is the draft
+/// (<see cref="Draft"/>: the material's own fields, and the Cost Setup and recipe parts). The form keeps which material it shows, the details it reads, Save through the editor
 /// (IRawMaterialEditor), and the undo history over the draft; the view keeps the list, the materials, categories and units of
 /// measure its pickers offer, and the load that brings them (<see cref="View"/>).
 /// </summary>
 public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>, IDisposable, IRecordScreen, ITabForm,
     IRawMaterialDraftHost, IRawMaterialPriceLogHost
 {
-    /// <summary>The details tabs along the bottom: Cost Setup, Alternative Units, Usage Example, Dependents, then Price History.</summary>
-    public const int PriceHistoryTab = 4;
+    /// <summary>The details tabs along the bottom: Cost Setup, Usage Example, Dependents, then Price History.</summary>
+    public const int PriceHistoryTab = 3;
 
     /// <summary>Dependents: the products the material goes into, with what it makes up of each one's material cost.</summary>
-    public const int DependentsTab = 3;
+    public const int DependentsTab = 2;
 
     private readonly RawMaterialsState _view;
     private readonly IRawMaterialQueries _queries;
@@ -87,12 +86,12 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         _categoryEditor = categoryEditor;
         _defaultCostBufferPercent = view.DefaultCostBufferPercent;
 
-        // The draft and the parts. The draft makes its own parts (Cost Setup, Alternative Units, the recipe) and wires them to
+        // The draft and the parts. The draft makes its own parts (Cost Setup, the recipe) and wires them to
         // each other; each part makes its commands, and subscribes to what it holds alone; what reaches from a part to the
         // form is subscribed below, in the order it always ran. The lists they read are the view's.
-        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions, view.Suppliers), new RawMaterialRowChecks(editor.EnsureValid, editor.EnsureValid));
+        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions, view.Suppliers), new RawMaterialRowChecks(editor.EnsureValid));
         Draft.PropertyChanged += (_, e) => DraftChanged(e.PropertyName);
-        UsageExample = new RawMaterialUsageExample();
+        UsageExample = new RawMaterialUsageExample(UnitsOfMeasure);
         PriceLog = new RawMaterialPriceLog(this, queries, editor, view.Suppliers);
         Dependents = new RawMaterialDependents(queries);
 
@@ -216,7 +215,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// <summary>ITabForm: the name on the tab, the header's.</summary>
     public string TabTitle => HeaderTitle;
 
-    /// <summary>The material as it's edited: its own fields, and its Cost Setup, Alternative Units and recipe, with their rules.</summary>
+    /// <summary>The material as it's edited: its own fields, and its Cost Setup and recipe, with their rules.</summary>
     public RawMaterialDraft Draft { get; }
 
     /// <summary>
@@ -224,9 +223,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// too so the page watches it as a part of the form (ScreenBase watches one level down).
     /// </summary>
     public RawMaterialPurchaseCost PurchaseCost => Draft.PurchaseCost;
-
-    /// <summary>The Alternative Units tab: the draft's, as <see cref="PurchaseCost"/> is.</summary>
-    public RawMaterialUnits Units => Draft.Units;
 
     /// <summary>A made ingredient's recipe: the draft's, as <see cref="PurchaseCost"/> is.</summary>
     public RawMaterialRecipe Recipe => Draft.Recipe;
@@ -265,7 +261,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// </summary>
     public ReadOnlyObservableCollection<RawMaterialCategory> CategoryOptions => _categoryOptions;
 
-    /// <summary>Every unit of measure, the view's: for the base unit picker and the Alternative Units table's unit cell.</summary>
+    /// <summary>Every unit of measure, the view's: for the base unit picker, the brand table's packs, Per and the Usage Example's units.</summary>
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure => _view.UnitsOfMeasure;
 
     public IReadOnlyList<RawMaterialType> Types { get; } = Enum.GetValues<RawMaterialType>();
@@ -503,8 +499,8 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     private bool _canChangeBaseUnit = true;
     /// <summary>
-    /// A packaging material's base unit can be picked while it's new, or has no saved alternative units or prices yet
-    /// (RawMaterialRules.EnsureBaseUnitCanChange; the repository also checks packaging lines). Unsaved units don't count:
+    /// A packaging material's base unit can be picked while it's new, or has no saved prices yet
+    /// (RawMaterialRules.EnsureBaseUnitCanChange; the repository also checks packaging lines). Unsaved prices don't count:
     /// they're saved against whichever base unit is picked then.
     /// </summary>
     public bool CanChangeBaseUnit
@@ -644,7 +640,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
         public int? ExampleMaterialId { get; init; }
 
-        public RawMaterialUnitOption? ExampleUnit { get; init; }
+        public MeasureChoice? ExampleUnit { get; init; }
 
         /// <summary>
         /// The material showing was saved since the form took it (SavedVersion) with nothing typed: it's read into the form
@@ -714,7 +710,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         OpenRecordAskedFor();
     }
 
-    /// <summary>Save: the material with its units, brand prices or add-ins, all or nothing (IRawMaterialEditor.SaveAsync).</summary>
+    /// <summary>Save: the material with its brand prices or add-ins, all or nothing (IRawMaterialEditor.SaveAsync).</summary>
     private async Task SaveAsync()
     {
         // The picked material's details haven't replaced the previous one's yet: saving now would write that material's
@@ -730,7 +726,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         var id = await _editor.SaveAsync(Draft.ToSaveRequest(material), CancellationToken.None);
 
         // The list picks up any cost that cascaded to other materials; then the form reloads what
-        // was saved, so new units get their ids and the brand prices, price history and BOM show the new rows.
+        // was saved, so the brand prices, price history and BOM show the new rows.
         await LoadCommand.ExecuteAsync();
         await ReloadSavedRawMaterialAsync(id);
         SuccessMessage = $"{EditingName} was saved.";
@@ -821,10 +817,10 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     private void UpdateCanChangeBaseUnit() =>
         CanChangeBaseUnit = SelectedRawMaterial is null
-            || (SelectedRawMaterial.Units.Count == 0 && PurchaseCost.SavedBrandPriceCount == 0 && PriceLog.Entries.Count == 0);
+            || (PurchaseCost.SavedBrandPriceCount == 0 && PriceLog.Entries.Count == 0);
 
     /// <summary>
-    /// What follows a new selection: its alternative units, and nothing picked or open. Another material's price history,
+    /// What follows a new selection: nothing picked or open. Another material's price history,
     /// brand prices and BOM replace the ones showing when they arrive, in the same pass (LoadDetailsAsync): cleared here,
     /// the tables drew empty in between. Until then they aren't this material's (AreDetailsReady).
     /// </summary>
@@ -834,7 +830,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         PriceLog.SelectedEntry = null;
         PurchaseCost.SelectedBrandPriceRow = null;
         Recipe.SelectedAddIn = null;
-        Units.Load(material);
         PurchaseCost.RefreshBrandPriceRows();
         UpdateCanChangeBaseUnit();
         if (material is not null)
@@ -844,7 +839,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     }
 
     /// <summary>
-    /// A new material's details: no alternative units, brand prices, price history or BOM lines. Selecting nothing
+    /// A new material's details: no brand prices, price history or BOM lines. Selecting nothing
     /// clears them only when something was selected, and after an unsaved new material nothing was.
     /// </summary>
     private void ClearDetails()
@@ -912,12 +907,13 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         UpdateCanChangeBaseUnit();
         PurchaseCost.RebuildBufferedCostUnitOptions();
         PurchaseCost.BufferedCostUnit = PurchaseCost.DearestBrandUnit();
+        UsageExample.ShowPacks(material?.Id, PurchaseCost.PackChoices());
         _detailMaterialId = material?.Id;
         AreDetailsReady = true;
         Recipe.BomInputsChanged();
 
         // Everything the form holds is now the material's own, so this is what Save's dirty check measures
-        // against. Taken here rather than where the form is filled in: the units, brand prices and BOM land a
+        // against. Taken here rather than where the form is filled in: the brand prices and BOM land a
         // moment after the rest, and a form measured before them would read as changed when they arrived.
         History.MarkClean();
     }
@@ -1085,8 +1081,8 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     protected override int ShowingRecordId => _editingId;
 
     /// <summary>
-    /// Don't Save: the form goes back to the material as it was last saved, read again, since its alternative units write
-    /// through to the copy the list holds. A new material was never saved, so it goes back to a blank one.
+    /// Don't Save: the form goes back to the material as it was last saved, read again. A new material was never saved, so it
+    /// goes back to a blank one.
     /// </summary>
     protected override async Task RevertToSavedAsync()
     {

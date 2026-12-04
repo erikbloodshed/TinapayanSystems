@@ -36,7 +36,7 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
     public async Task An_unused_material_goes_with_its_prices()
     {
         var saltId = await AddIngredientAsync("Salt");
-        await SetPriceAsync(saltId, null, 0.02m);
+        await SetPriceAsync(saltId, 0.02m);
 
         await CreateRepository().DeleteAsync(saltId, Cancellation);
 
@@ -59,7 +59,7 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
             [], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 30m) { AddIns = [(vanillaId, 5m)] }]));
         var syrupId = await AddMadeIngredientAsync("Syrup", [(flourId, 100m)]);
         var rawMaterials = CreateRepository();
-        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(syrupId, Cancellation))!, [], brandPrices: null, [(vanillaId, 10m)], Cancellation);
+        await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(syrupId, Cancellation))!, brandPrices: null, [(vanillaId, 10m)], Cancellation);
 
         var deleteFlour = () => rawMaterials.DeleteAsync(flourId, Cancellation);
         var deleteVanilla = () => rawMaterials.DeleteAsync(vanillaId, Cancellation);

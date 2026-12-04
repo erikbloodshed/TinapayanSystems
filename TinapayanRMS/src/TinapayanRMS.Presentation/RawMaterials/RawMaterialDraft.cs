@@ -20,7 +20,7 @@ public interface IRawMaterialDraftHost : IUndoRecorder
     /// <summary>The details showing are the picked material's: a made ingredient's totals wait until they are.</summary>
     bool AreDetailsReady { get; }
 
-    /// <summary>A load or an undo is writing the form: a unit's multiplier changed then reprices nothing.</summary>
+    /// <summary>A load or an undo is writing the form, which works out what follows it once at its end.</summary>
     bool IsBusyApplying { get; }
 }
 
@@ -33,20 +33,20 @@ public sealed record RawMaterialLists(
     RawMaterialSuppliers Suppliers);
 
 /// <summary>The checks a draft's tables run on each row as Save reads them (IRawMaterialEditor's).</summary>
-public sealed record RawMaterialRowChecks(Action<RawMaterialUnit> Unit, Action<RawMaterialBrandPrice> BrandPrice);
+public sealed record RawMaterialRowChecks(Action<RawMaterialBrandPrice> BrandPrice);
 
 /// <summary>
 /// The raw material a Raw Materials form edits (docs/adr/0002-layers-use-cases-and-drafts.md): its own fields (name, type,
-/// category, source, weight loss, a linked ingredient's link and shares, a packaging material's base unit), and its three
-/// parts, the Cost Setup's brand prices and buffer (<see cref="PurchaseCost"/>), the Alternative Units (<see cref="Units"/>)
-/// and a made ingredient's recipe and add-ins (<see cref="Recipe"/>), with the rules that follow them as they're edited and
+/// category, source, weight loss, a linked ingredient's link and shares, a packaging material's base unit), and its two
+/// parts, the Cost Setup's brand prices and buffer (<see cref="PurchaseCost"/>) and a made ingredient's recipe and add-ins
+/// (<see cref="Recipe"/>), with the rules that follow them as they're edited and
 /// the wiring between them. It's filled from what was saved (<see cref="Show"/>) or emptied for a new material
 /// (<see cref="Clear"/>), captured and put back for an undo step (<see cref="Capture"/>, <see cref="Restore"/>), pointed at a
 /// load's fresh copies of what it refers to (<see cref="Rebase"/>, ADR 0007), and read as a Save writes it
 /// (<see cref="ToMaterial"/>, <see cref="ToSaveRequest"/>). It reads no database and knows no screen: the form around it
 /// keeps which material it is, the details it reads, the undo history, Save and the tabs.
 /// </summary>
-public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMaterialUnitsHost, IRawMaterialPurchaseCostHost, IRawMaterialRecipeHost
+public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMaterialPurchaseCostHost, IRawMaterialRecipeHost
 {
     private readonly IRawMaterialDraftHost _host;
     private readonly RawMaterialLists _lists;
@@ -60,23 +60,23 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         _lists = lists;
 
         // The parts, each its own subscriptions to what it holds alone; what reaches from one to another is below.
-        Units = new RawMaterialUnits(this, lists.UnitsOfMeasure, checks.Unit);
-        PurchaseCost = new RawMaterialPurchaseCost(this, Units, lists.UnitsOfMeasure, lists.Suppliers, checks.BrandPrice, _updates);
+        PurchaseCost = new RawMaterialPurchaseCost(this, lists.UnitsOfMeasure, lists.Suppliers, checks.BrandPrice, _updates);
         Recipe = new RawMaterialRecipe(this, lists.Ingredients, lists.SubAssemblies);
 
         // Every change to anything the draft holds, its tables' cells included, moves its version: what's worked out from
         // the whole draft (whether there's anything to save) hears of it here, in one place. Grams typed into an add-in, or
         // a brand's price, while the cell still has the cursor; not through the totals they move, worked out as they're read.
         PurchaseCost.PropertyChanged += (_, _) => Touch();
-        Units.PropertyChanged += (_, _) => Touch();
         Recipe.PropertyChanged += (_, _) => Touch();
-        RowChanges.OnAnyChange(Units.Rows, Touch);
         RowChanges.OnAnyChange(PurchaseCost.BrandPriceRows, Touch);
         RowChanges.OnAnyChange(Recipe.AddIns, Touch);
 
-        // The summary follows the brand table as it's typed into: the dearest brand, as Save will cost the material.
+        // The summary follows the brand table as it's typed into: the dearest brand, as Save will cost the material, and the
+        // packs Per offers, named by their pack and contents.
         PurchaseCost.BrandPriceRows.ToObservableChangeSet()
             .AutoRefresh(r => r.Price)
+            .AutoRefresh(r => r.PackKey)
+            .AutoRefresh(r => r.ContentsUnitKey)
             .AutoRefresh(r => r.Quantity)
             .AutoRefresh(r => r.Brand)
             .AutoRefresh(r => r.SupplierId)
@@ -85,16 +85,8 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         // Each brand's buffered price follows the fixed buffered cost (the Cost Setup's BufferEdited).
         _updates.Run(PurchaseCost.BufferedCostChanged);
 
-        // The alternative units and the purchase unit choices name the base unit (Type's and BaseUnit's setters).
+        // The purchase unit choices and Per name the base unit (Type's and BaseUnit's setters).
         RebuildUnitViews();
-
-        // A unit's multiplier changed in the Alternative Units table changes what the buffered cost shows in it (Per) straight
-        // away. Not as a load or an undo writes them, which work it out once at their end.
-        Units.Rows.ToObservableChangeSet()
-            .AutoRefresh(r => r.UnitOfMeasureId)
-            .AutoRefresh(r => r.BaseUnitsPerUnit)
-            .Where(_ => !Units.IsSyncing && !_host.IsBusyApplying)
-            .Subscribe(_ => FollowUnits());
 
         // An ingredient picked in the Add-Ins table is pointed at the screen's copy of it, for its name.
         Recipe.AddIns.ToObservableChangeSet()
@@ -104,9 +96,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     /// <summary>The Cost Setup tab: the brand prices, the buffered cost and its target, and the header's saved costs.</summary>
     public RawMaterialPurchaseCost PurchaseCost { get; }
-
-    /// <summary>The Alternative Units tab: the units the material is bought or counted in, and how many base units each holds.</summary>
-    public RawMaterialUnits Units { get; }
 
     /// <summary>A made ingredient's recipe: the sub-assembly it's made from, its lines, the add-ins, and the batch's totals.</summary>
     public RawMaterialRecipe Recipe { get; }
@@ -256,7 +245,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     /// <summary>
     /// Packaging only; an ingredient's base unit is always the gram. As loaded, put back or picked (<see cref="ChangeBaseUnit"/>):
-    /// the alternative units and the purchase unit choices name it.
+    /// the purchase unit choices and Per name it, and its standard units are Per's.
     /// </summary>
     public UnitOfMeasure? BaseUnit
     {
@@ -394,15 +383,14 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     /// <summary>
     /// A load's fresh copies taken in place of what the draft refers to, by id, nothing typed changed (ADR 0007): the category,
-    /// the linked-to ingredient, the sub-assembly picked, the base unit, the add-ins' ingredients and the alternative units'
-    /// units of measure, so a rename or a new price elsewhere shows. The view's lists are merged already.
+    /// the linked-to ingredient, the sub-assembly picked, the base unit and the add-ins' ingredients, so a rename or a new
+    /// price elsewhere shows. The view's lists are merged already.
     /// </summary>
     public void Rebase(int? categoryId, int? linkedToId, int? subAssemblyId, int? baseUnitId)
     {
         Category = _lists.Categories.FirstOrDefault(c => c.Id == categoryId);
         LinkedTo = _lists.Ingredients.FirstOrDefault(m => m.Id == linkedToId);
         Recipe.SubAssembly = Recipe.SubAssemblyOptions.FirstOrDefault(s => s.Id == subAssemblyId);
-        var previousBaseUnit = BaseUnit;
         BaseUnit = _lists.UnitsOfMeasure.FirstOrDefault(u => u.Id == baseUnitId);
 
         Recipe.ResolveAddIns();
@@ -410,16 +398,8 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         // Resolve points each row at the refreshed component; the totals are worked out again from them as they're read.
         Recipe.BomInputsChanged();
 
-        // The alternative units may not be saved yet, so they stay rather than being reloaded from the refreshed material.
-        // Each points at its refreshed unit of measure, so one renamed in Settings shows its new name.
-        Units.RefreshUnitsOfMeasure();
-        if (!ReferenceEquals(previousBaseUnit, BaseUnit))
-        {
-            Units.UpdateBaseUnit();
-        }
-
-        // Every time, so a unit of measure created or renamed in Settings shows as a purchase unit, and a supplier renamed
-        // there in the texts that name where the cost comes from.
+        // Every time, so a unit of measure created or renamed in Settings shows as a purchase unit and in Per, and a supplier
+        // renamed there in the texts that name where the cost comes from.
         PurchaseCost.RebuildPurchaseUnitOptions();
         _updates.Run(PurchaseCost.UpdatePurchaseCostTexts);
     }
@@ -446,17 +426,14 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         PreferredBrand = PurchaseCost.EditingPreferredBrand,
         PreferredSupplierId = PurchaseCost.EditingPreferredSupplierId,
         BufferedCost = PurchaseCost.EditingBufferedCost,
-        BufferedCostUnitKey = PurchaseCost.BufferedCostUnit?.Key,
-        UnitRows = Units.Capture(),
+        BufferedCostUnit = PurchaseCost.BufferedCostUnit,
         BrandPrices = PurchaseCost.CaptureBrandPrices(),
         AddIns = Recipe.CaptureAddIns(),
     };
 
     /// <summary>
     /// Puts the draft back as <paramref name="snapshot"/> had it. The rows are rebuilt rather than written into: an
-    /// IngredientLineRow's setters drop a typed percentage, and a unit row writes straight through to the stored
-    /// RawMaterialUnit that Save hands the editor, so each unit comes back as a fresh entity carrying its own Id
-    /// (RawMaterialUnits.Restore). The fields go back inside <paramref name="guard"/> (the form's ApplyRestore, so nothing
+    /// IngredientLineRow's setters drop a typed percentage. The fields go back inside <paramref name="guard"/> (the form's ApplyRestore, so nothing
     /// written is taken for the user's), and the one recompute runs after it, so the costs and captions are worked out once
     /// from the whole draft put back.
     /// </summary>
@@ -464,7 +441,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     {
         void Put() => _updates.Batch(() =>
         {
-            Units.SelectedRow = null;
             PurchaseCost.SelectedBrandPriceRow = null;
             Recipe.SelectedAddIn = null;
 
@@ -488,7 +464,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             PurchaseCost.EditingPreferredSupplierId = snapshot.PreferredSupplierId;
             PurchaseCost.EditingBufferedCost = snapshot.BufferedCost;
 
-            Units.Restore(snapshot.UnitRows);
             PurchaseCost.RestoreBrandPrices(snapshot.BrandPrices);
             Recipe.RestoreAddIns(snapshot.AddIns);
         });
@@ -502,12 +477,11 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             guard(Put);
         }
 
-        // The Per picker's choices are rebuilt from the units above, so the one that was picked is found again here rather
-        // than within the guard: RebuildUnitViews replaces the list BufferedCostUnit is chosen from.
+        // The Per picker's choices are rebuilt from the base unit and the brand rows above, so the one that was picked is found
+        // again here rather than within the guard: RebuildUnitViews replaces the list BufferedCostUnit is chosen from.
         RebuildUnitViews();
-        PurchaseCost.BufferedCostUnit = snapshot.BufferedCostUnitKey is { } unitKey
-            ? PurchaseCost.BufferedCostUnitOptions.FirstOrDefault(o => o.Key == unitKey)
-            : null;
+        PurchaseCost.RebuildBufferedCostUnitOptions();
+        PurchaseCost.BufferedCostUnit = MeasureChoice.Find(PurchaseCost.BufferedCostUnitOptions, snapshot.BufferedCostUnit);
 
         Recipe.ResolveAddIns();
         PurchaseCost.RefreshBrandPriceRows();
@@ -566,13 +540,12 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     }
 
     /// <summary>
-    /// What a Save of <paramref name="material"/> (<see cref="ToMaterial"/>, checked already) writes: its units, a purchased
-    /// one's brand prices and a made one's add-ins when they changed. The tables are typed straight into, so a half-filled or
+    /// What a Save of <paramref name="material"/> (<see cref="ToMaterial"/>, checked already) writes: a purchased one's brand
+    /// prices and a made one's add-ins when they changed. The tables are typed straight into, so a half-filled or
     /// repeated row is refused here (BusinessRuleException), naming it, and so is an add-in that's the material itself.
     /// </summary>
     public RawMaterialSaveRequest ToSaveRequest(RawMaterial material)
     {
-        Units.EnsureValid();
         var brandPrices = material.Source == RawMaterialSource.Purchased ? PurchaseCost.CompleteBrandPrices() : null;
 
         // The picker leaves the material being edited out of its add-in options, so this can't be picked through the screen;
@@ -583,7 +556,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         }
 
         var addIns = material.Source == RawMaterialSource.Made ? Recipe.ChangedAddIns() : null;
-        return new RawMaterialSaveRequest(material, [.. Units.Rows.Select(r => r.Unit)], brandPrices, addIns);
+        return new RawMaterialSaveRequest(material, brandPrices, addIns);
     }
 
     /// <summary>
@@ -627,18 +600,11 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         RebuildUnitViews();
     }
 
-    /// <summary>Shows the base unit on the alternative units and in the purchase unit choices.</summary>
+    /// <summary>Shows the base unit in the purchase unit choices and Per, whose standard units are its kind's.</summary>
     private void RebuildUnitViews()
     {
-        Units.UpdateBaseUnit();
         PurchaseCost.RebuildPurchaseUnitOptions();
-    }
-
-    /// <summary>A unit's multiplier changed, or a unit went: the buffered cost's Per choices and what it shows in them follow.</summary>
-    private void FollowUnits()
-    {
-        PurchaseCost.RefreshBrandPriceRows();
-        PurchaseCost.UpdatePurchaseCostTexts();
+        _updates.Run(PurchaseCost.UpdatePurchaseCostTexts);
     }
 
     private void Touch()
@@ -649,7 +615,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     public void Dispose() => Recipe.Dispose();
 
-    // What the Alternative Units tab, the Cost Setup tab and a made ingredient's recipe ask of the draft, their host.
+    // What the Cost Setup tab and a made ingredient's recipe ask of the draft, their host.
     void IUndoRecorder.BeginUndoStep() => _host.BeginUndoStep();
 
     void IUndoRecorder.EndUndoStep() => _host.EndUndoStep();
@@ -661,12 +627,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     }
 
     int IUndoRecorder.FormVersion => _host.FormVersion;
-
-    RawMaterialType IRawMaterialUnitsHost.EditingType => Type;
-
-    UnitOfMeasure? IRawMaterialUnitsHost.EditingBaseUnit => BaseUnit;
-
-    void IRawMaterialUnitsHost.UnitsChanged() => FollowUnits();
 
     RawMaterialType IRawMaterialPurchaseCostHost.EditingType => Type;
 

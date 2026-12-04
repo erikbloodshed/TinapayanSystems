@@ -57,14 +57,13 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var trayId = await SeedUnitOfMeasureAsync("tray", "tray");
         return await CreateRepository().SaveAsync(
             Purchased("Egg", categoryId, costBufferPercent),
-            [new RawMaterialUnit { UnitOfMeasureId = trayId, BaseUnitsPerUnit = 1500m }],
             [new BrandPriceEntry(null, null, trayId, 1500m, null, price)],
             addIns: null,
             Cancellation);
     }
 
     private Task<int> SaveAsync(RawMaterial material) =>
-        CreateRepository().SaveAsync(material, [], brandPrices: null, addIns: null, Cancellation);
+        CreateRepository().SaveAsync(material, brandPrices: null, addIns: null, Cancellation);
 
     private async Task<RawMaterial> GetMaterialAsync(int id)
     {
@@ -120,7 +119,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
 
         // ₱180 a tray is ₱0.12 a gram.
         var trayUnitId = await TrayUnitOfMeasureIdAsync();
-        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), await UnitsOfAsync(eggId), [new BrandPriceEntry(null, null, trayUnitId, 1500m, null, 180m)], addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), [new BrandPriceEntry(null, null, trayUnitId, 1500m, null, 180m)], addIns: null, Cancellation);
 
         (await GetMaterialAsync(whiteId)).CostPerBaseUnit.Should().BeApproximately(0.0514286m, StoredPrecision, "₱0.12 × 30 / 70");
         (await GetMaterialAsync(yolkId)).CostPerBaseUnit.Should().Be(0.28m, "₱0.12 × 70 / 30");
@@ -149,7 +148,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         white.BufferedCostPerBaseUnit.Should().BeApproximately(0.0424286m, StoredPrecision, "₱0.0385714 with the egg's 10%");
 
         // A buffer change on the egg reaches its parts.
-        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, costBufferPercent: 50m, id: eggId), await UnitsOfAsync(eggId), brandPrices: null, addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, costBufferPercent: 50m, id: eggId), brandPrices: null, addIns: null, Cancellation);
         yolk = await GetMaterialAsync(yolkId);
         yolk.CostBufferPercent.Should().Be(50m);
         yolk.BufferedCostPerBaseUnit.Should().Be(0.315m, "₱0.21 with the egg's new 50%");
@@ -174,10 +173,10 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         (await GetMaterialAsync(yolkId)).CostBufferPercent.Should().Be(25m, "the part shows the egg's buffer, as it is now");
 
         // Priced, with its buffered cost typed and sent again as it was: the percent alone changes, and still reaches it.
-        await SetPriceAsync(eggId, null, 0.09m);
+        await SetPriceAsync(eggId, 0.09m);
         var egg = Purchased("Egg", categoryId, costBufferPercent: 40m, id: eggId);
         egg.BufferedCostPerBaseUnit = (await GetMaterialAsync(eggId)).BufferedCostPerBaseUnit;
-        await CreateRepository().SaveAsync(egg, [], brandPrices: null, addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(egg, brandPrices: null, addIns: null, Cancellation);
 
         (await GetMaterialAsync(yolkId)).CostBufferPercent.Should().Be(40m);
     }
@@ -190,7 +189,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var yolkId = await SaveAsync(Linked("Egg Yolk", categoryId, eggId, weightShare: 30m, costShare: 70m));
 
         // The egg goes up to ₱0.12/g; its buffered cost stays at ₱0.099/g until it's recalculated.
-        await SetPriceAsync(eggId, null, 0.12m);
+        await SetPriceAsync(eggId, 0.12m);
         var yolk = await GetMaterialAsync(yolkId);
         yolk.CostPerBaseUnit.Should().Be(0.28m, "70% of the egg's new ₱0.12, over 30% of its weight");
         yolk.BufferedCostPerBaseUnit.Should().Be(0.231m, "the same share of the egg's unchanged ₱0.099");
@@ -198,7 +197,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         // A buffered cost typed on the egg reaches the yolk as the same share of it.
         var egg = Purchased("Egg", categoryId, costBufferPercent: 10m, id: eggId);
         egg.BufferedCostPerBaseUnit = 0.15m;
-        await CreateRepository().SaveAsync(egg, await UnitsOfAsync(eggId), brandPrices: null, addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(egg, brandPrices: null, addIns: null, Cancellation);
         (await GetMaterialAsync(yolkId)).BufferedCostPerBaseUnit.Should().Be(0.35m, "₱0.15 × 70 / 30");
     }
 
@@ -217,7 +216,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         half.CostBufferPercent.Should().Be(10m, "the yolk's, which is the egg's");
         half.BufferedCostPerBaseUnit.Should().Be(0.231m);
 
-        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, costBufferPercent: 20m, id: eggId), await UnitsOfAsync(eggId), brandPrices: null, addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, costBufferPercent: 20m, id: eggId), brandPrices: null, addIns: null, Cancellation);
         (await GetMaterialAsync(yolkHalf.Id)).CostBufferPercent.Should().Be(20m, "an egg buffer change reaches every link down the chain");
 
         // Relinked to a duck egg with no buffer, the yolk takes the duck egg's.
@@ -233,7 +232,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var categoryId = await SeedCategoryAsync();
         var eggId = await SaveEggAsync(categoryId);
         var duckEggId = await SaveAsync(Purchased("Duck Egg", categoryId));
-        await SetPriceAsync(duckEggId, null, 0.12m);
+        await SetPriceAsync(duckEggId, 0.12m);
         var whiteId = await SaveAsync(Linked("Egg White", categoryId, eggId, weightShare: 70m, costShare: 30m));
 
         await SaveAsync(Linked("Egg White", categoryId, eggId, weightShare: 60m, costShare: 40m, id: whiteId));
@@ -323,7 +322,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var eggId = await SaveEggAsync(categoryId);
         var whiteId = await SaveAsync(Linked("Egg White", categoryId, eggId, weightShare: 70m, costShare: 30m));
 
-        var act = () => SetPriceAsync(whiteId, null, 10m);
+        var act = () => SetPriceAsync(whiteId, 10m);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Only a purchased material has purchase prices.");
     }
@@ -346,12 +345,5 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
     {
         await using var dbContext = CreateDbContext();
         return await dbContext.UnitsOfMeasure.Where(u => u.Name == "tray").Select(u => u.Id).SingleAsync(Cancellation);
-    }
-
-    /// <summary>The material's saved alternative units, so a resave through SaveAsync keeps them.</summary>
-    private async Task<IReadOnlyList<RawMaterialUnit>> UnitsOfAsync(int rawMaterialId)
-    {
-        await using var dbContext = CreateDbContext();
-        return await dbContext.RawMaterialUnits.AsNoTracking().Where(u => u.RawMaterialId == rawMaterialId).ToListAsync(Cancellation);
     }
 }

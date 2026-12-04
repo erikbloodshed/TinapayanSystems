@@ -70,9 +70,6 @@ public enum AppIcon
 
     /// <summary>Where a row is dragged by to move it.</summary>
     DragHandle,
-
-    /// <summary>Between a unit and what it's worth in another (1 sack → 25 kg).</summary>
-    ConvertsTo,
     Search,
     Warning,
     Back,

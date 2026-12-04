@@ -5,8 +5,8 @@ namespace TinapayanRMS.Domain.Entities;
 /// <summary>
 /// Anything bought or made to produce a product: an ingredient for recipes, or a packaging material
 /// for a product's packaging lines (<see cref="Type"/>). Both kinds share one table, one category
-/// list, alternative units and price history; the type decides where a material can be used and
-/// what its base unit is (TinapayanRMS.ApplicationCore.RawMaterialRules).
+/// list, brand prices and price history; the type decides where a material can be used and what its
+/// base unit is (TinapayanRMS.ApplicationCore.RawMaterialRules).
 /// </summary>
 public sealed class RawMaterial
 {
@@ -131,17 +131,14 @@ public sealed class RawMaterial
     /// <summary>
     /// When <see cref="CostPerBaseUnit"/> or <see cref="BufferedCostPerBaseUnit"/> last changed, in local time.
     /// Stamped by the DbContext from what actually changed, so every path counts: a new brand price, a buffer or
-    /// buffered-cost edit, a BOM or weight-loss edit, a unit multiplier correction, and the cascade reaching it
+    /// buffered-cost edit, a BOM or weight-loss edit, and the cascade reaching it
     /// from a component. Null for a material whose cost hasn't moved since this was added.
     /// </summary>
     public DateTime? CostUpdatedAt { get; set; }
 
-    /// <summary>The units it's bought or used in besides its base unit.</summary>
-    public List<RawMaterialUnit> Units { get; set; } = [];
-
     /// <summary>
     /// A copy to give other costs to without touching this one, as the Price Simulator screen prices with. It shares
-    /// this material's category, base unit and units, which no cost lives in. Every property comes with it, so one added
+    /// this material's category and base unit, which no cost lives in. Every property comes with it, so one added
     /// later is never left behind.
     /// </summary>
     public RawMaterial ShallowCopy() => (RawMaterial)MemberwiseClone();

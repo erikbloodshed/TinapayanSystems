@@ -745,60 +745,19 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void EnsureNotTheBaseUnit_accepts_another_unit()
-    {
-        var act = () => RawMaterialRules.EnsureNotTheBaseUnit(baseUnitId: 1, unitOfMeasureId: 2);
-
-        act.Should().NotThrow();
-    }
-
-    [Test]
-    public void EnsureNotTheBaseUnit_rejects_the_base_unit_itself()
-    {
-        var act = () => RawMaterialRules.EnsureNotTheBaseUnit(baseUnitId: 1, unitOfMeasureId: 1);
-
-        act.Should().Throw<BusinessRuleException>();
-    }
-
-    [Test]
-    public void EnsureNotTheBaseUnit_accepts_any_unit_for_an_ingredient_whose_gram_is_no_unit_of_measure_row()
-    {
-        var act = () => RawMaterialRules.EnsureNotTheBaseUnit(baseUnitId: null, unitOfMeasureId: 1);
-
-        act.Should().NotThrow();
-    }
-
-    [Test]
-    public void EnsureUnitNotAlreadyAdded_accepts_a_unit_the_material_does_not_have_yet()
-    {
-        var act = () => RawMaterialRules.EnsureUnitNotAlreadyAdded(alreadyAdded: false);
-
-        act.Should().NotThrow();
-    }
-
-    [Test]
-    public void EnsureUnitNotAlreadyAdded_rejects_a_second_unit_in_the_same_unit_of_measure()
-    {
-        var act = () => RawMaterialRules.EnsureUnitNotAlreadyAdded(alreadyAdded: true);
-
-        act.Should().Throw<BusinessRuleException>().WithMessage("*already has that unit*");
-    }
-
-    [Test]
     public void EnsureBaseUnitCanChange_accepts_a_material_with_nothing_measured_in_it_yet()
     {
-        var act = () => RawMaterialRules.EnsureBaseUnitCanChange(hasUnits: false, hasPrices: false, hasLines: false);
+        var act = () => RawMaterialRules.EnsureBaseUnitCanChange(hasPrices: false, hasLines: false);
 
         act.Should().NotThrow();
     }
 
     [Test]
-    [Arguments(true, false, false)]
-    [Arguments(false, true, false)]
-    [Arguments(false, false, true)]
-    public void EnsureBaseUnitCanChange_rejects_a_material_with_units_prices_or_lines(bool hasUnits, bool hasPrices, bool hasLines)
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    public void EnsureBaseUnitCanChange_rejects_a_material_with_prices_or_lines(bool hasPrices, bool hasLines)
     {
-        var act = () => RawMaterialRules.EnsureBaseUnitCanChange(hasUnits, hasPrices, hasLines);
+        var act = () => RawMaterialRules.EnsureBaseUnitCanChange(hasPrices, hasLines);
 
         act.Should().Throw<BusinessRuleException>();
     }

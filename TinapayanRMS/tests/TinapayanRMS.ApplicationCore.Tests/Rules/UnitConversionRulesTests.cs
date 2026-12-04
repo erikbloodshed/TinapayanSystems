@@ -30,22 +30,4 @@ public class UnitConversionRulesTests
     {
         UnitConversionRules.CostPerBaseUnit(0.05m, baseUnitsPerUnit: null).Should().Be(0.05m);
     }
-
-    [Test]
-    public void EnsureValidMultiplier_accepts_a_positive_multiplier()
-    {
-        var act = () => UnitConversionRules.EnsureValidMultiplier(0.5m);
-
-        act.Should().NotThrow();
-    }
-
-    [Test]
-    [Arguments(0)]
-    [Arguments(-1)]
-    public void EnsureValidMultiplier_rejects_a_zero_or_negative_multiplier(decimal multiplier)
-    {
-        var act = () => UnitConversionRules.EnsureValidMultiplier(multiplier);
-
-        act.Should().Throw<BusinessRuleException>();
-    }
 }

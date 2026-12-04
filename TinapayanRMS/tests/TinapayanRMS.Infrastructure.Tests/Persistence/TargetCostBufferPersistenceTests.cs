@@ -92,7 +92,6 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         var categoryId = await IngredientCategoryIdAsync();
         var saltId = await CreateRepository().SaveAsync(
             new RawMaterial { Name = "Salt", Type = RawMaterialType.Ingredient, CategoryId = categoryId, CostBufferPercent = 12m },
-            [],
             brandPrices: null,
             addIns: null,
             Cancellation);
@@ -107,14 +106,12 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         var repository = CreateRepository();
         var saltId = await repository.SaveAsync(
             new RawMaterial { Name = "Salt", Type = RawMaterialType.Ingredient, CategoryId = categoryId, CostBufferPercent = 10m, TargetCostBufferPercent = 10m },
-            [],
             brandPrices: null,
             addIns: null,
             Cancellation);
 
         await repository.SaveAsync(
             new RawMaterial { Id = saltId, Name = "Salt", Type = RawMaterialType.Ingredient, CategoryId = categoryId, CostBufferPercent = 7m },
-            [],
             brandPrices: null,
             addIns: null,
             Cancellation);

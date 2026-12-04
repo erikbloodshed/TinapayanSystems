@@ -28,7 +28,6 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     private async Task<int> SeedPurchasedIngredientAsync(string name)
     {
         var id = await AddIngredientAsync(name);
-        await AddKilogramUnitAsync(id);
         return id;
     }
 
@@ -42,7 +41,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     private async Task SetAddInsAsync(int madeId, IReadOnlyList<(int IngredientId, decimal Grams)> addIns)
     {
         var made = (await CreateRepository().GetByIdAsync(madeId, Cancellation))!;
-        await CreateRepository().SaveAsync(made, [], brandPrices: null, addIns, Cancellation);
+        await CreateRepository().SaveAsync(made, brandPrices: null, addIns, Cancellation);
     }
 
     [Test]
@@ -50,7 +49,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water"); // never priced: its cost stays 0
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
 
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m), (waterId, 500m)], weightLossPercent: 20m);
 
@@ -63,8 +62,8 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var ubeId = await SeedPurchasedIngredientAsync("Ube Flavor");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
-        await SetPriceAsync(ubeId, await KilogramUnitIdAsync(ubeId), 900m);
+        await SetKilogramPriceAsync(sugarId, 90m);
+        await SetKilogramPriceAsync(ubeId, 900m);
         var syrupId = await AddMadeIngredientAsync("Ube Syrup", [(sugarId, 1000m)]);
         var recipeId = await RecipeIdOfAsync(syrupId);
 
@@ -114,14 +113,14 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     {
         // sugar -> syrup -> caramel, each made ingredient made from a recipe holding the one before it.
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
         var caramelId = await AddMadeIngredientAsync("Caramel", [(syrupId, 1000m)]);
 
         (await GetIngredientAsync(syrupId)).CostPerBaseUnit.Should().Be(0.09m);
         (await GetIngredientAsync(caramelId)).CostPerBaseUnit.Should().Be(0.09m);
 
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 180m);
+        await SetKilogramPriceAsync(sugarId, 180m);
 
         (await GetIngredientAsync(syrupId)).CostPerBaseUnit.Should().Be(0.18m);
         (await GetIngredientAsync(caramelId)).CostPerBaseUnit.Should().Be(0.18m);
@@ -132,7 +131,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
         var toppingId = await AddRecipeAsync("Syrup Topping", [(syrupId, 100m)]);
 
@@ -147,7 +146,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     public async Task Editing_weight_loss_percent_recomputes_CostPerGram_from_the_current_recipe()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
 
         var syrup = await GetIngredientAsync(syrupId);
@@ -163,7 +162,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water");
-        await SetPriceAsync(sugarId, await KilogramUnitIdAsync(sugarId), 90m);
+        await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
         var thinId = await AddRecipeAsync("Thin Syrup", [(sugarId, 1000m), (waterId, 1000m)]);
 
@@ -207,7 +206,6 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
                 WeightLossPercent = 30m,
                 SubAssemblyId = await RecipeIdOfAsync(thinId),
             },
-            [],
             brandPrices: null,
             addIns: null,
             Cancellation);
@@ -271,7 +269,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
             CategoryId = await MadeCategoryIdAsync(),
         };
 
-        var act = () => CreateRepository().SaveAsync(made, [], brandPrices: null, addIns: null, Cancellation);
+        var act = () => CreateRepository().SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Pick the sub-assembly it's made from.");
     }
@@ -299,8 +297,8 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
             Name = "Simple Syrup", Source = RawMaterialSource.Made, WeightLossPercent = 0m, CategoryId = categoryId, SubAssemblyId = subAssemblyId,
         };
 
-        var own = () => CreateRepository().SaveAsync(MadeFrom(ownId), [], brandPrices: null, addIns: null, Cancellation);
-        var set = () => CreateRepository().SaveAsync(MadeFrom(setId), [], brandPrices: null, addIns: null, Cancellation);
+        var own = () => CreateRepository().SaveAsync(MadeFrom(ownId), brandPrices: null, addIns: null, Cancellation);
+        var set = () => CreateRepository().SaveAsync(MadeFrom(setId), brandPrices: null, addIns: null, Cancellation);
 
         await own.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Cheese Roll's own, so a made ingredient can't be made from it*");
         await set.Should().ThrowAsync<BusinessRuleException>().WithMessage("Gift Set is a packaging set*");

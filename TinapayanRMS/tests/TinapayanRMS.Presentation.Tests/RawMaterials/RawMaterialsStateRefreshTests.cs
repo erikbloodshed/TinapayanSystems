@@ -28,14 +28,15 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     public Task Reloading_keeps_the_selection_and_unsaved_edits_and_adds_a_unit_of_measure_created_on_another_tab() => UiThread.RunAsync(async () =>
     {
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await SetPackPriceAsync(flourId, bagId, 25000m, 1250m);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
         state.EditingName = "Flour (unsaved rename)";
         var selected = state.SelectedRawMaterial;
-        var pickedUnit = state.Units.Rows.Single().Unit.UnitOfMeasure;
+        var pickedUnit = state.UnitsOfMeasure.Single(u => u.Id == bagId);
 
         await SeedUnitOfMeasureAsync("sack", "sk");
         await state.LoadCommand.ExecuteAsync();
@@ -45,7 +46,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.RawMaterials.Should().ContainSingle().Which.Should().BeSameAs(selected);
         state.SelectedRawMaterial.Should().BeSameAs(selected);
         state.UnitsOfMeasure.Should().Contain(unit => ReferenceEquals(unit, pickedUnit));
-        state.Units.Rows.Single().Unit.UnitOfMeasure.Should().BeSameAs(pickedUnit, "the grid's unit cell still finds the unit it shows");
+        state.PurchaseCost.BrandPriceRows.Single().PackKey.Should().Be(bagId, "the grid's pack cell still finds the unit it shows");
         state.EditingName.Should().Be("Flour (unsaved rename)");
         state.UnitsOfMeasure.Select(u => u.Name).Should().Equal("bag", "sack");
     });
@@ -97,7 +98,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     public Task Reloading_shows_a_unit_renamed_on_another_tab_without_reloading_the_form() => UiThread.RunAsync(async () =>
     {
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        var flourId = await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await SetPackPriceAsync(flourId, bagId, 25000m, 1250m);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
@@ -108,9 +110,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.LoadCommand.ExecuteAsync();
 
         state.SelectedRawMaterial!.Id.Should().Be(flourId);
-        state.SelectedRawMaterial.Units.Should().ContainSingle().Which.UnitOfMeasure!.Abbreviation.Should().Be("bg", "the row shows the renamed unit");
-        var row = state.Units.Rows.Should().ContainSingle().Subject;
-        (row.Abbreviation, row.BaseEquivalentText).Should().Be(("bg", "25,000 g"));
+        state.PurchaseCost.PurchaseUnitOptions.Single(o => o.Key == bagId).Abbreviation.Should().Be("bg", "the pack shows the renamed unit");
         state.EditingName.Should().Be("Flour (unsaved rename)", "re-pointing the selection must not reload the form");
     });
 
@@ -124,7 +124,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             flourId,
             [new RawMaterialBrandPrice { Brand = "Gold Medal", Price = 0.05m }, new RawMaterialBrandPrice { Brand = "Wellington", Price = 0.04m }],
             Cancellation);
-        await SetPriceAsync(sugarId, null, 0.09m);
+        await SetPriceAsync(sugarId, 0.09m);
         await SeedMadeIngredientAsync("Butter Icing", (flourId, 100m), (sugarId, 50m));
         await SeedMadeIngredientAsync("Syrup", (sugarId, 100m));
         var state = CreateState();
@@ -156,7 +156,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             flourId,
             [new RawMaterialBrandPrice { Brand = "Gold Medal", Price = 0.05m }, new RawMaterialBrandPrice { Brand = "Wellington", Price = 0.04m }],
             Cancellation);
-        await SetPriceAsync(sugarId, null, 0.09m);
+        await SetPriceAsync(sugarId, 0.09m);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
         await SelectAsync(state, state.RawMaterials.Single(m => m.Id == flourId));
@@ -180,7 +180,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task Unsaved_units_survive_a_reload_and_show_a_unit_renamed_on_another_tab() => UiThread.RunAsync(async () =>
+    public Task An_unsaved_price_survives_a_reload_and_shows_a_pack_renamed_on_another_tab() => UiThread.RunAsync(async () =>
     {
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedPurchasedIngredientAsync("Flour");
@@ -188,26 +188,20 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
-        await AddUnitAsync(state, bagId, 25000m);
-        var brand = AddBrandPrice(state, "Gold Medal", "bag", 1250m);
+        var brand = AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m);
 
         await RenameAbbreviationAsync(bagId, "bg");
         await state.LoadCommand.ExecuteAsync();
 
-        var row = state.Units.Rows.Should().ContainSingle().Subject;
-        row.Unit.Id.Should().Be(0, "the unit still isn't saved");
-        (row.Abbreviation, row.BaseEquivalentText).Should().Be(("bg", "25,000 g"));
         state.PurchaseCost.BrandPriceRows.Should().ContainSingle().Which.Should().BeSameAs(brand, "the unsaved brand stays");
         state.PurchaseCost.PurchaseUnitOptions.Single(o => o.Key == brand.PackKey).Abbreviation.Should().Be("bg", "the unit picked stays picked");
     });
 
 
     [Test]
-    public Task One_save_adds_a_new_material_with_its_alternative_units_and_a_price_in_one_of_them() => UiThread.RunAsync(async () =>
+    public Task One_save_adds_a_new_material_with_a_price_in_a_bag_and_Per_starts_on_the_bag() => UiThread.RunAsync(async () =>
     {
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        var packId = await SeedUnitOfMeasureAsync("pack", "pack");
-        var trayId = await SeedUnitOfMeasureAsync("tray", "tray");
         await SeedCategoryAsync("Dry goods");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -216,11 +210,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingName = "Flour";
         PickCategory(state);
         state.ShowPurchaseSetup.Should().BeTrue("a new purchased material can be priced before it's saved");
-        await AddUnitAsync(state, bagId, 25000m);
-        AddBrandPrice(state, "Gold Medal", "bag", 1250m);
-
-        await AddUnitAsync(state, packId, 1000m);
-        await AddUnitAsync(state, trayId, 500m);
+        AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m);
         await state.SaveCommand.ExecuteAsync();
 
         await Settle.UntilAsync(state, () => state.PriceLog.Entries.Count == 1 && state.PurchaseCost.BrandPriceRows.Count == 1,
@@ -228,13 +218,11 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("Flour was saved.", "a toast says so");
         state.SelectedRawMaterial!.Name.Should().Be("Flour", "saving a new material selects it");
-        state.Units.Rows.Select(r => (r.UnitName, r.Unit.Id > 0)).Should().Equal(
-            [("bag", true), ("pack", true), ("tray", true)], "a material can have any number of alternative units");
         state.PriceLog.Entries.Single().Entry.PackUnitId.Should().Be(bagId, "the price is bought in a bag of its own");
         state.PriceLog.Entries.Single().Brand.Should().Be("Gold Medal");
         var brand = state.PurchaseCost.BrandPriceRows.Single();
         (brand.Brand, brand.PackKey, brand.Quantity, brand.Price).Should().Be(("Gold Medal", bagId, 25000m, 1250m), "the form reloads what was saved");
-        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag", "the header's costs are in the Per unit, the dearest brand's");
+        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g", "the header's costs are in the Per unit, the dearest brand's pack");
         state.PurchaseCost.CurrentCostText.Should().Be("1,250.00");
         state.CanChangeTypeAndSource.Should().BeFalse();
     });
@@ -266,7 +254,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
 
     [Test]
-    public Task A_pack_needs_no_alternative_unit_and_one_save_saves_it_with_its_contents() => UiThread.RunAsync(async () =>
+    public Task A_pack_is_saved_with_its_contents_in_one_save() => UiThread.RunAsync(async () =>
     {
         await SeedUnitOfMeasureAsync("bag", "bag");
         var sackId = await SeedUnitOfMeasureAsync("sack", "sk");
@@ -285,7 +273,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         // The grid's add row edits the screen's own row.
         var brand = state.PurchaseCost.NewBrandPriceRow();
         brand.PackKey = sackId;
-        state.Units.Rows.Should().BeEmpty("a pack is the price's own, not an alternative unit");
         brand.IsContentsFixed.Should().BeFalse();
         brand.ContentsUnitKey.Should().Be(kilogramId, "contents start in the largest unit they can be in");
         brand.Quantity.Should().BeNull("the sack holds nothing until its contents are typed");
@@ -301,8 +288,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await Settle.UntilAsync(state, () => state.PriceLog.Entries.Count == 1 && state.PurchaseCost.BrandPriceRows.Count == 1,
             () => $"price rows={state.PriceLog.Entries.Count}, brands={state.PurchaseCost.BrandPriceRows.Count}, error={state.ErrorMessage ?? "none"}");
         state.ErrorMessage.Should().BeNull();
-        state.Units.Rows.Should().BeEmpty();
         state.PriceLog.Entries.Single().UnitName.Should().Be("sack of 25 kg");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("sack of 25 kg", "Per starts on the costed price's pack, named as it's typed");
         var reloaded = state.PurchaseCost.BrandPriceRows.Single();
         (reloaded.PackKey, reloaded.ContentsQuantity, reloaded.ContentsUnitKey, reloaded.Quantity).Should().Be((sackId, 25m, kilogramId, 25000m));
     });
@@ -330,7 +317,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         brand.PackKey = bagId;
         brand.Quantity.Should().Be(25000m, "the bag's contents are as they were typed");
-        state.Units.Rows.Should().BeEmpty();
     });
 
 
@@ -351,7 +337,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
         state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal from Mill B, the dearest of 2 prices.");
         state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Contain(["Gold Medal from Mill A", "Gold Medal from Mill B"]);
-        state.Units.Rows.Should().BeEmpty();
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram", "bag of 25,000 g", "bag of 20,000 g"], "Per offers each bag by its size");
 
         await state.SaveCommand.ExecuteAsync();
 
@@ -421,7 +407,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var kilogramId = await SeedUnitOfMeasureAsync("kilogram", "kg");
         var sackId = await SeedUnitOfMeasureAsync("sack", "sk");
         var flourId = await SeedPurchasedIngredientAsync("Flour");
-        await SetPriceAsync(flourId, null, 0.04m);
+        await SetPriceAsync(flourId, 0.04m);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
         await SelectAsync(state, state.RawMaterials.Single());
@@ -447,22 +433,29 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         row.CostPerBaseUnit.Should().Be(0.0372m, "₱930 for 25 kg is ₱0.0372 a gram");
     });
 
-    // Per starts on the costed price's pack only when the alternative unit of that name holds what the pack does: shown per
-    // the 25 kg case beside a 20 kg case's price, the buffered cost would read as that case's.
+    // Per starts on the pack of the price the cost comes from, by its size: shown per a 25 kg case beside a 20 kg case's price,
+    // the buffered cost would read as the wrong case's.
     [Test]
-    public Task Per_starts_on_the_base_unit_when_the_costed_pack_isnt_the_size_of_the_alternative_unit_of_its_name() => UiThread.RunAsync(async () =>
+    public Task Per_starts_on_the_costed_prices_pack_when_one_unit_is_priced_in_two_sizes() => UiThread.RunAsync(async () =>
     {
         var caseId = await SeedUnitOfMeasureAsync("case", "cs");
-        var flourId = await SeedPurchasedIngredientAsync("Flour", (caseId, 25000m));
-        await SetPackPriceAsync(flourId, caseId, 20000m, 1100m);
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await CreateBrandPriceRepository().SetAsync(
+            flourId,
+            [
+                new RawMaterialBrandPrice { Brand = "Big", PackUnitId = caseId, BaseUnitsPerPack = 25000m, ContentsQuantity = 25000m, Price = 1250m },
+                new RawMaterialBrandPrice { Brand = "Small", PackUnitId = caseId, BaseUnitsPerPack = 20000m, ContentsQuantity = 20000m, Price = 1100m },
+            ],
+            Cancellation);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
 
-        state.PurchaseCost.BufferedCostUnitOptions.Should().Contain(o => o.Key == caseId, "the alternative unit case is a Per choice");
-        state.PurchaseCost.BufferedCostUnit!.Key.Should().Be(PurchaseUnitChoice.BaseUnitKey, "the price is for a case of 20 kg, the unit a case of 25");
-        state.PurchaseCost.PurchaseCostText.Should().Be("0.0550", "₱1,100 for 20,000 g");
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram", "case of 25,000 g", "case of 20,000 g");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("case of 20,000 g", "₱1,100 for 20,000 g is the dearest, ₱0.055 a gram");
+        state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
+        state.History.IsDirty.Should().BeFalse("where Per starts is nothing to save");
     });
 
     [Test]
@@ -591,15 +584,14 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     public Task A_rejected_save_saves_nothing_and_keeps_every_edit() => UiThread.RunAsync(async () =>
     {
         await SeedPurchasedIngredientAsync("Flour");
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await state.NewCommand.ExecuteAsync();
         state.EditingName = "Flour"; // already taken
         PickCategory(state);
-        await AddUnitAsync(state, bagId, 25000m);
-        AddBrandPrice(state, "Gold Medal", "bag", 1250m);
+        AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m);
 
         await state.SaveCommand.ExecuteAsync();
 
@@ -607,7 +599,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.SuccessMessage.Should().BeNull("nothing was saved");
         state.SelectedRawMaterial.Should().BeNull();
         state.CanChangeTypeAndSource.Should().BeTrue("the material still isn't saved");
-        state.Units.Rows.Should().ContainSingle().Which.UnitName.Should().Be("bag");
         state.PurchaseCost.BrandPriceRows.Should().ContainSingle().Which.Price.Should().Be(1250m);
 
         await using var dbContext = CreateDbContext();
@@ -695,16 +686,15 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
 
     [Test]
-    public Task Saving_a_price_in_an_alternative_unit_records_the_unit_and_prices_the_ingredient_per_gram() => UiThread.RunAsync(async () =>
+    public Task Saving_a_price_in_a_pack_records_the_pack_and_prices_the_ingredient_per_gram() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
         var packId = await SeedUnitOfMeasureAsync("pack", "pack");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m), (packId, 1000m));
+        await SeedPurchasedIngredientAsync("Flour");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
-        AddBrandPrice(state, null, "pack", 60m);
+        AddBrandPrice(state, null, "pack", 60m, contents: 1000m);
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0600", "the cost per gram is worked out as the price is typed");
         await state.SaveCommand.ExecuteAsync();
 
@@ -720,15 +710,15 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     [Test]
     public Task The_material_is_costed_at_the_dearest_brand_and_the_summary_says_which() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        var packId = await SeedUnitOfMeasureAsync("pack", "pack");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m), (packId, 1000m));
+        await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("pack", "pack");
+        await SeedPurchasedIngredientAsync("Flour");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
-        AddBrandPrice(state, "Gold Medal", "bag", 900m); // ₱0.036/g
-        AddBrandPrice(state, "Wellington", "pack", 40m); // ₱0.04/g
+        AddBrandPrice(state, "Gold Medal", "bag", 900m, contents: 25000m); // ₱0.036/g
+        AddBrandPrice(state, "Wellington", "pack", 40m, contents: 1000m); // ₱0.04/g
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0400");
         state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Wellington, the dearest of 2 prices.");
 
@@ -756,8 +746,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.PurchaseCost.RemoveBrandPriceCommand.ExecuteAsync();
 
         state.PurchaseCost.BrandPriceRows.Should().BeEmpty();
-        state.Units.Rows.Should().BeEmpty();
         state.PurchaseCost.PurchaseCostText.Should().Be("—");
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram"], "the sack goes from Per with its price");
     });
 
     [Test]
@@ -1126,16 +1116,15 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
 
     [Test]
-    public Task New_after_an_unsaved_new_material_starts_with_no_units_price_or_bom_lines() => UiThread.RunAsync(async () =>
+    public Task New_after_an_unsaved_new_material_starts_with_no_price_or_bom_lines() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedPurchasedIngredientAsync("Sugar");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await state.NewCommand.ExecuteAsync();
-        await AddUnitAsync(state, bagId, 25000m);
-        AddBrandPrice(state, null, "bag", 90m);
+        AddBrandPrice(state, null, "bag", 90m, contents: 25000m);
         state.ChangeSource(RawMaterialSource.Made);
         state.Recipe.AddIns.Add(new IngredientLineRow { IngredientId = state.Ingredients.Single().Id, Grams = 100m });
 
@@ -1144,43 +1133,93 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var fresh = state.View.Form!;
 
         fresh.Should().NotBeSameAs(state);
-        fresh.Units.Rows.Should().BeEmpty();
         fresh.PurchaseCost.PurchaseUnitOptions.Select(o => o.Name).Should().Equal("gram", "bag");
         fresh.PurchaseCost.BrandPriceRows.Should().BeEmpty();
         fresh.PurchaseCost.PurchaseCostText.Should().Be("—");
         fresh.Recipe.AddIns.Should().BeEmpty();
-        state.Units.Rows.Should().ContainSingle("the unsaved one keeps its own");
+        state.PurchaseCost.BrandPriceRows.Should().ContainSingle("the unsaved one keeps its own");
     });
 
     [Test]
     public Task The_usage_example_converts_the_quantity_to_grams_and_costs_it() => UiThread.RunAsync(async () =>
     {
+        await SeedUnitOfMeasureAsync("kilogram", "kg");
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        var flourId = await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
-        var factory = CreateDbContextFactory();
-        var bagUnitId = (await new RawMaterialUnitRepository(factory).GetForRawMaterialAsync(flourId, Cancellation)).Single().Id;
-        await SetPriceAsync(flourId, bagUnitId, 1250m); // ₱0.05/g
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await SeedPurchasedIngredientAsync("Sugar");
+        await SetPackPriceAsync(flourId, bagId, 25000m, 1250m); // ₱0.05/g
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.UsageExample.Pick(state.RawMaterials.Single());
+        await SelectAsync(state, state.RawMaterials.Single(m => m.Id == flourId));
+
+        // The form's own material offers the packs it's priced in, beside its standard units, and starts on the largest.
+        state.UsageExample.UnitOptions.Select(o => (o.Name, o.BaseUnitsPerUnit)).Should().Equal(("gram", 1m), ("kilogram", 1000m), ("bag of 25,000 g", 25000m));
+        state.UsageExample.Unit!.Name.Should().Be("bag of 25,000 g");
         state.UsageExample.Quantity = 2m;
-        state.UsageExample.Unit = state.UsageExample.UnitOptions.Single(o => o.Name == "bag");
 
         await state.UsageExample.CalculateCommand.ExecuteAsync();
 
         state.UsageExample.Result.Should().NotBeNull();
-        state.UsageExample.Result!.Title.Should().Be("Cost for 2 bag of Flour");
+        state.UsageExample.Result!.Title.Should().Be("Cost for 2 bag of 25,000 g of Flour");
         state.UsageExample.Result.QuantityInBaseUnits.Should().Be(50000m);
         state.UsageExample.Result.BaseUnitAbbreviation.Should().Be("g");
         state.UsageExample.Result.CostPerBaseUnit.Should().Be(0.05m);
         state.UsageExample.Result.TotalCost.Should().Be(2500m);
+
+        // Another material picked there offers its base and standard units: its prices aren't the form's.
+        state.UsageExample.Pick(state.RawMaterials.Single(m => m.Name == "Sugar"));
+        state.UsageExample.UnitOptions.Select(o => o.Name).Should().Equal("gram", "kilogram");
+    });
+
+    [Test]
+    public Task The_usage_examples_units_follow_a_unit_of_measure_added_in_Settings() => UiThread.RunAsync(async () =>
+    {
+        await SeedUnitOfMeasureAsync("kilogram", "kg");
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+        await SelectAsync(state, state.RawMaterials.Single(m => m.Id == flourId));
+        state.UsageExample.UnitOptions.Select(o => o.Name).Should().Equal("gram", "kilogram");
+
+        // Settings adds a pound: the load leaves Flour's row as it was, and the example still offers it.
+        await SeedUnitOfMeasureAsync("pound", "lb");
+        await state.LoadCommand.ExecuteAsync();
+
+        state.UsageExample.UnitOptions.Select(o => o.Name).Should().Equal("gram", "kilogram", "pound");
+        state.UsageExample.Unit!.Name.Should().Be("kilogram", "it started on the largest and stays there");
+    });
+
+    [Test]
+    public Task Per_follows_its_pack_as_the_packs_contents_are_retyped() => UiThread.RunAsync(async () =>
+    {
+        await SeedUnitOfMeasureAsync("kilogram", "kg");
+        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        var flourId = await SeedPurchasedIngredientAsync("Flour");
+        await SetPackPriceAsync(flourId, bagId, 25000m, 1250m);
+        var state = CreateState();
+        await state.LoadCommand.ExecuteAsync();
+        await SelectAsync(state, state.RawMaterials.Single(m => m.Id == flourId));
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g");
+        var row = state.PurchaseCost.BrandPriceRows.Single();
+
+        // Each keystroke makes another size of the bag: Per stays on it, rather than falling back to the gram.
+        row.ContentsQuantity = 2m;
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 2 g");
+        row.ContentsQuantity = 20000m;
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 20,000 g");
+
+        // Emptied on the way to another size, the bag isn't offered and Per shows the gram, then goes back to the bag.
+        row.ContentsQuantity = null;
+        state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue();
+        row.ContentsQuantity = 30000m;
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 30,000 g");
     });
 
     [Test]
     public Task A_cost_buffer_is_saved_with_the_material_as_a_fixed_buffered_cost_that_prices_dont_move() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedCategoryAsync("Dry goods");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -1190,14 +1229,13 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.EditingBufferedCost.Should().BeNull();
         state.EditingName = "Flour";
         PickCategory(state);
-        await AddUnitAsync(state, bagId, 25000m);
-        var brand = AddBrandPrice(state, null, "bag", 1250m);
+        var brand = AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
         state.PurchaseCost.TypedCostBufferPercent = 5m;
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m, "typing the percent puts it on top of the dearest brand");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0500");
-        state.PurchaseCost.BufferedCostUnit!.Key.Should().Be(PurchaseUnitChoice.BaseUnitKey, "a new material starts on its base unit");
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag");
-        state.PurchaseCost.PurchaseBufferedCostText.Should().Contain("1,312.50/bag");
+        state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue("a new material starts on its base unit");
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
+        state.PurchaseCost.PurchaseBufferedCostText.Should().Contain("1,312.50/bag of 25,000 g");
         brand.BufferPercent.Should().Be(5m, "the brand's Buffer % column is the buffered cost over its price");
         brand.CostPerBaseUnit.Should().Be(0.05m, "the brand's Unit Price: ₱1,250 a bag of 25,000 g");
 
@@ -1209,9 +1247,9 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.SelectedRawMaterial!.CostBufferPercent.Should().Be(5m);
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(5m, "the form reloads what was saved");
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m);
-        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag", "a saved material starts on its dearest brand's unit");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g", "a saved material starts on its dearest brand's pack");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1312.5m);
-        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag");
+        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g");
         state.PurchaseCost.CurrentCostText.Should().Be("1,250.00");
         state.PurchaseCost.BufferedCostText.Should().Be("1,312.50");
 
@@ -1220,7 +1258,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.HeaderCostUnitText.Should().Be("g");
         state.PurchaseCost.CurrentCostText.Should().Be("0.0500");
         state.PurchaseCost.BufferedCostText.Should().Be("0.0525");
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag");
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
         state.PurchaseCost.BufferedCostWarningText.Should().BeEmpty();
 
         // The bag goes up to ₱1,500 (₱0.06/g): the buffered cost stays, the % follows it over the new price, and the
@@ -1264,31 +1302,28 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task A_kilogram_of_an_ingredient_is_1000_grams_as_its_picked_and_isnt_typed() => UiThread.RunAsync(async () =>
+    public Task A_kilogram_of_an_ingredient_is_1000_grams_as_a_pack_and_in_Per() => UiThread.RunAsync(async () =>
     {
         var kilogramId = await SeedUnitOfMeasureAsync("kilogram", "kg");
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
         await state.NewCommand.ExecuteAsync();
 
-        // In the Alternative Units grid's add row.
-        var kilogram = state.Units.NewRow();
-        kilogram.UnitOfMeasureId = kilogramId;
-        (kilogram.BaseUnitsPerUnit, kilogram.CanTypeMultiplier).Should().Be((1000m, false));
-        var bag = state.Units.NewRow();
-        bag.UnitOfMeasureId = bagId;
-        (bag.BaseUnitsPerUnit, bag.CanTypeMultiplier).Should().Be((0m, true), "a bag's size is the material's own to type");
+        // Per offers the kilogram, a standard unit of the gram's kind, and not the bag, whose size is a price's to say.
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => (o.Name, o.BaseUnitsPerUnit)).Should().Equal(("gram", 1m), ("kilogram", 1000m));
 
-        // Picked as a Purchase Cost Setup row's pack, it holds one kilogram, and adds no unit.
+        // Picked as a Purchase Cost Setup row's pack, it holds one kilogram, and Per has it once.
         var brand = state.PurchaseCost.NewBrandPriceRow();
         brand.PackKey = kilogramId;
+        brand.Price = 50m;
+        state.PurchaseCost.BrandPriceRows.Add(brand);
         (brand.Quantity, brand.IsContentsFixed).Should().Be((1000m, true));
-        state.Units.Rows.Should().BeEmpty();
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram", "kilogram");
     });
 
     [Test]
-    public Task A_length_unit_of_packaging_measured_in_a_length_is_fixed_as_its_picked_and_saved_that_way() => UiThread.RunAsync(async () =>
+    public Task A_length_unit_of_packaging_measured_in_a_length_holds_its_fixed_size_as_a_pack_and_in_Per() => UiThread.RunAsync(async () =>
     {
         var millimeterId = await SeedUnitOfMeasureAsync("millimeter", "mm");
         var meterId = await SeedUnitOfMeasureAsync("meter", "m");
@@ -1304,34 +1339,19 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingCategory = state.CategoryOptions.Single(c => c.Id == tapesId);
         state.ChangeBaseUnit(state.UnitsOfMeasure.Single(u => u.Id == millimeterId));
 
-        // In the Alternative Units grid's add row: metric to metric, and English to metric.
-        var meter = state.Units.NewRow();
-        meter.UnitOfMeasureId = meterId;
-        (meter.BaseUnitsPerUnit, meter.CanTypeMultiplier).Should().Be((1000m, false));
-        var inch = state.Units.NewRow();
-        inch.UnitOfMeasureId = inchId;
-        (inch.BaseUnitsPerUnit, inch.CanTypeMultiplier).Should().Be((25.4m, false));
-        var roll = state.Units.NewRow();
-        roll.UnitOfMeasureId = rollId;
-        (roll.BaseUnitsPerUnit, roll.CanTypeMultiplier).Should().Be((0m, true), "a roll's length is the material's own to type");
+        // Per offers the standard units of the millimetre's kind, metric and English, largest first.
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => (o.Name, o.BaseUnitsPerUnit)).Should().Equal(
+            ("millimeter", 1m), ("meter", 1000m), ("inch", 25.4m));
 
-        // Picked as a Purchase Cost Setup row's pack, it holds one meter, and adds no unit.
-        var brand = state.PurchaseCost.NewBrandPriceRow();
-        brand.PackKey = meterId;
-        (brand.Quantity, brand.IsContentsFixed).Should().Be((1000m, true));
-        state.Units.Rows.Should().BeEmpty();
-
-        state.Units.Rows.Add(meter);
-        state.Units.Rows.Add(inch);
-        await state.SaveCommand.ExecuteAsync();
-
-        state.ErrorMessage.Should().BeNull();
-        await using var dbContext = CreateDbContext();
-        var saved = await dbContext.RawMaterialUnits
-            .Where(u => u.RawMaterial!.Name == "Scotch Tape")
-            .Select(u => new { u.UnitOfMeasure!.Name, u.BaseUnitsPerUnit })
-            .ToListAsync(Cancellation);
-        saved.Select(u => (u.Name, u.BaseUnitsPerUnit)).Should().BeEquivalentTo([("meter", 1000m), ("inch", 25.4m)]);
+        // Picked as a Purchase Cost Setup row's pack, a meter holds one meter; a roll holds what its contents say, and Per
+        // offers it beside the standard units.
+        var meter = state.PurchaseCost.NewBrandPriceRow();
+        meter.PackKey = meterId;
+        (meter.Quantity, meter.IsContentsFixed).Should().Be((1000m, true));
+        var roll = AddBrandPrice(state, null, "roll", 120m, contents: 50000m);
+        roll.Quantity.Should().Be(50000m);
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("millimeter", "meter", "inch", "roll of 50,000 mm");
+        _ = (inchId, rollId);
     });
 
     [Test]
@@ -1339,7 +1359,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     {
         // A new material's Per unit starts on the base unit, where the cost is a fraction of a centavo: ₱0.0525/g
         // rounded to the centavo would read as ₱0.05/g, under the percent just typed.
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedCategoryAsync("Dry goods");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -1347,25 +1367,24 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.NewCommand.ExecuteAsync();
         state.EditingName = "Flour";
         PickCategory(state);
-        await AddUnitAsync(state, bagId, 25000m);
-        AddBrandPrice(state, null, "bag", 1250m);
+        AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
         state.PurchaseCost.TypedCostBufferPercent = 5m;
 
-        state.PurchaseCost.BufferedCostUnit!.Key.Should().Be(PurchaseUnitChoice.BaseUnitKey);
+        state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue();
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(0.0525m);
         state.PurchaseCost.PurchaseBufferedCostText.Should().Be("0.0525/g is 5% over the dearest price's 0.0500/g.");
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(5m);
 
         // On the bag it's to the centavo, as before.
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag");
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1312.5m);
-        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("1,312.50/bag is 5% over the dearest price's 1,250.00/bag.");
+        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("1,312.50/bag of 25,000 g is 5% over the dearest price's 1,250.00/bag of 25,000 g.");
     });
 
     [Test]
     public Task A_saved_buffered_cost_rounded_to_four_places_doesnt_read_as_under_an_unchanged_dearest_brand() => UiThread.RunAsync(async () =>
     {
-        var boxId = await SeedUnitOfMeasureAsync("box", "box");
+        await SeedUnitOfMeasureAsync("box", "box");
         await SeedCategoryAsync("Dry goods");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -1376,8 +1395,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.EditingCostBufferPercent = 0m;
         state.EditingName = "Cello Sheet";
         PickCategory(state);
-        await AddUnitAsync(state, boxId, 240m);
-        AddBrandPrice(state, null, "box", 170m);
+        AddBrandPrice(state, null, "box", 170m, contents: 240m);
         state.PurchaseCost.BufferedCostWarningText.Should().BeEmpty();
 
         await state.SaveCommand.ExecuteAsync();
@@ -1402,16 +1420,16 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     [Test]
     public Task The_buffered_cost_is_typed_in_the_picked_unit_kept_per_base_unit_unrounded_and_only_rounded_for_show() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedCategoryAsync("Dry goods");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await state.NewCommand.ExecuteAsync();
-        await AddUnitAsync(state, bagId, 25000m);
-        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram", "bag");
+        var brand = AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
+        state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram", "bag of 25,000 g");
 
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag");
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
         state.PurchaseCost.EditingBufferedCostInUnit = 1297.37m;
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0518948m, "₱1,297.37 over 25,000 g, not rounded");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1297.37m);
@@ -1420,12 +1438,12 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(0.0519m, "shown to 4 decimals on the base unit, where a centavo is too coarse");
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0518948m, "which only rounds what's shown");
 
-        // Removing the bag takes the picker back to the base unit.
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag");
-        state.Units.SelectedRow = state.Units.Rows.Single();
-        await state.Units.DeleteCommand.ExecuteAsync();
+        // Removing the bag's price takes the picker back to the base unit.
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
+        state.PurchaseCost.SelectedBrandPriceRow = brand;
+        await state.PurchaseCost.RemoveBrandPriceCommand.ExecuteAsync();
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram");
-        state.PurchaseCost.BufferedCostUnit!.Key.Should().Be(PurchaseUnitChoice.BaseUnitKey);
+        state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue();
     });
 
     [Test]
@@ -1490,7 +1508,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             flour.CostBufferPercent = 5m;
             await dbContext.SaveChangesAsync(Cancellation);
         }
-        await SetPriceAsync(flourId, null, 930m);
+        await SetPriceAsync(flourId, 930m);
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -1533,7 +1551,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             flour.CostBufferPercent = 5m;
             await dbContext.SaveChangesAsync(Cancellation);
         }
-        await SetPriceAsync(flourId, null, 0.05m); // ₱0.05/g, ₱0.0525/g buffered
+        await SetPriceAsync(flourId, 0.05m); // ₱0.05/g, ₱0.0525/g buffered
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -1679,14 +1697,14 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     [Test]
     public Task New_starts_a_purchased_ingredient_with_the_other_pickers_empty_and_the_numbers_kept() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
+        await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedPurchasedIngredientAsync("Flour");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         // Flour, saved with a buffer of its own, in the preview tab with nothing unsaved: New takes the tab's place.
         await SelectAsync(state, state.RawMaterials.Single());
-        AddBrandPrice(state, null, "bag", 1250m);
+        AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
         state.PurchaseCost.EditingCostBufferPercent = 5m;
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
@@ -1754,14 +1772,14 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     [Test]
     public Task Deleting_a_material_closes_its_tab() => UiThread.RunAsync(async () =>
     {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
+        await SeedUnitOfMeasureAsync("bag", "bag");
+        await SeedPurchasedIngredientAsync("Flour");
         var state = CreateState();
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
-        AddBrandPrice(state, null, "bag", 1250m);
+        AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
 
         await state.DeleteCommand.ExecuteAsync();
 
@@ -1966,105 +1984,12 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingCategory.Should().BeNull("deleting the picker's text leaves the material with no category");
     });
 
-    [Test]
-    public Task A_unit_typed_into_the_grid_names_itself_and_a_multiplier_corrected_there_moves_no_price() => UiThread.RunAsync(async () =>
-    {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bg");
-        await SeedCategoryAsync("Dry goods");
-        var state = CreateState();
-        await state.LoadCommand.ExecuteAsync();
-        await state.NewCommand.ExecuteAsync();
 
-        // The add row's own item, before the grid commits it: it names its unit as soon as one is picked.
-        var row = state.Units.NewRow();
-        row.UnitOfMeasureId = bagId;
-        row.BaseUnitsPerUnit = 25000m;
-        (row.UnitName, row.Abbreviation, row.BaseEquivalentText).Should().Be(("bag", "bg", "25,000 g"));
 
-        state.Units.Rows.Add(row);
-        var brand = AddBrandPrice(state, null, "bag", 1000m, contents: 25000m);
-        brand.Quantity.Should().Be(25000m);
 
-        // A multiplier corrected in the grid isn't the price's: its bag holds what was typed with it.
-        row.BaseUnitsPerUnit = 20000m;
-        brand.Quantity.Should().Be(25000m);
-        state.PurchaseCost.PurchaseCostText.Should().Be("0.0400");
-    });
 
     [Test]
-    [Arguments(false, true, "Pick a unit for every alternative unit, or remove the empty row.")]
-    [Arguments(true, false, "Enter how many g are in one bag (Alternative Units).")]
-    public Task Save_refuses_a_half_filled_unit_row_and_saves_nothing(bool pickUnit, bool typeMultiplier, string message) => UiThread.RunAsync(async () =>
-    {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedCategoryAsync("Dry goods");
-        var state = CreateState();
-        await state.LoadCommand.ExecuteAsync();
-
-        await state.NewCommand.ExecuteAsync();
-        state.EditingName = "Flour";
-        PickCategory(state);
-        var row = state.Units.NewRow();
-        if (pickUnit)
-        {
-            row.UnitOfMeasureId = bagId;
-        }
-
-        if (typeMultiplier)
-        {
-            row.BaseUnitsPerUnit = 25000m;
-        }
-
-        state.Units.Rows.Add(row);
-
-        await state.SaveCommand.ExecuteAsync();
-
-        state.ErrorMessage.Should().Be(message);
-        state.Units.Rows.Should().ContainSingle("the row stays to be fixed");
-        await using var dbContext = CreateDbContext();
-        (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
-    });
-
-    [Test]
-    public Task Save_refuses_the_same_unit_typed_twice() => UiThread.RunAsync(async () =>
-    {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedCategoryAsync("Dry goods");
-        var state = CreateState();
-        await state.LoadCommand.ExecuteAsync();
-
-        await state.NewCommand.ExecuteAsync();
-        state.EditingName = "Flour";
-        PickCategory(state);
-        await AddUnitAsync(state, bagId, 25000m);
-        await AddUnitAsync(state, bagId, 50000m);
-
-        await state.SaveCommand.ExecuteAsync();
-
-        state.ErrorMessage.Should().Be("This material already has that unit.");
-        await using var dbContext = CreateDbContext();
-        (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();
-    });
-
-    [Test]
-    public Task A_saved_units_multiplier_corrected_in_the_grid_is_saved() => UiThread.RunAsync(async () =>
-    {
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedPurchasedIngredientAsync("Flour", (bagId, 25000m));
-        var state = CreateState();
-        await state.LoadCommand.ExecuteAsync();
-
-        await SelectAsync(state, state.RawMaterials.Single());
-        state.Units.Rows.Single().BaseUnitsPerUnit = 20000m;
-        await state.SaveCommand.ExecuteAsync();
-
-        state.ErrorMessage.Should().BeNull();
-        await using var dbContext = CreateDbContext();
-        (await dbContext.RawMaterialUnits.SingleAsync(Cancellation)).BaseUnitsPerUnit.Should().Be(20000m);
-    });
-
-    [Test]
-    public Task Picking_materials_priced_in_units_of_their_own_in_turn_leaves_nothing_to_save() => UiThread.RunAsync(async () =>
+    public Task Picking_materials_priced_in_packs_of_their_own_in_turn_leaves_nothing_to_save() => UiThread.RunAsync(async () =>
     {
         var trayId = await SeedUnitOfMeasureAsync("tray", "tray");
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
@@ -2077,7 +2002,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         // to save, however often.
         for (var round = 0; round < 5; round++)
         {
-            foreach (var (id, unit) in new[] { (eggId, "tray"), (flourId, "bag") })
+            foreach (var (id, unit) in new[] { (eggId, "tray of 1,800 g"), (flourId, "bag of 25,000 g") })
             {
                 await SelectAsync(state, state.RawMaterials.Single(m => m.Id == id));
                 await state.WhenIdleAsync();
@@ -2100,7 +2025,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         // Picked in the Per box, as its picker does: one undo step.
         recorder.BeginUndoStep();
-        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Key == PurchaseUnitChoice.BaseUnitKey);
+        state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.IsBaseUnit);
         recorder.EndUndoStep();
 
         state.PurchaseCost.HeaderCostUnitText.Should().Be("g");
@@ -2108,17 +2033,17 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.History.CanUndo.Should().BeTrue();
 
         state.TryUndo().Should().BeTrue();
-        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g");
         state.History.IsDirty.Should().BeFalse();
     });
 
-    /// <summary>A purchased ingredient with one alternative unit and one brand priced in it, saved as the screen saves.</summary>
+    /// <summary>A purchased ingredient with one brand priced in a pack holding <paramref name="baseUnitsPerUnit"/> grams, saved as the screen saves.</summary>
     private async Task<int> SeedPricedIngredientAsync(string name, int unitOfMeasureId, decimal baseUnitsPerUnit, decimal price)
     {
-        var id = await SeedPurchasedIngredientAsync(name, (unitOfMeasureId, baseUnitsPerUnit));
+        var id = await SeedPurchasedIngredientAsync(name);
         var repository = new RawMaterialRepository(CreateDbContextFactory());
         var material = (await repository.GetByIdAsync(id, Cancellation))!;
-        await repository.SaveAsync(material, [.. material.Units], [new BrandPriceEntry(null, "House", unitOfMeasureId, baseUnitsPerUnit, null, price)], null, Cancellation);
+        await repository.SaveAsync(material, [new BrandPriceEntry(null, "House", unitOfMeasureId, baseUnitsPerUnit, null, price)], null, Cancellation);
         return id;
     }
 
@@ -2127,19 +2052,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var factory = CreateDbContextFactory();
 
         return RawMaterialsViews.Create(factory).Form!;
-    }
-
-    /// <summary>
-    /// Types an alternative unit into the grid's add row as the grid does: it edits the row the screen hands it
-    /// (NewUnitRow), then adds it to the rows when it's committed. Only Save writes it.
-    /// </summary>
-    private static Task AddUnitAsync(RawMaterialForm state, int unitOfMeasureId, decimal baseUnitsPerUnit)
-    {
-        var row = state.Units.NewRow();
-        row.UnitOfMeasureId = unitOfMeasureId;
-        row.BaseUnitsPerUnit = baseUnitsPerUnit;
-        state.Units.Rows.Add(row);
-        return Task.CompletedTask;
     }
 
     [Test]
@@ -2156,7 +2068,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         // Priced by the piece before the base unit is picked.
         var brand = AddBrandPrice(state, null, "piece", 5m, contents: 1m);
-        state.Units.Rows.Should().BeEmpty();
 
         state.ChangeBaseUnit(state.UnitsOfMeasure.Single(u => u.Id == pieceId));
 
@@ -2166,15 +2077,13 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         state.ErrorMessage.Should().BeNull();
         await using var dbContext = CreateDbContext();
-        (await dbContext.RawMaterialUnits.CountAsync(Cancellation)).Should().Be(0);
         (await dbContext.RawMaterialBrandPrices.SingleAsync(Cancellation)).Should().BeEquivalentTo(new { PackUnitId = (int?)null, BaseUnitsPerPack = 1m, Price = 5m });
     });
 
     /// <summary>
     /// Types a brand into the Purchase Cost Setup grid's add row as the grid does: it edits the row the screen hands it
     /// (NewBrandPriceRow), picking the pack named <paramref name="packName"/>, then adds it to the rows when it's committed.
-    /// A pack whose contents are typed holds <paramref name="contents"/> base units, else as many as the material's
-    /// alternative unit of that name does, else nothing yet. Only Save writes it.
+    /// A pack whose contents are typed holds <paramref name="contents"/> base units, else nothing yet. Only Save writes it.
     /// </summary>
     private static BrandPriceRow AddBrandPrice(
         RawMaterialForm state, string? brand, string packName, decimal price, decimal? contents = null, string? supplier = null)
@@ -2183,7 +2092,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         row.SupplierId = supplier is null ? null : state.PurchaseCost.SupplierPicker.Suppliers.Options.Single(s => s.Name == supplier).Id;
         row.Brand = brand;
         row.PackKey = state.PurchaseCost.PurchaseUnitOptions.Single(o => o.Name == packName).Key;
-        if (!row.IsContentsFixed && (contents ?? state.Units.Rows.FirstOrDefault(r => r.UnitName == packName)?.BaseUnitsPerUnit) is { } baseUnits)
+        if (!row.IsContentsFixed && contents is { } baseUnits)
         {
             row.ContentsUnitKey = PurchaseUnitChoice.BaseUnitKey;
             row.ContentsQuantity = baseUnits;
@@ -2219,7 +2128,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await dbContext.SaveChangesAsync(Cancellation);
     }
 
-    private async Task<int> SeedPurchasedIngredientAsync(string name, params (int UnitOfMeasureId, decimal BaseUnitsPerUnit)[] units)
+    private async Task<int> SeedPurchasedIngredientAsync(string name)
     {
         await using var dbContext = CreateDbContext();
         var category = new RawMaterialCategory { Name = $"{name} goods" };
@@ -2230,7 +2139,6 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             Type = RawMaterialType.Ingredient,
             Category = category,
             Source = RawMaterialSource.Purchased,
-            Units = [.. units.Select(u => new RawMaterialUnit { UnitOfMeasureId = u.UnitOfMeasureId, BaseUnitsPerUnit = u.BaseUnitsPerUnit })],
         };
         dbContext.RawMaterials.Add(ingredient);
         await dbContext.SaveChangesAsync(Cancellation);

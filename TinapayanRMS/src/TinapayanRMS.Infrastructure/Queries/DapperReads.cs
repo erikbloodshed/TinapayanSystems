@@ -80,7 +80,7 @@ internal static class DapperReads
     /// Runs <paramref name="read"/>'s queries on <paramref name="dbContext"/> as of one moment: in the transaction the
     /// context has (a unit of work's or a snapshot's), or else in one of their own at Repeatable Read, which reads every
     /// query as of the first. At Read Committed, each query read afresh, and a save committing between two could show a
-    /// material with units from after it, or a product's add-ins without their section.
+    /// material with brand prices from after it, or a product's add-ins without their section.
     /// </summary>
     public static async Task<T> AsOfOneMomentAsync<T>(this TinapayanRMSDbContext dbContext, Func<Task<T>> read, CancellationToken cancellationToken)
     {

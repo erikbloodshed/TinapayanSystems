@@ -42,7 +42,6 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         ingredient.Name.Should().Be("All-Purpose Flour");
         ingredient.Source.Should().Be(RawMaterialSource.Purchased);
         ingredient.Category.Should().NotBeNull();
-        ingredient.Units.Should().BeEmpty();
     }
 
     [Test]
@@ -107,40 +106,6 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task GetAllAsync_and_GetByIdAsync_include_the_units_largest_first_with_their_unit_of_measure()
-    {
-        var categoryId = await SeedCategoryAsync();
-        var packId = await SeedUnitOfMeasureAsync("pack", "pack");
-        var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
-        await using (var dbContext = CreateDbContext())
-        {
-            dbContext.RawMaterials.Add(new RawMaterial
-            {
-                Name = "Flour",
-                CategoryId = categoryId,
-                Source = RawMaterialSource.Purchased,
-                Units =
-                [
-                    new RawMaterialUnit { UnitOfMeasureId = packId, BaseUnitsPerUnit = 1000m, Description = "Small pack (1 kg)" },
-                    new RawMaterialUnit { UnitOfMeasureId = bagId, BaseUnitsPerUnit = 25000m },
-                ],
-            });
-            await dbContext.SaveChangesAsync(Cancellation);
-        }
-
-        var repository = CreateRepository();
-        var fromAll = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        var byId = await repository.GetByIdAsync(fromAll.Id, Cancellation);
-
-        foreach (var ingredient in new[] { fromAll, byId! })
-        {
-            ingredient.Category.Should().NotBeNull();
-            ingredient.Units.Select(u => u.UnitOfMeasure!.Name).Should().Equal("bag", "pack");
-            ingredient.Units[1].Description.Should().Be("Small pack (1 kg)");
-        }
-    }
-
-    [Test]
     public async Task GetByIdAsync_returns_null_for_a_nonexistent_ingredient()
     {
         (await CreateRepository().GetByIdAsync(999_999, Cancellation)).Should().BeNull();
@@ -159,8 +124,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Source = RawMaterialSource.Purchased,
         }, Cancellation);
         var ingredient = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        var kilogramUnitId = await AddKilogramUnitAsync(ingredient.Id);
-        await SetPriceAsync(ingredient.Id, kilogramUnitId, 90m);
+        await SetKilogramPriceAsync(ingredient.Id, 90m);
 
         ingredient = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
         ingredient.Name = "Refined Sugar";
@@ -172,7 +136,6 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         // A blind dbContext.Set<T>().Update(incoming) regression would overwrite this server-owned
         // field on every plain rename (PLAN.md's documented Phase 6 bug).
         updated.CostPerBaseUnit.Should().Be(0.09m);
-        updated.Units.Should().ContainSingle("a rename leaves the units alone");
     }
 
     [Test]
@@ -225,8 +188,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var repository = CreateRepository();
         await repository.AddAsync(new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased }, Cancellation);
         var ingredient = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
-        var kilogramUnitId = await AddKilogramUnitAsync(ingredient.Id);
-        await SetPriceAsync(ingredient.Id, kilogramUnitId, 50m);
+        await SetKilogramPriceAsync(ingredient.Id, 50m);
 
         await repository.DeleteAsync(ingredient.Id, Cancellation);
 

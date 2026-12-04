@@ -247,14 +247,16 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             var bag = Unit(bagId, 25000m);
             var tray = Unit(trayId, 1500m);
             var roll = Unit(rollId, 1000m);
-            var flour = new RawMaterial { Name = "Flour", Category = category, Source = RawMaterialSource.Purchased, Units = [bag], CostPerBaseUnit = 0.05m };
-            var egg = new RawMaterial { Name = "Egg", Category = category, Source = RawMaterialSource.Purchased, Units = [tray], CostPerBaseUnit = 0.12m };
+            var flour = new RawMaterial { Name = "Flour", Category = category, Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.05m };
+            var egg = new RawMaterial { Name = "Egg", Category = category, Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.12m };
             var ribbon = new RawMaterial
             {
                 Name = "Satin Ribbon", Type = RawMaterialType.Packaging, Category = new RawMaterialCategory { Name = "Ribbons" }, BaseUnitId = centimeterId,
-                Units = [roll], CostPerBaseUnit = 0.045m,
+                CostPerBaseUnit = 0.045m,
             };
+            (bag.RawMaterial, tray.RawMaterial, roll.RawMaterial) = (flour, egg, ribbon);
             dbContext.RawMaterials.AddRange(flour, egg, ribbon);
+            dbContext.RawMaterialUnits.AddRange(bag, tray, roll);
             await dbContext.SaveChangesAsync(Cancellation);
             (flourId, eggId, ribbonId) = (flour.Id, egg.Id, ribbon.Id);
 
@@ -422,16 +424,18 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             var sameSize = Unit(millimetreId, 1m);
             var tape = new RawMaterial
             {
-                Name = "Scotch Tape", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = millimeterId, Units = [inch, roll, sameSize],
+                Name = "Scotch Tape", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = millimeterId,
                 CostPerBaseUnit = 0.01m, BufferedCostPerBaseUnit = 0.01m,
             };
             var box = new RawMaterial
             {
-                Name = "Gift Box", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = pieceId, Units = [@case],
+                Name = "Gift Box", Type = RawMaterialType.Packaging, Category = category, BaseUnitId = pieceId,
                 CostPerBaseUnit = 30m, BufferedCostPerBaseUnit = 30m,
             };
             var set = new SubAssembly { Name = "Gift Box Set", RoleId = roleId };
+            (inch.RawMaterial, roll.RawMaterial, sameSize.RawMaterial, @case.RawMaterial) = (tape, tape, tape, box);
             dbContext.AddRange(tape, box, set);
+            dbContext.RawMaterialUnits.AddRange(inch, roll, sameSize, @case);
             await dbContext.SaveChangesAsync(Cancellation);
             (tapeId, boxId, setId) = (tape.Id, box.Id, set.Id);
 

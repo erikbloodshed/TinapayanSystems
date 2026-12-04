@@ -61,7 +61,7 @@ public class SupplierPersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var millId = await SupplierIdAsync("Mill A");
         var material = new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased, PreferredSupplierId = millId };
         var flourId = await CreateMaterialRepository().SaveAsync(
-            material, [], [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, millId), BrandPriceEntry.PerBaseUnit("Silver", 0.04m, millId)], addIns: null, Cancellation);
+            material, [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, millId), BrandPriceEntry.PerBaseUnit("Silver", 0.04m, millId)], addIns: null, Cancellation);
 
         var act = () => CreateRepository().DeleteAsync(millId, Cancellation);
 
@@ -99,11 +99,9 @@ public class SupplierPersistenceTests(DatabaseFixture fixture) : PersistenceTest
         const string Refusal = "A supplier picked here, on a price or in Basis, has been deleted in Settings → Suppliers. Pick another, or leave it empty.";
 
         var onAPrice = () => CreateMaterialRepository().SaveAsync(
-            new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased },
-            [], [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, goneId)], addIns: null, Cancellation);
+            new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased }, [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, goneId)], addIns: null, Cancellation);
         var inBasis = () => CreateMaterialRepository().SaveAsync(
-            new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased, PreferredSupplierId = goneId, PreferredBrand = "Gold" },
-            [], [BrandPriceEntry.PerBaseUnit("Gold", 0.05m)], addIns: null, Cancellation);
+            new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased, PreferredSupplierId = goneId, PreferredBrand = "Gold" }, [BrandPriceEntry.PerBaseUnit("Gold", 0.05m)], addIns: null, Cancellation);
 
         await onAPrice.Should().ThrowAsync<BusinessRuleException>().WithMessage(Refusal);
         await inBasis.Should().ThrowAsync<BusinessRuleException>().WithMessage(Refusal);
@@ -119,7 +117,7 @@ public class SupplierPersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var millB = await SupplierIdAsync("Mill B");
         var material = new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased, PreferredSupplierId = millA, PreferredBrand = "Gold" };
         var flourId = await CreateMaterialRepository().SaveAsync(
-            material, [], [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, millA), BrandPriceEntry.PerBaseUnit("Gold", 0.06m, millB)], addIns: null, Cancellation);
+            material, [BrandPriceEntry.PerBaseUnit("Gold", 0.05m, millA), BrandPriceEntry.PerBaseUnit("Gold", 0.06m, millB)], addIns: null, Cancellation);
 
         await CreateRepository().UpdateAsync(new Supplier { Id = millA, Name = "Mill A Corporation" }, Cancellation);
 

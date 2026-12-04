@@ -137,24 +137,45 @@ public class UnitOfMeasurePersistenceTests(DatabaseFixture fixture) : Persistenc
         var unit = (await repository.GetAllAsync(Cancellation)).Should().Contain(u => u.Name == "bag").Subject;
         var categoryId = await SeedCategoryAsync();
 
+        var flour = new RawMaterial { Name = "Flour", CategoryId = categoryId, Source = RawMaterialSource.Purchased };
         await using (var dbContext = CreateDbContext())
         {
-            // In use as an ingredient's alternative unit.
-            dbContext.RawMaterials.Add(new RawMaterial
-            {
-                Name = "Flour",
-                CategoryId = categoryId,
-                Source = RawMaterialSource.Purchased,
-                Units = [new RawMaterialUnit { UnitOfMeasureId = unit.Id, BaseUnitsPerUnit = 25000m }],
-            });
+            dbContext.RawMaterials.Add(flour);
             await dbContext.SaveChangesAsync(Cancellation);
         }
+
+        // In use as the pack an ingredient's price is for.
+        await SetPackPriceAsync(flour.Id, unit.Id, 25000m, 1250m);
 
         var act = () => repository.DeleteAsync(unit.Id, Cancellation);
 
         // ExecuteDeleteAsync issues a raw DELETE outside EF Core's change tracker, so an
         // FK violation surfaces as the driver's own PostgresException, not a DbUpdateException.
         await act.Should().ThrowAsync<Npgsql.PostgresException>();
+    }
+
+    // Retired 2026-12-04, alternative units have no screen left to take one out from, so one alone doesn't hold a unit up.
+    [Test]
+    public async Task A_unit_only_a_retired_alternative_unit_names_is_deleted_with_it()
+    {
+        var repository = CreateRepository();
+        await repository.AddAsync(new UnitOfMeasure { Name = "tray", Abbreviation = "tray" }, Cancellation);
+        var tray = (await repository.GetAllAsync(Cancellation)).Single(u => u.Name == "tray");
+        var categoryId = await SeedCategoryAsync();
+        await using (var dbContext = CreateDbContext())
+        {
+            var egg = new RawMaterial { Name = "Egg", CategoryId = categoryId, Source = RawMaterialSource.Purchased };
+            dbContext.RawMaterials.Add(egg);
+            dbContext.RawMaterialUnits.Add(new RawMaterialUnit { RawMaterial = egg, UnitOfMeasureId = tray.Id, BaseUnitsPerUnit = 1500m });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        await repository.DeleteAsync(tray.Id, Cancellation);
+
+        (await repository.GetAllAsync(Cancellation)).Should().NotContain(u => u.Id == tray.Id);
+        await using var check = CreateDbContext();
+        (await check.RawMaterialUnits.AnyAsync(Cancellation)).Should().BeFalse();
+        (await check.RawMaterials.CountAsync(Cancellation)).Should().Be(1, "the material stays");
     }
 
     [Test]

@@ -43,12 +43,11 @@ public interface IRawMaterialPurchaseCostHost : IUndoRecorder
 /// draws it): a price per supplier, brand and pack, typed straight into the table, each pack holding what its row says,
 /// which price the cost comes from (the dearest, or a supplier and brand picked in Basis), the fixed buffered cost on top of
 /// it and the Cost Buffer % it comes to, with the target buffer it was typed at; and the header's saved costs, in the unit
-/// picked to show them in (Per), one of the form's alternative units (RawMaterialUnits).
+/// picked to show them in (Per): the base unit, a standard unit of its kind, or a pack the table prices it in (MeasureChoice).
 /// </summary>
 public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHost
 {
     private readonly IRawMaterialPurchaseCostHost _host;
-    private readonly RawMaterialUnits _units;
     private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure;
     private readonly RawMaterialSuppliers _suppliers;
     private readonly Action<RawMaterialBrandPrice> _ensureValid;
@@ -66,20 +65,17 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     private bool _rebuildingCostFromOptions;
 
     /// <param name="host">The draft: its type and base unit, the material picked (its form's), and a made ingredient's batch.</param>
-    /// <param name="units">The form's alternative units, which the buffered cost can be shown in.</param>
-    /// <param name="unitsOfMeasure">Every unit of measure, as the screen last loaded them, for the purchase unit choices.</param>
+    /// <param name="unitsOfMeasure">Every unit of measure, as the screen last loaded them, for the pack, contents and Per choices.</param>
     /// <param name="suppliers">The view's suppliers, which the Supplier cells pick from and the texts name.</param>
     /// <param name="updates">The screen's derived updates, so an undo putting the form back works the texts out once.</param>
     public RawMaterialPurchaseCost(
         IRawMaterialPurchaseCostHost host,
-        RawMaterialUnits units,
         IReadOnlyList<UnitOfMeasure> unitsOfMeasure,
         RawMaterialSuppliers suppliers,
         Action<RawMaterialBrandPrice> ensureValid,
         DerivedUpdates updates)
     {
         _host = host;
-        _units = units;
         _unitsOfMeasure = unitsOfMeasure;
         _suppliers = suppliers;
         SupplierPicker = new BrandPriceSupplierPicker(suppliers, host);
@@ -261,17 +257,25 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     private void BufferEdited() => _updates.Run(BufferedCostChanged);
 
     /// <summary>
-    /// The units the buffered cost can be shown and typed in: the base unit, then the form's alternative units that have
-    /// a multiplier. Left alone when nothing changed, so the picker keeps its selection.
+    /// The units the buffered cost can be shown and typed in: the base unit, the standard units of its kind, and each pack the
+    /// table prices the material in (MeasureChoice.For). Left alone when nothing changed, so the picker keeps its selection.
     /// </summary>
-    public ObservableCollection<PurchaseUnitChoice> BufferedCostUnitOptions { get; } = [];
+    public ObservableCollection<MeasureChoice> BufferedCostUnitOptions { get; } = [];
 
-    private PurchaseUnitChoice? _bufferedCostUnit;
+    private MeasureChoice? _bufferedCostUnit;
+
     /// <summary>
-    /// The unit the Buffered Cost box is in, for show only: the buffered cost is kept per base unit. It starts on the
-    /// dearest brand's unit, and falls back to the base unit when its unit goes.
+    /// The unit last set as Per, by the user or a load: while a brand row's pack is retyped, its choice can go (a size
+    /// emptied on the way to another), and Per goes back to it, or its pack at the new size, once it's offered again.
     /// </summary>
-    public PurchaseUnitChoice? BufferedCostUnit
+    private MeasureChoice? _pickedBufferedCostUnit;
+
+    /// <summary>
+    /// The unit the Buffered Cost box is in, for show only: the buffered cost is kept per base unit. It starts on the pack of
+    /// the price the cost comes from (DearestBrandUnit), follows that pack when its size is retyped, and shows the base unit
+    /// while its unit isn't offered.
+    /// </summary>
+    public MeasureChoice? BufferedCostUnit
     {
         get => _bufferedCostUnit;
         set
@@ -282,14 +286,15 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
                 return;
             }
 
+            _pickedBufferedCostUnit = value;
             RaiseAndSetIfChanged(ref _bufferedCostUnit, value);
             UpdatePurchaseCostTexts();
         }
     }
 
     /// <summary>
-    /// EditingBufferedCost in BufferedCostUnit, rounded for show as the screen's other costs are: to the centavo on an
-    /// alternative unit (₱0.0518948/g is ₱1,297.37 a 25 kg bag), and to 4 decimals on the base unit, where a cost is a
+    /// EditingBufferedCost in BufferedCostUnit, rounded for show as the screen's other costs are: to the centavo on a
+    /// standard unit or a pack (₱0.0518948/g is ₱1,297.37 a 25 kg bag), and to 4 decimals on the base unit, where a cost is a
     /// fraction of a centavo (₱0.0525/g would otherwise read as ₱0.05/g, and a new material starts there).
     /// What's typed is divided back to the base unit at full precision, so it isn't rounded, and the Cost Buffer % becomes
     /// what it is over the dearest brand, to the 4 decimals the percent keeps: ₱1,300 a bag over ₱1,250 is 4%.
@@ -364,14 +369,10 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     public string HeaderCostUnitText => BufferedCostUnit?.Abbreviation ?? _host.BaseUnitAbbreviation;
 
     /// <summary>How many base units BufferedCostUnit holds: 1 for the base unit.</summary>
-    private decimal BufferedCostUnitSize() =>
-        BufferedCostUnit is { Key: not PurchaseUnitChoice.BaseUnitKey } unit
-        && _units.Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == unit.Key)?.Unit is { BaseUnitsPerUnit: > 0 } row
-            ? row.BaseUnitsPerUnit
-            : 1m;
+    private decimal BufferedCostUnitSize() => BufferedCostUnit is { BaseUnitsPerUnit: > 0m } unit ? unit.BaseUnitsPerUnit : 1m;
 
     /// <summary>Whether BufferedCostUnit is the base unit, whose costs are shown to 4 decimals rather than to the centavo.</summary>
-    private bool IsBufferedCostOnBaseUnit => BufferedCostUnit is null or { Key: PurchaseUnitChoice.BaseUnitKey };
+    private bool IsBufferedCostOnBaseUnit => BufferedCostUnit is null or { IsBaseUnit: true };
 
     /// <summary>A cost per base unit in BufferedCostUnit, as the screen shows it: "0.0525" a gram, "1,312.50" a bag.</summary>
     private string FormatInBufferedCostUnit(decimal costPerBaseUnit) =>
@@ -423,32 +424,26 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     }
 
     /// <summary>
-    /// The Buffered Cost unit picker's choices: the base unit, then each alternative unit with a multiplier. A picked unit
-    /// that's gone is swapped for the base unit; one that's still there is kept, as the new list's own copy.
+    /// The Buffered Cost unit picker's choices: the base unit, the standard units of its kind, then each pack the table prices
+    /// the material in. The unit picked is kept where there's one like it (MeasureChoice.Find: a unit renamed in Settings, a
+    /// pack's contents retyped), as the new list's own copy; the base unit shows while there's none.
     /// </summary>
     public void RebuildBufferedCostUnitOptions()
     {
-        List<PurchaseUnitChoice> choices =
-        [
-            new(PurchaseUnitChoice.BaseUnitKey, _host.BaseUnitName, _host.BaseUnitAbbreviation),
-            .. _units.Rows
-                .Where(r => r.Unit is { UnitOfMeasureId: > 0, BaseUnitsPerUnit: > 0 } && _units.FindUnitOfMeasure(r.Unit.UnitOfMeasureId) is not null)
-                .Select(r => _units.FindUnitOfMeasure(r.Unit.UnitOfMeasureId)!)
-                .Select(u => new PurchaseUnitChoice(u.Id, u.Name, u.Abbreviation)),
-        ];
+        var choices = MeasureChoice.For(_host.EditingType, _host.EditingBaseUnit, _unitsOfMeasure, PackChoices());
 
         if (choices.SequenceEqual(BufferedCostUnitOptions))
         {
             return;
         }
 
-        var picked = BufferedCostUnit;
+        var picked = _pickedBufferedCostUnit ?? BufferedCostUnit;
         _rebuildingBufferedCostUnits = true;
         try
         {
             BufferedCostUnitOptions.Clear();
             BufferedCostUnitOptions.AddRange(choices);
-            _bufferedCostUnit = choices.FirstOrDefault(c => c.Key == picked?.Key) ?? choices[0];
+            _bufferedCostUnit = MeasureChoice.Find(choices, picked) ?? choices[0];
             RaisePropertyChanged(nameof(BufferedCostUnit));
         }
         finally
@@ -458,18 +453,21 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     }
 
     /// <summary>
-    /// The pack of the brand price the cost comes from as the table now is, when it's one of the picker's choices: an
-    /// alternative unit of the same unit of measure holding the same amount, as a case of 20 kg isn't an alternative unit
-    /// case of 25 kg. The base unit otherwise, and while unpriced.
+    /// The pack of the brand price the cost comes from as the table now is, among the picker's choices: its own, or the
+    /// standard unit holding as much (a price per kilogram is the kilogram). The base unit for a price per base unit, and
+    /// while unpriced.
     /// </summary>
-    public PurchaseUnitChoice DearestBrandUnit()
+    public MeasureChoice DearestBrandUnit()
     {
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
-        var costed = CostBrandIndex(priced) is { } source ? priced[source] : null;
-        var sameSize = costed is { PackKey: { } key }
-            && _units.Rows.FirstOrDefault(r => r.Unit.UnitOfMeasureId == key)?.Unit.BaseUnitsPerUnit == costed.Quantity;
-        return (sameSize ? BufferedCostUnitOptions.FirstOrDefault(c => c.Key == costed!.PackKey) : null) ?? BufferedCostUnitOptions[0];
+        var costed = CostBrandIndex(priced) is { } source ? PackChoiceOf(priced[source]) : null;
+        return MeasureChoice.Find(BufferedCostUnitOptions, costed) ?? BufferedCostUnitOptions[0];
     }
+
+    /// <summary>The packs the table prices the material in, as Per offers them: each row with a pack other than the base unit and a size.</summary>
+    public IReadOnlyList<MeasureChoice> PackChoices() => [.. BrandPriceRows.Select(PackChoiceOf).OfType<MeasureChoice>()];
+
+    private MeasureChoice? PackChoiceOf(BrandPriceRow row) => MeasureChoice.OfPack(row, _unitsOfMeasure, _host.BaseUnitAbbreviation);
 
     /// <summary>
     /// What Save costs the material at per base unit, as the table now is: the preferred brand's price, else the dearest

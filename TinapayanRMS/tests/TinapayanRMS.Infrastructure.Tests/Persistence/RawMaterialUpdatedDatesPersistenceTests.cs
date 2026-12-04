@@ -52,7 +52,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     public async Task A_price_change_is_logged_in_price_history_on_the_day_its_saved_by_the_saves_clock()
     {
         var categoryId = await SeedCategoryAsync();
-        var flourId = await CreateRepository().SaveAsync(PurchasedIngredient("Flour", categoryId), [], brandPrices: null, addIns: null, Cancellation);
+        var flourId = await CreateRepository().SaveAsync(PurchasedIngredient("Flour", categoryId), brandPrices: null, addIns: null, Cancellation);
         _clock.Advance(TimeSpan.FromDays(-400));
 
         await CreateClockedBrandPriceRepository().SetAsync(flourId, [new RawMaterialBrandPrice { Price = 0.05m }], Cancellation);
@@ -68,7 +68,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
 
-        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], brandPrices: null, addIns: null, Cancellation);
+        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), brandPrices: null, addIns: null, Cancellation);
 
         var flour = await GetMaterialAsync(flourId);
         flour.UpdatedAt.Should().Be(_clock.Now);
@@ -80,7 +80,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
+        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
 
         var priced = await GetMaterialAsync(flourId);
         priced.CostPerBaseUnit.Should().Be(0.05m);
@@ -88,7 +88,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
 
         // A rename an hour later: the form saves, the cost doesn't move.
         _clock.Advance(TimeSpan.FromHours(1));
-        await repository.SaveAsync(PurchasedIngredient("Bread Flour", categoryId, id: flourId), [], brandPrices: null, addIns: null, Cancellation);
+        await repository.SaveAsync(PurchasedIngredient("Bread Flour", categoryId, id: flourId), brandPrices: null, addIns: null, Cancellation);
 
         var renamed = await GetMaterialAsync(flourId);
         renamed.UpdatedAt.Should().Be(_clock.Now, "the form saved it again");
@@ -100,7 +100,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
-        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
+        var flourId = await repository.SaveAsync(PurchasedIngredient("Flour", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.05m)], addIns: null, Cancellation);
         var priced = await GetMaterialAsync(flourId);
 
         // The Purchase Cost Setup's own path, an hour later, not a form save of the material.
@@ -119,9 +119,9 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(
-            MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
+            MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), brandPrices: null, addIns: null, Cancellation);
 
         var syrupBefore = await GetMaterialAsync(syrupId);
         syrupBefore.CostPerBaseUnit.Should().Be(0.10m);
@@ -142,9 +142,9 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();
         var repository = CreateRepository();
-        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
+        var sugarId = await repository.SaveAsync(PurchasedIngredient("Sugar", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.10m)], addIns: null, Cancellation);
         var syrupId = await repository.SaveAsync(
-            MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), [], brandPrices: null, addIns: null, Cancellation);
+            MadeIngredient("Simple Syrup", madeCategoryId, await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)])), brandPrices: null, addIns: null, Cancellation);
         var before = await GetMaterialAsync(syrupId);
 
         // The same price again: the cascade runs and writes the same figures.

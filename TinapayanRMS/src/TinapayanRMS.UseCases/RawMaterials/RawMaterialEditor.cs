@@ -6,7 +6,7 @@ using TinapayanRMS.Domain.Entities;
 namespace TinapayanRMS.UseCases.RawMaterials;
 
 /// <summary>
-/// What can be done to a raw material: checked, saved with its units, brand prices or add-ins (the cost cascade runs in the
+/// What can be done to a raw material: checked, saved with its brand prices or add-ins (the cost cascade runs in the
 /// save, IngredientCostPropagator), deleted, renamed, moved to another category, and a price history entry deleted. A refusal
 /// is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
 /// </summary>
@@ -15,14 +15,11 @@ public interface IRawMaterialEditor
     /// <summary>Refuses a material its fields can't be saved as (the material's validator).</summary>
     void EnsureValid(RawMaterial material);
 
-    /// <summary>Refuses an alternative unit its fields can't be saved as, as the form checks each one of its table.</summary>
-    void EnsureValid(RawMaterialUnit unit);
-
     /// <summary>Refuses a brand price its fields can't be saved as, as the form checks each one of its table.</summary>
     void EnsureValid(RawMaterialBrandPrice brandPrice);
 
     /// <summary>
-    /// Saves the material with its units, brand prices or add-ins, all or nothing, and cascades its cost to the made and
+    /// Saves the material with its brand prices or add-ins, all or nothing, and cascades its cost to the made and
     /// linked ingredients that use it; its id. Refused as <see cref="EnsureValid(RawMaterial)"/> refuses, and over a save
     /// made since the form took it.
     /// </summary>
@@ -52,19 +49,16 @@ public sealed class RawMaterialEditor(
     IRawMaterialRepository rawMaterialRepository,
     IRawMaterialPriceHistoryRepository priceHistoryRepository,
     IValidator<RawMaterial> validator,
-    IValidator<RawMaterialUnit> unitValidator,
     IValidator<RawMaterialBrandPrice> brandPriceValidator) : IRawMaterialEditor
 {
     public void EnsureValid(RawMaterial material) => Ensure(validator.Validate(material));
-
-    public void EnsureValid(RawMaterialUnit unit) => Ensure(unitValidator.Validate(unit));
 
     public void EnsureValid(RawMaterialBrandPrice brandPrice) => Ensure(brandPriceValidator.Validate(brandPrice));
 
     public async Task<int> SaveAsync(RawMaterialSaveRequest request, CancellationToken cancellationToken)
     {
         EnsureValid(request.Material);
-        return await rawMaterialRepository.SaveAsync(request.Material, request.Units, request.BrandPrices, request.AddIns, cancellationToken);
+        return await rawMaterialRepository.SaveAsync(request.Material, request.BrandPrices, request.AddIns, cancellationToken);
     }
 
     public Task DeleteAsync(int rawMaterialId, CancellationToken cancellationToken) => rawMaterialRepository.DeleteAsync(rawMaterialId, cancellationToken);

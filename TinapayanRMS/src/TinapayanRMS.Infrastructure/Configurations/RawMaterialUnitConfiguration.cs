@@ -8,16 +8,17 @@ public sealed class RawMaterialUnitConfiguration : IEntityTypeConfiguration<RawM
 {
     public void Configure(EntityTypeBuilder<RawMaterialUnit> builder)
     {
-        // Backstop for UnitConversionRules.EnsureValidMultiplier: a price in this unit is divided by it on every read.
+        // A retired alternative unit (RawMaterialUnit), kept until the table is dropped: a price in it was divided by this.
         builder.ToTable(t => t.HasCheckConstraint("CK_RawMaterialUnits_BaseUnitsPerUnit", "base_units_per_unit > 0"));
 
         // Deleting the material takes its own units with it.
         builder.HasOne(u => u.RawMaterial)
-            .WithMany(m => m.Units)
+            .WithMany()
             .HasForeignKey(u => u.RawMaterialId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // A unit of measure in use as some material's alternative unit can't be deleted.
+        // The key refuses to delete a unit of measure an old alternative unit names: UnitOfMeasureRepository.DeleteAsync
+        // deletes those units first, as no screen can take one out.
         builder.HasOne(u => u.UnitOfMeasure)
             .WithMany()
             .HasForeignKey(u => u.UnitOfMeasureId)

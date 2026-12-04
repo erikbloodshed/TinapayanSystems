@@ -3,7 +3,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* A table of lines typed straight into (Purchase Cost Setup, Alternative Units, a BOM, a recipe's sections): every cell
+@* A table of lines typed straight into (Purchase Cost Setup, a BOM, a recipe's sections): every cell
    a field bound to its row, grid lines both ways, and a row header showing the line picked (the one Remove takes).
    Under the lines, the add row: a draft made by the screen state's factory (NewItem), which joins the lines the moment
    anything is typed into it, and a new draft takes its place. A draft left untouched is never added. Where the order

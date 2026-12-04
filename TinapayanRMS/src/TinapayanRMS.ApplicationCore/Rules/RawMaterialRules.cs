@@ -48,7 +48,6 @@ public static class RawMaterialRules
     /// from — its cost comes from that recipe and its own add-ins instead (IngredientBomRules). A Linked ingredient
     /// needs the ingredient it's linked to and both shares — its cost is a share of that one's (LinkedCost). Only a
     /// linked one has link fields, and only a made one a sub-assembly.
-    /// Every kind can have alternative units (RawMaterialUnit); only a purchased one is ever priced in them.
     /// </summary>
     public static void EnsureFieldsMatchSource(RawMaterial material)
     {
@@ -513,19 +512,6 @@ public static class RawMaterialRules
     }
 
     /// <summary>
-    /// A packaging material's base unit is the one unit it has without an alternative-unit row, so it
-    /// can't also be one. An ingredient (<paramref name="baseUnitId"/> null) has the gram, which isn't
-    /// a unit of measure row at all.
-    /// </summary>
-    public static void EnsureNotTheBaseUnit(int? baseUnitId, int unitOfMeasureId)
-    {
-        if (baseUnitId == unitOfMeasureId)
-        {
-            throw new BusinessRuleException("That's already the material's base unit.");
-        }
-    }
-
-    /// <summary>
     /// A material can't be deleted while anything uses it: a recipe's line, a packaging set's, a product's packaging line
     /// or add-in, a made ingredient's add-in, or an ingredient linked to it. Names each, with how it uses the material, so
     /// the user knows where to take it out; the foreign keys' own refusal says only that it's in use elsewhere.
@@ -544,25 +530,16 @@ public static class RawMaterialRules
         throw new BusinessRuleException($"{name} can't be deleted while it's used: {listed}. Take it out of them first.");
     }
 
-    /// <summary>A material has each unit of measure at most once: two of its alternative units can't share one.</summary>
-    public static void EnsureUnitNotAlreadyAdded(bool alreadyAdded)
-    {
-        if (alreadyAdded)
-        {
-            throw new BusinessRuleException("This material already has that unit.");
-        }
-    }
-
     /// <summary>
-    /// A packaging material's alternative units, prices and packaging lines are all measured against
-    /// its base unit, so it can only change while it has none of them.
+    /// A packaging material's prices and packaging lines are all measured against its base unit, so it can only change
+    /// while it has none of them.
     /// </summary>
-    public static void EnsureBaseUnitCanChange(bool hasUnits, bool hasPrices, bool hasLines)
+    public static void EnsureBaseUnitCanChange(bool hasPrices, bool hasLines)
     {
-        if (hasUnits || hasPrices || hasLines)
+        if (hasPrices || hasLines)
         {
             throw new BusinessRuleException(
-                "The base unit can't change once the material has alternative units, prices or packaging lines, which are all measured in it.");
+                "The base unit can't change once the material has prices or packaging lines, which are all measured in it.");
         }
     }
 

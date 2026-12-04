@@ -32,13 +32,10 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     }
 
     [Test]
-    public void A_unit_and_a_brand_price_are_checked_as_the_form_checks_each_row()
+    public void A_brand_price_is_checked_as_the_form_checks_each_row()
     {
         var editor = CreateEditor();
 
-        editor.Invoking(e => e.EnsureValid(new RawMaterialUnit { UnitOfMeasureId = 0, BaseUnitsPerUnit = 1000m }))
-            .Should().Throw<BusinessRuleException>().WithMessage("Unit is required.");
-        editor.Invoking(e => e.EnsureValid(new RawMaterialUnit { UnitOfMeasureId = 1, BaseUnitsPerUnit = 0m })).Should().Throw<BusinessRuleException>();
         editor.Invoking(e => e.EnsureValid(new RawMaterialBrandPrice { Brand = new string('x', 300), Price = 1m })).Should().Throw<BusinessRuleException>();
         editor.Invoking(e => e.EnsureValid(new RawMaterialBrandPrice { Brand = "Sugarland", Price = 45m })).Should().NotThrow();
     }
@@ -46,7 +43,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public async Task A_save_is_refused_as_the_check_refuses_whoever_calls_it()
     {
-        await CreateEditor().Awaiting(e => e.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId: 0), [], null, null), Cancellation))
+        await CreateEditor().Awaiting(e => e.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId: 0), null, null), Cancellation))
             .Should().ThrowAsync<BusinessRuleException>().WithMessage("Category is required.");
     }
 
@@ -56,7 +53,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var categoryId = await AddCategoryAsync();
 
         var id = await CreateEditor().SaveAsync(
-            new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit("Sugarland", 0.09m)], null), Cancellation);
+            new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [BrandPriceEntry.PerBaseUnit("Sugarland", 0.09m)], null), Cancellation);
 
         var queries = CreateQueries();
         var saved = (await queries.ReadAsync(id, Cancellation))!;
@@ -72,11 +69,11 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var categoryId = await AddCategoryAsync();
         var editor = CreateEditor();
         var queries = CreateQueries();
-        var id = await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
+        var id = await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
         var openedAt = (await queries.ReadAsync(id, Cancellation))!.UpdatedAt!.Value;
 
         // Another PC saves it after the list read it.
-        await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId, id, openedAt), [], [BrandPriceEntry.PerBaseUnit(null, 0.10m)], null), Cancellation);
+        await editor.SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId, id, openedAt), [BrandPriceEntry.PerBaseUnit(null, 0.10m)], null), Cancellation);
 
         await editor.Awaiting(e => e.RenameAsync(id, "Brown Sugar", [new SavedVersionCheck(id, openedAt)], Cancellation))
             .Should().ThrowAsync<SavedSinceException>();
@@ -87,7 +84,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     public async Task The_catalog_reads_each_materials_dependents_once_however_many_tabs_show_it()
     {
         var categoryId = await AddCategoryAsync();
-        var id = await CreateEditor().SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [], [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
+        var id = await CreateEditor().SaveAsync(new RawMaterialSaveRequest(Purchased("Sugar", categoryId), [BrandPriceEntry.PerBaseUnit(null, 0.09m)], null), Cancellation);
 
         var catalog = await CreateQueries().ReadCatalogAsync([id, id], Cancellation);
 
@@ -113,7 +110,6 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new RawMaterialRepository(factory),
             new RawMaterialPriceHistoryRepository(factory),
             new RawMaterialValidator(),
-            new RawMaterialUnitValidator(),
             new RawMaterialBrandPriceValidator());
     }
 

@@ -37,7 +37,7 @@ public sealed class CascadeScenario : Scenario
 
         // No buffered cost sent: the save works it out from the new prices, as a first price does.
         flour.BufferedCostPerBaseUnit = 0m;
-        _request = new RawMaterialSaveRequest(flour, flour.Units, _raise ? _raisedPrices : _fixturePrices, null);
+        _request = new RawMaterialSaveRequest(flour, _raise ? _raisedPrices : _fixturePrices, null);
         _raise = !_raise;
     }
 
