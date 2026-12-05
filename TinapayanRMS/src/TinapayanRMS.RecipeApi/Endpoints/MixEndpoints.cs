@@ -48,6 +48,6 @@ public static class MixEndpoints
             .. lines
                 .OrderBy(l => l.SortOrder)
                 .ThenBy(l => l.Id)
-                .Select(l => new MixLine(l.IngredientId, l.Ingredient?.Name ?? string.Empty, l.Grams, l.IsFormulaBase)),
+                .Select(l => new MixLine(l.IngredientId, l.Ingredient?.Name ?? string.Empty, l.Grams, l.IsFormulaBase, l.KitId)),
         ]);
 }

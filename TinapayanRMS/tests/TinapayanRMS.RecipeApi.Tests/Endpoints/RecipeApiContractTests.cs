@@ -34,28 +34,29 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
         ]),
         ("/api/v1/boms", ["[].ingredientId", "[].componentIngredientId", "[].grams", "[].isAddIn"]),
         ("/api/v1/categories", ["[].id", "[].name", "[].type"]),
+        ("/api/v1/kits", ["[].id", "[].name", "[].sortOrder"]),
         ("/api/v1/products", ["[].id", "[].name", "[].category", "[].stage", "[].isComposite", "[].quantityRequired"]),
         ("/api/v1/mixes", ["[].id", "[].name", "[].roleId", "[].role", "[].roleSortOrder", "[].batchWeight", "[].ownerProduct"]),
         ("/api/v1/mixes/details",
         [
             "[].mix", "[].mix.id", "[].mix.name", "[].mix.roleId", "[].mix.role", "[].mix.roleSortOrder", "[].mix.batchWeight",
             "[].mix.ownerProduct", "[].lines", "[].lines[].ingredientId", "[].lines[].ingredient", "[].lines[].grams",
-            "[].lines[].isFormulaBase",
+            "[].lines[].isFormulaBase", "[].lines[].kitId",
         ]),
         ("/api/v1/mixes/{id}",
         [
             "mix", "mix.id", "mix.name", "mix.roleId", "mix.role", "mix.roleSortOrder", "mix.batchWeight", "mix.ownerProduct",
-            "lines", "lines[].ingredientId", "lines[].ingredient", "lines[].grams", "lines[].isFormulaBase",
+            "lines", "lines[].ingredientId", "lines[].ingredient", "lines[].grams", "lines[].isFormulaBase", "lines[].kitId",
         ]),
         ("/api/v1/products/recipes",
         [
             "[].productId", "[].quantityRequired", "[].components", "[].components[].productId", "[].components[].quantity",
             "[].sections", "[].sections[].subAssemblyId", "[].sections[].sectionName", "[].sections[].linkedName",
             "[].sections[].role", "[].sections[].authoredField", "[].sections[].authoredValue", "[].sections[].lines",
-            "[].sections[].lines[].ingredientId", "[].sections[].lines[].ingredient", "[].sections[].lines[].grams",
+            "[].sections[].lines[].ingredientId", "[].sections[].lines[].ingredient", "[].sections[].lines[].grams", "[].sections[].lines[].kitId",
             "[].sections[].addIns", "[].sections[].addIns[].ingredientId", "[].sections[].addIns[].ingredient",
-            "[].sections[].addIns[].grams", "[].sections[].goesIntoSubAssemblyId", "[].sections[].sectionLines",
-            "[].sections[].sectionLines[].subAssemblyId", "[].sections[].sectionLines[].sectionName", "[].sections[].sectionLines[].grams", "[].sections[].isLocked", "[].wastagePercent", "[].packagingPerUnit", "[].packagingPerUnit[].materialId",
+            "[].sections[].addIns[].grams", "[].sections[].addIns[].kitId", "[].sections[].goesIntoSubAssemblyId", "[].sections[].sectionLines",
+            "[].sections[].sectionLines[].subAssemblyId", "[].sections[].sectionLines[].sectionName", "[].sections[].sectionLines[].grams", "[].sections[].sectionLines[].kitId", "[].sections[].isLocked", "[].wastagePercent", "[].packagingPerUnit", "[].packagingPerUnit[].materialId",
             "[].packagingPerUnit[].baseQuantity", "[].includesComponentPackaging", "[].costing", "[].costing.currentPrice",
             "[].costing.sellingPrice", "[].costing.vatPercent", "[].costing.baseCost", "[].recipeVersion", "[].recipeVersionSavedAt",
         ]),
@@ -92,7 +93,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
 
     /// <summary>
     /// One of each thing the JSON can hold, so no list comes back empty: a made ingredient, a linked recipe with an add-in
-    /// and a line that is the product's other section, packaging, and a composite. Returns the linked recipe's id, a mix.
+    /// and a line that is the product's other section, packaging, a composite and a kit. Returns the linked recipe's id, a mix.
     /// </summary>
     private async Task<int> AddBakeryAsync()
     {
@@ -105,6 +106,9 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
         await AddMadeIngredientAsync("Syrup", [(waterId, 100m), (flourId, 10m)]);
         var doughId = await AddRecipeAsync("Sweet Dough", [(flourId, 1000m), (waterId, 500m)]);
         var spongeId = await AddRecipeAsync("Ube Sponge", [(flourId, 200m), (waterId, 200m)]);
+
+        // A kit, which /kits lists; the lines name none, so their kit is null, which the JSON still carries.
+        await new KitRepository(CreateDbContextFactory()).AddAsync(new Kit { Name = "Dry" }, Cancellation);
 
         var boxId = await AddPackagingAsync("Box");
         var products = new ProductRepository(CreateDbContextFactory());

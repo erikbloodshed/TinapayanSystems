@@ -83,6 +83,29 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     }
 
     [Test]
+    public async Task The_kits_come_in_their_order_and_each_line_names_its_own_or_none()
+    {
+        var bakery = await AddBakeryAsync();
+        var kits = new KitRepository(CreateDbContextFactory());
+        Kit wet = new() { Name = "Wet" }, dry = new() { Name = "Dry" };
+        await kits.AddAsync(wet, Cancellation);
+        await kits.AddAsync(dry, Cancellation);
+        await kits.ReorderAsync([dry.Id, wet.Id], Cancellation);
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == bakery.PandesalDoughId && l.IngredientId == bakery.FlourId)
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.KitId, dry.Id), Cancellation);
+        }
+
+        using var host = await StartAsync();
+
+        (await GetAsync<List<KitInfo>>(host, "/api/v1/kits")).Should().Equal(new KitInfo(dry.Id, "Dry", 1), new KitInfo(wet.Id, "Wet", 2));
+        (await GetAsync<MixDetail>(host, $"/api/v1/mixes/{bakery.PandesalDoughId}")).Lines.Select(l => l.KitId).Should().Equal(dry.Id, null);
+        (await GetAsync<List<ProductRecipeInfo>>(host, "/api/v1/products/recipes")).Single().Sections.Single().Lines
+            .Should().Equal(new PlanLine(bakery.FlourId, "Flour", 1000m, dry.Id), new PlanLine(bakery.WaterId, "Water", 500m));
+    }
+
+    [Test]
     public async Task A_mixs_lines_come_in_grams_per_batch_in_the_recipes_order()
     {
         var bakery = await AddBakeryAsync();
