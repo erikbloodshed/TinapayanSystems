@@ -139,7 +139,7 @@ TinapayanRMS.slnx
 │   │   └── Serialization/            — ToolJson: the SDK's JSON options, decimals rounded to 6 places
 │   └── TinapayanRMS.RecipeApi        — the read-only Recipe API for the shop's other apps, net11.0, on Infrastructure and Pricing; Program, RecipeApiHost, RecipeApiService and recipeapi.json at the root
 │       ├── Contracts/                — RecipeContracts: the records it sends and takes, /api/v1
-│       └── Endpoints/                — CatalogEndpoints, MixEndpoints, ProductRecipeEndpoints
+│       └── Endpoints/                — CatalogEndpoints, KitEndpoints, MixEndpoints, ProductRecipeEndpoints
 └── tests/                            — one test project per src project, and one for the page's own scripts
     ├── TinapayanRMS.ApplicationCore.Tests — net11.0, no database: Rules/, Validators/
     ├── TinapayanRMS.Infrastructure.Tests  — net11.0; the only project Infrastructure's InternalsVisibleTo names

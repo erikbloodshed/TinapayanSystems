@@ -6,7 +6,7 @@ using TinapayanRMS.RecipeApi.Contracts;
 
 namespace TinapayanRMS.RecipeApi.Endpoints;
 
-/// <summary>What another app looks things up in: the API itself, the ingredients, their categories and BOMs, the kits, and the products.</summary>
+/// <summary>What another app looks things up in: the API itself, the ingredients, their categories and BOMs, and the products.</summary>
 public static class CatalogEndpoints
 {
     public const int ApiVersion = 1;
@@ -40,12 +40,6 @@ public static class CatalogEndpoints
             (await categories.GetAllAsync(cancellationToken))
                 .Where(c => c.Type != RawMaterialCategoryType.Packaging)
                 .Select(c => new CategoryInfo(c.Id, c.Name, c.Type.ToString()))
-                .ToList());
-
-        // The kits in their order, as a batch lists them; a line naming none is in the batch's own kit, which comes last.
-        api.MapGet("/kits", async (IKitRepository kits, CancellationToken cancellationToken) =>
-            (await kits.GetAllAsync(cancellationToken))
-                .Select(k => new KitInfo(k.Id, k.Name, k.SortOrder))
                 .ToList());
 
         api.MapGet("/products", async (string? search, IProductRepository products, CancellationToken cancellationToken) =>

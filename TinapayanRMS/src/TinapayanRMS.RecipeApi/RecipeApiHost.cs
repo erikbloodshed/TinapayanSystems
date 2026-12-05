@@ -86,6 +86,7 @@ public static class RecipeApiHost
                     {
                         var api = endpoints.MapGroup("/api/v1").AddEndpointFilter(ReadAsOfOneMomentAsync);
                         CatalogEndpoints.Map(api);
+                        KitEndpoints.Map(api);
                         MixEndpoints.Map(api);
                         ProductRecipeEndpoints.Map(api);
                     });
