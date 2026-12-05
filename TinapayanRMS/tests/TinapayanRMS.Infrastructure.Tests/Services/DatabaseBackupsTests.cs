@@ -942,7 +942,8 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
     /// <summary>
     /// As a database being dropped as the list reads it: a drop ends this account's connections to it first
     /// (pg_terminate_backend, as DropDatabaseAsync and the tests' ThrowawayDatabase do), which the list's connection gets as
-    /// 57P01. Here its record of updates is a view that ends the connection reading it, so the list meets that every time.
+    /// 57P01, or, when the end comes while Npgsql is still writing the query, as a broken stream (as on CI, 2026-12-05).
+    /// Here its record of updates is a view that ends the connection reading it, so the list meets that every time.
     /// </summary>
     [Test]
     public async Task A_database_whose_connection_is_ended_as_the_list_reads_it_isnt_listed_and_the_rest_are()

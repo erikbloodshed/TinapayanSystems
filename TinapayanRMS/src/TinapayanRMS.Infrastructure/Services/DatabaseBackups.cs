@@ -362,6 +362,12 @@ public sealed class DatabaseBackups(
             // says 57P01 too, but then the next database's connection fails, and the list with it.
             return false;
         }
+        catch (NpgsqlException ex) when (ex is not PostgresException && ex.InnerException is IOException)
+        {
+            // The same connection ended, met while Npgsql was still writing the query rather than reading the 57P01 the
+            // server sent before closing it: "Exception while writing to stream" (CI's Windows runner, 2026-12-05).
+            return false;
+        }
     }
 
     /// <summary>
