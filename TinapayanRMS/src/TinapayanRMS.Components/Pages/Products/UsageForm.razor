@@ -107,7 +107,8 @@
                 <div id="usage-lines">
                     <IngredientLinesGrid @ref="_lines" Items="State.UsageForm.FormLines" NewItem="@(State.UsageForm.IsFormLinesEditable ? State.UsageForm.NewFormLine : null)" Ingredients="State.Ingredients"
                                          @bind-SelectedItem="State.UsageForm.SelectedFormLine" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
-                                         ReadOnly="!State.UsageForm.IsFormLinesEditable" Picks="@(State.UsageForm.IsFormEditingLines ? State.UsageForm.Sections.Picks : null)" />
+                                         ReadOnly="!State.UsageForm.IsFormLinesEditable" Picks="@(State.UsageForm.IsFormEditingLines ? State.UsageForm.Sections.Picks : null)"
+                                         Kits="State.Kits" OwnKitName="@OwnKitName" />
                 </div>
                 <div class="lines-footer">
                     <p class="caption">@State.UsageForm.UsageFormBaseCaption</p>
@@ -131,7 +132,8 @@
                     </div>
                     <IngredientLinesGrid @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
                                          @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
-                                         ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked" />
+                                         ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked"
+                                         Kits="State.Kits" OwnKitName="@OwnKitName" />
                     <div class="lines-footer">
                         <p class="caption">@State.UsageForm.UsageFormAddInsCaption</p>
                         @if (!State.UsageForm.Sections.IsLocked)
@@ -207,6 +209,10 @@
 
     private IngredientLinesGrid? _lines;
     private IngredientLinesGrid? _addIns;
+
+    // The batch's own kit, which a line with no kit goes in: the section's sub-recipe, or the one being linked.
+    private string OwnKitName =>
+        State.UsageForm.EditingUsage?.DisplayName ?? State.UsageForm.EditingUsageSource?.SubRecipe?.Name ?? State.UsageForm.EditingUsageName ?? "Own kit";
 
     private async Task GoToAddInsAsync() => await JS.InvokeVoidAsync("tinapayan.scrollIntoView", "usage-add-ins");
 

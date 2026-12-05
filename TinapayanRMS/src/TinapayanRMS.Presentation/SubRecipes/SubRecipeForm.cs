@@ -155,6 +155,11 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
     /// <summary>The Dependents tab: the products and made ingredients the sub-recipe goes into.</summary>
     public SubRecipeDependents Dependents { get; }
 
+    /// <summary>The recipe's lines by kit, for the Kits table under them: made as it's first drawn.</summary>
+    public SubRecipeKits KitTotals => _kitTotals ??= new SubRecipeKits(Draft.Batch.Lines, _view.Kits);
+
+    private SubRecipeKits? _kitTotals;
+
     /// <summary>The roles the Role picker offers, the view's.</summary>
     public ObservableCollection<SubRecipeRole> Roles => _view.Roles;
 
@@ -163,6 +168,9 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
 
     /// <summary>The packaging materials, for a packaging set's lines. The view's.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials => _view.PackagingMaterials;
+
+    /// <summary>The kits a line's Kit column offers, the view's.</summary>
+    public ObservableCollection<Kit> Kits => _view.Kits;
 
     /// <summary>
     /// The form is a packaging set: its role is the Packaging role, so it takes packaging materials per set instead of
@@ -293,7 +301,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
 
     /// <summary>
     /// The sub-recipe as the form shows it, on its own: a recipe's lines with their grams, share of the formula, cost per
-    /// gram and cost, and the batch's total; or a packaging set's materials, each set's quantity and cost. Its edits not
+    /// gram, cost and kit, and the batch's total; or a packaging set's materials, each set's quantity and cost. Its edits not
     /// saved yet are in it, which it says (a draft).
     /// </summary>
     public TablePrintout PrintoutNow(DateTime printedAt)
@@ -319,7 +327,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         else
         {
             lines = [$"{role} · Sub-Recipes", Batch.FormulaBaseCaption];
-            table = new PrintedTable(
+            table = KitTotals.WithKitColumn(new PrintedTable(
                 null,
                 [new("Ingredient"), new("Grams", true), new(Batch.PercentHeader, true), new("Cost/g", true), new("Cost", true)],
                 [.. Batch.Lines.Where(l => l.Ingredient is not null).Select(l => (IReadOnlyList<string>)[
@@ -328,7 +336,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
             {
                 Total = ["Total", Batch.BatchWeight.ToString("N1", CultureInfo.CurrentCulture), "", "", Batch.BatchCost.ToString("N2", CultureInfo.CurrentCulture)],
                 Note = $"Cost per gram of the batch {Batch.CostPerGram.ToString("N4", CultureInfo.CurrentCulture)}",
-            };
+            }, title);
         }
 
         return new TablePrintout(title, lines, [table], printedAt)
@@ -391,6 +399,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         // The draft takes the load's fresh copies of its role and its lines' materials. A form opened before the roles were
         // loaded (a new one, shown at start) takes the first role.
         Draft.Rebase(load.RoleId, newWithoutRole: EditingId == 0 && load.RoleId is null);
+        _kitTotals?.KitsLoaded();
 
         SelectedRow = _view.List.Rows.FirstOrDefault(r => r.Id == load.SelectedId);
 

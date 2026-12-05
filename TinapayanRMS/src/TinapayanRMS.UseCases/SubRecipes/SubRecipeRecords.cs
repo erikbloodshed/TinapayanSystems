@@ -5,8 +5,8 @@ namespace TinapayanRMS.UseCases.SubRecipes;
 
 /// <summary>
 /// What the Sub-Recipes screen reads to show its list and fill its forms' pickers, read together: the roles, every raw
-/// material, the standalone sub-recipes, the products linking each, the made ingredients made from each, and the
-/// Units of Measure.
+/// material, the standalone sub-recipes, the products linking each, the made ingredients made from each, the Units of
+/// Measure and the kits.
 /// </summary>
 public sealed record SubRecipesCatalog(
     IReadOnlyList<SubRecipeRole> Roles,
@@ -17,6 +17,9 @@ public sealed record SubRecipesCatalog(
 {
     /// <summary>The shop's Units of Measure, whose standard units a packaging set's line can be typed in (PricedPackagingLine.UnitChoices).</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
+
+    /// <summary>The kits, in their order, which a recipe line's Kit column offers.</summary>
+    public IReadOnlyList<Kit> Kits { get; init; } = [];
 }
 
 /// <summary>A sub-recipe's lines as saved: a recipe's ingredient lines, or a packaging set's lines, the other one empty.</summary>
@@ -24,7 +27,8 @@ public sealed record SubRecipeContent(IReadOnlyList<SubRecipeLine> Lines, IReadO
 
 /// <summary>One of a recipe's lines as a Save writes it: the ingredient as the screen priced it, and how much goes in.</summary>
 /// <param name="AuthoredBakersPercent">The percentage typed for the line, or null when its grams were.</param>
-public sealed record IngredientLineDraft(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent);
+/// <param name="KitId">The kit it's weighed out into, null for the batch's own.</param>
+public sealed record IngredientLineDraft(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent, int? KitId = null);
 
 /// <summary>One of a packaging set's lines as a Save writes it: how much of the material one set takes.</summary>
 /// <param name="UnitOfMeasureId">A standard unit of the material's base unit's kind (StandardUnitRules), or null for its base unit.</param>

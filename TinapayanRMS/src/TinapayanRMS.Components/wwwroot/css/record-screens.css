@@ -926,6 +926,18 @@
     width: 64px;
 }
 
+.line-grid th.col-kit {
+    width: 84px;
+}
+
+.kits-header {
+    margin-top: 16px;
+}
+
+.kit-totals {
+    margin-top: 4px;
+}
+
 .line-grid th.col-qty {
     width: 110px;
 }

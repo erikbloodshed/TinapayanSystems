@@ -34,21 +34,24 @@ public sealed class IngredientLineRow : ObservableRow
     }
 
     /// <param name="authoredBakersPercent">The percentage typed for the line, or null when its grams were.</param>
-    public IngredientLineRow(RawMaterial ingredient, decimal grams, bool isFormulaBase = false, decimal? authoredBakersPercent = null)
+    /// <param name="kitId">The kit it's weighed out into, null for the batch's own.</param>
+    public IngredientLineRow(RawMaterial ingredient, decimal grams, bool isFormulaBase = false, decimal? authoredBakersPercent = null, int? kitId = null)
     {
         _ingredientId = ingredient.Id;
         _ingredient = ingredient;
         _grams = grams;
         _isFormulaBase = isFormulaBase;
         _authoredBakersPercent = isFormulaBase ? null : authoredBakersPercent;
+        _kitId = kitId;
     }
 
     /// <summary>A line that is another of the recipe's sections, <paramref name="section"/>, at its grams or its typed percentage.</summary>
-    public IngredientLineRow(LineSection section, decimal grams, decimal? authoredBakersPercent = null)
+    public IngredientLineRow(LineSection section, decimal grams, decimal? authoredBakersPercent = null, int? kitId = null)
     {
         _section = section;
         _grams = grams;
         _authoredBakersPercent = authoredBakersPercent;
+        _kitId = kitId;
     }
 
     /// <summary>
@@ -67,7 +70,8 @@ public sealed class IngredientLineRow : ObservableRow
         decimal? grams,
         bool isFormulaBase,
         decimal? authoredBakersPercent,
-        LineSection? section = null)
+        LineSection? section = null,
+        int? kitId = null)
     {
         var row = new IngredientLineRow(findIngredient, baseWeight);
         row._section = section;
@@ -76,7 +80,19 @@ public sealed class IngredientLineRow : ObservableRow
         row._grams = grams;
         row._isFormulaBase = isFormulaBase;
         row._authoredBakersPercent = authoredBakersPercent;
+        row._kitId = kitId;
         return row;
+    }
+
+    private int? _kitId;
+    /// <summary>
+    /// The kit the line is weighed out into ahead of mixing (Settings → Kits), picked in the table's Kit column; null for the
+    /// batch's own kit, named after its sub-recipe. No figure reads it.
+    /// </summary>
+    public int? KitId
+    {
+        get => _kitId;
+        set => RaiseAndSetIfChanged(ref _kitId, value);
     }
 
     private int? _ingredientId;
@@ -417,10 +433,10 @@ public sealed class IngredientLineRow : ObservableRow
     /// only an ingredient or only grams is refused, and so is an ingredient on two rows, each with a message naming it and
     /// <paramref name="madeInto"/>.
     /// </summary>
-    public static IReadOnlyList<(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent)> CompleteLines(
+    public static IReadOnlyList<(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent, int? KitId)> CompleteLines(
         IEnumerable<IngredientLineRow> rows, string madeInto)
     {
-        List<(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent)> lines = [];
+        List<(RawMaterial Ingredient, decimal Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent, int? KitId)> lines = [];
         foreach (var row in rows.Where(r => !r.IsBlank && !r.IsSection))
         {
             if (row.Ingredient is not { } ingredient)
@@ -438,7 +454,7 @@ public sealed class IngredientLineRow : ObservableRow
                 throw new BusinessRuleException($"{ingredient.Name} is on two lines of {madeInto}. Put its total on one line and delete the other.");
             }
 
-            lines.Add((ingredient, row.Grams.Value, row.IsFormulaBase, row.AuthoredBakersPercent));
+            lines.Add((ingredient, row.Grams.Value, row.IsFormulaBase, row.AuthoredBakersPercent, row.KitId));
         }
 
         return lines;
@@ -449,10 +465,10 @@ public sealed class IngredientLineRow : ObservableRow
     /// are the rest, in their order). One with no grams is refused, and so is a section on two rows, each with a message
     /// naming it and <paramref name="madeInto"/>.
     /// </summary>
-    public static IReadOnlyList<(LineSection Section, decimal Grams, decimal? AuthoredBakersPercent, int Position)> CompleteSectionLines(
+    public static IReadOnlyList<(LineSection Section, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId)> CompleteSectionLines(
         IEnumerable<IngredientLineRow> rows, string madeInto)
     {
-        List<(LineSection Section, decimal Grams, decimal? AuthoredBakersPercent, int Position)> lines = [];
+        List<(LineSection Section, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId)> lines = [];
         var position = 0;
         foreach (var row in rows.Where(r => !r.IsBlank))
         {
@@ -468,7 +484,7 @@ public sealed class IngredientLineRow : ObservableRow
                     throw new BusinessRuleException($"{section.Name} is on two lines of {madeInto}. Put its total on one line and delete the other.");
                 }
 
-                lines.Add((section, row.Grams.Value, row.AuthoredBakersPercent, position));
+                lines.Add((section, row.Grams.Value, row.AuthoredBakersPercent, position, row.KitId));
             }
 
             position++;
@@ -498,6 +514,6 @@ public sealed class IngredientLineRow : ObservableRow
 /// an id rather than the object: a LoadCommand landing mid-gesture swaps in freshly priced RawMaterials, and
 /// comparing those by reference would read as an edit the user never made. A line that is another of a product's
 /// sections travels as that section's place among the recipe's (<paramref name="SectionIndex"/>), which a Save's reload
-/// keeps where it gives a new section another key.
+/// keeps where it gives a new section another key. <paramref name="KitId"/> is the kit it's weighed out into.
 /// </summary>
-public readonly record struct IngredientLineSnapshot(int? IngredientId, decimal? Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent, int? SectionIndex = null);
+public readonly record struct IngredientLineSnapshot(int? IngredientId, decimal? Grams, bool IsFormulaBase, decimal? AuthoredBakersPercent, int? SectionIndex = null, int? KitId = null);

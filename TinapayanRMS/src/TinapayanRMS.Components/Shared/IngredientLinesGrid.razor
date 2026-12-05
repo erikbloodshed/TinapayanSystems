@@ -6,7 +6,10 @@
    ticked as the base, typed where it can be; Absolute % while none is), its cost per gram and cost, and the Base tick.
    The lines are dragged into order, and the add row has no tick until it's a line. Insert Line (InsertLineAsync) puts a
    blank line in above the one picked, as one undo step. On a product's section, the picker lists the recipe's other
-   sections too (Picks), and a line can be one, "Sponge (section)", in grams at its cost per gram, with no Base tick. *@
+   sections too (Picks), and a line can be one, "Sponge (section)", in grams at its cost per gram, with no Base tick.
+   Given the kits, each line has a Kit, the one it's weighed out into for a batch; left empty, it's in the batch's own,
+   "Own kit" in the box, which the tooltip names (OwnKitName): the name itself didn't fit a column narrow enough to leave
+   the ingredient room in Products' section form. *@
 <LineGrid @ref="_grid" TRow="IngredientLineRow" Items="Items" NewItem="NewItem" SelectedItem="SelectedItem" SelectedItemChanged="SelectedItemChanged"
           Reorderable="!ReadOnly" ReadOnly="ReadOnly" InsertKey="true">
     <Header>
@@ -15,6 +18,10 @@
         <th class="col-number col-percent">@PercentHeader</th>
         <th class="col-number col-cost-per-gram">Cost/g</th>
         <th class="col-number col-line-cost">Cost</th>
+        @if (Kits is not null)
+        {
+            <th class="col-kit">Kit</th>
+        }
         @if (ShowBase)
         {
             <th class="col-check">Base</th>
@@ -41,6 +48,21 @@
         <td><NumberField TValue="decimal?" Value="row.Percent" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Percent), static (IngredientLineRow r, decimal? v) => r.Percent = v))" Format="N1" Min="0" ReadOnly="@(ReadOnly || !row.CanTypeBakersPercent)" CssClass="cell-field" /></td>
         <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
         <td class="cell-number">@row.Cost.ToString("N2")</td>
+        @if (Kits is not null)
+        {
+            <td>
+                @if (ReadOnly)
+                {
+                    <span class="cell-text">@(KitOf(row)?.Name ?? "Own kit")</span>
+                }
+                else
+                {
+                    <PickField TItem="Kit" Items="Kits" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" Placeholder="Own kit" PopupWidth="200px"
+                               Tooltip="@KitTooltip"
+                               Value="KitOf(row)" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.KitId), static (IngredientLineRow r, Kit? k) => r.KitId = k?.Id))" />
+                }
+            </td>
+        }
         @if (ShowBase)
         {
             <td class="cell-check">
@@ -79,6 +101,14 @@
 
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>The kits a line can go in, in their order; null for no Kit column.</summary>
+    [Parameter] public IReadOnlyList<Kit>? Kits { get; set; }
+
+    /// <summary>The batch's own kit, which a line with no kit goes in: its sub-recipe's name.</summary>
+    [Parameter] public string? OwnKitName { get; set; }
+
+    private string KitTooltip => $"The kit the line is weighed out into for a batch. Left empty, it's in the batch's own kit, {OwnKitName}.";
+
     /// <summary>Whether the lines have a Base tick; a linked recipe's add-ins don't.</summary>
     [Parameter] public bool ShowBase { get; set; } = true;
 
@@ -88,6 +118,24 @@
 
     /// <summary>Insert Line: a blank line above the one picked, or at the bottom, ready to type. Undo takes it away.</summary>
     public Task InsertLineAsync() => _grid?.InsertLineAsync() ?? Task.CompletedTask;
+
+    private Kit? KitOf(IngredientLineRow row)
+    {
+        if (row.KitId is not { } id || Kits is null)
+        {
+            return null;
+        }
+
+        foreach (var kit in Kits)
+        {
+            if (kit.Id == id)
+            {
+                return kit;
+            }
+        }
+
+        return null;
+    }
 
     // A tick is one change, start to finish, so one undo step.
     private void SetBase(IngredientLineRow row, bool isBase)

@@ -69,6 +69,7 @@ public sealed class SubRecipeLineRepository(IDbContextFactory<TinapayanRMSDbCont
             IsFormulaBase = l.IsFormulaBase,
             AuthoredBakersPercent = l.AuthoredBakersPercent,
             SortOrder = index,
+            KitId = l.KitId,
         }));
 
         // Its lines are part of it, wherever they're written from (a product's Save relining one it links): saved now, so a

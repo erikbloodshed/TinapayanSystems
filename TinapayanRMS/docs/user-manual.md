@@ -378,7 +378,9 @@ A role can't be deleted while any sub-recipe uses it.
 
 A kit is one of the lots a batch's ingredients are weighed out into ahead of mixing: **Main**, **Dry** and **Wet** to start with. The kits are a table you type into (see [Settings](#4-settings)), in their order, the order a batch lists its kits in. A new kit goes where its row is, at the bottom unless you move it; drag a row by its left edge to change its place, and **Save** saves the order with the rest.
 
-Each recipe line goes into one kit, picked in its **Kit** column. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up.
+Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up.
+
+A kit only lays a batch out: it changes no cost, and a Save that changes only kits records no new version in a product's History. Going back to a version there keeps the kits the lines have now.
 
 Main, Dry and Wet were added once, when kits came in (December 2026). Each can be renamed or deleted. A kit can't be deleted while any recipe line, add-in or section line still goes in it; the message says how many. Rename it instead, or put those lines in another kit first.
 
@@ -733,14 +735,14 @@ Each tab holds the sub-recipe's form, which has two cards. The header at the top
 
 The card under it has two tabs along its bottom. Each scrolls while the header stays put:
 
-- **Recipe**: the **Lines**, with **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base** (tick it for baker's percentages).
+- **Recipe**: the **Lines**, with **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost**, **Kit** and **Base** (tick it for baker's percentages). Once any line has a kit, a **Kits** table under Scale shows each kit's lines, grams and share of the batch, the lines with no kit in the batch's own kit, named after the sub-recipe (see [Settings → Kits](#kits)).
 - **Dependents**: a tile for each product that links this sub-recipe. Click one to open it.
 
 Each sub-recipe's tab stays on the card tab you left it on (Recipe or Dependents), when you show another sub-recipe's and when you go to another screen and come back.
 
 **Scale**, under the lines, resizes the recipe. Pick **the whole batch** or **the base (ticked lines)**, type the grams it should weigh, and press **Scale**: every line is multiplied by the same amount, so each keeps its percentage. For example, a 1,200 g batch scaled to 2,400 g doubles every line, and a dough whose ticked flour is 1,000 g, scaled on the base to 500 g, halves. It's one step for **Undo**, and **Save** keeps it. Scaling the base needs at least one line's **Base** ticked. It isn't offered for a packaging set.
 
-**Print** shows the sub-recipe on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost, and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-recipe as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
+**Print** shows the sub-recipe on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost (and its kit, once any line has one), and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-recipe as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
 
 **Copy** turns the tab into a new, unsaved sub-recipe with the same role and lines, named "… Copy". Rename it if you like, then press Save. The original stays as it was last saved.
 
@@ -884,7 +886,7 @@ Each section's tab shows its form:
 
 - **Role**, and an optional **Name**. The name tells apart two sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, here and wherever the saved product shows: Reports, printouts and the Price Simulator.
 - **Existing Sub-Recipe** picker, when you're linking or copying.
-- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base**. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
+- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost**, **Kit** and **Base**. The Kit column is the kit each line is weighed out into; left empty (**Own kit**), the line goes in the batch's own kit, named after the section's sub-recipe. Add-ins have a Kit column too. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
 - **Batch parameters**:
   - **Weight/piece (g)** and **Yield (pcs)**: type either one.
   - **Total weight**: the batch, including add-ins and any section on its lines, which the pieces share out, less what other sections use of it

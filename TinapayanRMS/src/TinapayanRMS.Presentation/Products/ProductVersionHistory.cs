@@ -176,8 +176,8 @@ public interface IProductVersionHistoryHost : IScreenPartHost
     /// <summary>Which of the materials' costs the screen shows, buffered or not: what a version's figures are priced at.</summary>
     CostBasis CostBasis { get; }
 
-    /// <summary>The sub-recipes of the product's own sections as saved: a version's section of its own still among them keeps its sub-recipe.</summary>
-    IReadOnlySet<int> OwnedSectionIds { get; }
+    /// <summary>The recipe as the form has it: its own sections as saved keep their sub-recipe, and the kits of its lines now stay.</summary>
+    ProductRecipeDraft RecipeDraft { get; }
 
     /// <summary>The Packaging tab, whose lines a version that links the same packaging keeps as they show.</summary>
     ProductPackaging Packaging { get; }
@@ -589,7 +589,7 @@ public sealed class ProductVersionHistory : ObservableState
             return;
         }
 
-        var restored = VersionSections.Build(content, product.Id, linkedNow, ingredientsById, _roles, _host.OwnedSectionIds, _host.SectionLabelOf);
+        var restored = VersionSections.Build(content, product.Id, linkedNow, ingredientsById, _roles, _host.RecipeDraft, _host.SectionLabelOf);
         var costing = content.Costing ?? new VersionCosting(0m, 0m, 0m, 0m);
         _host.ApplyVersion(new RestoredVersion(
             product.IsComposite,

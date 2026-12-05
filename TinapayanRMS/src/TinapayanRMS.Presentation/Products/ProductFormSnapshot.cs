@@ -190,7 +190,8 @@ public sealed record RecipeSnapshot
             pair.First.Ingredient?.Id == pair.Second.Ingredient?.Id
             && pair.First.Grams == pair.Second.Grams
             && pair.First.IsFormulaBase == pair.Second.IsFormulaBase
-            && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent);
+            && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent
+            && pair.First.KitId == pair.Second.KitId);
 }
 
 /// <summary>
@@ -246,9 +247,9 @@ public sealed record SectionFormSnapshot
     /// <paramref name="sectionLines"/>, lines that are sections, each by the place among <paramref name="sections"/> of the
     /// section it is (by place, as <see cref="EditingUsageIndex"/> is, since a Save reads a new section back under a new key).
     /// </summary>
-    public static IEnumerable<(int? Index, decimal Grams, decimal? AuthoredBakersPercent, int Position)> PlacedSectionLines(
+    public static IEnumerable<(int? Index, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId)> PlacedSectionLines(
         IReadOnlyList<UsedSectionEdit> sectionLines, IReadOnlyList<ProductUsageEdit> sections) =>
-        sectionLines.Select(l => (IndexOfKey(sections, l.Key), l.Grams, l.AuthoredBakersPercent, l.Position));
+        sectionLines.Select(l => (IndexOfKey(sections, l.Key), l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId));
 
     /// <summary>Whether the form's ingredient lines, as kept, are <paramref name="lines"/>: nothing typed over them there.</summary>
     public bool ShowsLines(IReadOnlyList<SectionLine> lines) =>
@@ -257,7 +258,8 @@ public sealed record SectionFormSnapshot
             pair.First.IngredientId == pair.Second.Ingredient.Id
             && pair.First.Grams == pair.Second.Grams
             && pair.First.IsFormulaBase == pair.Second.IsFormulaBase
-            && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent);
+            && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent
+            && pair.First.KitId == pair.Second.KitId);
 
     /// <summary>Whether lines are typed into the form over <paramref name="section"/>, the <paramref name="index"/>th of the recipe's, and not applied.</summary>
     public bool HasLinesTypedInto(int index, ProductUsageEdit section) =>
@@ -280,7 +282,7 @@ public sealed record SectionFormSnapshot
 
     private bool ShowsAddIns(IReadOnlyList<SectionLine> addIns) =>
         IngredientRows(AddIns).Count == addIns.Count
-        && IngredientRows(AddIns).Zip(addIns).All(pair => pair.First.IngredientId == pair.Second.Ingredient.Id && pair.First.Grams == pair.Second.Grams);
+        && IngredientRows(AddIns).Zip(addIns).All(pair => pair.First.IngredientId == pair.Second.Ingredient.Id && pair.First.Grams == pair.Second.Grams && pair.First.KitId == pair.Second.KitId);
 
     /// <summary>A table's rows that aren't sections: its ingredients', as kept.</summary>
     private static List<IngredientLineSnapshot> IngredientRows(IReadOnlyList<IngredientLineSnapshot> rows) => [.. rows.Where(r => r.SectionIndex is null)];
@@ -289,11 +291,11 @@ public sealed record SectionFormSnapshot
     /// A table's rows that are sections, each with its place among the rows that aren't blank: what Apply makes of them
     /// (IngredientLineRow.CompleteSectionLines).
     /// </summary>
-    private static IEnumerable<(int? Index, decimal Grams, decimal? AuthoredBakersPercent, int Position)> SectionRows(IReadOnlyList<IngredientLineSnapshot> rows) =>
+    private static IEnumerable<(int? Index, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId)> SectionRows(IReadOnlyList<IngredientLineSnapshot> rows) =>
         rows.Where(r => r.IngredientId is not null || r.SectionIndex is not null || r.Grams is not (null or 0m))
             .Select((r, position) => (r, position))
             .Where(p => p.r.SectionIndex is not null)
-            .Select(p => (p.r.SectionIndex, p.r.Grams ?? 0m, p.r.AuthoredBakersPercent, p.position));
+            .Select(p => (p.r.SectionIndex, p.r.Grams ?? 0m, p.r.AuthoredBakersPercent, p.position, p.r.KitId));
 
     /// <summary>The form looks the same: every field, its lines and add-ins line by line.</summary>
     public bool ShowsSameAs(SectionFormSnapshot other) =>

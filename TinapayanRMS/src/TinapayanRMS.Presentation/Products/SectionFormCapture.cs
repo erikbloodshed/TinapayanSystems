@@ -19,7 +19,7 @@ internal static class SectionFormCapture
     {
         List<ProductUsageEdit> sections = [.. usages];
         IngredientLineSnapshot Line(IngredientLineRow row) =>
-            new(row.IngredientId, row.Grams, row.IsFormulaBase, row.AuthoredBakersPercent, SectionFormSnapshot.IndexOfKey(sections, row.SectionKey));
+            new(row.IngredientId, row.Grams, row.IsFormulaBase, row.AuthoredBakersPercent, SectionFormSnapshot.IndexOfKey(sections, row.SectionKey), row.KitId);
         return Capture(form, usages, Line);
     }
 
@@ -75,14 +75,14 @@ internal static class SectionFormCapture
     /// <summary><paramref name="usage"/>'s lines that are other sections as rows of its form, each at its place, priced as the recipe prices them.</summary>
     public static IEnumerable<(int Position, IngredientLineRow Row)> SectionRows(ProductUsageEdit usage, ProductRecipeDraft draft) =>
         usage.SectionLines.Select(l => (l.Position, new IngredientLineRow(
-            RecipeSectionLines.Find(draft, l.Key) ?? new LineSection(l.Key, "A section no longer in the recipe", 0m, 0m), l.Grams, l.AuthoredBakersPercent)));
+            RecipeSectionLines.Find(draft, l.Key) ?? new LineSection(l.Key, "A section no longer in the recipe", 0m, 0m), l.Grams, l.AuthoredBakersPercent, l.KitId)));
 
     /// <summary>
     /// The rows of a form's table that are other sections, as the section's lines that are (ProductUsageEdit.SectionLines);
     /// one with no grams, or a section on two rows, is refused with a message naming <paramref name="madeInto"/>.
     /// </summary>
     public static IReadOnlyList<UsedSectionEdit> SectionLinesOf(IEnumerable<IngredientLineRow> rows, string madeInto) =>
-        [.. IngredientLineRow.CompleteSectionLines(rows, madeInto).Select(l => new UsedSectionEdit(l.Section.Key, l.Grams, l.AuthoredBakersPercent, l.Position))];
+        [.. IngredientLineRow.CompleteSectionLines(rows, madeInto).Select(l => new UsedSectionEdit(l.Section.Key, l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId))];
 
     /// <summary>
     /// The recipe's sections changed (a load repricing them, a linked one's lines saved elsewhere, an undo), or the roles they
@@ -126,7 +126,8 @@ internal static class SectionFormCapture
                 state.Grams,
                 state.IsFormulaBase,
                 state.AuthoredBakersPercent,
-                section));
+                section,
+                state.KitId));
         }
     }
 }

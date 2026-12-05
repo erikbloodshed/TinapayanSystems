@@ -209,7 +209,7 @@ public class ProductRecipeDraftTests
 
     private static string Saved(ProductUsageEdit u) =>
         $"{u.SubRecipeId} {u.IsOwned} {u.IsReleasing} {u.RoleId} {u.LinkedName} '{u.Name}' {u.AuthoredField} {u.AuthoredValue} {u.AreLinkedLinesEdited} "
-        + $"[{string.Join(", ", u.Lines.Select(l => (l.Ingredient.Id, l.Grams, l.IsFormulaBase)))}] [{string.Join(", ", u.AddIns.Select(l => (l.Ingredient.Id, l.Grams)))}]";
+        + $"[{string.Join(", ", u.Lines.Select(l => (l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.KitId)))}] [{string.Join(", ", u.AddIns.Select(l => (l.Ingredient.Id, l.Grams, l.KitId)))}]";
 
     /// <summary>One thing the recipe part does to the sections, as one undo step, or a load between them.</summary>
     private abstract record Step;
@@ -225,6 +225,9 @@ public class ProductRecipeDraftTests
     private sealed record EditLines(int Row, int Ingredient, int Grams) : Step;
 
     private sealed record PieceSize(int Row, bool Yield, int Value) : Step;
+
+    /// <summary>A kit picked for a section's line, or a linked one's add-in, 0 for none (the batch's own).</summary>
+    private sealed record PickKit(int Row, int Line, bool AddIn, int Kit) : Step;
 
     private sealed record Remove(int Row) : Step;
 
@@ -255,6 +258,7 @@ public class ProductRecipeDraftTests
             Gen.Int[0, 9].Select(row => (Step)new MoveToSubRecipes(row)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 3], Gen.Int[1, 900], (row, ingredient, grams) => (Step)new EditLines(row, ingredient, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Bool, Gen.Int[1, 120], (row, yield, value) => (Step)new PieceSize(row, yield, value)),
+            Gen.Select(Gen.Int[0, 9], Gen.Int[0, 9], Gen.Bool, Gen.Int[0, 2], (row, line, addIn, kit) => (Step)new PickKit(row, line, addIn, kit)),
             Gen.Int[0, 9].Select(row => (Step)new Remove(row)))),
         (3, Gen.Const<Step>(new Undo())),
         (2, Gen.Const<Step>(new Redo())),
@@ -479,11 +483,24 @@ public class ProductRecipeDraftTests
                 case PieceSize(var row, var yield, var value) when At(row) is { IsLinked: true } usage:
                     Draft.ReplaceInRecipeOrder(usage, usage.WithLinkedForm(usage.Lines, yield ? UsageAuthoredField.Yield : UsageAuthoredField.WeightPerPiece, value, usage.AddIns, usage.SectionLines, usage.IsUnlocked));
                     break;
+                case PickKit(var row, var at, true, var kit) when At(row) is { IsLinked: true, AddIns.Count: > 0 } usage:
+                    Draft.ReplaceInRecipeOrder(usage, usage.WithLinkedForm(
+                        usage.Lines, usage.AuthoredField, usage.AuthoredValue, InKit(usage.AddIns, at, kit), usage.SectionLines, usage.IsUnlocked));
+                    break;
+                case PickKit(var row, var at, false, var kit) when At(row) is { Lines.Count: > 0 } usage:
+                    Draft.ReplaceInRecipeOrder(usage, usage.IsLinked
+                        ? usage.WithLinkedForm(InKit(usage.Lines, at, kit), usage.AuthoredField, usage.AuthoredValue, usage.AddIns, usage.SectionLines, usage.IsUnlocked)
+                        : usage.With(usage.Role, InKit(usage.Lines, at, kit)));
+                    break;
                 case Remove(var row) when At(row) is { } usage:
                     sections.Remove(usage);
                     break;
             }
         }
+
+        /// <summary><paramref name="lines"/> with the one at <paramref name="at"/> (by place, round) put in kit <paramref name="kit"/>, 0 for none.</summary>
+        private static IReadOnlyList<SectionLine> InKit(IReadOnlyList<SectionLine> lines, int at, int kit) =>
+            [.. lines.Select((l, i) => i == at % lines.Count ? new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, kit == 0 ? null : kit) : l)];
 
         /// <summary>An undo step's section form, closed, for its sections to be taken in by a load (ProductRecipeDraft.StepsAsSavedNow).</summary>
         private static readonly SectionFormSnapshot ClosedForm = new()

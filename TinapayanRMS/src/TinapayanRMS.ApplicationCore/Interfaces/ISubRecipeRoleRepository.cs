@@ -7,6 +7,12 @@ public interface ISubRecipeRoleRepository
     Task<IReadOnlyList<SubRecipeRole>> GetAllAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Every role and every kit, each in its order, in one command: what a recipe's screen reads to fill its role picker and
+    /// its lines' Kit column, so the kits cost its load no command of their own.
+    /// </summary>
+    Task<RecipeLookups> GetRolesAndKitsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Adds the role after all the others: its SortOrder is set here, one past the last, whatever it held. Refused
     /// product-owned on a packaging role.
     /// </summary>

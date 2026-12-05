@@ -102,7 +102,7 @@ public class IngredientLineRowTests
     {
         var lines = IngredientLineRow.CompleteLines([new IngredientLineRow(Flour, 1000m), new IngredientLineRow()], "Bread Dough");
 
-        lines.Should().Equal((Flour, 1000m, false, (decimal?)null));
+        lines.Should().Equal((Flour, 1000m, false, (decimal?)null, (int?)null));
     }
 
     [Test]

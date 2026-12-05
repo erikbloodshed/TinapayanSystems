@@ -170,12 +170,12 @@ public sealed class SubRecipeBatch : ObservableState
         var ingredientsById = _ingredients.ToDictionary(m => m.Id);
         SelectedLine = null;
         Lines.Clear();
-        Lines.AddRange(saved.Select(l => new IngredientLineRow(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)));
+        Lines.AddRange(saved.Select(l => new IngredientLineRow(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId)));
     }
 
     /// <summary>The lines as an undo step keeps them: each ingredient by id, so a refresh's fresh copies aren't an edit.</summary>
     public IReadOnlyList<IngredientLineSnapshot> Capture() =>
-        [.. Lines.Select(l => new IngredientLineSnapshot(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
+        [.. Lines.Select(l => new IngredientLineSnapshot(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, KitId: l.KitId))];
 
     /// <summary>
     /// The lines an undo step kept, in place of those showing, at the formula base they were read against. They're rebuilt
@@ -193,7 +193,8 @@ public sealed class SubRecipeBatch : ObservableState
                 line.IngredientId,
                 line.Grams,
                 line.IsFormulaBase,
-                line.AuthoredBakersPercent));
+                line.AuthoredBakersPercent,
+                kitId: line.KitId));
         }
     }
 

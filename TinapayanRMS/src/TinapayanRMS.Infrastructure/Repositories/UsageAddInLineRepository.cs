@@ -52,6 +52,7 @@ public static class UsageAddInLineRepository
             IngredientId = l.IngredientId,
             Grams = l.Grams,
             SortOrder = index,
+            KitId = l.KitId,
         }));
 
         await dbContext.SaveChangesAsync(cancellationToken);
