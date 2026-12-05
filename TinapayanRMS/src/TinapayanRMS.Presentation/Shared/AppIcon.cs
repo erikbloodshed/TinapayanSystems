@@ -52,6 +52,7 @@ public enum AppIcon
     Products,
     Reports,
     PriceSimulator,
+    Batches,
 
     /// <summary>A product's sub-recipe section, typed in on its own tab.</summary>
     Section,

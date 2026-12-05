@@ -67,7 +67,7 @@ does. To check the build the shop will run, install it into a trial folder (`scr
 `launch` does (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`), and set `TINAPAYANRMS_EXE` to its path for every `driver.ps1` call.
 
 Addresses: `raw-materials`, `sub-recipes`, `products` (each a record view: `products/<id>` opens a record in its tab, or
-the preview tab, and `products/new/<n>` shows a new record's tab), `reports`, `price-simulator`,
+the preview tab, and `products/new/<n>` shows a new record's tab), `batches`, `reports`, `price-simulator`,
 and `not-found`. Settings has no address: it's a dialog over the screen (`.settings-dialog.e-popup-open`), opened by the
 activity bar's gear (`button.activity-item[aria-label='Settings']`, clicked with `element.click()`), its tabs
 `.settings-dialog .settings-tab` (the one shown `.active`), closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`), not

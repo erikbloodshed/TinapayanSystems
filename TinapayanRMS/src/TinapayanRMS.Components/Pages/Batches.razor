@@ -1,0 +1,120 @@
+@page "/batches"
+@using TinapayanRMS.ApplicationCore.Rules
+@using TinapayanRMS.Components.Pages.Settings
+@using TinapayanRMS.Components.Printing
+@inherits ScreenBase<BatchesState>
+@inject PrintPreviews Previews
+@inject PrintPage PageSetup
+@inject SettingsSections Settings
+
+<PageTitle>Batches · TinapayanRMS</PageTitle>
+
+@* Batches: every batch the products and made ingredients make, a sub-recipe with what they put in on top (add-ins, and
+   lines that are other sections), the products that put in the same sharing one. Picking one lays it out in its kits for
+   as many batches as typed: each line goes whole into the kit picked for it on Sub-Recipes or Products, the rest into
+   the batch's own, named after its sub-recipe, last. Print Kit Sheet prints that, a table for each kit. It only reads. *@
+<div class="batches-screen">
+    <section class="card batches-list">
+        <h2 class="section-header">Batches</h2>
+        <p class="caption">Each sub-recipe the products use, and each mix of it with add-ins or other sections, with how many products make it.</p>
+        <div class="scroll-box">
+            <table class="line-grid batch-table">
+                <thead><tr><th>Batch</th><th class="col-number">Products</th></tr></thead>
+                <tbody>
+                    @foreach (var batch in State!.Batches)
+                    {
+                        <tr @key="batch.Key" class="@(ReferenceEquals(batch, State.SelectedBatch) ? "selected" : null)" @onclick="Rows.Of<Batches, Batch, MouseEventArgs>(batch, PickCell, static (page, b, _) => page.State!.SelectedBatch = b)">
+                            <td><span class="cell-text">@batch.Name</span></td>
+                            <td class="cell-number">@batch.UsedBy.Count</td>
+                        </tr>
+                    }
+                    @if (State.Batches.Count == 0)
+                    {
+                        <tr><td colspan="2"><span class="cell-text muted">No product uses a sub-recipe yet.</span></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card batch-kits">
+        @if (State.SelectedBatch is { } picked)
+        {
+            <div class="report-heading">
+                <h2 class="section-header">@picked.Name</h2>
+                <div class="button-row">
+                    <span class="field-label">Batches</span>
+                    <NumberField ID="batch-count" TValue="decimal?" @bind-Value="State.BatchCount" Format="#,0.##" Min="0" CssClass="batch-count"
+                                 Tooltip="How many batches to weigh out for. The kits' totals follow; nothing is saved." />
+                    <CommandButton Command="State.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
+                                   Tooltip="Prints each kit's lines for this many batches, with a column to tick each off as it's weighed." />
+                </div>
+            </div>
+            <p class="caption">@picked.SubRecipe.RoleName · for @string.Join(", ", picked.UsedBy)</p>
+            @foreach (var warning in State.Warnings)
+            {
+                <p class="caption batch-warning">@warning</p>
+            }
+
+            <div class="scroll-box">
+                @foreach (var kit in State.ScaledKits)
+                {
+                    <h3 class="kit-name" @key="kit.Kit?.Id ?? 0">@State.KitNameOf(kit)</h3>
+                    <table class="line-grid kit-lines">
+                        <thead>
+                            <tr>
+                                <th>Ingredient</th>
+                                <th class="col-number">Per Batch (g)</th>
+                                <th class="col-number">Total (g)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in kit.Lines)
+                            {
+                                <tr>
+                                    <td><span class="cell-text">@line.Line.Name</span></td>
+                                    <td class="cell-number">@line.Line.Grams.ToString("N1")</td>
+                                    <td class="cell-number">@line.Total.ToString("N1")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                @if (State.ScaledKits.Count == 0)
+                {
+                    <p class="caption muted">Type how many batches, more than 0.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="caption muted">Pick a batch to see its kits.</p>
+        }
+    </section>
+</div>
+
+@code {
+    // Each row's click, made once for it and kept with it (RowHandlers), never a lambda over the row on every drawing.
+    private const string PickCell = "pick";
+    private RowHandlers? _rows;
+    private RowHandlers Rows => _rows ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var state = State!;
+
+        // A kit renamed, reordered or deleted in Settings reaches the kits as Settings closes over them.
+        AddSubscription(Settings.OnClosed(() => state.LoadCommand.ExecuteAsync()));
+
+        // Print Kit Sheet: the Print dialog over the screen, on Settings → Printing's page as it's saved now.
+        AddSubscription(state.ShowPrint.RegisterHandler(async interaction =>
+        {
+            await PageSetup.RefreshAsync(CancellationToken.None);
+            Previews.ShowTables(interaction.Input);
+            interaction.SetOutput(System.Reactive.Unit.Default);
+        }));
+    }
+}

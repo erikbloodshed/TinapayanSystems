@@ -7,6 +7,7 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Presentation.App;
+using TinapayanRMS.Presentation.Batches;
 using TinapayanRMS.Presentation.PriceSimulator;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
@@ -199,8 +200,8 @@ public static class ServiceRegistration
             ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")));
 
     /// <summary>
-    /// The kits a batch's lines are weighed out into: Settings → Kits' table, its editor and its validator. Apart from
-    /// AddTinapayanRMS, which is at what CA1506 allows.
+    /// The kits a batch's lines are weighed out into: Settings → Kits' table, its editor and its validator; and the Batches
+    /// screen, which lays the batches out in them. Apart from AddTinapayanRMS, which is at what CA1506 allows.
     /// </summary>
     private static void AddKits(IServiceCollection services)
     {
@@ -208,6 +209,7 @@ public static class ServiceRegistration
         services.AddSingleton<IKitEditor, KitEditor>();
         services.AddScoped<KitsState>();
         services.AddSingleton<IBatchQueries, BatchQueries>();
+        services.AddScoped<BatchesState>();
     }
 
     /// <summary>

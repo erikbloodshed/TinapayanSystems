@@ -22,6 +22,7 @@ This manual is for the people who use the app day to day. It doesn't assume any 
 12. [How costs are worked out](#12-how-costs-are-worked-out)
 13. [How to…](#13-how-to)
 14. [Troubleshooting and questions](#14-troubleshooting-and-questions)
+15. [Batches and kit sheets](#15-batches-and-kit-sheets)
 
 ---
 
@@ -159,7 +160,7 @@ The column heading changes to show which one you're looking at. Only the grams a
 - **The window** opens in the middle of the screen the mouse pointer is on. On a screen too small for it, it opens as large as the screen leaves room for, above the taskbar. Only one copy of the app opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open (see [Troubleshooting](#14-troubleshooting-and-questions)).
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find**, **Lock**, **Back**, **Forward**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
-- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Recipes**, **Products**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
+- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Recipes**, **Products**, **Batches**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
   - Each screen keeps its place until you close the app. **Raw Materials**, **Sub-Recipes** and **Products** keep every record you've opened, each in a tab of its own along the top, with what you've typed into it: going to another screen asks nothing, and coming back finds them as you left them (see [Editing and saving](#editing-and-saving)).
 - **Printing** opens the **Print** window over the screen you printed from, which stays as it was, changes not yet saved included. It shows the pages as they'll print, with **Print** and **Export to PDF** above them. Close it with its **✕** or **Esc** to go back to the screen (see [Printing recipes and costings](#8-printing-recipes-and-costings)).
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the record tabs you've shown, like a web browser. With Settings open, **Back** closes it and goes back a step on the screen under it. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
@@ -281,7 +282,7 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 - **:delete** deletes the one open, asking first.
 - **:e** and a name opens the one whose name matches. For example, **:e pandesal** opens Pandesal on the Products screen.
 - **:revert** throws away a product's changes since the last Save.
-- **:raw**, **:sub**, **:products**, **:reports** and **:simulator** switch screens. **:print** opens the Print window on the product of the Products tab showing, as its **Print** button does.
+- **:raw**, **:sub**, **:products**, **:batches**, **:reports** and **:simulator** switch screens. **:print** opens the Print window on the product of the Products tab showing, as its **Print** button does.
 - **:settings** opens Settings. While it's open, **:w**, **:new**, **:delete**, **:e** and **:revert** do nothing to the screen under it, and **:print** asks you to close Settings first.
 - **:help** lists every key.
 
@@ -378,7 +379,7 @@ A role can't be deleted while any sub-recipe uses it.
 
 A kit is one of the lots a batch's ingredients are weighed out into ahead of mixing: **Main**, **Dry** and **Wet** to start with. The kits are a table you type into (see [Settings](#4-settings)), in their order, the order a batch lists its kits in. A new kit goes where its row is, at the bottom unless you move it; drag a row by its left edge to change its place, and **Save** saves the order with the rest.
 
-Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up.
+Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up. The **Batches** screen lays each batch out in its kits and prints a kit sheet (see [Batches and kit sheets](#15-batches-and-kit-sheets)).
 
 A kit only lays a batch out: it changes no cost, and a Save that changes only kits records no new version in a product's History. Going back to a version there keeps the kits the lines have now.
 
@@ -1795,3 +1796,22 @@ The app needs a licence key for its screen components, set on the computer by wh
 
 **Where are the log files?**
 In the **logs** folder of the app's data folder, *%LocalAppData%\TinapayanRMS\Maui\logs*. There's one file per day, kept for 31 days. They're useful to send along when reporting a problem.
+
+---
+
+## 15. Batches and kit sheets
+
+Open **Batches** from the activity bar, under Products, or type **:batches** with the Vim keys on. It only shows what's saved: nothing on it changes a recipe, a kit or a cost.
+
+**A batch** is a sub-recipe as the products make it: the sub-recipe, with what a product puts in on top of it, its add-ins and the lines that are its other sections. The products that put in the same, at the same grams, share a batch. So *Plain Pandesal* and *Ensaymada*, linking *Sweet Dough* as it is, share **Sweet Dough**, and *Ube Pandesal*, which adds 20 g of Ube Flavour, makes **Sweet Dough + Ube Flavour**. Two batches with the same add-ins at other grams have the grams in their names. A made ingredient's sub-recipe is a batch too, listed for it as *Butter Icing (in-house ingredient)*, with its add-ins in the batch's own kit. A sub-recipe nothing uses, and a packaging set, isn't one.
+
+**The list** on the left has every batch, by role in Settings → Roles' order, then by sub-recipe, each sub-recipe's plain batch first, with how many products make it. Click one to lay it out on the right. The screen opens on the first, or on the one you had picked.
+
+**The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's **Per Batch (g)** and its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included). The kit of each line is the one picked in its **Kit** column on Sub-Recipes, or for an add-in or another section's line, in the product's section form (see [Kits](#kits)).
+
+**A line its products put in different kits** goes in the kit most of them picked; on a tie, the one first in Settings → Kits' order, with the batch's own counting as last. A note under the batch's name says so, and what each product picked: "Ube Flavour goes in Wet. Its products picked different kits: Ube Bun and Ube Pandesal Wet, Ube Roll Dry." Pick the same kit for that add-in on each of those products to clear it.
+
+**Print Kit Sheet** opens the Print window with the batch's kits for that many batches: its name (with "× 3" for three), the products it's for, any such note, and a table for each kit, with a **Weighed** column to tick each line off on paper. It prints on Settings → Printing's page, as a recipe does (see [Printing recipes and costings](#8-printing-recipes-and-costings)).
+
+A kit renamed, reordered or deleted in Settings shows here as Settings closes.
+

@@ -99,3 +99,72 @@
     max-height: 190px;
     overflow: auto;
 }
+
+/* Batches: the list at the left, the picked batch's kits beside it. */
+.batches-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+}
+
+.batches-list {
+    flex: 0 0 380px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.batch-kits {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.batches-screen .scroll-box {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+}
+
+/* A long batch name wraps inside its cell's padding. */
+.batch-table .cell-text {
+    display: block;
+}
+
+.batch-table th.col-number {
+    width: 80px;
+}
+
+.kit-lines th.col-number {
+    width: 130px;
+}
+
+.batch-table tbody tr {
+    cursor: pointer;
+}
+
+.batch-table tbody tr.selected {
+    background: var(--accent-soft);
+}
+
+.batch-count {
+    width: 90px;
+}
+
+.batch-warning {
+    color: #a86a0f; /* Latte Yellow, deepened to read as text */
+}
+
+.kit-name {
+    margin: 16px 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.kit-name:first-child {
+    margin-top: 0;
+}

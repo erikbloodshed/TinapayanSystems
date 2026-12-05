@@ -1,0 +1,46 @@
+# The Batches screen
+
+Part of [PLAN.md](../../PLAN.md). What the screen is for and how it's built; the user manual's "Batches and kit sheets"
+says how it's used, and the build plan's log when each part came in (2026-12-05).
+
+## What it's for
+
+The shop mixes a sub-recipe once for every product that uses it the same way, then weighs each batch's ingredients out
+into kits ahead of mixing: Dry, Wet, Main, and a kit of the batch's own for the rest, so a filling or a topping is one
+kit with nothing to set up. The screen shows those batches and lays the one picked out in its kits for as many batches
+as typed, to print as a kit sheet. RMS owns the kits as recipe data; planning how many batches to make is TinapayanBMS's,
+which can read the kits through the Recipe API (`/kits`, and a `kitId` on each line).
+
+## The rules (`BatchRules`, ApplicationCore)
+
+- **A batch** is a sub-recipe with what a use of it puts in on top: a product's add-ins and its lines that are its other
+  sections, or a made ingredient's add-ins. `Group` keys a use by the sub-recipe and those extras, each by item and grams
+  by value (20 g and 20.0 g are one, and their order doesn't count); the kit isn't part of the key, so a kit picked
+  differently never splits a batch.
+- **Its name** is the sub-recipe's, then " + " and each extra: "Sweet Dough + Ube Flavour". Two batches with the same
+  extras at other grams say the grams.
+- **Its lines** are the sub-recipe's, then the extras, each with its kit. An extra its uses put in different kits goes
+  in the kit most picked; a tie goes to the kit first in Settings' order, the batch's own counting as last; and the
+  batch lists it as a `KitConflict`, which the screen and the sheet say in a line.
+- **The order** is by role (Settings → Roles), then sub-recipe, its plain batch first. A sub-recipe nothing uses, and a
+  packaging set, makes none.
+- **`KitsOf`** lays lines out by kit, in the kits' order, the batch's own last (a line naming a kit that's gone is the
+  batch's own). **`Scaled`** multiplies a batch's lines for N batches, refusing none or fewer; rounding is for display.
+
+## How it's read and drawn
+
+- **`IBatchQueries`** (`UseCases/Batches/`) reads the products' sections (a composite's own included), their add-ins and
+  section lines, the made ingredients and their add-ins, the sub-recipes and their lines, and the kits, as of one moment,
+  off the UI thread, in eight commands, with nothing priced: a kit moves no cost. `Batches.Read` is its benchmark and
+  budget.
+- **`BatchesState`** (`Presentation/Batches/`) holds the batches (`TableRows`), the batch picked (kept across loads by its
+  key, picked from the list as it holds its rows; else the first), the number of batches (1, never saved), the scaled
+  kits (a `Derived`) and the warnings. Print Kit Sheet hands `KitSheet.Of`'s `TablePrintout` to the Print dialog, a
+  table per kit with a Weighed column.
+- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click is made once and kept with it
+  (`RowHandlers`). It reads again as Settings closes, so a kit renamed or reordered there shows.
+
+## Not done yet
+
+- A Kit column on Raw Materials' add-ins: a made ingredient's add-ins go in its batch's own kit.
+- Planning: how many batches to make is TinapayanBMS's.

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
+using TinapayanRMS.UseCases.Batches;
 using TinapayanRMS.UseCases.PriceSimulator;
 using TinapayanRMS.UseCases.Products;
 using TinapayanRMS.UseCases.RawMaterials;
@@ -84,6 +85,15 @@ public static class ScenarioCatalog
                 return Task.FromResult<Func<Task<PriceSimulatorRead>>>(() => queries.ReadAsync(CancellationToken.None));
             },
             read => read.Products.Count == 0 || read.Details.Count < read.Products.Count ? "not every product was read" : null),
+
+        ["Batches.Read"] = () => new ReadScenario<BatchesRead>(
+            "Batches.Read",
+            services =>
+            {
+                var queries = services.GetRequiredService<IBatchQueries>();
+                return Task.FromResult<Func<Task<BatchesRead>>>(() => queries.ReadAsync(CancellationToken.None));
+            },
+            read => read.Batches.Count == 0 ? "no batch was read" : null),
 
         ["PriceSimulator.Simulate"] = () => new SimulationScenario(),
         ["Cascade.SaveFlourPrice"] = () => new CascadeScenario(),

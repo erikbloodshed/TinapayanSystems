@@ -83,6 +83,7 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
         AppScreen.Products => "products",
         AppScreen.Reports => "reports",
         AppScreen.PriceSimulator => "price-simulator",
+        AppScreen.Batches => "batches",
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
 

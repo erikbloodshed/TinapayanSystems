@@ -5,6 +5,7 @@ RawMaterials.ReadCatalog | sql = 7 | allocated = 510 KB
 SubRecipes.ReadCatalog | sql = 7 | allocated = 720 KB
 Reports.Read | sql = 17 | allocated = 2481 KB
 PriceSimulator.Read | sql = 21 | allocated = 2582 KB
+Batches.Read | sql = 9 | allocated = 2122 KB
 PriceSimulator.Simulate | sql = 0 | allocated = 1332 KB
 Cascade.SaveFlourPrice | sql = 18 | allocated = 620 KB
 Screens.OpenProduct | sql = 39 | allocated = 6242 KB

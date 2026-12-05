@@ -49,6 +49,7 @@ public static class VimCommandLine
         new("raw", 2, VimCommandKind.Screen, AppScreen.RawMaterials, false, ":raw", "Raw Materials"),
         new("sub", 3, VimCommandKind.Screen, AppScreen.SubRecipes, false, ":sub", "Sub-Recipes"),
         new("products", 3, VimCommandKind.Screen, AppScreen.Products, false, ":products", "Products"),
+        new("batches", 3, VimCommandKind.Screen, AppScreen.Batches, false, ":batches", "Batches"),
         new("reports", 3, VimCommandKind.Screen, AppScreen.Reports, false, ":reports", "Reports"),
         new("simulator", 2, VimCommandKind.Screen, AppScreen.PriceSimulator, false, ":simulator", "Price Simulator"),
         new("print", 3, VimCommandKind.Print, default, false, ":print", "Print what Products has open"),

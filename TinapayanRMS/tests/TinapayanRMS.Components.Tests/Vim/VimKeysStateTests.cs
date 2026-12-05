@@ -18,6 +18,7 @@ public class VimKeysStateTests
     [Arguments("raw", "raw-materials")]
     [Arguments("sub", "sub-recipes")]
     [Arguments("pro", "products")]
+    [Arguments("bat", "batches")]
     [Arguments("rep", "reports")]
     [Arguments("si", "price-simulator")]
     public async Task A_screens_command_gives_its_address(string line, string url)

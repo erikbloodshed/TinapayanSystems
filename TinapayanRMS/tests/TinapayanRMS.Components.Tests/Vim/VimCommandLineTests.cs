@@ -33,6 +33,8 @@ public class VimCommandLineTests
     [Arguments("sub", AppScreen.SubRecipes)]
     [Arguments("pro", AppScreen.Products)]
     [Arguments("products", AppScreen.Products)]
+    [Arguments("bat", AppScreen.Batches)]
+    [Arguments("batches", AppScreen.Batches)]
     [Arguments("rep", AppScreen.Reports)]
     [Arguments("si", AppScreen.PriceSimulator)]
     [Arguments("simulator", AppScreen.PriceSimulator)]

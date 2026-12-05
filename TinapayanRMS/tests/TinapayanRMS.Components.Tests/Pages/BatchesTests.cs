@@ -1,0 +1,72 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using TinapayanRMS.ApplicationCore.Rules;
+using TinapayanRMS.Components.Pages;
+using TinapayanRMS.Components.Tests.Fixtures;
+using TinapayanRMS.Domain.Entities;
+using TinapayanRMS.UseCases.Batches;
+
+namespace TinapayanRMS.Components.Tests.Pages;
+
+/// <summary>The Batches screen drawn over its state, its batches read from memory: the list, a batch's kits, and a visit let go.</summary>
+public class BatchesTests
+{
+    private static readonly Kit Dry = new() { Id = 1, Name = "Dry", SortOrder = 1 };
+
+    private static readonly BatchSource SweetDough = new(10, "Sweet Dough", "Dough", 1, [new("Flour", 600m, Dry.Id, 1), new("Yeast", 10m, null, 2)]);
+
+    private static readonly BatchesRead Read = new(
+        [
+            new Batch("10|", SweetDough, "Sweet Dough", ["Ensaymada", "Pandesal"], SweetDough.Lines, 0),
+            new Batch("10|i3=20", SweetDough, "Sweet Dough + Ube Flavour", ["Ube Pandesal"], [.. SweetDough.Lines, new("Ube Flavour", 20m, null, 3)], 1),
+        ],
+        [Dry]);
+
+    private static BunitContext NewContext()
+    {
+        var context = AppServices.NewContext();
+        context.Services.AddSingleton<IBatchQueries>(new ReadFromMemory());
+        return context;
+    }
+
+    [Test]
+    public async Task It_lists_the_batches_and_lays_the_first_out_in_its_kits()
+    {
+        await using var context = NewContext();
+
+        var page = context.Render<Batches>();
+
+        await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
+        page.FindAll(".batch-table tbody tr td:first-child").Select(c => c.TextContent).Should().Equal("Sweet Dough", "Sweet Dough + Ube Flavour");
+        page.Find(".batch-table tbody tr.selected").TextContent.Should().Contain("Sweet Dough");
+        page.FindAll(".kit-name").Select(k => k.TextContent).Should().Equal("Dry", "Sweet Dough");
+    }
+
+    [Test]
+    public async Task A_batch_picked_shows_its_kits_with_its_add_in_in_the_batch_s_own()
+    {
+        await using var context = NewContext();
+        var page = context.Render<Batches>();
+        await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
+
+        await page.FindAll(".batch-table tbody tr")[1].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        page.Find(".batch-kits .section-header").TextContent.Should().Be("Sweet Dough + Ube Flavour");
+        page.FindAll(".kit-lines")[1].TextContent.Should().Contain("Yeast").And.Contain("Ube Flavour");
+    }
+
+    [Test]
+    public async Task A_visit_is_let_go_though_its_state_lives_on()
+    {
+        await using var context = NewContext();
+
+        var left = context.ShowAndLeave<Batches>();
+
+        left.IsCollected().Should().BeTrue("the screen state outlives every visit to its screen, and must hold on to none of them");
+    }
+
+    private sealed class ReadFromMemory : IBatchQueries
+    {
+        public Task<BatchesRead> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read);
+    }
+}
