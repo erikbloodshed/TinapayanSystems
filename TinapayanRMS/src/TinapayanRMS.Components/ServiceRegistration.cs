@@ -240,6 +240,7 @@ public static class ServiceRegistration
             provider.GetRequiredService<IUnitOfMeasureRepository>(),
             provider.GetRequiredService<ICostingDefaultsRepository>(),
             provider.GetRequiredService<ISupplierRepository>(),
+            provider.GetRequiredService<IKitRepository>(),
             provider.GetRequiredService<MaterialCostShares>()));
         services.AddSingleton<IRawMaterialEditor, RawMaterialEditor>();
         services.AddSingleton<IRawMaterialCategoryEditor, RawMaterialCategoryEditor>();

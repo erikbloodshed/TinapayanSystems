@@ -1,7 +1,7 @@
 @* A made ingredient's recipe: the sub-recipe it's made from, kept on the Sub-Recipes
    screen, picked once and then shown as a badge that opens it there, with the pencil that picks another; that recipe's
    lines as they're saved, read-only here; then the ingredient's own add-ins on top, typed like recipe lines and dragged
-   into order. The header's Total Weight and Total Cost follow both, less the weight loss. *@
+   into order, each with the kit it's weighed out into for a batch (left empty, the batch's own, named after the sub-recipe). The header's Total Weight and Total Cost follow both, less the weight loss. *@
 <div class="tab-card">
     <h2 class="section-header">Recipe</h2>
 
@@ -50,6 +50,7 @@
             <th class="col-number">Grams</th>
             <th class="col-number">Cost/g</th>
             <th class="col-number">Cost</th>
+            <th class="col-kit">Kit</th>
         </Header>
         <Row Context="row">
             <td>
@@ -60,6 +61,11 @@
             <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))" Format="#,0.0###" Min="0" CssClass="cell-field" /></td>
             <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
             <td class="cell-number">@row.Cost.ToString("N2")</td>
+            <td>
+                <PickField TItem="Kit" Items="State.View.Kits" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" Placeholder="Own kit" PopupWidth="200px"
+                           Tooltip="@KitTooltip"
+                           Value="KitOf(row)" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.KitId), static (IngredientLineRow r, Kit? k) => r.KitId = k?.Id))" />
+            </td>
         </Row>
     </LineGrid>
     <div class="button-row align-right form-extra">
@@ -77,4 +83,26 @@
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
 
     private LineGrid<IngredientLineRow>? _addIns;
+
+    private string KitTooltip =>
+        $"The kit the add-in is weighed out into for a batch. Left empty, it's in the batch's own kit, {State.Recipe.SubRecipe?.Name ?? "named after the sub-recipe"}.";
+
+    // The row's kit among those loaded; one deleted since shows as the batch's own.
+    private Kit? KitOf(IngredientLineRow row)
+    {
+        if (row.KitId is not { } id)
+        {
+            return null;
+        }
+
+        foreach (var kit in State.View.Kits)
+        {
+            if (kit.Id == id)
+            {
+                return kit;
+            }
+        }
+
+        return null;
+    }
 }

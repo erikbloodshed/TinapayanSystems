@@ -27,6 +27,7 @@ internal static class IngredientBoms
                     Grams = l.Grams,
                     SortOrder = l.SortOrder,
                     IsAddIn = false,
+                    KitId = l.KitId,
                 })
             .Concat(dbContext.IngredientAddInLines.Select(a => new IngredientBomLine
             {
@@ -35,6 +36,7 @@ internal static class IngredientBoms
                 Grams = a.Grams,
                 SortOrder = a.SortOrder,
                 IsAddIn = true,
+                KitId = a.KitId,
             }));
 
     /// <summary>

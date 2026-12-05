@@ -38,7 +38,11 @@ public sealed record IngredientInfo(
 /// One line of a made ingredient's bill of materials, for TinapayanBMS's planning. /boms gives each
 /// made ingredient's lines in its BOM's order: the lines of the sub-recipe it's made from, then its own add-ins.
 /// </summary>
-public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn);
+/// <param name="KitId">
+/// The kit it's weighed out into (/kits), the sub-recipe line's or the add-in's; null for the batch's own. Added
+/// 2026-12-05.
+/// </param>
+public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn, int? KitId = null);
 
 /// <summary>An ingredient category (Type Ingredient) or a made ingredients' one (Type Made).</summary>
 public sealed record CategoryInfo(int Id, string Name, string Type);

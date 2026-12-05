@@ -38,7 +38,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     /// <summary>Replaces the made ingredient's add-ins, as the Raw Materials screen's Save does, changing nothing else.</summary>
-    private async Task SetAddInsAsync(int madeId, IReadOnlyList<(int IngredientId, decimal Grams)> addIns)
+    private async Task SetAddInsAsync(int madeId, IReadOnlyList<AddInLine> addIns)
     {
         var made = (await CreateRepository().GetByIdAsync(madeId, Cancellation))!;
         await CreateRepository().SaveAsync(made, brandPrices: null, addIns, Cancellation);

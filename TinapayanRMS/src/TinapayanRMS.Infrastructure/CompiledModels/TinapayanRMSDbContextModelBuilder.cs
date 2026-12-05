@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("939d128f-e3f7-453b-84be-e19aad5a1cf8"), entityTypeCount: 31)
+        : base(skipDetectChanges: false, modelId: new Guid("5efeefae-ba06-4af5-9c22-a726509a3eb8"), entityTypeCount: 31)
     {
     }
 
@@ -53,6 +53,7 @@ public partial class TinapayanRMSDbContextModel
         CostingParametersEntityType.CreateForeignKey1(costingParameters, product);
         IngredientAddInLineEntityType.CreateForeignKey1(ingredientAddInLine, rawMaterial);
         IngredientAddInLineEntityType.CreateForeignKey2(ingredientAddInLine, rawMaterial);
+        IngredientAddInLineEntityType.CreateForeignKey3(ingredientAddInLine, kit);
         PackagingLineEntityType.CreateForeignKey1(packagingLine, rawMaterial);
         PackagingLineEntityType.CreateForeignKey2(packagingLine, product);
         PackagingLineEntityType.CreateForeignKey3(packagingLine, unitOfMeasure);

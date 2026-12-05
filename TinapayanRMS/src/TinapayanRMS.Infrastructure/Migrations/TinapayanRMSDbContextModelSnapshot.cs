@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205115024_Kits";
+    public override string LastMigrationId => "20261205142916_IngredientAddInKits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,6 +227,10 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("ingredient_id");
 
+                b.Property<int?>("KitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("kit_id");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
@@ -236,6 +240,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("AddInIngredientId")
                     .HasDatabaseName("ix_ingredient_add_in_lines_add_in_ingredient_id");
+
+                b.HasIndex("KitId")
+                    .HasDatabaseName("ix_ingredient_add_in_lines_kit_id");
 
                 b.HasIndex("IngredientId", "AddInIngredientId")
                     .IsUnique()
@@ -1749,6 +1756,12 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_ingredient_add_in_lines_raw_materials_ingredient_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.Kit", null)
+                    .WithMany()
+                    .HasForeignKey("KitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_ingredient_add_in_lines_kits_kit_id");
 
                 b.Navigation("AddInIngredient");
 

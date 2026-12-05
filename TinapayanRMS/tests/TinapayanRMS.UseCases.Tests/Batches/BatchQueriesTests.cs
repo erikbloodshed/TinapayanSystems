@@ -48,11 +48,16 @@ public class BatchQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     }
 
     [Test]
-    public async Task A_made_ingredient_s_sub_recipe_is_a_batch_and_a_composite_s_own_section_is_one_too()
+    public async Task A_made_ingredient_s_sub_recipe_and_add_ins_are_a_batch_each_add_in_in_its_kit_and_a_composite_s_own_section_is_one_too()
     {
         var sugarId = await AddIngredientAsync("Sugar");
         var butterId = await AddIngredientAsync("Butter");
-        await AddMadeIngredientAsync("Butter Icing", [(sugarId, 400m), (butterId, 200m)]);
+        var vanillaId = await AddIngredientAsync("Vanilla");
+        Kit wet = new() { Name = "Wet" };
+        await new KitRepository(CreateDbContextFactory()).AddAsync(wet, Cancellation);
+        var icingId = await AddMadeIngredientAsync("Butter Icing", [(sugarId, 400m), (butterId, 200m)]);
+        var materials = new RawMaterialRepository(CreateDbContextFactory());
+        await materials.SaveAsync((await materials.GetByIdAsync(icingId, Cancellation))!, brandPrices: null, [new AddInLine(vanillaId, 5m, wet.Id)], Cancellation);
         var pandesalId = await AddProductAsync("Pandesal");
         var ensaymadaId = await AddProductAsync("Ensaymada");
         await new ProductRepository(CreateDbContextFactory()).SaveAsync(
@@ -69,7 +74,8 @@ public class BatchQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         read.Batches.Select(b => string.Join(", ", b.UsedBy))
             .Should().Equal("Butter Icing" + BatchQueries.MadeIngredientSuffix, "Pasalubong Box");
-        read.Batches[0].Lines.Select(l => (l.Name, l.KitId)).Should().Equal(("Sugar", (int?)null), ("Butter", null));
+        read.Batches[0].Name.Should().Be("Butter Icing Base + Vanilla");
+        read.Batches[0].Lines.Select(l => (l.Name, l.KitId)).Should().Equal(("Sugar", (int?)null), ("Butter", null), ("Vanilla", wet.Id));
     }
 
     private BatchQueries CreateQueries()

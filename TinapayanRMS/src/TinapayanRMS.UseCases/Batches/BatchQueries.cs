@@ -10,7 +10,7 @@ public interface IBatchQueries
 {
     /// <summary>
     /// The batches (BatchRules.Group) of every product in use, a composite's own sections included (not the products it
-    /// holds, whose batches are their own), and of every made ingredient made from a sub-recipe, with its add-ins in the batch's own kit; and the kits, in their order. As of one moment, off
+    /// holds, whose batches are their own), and of every made ingredient made from a sub-recipe, with its add-ins; and the kits, in their order. As of one moment, off
     /// the calling thread. Nothing is priced.
     /// </summary>
     Task<BatchesRead> ReadAsync(CancellationToken cancellationToken);
@@ -90,10 +90,10 @@ public sealed class BatchQueries(
             ]));
     }
 
-    /// <summary>Each made ingredient made from a sub-recipe, with its add-ins, which have no kit: they go in its batch's own.</summary>
+    /// <summary>Each made ingredient made from a sub-recipe, with its add-ins, each in its kit.</summary>
     private static IEnumerable<BatchUse> MadeUses(IEnumerable<RawMaterial> madeIngredients, ILookup<int, IngredientBomLine> addIns, Func<int, string> nameOf) =>
         madeIngredients.Select(m => new BatchUse(
             m.Name + MadeIngredientSuffix,
             m.SubRecipeId!.Value,
-            [.. addIns[m.Id].OrderBy(l => l.SortOrder).Select(l => new BatchLine(nameOf(l.ComponentIngredientId), l.Grams, null, l.ComponentIngredientId))]));
+            [.. addIns[m.Id].OrderBy(l => l.SortOrder).Select(l => new BatchLine(nameOf(l.ComponentIngredientId), l.Grams, l.KitId, l.ComponentIngredientId))]));
 }

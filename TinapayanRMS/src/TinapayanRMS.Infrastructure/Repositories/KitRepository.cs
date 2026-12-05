@@ -42,7 +42,8 @@ public sealed class KitRepository(IDbContextFactory<TinapayanRMSDbContext> dbCon
         // Counted rather than left to the foreign keys, whose refusal reads only "in use elsewhere", so the message can say
         // what still goes in it. Deleted products' lines count too: they come back with the product.
         var lines = await dbContext.SubRecipeLines.CountAsync(l => l.KitId == id, cancellationToken);
-        var addIns = await dbContext.UsageAddInLines.CountAsync(l => l.KitId == id, cancellationToken);
+        var addIns = await dbContext.UsageAddInLines.CountAsync(l => l.KitId == id, cancellationToken)
+            + await dbContext.IngredientAddInLines.CountAsync(l => l.KitId == id, cancellationToken);
         var sectionLines = await dbContext.UsageSectionLines.CountAsync(l => l.KitId == id, cancellationToken);
         if (lines + addIns + sectionLines > 0)
         {

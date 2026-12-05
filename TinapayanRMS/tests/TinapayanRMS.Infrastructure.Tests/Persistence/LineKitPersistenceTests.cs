@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -125,5 +126,31 @@ public class LineKitPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         (await LineKitsAsync(await SubRecipeIdAsync(cloneId, roleId))).Should().Equal([(sugarId, dryId)], "the clone's own copy of the filling keeps its kits");
         (await AddInKitsAsync(cloneId)).Should().Equal((ubeId, wetId));
         (await AddInKitsAsync(variantId)).Should().Equal((ubeId, wetId));
+    }
+
+    [Test]
+    public async Task A_made_ingredient_s_add_ins_keep_their_kits_and_its_BOM_reads_them()
+    {
+        var dryId = await AddKitAsync("Dry");
+        var wetId = await AddKitAsync("Wet");
+        var sugarId = await AddIngredientAsync("Sugar");
+        var butterId = await AddIngredientAsync("Butter");
+        var vanillaId = await AddIngredientAsync("Vanilla");
+        var colourId = await AddIngredientAsync("Ube Colour");
+        var icingId = await AddMadeIngredientAsync("Butter Icing", [(sugarId, 400m), (butterId, 200m)]);
+        var repository = new RawMaterialRepository(CreateDbContextFactory());
+
+        await repository.SaveAsync(
+            (await repository.GetByIdAsync(icingId, Cancellation))!,
+            brandPrices: null,
+            [new AddInLine(vanillaId, 5m, wetId), new AddInLine(colourId, 2m)],
+            Cancellation);
+
+        var addIns = (await new IngredientBomLineRepository(CreateDbContextFactory()).GetForIngredientAsync(icingId, Cancellation)).Where(l => l.IsAddIn);
+        addIns.Select(l => (l.ComponentIngredientId, l.KitId)).Should().Equal((vanillaId, (int?)wetId), (colourId, null));
+        var deleteWet = () => new KitRepository(CreateDbContextFactory()).DeleteAsync(wetId, Cancellation);
+        await deleteWet.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("'Wet' is the kit of 1 add-in. Rename it instead, or put those lines in another kit first.");
+        await new KitRepository(CreateDbContextFactory()).DeleteAsync(dryId, Cancellation);
     }
 }

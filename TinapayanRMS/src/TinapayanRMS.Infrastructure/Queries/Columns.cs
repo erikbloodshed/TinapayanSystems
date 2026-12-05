@@ -31,7 +31,7 @@ internal static class Columns
             "id", "raw_material_id", "date", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id",
             "brand", "price", "supplier_id",
         ],
-        [typeof(IngredientAddInLine)] = ["id", "ingredient_id", "add_in_ingredient_id", "grams", "sort_order"],
+        [typeof(IngredientAddInLine)] = ["id", "ingredient_id", "add_in_ingredient_id", "grams", "sort_order", "kit_id"],
         [typeof(SubRecipeRole)] = ["id", "name", "sort_order", "is_packaging", "is_product_owned", "can_go_into_other_sections"],
         [typeof(SubRecipe)] = ["id", "name", "role_id", "owner_product_id", "section_name", "updated_at"],
         [typeof(SubRecipeLine)] = ["id", "sub_recipe_id", "ingredient_id", "grams", "is_formula_base", "authored_bakers_percent", "sort_order", "kit_id"],

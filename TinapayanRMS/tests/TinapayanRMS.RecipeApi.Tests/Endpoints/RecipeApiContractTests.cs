@@ -32,7 +32,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
             "[].id", "[].name", "[].categoryId", "[].category", "[].source", "[].weightLossPercent", "[].linkedToId",
             "[].weightSharePercent", "[].subAssemblyId", "[].allergens", "[].tolerancePercent",
         ]),
-        ("/api/v1/boms", ["[].ingredientId", "[].componentIngredientId", "[].grams", "[].isAddIn"]),
+        ("/api/v1/boms", ["[].ingredientId", "[].componentIngredientId", "[].grams", "[].isAddIn", "[].kitId"]),
         ("/api/v1/categories", ["[].id", "[].name", "[].type"]),
         ("/api/v1/kits", ["[].id", "[].name", "[].sortOrder"]),
         ("/api/v1/products", ["[].id", "[].name", "[].category", "[].stage", "[].isComposite", "[].quantityRequired"]),

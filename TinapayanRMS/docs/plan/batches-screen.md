@@ -30,7 +30,7 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
 ## How it's read and drawn
 
 - **`IBatchQueries`** (`UseCases/Batches/`) reads the products' sections (a composite's own included), their add-ins and
-  section lines, the made ingredients and their add-ins, the sub-recipes and their lines, and the kits, as of one moment,
+  section lines, the made ingredients and their add-ins (each with its kit, picked on Raw Materials), the sub-recipes and their lines, and the kits, as of one moment,
   off the UI thread, in eight commands, with nothing priced: a kit moves no cost. `Batches.Read` is its benchmark and
   budget.
 - **`BatchesState`** (`Presentation/Batches/`) holds the batches (`TableRows`), the batch picked (kept across loads by its
@@ -42,5 +42,4 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
 
 ## Not done yet
 
-- A Kit column on Raw Materials' add-ins: a made ingredient's add-ins go in its batch's own kit.
 - Planning: how many batches to make is TinapayanBMS's.

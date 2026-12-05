@@ -117,6 +117,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>The suppliers every form's prices pick from (Settings → Suppliers), as of the last load or a Supplier cell's add.</summary>
     public RawMaterialSuppliers Suppliers { get; }
 
+    /// <summary>The kits, in their order, which a made ingredient's add-ins' Kit column offers (Settings → Kits), as of the last load.</summary>
+    public ObservableCollection<Kit> Kits { get; } = [];
+
     /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
 
@@ -215,6 +218,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         SubRecipeOptions.MergeFrom([.. catalog.SubRecipes.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
         RawMaterialCache.MergeFrom(catalog.RawMaterials);
         Suppliers.Show(catalog.Suppliers);
+        Kits.MergeFrom(catalog.Kits, k => k.Id);
         DefaultCostBufferPercent = catalog.CostingDefaults.CostBufferPercent;
         ShowAllergens = catalog.CostingDefaults.ShowAllergens;
         ShowTolerance = catalog.CostingDefaults.ShowTolerance;
