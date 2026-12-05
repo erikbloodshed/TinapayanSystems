@@ -95,7 +95,7 @@ public sealed record LinkedUsageDraft(int SubRecipeId, UsageAuthoredField Author
     /// already has (ProductRules.EnsureValidAddIns). They go into the batch, so the piece size shares out the
     /// owner's lines plus these. Empty for a usage that takes the recipe as it is.
     /// </summary>
-    public IReadOnlyList<(int IngredientId, decimal Grams)> AddIns { get; init; } = [];
+    public IReadOnlyList<AddInLine> AddIns { get; init; } = [];
 
     /// <summary>
     /// The linked sub-recipe's new lines, changed in this product's recipe: Save writes them to the sub-recipe

@@ -198,7 +198,7 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
 
             linked.Add(new LinkedUsageDraft(usage.SubRecipeId, usage.AuthoredField, usage.AuthoredValue)
             {
-                AddIns = [.. addInsByUsage[usage.Id].Select(l => (l.IngredientId, l.Grams))],
+                AddIns = [.. addInsByUsage[usage.Id].Select(l => new AddInLine(l.IngredientId, l.Grams))],
             });
             sectionIdOf[usage.SubRecipeId] = usage.SubRecipeId;
         }
@@ -231,7 +231,7 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
                 .. usages
                     .Select(u => new LinkedUsageDraft(u.SubRecipeId, u.AuthoredField, u.AuthoredValue)
                     {
-                        AddIns = [.. addInsByUsage[u.Id].Select(l => (l.IngredientId, l.Grams))],
+                        AddIns = [.. addInsByUsage[u.Id].Select(l => new AddInLine(l.IngredientId, l.Grams))],
                         SectionLines = [.. sectionLinesByUsage[u.Id].Select(l => new SectionLineDraft(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
                         IsUnlocked = u.IsUnlocked,
                         SortOrder = u.SortOrder,

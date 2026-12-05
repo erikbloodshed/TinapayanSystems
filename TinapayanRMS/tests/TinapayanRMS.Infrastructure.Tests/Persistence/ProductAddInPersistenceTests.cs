@@ -21,7 +21,7 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
 {
     private ProductSubRecipeUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
 
-    private static LinkedUsageDraft Linked(int subRecipeId, decimal weightPerPiece, params (int IngredientId, decimal Grams)[] addIns) =>
+    private static LinkedUsageDraft Linked(int subRecipeId, decimal weightPerPiece, params AddInLine[] addIns) =>
         new(subRecipeId, UsageAuthoredField.WeightPerPiece, weightPerPiece) { AddIns = addIns };
 
     private async Task<IReadOnlyList<UsageAddInLine>> AddInsAsync(int productId) =>

@@ -579,10 +579,10 @@ public sealed class ProductRecipeDraft : ObservableState
     private static IReadOnlyList<SectionLineDraft> SectionLinesOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf) =>
         [.. u.SectionLines.Select(l => new SectionLineDraft(sectionIdOf.GetValueOrDefault(l.Key), l.Grams, l.AuthoredBakersPercent, l.Position))];
 
-    /// <summary>A section whose lines the form edits, the product's own or a new one, as Save writes it.</summary>
     /// <summary>The keys of the sections another's lines use: an unlock is kept only for these, so a section used again starts locked.</summary>
     private HashSet<long> UsedKeys() => [.. UsageEdits.SelectMany(u => u.SectionLines.Select(l => l.Key))];
 
+    /// <summary>A section whose lines the form edits, the product's own or a new one, as Save writes it.</summary>
     private static NewSubRecipeDraft OwnDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
         new(u.RoleId, [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], u.AuthoredField, u.AuthoredValue, u.Name)
         {
@@ -601,7 +601,7 @@ public sealed class ProductRecipeDraft : ObservableState
     private static LinkedUsageDraft LinkedDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
         new(u.SubRecipeId, u.AuthoredField, u.AuthoredValue)
         {
-            AddIns = [.. u.AddIns.Select(a => (a.Ingredient.Id, a.Grams))],
+            AddIns = [.. u.AddIns.Select(a => new AddInLine(a.Ingredient.Id, a.Grams))],
             SectionLines = SectionLinesOf(u, sectionIdOf),
             IsUnlocked = u.IsUnlocked && used.Contains(u.Key),
             SortOrder = u.SortOrder,

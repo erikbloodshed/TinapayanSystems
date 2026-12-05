@@ -17,7 +17,7 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
 public class LinkedLinesPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private static LinkedUsageDraft Linked(int subRecipeId, decimal weightPerPiece, IReadOnlyList<RecipeLine>? lines = null, params (int IngredientId, decimal Grams)[] addIns) =>
+    private static LinkedUsageDraft Linked(int subRecipeId, decimal weightPerPiece, IReadOnlyList<RecipeLine>? lines = null, params AddInLine[] addIns) =>
         new(subRecipeId, UsageAuthoredField.WeightPerPiece, weightPerPiece) { Lines = lines, AddIns = addIns };
 
     /// <summary>Cream Loaf's dough, kept on the Sub-Recipes screen, which Cream Loaf and Cream Loaf Mini both link.</summary>

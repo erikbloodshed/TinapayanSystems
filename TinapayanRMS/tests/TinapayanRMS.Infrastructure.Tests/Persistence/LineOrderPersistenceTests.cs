@@ -154,7 +154,7 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         var cheeseId = await AddIngredientAsync("Cheese");
         var pandanId = await AddIngredientAsync("Pandan Colour");
 
-        LinkedUsageDraft Linked(params (int IngredientId, decimal Grams)[] addIns) =>
+        LinkedUsageDraft Linked(params AddInLine[] addIns) =>
             new(doughId, UsageAuthoredField.WeightPerPiece, 30m) { AddIns = addIns };
 
         await SaveRecipeAsync(productId, new RecipeDraft([], [Linked((ubeId, 20m), (cheeseId, 50m), (pandanId, 5m))]));

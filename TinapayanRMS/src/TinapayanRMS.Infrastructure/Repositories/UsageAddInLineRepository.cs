@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Services;
@@ -26,7 +27,7 @@ public static class UsageAddInLineRepository
         TinapayanRMSDbContext dbContext,
         ProductSubRecipeUsage usage,
         string subRecipeName,
-        IReadOnlyList<(int IngredientId, decimal Grams)> lines,
+        IReadOnlyList<AddInLine> lines,
         CancellationToken cancellationToken)
     {
         var names = await LineChecks.UsableIngredientNamesAsync(dbContext, [.. lines.Select(l => l.IngredientId)], cancellationToken);
