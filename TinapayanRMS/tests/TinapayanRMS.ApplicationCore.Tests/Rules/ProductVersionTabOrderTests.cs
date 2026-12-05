@@ -15,7 +15,7 @@ public class ProductVersionTabOrderTests
     private const int Cheese = 2;
     private static readonly VersionRole Filling = new(2, "Filling", 2, false, true);
 
-    /// <summary>Ensaymada's two fillings, Ube's sub-assembly saved before Cheese's, at the places given (null for none).</summary>
+    /// <summary>Ensaymada's two fillings, Ube's sub-recipe saved before Cheese's, at the places given (null for none).</summary>
     private static ProductVersionContent Ensaymada(int? ubePlace, int? cheesePlace) => new()
     {
         ProductName = "Ensaymada",

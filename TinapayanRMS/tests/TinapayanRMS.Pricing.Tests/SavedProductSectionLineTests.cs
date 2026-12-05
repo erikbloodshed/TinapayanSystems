@@ -28,11 +28,11 @@ public class SavedProductSectionLineTests(DatabaseFixture fixture) : Persistence
         // The dough (1,000 g of flour) takes 300 g of the sponge (400 g of flour), unlocked; each makes one piece of what it has.
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.Yield, 1m)
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.Yield, 1m)
                 {
                     SectionLines = [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), 300m, null, 1)],
                 },
-                new NewSubAssemblyDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m) { IsUnlocked = true },
+                new NewSubRecipeDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m) { IsUnlocked = true },
             ],
             []));
         var product = (await new ProductRepository(CreateDbContextFactory()).GetByIdAsync(productId, Cancellation))!;
@@ -45,7 +45,7 @@ public class SavedProductSectionLineTests(DatabaseFixture fixture) : Persistence
         dough.SectionLines.Should().ContainSingle().Which.SectionName.Should().Be("Sponge");
         dough.CostPerPieceAt(CostBasis.Buffered).Should().Be(65m);
         (sponge.WeightPerPiece, sponge.CostPerPieceAt(CostBasis.Buffered)).Should().Be((100m, 5m), "the 100 g the dough leaves");
-        saved.Costs.SubAssemblies.Should().Be(70m, "1,400 g of flour at 0.05, once");
+        saved.Costs.SubRecipes.Should().Be(70m, "1,400 g of flour at 0.05, once");
         saved.SectionsWithoutPieceSize.Should().BeEmpty();
     }
 
@@ -54,10 +54,10 @@ public class SavedProductSectionLineTests(DatabaseFixture fixture) : Persistence
         var factory = CreateDbContextFactory();
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

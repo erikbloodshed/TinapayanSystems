@@ -56,7 +56,7 @@ public static class ProductRecipeEndpoints
         [.. saved.Components.Select(c => new ComponentInfo(c.Component.ComponentProductId, c.Component.Quantity))],
         [
             .. saved.Sections.Select(s => new SectionInfo(
-                s.SubAssemblyId,
+                s.SubRecipeId,
                 s.SectionName,
                 s.LinkedName,
                 s.RoleName,
@@ -66,7 +66,7 @@ public static class ProductRecipeEndpoints
                 s.IsLocked ? 0m : s.AuthoredValue,
                 [.. s.Lines.Select(l => new PlanLine(l.Ingredient.Id, l.Ingredient.Name, l.Grams))],
                 [.. s.AddIns.Select(a => new PlanLine(a.Ingredient.Id, a.Ingredient.Name, a.Grams))],
-                SectionLines: [.. s.SectionLines.Select(l => new SectionLineInfo(l.SubAssemblyId, l.SectionName, l.Grams))],
+                SectionLines: [.. s.SectionLines.Select(l => new SectionLineInfo(l.SubRecipeId, l.SectionName, l.Grams))],
                 IsLocked: s.IsLocked)),
         ],
         saved.Costs.WastagePercent,

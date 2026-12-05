@@ -18,7 +18,7 @@ public interface IRawMaterialRepository
 
     /// <summary>
     /// The products whose cost the material goes into, alphabetically, each once. An ingredient counts through the
-    /// sub-assemblies a product uses (its own and linked ones) and the add-ins on its linked usages, and so does every
+    /// sub-recipes a product uses (its own and linked ones) and the add-ins on its linked usages, and so does every
     /// made ingredient it's in and linked ingredient cut from it, however deep, and every composite holding such a product,
     /// directly or through another composite. Packaging counts through a product's own packaging lines and a packaging set
     /// its packaging links, and so does every product whose packaging links that product's, down the chain; a composite's
@@ -34,7 +34,7 @@ public interface IRawMaterialRepository
     Task AddAsync(RawMaterial material, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the name, category, a made ingredient's weight loss percent and sub-assembly, a linked ingredient's link and shares (checked
+    /// Changes the name, category, a made ingredient's weight loss percent and sub-recipe, a linked ingredient's link and shares (checked
     /// as AddAsync checks them, and cascaded), and (packaging only, while nothing is measured in it yet)
     /// base unit. The type and source are fixed once created.
     /// </summary>
@@ -68,7 +68,7 @@ public interface IRawMaterialRepository
     /// Saves everything the Raw Materials screen edits in one transaction, so nothing is saved unless
     /// every part passes: the material itself (added when its Id is 0, otherwise updated as
     /// UpdateAsync does), its brand prices and a made ingredient's add-ins, each checked as
-    /// their own repositories check them. A made ingredient is refused when its sub-assembly is a packaging set or a
+    /// their own repositories check them. A made ingredient is refused when its sub-recipe is a packaging set or a
     /// product's own, an add-in is already in that recipe, or the recipe has the made ingredient in it, however deep.
     /// Returns the material's id.
     /// </summary>
@@ -80,8 +80,8 @@ public interface IRawMaterialRepository
     /// </param>
     /// <param name="addIns">
     /// A made ingredient's new add-ins, in grams, replacing the old ones, or null to leave them as they are. The recipe
-    /// they go on top of is the sub-assembly it's made from (RawMaterial.SubAssemblyId), which is edited on the
-    /// Sub-Assemblies screen, never here.
+    /// they go on top of is the sub-recipe it's made from (RawMaterial.SubRecipeId), which is edited on the
+    /// Sub-Recipes screen, never here.
     /// </param>
     Task<int> SaveAsync(
         RawMaterial material,

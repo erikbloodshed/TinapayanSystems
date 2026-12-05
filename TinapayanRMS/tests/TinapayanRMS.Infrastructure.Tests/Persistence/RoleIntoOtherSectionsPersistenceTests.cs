@@ -11,9 +11,9 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Settings' Into other sections (SubAssemblyRole.CanGoIntoOtherSections), as it's kept: a recipe's Save refuses a
+/// Settings' Into other sections (SubRecipeRole.CanGoIntoOtherSections), as it's kept: a recipe's Save refuses a
 /// section on another's lines in a role without it; a role keeps it while a product has a section in it on another's lines;
-/// and a sub-assembly on one keeps a role with it, moved on the Sub-Assemblies screen.
+/// and a sub-recipe on one keeps a role with it, moved on the Sub-Recipes screen.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
@@ -28,18 +28,18 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var productId = await AddProductAsync("Spanish Bread");
         return (productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
                 {
                     SectionLines = [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), 300m, null, 1)],
                 },
-                new NewSubAssemblyDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
+                new NewSubRecipeDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
             ],
             []));
     }
 
-    private SubAssemblyRoleRepository CreateRoles() => new(CreateDbContextFactory());
+    private SubRecipeRoleRepository CreateRoles() => new(CreateDbContextFactory());
 
-    private async Task<SubAssemblyRole> RoleAsync(string name) =>
+    private async Task<SubRecipeRole> RoleAsync(string name) =>
         (await CreateRoles().GetAllAsync(Cancellation)).Single(r => r.Name == name);
 
     [Test]
@@ -52,7 +52,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage(
             "Sponge can't be on Dough's lines: Settings → Roles doesn't let a Sponge section go into another.*");
         await using var dbContext = CreateDbContext();
-        (await dbContext.ProductSubAssemblyUsages.AnyAsync(u => u.ProductId == productId, Cancellation)).Should().BeFalse();
+        (await dbContext.ProductSubRecipeUsages.AnyAsync(u => u.ProductId == productId, Cancellation)).Should().BeFalse();
     }
 
     [Test]
@@ -101,7 +101,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
     }
 
     [Test]
-    public async Task A_sub_assembly_on_a_sections_lines_cant_move_to_a_role_that_cant_go_into_another()
+    public async Task A_sub_recipe_on_a_sections_lines_cant_move_to_a_role_that_cant_go_into_another()
     {
         await AddRoleAsync("Base", sortOrder: 1, canGoIntoOtherSections: true);
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2);
@@ -116,17 +116,17 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
                 new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 50m) { SectionLines = [new SectionLineDraft(spongeId, 100m, null, 0)] },
                 new LinkedUsageDraft(spongeId, UsageAuthoredField.WeightPerPiece, 0m),
             ]));
-        var subAssemblies = new SubAssemblyRepository(CreateDbContextFactory());
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
 
-        var toFilling = () => subAssemblies.MoveAsync([new SubAssemblyMove(spongeId, fillingRoleId)], Cancellation);
+        var toFilling = () => subRecipes.MoveAsync([new SubRecipeMove(spongeId, fillingRoleId)], Cancellation);
 
         await toFilling.Should().ThrowAsync<BusinessRuleException>().WithMessage(
             "Ube Bun has Ube Sponge on another section's lines, and Settings → Roles doesn't let a Filling section go into another.*");
 
         // The dough isn't on another's lines, and a role that can go into one takes the sponge.
-        await subAssemblies.MoveAsync([new SubAssemblyMove(doughId, fillingRoleId), new SubAssemblyMove(spongeId, starterRoleId)], Cancellation);
+        await subRecipes.MoveAsync([new SubRecipeMove(doughId, fillingRoleId), new SubRecipeMove(spongeId, starterRoleId)], Cancellation);
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblies.Where(s => s.Id == spongeId || s.Id == doughId).OrderBy(s => s.Id).Select(s => s.RoleId).ToListAsync(Cancellation))
+        (await dbContext.SubRecipes.Where(s => s.Id == spongeId || s.Id == doughId).OrderBy(s => s.Id).Select(s => s.RoleId).ToListAsync(Cancellation))
             .Should().Equal(fillingRoleId, starterRoleId);
     }
 }

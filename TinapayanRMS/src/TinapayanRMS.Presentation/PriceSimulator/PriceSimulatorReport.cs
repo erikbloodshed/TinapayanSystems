@@ -65,7 +65,7 @@ public static class PriceSimulatorReport
                 continue;
             }
 
-            materialIds.UnionWith(detail.SubAssemblyLines.Select(l => l.IngredientId));
+            materialIds.UnionWith(detail.SubRecipeLines.Select(l => l.IngredientId));
             materialIds.UnionWith(detail.AddIns.Select(a => a.IngredientId));
             materialIds.UnionWith(detail.Lines.Select(l => l.PackagingMaterialId));
             foreach (var component in detail.Components)

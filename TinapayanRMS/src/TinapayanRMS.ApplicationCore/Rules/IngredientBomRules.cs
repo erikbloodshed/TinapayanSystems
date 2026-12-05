@@ -1,36 +1,36 @@
 namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
-/// A made ingredient's bill of materials: the lines of the sub-assembly it's made from and its own add-ins, less its
+/// A made ingredient's bill of materials: the lines of the sub-recipe it's made from and its own add-ins, less its
 /// weight loss.
 /// </summary>
 public static class IngredientBomRules
 {
     /// <summary>
-    /// A made ingredient's add-ins, its own extra ingredients on top of <paramref name="subAssemblyName"/>'s recipe, as a
+    /// A made ingredient's add-ins, its own extra ingredients on top of <paramref name="subRecipeName"/>'s recipe, as a
     /// product's linked usage has: none is fine, and each needs positive grams, comes once, and isn't already in the recipe.
-    /// <paramref name="baseIngredientIds"/> are the sub-assembly's lines' ingredients.
+    /// <paramref name="baseIngredientIds"/> are the sub-recipe's lines' ingredients.
     /// </summary>
     public static void EnsureValidAddIns(
         IReadOnlyList<(int IngredientId, decimal Grams, string IngredientName)> addIns,
-        string subAssemblyName,
+        string subRecipeName,
         IReadOnlyCollection<int> baseIngredientIds) =>
         AddInRules.EnsureValid(
             addIns,
             baseIngredientIds,
-            alreadyThere => $"{alreadyThere} is already in {subAssemblyName}. Add-ins are only for what its recipe doesn't have — "
-                + $"change how much it uses on the Sub-Assemblies screen instead.");
+            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe doesn't have — "
+                + $"change how much it uses on the Sub-Recipes screen instead.");
 
     /// <summary>
-    /// The plainest loop, named plainly: a made ingredient that's a line of the sub-assembly it's made from. Butter Icing
+    /// The plainest loop, named plainly: a made ingredient that's a line of the sub-recipe it's made from. Butter Icing
     /// can't be made from a recipe with Butter Icing in it. A longer loop is EnsureNoCycle's.
     /// </summary>
-    public static void EnsureNotInOwnRecipe(int madeIngredientId, string madeIngredientName, string subAssemblyName, IReadOnlyCollection<int> lineIngredientIds)
+    public static void EnsureNotInOwnRecipe(int madeIngredientId, string madeIngredientName, string subRecipeName, IReadOnlyCollection<int> lineIngredientIds)
     {
         if (lineIngredientIds.Contains(madeIngredientId))
         {
             throw new BusinessRuleException(
-                $"{madeIngredientName} is made from {subAssemblyName}, so it can't be one of {subAssemblyName}'s ingredients.");
+                $"{madeIngredientName} is made from {subRecipeName}, so it can't be one of {subRecipeName}'s ingredients.");
         }
     }
 

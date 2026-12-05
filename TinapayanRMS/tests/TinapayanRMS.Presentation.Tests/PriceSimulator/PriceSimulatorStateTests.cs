@@ -51,8 +51,8 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
             whiteId = white.Id;
         }
 
-        var (meringueId, _) = await AddProductWithSubAssemblyAsync("Meringue", doughId, [(whiteId, 1000m)], weightPerPiece: 50m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (meringueId, _) = await AddProductWithSubRecipeAsync("Meringue", doughId, [(whiteId, 1000m)], weightPerPiece: 50m);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughId, [(flourId, 1000m)], weightPerPiece: 50m);
         var products = new ProductRepository(CreateDbContextFactory());
         var boxId = await products.SaveAsync(
             new Product { Name = "Party Box", IsComposite = true },
@@ -605,10 +605,10 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
 
     private SavedProductReader SavedProducts(Microsoft.EntityFrameworkCore.IDbContextFactory<Infrastructure.TinapayanRMSDbContext> factory) => new(
         new PackagingLinkRepository(factory),
-        new ProductSubAssemblyUsageRepository(factory),
+        new ProductSubRecipeUsageRepository(factory),
         new PackagingLineRepository(factory),
         new CostingParametersRepository(factory),
-        new SubAssemblyLineRepository(factory),
+        new SubRecipeLineRepository(factory),
         new ProductRepository(factory),
         new CostingDefaultsRepository(factory),
         CreateUnitOfWork());

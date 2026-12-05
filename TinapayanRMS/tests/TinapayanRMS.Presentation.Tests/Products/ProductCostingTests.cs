@@ -67,7 +67,7 @@ public class ProductCostingTests
                 world.Apply(step);
             }
 
-            var ofCost = metric == 3 ? world.Costing.Costs.BaseCost : world.Costing.Costs.SubAssemblies;
+            var ofCost = metric == 3 ? world.Costing.Costs.BaseCost : world.Costing.Costs.SubRecipes;
             var before = world.Percent(metric);
             var amount = cents / 100m;
             world.Apply(new TypeAmount(metric, cents));
@@ -369,8 +369,8 @@ public class ProductCostingTests
                 MarkupPercent = Costing.EditingMarkupPercent,
             });
             var shown = Costing.Costs;
-            (shown.SubAssemblies, shown.Packaging, shown.Wastage, shown.Labor, shown.Overhead, shown.Administrative, shown.BaseCost, shown.SellingPrice, shown.RoundedSellingPrice)
-                .Should().Be((now.SubAssemblies, now.Packaging, now.Wastage, now.Labor, now.Overhead, now.Administrative, now.BaseCost, now.SellingPrice, now.RoundedSellingPrice), when);
+            (shown.SubRecipes, shown.Packaging, shown.Wastage, shown.Labor, shown.Overhead, shown.Administrative, shown.BaseCost, shown.SellingPrice, shown.RoundedSellingPrice)
+                .Should().Be((now.SubRecipes, now.Packaging, now.Wastage, now.Labor, now.Overhead, now.Administrative, now.BaseCost, now.SellingPrice, now.RoundedSellingPrice), when);
             Costing.CostUnitCaption.Should().Be(_quantity == 1 ? "Per piece" : $"Per unit of {_quantity} pieces", when);
             (Costing.BelowCostText?.Contains("Butter", StringComparison.Ordinal) ?? false).Should().Be(_butterBelowCost, when);
             (Costing.BelowCostText is null).Should().Be(!_butterBelowCost, when);

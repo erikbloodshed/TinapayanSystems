@@ -51,7 +51,7 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var vanillaId = await AddIngredientAsync("Vanilla", costPerGram: 1m);
         var doughRoleId = await AddRoleAsync("Dough");
-        var (_, doughId) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
+        var (_, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
 
         // Vanilla stirred into a product linking the dough, and into a made ingredient, as their own add-ins.
         var loafId = await AddProductAsync("Vanilla Loaf");
@@ -78,8 +78,8 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
         var boxId = await AddPackagingAsync("Box");
         var ribbonId = await AddPackagingAsync("Ribbon");
         var setRoleId = await AddRoleAsync("Packaging", isPackaging: true);
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Set", RoleId = setRoleId }, [(ribbonId, null, 1m)], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Set", RoleId = setRoleId }, [(ribbonId, null, 1m)], Cancellation);
         var cakeId = await AddProductAsync("Cake");
         await new PackagingLineRepository(CreateDbContextFactory()).SetLinesAsync(
             cakeId, [(boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);

@@ -34,9 +34,9 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     // What the forms ask of other screens, passed on from whichever form asks (Wire).
     private readonly Subject<int> _productOpenRequests = new();
-    private readonly Subject<int> _subAssemblyOpenRequests = new();
+    private readonly Subject<int> _subRecipeOpenRequests = new();
 
-    // What the list asks of another screen: a new made ingredient's recipe, written first on Sub-Assemblies.
+    // What the list asks of another screen: a new made ingredient's recipe, written first on Sub-Recipes.
     private readonly Subject<int> _newMadeIngredientRequests = new();
 
     /// <param name="queries">What the view and its forms read.</param>
@@ -109,10 +109,10 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
 
     /// <summary>
-    /// The sub-assemblies a made ingredient can be made from, for every form's Made from picker: the Sub-Assemblies screen's
+    /// The sub-recipes a made ingredient can be made from, for every form's Made from picker: the Sub-Recipes screen's
     /// recipes, packaging sets left out. The view's, so a form made after the last load lists them too.
     /// </summary>
-    public ObservableCollection<SubAssembly> SubAssemblyOptions { get; } = [];
+    public ObservableCollection<SubRecipe> SubRecipeOptions { get; } = [];
 
     /// <summary>The suppliers every form's prices pick from (Settings → Suppliers), as of the last load or a Supplier cell's add.</summary>
     public RawMaterialSuppliers Suppliers { get; }
@@ -151,12 +151,12 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>The products a form's Dependents tile asks to open, by id. ScreenLinks opens each on Products.</summary>
     public IObservable<int> ProductOpenRequests => _productOpenRequests;
 
-    /// <summary>The sub-assemblies a made ingredient's Made from asks to open, by id. ScreenLinks opens each on Sub-Assemblies.</summary>
-    public IObservable<int> SubAssemblyOpenRequests => _subAssemblyOpenRequests;
+    /// <summary>The sub-recipes a made ingredient's Made from asks to open, by id. ScreenLinks opens each on Sub-Recipes.</summary>
+    public IObservable<int> SubRecipeOpenRequests => _subRecipeOpenRequests;
 
     /// <summary>
-    /// The list's New Made Ingredient, by the Made category it's for: ScreenLinks starts a new sub-assembly for its recipe on
-    /// Sub-Assemblies, whose Save then asks for the made ingredient in that category.
+    /// The list's New Made Ingredient, by the Made category it's for: ScreenLinks starts a new sub-recipe for its recipe on
+    /// Sub-Recipes, whose Save then asks for the made ingredient in that category.
     /// </summary>
     public IObservable<int> NewMadeIngredientRequests => _newMadeIngredientRequests;
 
@@ -166,7 +166,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     protected override IDisposable Wire(RawMaterialForm form) => new CompositeDisposable(
         form.Dependents.ProductOpenRequests.Subscribe(_productOpenRequests.OnNext),
-        form.Recipe.SubAssemblyOpenRequests.Subscribe(_subAssemblyOpenRequests.OnNext));
+        form.Recipe.SubRecipeOpenRequests.Subscribe(_subRecipeOpenRequests.OnNext));
 
     /// <summary>The materials, categories, units of measure and cost buffer read again and merged, every form and its selection kept.</summary>
     private async Task LoadAsync()
@@ -212,7 +212,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         UnitsOfMeasure.MergeFrom([.. catalog.UnitsOfMeasure.OrderBy(u => u.Name)], u => u.Id);
 
         // A packaging set is never a recipe to make an ingredient from.
-        SubAssemblyOptions.MergeFrom([.. catalog.SubAssemblies.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
+        SubRecipeOptions.MergeFrom([.. catalog.SubRecipes.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
         RawMaterialCache.MergeFrom(catalog.RawMaterials);
         Suppliers.Show(catalog.Suppliers);
         DefaultCostBufferPercent = catalog.CostingDefaults.CostBufferPercent;
@@ -286,7 +286,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
             RawMaterialCache.Dispose();
             CategoryCache.Dispose();
             _productOpenRequests.Dispose();
-            _subAssemblyOpenRequests.Dispose();
+            _subRecipeOpenRequests.Dispose();
             _newMadeIngredientRequests.Dispose();
         }
     }

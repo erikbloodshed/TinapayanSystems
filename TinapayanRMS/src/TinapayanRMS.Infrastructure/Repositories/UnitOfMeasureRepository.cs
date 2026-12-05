@@ -54,7 +54,7 @@ public sealed class UnitOfMeasureRepository(IDbContextFactory<TinapayanRMSDbCont
             .Where(l => l.UnitOfMeasureId != null && (l.UnitOfMeasureId == id || l.PackagingMaterial!.BaseUnitId == id))
             .Select(l => new { Unit = l.UnitOfMeasure!, l.PackagingMaterial!.Type, l.PackagingMaterial.BaseUnit, l.PackagingMaterial.Name })
             .ToListAsync(cancellationToken);
-        var setLines = await dbContext.SubAssemblyPackagingLines.AsNoTracking()
+        var setLines = await dbContext.SubRecipePackagingLines.AsNoTracking()
             .Where(l => l.UnitOfMeasureId != null && (l.UnitOfMeasureId == id || l.PackagingMaterial!.BaseUnitId == id))
             .Select(l => new { Unit = l.UnitOfMeasure!, l.PackagingMaterial!.Type, l.PackagingMaterial.BaseUnit, l.PackagingMaterial.Name })
             .ToListAsync(cancellationToken);

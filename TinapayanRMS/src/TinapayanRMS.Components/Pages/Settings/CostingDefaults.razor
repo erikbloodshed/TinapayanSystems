@@ -13,13 +13,13 @@
                        Tooltip="Where New files a product. New Product Here uses its folder; clones and variants go in Innovation." />
         </FormRow>
         <FormRow Label="Labor %" For="labor-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="labor-percent" @bind-Value="State!.EditingLaborPercent" Tooltip="Of the sub-assemblies (ingredients) cost per piece, unless the product's category sets its own" />
+            <NumberField TValue="decimal" Format="N2" Min="0" ID="labor-percent" @bind-Value="State!.EditingLaborPercent" Tooltip="Of the sub-recipes (ingredients) cost per piece, unless the product's category sets its own" />
         </FormRow>
         <FormRow Label="Overhead %" For="overhead-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="overhead-percent" @bind-Value="State!.EditingOverheadPercent" Tooltip="Of the sub-assemblies (ingredients) cost per piece, unless the product's category sets its own" />
+            <NumberField TValue="decimal" Format="N2" Min="0" ID="overhead-percent" @bind-Value="State!.EditingOverheadPercent" Tooltip="Of the sub-recipes (ingredients) cost per piece, unless the product's category sets its own" />
         </FormRow>
         <FormRow Label="Administrative %" For="administrative-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="administrative-percent" @bind-Value="State!.EditingAdministrativePercent" Tooltip="Of the sub-assemblies (ingredients) cost per piece: office, permits, bookkeeping. Unless the product's category sets its own." />
+            <NumberField TValue="decimal" Format="N2" Min="0" ID="administrative-percent" @bind-Value="State!.EditingAdministrativePercent" Tooltip="Of the sub-recipes (ingredients) cost per piece: office, permits, bookkeeping. Unless the product's category sets its own." />
         </FormRow>
         <FormRow Label="Markup %" For="markup-percent">
             <NumberField TValue="decimal" Format="N2" Min="0" ID="markup-percent" @bind-Value="State!.EditingMarkupPercent" Tooltip="On the base cost: materials, wastage, labor, overhead and administrative. Unless the product's category sets its own." />
@@ -50,7 +50,7 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Stored Costs</h2>
-        <p class="caption">Each Save keeps made and linked ingredients' costs, and sub-assemblies' totals, up to date. If the database was changed outside the app, work them all out again from what they're made of.</p>
+        <p class="caption">Each Save keeps made and linked ingredients' costs, and sub-recipes' totals, up to date. If the database was changed outside the app, work them all out again from what they're made of.</p>
         <CommandButton Command="State!.RecalculateCostsCommand" Icon="AppIcon.Calculate" Label="Recalculate Costs" />
     </section>
 </div>

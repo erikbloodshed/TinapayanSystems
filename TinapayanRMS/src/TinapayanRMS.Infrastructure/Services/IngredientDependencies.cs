@@ -7,11 +7,11 @@ namespace TinapayanRMS.Infrastructure.Services;
 
 /// <summary>
 /// The graph an ingredient's cost depends on, as stored now, for the cycle checks (IngredientBomRules.EnsureNoCycle): each
-/// made ingredient maps to its BOM components (its sub-assembly's lines and its add-ins, IngredientBoms), and each linked
+/// made ingredient maps to its BOM components (its sub-recipe's lines and its add-ins, IngredientBoms), and each linked
 /// ingredient to the one it's linked to. The edges are IngredientCostRules.Dependencies', the cascade's own, so what the
 /// checks refuse and the order the cascade recomputes in can't disagree about what depends on what. Both kinds are edges
 /// of the same graph, so a cycle can't close through a mix of the two (a made custard base using egg white, and egg white
-/// linked to the custard base), nor through a sub-assembly (Butter Icing made from a recipe with Butter Icing in it).
+/// linked to the custard base), nor through a sub-recipe (Butter Icing made from a recipe with Butter Icing in it).
 /// </summary>
 internal static class IngredientDependencies
 {
@@ -32,7 +32,7 @@ internal static class IngredientDependencies
 
     /// <summary>
     /// Refuses any of <paramref name="madeIngredientIds"/> whose BOM, as stored now on <paramref name="dbContext"/> (its
-    /// sub-assembly's lines and its add-ins), would close a loop: it in its own recipe, or an ingredient there that's made
+    /// sub-recipe's lines and its add-ins), would close a loop: it in its own recipe, or an ingredient there that's made
     /// or cut from it. The graph is read once for them all.
     /// </summary>
     public static async Task EnsureNoCycleAsync(TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> madeIngredientIds, CancellationToken cancellationToken)

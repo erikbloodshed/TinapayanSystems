@@ -10,7 +10,7 @@ using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.Presentation.Settings;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
@@ -47,7 +47,7 @@ public class ServiceRegistrationTests
 
     [Test]
     [Arguments(typeof(RawMaterialsState))]
-    [Arguments(typeof(SubAssembliesState))]
+    [Arguments(typeof(SubRecipesState))]
     [Arguments(typeof(ProductsState))]
     [Arguments(typeof(ReportsState))]
     [Arguments(typeof(PriceSimulatorState))]
@@ -58,7 +58,7 @@ public class ServiceRegistrationTests
     [Arguments(typeof(ProductCategoriesState))]
     [Arguments(typeof(ProductTagsState))]
     [Arguments(typeof(SuppliersState))]
-    [Arguments(typeof(SubAssemblyRolesState))]
+    [Arguments(typeof(SubRecipeRolesState))]
     [Arguments(typeof(CostingDefaultsState))]
     [Arguments(typeof(OptionalFieldsState))]
     [Arguments(typeof(KeyboardState))]

@@ -45,7 +45,7 @@ public static class AppIcons
         AppIcon.InHouse => IconName.Grain,
         AppIcon.Composite => IconName.SendToBack,
         AppIcon.RawMaterials => IconName.Grain,
-        AppIcon.SubAssemblies => IconName.Layers,
+        AppIcon.SubRecipes => IconName.Layers,
         AppIcon.Products => IconName.GridView,
         AppIcon.Reports => IconName.Chart,
         AppIcon.PriceSimulator => IconName.CalculatedMember,

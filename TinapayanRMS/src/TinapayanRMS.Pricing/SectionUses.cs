@@ -14,7 +14,7 @@ public static class SectionUses
 {
     /// <summary>
     /// Saved <paramref name="sections"/>, each of whose figures is its own batch's (<see cref="PricedSection.FromSaved"/>),
-    /// priced by the sub-assembly each of its <see cref="PricedSection.SectionLines"/> uses. A line using a section the
+    /// priced by the sub-recipe each of its <see cref="PricedSection.SectionLines"/> uses. A line using a section the
     /// product doesn't have (which the save never lets happen) prices as nothing.
     /// </summary>
     public static IReadOnlyList<PricedSection> Apply(IReadOnlyList<PricedSection> sections)
@@ -24,8 +24,8 @@ public static class SectionUses
             return sections;
         }
 
-        var indexOf = sections.Select((s, i) => (s.SubAssemblyId, i)).Where(p => p.SubAssemblyId > 0).ToDictionary(p => p.SubAssemblyId, p => p.i);
-        return Apply(sections, [.. sections.Select(s => (IReadOnlyList<int>)[.. s.SectionLines.Select(l => indexOf.GetValueOrDefault(l.SubAssemblyId, -1))])]);
+        var indexOf = sections.Select((s, i) => (s.SubRecipeId, i)).Where(p => p.SubRecipeId > 0).ToDictionary(p => p.SubRecipeId, p => p.i);
+        return Apply(sections, [.. sections.Select(s => (IReadOnlyList<int>)[.. s.SectionLines.Select(l => indexOf.GetValueOrDefault(l.SubRecipeId, -1))])]);
     }
 
     /// <summary>

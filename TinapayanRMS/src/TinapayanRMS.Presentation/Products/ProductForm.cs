@@ -19,7 +19,7 @@ namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
 /// One tab of the Products view (<see cref="ProductsState"/>): a product's form, a new one's, or a new composite's. A
-/// product's recipe (the sub-assemblies it links and new ones not saved yet, each at its own piece size, and its packaging),
+/// product's recipe (the sub-recipes it links and new ones not saved yet, each at its own piece size, and its packaging),
 /// its costing, its packaging link, and cloning it or making a variant of it. The name, description, recipe, packaging and
 /// costing are edited in memory, and Save writes them together (IProductEditor.SaveAsync). A composite product's recipe
 /// is the products it holds instead, in its Products tab (<see cref="ProductComponents.ComponentEdits"/>), each bringing its
@@ -60,7 +60,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     private readonly BehaviorSubject<Product?> _picks = new(null);
 
     private readonly Subject<PrintScope> _printRequests = new();
-    private readonly Subject<int> _subAssemblyOpenRequests = new();
+    private readonly Subject<int> _subRecipeOpenRequests = new();
 
     /// <summary>A product whose versions the History tab should read: pushed as the tab shows, and after a Save.</summary>
     private readonly Subject<int> _versionReads = new();
@@ -129,8 +129,8 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         CloneCommand = new ScreenCommand(() => _view.MakeFromAsync(SelectedProduct!.Id, EditingCloneName, isVariant: false, this), CanMakeFromSelected);
         CreateVariantCommand = new ScreenCommand(() => _view.MakeFromAsync(SelectedProduct!.Id, EditingCloneName, isVariant: true, this), CanMakeFromSelected);
 
-        // A linked standalone sub-assembly's badge, the Packaging tab's for a packaging set.
-        OpenSubAssemblyCommand = ScreenCommand.Of<int>(_subAssemblyOpenRequests.OnNext);
+        // A linked standalone sub-recipe's badge, the Packaging tab's for a packaging set.
+        OpenSubRecipeCommand = ScreenCommand.Of<int>(_subRecipeOpenRequests.OnNext);
 
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty);
 
@@ -252,14 +252,14 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// The Recipe Structure's Packaging tab, which every product has: the packaging lines for each piece, typed in or what
-    /// they link, Link and Copy, Move to Sub-Assemblies, and the bulk packaging.
+    /// they link, Link and Copy, Move to Sub-Recipes, and the bulk packaging.
     /// </summary>
     public ProductPackaging Packaging { get; }
 
     /// <summary>A composite's Products table: its lines, the add row, the product cell's options, and what each product brings.</summary>
     public ProductComponents ComponentsTable { get; }
 
-    /// <summary>The add/edit sub-assembly form: the section it edits or adds, its fields and tables, and what it shows.</summary>
+    /// <summary>The add/edit sub-recipe form: the section it edits or adds, its fields and tables, and what it shows.</summary>
     public ProductUsageForm UsageForm { get; }
 
     /// <summary>
@@ -288,9 +288,9 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     public ReadOnlyObservableCollection<ProductCategory> Categories => _view.Categories;
 
     /// <summary>The roles, the view's.</summary>
-    public ObservableCollection<SubAssemblyRole> Roles => _view.Roles;
+    public ObservableCollection<SubRecipeRole> Roles => _view.Roles;
 
-    /// <summary>The ingredients only, for a sub-assembly's lines, the view's: packaging never goes in a recipe.</summary>
+    /// <summary>The ingredients only, for a sub-recipe's lines, the view's: packaging never goes in a recipe.</summary>
     public ObservableCollection<RawMaterial> Ingredients => _view.Materials.Ingredients;
 
     /// <summary>The packaging materials only, the view's: ingredients never go on a packaging line.</summary>
@@ -326,7 +326,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         private set => Draft.IsEditingComposite = value;
     }
 
-    /// <summary>The product showing is made of sub-assemblies, as every product that isn't a composite is.</summary>
+    /// <summary>The product showing is made of sub-recipes, as every product that isn't a composite is.</summary>
     public bool IsEditingSingle => !IsEditingComposite;
 
     private Product? _selectedProduct;
@@ -515,14 +515,14 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// Revert: reads the product back as it was last saved, throwing away everything staged since — the details, the
-    /// recipe's sections and their lines, the packaging, the packs and the costing. The sub-assembly form has no
+    /// recipe's sections and their lines, the packaging, the packs and the costing. The sub-recipe form has no
     /// discard of its own, so this is what abandons a section being added or edited, along with the rest.
     /// </summary>
     public ScreenCommand RevertCommand { get; }
 
     /// <summary>
     /// Print: asks for the Print dialog (<see cref="PrintRequests"/>), which shows the product's recipe and costing as the
-    /// screen shows them, unsaved edits included (<see cref="PreparePrintout"/>). A sub-assembly form left open is applied first, as Save applies it, so a rule
+    /// screen shows them, unsaved edits included (<see cref="PreparePrintout"/>). A sub-recipe form left open is applied first, as Save applies it, so a rule
     /// refusing it shows its message here and the tab doesn't open.
     /// </summary>
     public ScreenCommand PrintCommand { get; }
@@ -557,16 +557,16 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     public IObservable<PrintScope> PrintRequests => _printRequests;
 
     /// <summary>
-    /// A linked standalone sub-assembly's badge clicked (a recipe section's, or linked packaging's for a packaging set):
-    /// asks for the sub-assembly with this id to be opened, through <see cref="SubAssemblyOpenRequests"/>.
+    /// A linked standalone sub-recipe's badge clicked (a recipe section's, or linked packaging's for a packaging set):
+    /// asks for the sub-recipe with this id to be opened, through <see cref="SubRecipeOpenRequests"/>.
     /// </summary>
-    public ScreenCommand<int> OpenSubAssemblyCommand { get; }
+    public ScreenCommand<int> OpenSubRecipeCommand { get; }
 
     /// <summary>
-    /// The sub-assemblies linked badges ask to open, by id. ScreenLinks subscribes and opens each on the Sub-Assemblies
-    /// screen, as Sub-Assemblies' Dependents tiles open their products here.
+    /// The sub-recipes linked badges ask to open, by id. ScreenLinks subscribes and opens each on the Sub-Recipes
+    /// screen, as Sub-Recipes' Dependents tiles open their products here.
     /// </summary>
-    public IObservable<int> SubAssemblyOpenRequests => _subAssemblyOpenRequests;
+    public IObservable<int> SubRecipeOpenRequests => _subRecipeOpenRequests;
 
     public ScreenCommand DeleteCommand { get; }
 
@@ -581,9 +581,9 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// </summary>
     public Interaction<string, string?> PromptForNewCategory { get; } = new();
 
-    /// <summary>The products other than this one that use <paramref name="subAssemblyId"/>, by name.</summary>
-    private List<string> OtherProductsUsing(int subAssemblyId, IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> dependents) =>
-        [.. dependents.GetValueOrDefault(subAssemblyId, [])
+    /// <summary>The products other than this one that use <paramref name="subRecipeId"/>, by name.</summary>
+    private List<string> OtherProductsUsing(int subRecipeId, IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> dependents) =>
+        [.. dependents.GetValueOrDefault(subRecipeId, [])
             .Where(p => p.Id != _detailProductId)
             .Select(p => p.Name)
             .Order(StringComparer.CurrentCultureIgnoreCase)];
@@ -626,12 +626,12 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     }
 
     /// <summary>
-    /// The section form wired to the recipe: its way in, its lines priced as they're typed, and the sub-assembly picked to
+    /// The section form wired to the recipe: its way in, its lines priced as they're typed, and the sub-recipe picked to
     /// link or copy.
     /// </summary>
     private void WireUsageForm()
     {
-        // The sub-assembly form: where its sub-assembly comes from, then the one it links or copies. The form starts
+        // The sub-recipe form: where its sub-recipe comes from, then the one it links or copies. The form starts
         // again empty in its new way, which is nothing to save yet, as a fresh add form isn't. Picks only
         // (ProductUsageForm.ModePicks and the rest): an undo putting the form back, or the options rebuilt, isn't one.
         UsageForm.ModePicks
@@ -655,7 +655,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
             .AutoRefresh(l => l.Grams)
             .Subscribe(_ => _updates.Run(Recipe.FormAddInsEdited));
 
-        // The preview, and whether Save moves a new one to the Sub-Assemblies screen, follow the form's mode, role and source.
+        // The preview, and whether Save moves a new one to the Sub-Recipes screen, follow the form's mode, role and source.
         UsageForm.KindChanged += () => _updates.Run(Recipe.FormKindChanged);
         _updates.Run(Recipe.FormKindChanged);
 
@@ -663,7 +663,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
             UsageForm.SourcePicks.Where(_ => UsageForm.IsUsageFormOpen && UsageForm.IsAddingUsage),
             Recipe.LoadUsageSourceAsync);
 
-        // A sub-assembly picked to link instead relinks the section once its lines are in; a later pick overtakes it.
+        // A sub-recipe picked to link instead relinks the section once its lines are in; a later pick overtakes it.
         LoadLatest(
             UsageForm.LinkTargetPicks
                 .Where(target => target is not null && UsageForm.IsChangingLink)
@@ -739,14 +739,14 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// What the form showed as the view's load set out, and what the load found for it: the view reads, for every open form
-    /// at once, the sub-assemblies its sections link, its packaging link, and what a composite's products bring.
+    /// at once, the sub-recipes its sections link, its packaging link, and what a composite's products bring.
     /// </summary>
     internal sealed class Load
     {
         public int? DetailProductId { get; init; }
 
         /// <summary>
-        /// The sub-assemblies the saved sections are. A linked section reads a sub-assembly kept on the Sub-Assemblies screen,
+        /// The sub-recipes the saved sections are. A linked section reads a sub-recipe kept on the Sub-Recipes screen,
         /// which can change there (its lines, name or role), so those are fetched again; the product's own and new sections
         /// only need their ingredients' new costs. Every saved one is fetched: a role made product-owned, or no longer, in
         /// Settings turns a linked one into the product's own, or back.
@@ -788,13 +788,13 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     internal Load BeginLoad() => new()
     {
         DetailProductId = _detailProductId,
-        LinkedIds = [.. Recipe.UsageEdits.Where(u => u.SubAssemblyId > 0).Select(u => u.SubAssemblyId).Distinct()],
+        LinkedIds = [.. Recipe.UsageEdits.Where(u => u.SubRecipeId > 0).Select(u => u.SubRecipeId).Distinct()],
         ComponentIds = [.. ComponentsTable.Draft.ProductIds],
     };
 
     /// <summary>
     /// The lists are read: the product whose linked packaging the view reads again for the form, if any. Linked packaging is
-    /// kept elsewhere (another product, or a set on the Sub-Assemblies screen) and can have changed there, so it's fetched
+    /// kept elsewhere (another product, or a set on the Sub-Recipes screen) and can have changed there, so it's fetched
     /// again, but only while the form still shows the link as saved. The product's own lines aren't, since they may hold
     /// unsaved edits, and nor is a link picked but not saved.
     /// </summary>
@@ -817,7 +817,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // compares against is how it's saved now; with something typed, RefreshRows turns round in place a section with none
         // of it, which the next Save writes as it shows, and leaves one changed here as it is, which Save refuses (ADR 0007).
         var detailProductId = load.DetailProductId;
-        var ownershipChanged = Recipe.UsageEdits.Any(u => read.LinkedSubAssemblies.FirstOrDefault(s => s.Id == u.SubAssemblyId) is { } saved
+        var ownershipChanged = Recipe.UsageEdits.Any(u => read.LinkedSubRecipes.FirstOrDefault(s => s.Id == u.SubRecipeId) is { } saved
             && (saved.OwnerProductId is not null && saved.OwnerProductId == detailProductId) != u.IsOwned);
         load.WasClean = !History.IsDirty;
         load.ReloadDetails = ownershipChanged && load.WasClean && detailProductId is not null;
@@ -861,12 +861,12 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // while it showed the link as saved, and the recipe's sections.
         var linkedPackagingNow = Draft.RebaseLinked(
             load.DetailProductId == _detailProductId && load.LinkedPackaging is { } now ? (load.SavedLinks.Link, load.SavedLinks.BulkLink, now) : null,
-            read.LinkedSubAssemblies, read.LinkedLines, Recipe.CaptureForm());
+            read.LinkedSubRecipes, read.LinkedLines, Recipe.CaptureForm());
 
         // What came in from where it's kept is put into every undo and redo step too, as an outside save is (RewriteAll), on
-        // every load: an undo would otherwise put back a linked sub-assembly's lines, or a linked packaging's, as they were
+        // every load: an undo would otherwise put back a linked sub-recipe's lines, or a linked packaging's, as they were
         // before they were saved elsewhere, or a section linked though the product owns it now, the form showing it or not.
-        var recipeAsSavedNow = Recipe.Draft.StepsAsSavedNow(read.LinkedSubAssemblies, read.LinkedLines);
+        var recipeAsSavedNow = Recipe.Draft.StepsAsSavedNow(read.LinkedSubRecipes, read.LinkedLines);
         History.RewriteAll(snapshot => recipeAsSavedNow(snapshot.Recipe) is var recipe && ReferenceEquals(recipe, snapshot.Recipe) && linkedPackagingNow is null
             ? snapshot
             : snapshot with { Recipe = recipe, Packaging = linkedPackagingNow is { } now ? ProductPackagingDraft.AsLinkedNow(snapshot.Packaging, now) : snapshot.Packaging });
@@ -881,7 +881,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // An add form opened before the roles were loaded takes the first role it can have, as it would have.
         UsageForm.EditingUsageRole = UsageForm.FormRoleOptions.FirstOrDefault(r => r.Id == load.UsageRoleId)
             ?? (load.UsageRoleId is null && UsageForm.IsUsageFormOpen && UsageForm.IsAddingUsage ? UsageForm.FormRoleOptions.FirstOrDefault() : null);
-        UsageForm.EditingUsageSource = UsageForm.LinkableSubAssemblies.FirstOrDefault(o => o.Key == load.UsageSourceKey);
+        UsageForm.EditingUsageSource = UsageForm.LinkableSubRecipes.FirstOrDefault(o => o.Key == load.UsageSourceKey);
 
         // Its rows raise their percentages only when the base moved (IngredientLineRow), so a load that changed nothing in
         // the form costs little here.
@@ -894,7 +894,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     {
         // What the load brought from where it's kept (a linked section's lines and name, a linked packaging's lines, the name
         // of what it links) is no edit: a form with nothing to save as the load set out has nothing to save after it, or a
-        // set or sub-assembly saved on the Sub-Assemblies screen had each product showing it offer Save, and closing the
+        // set or sub-recipe saved on the Sub-Recipes screen had each product showing it offer Save, and closing the
         // window ask about it. The merge never touches what's typed, so a form with something typed keeps it to save.
         if (load.WasClean && History.IsDirty)
         {
@@ -916,8 +916,8 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // has to load its form.
         OpenRecordAskedFor();
 
-        // A save elsewhere can have recorded a version of this product since (a sub-assembly it links, saved on the
-        // Sub-Assemblies screen): a History tab showing reads its versions again, and one hidden when it next shows.
+        // A save elsewhere can have recorded a version of this product since (a sub-recipe it links, saved on the
+        // Sub-Recipes screen): a History tab showing reads its versions again, and one hidden when it next shows.
         if (SelectedDetailsTab == HistoryTab)
         {
             RequestVersions(force: true);
@@ -987,18 +987,18 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     }
 
     /// <summary>
-    /// A new product named after <paramref name="subAssembly"/>, with the Link form open on it, as Add Sub-Assembly's Link an
+    /// A new product named after <paramref name="subRecipe"/>, with the Link form open on it, as Add Sub-Recipe's Link an
     /// existing one would have it: its lines load, and the piece size is left to type. Like New, it has nothing to undo; it's
-    /// measured against a blank product, so Save is offered straight away. Sub-Assemblies' New Product, through the view.
+    /// measured against a blank product, so Save is offered straight away. Sub-Recipes' New Product, through the view.
     /// </summary>
-    internal void StartNewProductLinking(SubAssembly subAssembly)
+    internal void StartNewProductLinking(SubRecipe subRecipe)
     {
         ForgetRecordToOpen();
         StartNewProduct();
-        EditingName = subAssembly.Name;
-        Recipe.OpenAddSubAssemblyTab();
+        EditingName = subRecipe.Name;
+        Recipe.OpenAddSubRecipeTab();
         UsageForm.PickMode(UsageFormMode.Link);
-        UsageForm.PickSource(UsageForm.LinkableSubAssemblies.FirstOrDefault(o => o.SubAssembly?.Id == subAssembly.Id));
+        UsageForm.PickSource(UsageForm.LinkableSubRecipes.FirstOrDefault(o => o.SubRecipe?.Id == subRecipe.Id));
         History.RefreshDirty();
     }
 
@@ -1075,7 +1075,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// Makes the form a composite's, with its Products tab first, before its sections' tabs, or a product of
-    /// sub-assemblies', without it.
+    /// sub-recipes', without it.
     /// </summary>
     private void SetComposite(bool isComposite)
     {
@@ -1107,7 +1107,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         Recipe.RefreshLinkableOptions();
         InvalidateCosts();
 
-        // A picked product's sub-assemblies are on their way, and pick the tab when they arrive; a blank form opens on its
+        // A picked product's sub-recipes are on their way, and pick the tab when they arrive; a blank form opens on its
         // first tab, a composite's on its Products, whatever showed before.
         Recipe.AfterClear(forAnother: SelectedProduct is not null);
     }
@@ -1160,7 +1160,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         // next, so they can reselect the Packaging tab if it showed (ProductDraft.ShowParts).
         SetComposite(product.IsComposite);
         Draft.ShowParts(detail, product.BulkPackagingQuantity);
-        Recipe.ShowSaved(detail.Usages, detail.SubAssemblyLines, new UsageLines(detail.AddIns, detail.SectionUses));
+        Recipe.ShowSaved(detail.Usages, detail.SubRecipeLines, new UsageLines(detail.AddIns, detail.SectionUses));
         Costing.Load(detail.Costing);
         Recipe.RefreshLinkableOptions();
         RefreshComponentOptions();
@@ -1190,7 +1190,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         }
 
         // A form left open is part of what's being saved, unless it's an add form nothing was entered in, which
-        // has nothing to save. Its sub-assembly's tab shows, as Apply would show it, so an add made this way
+        // has nothing to save. Its sub-recipe's tab shows, as Apply would show it, so an add made this way
         // stays the tab showing through the reload.
         Recipe.ApplyFormForSave();
 
@@ -1252,7 +1252,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     }
 
     /// <summary>
-    /// Asks before Save changes the lines of a linked sub-assembly that other products use too, or a made ingredient is made
+    /// Asks before Save changes the lines of a linked sub-recipe that other products use too, or a made ingredient is made
     /// from, naming them as they are now rather than as last loaded. True, without asking, when nothing else would change.
     /// </summary>
     private async Task<bool> ConfirmSharedLinesAsync()
@@ -1267,8 +1267,8 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         var shared = edited
             .Select(u => (u.LinkedName, Others: (IReadOnlyList<string>)
             [
-                .. OtherProductsUsing(u.SubAssemblyId, users.LinkedBy),
-                .. (users.MadeFrom.GetValueOrDefault(u.SubAssemblyId) ?? []).Select(m => m.Name),
+                .. OtherProductsUsing(u.SubRecipeId, users.LinkedBy),
+                .. (users.MadeFrom.GetValueOrDefault(u.SubRecipeId) ?? []).Select(m => m.Name),
             ]))
             .Where(s => s.Others.Count > 0)
             .Select(s => $"{s.LinkedName}, also used by {string.Join(", ", s.Others)}")
@@ -1392,7 +1392,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// The product the screen has open, as the Print dialog shows it: asked for each time the dialog opens, so it follows
-    /// the edits made here since, and the product opened here since. A sub-assembly form
+    /// the edits made here since, and the product opened here since. A sub-recipe form
     /// left open is applied first, as Print applies it. Empty while the details are still arriving, and a
     /// <see cref="PrintProblem"/> when a rule refuses the form, with its message (shown on this screen too, for when it's
     /// next shown): the tab then keeps what it had.
@@ -1676,7 +1676,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     }
 
     // What the recipe asks of the screen (IProductRecipeHost): what can be linked, the product showing and its costs.
-    IReadOnlyList<SubAssembly> IProductRecipeHost.Linkable => _view.Linkable;
+    IReadOnlyList<SubRecipe> IProductRecipeHost.Linkable => _view.Linkable;
 
     int IProductRecipeHost.LinkableVersion => _view.LinkableVersion;
 
@@ -1688,7 +1688,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     void IProductRecipeHost.OpenProduct(int productId) => _view.OpenRecord(productId);
 
-    void IProductRecipeHost.OpenSubAssembly(int subAssemblyId) => _subAssemblyOpenRequests.OnNext(subAssemblyId);
+    void IProductRecipeHost.OpenSubRecipe(int subRecipeId) => _subRecipeOpenRequests.OnNext(subRecipeId);
 
     // What the Packaging tab asks of the screen (IProductPackagingHost).
 
@@ -1699,9 +1699,9 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     // What the section form asks of the screen (IProductUsageFormHost); its cost basis is the Costing part's.
     CostBasis IProductUsageFormHost.CostBasis => Costing.CostBasis;
 
-    IReadOnlyList<SubAssembly> IProductUsageFormHost.Linkable => _view.Linkable;
+    IReadOnlyList<SubRecipe> IProductUsageFormHost.Linkable => _view.Linkable;
 
-    IEnumerable<int> IProductUsageFormHost.SectionSubAssemblyIds => Recipe.UsageEdits.Select(u => u.SubAssemblyId);
+    IEnumerable<int> IProductUsageFormHost.SectionSubRecipeIds => Recipe.UsageEdits.Select(u => u.SubRecipeId);
 
     // What the History tab asks of the screen (IProductVersionHistoryHost): the product showing, the costs it prices at, and
     // the form a restored version goes into. Its Packaging tab is the screen's own.
@@ -1711,7 +1711,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     IReadOnlySet<int> IProductVersionHistoryHost.OwnedSectionIds => Recipe.Draft.SavedOwnSectionIds;
 
-    string? IProductVersionHistoryHost.SectionLabelOf(string subAssemblyName, SubAssemblyRole? role) => Recipe.Draft.SectionLabelOf(subAssemblyName, role);
+    string? IProductVersionHistoryHost.SectionLabelOf(string subRecipeName, SubRecipeRole? role) => Recipe.Draft.SectionLabelOf(subRecipeName, role);
 
     /// <summary>
     /// A version Restore worked out (ProductVersionHistory.RestoreCommand), into the form as unsaved edits in one undo step:
@@ -1736,7 +1736,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
                     SelectedTab = version.Sections.Count > 0 ? new RecipeTabChoice.Usage(0)
                         : version.IsComposite ? new RecipeTabChoice.Components()
                         : new RecipeTabChoice.Packaging(),
-                    HasAddSubAssemblyTab = false,
+                    HasAddSubRecipeTab = false,
                     Form = now.Recipe.Form with { IsOpen = false, IsAdding = false, EditingUsageIndex = null, Lines = [], AddIns = [] },
                 },
                 Packaging = new PackagingSnapshot
@@ -1753,20 +1753,20 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         // The section tab showing opens its form, as showing it would: the restore puts tabs back without opening any,
         // and a section's tab with its form closed showed an empty form (no lines, a 0 g batch).
-        if (Recipe.SelectedRecipeTab is SubAssemblyRecipeTab { Usage: var shown })
+        if (Recipe.SelectedRecipeTab is SubRecipeRecipeTab { Usage: var shown })
         {
             Recipe.OpenUsageForm(shown);
         }
 
         // The form closing and opening isn't the user's change, as it isn't when a tab change does it: only the recipe,
         // packaging, costing and price the version put back count for Save. Without this, a version the same as the
-        // saved product (one whose only difference is a linked sub-assembly's lines, kept as they are now) left Save lit.
+        // saved product (one whose only difference is a linked sub-recipe's lines, kept as they are now) left Save lit.
         Recipe.RebaseSettledForm();
     });
 
     public void Dispose()
     {
-        _subAssemblyOpenRequests.Dispose();
+        _subRecipeOpenRequests.Dispose();
         _printRequests.Dispose();
         _versionReads.Dispose();
         _picks.Dispose();

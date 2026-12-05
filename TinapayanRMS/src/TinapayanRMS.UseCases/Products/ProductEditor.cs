@@ -35,7 +35,7 @@ public interface IProductEditor
     /// <summary>Takes a product out of the Deleted folder, back to its own.</summary>
     Task RestoreAsync(int productId, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a product for good, with its own sub-assemblies; the ones it links stay.</summary>
+    /// <summary>Deletes a product for good, with its own sub-recipes; the ones it links stay.</summary>
     Task DeletePermanentlyAsync(int productId, CancellationToken cancellationToken);
 
     /// <summary>

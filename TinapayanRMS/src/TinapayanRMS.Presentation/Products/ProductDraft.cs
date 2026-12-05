@@ -17,7 +17,7 @@ public interface IProductDraftHost
 /// <summary>The view's lists a product's draft reads, each merged into by every load: what its parts point at and offer.</summary>
 public sealed record ProductLists(
     IReadOnlyList<RawMaterial> Ingredients,
-    IReadOnlyList<SubAssemblyRole> Roles,
+    IReadOnlyList<SubRecipeRole> Roles,
     IReadOnlyList<RawMaterial> PackagingMaterials,
     IReadOnlyList<Product> Products)
 {
@@ -93,7 +93,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     /// <summary>
     /// How many finished pieces make one sellable unit (Product.QuantityRequired): 1 for a product sold by the piece, 8 for a
     /// "Box of 8". The recipe stays per piece; every cost and price is for one whole unit, so this multiplies the
-    /// sub-assemblies' share of it.
+    /// sub-recipes' share of it.
     /// </summary>
     public int EditingQuantityRequired
     {
@@ -268,15 +268,15 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     /// What a load brought from where it's kept, nothing typed changed (ADR 0007): the linked packaging as saved now
     /// (<paramref name="linkedPackaging"/>, the links the form still showed as saved, the packaging per piece's and the bulk
     /// packaging's, and what the product's packaging shows now; null when nothing was read again), and the recipe's sections
-    /// at the fresh ingredients, roles and linked sub-assemblies. The packaging as it shows now when its linked lines or a
+    /// at the fresh ingredients, roles and linked sub-recipes. The packaging as it shows now when its linked lines or a
     /// name changed, for the form's undo history to take in too (the recipe's it takes in on every load,
     /// ProductRecipeDraft.StepsAsSavedNow), else null. The packaging's rows at their materials' refreshed costs are the
     /// form's to re-point after its history is rewritten (ProductPackagingDraft.ResolveRows).
     /// </summary>
     internal PackagingSnapshot? RebaseLinked(
         (PackagingLinkTarget? Link, PackagingLinkTarget? BulkLink, PackagingNow Now)? linkedPackaging,
-        IReadOnlyList<SubAssembly> linkedSubAssemblies,
-        IReadOnlyList<SubAssemblyLine> linkedLines,
+        IReadOnlyList<SubRecipe> linkedSubRecipes,
+        IReadOnlyList<SubRecipeLine> linkedLines,
         SectionFormSnapshot? form = null)
     {
         PackagingSnapshot? linkedPackagingNow = null;
@@ -286,7 +286,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
             linkedPackagingNow = Packaging.Capture();
         }
 
-        Recipe.RefreshRows(linkedSubAssemblies, linkedLines, form);
+        Recipe.RefreshRows(linkedSubRecipes, linkedLines, form);
         return linkedPackagingNow;
     }
 

@@ -22,15 +22,15 @@ public interface IProductUsageFormHost : IScreenPartHost, IUndoRecorder
     /// <summary>Which of the materials' costs the screen shows, buffered or not: what a row is priced at.</summary>
     CostBasis CostBasis { get; }
 
-    /// <summary>Every sub-assembly that could be linked or copied, as the screen last loaded them.</summary>
-    IReadOnlyList<SubAssembly> Linkable { get; }
+    /// <summary>Every sub-recipe that could be linked or copied, as the screen last loaded them.</summary>
+    IReadOnlyList<SubRecipe> Linkable { get; }
 
-    /// <summary>The sub-assemblies the recipe's sections link or own (0 for a section not saved yet).</summary>
-    IEnumerable<int> SectionSubAssemblyIds { get; }
+    /// <summary>The sub-recipes the recipe's sections link or own (0 for a section not saved yet).</summary>
+    IEnumerable<int> SectionSubRecipeIds { get; }
 }
 
 /// <summary>
-/// The Products screen's add/edit sub-assembly form (UsageForm, through ProductsState.UsageForm):
+/// The Products screen's add/edit sub-recipe form (UsageForm, through ProductsState.UsageForm):
 /// the section it edits or the one it adds, its fields and tables, and what it shows worked out from them. Its own
 /// controls are its own: the Remove Line under each table, a linked section's Edit and Cancel, and the piece size an add
 /// starts at. The screen keeps what the form does to the recipe (opening it, Apply, a link changed, a move), since that
@@ -94,24 +94,24 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     private RawMaterial? FindIngredient(int id) => _ingredients.FirstOrDefault(m => m.Id == id);
 
     /// <summary>
-    /// The roles the form offers: every recipe role, as a recipe can have several sub-assemblies in one, told apart by
+    /// The roles the form offers: every recipe role, as a recipe can have several sub-recipes in one, told apart by
     /// their names. Never the Packaging role: the Packaging tab takes the product's packaging.
     /// </summary>
-    public ObservableCollection<SubAssemblyRole> FormRoleOptions { get; } = [];
+    public ObservableCollection<SubRecipeRole> FormRoleOptions { get; } = [];
 
     /// <summary>
-    /// The add form makes a new sub-assembly that Save keeps on the Sub-Assemblies screen, linked: its role isn't
-    /// product-owned (SubAssemblyRole.IsProductOwned), where it would stay the product's own.
-    /// The form's "Moves to Sub-Assemblies on Save" badge shows then, in the place of a title.
+    /// The add form makes a new sub-recipe that Save keeps on the Sub-Recipes screen, linked: its role isn't
+    /// product-owned (SubRecipeRole.IsProductOwned), where it would stay the product's own.
+    /// The form's "Moves to Sub-Recipes on Save" badge shows then, in the place of a title.
     /// </summary>
-    public bool IsFormNewMovingToSubAssemblies =>
+    public bool IsFormNewMovingToSubRecipes =>
         IsAddingUsage && EditingUsageMode == UsageFormMode.New && EditingUsageRole is { IsProductOwned: false };
 
     /// <summary>
-    /// Other products' sub-assemblies the form can link or copy. Linking leaves out the ones the recipe
+    /// Other products' sub-recipes the form can link or copy. Linking leaves out the ones the recipe
     /// already uses; a product never links or copies its own.
     /// </summary>
-    public ObservableCollection<LinkableSubAssemblyOption> LinkableSubAssemblies { get; } = [];
+    public ObservableCollection<LinkableSubRecipeOption> LinkableSubRecipes { get; } = [];
 
     /// <summary>The form's lines, for a new section: typed straight into its table.</summary>
     public ObservableCollection<IngredientLineRow> FormLines { get; } = [];
@@ -120,7 +120,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     public Func<IngredientLineRow> NewFormLine => () => new IngredientLineRow(FindIngredient, FormFormulaBase) { CostBasis = _host.CostBasis };
 
     /// <summary>
-    /// The form's add-ins, for a sub-assembly the product links: its own extras on top of the owner's
+    /// The form's add-ins, for a sub-recipe the product links: its own extras on top of the owner's
     /// recipe, typed straight into their own table under it.
     /// </summary>
     public ObservableCollection<IngredientLineRow> FormAddIns { get; } = [];
@@ -144,7 +144,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
     private ProductUsageEdit? _editingUsage;
     /// <summary>
-    /// The section the form edits, or null while it adds one. A sub-assembly's tab is its form, so this is the
+    /// The section the form edits, or null while it adds one. A sub-recipe's tab is its form, so this is the
     /// tab's own section whenever one shows; the form's header reads its name, badges and where it's linked from.
     /// </summary>
     public ProductUsageEdit? EditingUsage
@@ -173,7 +173,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
     private bool _isChangingLink;
     /// <summary>
-    /// The badge's Edit was pressed: a picker of the sub-assemblies it could link instead (ChangeLinkOptions) stands in
+    /// The badge's Edit was pressed: a picker of the sub-recipes it could link instead (ChangeLinkOptions) stands in
     /// for the badge until one is picked or the change is cancelled.
     /// </summary>
     public bool IsChangingLink
@@ -190,21 +190,21 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     public bool IsShowingLinkBadge => IsEditingLinkedUsage && !IsChangingLink;
 
     /// <summary>
-    /// What a linked section can link instead: the Sub-Assemblies screen's recipes the recipe doesn't use yet, whatever
-    /// their role. Packaging goes through the Packaging tab, and a product's own sub-assembly is never linked.
+    /// What a linked section can link instead: the Sub-Recipes screen's recipes the recipe doesn't use yet, whatever
+    /// their role. Packaging goes through the Packaging tab, and a product's own sub-recipe is never linked.
     /// </summary>
-    public ObservableCollection<LinkableSubAssemblyOption> ChangeLinkOptions { get; } = [];
+    public ObservableCollection<LinkableSubRecipeOption> ChangeLinkOptions { get; } = [];
 
-    private LinkableSubAssemblyOption? _changeLinkTarget;
-    /// <summary>The sub-assembly picked to link instead (<see cref="PickLinkTarget"/>), or none while the picker opens.</summary>
-    public LinkableSubAssemblyOption? ChangeLinkTarget
+    private LinkableSubRecipeOption? _changeLinkTarget;
+    /// <summary>The sub-recipe picked to link instead (<see cref="PickLinkTarget"/>), or none while the picker opens.</summary>
+    public LinkableSubRecipeOption? ChangeLinkTarget
     {
         get => _changeLinkTarget;
         private set => RaiseAndSetIfChanged(ref _changeLinkTarget, value);
     }
 
-    /// <summary>The user picks the sub-assembly to link instead: the section relinks to it (the screen's ChangeLinkAsync).</summary>
-    public void PickLinkTarget(LinkableSubAssemblyOption? target)
+    /// <summary>The user picks the sub-recipe to link instead: the section relinks to it (the screen's ChangeLinkAsync).</summary>
+    public void PickLinkTarget(LinkableSubRecipeOption? target)
     {
         if (target != ChangeLinkTarget)
         {
@@ -213,30 +213,30 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
         }
     }
 
-    // Each pick the form's pickers make, or the screen makes for the user (opening a form, Open from Sub-Assemblies):
+    // Each pick the form's pickers make, or the screen makes for the user (opening a form, Open from Sub-Recipes):
     // what the screen reacts to. Fed by the Pick methods alone (PickMode, PickRole, PickSource, PickLinkTarget): an undo
     // putting the form back, or the option lists being rebuilt, writes the properties, which shows them without anything
     // reacting.
     private readonly Subject<UsageFormMode> _modePicks = new();
-    private readonly Subject<(SubAssemblyRole? Before, SubAssemblyRole? After)> _rolePicks = new();
-    private readonly Subject<LinkableSubAssemblyOption?> _sourcePicks = new();
-    private readonly Subject<LinkableSubAssemblyOption?> _linkTargetPicks = new();
+    private readonly Subject<(SubRecipeRole? Before, SubRecipeRole? After)> _rolePicks = new();
+    private readonly Subject<LinkableSubRecipeOption?> _sourcePicks = new();
+    private readonly Subject<LinkableSubRecipeOption?> _linkTargetPicks = new();
 
-    /// <summary>Each way picked for the add form to take its sub-assembly: the form starts again empty in it (the screen's StartUsageFormMode).</summary>
+    /// <summary>Each way picked for the add form to take its sub-recipe: the form starts again empty in it (the screen's StartUsageFormMode).</summary>
     public IObservable<UsageFormMode> ModePicks => _modePicks;
 
     /// <summary>Each role picked, with the one before it: the piece size follows while it's still the one the role before started it at.</summary>
-    public IObservable<(SubAssemblyRole? Before, SubAssemblyRole? After)> RolePicks => _rolePicks;
+    public IObservable<(SubRecipeRole? Before, SubRecipeRole? After)> RolePicks => _rolePicks;
 
-    /// <summary>Each sub-assembly or packaging picked to link or copy: its lines load into the form (the screen's LoadUsageSourceAsync).</summary>
-    public IObservable<LinkableSubAssemblyOption?> SourcePicks => _sourcePicks;
+    /// <summary>Each sub-recipe or packaging picked to link or copy: its lines load into the form (the screen's LoadUsageSourceAsync).</summary>
+    public IObservable<LinkableSubRecipeOption?> SourcePicks => _sourcePicks;
 
-    /// <summary>Each sub-assembly picked to link instead of the one linked: the section relinks to it (the screen's ChangeLinkAsync).</summary>
-    public IObservable<LinkableSubAssemblyOption?> LinkTargetPicks => _linkTargetPicks;
+    /// <summary>Each sub-recipe picked to link instead of the one linked: the section relinks to it (the screen's ChangeLinkAsync).</summary>
+    public IObservable<LinkableSubRecipeOption?> LinkTargetPicks => _linkTargetPicks;
 
     /// <summary>
-    /// The form edits one of the product's own that isn't already on its way to the Sub-Assemblies screen, so Move to
-    /// Sub-Assemblies has something to move. Its own property for the same reason as <see cref="IsEditingLinkedUsage"/>.
+    /// The form edits one of the product's own that isn't already on its way to the Sub-Recipes screen, so Move to
+    /// Sub-Recipes has something to move. Its own property for the same reason as <see cref="IsEditingLinkedUsage"/>.
     /// </summary>
     public bool IsEditingOwnedUsage => EditingUsage is { IsOwned: true, IsReleasing: false, IsMovingToInHouse: false };
 
@@ -258,7 +258,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     }
 
     private bool _isAddingUsage = true;
-    /// <summary>Adding, not editing: only then can the form's sub-assembly be an existing one, linked or copied.</summary>
+    /// <summary>Adding, not editing: only then can the form's sub-recipe be an existing one, linked or copied.</summary>
     public bool IsAddingUsage
     {
         get => _isAddingUsage;
@@ -266,7 +266,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     }
 
     private UsageFormMode _editingUsageMode;
-    /// <summary>Which way the add form takes its sub-assembly: what Add Sub-Assembly's drop-down picked (<see cref="PickMode"/>).</summary>
+    /// <summary>Which way the add form takes its sub-recipe: what Add Sub-Recipe's drop-down picked (<see cref="PickMode"/>).</summary>
     public UsageFormMode EditingUsageMode
     {
         get => _editingUsageMode;
@@ -301,19 +301,19 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
     /// <summary>
     /// The form's lines table shows: the product's own lines, to type into, or a linked one's, read-only. A link
-    /// has none to show until the sub-assembly it comes from has been picked and its lines loaded.
+    /// has none to show until the sub-recipe it comes from has been picked and its lines loaded.
     /// </summary>
     public bool IsFormShowingLines => IsFormEditingLines || FormLines.Count > 0;
 
     /// <summary>
     /// The form's lines can be typed into: a new or own section's, and a linked one's too, which Save writes to the
-    /// sub-assembly where it's kept, for every product linking it. Only a link being picked shows them read-only.
+    /// sub-recipe where it's kept, for every product linking it. Only a link being picked shows them read-only.
     /// </summary>
     public bool IsFormLinesEditable => (IsFormEditingLines || IsEditingLinkedUsage) && !Sections.IsLocked;
 
     /// <summary>
-    /// The form's add-ins table shows, always, empty or not: only for a sub-assembly the product links, and only
-    /// once the recipe it sits on top of is there to sit on. A sub-assembly of the product's own has no add-ins —
+    /// The form's add-ins table shows, always, empty or not: only for a sub-recipe the product links, and only
+    /// once the recipe it sits on top of is there to sit on. A sub-recipe of the product's own has no add-ins —
     /// its extras just go in its lines. A shut table would hide that the batch
     /// has extras in it, so the table stays open and the badge above the lines says
     /// whether it has any (FormAddInsBadgeText).
@@ -338,23 +338,23 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     };
 
     private bool _isFormPickingSource;
-    /// <summary>The form links or copies an existing sub-assembly (another product's, or a standalone one): its picker shows.</summary>
+    /// <summary>The form links or copies an existing sub-recipe (another product's, or a standalone one): its picker shows.</summary>
     public bool IsFormPickingSource
     {
         get => _isFormPickingSource;
         internal set => RaiseAndSetIfChanged(ref _isFormPickingSource, value);
     }
 
-    private SubAssemblyRole? _editingUsageRole;
+    private SubRecipeRole? _editingUsageRole;
     /// <summary>The role of the new section the form edits, which is what it's called. Picked from FormRoleOptions (<see cref="PickRole"/>).</summary>
-    public SubAssemblyRole? EditingUsageRole
+    public SubRecipeRole? EditingUsageRole
     {
         get => _editingUsageRole;
         internal set => RaiseAndSetIfChanged(ref _editingUsageRole, value);
     }
 
     /// <summary>A role picked for the section: the piece size may follow it (<see cref="RolePicks"/>).</summary>
-    public void PickRole(SubAssemblyRole? role)
+    public void PickRole(SubRecipeRole? role)
     {
         var before = EditingUsageRole;
         if (role != before)
@@ -375,16 +375,16 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
         set => RaiseAndSetIfChanged(ref _editingUsageName, value);
     }
 
-    private LinkableSubAssemblyOption? _editingUsageSource;
-    /// <summary>The existing sub-assembly to link or copy (<see cref="PickSource"/>).</summary>
-    public LinkableSubAssemblyOption? EditingUsageSource
+    private LinkableSubRecipeOption? _editingUsageSource;
+    /// <summary>The existing sub-recipe to link or copy (<see cref="PickSource"/>).</summary>
+    public LinkableSubRecipeOption? EditingUsageSource
     {
         get => _editingUsageSource;
         internal set => RaiseAndSetIfChanged(ref _editingUsageSource, value);
     }
 
-    /// <summary>A sub-assembly or packaging picked to link or copy: its lines load into the form (<see cref="SourcePicks"/>).</summary>
-    public void PickSource(LinkableSubAssemblyOption? source)
+    /// <summary>A sub-recipe or packaging picked to link or copy: its lines load into the form (<see cref="SourcePicks"/>).</summary>
+    public void PickSource(LinkableSubRecipeOption? source)
     {
         if (source != EditingUsageSource)
         {
@@ -395,7 +395,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
     /// <summary>
     /// The form's kind changed: adding or editing, and an add's way in, role or source, however each was set (a pick, an
-    /// undo, the form opened on a section). The preview, and whether Save moves a new section to the Sub-Assemblies screen,
+    /// undo, the form opened on a section). The preview, and whether Save moves a new section to the Sub-Recipes screen,
     /// follow it (the screen's ProductRecipe.FormKindChanged).
     /// </summary>
     public event Action? KindChanged;
@@ -526,7 +526,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     public string UsageFormAddInsCaption => _figures.Value.AddInsCaption;
 
     /// <summary>
-    /// What a piece of the form's sub-assembly or packaging costs: the piece-size column's first tile, to two decimals
+    /// What a piece of the form's sub-recipe or packaging costs: the piece-size column's first tile, to two decimals
     /// ("0.50"), and the packaging table's footer, to four ("0.5000").
     /// </summary>
     public string UsageFormCostPerPieceText => _figures.Value.CostPerPieceText;
@@ -542,7 +542,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     /// </summary>
     internal void Recompute()
     {
-        var totalWeight = SubAssemblyRules.CalculateTotals(Batch()).TotalWeight;
+        var totalWeight = SubRecipeRules.CalculateTotals(Batch()).TotalWeight;
         var formulaBase = IngredientLineRow.ApplyFormulaBase([.. FormLines], totalWeight);
         FormFormulaBase = formulaBase;
         IngredientLineRow.ApplyFormulaBase(FormAddIns, formulaBase, totalWeight);
@@ -557,7 +557,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
             AuthoredField,
             AuthoredValue,
             FormFormulaBase,
-            EditingUsage?.DisplayName ?? EditingUsageSource?.SubAssembly?.Name ?? "the recipe");
+            EditingUsage?.DisplayName ?? EditingUsageSource?.SubRecipe?.Name ?? "the recipe");
 
     private void RaiseFiguresChanged()
     {
@@ -580,8 +580,8 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
         RaisePropertyChanged(nameof(EditingUsageYield));
     }
 
-    /// <summary>The form's mode, role or source changed: whether Save moves a new one to the Sub-Assemblies screen follows.</summary>
-    internal void RaiseKindChanged() => RaisePropertyChanged(nameof(IsFormNewMovingToSubAssemblies));
+    /// <summary>The form's mode, role or source changed: whether Save moves a new one to the Sub-Recipes screen follows.</summary>
+    internal void RaiseKindChanged() => RaisePropertyChanged(nameof(IsFormNewMovingToSubRecipes));
 
     /// <summary>The form's lines or add-ins changed: what its tables and the add-ins badge show follows.</summary>
     internal void RaiseLinesChanged()
@@ -597,16 +597,16 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     /// <summary>The badge's Edit: the picker, holding what the section could link instead, in the badge's place.</summary>
     private void StartChangingLink()
     {
-        var usedIds = _host.SectionSubAssemblyIds.ToHashSet();
+        var usedIds = _host.SectionSubRecipeIds.ToHashSet();
         ChangeLinkOptions.MergeFrom(
             [.. _host.Linkable
                 .Where(s => s.OwnerProductId is null && s.Role?.IsPackaging != true && !usedIds.Contains(s.Id))
-                .Select(s => new LinkableSubAssemblyOption(s))],
+                .Select(s => new LinkableSubRecipeOption(s))],
             o => o.Key);
 
         if (ChangeLinkOptions.Count == 0)
         {
-            _host.ShowError("There's no other sub-assembly to link: every one on the Sub-Assemblies screen is in this recipe already.");
+            _host.ShowError("There's no other sub-recipe to link: every one on the Sub-Recipes screen is in this recipe already.");
             return;
         }
 
@@ -617,11 +617,11 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
     /// <summary>
     /// The piece size the add form starts at in <paramref name="role"/>. A section made in a product-owned role
-    /// (SubAssemblyRole.IsProductOwned), new or copied, is written for the one piece it goes into, so it starts at a
+    /// (SubRecipeRole.IsProductOwned), new or copied, is written for the one piece it goes into, so it starts at a
     /// yield of 1: its weight per piece is the whole batch, and follows the lines as they're typed. Any other starts
-    /// with no size. So does a link, whose batch is the Sub-Assemblies screen's and shared.
+    /// with no size. So does a link, whose batch is the Sub-Recipes screen's and shared.
     /// </summary>
-    private (UsageAuthoredField Field, decimal Value) StartingPieceSize(SubAssemblyRole? role) =>
+    private (UsageAuthoredField Field, decimal Value) StartingPieceSize(SubRecipeRole? role) =>
         EditingUsageMode != UsageFormMode.Link && role is { IsProductOwned: true }
             ? (UsageAuthoredField.Yield, 1m)
             : (UsageAuthoredField.WeightPerPiece, 0m);
@@ -638,7 +638,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     /// typed. Worked out from the form, not remembered, so it holds for a form an undo put back. No size is no size,
     /// whichever box it was left in.
     /// </summary>
-    internal bool IsPieceSizeAsStarted(SubAssemblyRole? role)
+    internal bool IsPieceSizeAsStarted(SubRecipeRole? role)
     {
         var (field, value) = StartingPieceSize(role);
         return AuthoredValue == value && (value == 0 || AuthoredField == field);

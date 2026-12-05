@@ -158,7 +158,7 @@ public class ProductsStateCategoryCostingTests(DatabaseFixture fixture) : Persis
         await defaults.SetAsync(new CostingDefaults { WastagePercent = 0m }, Cancellation);
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.2m);
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [new RecipeLine(flourId, 100m)], weightPerPiece: 100m);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Pandesal", roleId, [new RecipeLine(flourId, 100m)], weightPerPiece: 100m);
         await new CostingParametersRepository(CreateDbContextFactory()).SetAsync(productId, 0m, 0m, 0m, 30m, Cancellation);
         var breadsId = await AddCategoryAsync(new ProductCategory { Name = "Breads" });
         await using (var dbContext = CreateDbContext())

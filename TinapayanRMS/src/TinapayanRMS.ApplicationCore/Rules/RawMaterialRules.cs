@@ -7,7 +7,7 @@ public static class RawMaterialRules
 {
     /// <summary>
     /// An ingredient's base unit is always the gram, so it has no BaseUnitId: recipes, BOMs and
-    /// sub-assembly weights all add up grams. A packaging material picks its own base unit, and is
+    /// sub-recipe weights all add up grams. A packaging material picks its own base unit, and is
     /// always purchased — only an ingredient can be made from a BOM, whose math is in grams.
     /// </summary>
     public static void EnsureFieldsMatchType(RawMaterial material)
@@ -44,10 +44,10 @@ public static class RawMaterialRules
 
     /// <summary>
     /// A Purchased material has no weight loss percent; its CostPerBaseUnit comes from its brand prices
-    /// (ApplyBrandPrices below). A Made ingredient needs a weight loss percent and the sub-assembly it's made
+    /// (ApplyBrandPrices below). A Made ingredient needs a weight loss percent and the sub-recipe it's made
     /// from — its cost comes from that recipe and its own add-ins instead (IngredientBomRules). A Linked ingredient
     /// needs the ingredient it's linked to and both shares — its cost is a share of that one's (LinkedCost). Only a
-    /// linked one has link fields, and only a made one a sub-assembly.
+    /// linked one has link fields, and only a made one a sub-recipe.
     /// </summary>
     public static void EnsureFieldsMatchSource(RawMaterial material)
     {
@@ -67,9 +67,9 @@ public static class RawMaterialRules
             throw new BusinessRuleException("Only a linked ingredient is linked to another.");
         }
 
-        if (material.Source != RawMaterialSource.Made && material.SubAssemblyId is not null)
+        if (material.Source != RawMaterialSource.Made && material.SubRecipeId is not null)
         {
-            throw new BusinessRuleException("Only a made ingredient is made from a sub-assembly.");
+            throw new BusinessRuleException("Only a made ingredient is made from a sub-recipe.");
         }
 
         switch (material.Source)
@@ -93,9 +93,9 @@ public static class RawMaterialRules
                     throw new BusinessRuleException("Weight loss percent must be at least 0 and less than 100.");
                 }
 
-                if (material.SubAssemblyId is not > 0)
+                if (material.SubRecipeId is not > 0)
                 {
-                    throw new BusinessRuleException("Pick the sub-assembly it's made from.");
+                    throw new BusinessRuleException("Pick the sub-recipe it's made from.");
                 }
 
                 break;
@@ -201,7 +201,7 @@ public static class RawMaterialRules
         }
     }
 
-    /// <summary>Recipes — sub-assembly lines and a made ingredient's BOM — are made of ingredients only, since they add up grams.</summary>
+    /// <summary>Recipes — sub-recipe lines and a made ingredient's BOM — are made of ingredients only, since they add up grams.</summary>
     public static void EnsureUsableInRecipes(RawMaterialType type, string name)
     {
         if (type != RawMaterialType.Ingredient)

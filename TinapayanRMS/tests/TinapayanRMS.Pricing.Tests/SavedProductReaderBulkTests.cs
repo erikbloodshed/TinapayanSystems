@@ -92,8 +92,8 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
     {
         var setup = await SetUpAsync();
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Box of 4", RoleId = packagingRoleId }, [(setup.BoxId, null, 2m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Box of 4", RoleId = packagingRoleId }, [(setup.BoxId, null, 2m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await new ProductRepository(CreateDbContextFactory()).SaveAsync(
             new Product { Id = productId, Name = "Ensaymada" }, null, null, null, new BulkPackagingDraft([], 4, setId), null, Cancellation);
@@ -103,11 +103,11 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
         var saved = SavedProductReader.Build(product, detail);
 
         detail.PackagingLink.Should().BeNull("its packaging per piece links nothing");
-        detail.BulkPackagingLink!.LinkedSubAssemblyId.Should().Be(setId);
+        detail.BulkPackagingLink!.LinkedSubRecipeId.Should().Be(setId);
         detail.BulkLines.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m);
         saved.BulkPackaging!.PackCost.Should().Be(10m, "two ₱5 boxes a pack");
         saved.Costs.Packaging.Should().Be(2.5m, "the pack shared out among the 4 it holds");
-        saved.BulkPackagingLinkedTo.Should().Be("Linked to Box of 4 (Sub-Assemblies)");
+        saved.BulkPackagingLinkedTo.Should().Be("Linked to Box of 4 (Sub-Recipes)");
         saved.PackagingLinkedTo.Should().BeNull();
     }
 
@@ -213,11 +213,11 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
     public async Task A_recipe_saved_while_its_product_is_being_read_is_wholly_in_the_read_or_not_at_all()
     {
         var setup = await SetUpAsync();
-        var (_, subAssemblyIds) = await AddProductsAsync(setup, "Bread", count: 1);
+        var (_, subRecipeIds) = await AddProductsAsync(setup, "Bread", count: 1);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.10m);
         var productId = await AddProductAsync("Sweet Bread");
         RecipeDraft WithSugar(decimal grams) => new(
-            [], [new LinkedUsageDraft(subAssemblyIds[0], UsageAuthoredField.WeightPerPiece, 50m) { AddIns = [(sugarId, grams)] }]);
+            [], [new LinkedUsageDraft(subRecipeIds[0], UsageAuthoredField.WeightPerPiece, 50m) { AddIns = [(sugarId, grams)] }]);
         await SaveRecipeAsync(productId, WithSugar(100m));
 
         // The save replaces the product's sections with new rows, and commits after the reader has read the add-ins but
@@ -227,14 +227,14 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
         var cancellation = Cancellation;
         var factory = CreateDbContextFactory();
         var usages = new SavingAfterTheAddIns(
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             () => products.SaveAsync(product, WithSugar(200m), null, null, null, cancellation));
         var reader = new SavedProductReader(
             new PackagingLinkRepository(factory),
             usages,
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());
@@ -248,14 +248,14 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
     }
 
     /// <summary>The usages as read, with <paramref name="save"/> committed, outside the reader's transaction, once the add-ins have been.</summary>
-    private sealed class SavingAfterTheAddIns(IProductSubAssemblyUsageRepository inner, Func<Task> save) : IProductSubAssemblyUsageRepository
+    private sealed class SavingAfterTheAddIns(IProductSubRecipeUsageRepository inner, Func<Task> save) : IProductSubRecipeUsageRepository
     {
         public bool HasSaved { get; private set; }
 
-        public Task<IReadOnlyList<ProductSubAssemblyUsage>> GetForProductAsync(int productId, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ProductSubRecipeUsage>> GetForProductAsync(int productId, CancellationToken cancellationToken) =>
             inner.GetForProductAsync(productId, cancellationToken);
 
-        public Task<IReadOnlyList<ProductSubAssemblyUsage>> GetForProductsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ProductSubRecipeUsage>> GetForProductsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken) =>
             inner.GetForProductsAsync(productIds, cancellationToken);
 
         public Task<UsageLines> GetLinesForProductAsync(int productId, CancellationToken cancellationToken) =>
@@ -302,20 +302,20 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
     /// <paramref name="count"/> products named after <paramref name="prefix"/>, each with a 1,000 g dough of flour at 50 g a
     /// piece (2.50 a piece) and one box of packaging: all the same shape, so each brings the same kinds of rows to read.
     /// </summary>
-    private async Task<(List<int> ProductIds, List<int> SubAssemblyIds)> AddProductsAsync(Setup setup, string prefix, int count)
+    private async Task<(List<int> ProductIds, List<int> SubRecipeIds)> AddProductsAsync(Setup setup, string prefix, int count)
     {
         List<int> productIds = [];
-        List<int> subAssemblyIds = [];
+        List<int> subRecipeIds = [];
         var lines = new PackagingLineRepository(CreateDbContextFactory());
         for (var i = 1; i <= count; i++)
         {
-            var (productId, subAssemblyId) = await AddProductWithSubAssemblyAsync($"{prefix} {i}", setup.RoleId, [(setup.FlourId, 1000m)], weightPerPiece: 50m);
+            var (productId, subRecipeId) = await AddProductWithSubRecipeAsync($"{prefix} {i}", setup.RoleId, [(setup.FlourId, 1000m)], weightPerPiece: 50m);
             await lines.SetLinesAsync(productId, [(setup.BoxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
             productIds.Add(productId);
-            subAssemblyIds.Add(subAssemblyId);
+            subRecipeIds.Add(subRecipeId);
         }
 
-        return (productIds, subAssemblyIds);
+        return (productIds, subRecipeIds);
     }
 
     private SavedProductReader CreateReader()
@@ -323,10 +323,10 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
         var factory = CreateDbContextFactory();
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

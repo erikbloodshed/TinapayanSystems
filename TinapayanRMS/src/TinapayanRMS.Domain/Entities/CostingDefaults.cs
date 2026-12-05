@@ -44,7 +44,7 @@ public sealed class CostingDefaults
 
     /// <summary>
     /// The shop-wide Wastage %, 0 to 100: a cost allowance for what's lost making a product, added to every product's
-    /// costing as a percentage of its ingredient (sub-assembly) cost, packaging left out (CostingRules.CalculateSellingPrice).
+    /// costing as a percentage of its ingredient (sub-recipe) cost, packaging left out (CostingRules.CalculateSellingPrice).
     /// Added once, on the product's whole recipe cost, never again at each level of a composite.
     /// </summary>
     public decimal WastagePercent { get; set; } = DefaultWastagePercent;

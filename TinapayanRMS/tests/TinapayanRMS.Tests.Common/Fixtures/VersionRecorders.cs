@@ -41,10 +41,10 @@ public static class VersionRecorders
 
     private static SavedProductReader Reader(IDbContextFactory<TinapayanRMSDbContext> factory, ProductRepository productRepository, IUnitOfWork unitOfWork) => new(
         new PackagingLinkRepository(factory),
-        new ProductSubAssemblyUsageRepository(factory),
+        new ProductSubRecipeUsageRepository(factory),
         new PackagingLineRepository(factory),
         new CostingParametersRepository(factory),
-        new SubAssemblyLineRepository(factory),
+        new SubRecipeLineRepository(factory),
         productRepository,
         new CostingDefaultsRepository(factory),
         unitOfWork);

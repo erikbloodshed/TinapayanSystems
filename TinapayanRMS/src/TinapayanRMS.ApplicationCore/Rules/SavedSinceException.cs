@@ -8,7 +8,7 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 public sealed class SavedSinceException : BusinessRuleException
 {
     /// <summary>
-    /// When a product's Save is refused because a sub-assembly changed owner since (SavedVersionRules.OwnershipChanged): which
+    /// When a product's Save is refused because a sub-recipe changed owner since (SavedVersionRules.OwnershipChanged): which
     /// one, so the form can say what to do once it's read the product again. Null for any other refusal.
     /// </summary>
     public OwnershipChange? Ownership { get; init; }

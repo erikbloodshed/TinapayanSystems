@@ -56,7 +56,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Simple Syrup",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
             WeightLossPercent = 20m,
         }, Cancellation);
 
@@ -76,7 +76,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Invalid",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
         }, Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>();
@@ -97,7 +97,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         var ingredient = (await repository.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
         ingredient.Source = RawMaterialSource.Made;
-        ingredient.SubAssemblyId = await AddEmptyRecipeAsync();
+        ingredient.SubRecipeId = await AddEmptyRecipeAsync();
         ingredient.WeightLossPercent = 20m;
 
         var act = () => repository.UpdateAsync(ingredient, Cancellation);
@@ -150,7 +150,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Ghost",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
             WeightLossPercent = 10m,
         }, Cancellation);
 
@@ -169,7 +169,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Water",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
             WeightLossPercent = 0m,
         }, Cancellation);
 
@@ -277,7 +277,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Butter",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
             WeightLossPercent = 0m,
         }, Cancellation);
 
@@ -286,7 +286,7 @@ public class IngredientPersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Name = "Butter",
             CategoryId = madeCategoryId,
             Source = RawMaterialSource.Made,
-            SubAssemblyId = await AddEmptyRecipeAsync(),
+            SubRecipeId = await AddEmptyRecipeAsync(),
             WeightLossPercent = 0m,
         }, Cancellation);
 

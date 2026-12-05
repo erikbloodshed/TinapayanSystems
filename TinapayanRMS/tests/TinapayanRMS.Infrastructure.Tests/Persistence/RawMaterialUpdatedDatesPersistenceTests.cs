@@ -39,8 +39,8 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
     private static RawMaterial PurchasedIngredient(string name, int categoryId, int id = 0) =>
         new() { Id = id, Name = name, Type = RawMaterialType.Ingredient, CategoryId = categoryId, Source = RawMaterialSource.Purchased };
 
-    private static RawMaterial MadeIngredient(string name, int categoryId, int subAssemblyId, int id = 0) =>
-        new() { Id = id, Name = name, Type = RawMaterialType.Ingredient, CategoryId = categoryId, Source = RawMaterialSource.Made, WeightLossPercent = 0m, SubAssemblyId = subAssemblyId };
+    private static RawMaterial MadeIngredient(string name, int categoryId, int subRecipeId, int id = 0) =>
+        new() { Id = id, Name = name, Type = RawMaterialType.Ingredient, CategoryId = categoryId, Source = RawMaterialSource.Made, WeightLossPercent = 0m, SubRecipeId = subRecipeId };
 
     private async Task<RawMaterial> GetMaterialAsync(int id)
     {

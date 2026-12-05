@@ -161,7 +161,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
     public Task Restore_puts_a_version_into_the_form_as_unsaved_edits_and_Undo_takes_it_back() => UiThread.RunAsync(async () =>
     {
         var (state, seeded) = await OpenToppedProductAsync();
-        var toppingId = state.Recipe.UsageEdits.Single().SubAssemblyId;
+        var toppingId = state.Recipe.UsageEdits.Single().SubRecipeId;
         Edit(state, () => state.UsageForm.FormLines.Single().Grams = 50m);
         Edit(state, () => state.EditingCurrentPrice = 25m);
         await state.SaveCommand.ExecuteAsync();
@@ -174,7 +174,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         state.SuccessMessage.Should().StartWith("Version 1 is in the form.");
         var topping = state.Recipe.UsageEdits.Single();
         topping.Lines.Single().Grams.Should().Be(100m);
-        topping.SubAssemblyId.Should().Be(toppingId, "the product still owns it, so Save rewrites it in place");
+        topping.SubRecipeId.Should().Be(toppingId, "the product still owns it, so Save rewrites it in place");
         state.UsageForm.IsUsageFormOpen.Should().BeTrue("the section's tab shows its form, as it does when a product opens");
         state.UsageForm.FormLines.Single().Grams.Should().Be(100m, "the form shows the restored lines, not an empty batch");
         state.EditingCurrentPrice.Should().BeNull();
@@ -190,7 +190,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().BeNull();
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblyLines.SingleAsync(l => l.SubAssemblyId == toppingId, Cancellation)).Grams.Should().Be(100m);
+        (await dbContext.SubRecipeLines.SingleAsync(l => l.SubRecipeId == toppingId, Cancellation)).Grams.Should().Be(100m);
         var versions = await VersionsAsync(seeded.ProductId);
         versions.Select(v => v.Number).Should().Equal(3, 2, 1);
         ProductVersionRules.IsSameRecipe(ProductVersionContent.FromJson(versions[0].Content), ProductVersionContent.FromJson(versions[2].Content))
@@ -281,21 +281,21 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
     });
 
     [Test]
-    public Task Restore_links_a_linked_sub_assembly_again_as_it_is_now() => UiThread.RunAsync(async () =>
+    public Task Restore_links_a_linked_sub_recipe_again_as_it_is_now() => UiThread.RunAsync(async () =>
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var subAssemblies = new SubAssemblyRepository(CreateDbContextFactory());
-        var doughId = await subAssemblies.SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
+        var doughId = await subRecipes.SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 50m)]));
         var state = await OpenAsync(productId, vm => vm.Recipe.UsageEdits.Count == 1);
 
         Edit(state, () => state.UsageForm.TypeWeightPerPiece(40m));
         await state.SaveCommand.ExecuteAsync();
-        await subAssemblies.SaveStandaloneAsync(
-            new SubAssembly { Id = doughId, Name = "House Dough", RoleId = doughRoleId }, [(flourId, 800m)], Cancellation);
+        await subRecipes.SaveStandaloneAsync(
+            new SubRecipe { Id = doughId, Name = "House Dough", RoleId = doughRoleId }, [(flourId, 800m)], Cancellation);
         await OpenHistoryAsync(state, rows: 2);
 
         state.VersionHistory.SelectedRow = state.VersionHistory.Rows[1];
@@ -303,11 +303,11 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().BeNull();
         var dough = state.Recipe.UsageEdits.Single();
-        dough.SubAssemblyId.Should().Be(doughId);
+        dough.SubRecipeId.Should().Be(doughId);
         dough.IsLinked.Should().BeTrue();
         dough.AuthoredValue.Should().Be(50m, "the piece size is the product's own, and comes back");
-        dough.Lines.Single().Grams.Should().Be(800m, "a version's lines are never written into a sub-assembly others may share");
-        state.SuccessMessage.Should().Contain("House Dough has changed on Sub-Assemblies since");
+        dough.Lines.Single().Grams.Should().Be(800m, "a version's lines are never written into a sub-recipe others may share");
+        state.SuccessMessage.Should().Contain("House Dough has changed on Sub-Recipes since");
     });
 
     [Test]
@@ -332,7 +332,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var butterId = await AddIngredientAsync("Butter", costPerGram: 0.4m);
-        var (creamLoafId, doughId) = await AddProductWithSubAssemblyAsync("Cream Loaf", doughRoleId, [new RecipeLine(flourId, 1000m)]);
+        var (creamLoafId, doughId) = await AddProductWithSubRecipeAsync("Cream Loaf", doughRoleId, [new RecipeLine(flourId, 1000m)]);
         var miniId = await AddProductAsync("Cream Loaf Mini");
         await SaveRecipeAsync(miniId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 30m)]));
         var state = await OpenAsync(miniId, vm => vm.Recipe.UsageEdits.Count == 1);
@@ -358,7 +358,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         await state.SaveCommand.ExecuteAsync();
         await OpenHistoryAsync(state, rows: 2);
 
-        // As a Sub-Assemblies Save records one; showing the screen runs LoadCommand.
+        // As a Sub-Recipes Save records one; showing the screen runs LoadCommand.
         await new ProductVersionRepository(CreateDbContextFactory()).AddAsync(
             seeded.ProductId,
             ProductVersionContent.FromJson((await VersionsAsync(seeded.ProductId))[0].Content) with { CurrentPrice = 30m },
@@ -451,12 +451,12 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
     [Test]
     public Task Restoring_a_version_that_linked_a_section_the_product_owns_now_puts_it_back_as_its_own() => UiThread.RunAsync(async () =>
     {
-        // Version 1 linked House Topping from Sub-Assemblies; its role was made product-owned since, so the product owns
+        // Version 1 linked House Topping from Sub-Recipes; its role was made product-owned since, so the product owns
         // it now. Restore linked it again, and the first Save was refused as one the product took after it was opened.
         var toppingRoleId = await AddRoleAsync("Topping", sortOrder: 1);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.1m);
-        var toppingId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Topping", RoleId = toppingRoleId }, [(sugarId, 100m)], Cancellation);
+        var toppingId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Topping", RoleId = toppingRoleId }, [(sugarId, 100m)], Cancellation);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(toppingId, UsageAuthoredField.Yield, 1m)]));
         var state = await OpenAsync(productId, vm => vm.Recipe.UsageEdits.Count == 1);
@@ -464,8 +464,8 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
 
-        await new SubAssemblyRoleRepository(CreateDbContextFactory()).UpdateAsync(
-            new SubAssemblyRole { Id = toppingRoleId, Name = "Topping", SortOrder = 1, IsProductOwned = true }, Cancellation);
+        await new SubRecipeRoleRepository(CreateDbContextFactory()).UpdateAsync(
+            new SubRecipeRole { Id = toppingRoleId, Name = "Topping", SortOrder = 1, IsProductOwned = true }, Cancellation);
         await state.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(state,
             () => state.Recipe.UsageEdits.Single().IsOwned,
@@ -479,7 +479,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         var section = state.Recipe.UsageEdits.Single();
         section.IsOwned.Should().BeTrue("the product owns it now, as a load turns it round");
         section.IsLinked.Should().BeFalse();
-        section.SubAssemblyId.Should().Be(toppingId);
+        section.SubRecipeId.Should().Be(toppingId);
         section.Lines.Should().ContainSingle().Which.Grams.Should().Be(100m);
         state.SuccessMessage.Should().Contain("House Topping is this product's own now");
         state.EditingCurrentPrice.Should().NotBe(25m, "the version's price is back");
@@ -488,9 +488,9 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().BeNull("the first Save goes through");
         await using var dbContext = CreateDbContext();
-        var usage = await dbContext.ProductSubAssemblyUsages.SingleAsync(u => u.ProductId == productId, Cancellation);
-        usage.SubAssemblyId.Should().Be(toppingId);
-        (await dbContext.SubAssemblies.SingleAsync(s => s.Id == toppingId, Cancellation)).OwnerProductId.Should().Be(productId);
+        var usage = await dbContext.ProductSubRecipeUsages.SingleAsync(u => u.ProductId == productId, Cancellation);
+        usage.SubRecipeId.Should().Be(toppingId);
+        (await dbContext.SubRecipes.SingleAsync(s => s.Id == toppingId, Cancellation)).OwnerProductId.Should().Be(productId);
     });
 
     [Test]
@@ -540,8 +540,8 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, doughId) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
+        var (pandesalId, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
         for (var i = 1; i <= 3; i++)
         {
             var linkerId = await AddProductAsync($"Pandesal x {i}");
@@ -610,7 +610,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.1m);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingRoleId, [(sugarId, 100m)], UsageAuthoredField.Yield, 1m)], []));
+            [new NewSubRecipeDraft(toppingRoleId, [(sugarId, 100m)], UsageAuthoredField.Yield, 1m)], []));
 
         var state = await OpenAsync(productId, vm => vm.UsageForm.FormLines.Count == 1);
         return (state, new Seeded(productId, sugarId));

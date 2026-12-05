@@ -104,7 +104,7 @@
     /// <summary>The products to print; or set <see cref="Tables"/> instead.</summary>
     [Parameter] public ProductPrintSet Set { get; set; } = null!;
 
-    /// <summary>Tables to print instead of products: a Reports table as it's shown, a sub-assembly's recipe.</summary>
+    /// <summary>Tables to print instead of products: a Reports table as it's shown, a sub-recipe.</summary>
     [Parameter] public TablePrintout? Tables { get; set; }
 
     // A table printout's cell: a figure at the right, a date on one line.
@@ -163,7 +163,7 @@
         }
     </section>;
 
-    /// <summary>Each sub-assembly's ingredients and piece size, then the packaging.</summary>
+    /// <summary>Each sub-recipe's ingredients and piece size, then the packaging.</summary>
     [Parameter] public bool IncludeRecipe { get; set; } = true;
 
     /// <summary>The costing breakdown, and the costs beside the recipe's lines.</summary>
@@ -172,14 +172,14 @@
     /// <summary>
     /// In place of the costing: the recipe's costs as the costing prints them, each line's with its unit cost (Cost/g, Unit
     /// Cost) whatever Settings → Printing leaves out, each table's total and each section's cost per piece, then the total
-    /// sub-assembly cost (the raw materials) at the end, and none of the breakdown. The costing wins when both are set.
+    /// sub-recipe cost (the raw materials) at the end, and none of the breakdown. The costing wins when both are set.
     /// </summary>
-    [Parameter] public bool IncludeSubAssemblyTotal { get; set; }
+    [Parameter] public bool IncludeSubRecipeTotal { get; set; }
 
-    private bool SubAssemblyTotalOnly => IncludeSubAssemblyTotal && !IncludeCosting;
+    private bool SubRecipeTotalOnly => IncludeSubRecipeTotal && !IncludeCosting;
 
-    // The recipe's own costs, each line's and each table's: with the costing, or the sub-assembly total in its place.
-    private bool ShowsRecipeCosts => IncludeCosting || SubAssemblyTotalOnly;
+    // The recipe's own costs, each line's and each table's: with the costing, or the sub-recipe total in its place.
+    private bool ShowsRecipeCosts => IncludeCosting || SubRecipeTotalOnly;
 
     /// <summary>
     /// For the production floor: the recipe alone (the preview passes no costing with it), in large type, with a box to
@@ -238,9 +238,9 @@
         "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\A ") + "\"";
 
     // What's left out (Settings → Printing): the recipe's unit costs (Cost/g, packaging's Unit Cost) go with the costing
-    // too, and the figure tiles and price comparison are only ever the costing's. The sub-assembly total always has the
+    // too, and the figure tiles and price comparison are only ever the costing's. The sub-recipe total always has the
     // unit costs: its lines' costs are what it's printed for (the user, 2026-11-21).
-    private bool ShowsUnitCosts => SubAssemblyTotalOnly || (IncludeCosting && !PageSetup.Settings.OmitUnitCosts);
+    private bool ShowsUnitCosts => SubRecipeTotalOnly || (IncludeCosting && !PageSetup.Settings.OmitUnitCosts);
     private bool ShowsPercentages => !PageSetup.Settings.OmitPercentages;
     private bool ShowsFigures => IncludeCosting && !PageSetup.Settings.OmitFigures;
     private bool ShowsPriceComparison => !PageSetup.Settings.OmitPriceComparison;
@@ -275,7 +275,7 @@
     {
         _ when ProductionCopy => "Production Copy",
         (true, true) => "Recipe and Costing",
-        (true, false) when SubAssemblyTotalOnly => "Recipe and Sub-Assembly Total",
+        (true, false) when SubRecipeTotalOnly => "Recipe and Sub-Recipe Total",
         (true, false) => "Recipe",
         _ => "Costing",
     };
@@ -371,7 +371,7 @@
             }
             @if (printout.Sections.Count == 0 && printout.Components is null)
             {
-                <p class="print-muted">No sub-assemblies yet.</p>
+                <p class="print-muted">No sub-recipes yet.</p>
             }
             @foreach (var section in printout.Sections)
             {
@@ -386,9 +386,9 @@
         {
             @CostingPart(printout)
         }
-        else if (IncludeRecipe && SubAssemblyTotalOnly)
+        else if (IncludeRecipe && SubRecipeTotalOnly)
         {
-            @SubAssemblyTotalPart(printout)
+            @SubRecipeTotalPart(printout)
         }
         @if (ProductionCopy)
         {
@@ -542,7 +542,7 @@
         <p class="print-small">@PieceSizeText(section, ShowsRecipeCosts)</p>
     </section>;
 
-    // A line's costs, with the costing or the sub-assembly total.
+    // A line's costs, with the costing or the sub-recipe total.
     private RenderFragment LineRow(PrintedLine line, bool withNow) => @<tr>
         <td>@line.Ingredient</td><td class="n">@Grams(line.Grams)</td>
         @if (ShowsPercentages) { <td class="n">@Percent(line.Percent)</td> }
@@ -644,10 +644,10 @@
                 </tr>
             </thead>
             <tbody>
-                @CostRow(costs.PartsTitle, now?.SubAssemblies, costs.SubAssemblies, costs.SubAssembliesShare)
-                @foreach (var line in costs.SubAssemblyLines)
+                @CostRow(costs.PartsTitle, now?.SubRecipes, costs.SubRecipes, costs.SubRecipesShare)
+                @foreach (var line in costs.SubRecipeLines)
                 {
-                    var nowLine = now?.SubAssemblyLines.FirstOrDefault(l => l.Name == line.Name);
+                    var nowLine = now?.SubRecipeLines.FirstOrDefault(l => l.Name == line.Name);
                     <tr class="print-part-row">
                         <td>@line.Name</td>
                         @if (now is not null) { <td class="n">@(nowLine is not null ? Money(nowLine.Cost) : "")</td><td class="n">@Money(line.Cost)</td><td class="n">@(nowLine is not null ? Change(nowLine.Cost, line.Cost) : "")</td> } else { <td class="n">@Money(line.Cost)</td> }
@@ -674,30 +674,30 @@
         </table>
     </section>;
 
-    // The sub-assembly total in place of the costing: the costing's first figure alone, for one sellable unit, under the
+    // The sub-recipe total in place of the costing: the costing's first figure alone, for one sellable unit, under the
     // recipe; a simulation's with today's beside it.
-    private RenderFragment SubAssemblyTotalPart(ProductPrintout printout) => @<section class="print-block print-keep">
+    private RenderFragment SubRecipeTotalPart(ProductPrintout printout) => @<section class="print-block print-keep">
         @{
             var costs = printout.Costs;
             var now = printout.Simulation?.Now;
         }
-        <table class="print-table print-costing print-sub-assembly-total">
+        <table class="print-table print-costing print-sub-recipe-total">
             @if (now is not null)
             {
                 <thead><tr><th></th><th class="n">Now</th><th class="n">Simulated</th><th class="n">Change</th></tr></thead>
             }
             <tbody>
                 <tr class="print-band print-total">
-                    <td>@SubAssemblyTotalLabel(printout)</td>
-                    @if (now is not null) { <td class="n">@Money(now.SubAssemblies)</td><td class="n">@Money(costs.SubAssemblies)</td><td class="n">@Change(now.SubAssemblies, costs.SubAssemblies)</td> } else { <td class="n">@Money(costs.SubAssemblies)</td> }
+                    <td>@SubRecipeTotalLabel(printout)</td>
+                    @if (now is not null) { <td class="n">@Money(now.SubRecipes)</td><td class="n">@Money(costs.SubRecipes)</td><td class="n">@Change(now.SubRecipes, costs.SubRecipes)</td> } else { <td class="n">@Money(costs.SubRecipes)</td> }
                 </tr>
             </tbody>
         </table>
     </section>;
 
-    /// <summary>"Total sub-assembly cost (Per piece)"; a composite's names what it holds, "Total products cost (Per pack)".</summary>
-    private static string SubAssemblyTotalLabel(ProductPrintout printout) =>
-        $"Total {(printout.Costs.IsComposite ? printout.Costs.PartsBase : "sub-assembly")} cost ({printout.CostUnitCaption}{BasisSuffix(printout)})";
+    /// <summary>"Total sub-recipe cost (Per piece)"; a composite's names what it holds, "Total products cost (Per pack)".</summary>
+    private static string SubRecipeTotalLabel(ProductPrintout printout) =>
+        $"Total {(printout.Costs.IsComposite ? printout.Costs.PartsBase : "sub-recipe")} cost ({printout.CostUnitCaption}{BasisSuffix(printout)})";
 
     // The suggested price beside the current one, as the Costing tab shows them: in the costing's table under the base
     // cost, after a blank row and a heading row of its own, so Suggested Price lines up with the amounts and Current Price

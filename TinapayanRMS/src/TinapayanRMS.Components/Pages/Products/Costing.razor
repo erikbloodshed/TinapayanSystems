@@ -49,10 +49,10 @@
             <tbody>
                 <tr>
                     <td>@State.Costing.Costs.PartsTitle</td>
-                    <td class="number">@State.Costing.Costs.SubAssemblies.ToString("N2")</td>
-                    <td class="number share">@State.Costing.Costs.SubAssembliesShare.ToString("N1")%</td>
+                    <td class="number">@State.Costing.Costs.SubRecipes.ToString("N2")</td>
+                    <td class="number share">@State.Costing.Costs.SubRecipesShare.ToString("N1")%</td>
                 </tr>
-                @foreach (var line in State.Costing.Costs.SubAssemblyLines)
+                @foreach (var line in State.Costing.Costs.SubRecipeLines)
                 {
                     <tr class="part-row">
                         <td>@line.Name</td>

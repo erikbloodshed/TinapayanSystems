@@ -4,10 +4,10 @@ using TinapayanRMS.Domain.Entities;
 namespace TinapayanRMS.Infrastructure.Queries;
 
 /// <summary>
-/// Every made ingredient's bill of materials, read from what it's made of: the lines of the sub-assembly it's
+/// Every made ingredient's bill of materials, read from what it's made of: the lines of the sub-recipe it's
 /// made from, then its own add-ins. The one definition of it, so the cascade (IngredientCostPropagator), the cycle check
-/// (IngredientDependencies) and every screen reading a BOM (IngredientBomLineRepository) can't disagree. A sub-assembly
-/// line edit changes the BOM of every made ingredient made from it, which is why SubAssemblyLineRepository.SetLinesAsync
+/// (IngredientDependencies) and every screen reading a BOM (IngredientBomLineRepository) can't disagree. A sub-recipe
+/// line edit changes the BOM of every made ingredient made from it, which is why SubRecipeLineRepository.SetLinesAsync
 /// cascades them.
 /// </summary>
 internal static class IngredientBoms
@@ -15,11 +15,11 @@ internal static class IngredientBoms
     /// <summary>Every made ingredient's lines, unordered: order by IngredientId, IsAddIn, SortOrder for each BOM in its order.</summary>
     public static IQueryable<IngredientBomLine> Query(TinapayanRMSDbContext dbContext) =>
         dbContext.RawMaterials
-            .Where(m => m.SubAssemblyId != null)
+            .Where(m => m.SubRecipeId != null)
             .Join(
-                dbContext.SubAssemblyLines,
-                m => m.SubAssemblyId!.Value,
-                l => l.SubAssemblyId,
+                dbContext.SubRecipeLines,
+                m => m.SubRecipeId!.Value,
+                l => l.SubRecipeId,
                 (m, l) => new IngredientBomLine
                 {
                     IngredientId = m.Id,

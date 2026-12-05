@@ -48,10 +48,10 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
             .HasForeignKey(m => m.LinkedToId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // A sub-assembly a made ingredient is made from can't be deleted while it is.
-        builder.HasOne(m => m.SubAssembly)
+        // A sub-recipe a made ingredient is made from can't be deleted while it is.
+        builder.HasOne(m => m.SubRecipe)
             .WithMany()
-            .HasForeignKey(m => m.SubAssemblyId)
+            .HasForeignKey(m => m.SubRecipeId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // The costs per base unit keep 20 decimals rather than the usual 4, so a buffered cost typed per bag (₱1,297.37 for
@@ -64,7 +64,7 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
         // EnsureValidCostBuffer, which the repository checks first with a friendlier message: an
         // ingredient's base unit is the gram (no row), a packaging material has one of its own, only an
         // ingredient can be made or linked, a linked one has a link and both shares and nothing else
-        // does, a made one has the sub-assembly it's made from and nothing else does, and a cost buffer is 0 to 100 percent.
+        // does, a made one has the sub-recipe it's made from and nothing else does, and a cost buffer is 0 to 100 percent.
         builder.ToTable(table =>
         {
             table.HasCheckConstraint(
@@ -80,8 +80,8 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
                 + " AND cost_share_percent > 0 AND cost_share_percent <= 100)"
                 + " OR (source <> 'Linked' AND linked_to_id IS NULL AND weight_share_percent IS NULL AND cost_share_percent IS NULL)");
             table.HasCheckConstraint(
-                "CK_RawMaterials_SubAssemblyMatchesSource",
-                "(source = 'Made') = (sub_assembly_id IS NOT NULL)");
+                "CK_RawMaterials_SubRecipeMatchesSource",
+                "(source = 'Made') = (sub_recipe_id IS NOT NULL)");
             table.HasCheckConstraint(
                 "CK_RawMaterials_CostBufferPercent",
                 "cost_buffer_percent >= 0 AND cost_buffer_percent <= 100");

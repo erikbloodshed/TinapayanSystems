@@ -11,17 +11,17 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Move to In-House: a product's Save moves a section of its own to the Sub-Assemblies screen and makes a made ingredient
-/// from it (NewSubAssemblyDraft.ToMadeIngredient), and the Sub-Assemblies screen's Make In-House Ingredient makes one from a
-/// recipe there (ISubAssemblyRepository.AddMadeIngredientAsync). The made ingredient is made from the
-/// sub-assembly, which stays as it is, in a Made category with no weight loss, so nothing's cost moves. Refused, either
+/// Move to In-House: a product's Save moves a section of its own to the Sub-Recipes screen and makes a made ingredient
+/// from it (NewSubRecipeDraft.ToMadeIngredient), and the Sub-Recipes screen's Make In-House Ingredient makes one from a
+/// recipe there (ISubRecipeRepository.AddMadeIngredientAsync). The made ingredient is made from the
+/// sub-recipe, which stays as it is, in a Made category with no weight loss, so nothing's cost moves. Refused, either
 /// writes nothing.
 /// </summary>
 [NotInParallel(DatabaseCollection.D)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.D)]
 public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private static NewSubAssemblyDraft Section(
+    private static NewSubRecipeDraft Section(
         int roleId, IReadOnlyList<RecipeLine> lines, int id = 0, string? sectionName = null, MadeIngredientDraft? made = null) =>
         new(roleId, lines, UsageAuthoredField.WeightPerPiece, 30m, sectionName) { Id = id, Placement = made is null ? new SectionPlacement.ByRole() : new SectionPlacement.MoveToInHouse(made) };
 
@@ -34,19 +34,19 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         var productId = await AddProductAsync("Cheese Roll");
         IReadOnlyList<RecipeLine> lines = [new(butterId, 300m, IsFormulaBase: true), new(sugarId, 200m, AuthoredBakersPercent: 66.6667m)];
         await SaveRecipeAsync(productId, new RecipeDraft([Section(toppingRoleId, lines)], []));
-        return (productId, toppingRoleId, await SubAssemblyIdAsync(productId, toppingRoleId), lines);
+        return (productId, toppingRoleId, await SubRecipeIdAsync(productId, toppingRoleId), lines);
     }
 
-    private async Task<SubAssembly> SubAssemblyAsync(int id)
+    private async Task<SubRecipe> SubRecipeAsync(int id)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblies.AsNoTracking().SingleAsync(s => s.Id == id, Cancellation);
+        return await dbContext.SubRecipes.AsNoTracking().SingleAsync(s => s.Id == id, Cancellation);
     }
 
-    private async Task<List<SubAssemblyLine>> LinesAsync(int subAssemblyId)
+    private async Task<List<SubRecipeLine>> LinesAsync(int subRecipeId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblyLines.AsNoTracking().Where(l => l.SubAssemblyId == subAssemblyId).OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
+        return await dbContext.SubRecipeLines.AsNoTracking().Where(l => l.SubRecipeId == subRecipeId).OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
     }
 
     private async Task<int> CategoryIdAsync(string name)
@@ -56,30 +56,30 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
-    public async Task An_own_section_moves_to_Sub_Assemblies_as_it_is_and_a_made_ingredient_is_made_from_it()
+    public async Task An_own_section_moves_to_Sub_Recipes_as_it_is_and_a_made_ingredient_is_made_from_it()
     {
         var (productId, toppingRoleId, toppingId, lines) = await SeedToppingAsync();
         var inHouseId = await MadeCategoryIdAsync();
-        var before = await SubAssemblyTotalsAsync(toppingId);
+        var before = await SubRecipeTotalsAsync(toppingId);
 
         await SaveRecipeAsync(productId, new RecipeDraft(
             [Section(toppingRoleId, lines, id: toppingId, made: new MadeIngredientDraft(" Butter Icing ", inHouseId))], []));
 
         await using var dbContext = CreateDbContext();
         var icing = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Name == "Butter Icing", Cancellation);
-        (icing.Type, icing.Source, icing.WeightLossPercent, icing.CategoryId, icing.SubAssemblyId)
+        (icing.Type, icing.Source, icing.WeightLossPercent, icing.CategoryId, icing.SubRecipeId)
             .Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made, 0m, inHouseId, (int?)toppingId));
         icing.CostPerBaseUnit.Should().Be(0.34m, "₱150 of butter and ₱20 of sugar over the 500 g they make");
         icing.BufferedCostPerBaseUnit.Should().Be(0.374m, "₱165 and ₱22 buffered, over the same 500 g");
 
-        var topping = await SubAssemblyAsync(toppingId);
+        var topping = await SubRecipeAsync(toppingId);
         (await LinesAsync(toppingId)).Select(l => (l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))
             .Should().Equal((lines[0].IngredientId, 300m, true, (decimal?)null), (lines[1].IngredientId, 200m, false, 66.6667m));
-        (await SubAssemblyTotalsAsync(toppingId)).Should().Be(before, "its lines stay as they were");
-        topping.OwnerProductId.Should().BeNull("it's on the Sub-Assemblies screen now, where a made ingredient can be made from it");
+        (await SubRecipeTotalsAsync(toppingId)).Should().Be(before, "its lines stay as they were");
+        topping.OwnerProductId.Should().BeNull("it's on the Sub-Recipes screen now, where a made ingredient can be made from it");
         topping.Name.Should().Be("Cheese Roll Topping");
-        var usage = await dbContext.ProductSubAssemblyUsages.SingleAsync(Cancellation);
-        (usage.SubAssemblyId, usage.AuthoredValue).Should().Be((toppingId, 30m), "the product links it at the same piece size");
+        var usage = await dbContext.ProductSubRecipeUsages.SingleAsync(Cancellation);
+        (usage.SubRecipeId, usage.AuthoredValue).Should().Be((toppingId, 30m), "the product links it at the same piece size");
     }
 
     [Test]
@@ -94,11 +94,11 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
 
         await using var dbContext = CreateDbContext();
         var filling = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Name == "Ube Filling", Cancellation);
-        var section = await SubAssemblyAsync(await SubAssemblyIdAsync(productId, fillingRoleId));
+        var section = await SubRecipeAsync(await SubRecipeIdAsync(productId, fillingRoleId));
         section.Name.Should().Be("Ube Bun Filling: Ube");
         section.OwnerProductId.Should().BeNull();
         (await LinesAsync(section.Id)).Select(l => (l.IngredientId, l.Grams)).Should().Equal((ubeId, 400m));
-        filling.SubAssemblyId.Should().Be(section.Id);
+        filling.SubRecipeId.Should().Be(section.Id);
         filling.CostPerBaseUnit.Should().Be(0.2m);
     }
 
@@ -144,7 +144,7 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
-    public async Task Moving_to_In_House_takes_a_section_to_Sub_Assemblies_whatever_its_role()
+    public async Task Moving_to_In_House_takes_a_section_to_Sub_Recipes_whatever_its_role()
     {
         var (productId, toppingRoleId, toppingId, lines) = await SeedToppingAsync();
         var inHouseId = await MadeCategoryIdAsync();
@@ -158,43 +158,43 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
             []));
 
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblies.Select(s => s.OwnerProductId).ToListAsync(Cancellation)).Should().AllSatisfy(owner => owner.Should().BeNull());
+        (await dbContext.SubRecipes.Select(s => s.OwnerProductId).ToListAsync(Cancellation)).Should().AllSatisfy(owner => owner.Should().BeNull());
         (await dbContext.RawMaterials.Where(m => m.Source == RawMaterialSource.Made).OrderBy(m => m.Name).Select(m => m.Name).ToListAsync(Cancellation))
             .Should().Equal("Butter Icing", "House Dough");
     }
 
     [Test]
-    public async Task A_recipe_on_the_Sub_Assemblies_screen_has_a_made_ingredient_made_from_it_and_stays_as_it_is()
+    public async Task A_recipe_on_the_Sub_Recipes_screen_has_a_made_ingredient_made_from_it_and_stays_as_it_is()
     {
         var fillingRoleId = await AddRoleAsync("Filling");
         var eggId = await AddIngredientAsync("Egg", costPerGram: 0.09m);
         var milkId = await AddIngredientAsync("Milk", costPerGram: 0.1m);
-        var custardId = await SubAssemblies().SaveStandaloneAsync(
-            new SubAssembly { Name = "Custard", RoleId = fillingRoleId }, [new RecipeLine(milkId, 500m, IsFormulaBase: true), (eggId, 100m)], Cancellation);
+        var custardId = await SubRecipes().SaveStandaloneAsync(
+            new SubRecipe { Name = "Custard", RoleId = fillingRoleId }, [new RecipeLine(milkId, 500m, IsFormulaBase: true), (eggId, 100m)], Cancellation);
         var inHouseId = await MadeCategoryIdAsync();
 
-        var ingredientId = await SubAssemblies().AddMadeIngredientAsync(custardId, new MadeIngredientDraft(" Custard Filling ", inHouseId), Cancellation);
+        var ingredientId = await SubRecipes().AddMadeIngredientAsync(custardId, new MadeIngredientDraft(" Custard Filling ", inHouseId), Cancellation);
 
         await using var dbContext = CreateDbContext();
         var custard = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == ingredientId, Cancellation);
-        (custard.Name, custard.Source, custard.WeightLossPercent, custard.CategoryId, custard.SubAssemblyId)
+        (custard.Name, custard.Source, custard.WeightLossPercent, custard.CategoryId, custard.SubRecipeId)
             .Should().Be(("Custard Filling", RawMaterialSource.Made, 0m, inHouseId, (int?)custardId));
         custard.CostPerBaseUnit.Should().Be(0.09833333333333333333m, "₱50 of milk and ₱9 of eggs over 600 g, stored to 20 places");
         (await LinesAsync(custardId)).Select(l => (l.IngredientId, l.Grams, l.IsFormulaBase)).Should().Equal((milkId, 500m, true), (eggId, 100m, false));
     }
 
     [Test]
-    public async Task A_made_ingredient_from_the_Sub_Assemblies_screen_takes_the_weight_loss_asked_and_its_cost_spreads_over_whats_left()
+    public async Task A_made_ingredient_from_the_Sub_Recipes_screen_takes_the_weight_loss_asked_and_its_cost_spreads_over_whats_left()
     {
         var fillingRoleId = await AddRoleAsync("Filling");
         var eggId = await AddIngredientAsync("Egg", costPerGram: 0.09m);
         var milkId = await AddIngredientAsync("Milk", costPerGram: 0.1m);
-        var custardId = await SubAssemblies().SaveStandaloneAsync(
-            new SubAssembly { Name = "Custard", RoleId = fillingRoleId }, [(milkId, 500m), (eggId, 100m)], Cancellation);
+        var custardId = await SubRecipes().SaveStandaloneAsync(
+            new SubRecipe { Name = "Custard", RoleId = fillingRoleId }, [(milkId, 500m), (eggId, 100m)], Cancellation);
         var inHouseId = await MadeCategoryIdAsync();
 
-        var ingredientId = await SubAssemblies().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Filling", inHouseId, 20m), Cancellation);
-        var tooMuch = () => SubAssemblies().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Cream", inHouseId, 100m), Cancellation);
+        var ingredientId = await SubRecipes().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Filling", inHouseId, 20m), Cancellation);
+        var tooMuch = () => SubRecipes().AddMadeIngredientAsync(custardId, new MadeIngredientDraft("Custard Cream", inHouseId, 100m), Cancellation);
 
         await using var dbContext = CreateDbContext();
         var custard = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == ingredientId, Cancellation);
@@ -211,33 +211,33 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.2m);
         var milkId = await AddIngredientAsync("Milk", costPerGram: 0.1m);
         var cheeseId = await AddIngredientAsync("Cheese", costPerGram: 0.4m);
-        var baseId = await SubAssemblies().SaveStandaloneAsync(
-            new SubAssembly { Name = "Ube Base", RoleId = fillingRoleId }, [(ubeId, 300m), (milkId, 100m)], Cancellation);
+        var baseId = await SubRecipes().SaveStandaloneAsync(
+            new SubRecipe { Name = "Ube Base", RoleId = fillingRoleId }, [(ubeId, 300m), (milkId, 100m)], Cancellation);
         var productId = await AddProductAsync("Ube Cheese Bun");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [], [new LinkedUsageDraft(baseId, UsageAuthoredField.WeightPerPiece, 20m) { AddIns = [(cheeseId, 50m)] }]));
-        var before = await SubAssemblyTotalsAsync(baseId);
+        var before = await SubRecipeTotalsAsync(baseId);
 
-        await SubAssemblies().AddMadeIngredientAsync(baseId, new MadeIngredientDraft("Ube Filling", await MadeCategoryIdAsync()), Cancellation);
+        await SubRecipes().AddMadeIngredientAsync(baseId, new MadeIngredientDraft("Ube Filling", await MadeCategoryIdAsync()), Cancellation);
 
-        var kept = await SubAssemblyAsync(baseId);
+        var kept = await SubRecipeAsync(baseId);
         (kept.Name, kept.OwnerProductId).Should().Be(("Ube Base", (int?)null));
-        (await SubAssemblyTotalsAsync(baseId)).Should().Be(before);
+        (await SubRecipeTotalsAsync(baseId)).Should().Be(before);
         (await LinesAsync(baseId)).Select(l => (l.IngredientId, l.Grams)).Should().Equal((ubeId, 300m), (milkId, 100m));
         await using var dbContext = CreateDbContext();
-        var usage = await dbContext.ProductSubAssemblyUsages.SingleAsync(Cancellation);
-        (usage.SubAssemblyId, usage.AuthoredValue).Should().Be((baseId, 20m));
+        var usage = await dbContext.ProductSubRecipeUsages.SingleAsync(Cancellation);
+        (usage.SubRecipeId, usage.AuthoredValue).Should().Be((baseId, 20m));
         (await dbContext.UsageAddInLines.Select(a => new { a.IngredientId, a.Grams }).SingleAsync(Cancellation)).Should().Be(new { IngredientId = cheeseId, Grams = 50m });
     }
 
     [Test]
-    public async Task The_Sub_Assemblies_screens_move_refuses_a_set_a_products_own_a_taken_name_and_a_category_that_isnt_Made_and_writes_nothing()
+    public async Task The_Sub_Recipes_screens_move_refuses_a_set_a_products_own_a_taken_name_and_a_category_that_isnt_Made_and_writes_nothing()
     {
         var (_, _, toppingId, _) = await SeedToppingAsync();
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2);
         var packagingRoleId = await AddRoleAsync("Packaging", sortOrder: 3, isPackaging: true);
         var sugarId = await IngredientIdAsync("Sugar");
-        var syrupId = await SubAssemblies().SaveStandaloneAsync(new SubAssembly { Name = "Syrup", RoleId = fillingRoleId }, [(sugarId, 100m)], Cancellation);
+        var syrupId = await SubRecipes().SaveStandaloneAsync(new SubRecipe { Name = "Syrup", RoleId = fillingRoleId }, [(sugarId, 100m)], Cancellation);
         var pieceId = await SeedUnitOfMeasureAsync("piece", "pc");
         int boxId;
         await using (var seed = CreateDbContext())
@@ -248,14 +248,14 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
             boxId = box.Id;
         }
 
-        var setId = await SubAssemblies().SaveStandalonePackagingAsync(new SubAssembly { Name = "Gift Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+        var setId = await SubRecipes().SaveStandalonePackagingAsync(new SubRecipe { Name = "Gift Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var inHouseId = await MadeCategoryIdAsync();
         var ingredientsId = await CategoryIdAsync("Ingredients");
 
-        var set = () => SubAssemblies().AddMadeIngredientAsync(setId, new MadeIngredientDraft("Gift", inHouseId), Cancellation);
-        var own = () => SubAssemblies().AddMadeIngredientAsync(toppingId, new MadeIngredientDraft("Butter Icing", inHouseId), Cancellation);
-        var taken = () => SubAssemblies().AddMadeIngredientAsync(syrupId, new MadeIngredientDraft("box", inHouseId), Cancellation);
-        var intoIngredients = () => SubAssemblies().AddMadeIngredientAsync(syrupId, new MadeIngredientDraft("Simple Syrup", ingredientsId), Cancellation);
+        var set = () => SubRecipes().AddMadeIngredientAsync(setId, new MadeIngredientDraft("Gift", inHouseId), Cancellation);
+        var own = () => SubRecipes().AddMadeIngredientAsync(toppingId, new MadeIngredientDraft("Butter Icing", inHouseId), Cancellation);
+        var taken = () => SubRecipes().AddMadeIngredientAsync(syrupId, new MadeIngredientDraft("box", inHouseId), Cancellation);
+        var intoIngredients = () => SubRecipes().AddMadeIngredientAsync(syrupId, new MadeIngredientDraft("Simple Syrup", ingredientsId), Cancellation);
 
 
         await set.Should().ThrowAsync<BusinessRuleException>()
@@ -270,7 +270,7 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         (await LinesAsync(syrupId)).Select(l => l.IngredientId).Should().Equal(sugarId);
     }
 
-    private SubAssemblyRepository SubAssemblies() => new(CreateDbContextFactory());
+    private SubRecipeRepository SubRecipes() => new(CreateDbContextFactory());
 
     private async Task<int> IngredientIdAsync(string name)
     {
@@ -285,7 +285,7 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         (await LinesAsync(toppingId)).Should().HaveCount(2);
 
         await using var dbContext = CreateDbContext();
-        (await dbContext.ProductSubAssemblyUsages.Select(u => u.SubAssemblyId).ToListAsync(Cancellation)).Should().Equal(toppingId);
+        (await dbContext.ProductSubRecipeUsages.Select(u => u.SubRecipeId).ToListAsync(Cancellation)).Should().Equal(toppingId);
         (await dbContext.RawMaterials.AnyAsync(m => m.Source == RawMaterialSource.Made, Cancellation)).Should().BeFalse();
     }
 }

@@ -32,11 +32,11 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         var productId = await AddProductAsync("Spanish Bread");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m)
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m)
                 {
                     SectionLines = spongeGrams > 0 ? [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), spongeGrams, null, 1)] : [],
                 },
-                new NewSubAssemblyDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m) { IsUnlocked = unlocked && spongeGrams > 0 },
+                new NewSubRecipeDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m) { IsUnlocked = unlocked && spongeGrams > 0 },
             ],
             []));
 
@@ -47,8 +47,8 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         return state;
     }
 
-    private static SubAssemblyRecipeTab Tab(ProductForm state, string header) =>
-        state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().Single(t => t.Header == header);
+    private static SubRecipeRecipeTab Tab(ProductForm state, string header) =>
+        state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().Single(t => t.Header == header);
 
     private static LinePick SpongePick(ProductForm state) => state.UsageForm.Sections.Picks.Single(p => p.Name == "Sponge (section)");
 
@@ -72,7 +72,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         var spongeFigures = state.Recipe.Draft.FiguresOf(sponge);
         (spongeFigures.WeightPerPiece, spongeFigures.CostPerPieceAt(CostBasis.Buffered)).Should().Be((100m, 5m), "one piece of the 100 g left");
 
-        state.Costing.Costs.SubAssemblies.Should().Be(8.5m);
+        state.Costing.Costs.SubRecipes.Should().Be(8.5m);
         state.Costing.NoPieceSizeText.Should().BeNull();
     });
 
@@ -117,7 +117,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         state.UsageForm.IsFormLinesEditable.Should().BeFalse("a locked section's lines wait until it's unlocked");
         state.UsageForm.UsageFormCostPerPieceText.Should().Be("—");
         state.UsageForm.UsageFormPieceSizeCaption.Should().StartWith("Locked as Dough's ingredient: Dough uses 300 g of it");
-        state.Costing.Costs.SubAssemblies.Should().Be(3.5m, "the dough's piece, and no piece of the sponge");
+        state.Costing.Costs.SubRecipes.Should().Be(3.5m, "the dough's piece, and no piece of the sponge");
         state.Costing.NoPieceSizeText.Should().BeNull();
     });
 
@@ -140,7 +140,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         Tab(state, "Sponge").Usage.IsUnlocked.Should().BeTrue();
         await using (var dbContext = CreateDbContext())
         {
-            (await dbContext.ProductSubAssemblyUsages.CountAsync(u => u.IsUnlocked, Cancellation)).Should().Be(1);
+            (await dbContext.ProductSubRecipeUsages.CountAsync(u => u.IsUnlocked, Cancellation)).Should().Be(1);
         }
 
         state.Recipe.PickRecipeTab(Tab(state, "Sponge"));
@@ -243,12 +243,12 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task A_section_with_another_on_its_lines_cannot_move_to_Sub_Assemblies() => UiThread.RunAsync(async () =>
+    public Task A_section_with_another_on_its_lines_cannot_move_to_Sub_Recipes() => UiThread.RunAsync(async () =>
     {
         var state = await OpenSpongeInDoughAsync();
         state.Recipe.PickRecipeTab(Tab(state, "Dough"));
 
-        await state.Recipe.MoveToSubAssembliesCommand.ExecuteAsync(Tab(state, "Dough").Usage);
+        await state.Recipe.MoveToSubRecipesCommand.ExecuteAsync(Tab(state, "Dough").Usage);
 
         Tab(state, "Dough").Usage.IsReleasing.Should().BeFalse();
         state.ErrorMessage.Should().StartWith("Dough has another of this recipe's sections on its lines");
@@ -282,9 +282,9 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         var productId = await AddProductAsync("Pan de Coco");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m),
-                new NewSubAssemblyDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m),
-                new NewSubAssemblyDraft(fillingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m),
+                new NewSubRecipeDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.Yield, 1m),
+                new NewSubRecipeDraft(fillingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
             ],
             []));
 
@@ -299,7 +299,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
     private async Task SetGoesIntoOthersAsync(string roleName, bool value)
     {
         await using var dbContext = CreateDbContext();
-        await dbContext.SubAssemblyRoles.Where(r => r.Name == roleName)
+        await dbContext.SubRecipeRoles.Where(r => r.Name == roleName)
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, value), Cancellation);
     }
 
@@ -358,7 +358,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var productId = await AddProductAsync("Spanish Bread");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m)], []));
+            [new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 70m)], []));
         var state = ProductsViews.Create(CreateDbContextFactory(), CreateUnitOfWork()).Form!;
         await state.LoadCommand.ExecuteAsync();
         state.Pick(state.Products.Single());
@@ -376,7 +376,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         await state.SaveCommand.ExecuteAsync();
         await Settle.UntilAsync(state, () => state.AreDetailsReady && !state.History.IsDirty, () => $"ready={state.AreDetailsReady}, dirty={state.History.IsDirty}");
 
-        // The sponge is read back under its sub-assembly's id, and the dough's line of it with it.
+        // The sponge is read back under its sub-recipe's id, and the dough's line of it with it.
         state.ErrorMessage.Should().BeNull();
         (await SavedSectionLinesAsync()).Should().Equal((400m, 1));
         Tab(state, "Dough").Usage.SectionLines.Should().ContainSingle().Which.Key.Should().Be(Tab(state, "Sponge").Usage.Key);

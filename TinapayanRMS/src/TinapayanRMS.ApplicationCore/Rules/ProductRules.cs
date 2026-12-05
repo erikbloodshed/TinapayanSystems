@@ -50,18 +50,18 @@ public static class ProductRules
     /// have a usage at all times), and so is a piece size of 0 — a section can go into the recipe before
     /// anyone knows how much of it a piece takes, and until it's
     /// known the section costs the product nothing per piece (ResolvePieceSize, CalculateUsageCostPerPiece).
-    /// A negative piece size is still nonsense, and a product uses each sub-assembly once.
+    /// A negative piece size is still nonsense, and a product uses each sub-recipe once.
     /// </summary>
-    public static void EnsureValidUsages(IReadOnlyList<(int SubAssemblyId, decimal AuthoredValue)> usages)
+    public static void EnsureValidUsages(IReadOnlyList<(int SubRecipeId, decimal AuthoredValue)> usages)
     {
         if (usages.Any(u => u.AuthoredValue < 0))
         {
-            throw new BusinessRuleException("A sub-assembly's weight per piece or yield can't be negative.");
+            throw new BusinessRuleException("A sub-recipe's weight per piece or yield can't be negative.");
         }
 
-        if (usages.Select(u => u.SubAssemblyId).Distinct().Count() != usages.Count)
+        if (usages.Select(u => u.SubRecipeId).Distinct().Count() != usages.Count)
         {
-            throw new BusinessRuleException("A product can't use the same sub-assembly more than once.");
+            throw new BusinessRuleException("A product can't use the same sub-recipe more than once.");
         }
     }
 
@@ -69,7 +69,7 @@ public static class ProductRules
     /// The lines of a product's sections that are others of its sections (UsageSectionLine): a sponge on the dough's lines.
     /// Each section is named by <paramref name="sections"/>' SectionId, and each line by the SectionId of the one it uses.
     /// A line uses one of the recipe's sections, never the section it's on, in a role that can go into another
-    /// (SubAssemblyRole.CanGoIntoOtherSections), once in that section, with grams; a section can be on several others' lines,
+    /// (SubRecipeRole.CanGoIntoOtherSections), once in that section, with grams; a section can be on several others' lines,
     /// and a chain (a sponge in a dough in a bigger dough) is fine, but a loop is not, as no batch could cost what it does.
     /// </summary>
     public static void EnsureValidSectionLines(
@@ -149,42 +149,42 @@ public static class ProductRules
 
     /// <summary>
     /// A usage's add-ins: this product's own extra ingredients on top of a recipe it links — a colouring,
-    /// a flavouring, an inclusion. Unlike a sub-assembly's own lines, an empty set is valid: most linked
+    /// a flavouring, an inclusion. Unlike a sub-recipe's own lines, an empty set is valid: most linked
     /// usages take the recipe as it is. What isn't valid is an ingredient the recipe already has, since
     /// add-ins are only for what it doesn't. <paramref name="baseIngredientIds"/> are the linked
-    /// sub-assembly's own lines' ingredients.
+    /// sub-recipe's own lines' ingredients.
     /// </summary>
     public static void EnsureValidAddIns(
         IReadOnlyList<(int IngredientId, decimal Grams, string IngredientName)> addIns,
-        string subAssemblyName,
+        string subRecipeName,
         IReadOnlyCollection<int> baseIngredientIds) =>
         AddInRules.EnsureValid(
             addIns,
             baseIngredientIds,
-            alreadyThere => $"{alreadyThere} is already in {subAssemblyName}. Add-ins are only for what its recipe doesn't have — "
-                + $"change how much it uses where {subAssemblyName} is kept, or make this product a copy of it.");
+            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe doesn't have — "
+                + $"change how much it uses where {subRecipeName} is kept, or make this product a copy of it.");
 
     /// <summary>
-    /// A usage's effective batch: the sub-assembly's own, plus this product's add-ins. Add-ins go into the
+    /// A usage's effective batch: the sub-recipe's own, plus this product's add-ins. Add-ins go into the
     /// batch, so 1,700 g of dough with 20 g of flavouring is a 1,720 g batch and a piece takes its
-    /// weight-per-piece share of the whole thing. Pass the sub-assembly's own batch, worked out from its lines
-    /// (SubAssemblyRules.CalculateTotals). A sub-assembly of the product's own never has add-ins, so its
+    /// weight-per-piece share of the whole thing. Pass the sub-recipe's own batch, worked out from its lines
+    /// (SubRecipeRules.CalculateTotals). A sub-recipe of the product's own never has add-ins, so its
     /// effective batch is its own.
     /// </summary>
     public static (decimal TotalWeight, decimal TotalCost) CalculateEffectiveBatch(
-        decimal subAssemblyTotalWeight,
-        decimal subAssemblyTotalCost,
+        decimal subRecipeTotalWeight,
+        decimal subRecipeTotalCost,
         IReadOnlyList<(decimal Grams, decimal IngredientCostPerGram)> addIns)
     {
-        var (addInWeight, addInCost) = SubAssemblyRules.CalculateTotals(addIns);
-        return (subAssemblyTotalWeight + addInWeight, subAssemblyTotalCost + addInCost);
+        var (addInWeight, addInCost) = SubRecipeRules.CalculateTotals(addIns);
+        return (subRecipeTotalWeight + addInWeight, subRecipeTotalCost + addInCost);
     }
 
     /// <summary>
     /// A usage's weight per piece and yield, from the one the user typed and what the batch weighs
     /// (<paramref name="totalWeight"/>, its effective batch: CalculateEffectiveBatch): the typed one as it is, the
     /// other worked out (Yield = TotalWeight / WeightPerPiece). Both are worked out on every read, so the typed
-    /// one stays put when the batch changes. A batch that weighs nothing yet (a new sub-assembly with no lines)
+    /// one stays put when the batch changes. A batch that weighs nothing yet (a new sub-recipe with no lines)
     /// has no other figure: it comes out as 0. What's lost making a product is a cost (CostingDefaults.WastagePercent),
     /// not a smaller batch: the pieces share out the whole of it.
     /// </summary>
@@ -214,17 +214,17 @@ public static class ProductRules
     public static bool HasPieceSize(decimal authoredValue) => authoredValue > 0;
 
     /// <summary>
-    /// This usage's share of the sub-assembly's cost, per piece. The batch's whole cost is spread over its
+    /// This usage's share of the sub-recipe's cost, per piece. The batch's whole cost is spread over its
     /// weight (<paramref name="totalWeight"/>), so this comes to the same thing as TotalCost / Yield. Nothing while the
     /// batch has no pieces (<see cref="HasPieces"/>): a section with no piece size yet costs the product nothing per piece.
     /// </summary>
-    public static decimal CalculateUsageCostPerPiece(decimal subAssemblyTotalCost, decimal weightPerPiece, decimal totalWeight) =>
-        HasPieces(totalWeight, weightPerPiece) ? subAssemblyTotalCost * weightPerPiece / totalWeight : 0m;
+    public static decimal CalculateUsageCostPerPiece(decimal subRecipeTotalCost, decimal weightPerPiece, decimal totalWeight) =>
+        HasPieces(totalWeight, weightPerPiece) ? subRecipeTotalCost * weightPerPiece / totalWeight : 0m;
 
     /// <summary>
-    /// A product's packaging lines. Unlike EnsureValidUsages and the ingredient/sub-assembly line rules,
+    /// A product's packaging lines. Unlike EnsureValidUsages and the ingredient/sub-recipe line rules,
     /// an empty list is deliberately allowed here — a product may legitimately have no packaging lines
-    /// entered yet, whereas a sub-assembly with no ingredient lines or a product with no sub-assembly
+    /// entered yet, whereas a sub-recipe with no ingredient lines or a product with no sub-recipe
     /// usage isn't a real recipe.
     /// </summary>
     public static void EnsureValidPackagingLines(IReadOnlyList<(int PackagingMaterialId, decimal QtyPerUnit)> lines)
@@ -290,7 +290,7 @@ public static class ProductRules
 
     /// <summary>
     /// A product's total material cost, per sellable unit: the pieces that unit holds
-    /// (<paramref name="quantityRequired"/>) at every sub-assembly usage's cost-per-piece, plus the
+    /// (<paramref name="quantityRequired"/>) at every sub-recipe usage's cost-per-piece, plus the
     /// packaging that wraps the whole unit. The recipe is authored per piece whatever the quantity is,
     /// so only the usages are multiplied; the packaging lines are already for one whole unit.
     /// </summary>

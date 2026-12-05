@@ -13,7 +13,7 @@ using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.Presentation.Settings;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.UseCases.RawMaterials;
 
 namespace TinapayanRMS.Presentation.Tests.Shared;
@@ -35,7 +35,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         foreach (var name in (string[])["Almond Bread", "Banana Bread", "Cheese Bread"])
         {
-            await AddProductWithSubAssemblyAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
+            await AddProductWithSubRecipeAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
         }
 
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
@@ -67,7 +67,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         foreach (var name in (string[])["Almond Bread", "Banana Bread"])
         {
-            await AddProductWithSubAssemblyAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
+            await AddProductWithSubRecipeAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
         }
 
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
@@ -118,19 +118,19 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     });
 
     [Test]
-    public Task Sub_assemblies_a_pick_that_fails_to_load_leaves_a_blank_form_and_the_next_pick_loads() => UiThread.RunAsync(async () =>
+    public Task Sub_recipes_a_pick_that_fails_to_load_leaves_a_blank_form_and_the_next_pick_loads() => UiThread.RunAsync(async () =>
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         foreach (var name in (string[])["Almond", "Banana", "Cheese"])
         {
-            await AddProductWithSubAssemblyAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
+            await AddProductWithSubRecipeAsync(name, roleId, [new RecipeLine(flourId, 1000m)]);
         }
 
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
-        var state = CreateSubAssembliesState(factory);
+        var state = CreateSubRecipesState(factory);
         await state.LoadCommand.ExecuteAsync();
-        StandaloneSubAssemblyRow Named(string name) => state.View.List.Rows.Single(r => r.Name == name);
+        StandaloneSubRecipeRow Named(string name) => state.View.List.Rows.Single(r => r.Name == name);
 
         await Settle.PickAsync(state, () => state.Pick(Named("Almond Dough")), () => state.EditingName == "Almond Dough" && state.Batch.Lines.Count == 1,
             () => $"name={state.EditingName} lines={state.Batch.Lines.Count} error={state.ErrorMessage}");
@@ -198,7 +198,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubAssemblyAsync("Almond Bread", roleId, [new RecipeLine(flourId, 1000m)]);
+        await AddProductWithSubRecipeAsync("Almond Bread", roleId, [new RecipeLine(flourId, 1000m)]);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = CreateProductsState(factory);
         await state.LoadCommand.ExecuteAsync();
@@ -243,13 +243,13 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     });
 
     [Test]
-    public Task Sub_assemblies_a_form_that_cant_be_read_back_on_leaving_says_so_and_stays() => UiThread.RunAsync(async () =>
+    public Task Sub_recipes_a_form_that_cant_be_read_back_on_leaving_says_so_and_stays() => UiThread.RunAsync(async () =>
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubAssemblyAsync("Almond", roleId, [new RecipeLine(flourId, 1000m)]);
+        await AddProductWithSubRecipeAsync("Almond", roleId, [new RecipeLine(flourId, 1000m)]);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
-        var state = CreateSubAssembliesState(factory);
+        var state = CreateSubRecipesState(factory);
         await state.LoadCommand.ExecuteAsync();
         await Settle.PickAsync(state, () => state.Pick(state.View.List.Rows.Single()), () => state.EditingName == "Almond Dough" && state.Batch.Lines.Count == 1);
         state.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(UnsavedChangesAnswer.DontSave));
@@ -301,9 +301,9 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         return RawMaterialsViews.Create(factory).Form!;
     }
 
-    private SubAssemblyForm CreateSubAssembliesState(FailingDbContextFactory factory)
+    private SubRecipeForm CreateSubRecipesState(FailingDbContextFactory factory)
     {
-        return SubAssembliesViews.Create(factory, CreateUnitOfWork()).Form!;
+        return SubRecipesViews.Create(factory, CreateUnitOfWork()).Form!;
     }
 
     private ReportsState CreateReportsState(FailingDbContextFactory factory)
@@ -311,10 +311,10 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var productRepository = new ProductRepository(factory);
         return ReportsViews.Create(factory, new SavedProductReader(
                 new PackagingLinkRepository(factory),
-                new ProductSubAssemblyUsageRepository(factory),
+                new ProductSubRecipeUsageRepository(factory),
                 new PackagingLineRepository(factory),
                 new CostingParametersRepository(factory),
-                new SubAssemblyLineRepository(factory),
+                new SubRecipeLineRepository(factory),
                 productRepository,
                 new CostingDefaultsRepository(factory),
                 CreateUnitOfWork()));

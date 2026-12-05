@@ -195,11 +195,11 @@ public class ProductVersionPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Test]
-    public async Task The_products_reading_a_sub_assembly_are_those_linking_it_and_those_whose_packaging_reads_theirs()
+    public async Task The_products_reading_a_sub_recipe_are_those_linking_it_and_those_whose_packaging_reads_theirs()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (ownerId, doughId) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (ownerId, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         var linkerId = await AddProductAsync("Pandesal x 8");
         await SaveRecipeAsync(linkerId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 60m)]));
         var otherId = await AddProductAsync("Ensaymada");
@@ -209,15 +209,15 @@ public class ProductVersionPersistenceTests(DatabaseFixture fixture) : Persisten
         var packagingReaderId = await AddProductAsync("Pandesal Gift Bag");
         var secondReaderId = await AddProductAsync("Pandesal Gift Box");
         var boxPackId = await AddProductAsync("Box Pack");
-        var set = new SubAssembly { Name = "Box Set", RoleId = setRoleId };
+        var set = new SubRecipe { Name = "Box Set", RoleId = setRoleId };
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.SubAssemblies.Add(set);
+            dbContext.SubRecipes.Add(set);
             await dbContext.SaveChangesAsync(Cancellation);
             dbContext.PackagingLinks.AddRange(
                 new PackagingLink { ProductId = packagingReaderId, LinkedProductId = linkerId },
                 new PackagingLink { ProductId = secondReaderId, LinkedProductId = packagingReaderId },
-                new PackagingLink { ProductId = boxPackId, LinkedSubAssemblyId = set.Id });
+                new PackagingLink { ProductId = boxPackId, LinkedSubRecipeId = set.Id });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 

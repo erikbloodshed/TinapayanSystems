@@ -18,7 +18,7 @@ namespace TinapayanRMS.Components.Tests.Architecture;
 /// </summary>
 public class DataAccessTests
 {
-    /// <summary>34 types holding 121 between them on 2026-11-20; 30 holding 106 once Sub-Assemblies moved (phase 1); 24 holding 83 once Raw Materials did (phase 2); 16 holding 32 once Products read and wrote through its use cases (phase 3); 9 holding 24 once Settings' lists, Costing Defaults and Printing did (phase 4's first step); 4 holding 19 once the password and the backups did (its second); 2 holding 10 once Quick Find and Reports did (its third); 1 holding 4 once the Price Simulator did (its fourth); none once the Print dialog did (its fifth).</summary>
+    /// <summary>34 types holding 121 between them on 2026-11-20; 30 holding 106 once Sub-Recipes moved (phase 1); 24 holding 83 once Raw Materials did (phase 2); 16 holding 32 once Products read and wrote through its use cases (phase 3); 9 holding 24 once Settings' lists, Costing Defaults and Printing did (phase 4's first step); 4 holding 19 once the password and the backups did (its second); 2 holding 10 once Quick Find and Reports did (its third); 1 holding 4 once the Price Simulator did (its fourth); none once the Print dialog did (its fifth).</summary>
     private static readonly Dictionary<string, int> StillReaching = new(StringComparer.Ordinal)
     {
     };
@@ -115,7 +115,7 @@ public class DataAccessTests
             ActivatorUtilities.CreateInstance(services, type);
 
         public static object UseCaseResolved(IServiceProvider services) =>
-            services.GetRequiredService<UseCases.SubAssemblies.ISubAssemblyEditor>();
+            services.GetRequiredService<UseCases.SubRecipes.ISubRecipeEditor>();
 
         public sealed class Holder(DbContext context, DbConnection connection)
         {
@@ -207,7 +207,7 @@ public class DataAccessTests
     /// <summary>
     /// What reaches the database: the DbContext and anything of Infrastructure's or EF Core's; the ports Infrastructure
     /// implements (the repositories, the unit of work, the cloner, the backups); and a service below the screens built on
-    /// any of those (Pricing's SavedProductReader and VersionedSaves, and a use case's own class, SubAssemblyEditor: a screen
+    /// any of those (Pricing's SavedProductReader and VersionedSaves, and a use case's own class, SubRecipeEditor: a screen
     /// holds its interface, which a test can stand in for).
     /// </summary>
     private static readonly HashSet<Type> DataAccess = FindDataAccess();

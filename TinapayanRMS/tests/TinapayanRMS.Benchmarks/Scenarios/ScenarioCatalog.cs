@@ -7,7 +7,7 @@ using TinapayanRMS.UseCases.PriceSimulator;
 using TinapayanRMS.UseCases.Products;
 using TinapayanRMS.UseCases.RawMaterials;
 using TinapayanRMS.UseCases.Reports;
-using TinapayanRMS.UseCases.SubAssemblies;
+using TinapayanRMS.UseCases.SubRecipes;
 
 namespace TinapayanRMS.Benchmarks.Scenarios;
 
@@ -47,7 +47,7 @@ public static class ScenarioCatalog
                 var queries = services.GetRequiredService<IProductQueries>();
                 return () => queries.ReadDetailAsync(heaviest.Id, CancellationToken.None);
             },
-            detail => detail.SubAssemblyLines.Count + detail.Components.Count == 0 ? "the product read has no recipe" : null),
+            detail => detail.SubRecipeLines.Count + detail.Components.Count == 0 ? "the product read has no recipe" : null),
 
         ["RawMaterials.ReadCatalog"] = () => new ReadScenario<RawMaterialsCatalog>(
             "RawMaterials.ReadCatalog",
@@ -58,14 +58,14 @@ public static class ScenarioCatalog
             },
             catalog => catalog.RawMaterials.Count == 0 ? "no raw material was read" : null),
 
-        ["SubAssemblies.ReadCatalog"] = () => new ReadScenario<SubAssembliesCatalog>(
-            "SubAssemblies.ReadCatalog",
+        ["SubRecipes.ReadCatalog"] = () => new ReadScenario<SubRecipesCatalog>(
+            "SubRecipes.ReadCatalog",
             services =>
             {
-                var queries = services.GetRequiredService<ISubAssemblyQueries>();
-                return Task.FromResult<Func<Task<SubAssembliesCatalog>>>(() => queries.ReadCatalogAsync(CancellationToken.None));
+                var queries = services.GetRequiredService<ISubRecipeQueries>();
+                return Task.FromResult<Func<Task<SubRecipesCatalog>>>(() => queries.ReadCatalogAsync(CancellationToken.None));
             },
-            catalog => catalog.SubAssemblies.Count == 0 ? "no sub-assembly was read" : null),
+            catalog => catalog.SubRecipes.Count == 0 ? "no sub-recipe was read" : null),
 
         ["Reports.Read"] = () => new ReadScenario<ReportsRead>(
             "Reports.Read",
@@ -90,7 +90,7 @@ public static class ScenarioCatalog
         ["Screens.OpenProduct"] = ScreenScenarios.OpenProduct,
         ["Screens.PickProduct"] = () => new PickProductScenario(),
         ["Screens.OpenRawMaterials"] = ScreenScenarios.OpenRawMaterials,
-        ["Screens.OpenSubAssemblies"] = ScreenScenarios.OpenSubAssemblies,
+        ["Screens.OpenSubRecipes"] = ScreenScenarios.OpenSubRecipes,
         ["Start.SignInAndFirstScreen"] = () => new StartScenario(),
     };
 

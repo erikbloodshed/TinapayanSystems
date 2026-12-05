@@ -133,7 +133,7 @@ public class RawMaterialMovePersistenceTests(DatabaseFixture fixture) : Persiste
             CategoryId = categoryId,
             Source = source,
             WeightLossPercent = source == RawMaterialSource.Made ? 0m : null,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
             CostPerBaseUnit = costPerGram,
             BufferedCostPerBaseUnit = costPerGram,
         };

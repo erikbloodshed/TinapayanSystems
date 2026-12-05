@@ -16,8 +16,8 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
         CreateFromAsync(sourceProductId, newProductName, asVariant: true, cancellationToken);
 
     /// <summary>
-    /// A clone links the sub-assemblies the source's recipe links, has its own copy of each of the source's own, and
-    /// copies its packaging. A variant links every sub-assembly the source uses, its own ones included, and has no
+    /// A clone links the sub-recipes the source's recipe links, has its own copy of each of the source's own, and
+    /// copies its packaging. A variant links every sub-recipe the source uses, its own ones included, and has no
     /// packaging. A composite's copy holds the same products, at the same quantities, either way. The
     /// product row — its quantity required and whether it's a composite among the rest — and its costing are copied alike.
     /// </summary>
@@ -30,26 +30,26 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
         var source = await dbContext.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == sourceProductId, cancellationToken)
             ?? throw new BusinessRuleException($"Product {sourceProductId} does not exist.");
 
-        // What the source shows: its usages (with its own sub-assemblies' lines), its packaging resolved through any
+        // What the source shows: its usages (with its own sub-recipes' lines), its packaging resolved through any
         // link, and its costing.
-        var usages = await dbContext.ProductSubAssemblyUsages
+        var usages = await dbContext.ProductSubRecipeUsages
             .AsNoTracking()
-            .Include(u => u.SubAssembly)
+            .Include(u => u.SubRecipe)
             .ThenInclude(s => s!.Role)
             .Where(u => u.ProductId == sourceProductId)
             .OrderBy(u => u.Id)
             .ToListAsync(cancellationToken);
-        var ownIds = usages.Where(u => u.SubAssembly!.OwnerProductId == sourceProductId).Select(u => u.SubAssemblyId).ToList();
-        var ownLines = (await dbContext.SubAssemblyLines
+        var ownIds = usages.Where(u => u.SubRecipe!.OwnerProductId == sourceProductId).Select(u => u.SubRecipeId).ToList();
+        var ownLines = (await dbContext.SubRecipeLines
                 .AsNoTracking()
-                .Where(l => ownIds.Contains(l.SubAssemblyId))
+                .Where(l => ownIds.Contains(l.SubRecipeId))
                 .OrderBy(l => l.SortOrder)
                 .ThenBy(l => l.Id)
                 .ToListAsync(cancellationToken))
-            .ToLookup(l => l.SubAssemblyId);
+            .ToLookup(l => l.SubRecipeId);
 
-        // Keyed on the usage, not the sub-assembly: an add-in is the source product's own, and two
-        // products linking the same sub-assembly each have their own set.
+        // Keyed on the usage, not the sub-recipe: an add-in is the source product's own, and two
+        // products linking the same sub-recipe each have their own set.
         var usageIds = usages.Select(u => u.Id).ToList();
         var addInsByUsage = (await dbContext.UsageAddInLines
                 .AsNoTracking()
@@ -68,12 +68,12 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
         var packagingLines = await PackagingLineRepository.ResolveEffectiveAsync(dbContext, sourceProductId, cancellationToken);
         var bulkLines = (await PackagingLineRepository.ReadBulkAsync(dbContext, [sourceProductId], cancellationToken))[sourceProductId];
 
-        // A packaging set the source links directly stays linked, like its recipe's sub-assemblies: it's kept apart to
+        // A packaging set the source links directly stays linked, like its recipe's sub-recipes: it's kept apart to
         // be shared. Reached through another product's link, it's copied like the rest of that product's packaging. Its
         // bulk packaging's set, if it links one, stays linked the same way.
         var sourceLinks = await dbContext.PackagingLinks.AsNoTracking().Where(l => l.ProductId == sourceProductId).ToListAsync(cancellationToken);
         var sourceLink = sourceLinks.FirstOrDefault(l => !l.IsBulk);
-        var sourceBulkSetId = sourceLinks.FirstOrDefault(l => l.IsBulk)?.LinkedSubAssemblyId;
+        var sourceBulkSetId = sourceLinks.FirstOrDefault(l => l.IsBulk)?.LinkedSubRecipeId;
         var costing = await dbContext.CostingParameters.AsNoTracking().FirstOrDefaultAsync(c => c.ProductId == sourceProductId, cancellationToken);
 
         // Not the source's stage: a clone is a new product, so it starts in Innovation, in the folder at the source's
@@ -109,7 +109,7 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
                 dbContext, newProduct, [.. components.Select(c => (c.ComponentProductId, c.Quantity))], cancellationToken);
         }
 
-        await ProductSubAssemblyUsageRepository.SetRecipeAsync(
+        await ProductSubRecipeUsageRepository.SetRecipeAsync(
             dbContext,
             newProduct.Id,
             asVariant ? VariantRecipe(usages, addInsByUsage, sectionLinesByUsage) : DerivedRecipe(usages, ownLines, addInsByUsage, sectionLinesByUsage),
@@ -117,9 +117,9 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
             cancellationToken);
 
         // A variant has no packaging: it's given its own afterward.
-        if (!asVariant && sourceLink?.LinkedSubAssemblyId is { } setId)
+        if (!asVariant && sourceLink?.LinkedSubRecipeId is { } setId)
         {
-            dbContext.PackagingLinks.Add(new PackagingLink { ProductId = newProduct.Id, LinkedSubAssemblyId = setId });
+            dbContext.PackagingLinks.Add(new PackagingLink { ProductId = newProduct.Id, LinkedSubRecipeId = setId });
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         else if (!asVariant && packagingLines.Count > 0)
@@ -159,80 +159,80 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
 
     /// <summary>
     /// The new product's recipe, at the source's piece sizes: its own copy of each of the source's own
-    /// sub-assemblies (lines, role, and its section name there, named after the new product by SetRecipeAsync), and a
+    /// sub-recipes (lines, role, and its section name there, named after the new product by SetRecipeAsync), and a
     /// link to every one the source links, with the source's add-ins on it as the new product's own. A section on another's
     /// lines still is, the copy's where the source's own was copied.
     /// </summary>
     private static RecipeDraft DerivedRecipe(
-        List<ProductSubAssemblyUsage> usages,
-        ILookup<int, SubAssemblyLine> ownLines,
+        List<ProductSubRecipeUsage> usages,
+        ILookup<int, SubRecipeLine> ownLines,
         ILookup<int, UsageAddInLine> addInsByUsage,
         ILookup<int, UsageSectionLine> sectionLinesByUsage)
     {
-        List<NewSubAssemblyDraft> own = [];
+        List<NewSubRecipeDraft> own = [];
         List<LinkedUsageDraft> linked = [];
         Dictionary<int, int> sectionIdOf = [];
         foreach (var usage in usages)
         {
-            var subAssembly = usage.SubAssembly!;
-            if (subAssembly.OwnerProductId == usage.ProductId)
+            var subRecipe = usage.SubRecipe!;
+            if (subRecipe.OwnerProductId == usage.ProductId)
             {
                 // A product's own has no add-ins, but should one have them they go in with its lines, as Make a Copy
                 // folds them in: never a duplicate ingredient (ProductRules.EnsureValidAddIns).
-                own.Add(new NewSubAssemblyDraft(
-                    subAssembly.RoleId,
+                own.Add(new NewSubRecipeDraft(
+                    subRecipe.RoleId,
                     [
-                        .. ownLines[subAssembly.Id].Select(l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)),
+                        .. ownLines[subRecipe.Id].Select(l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)),
                         .. addInsByUsage[usage.Id].Select(l => new RecipeLine(l.IngredientId, l.Grams)),
                     ],
                     usage.AuthoredField,
                     usage.AuthoredValue,
-                    subAssembly.SectionName)
+                    subRecipe.SectionName)
                 {
                     // Its own whatever its role: the source's may have been unlinked in a role that isn't product-owned.
                     Placement = new SectionPlacement.ProductsOwn(),
                 });
-                sectionIdOf[usage.SubAssemblyId] = RecipeDraft.SectionIdOf(0, own.Count - 1);
+                sectionIdOf[usage.SubRecipeId] = RecipeDraft.SectionIdOf(0, own.Count - 1);
                 continue;
             }
 
-            linked.Add(new LinkedUsageDraft(usage.SubAssemblyId, usage.AuthoredField, usage.AuthoredValue)
+            linked.Add(new LinkedUsageDraft(usage.SubRecipeId, usage.AuthoredField, usage.AuthoredValue)
             {
                 AddIns = [.. addInsByUsage[usage.Id].Select(l => (l.IngredientId, l.Grams))],
             });
-            sectionIdOf[usage.SubAssemblyId] = usage.SubAssemblyId;
+            sectionIdOf[usage.SubRecipeId] = usage.SubRecipeId;
         }
 
         // Its lines that are its other sections use the copy's sections; one using a section the copy doesn't have, which no
         // save leaves, is dropped.
-        IReadOnlyList<SectionLineDraft> SectionLinesOf(ProductSubAssemblyUsage usage) =>
+        IReadOnlyList<SectionLineDraft> SectionLinesOf(ProductSubRecipeUsage usage) =>
         [
             .. sectionLinesByUsage[usage.Id]
-                .Where(l => sectionIdOf.ContainsKey(l.SectionSubAssemblyId))
-                .Select(l => new SectionLineDraft(sectionIdOf[l.SectionSubAssemblyId], l.Grams, l.AuthoredBakersPercent, l.Position)),
+                .Where(l => sectionIdOf.ContainsKey(l.SectionSubRecipeId))
+                .Select(l => new SectionLineDraft(sectionIdOf[l.SectionSubRecipeId], l.Grams, l.AuthoredBakersPercent, l.Position)),
         ];
-        var ownUsages = usages.Where(u => u.SubAssembly!.OwnerProductId == u.ProductId).ToList();
-        var linkedUsages = usages.Where(u => u.SubAssembly!.OwnerProductId != u.ProductId).ToList();
+        var ownUsages = usages.Where(u => u.SubRecipe!.OwnerProductId == u.ProductId).ToList();
+        var linkedUsages = usages.Where(u => u.SubRecipe!.OwnerProductId != u.ProductId).ToList();
         return new RecipeDraft(
             [.. own.Select((draft, i) => draft with { SectionLines = SectionLinesOf(ownUsages[i]), IsUnlocked = ownUsages[i].IsUnlocked, SortOrder = ownUsages[i].SortOrder })],
             [.. linked.Select((draft, i) => draft with { SectionLines = SectionLinesOf(linkedUsages[i]), IsUnlocked = linkedUsages[i].IsUnlocked, SortOrder = linkedUsages[i].SortOrder })]);
     }
 
     /// <summary>
-    /// A variant's recipe, at the source's piece sizes: a link to every sub-assembly the source uses, its own ones and
-    /// the ones it links from the Sub-Assemblies screen alike, with the source's add-ins and its lines that are sections on
+    /// A variant's recipe, at the source's piece sizes: a link to every sub-recipe the source uses, its own ones and
+    /// the ones it links from the Sub-Recipes screen alike, with the source's add-ins and its lines that are sections on
     /// each as the variant's own, among its add-ins.
     /// </summary>
     private static RecipeDraft VariantRecipe(
-        List<ProductSubAssemblyUsage> usages, ILookup<int, UsageAddInLine> addInsByUsage, ILookup<int, UsageSectionLine> sectionLinesByUsage) =>
+        List<ProductSubRecipeUsage> usages, ILookup<int, UsageAddInLine> addInsByUsage, ILookup<int, UsageSectionLine> sectionLinesByUsage) =>
         new(
             [],
             [
                 .. usages
-                    .Select(u => new LinkedUsageDraft(u.SubAssemblyId, u.AuthoredField, u.AuthoredValue)
+                    .Select(u => new LinkedUsageDraft(u.SubRecipeId, u.AuthoredField, u.AuthoredValue)
                     {
                         AddIns = [.. addInsByUsage[u.Id].Select(l => (l.IngredientId, l.Grams))],
-                        SectionLines = [.. sectionLinesByUsage[u.Id].Select(l => new SectionLineDraft(l.SectionSubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
+                        SectionLines = [.. sectionLinesByUsage[u.Id].Select(l => new SectionLineDraft(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
                         IsUnlocked = u.IsUnlocked,
                         SortOrder = u.SortOrder,
                     }),

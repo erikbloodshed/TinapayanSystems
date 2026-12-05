@@ -54,7 +54,7 @@ public class StoredCostPrecisionPersistenceTests(DatabaseFixture fixture) : Pers
         var dough = new RawMaterial
         {
             Name = "Dough", Type = RawMaterialType.Ingredient, CategoryId = await MadeCategoryIdAsync(), Source = RawMaterialSource.Made, WeightLossPercent = 10m,
-            SubAssemblyId = await AddRecipeAsync("Dough Base", [(flourId, 1000m), (waterId, 500m)]),
+            SubRecipeId = await AddRecipeAsync("Dough Base", [(flourId, 1000m), (waterId, 500m)]),
 
         };
 

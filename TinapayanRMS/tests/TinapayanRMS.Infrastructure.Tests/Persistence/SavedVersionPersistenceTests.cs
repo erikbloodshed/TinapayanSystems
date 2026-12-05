@@ -26,7 +26,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
 
     private RawMaterialRepository RawMaterials => new(CreateDbContextFactory(_clock));
 
-    private SubAssemblyRepository SubAssemblies => new(CreateDbContextFactory(_clock));
+    private SubRecipeRepository SubRecipes => new(CreateDbContextFactory(_clock));
 
     private Task<int> SaveAsync(Product product) =>
         Products.SaveAsync(product, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
@@ -38,7 +38,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
 
     private async Task<RawMaterial> RawMaterialAsync(int id) => (await RawMaterials.GetByIdAsync(id, Cancellation))!;
 
-    private async Task<SubAssembly> SubAssemblyAsync(int id) => (await SubAssemblies.GetByIdsAsync([id], Cancellation)).Single();
+    private async Task<SubRecipe> SubRecipeAsync(int id) => (await SubRecipes.GetByIdsAsync([id], Cancellation)).Single();
 
     private void AMinuteLater() => _clock.Advance(TimeSpan.FromMinutes(1));
 
@@ -122,54 +122,54 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task A_sub_assembly_saved_since_it_was_opened_refuses_the_save_and_keeps_the_lines_saved()
+    public async Task A_sub_recipe_saved_since_it_was_opened_refuses_the_save_and_keeps_the_lines_saved()
     {
         var (id, flourId) = await AddDoughAsync();
-        var opened = await SubAssemblyAsync(id);
+        var opened = await SubRecipeAsync(id);
 
         AMinuteLater();
-        await SubAssemblies.SaveStandaloneAsync(await SubAssemblyAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
+        await SubRecipes.SaveStandaloneAsync(await SubRecipeAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
 
         AMinuteLater();
-        var act = () => SubAssemblies.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
+        var act = () => SubRecipes.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedVersionRules.SavedSinceText("Dough"));
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblyLines.SingleAsync(l => l.SubAssemblyId == id, Cancellation)).Grams.Should().Be(200m);
+        (await dbContext.SubRecipeLines.SingleAsync(l => l.SubRecipeId == id, Cancellation)).Grams.Should().Be(200m);
     }
 
     [Test]
-    public async Task A_sub_assembly_read_back_after_its_save_saves_again()
+    public async Task A_sub_recipe_read_back_after_its_save_saves_again()
     {
         var (id, flourId) = await AddDoughAsync();
 
         AMinuteLater();
-        var act = async () => await SubAssemblies.SaveStandaloneAsync(await SubAssemblyAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
+        var act = async () => await SubRecipes.SaveStandaloneAsync(await SubRecipeAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
 
         await act.Should().NotThrowAsync();
-        (await SubAssemblyAsync(id)).UpdatedAt.Should().Be(_clock.Now);
+        (await SubRecipeAsync(id)).UpdatedAt.Should().Be(_clock.Now);
     }
 
     [Test]
     public async Task A_rename_from_the_list_goes_through_and_a_form_opened_before_it_is_refused()
     {
         var (id, flourId) = await AddDoughAsync();
-        var opened = await SubAssemblyAsync(id);
+        var opened = await SubRecipeAsync(id);
 
         AMinuteLater();
-        await SubAssemblies.RenameAsync(id, "Sweet Dough", Cancellation);
+        await SubRecipes.RenameAsync(id, "Sweet Dough", Cancellation);
 
-        (await SubAssemblyAsync(id)).UpdatedAt.Should().Be(_clock.Now);
-        var act = () => SubAssemblies.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
+        (await SubRecipeAsync(id)).UpdatedAt.Should().Be(_clock.Now);
+        var act = () => SubRecipes.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedVersionRules.SavedSinceText("Sweet Dough"));
     }
 
     [Test]
-    public async Task A_products_save_relining_a_sub_assembly_it_links_is_a_save_of_the_sub_assembly()
+    public async Task A_products_save_relining_a_sub_recipe_it_links_is_a_save_of_the_sub_recipe()
     {
         var (id, flourId) = await AddDoughAsync();
         var productId = await AddProductAsync("Cream Loaf");
-        var opened = await SubAssemblyAsync(id);
+        var opened = await SubRecipeAsync(id);
 
         AMinuteLater();
         await Products.SaveAsync(
@@ -180,7 +180,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
             costing: null,
             Cancellation);
 
-        var act = () => SubAssemblies.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
+        var act = () => SubRecipes.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage(SavedVersionRules.SavedSinceText("Dough"));
     }
 
@@ -189,7 +189,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     {
         var flourId = await AddIngredientAsync("Flour", 0.05m);
         var roleId = await AddRoleAsync("Topping", isProductOwned: true);
-        var (sourceId, sectionId) = await AddProductWithSubAssemblyAsync("Loaf", roleId, [(flourId, 100m)]);
+        var (sourceId, sectionId) = await AddProductWithSubRecipeAsync("Loaf", roleId, [(flourId, 100m)]);
         var variantId = await new ProductCloner(CreateDbContextFactory(_clock)).CreateVariantAsync(sourceId, "Loaf Mini", Cancellation);
 
         // Its own piece size of the section leaves the source's recipe as it was.
@@ -220,26 +220,26 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task A_sub_assembly_no_save_has_stamped_saves_alone_and_is_refused_once_another_save_stamps_it()
+    public async Task A_sub_recipe_no_save_has_stamped_saves_alone_and_is_refused_once_another_save_stamps_it()
     {
         var (id, flourId) = await AddDoughAsync();
         await using (var dbContext = CreateDbContext())
         {
-            await dbContext.SubAssemblies.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.UpdatedAt, (DateTime?)null), Cancellation);
+            await dbContext.SubRecipes.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.UpdatedAt, (DateTime?)null), Cancellation);
         }
 
-        var opened = await SubAssemblyAsync(id);
+        var opened = await SubRecipeAsync(id);
         opened.UpdatedAt.Should().BeNull();
         opened.UpdatedAt = SavedVersionRules.OpenedAs(null);
 
         // Nobody has saved it since: this save goes through, and stamps it.
         AMinuteLater();
-        await SubAssemblies.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 200m)], Cancellation);
-        (await SubAssemblyAsync(id)).UpdatedAt.Should().Be(_clock.Now);
+        await SubRecipes.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 200m)], Cancellation);
+        (await SubRecipeAsync(id)).UpdatedAt.Should().Be(_clock.Now);
 
         // Opened the same way by a form still showing it as it was: that save is one made since.
         AMinuteLater();
-        var act = () => SubAssemblies.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
+        var act = () => SubRecipes.SaveStandaloneAsync(opened, [new RecipeLine(flourId, 300m)], Cancellation);
         await act.Should().ThrowAsync<SavedSinceException>();
     }
 
@@ -381,23 +381,23 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task A_sub_assemblys_rename_and_move_from_the_list_are_refused_over_a_save_made_since_the_form_opened_it()
+    public async Task A_sub_recipes_rename_and_move_from_the_list_are_refused_over_a_save_made_since_the_form_opened_it()
     {
         var (id, flourId) = await AddDoughAsync();
-        var opened = await SubAssemblyAsync(id);
+        var opened = await SubRecipeAsync(id);
         SavedVersionCheck[] showing = [new(id, opened.UpdatedAt!.Value)];
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2);
 
         AMinuteLater();
-        await SubAssemblies.SaveStandaloneAsync(await SubAssemblyAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
+        await SubRecipes.SaveStandaloneAsync(await SubRecipeAsync(id), [new RecipeLine(flourId, 200m)], Cancellation);
 
-        var rename = () => SubAssemblies.RenameAsync(id, "Sweet Dough", showing, Cancellation);
-        var move = () => SubAssemblies.MoveAsync([new SubAssemblyMove(id, fillingRoleId)], showing, Cancellation);
+        var rename = () => SubRecipes.RenameAsync(id, "Sweet Dough", showing, Cancellation);
+        var move = () => SubRecipes.MoveAsync([new SubRecipeMove(id, fillingRoleId)], showing, Cancellation);
 
         await rename.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Dough"));
         await move.Should().ThrowAsync<SavedSinceException>();
 
-        var stored = await SubAssemblyAsync(id);
+        var stored = await SubRecipeAsync(id);
         (stored.Name, stored.RoleId).Should().Be(("Dough", opened.RoleId));
     }
 
@@ -405,7 +405,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     {
         var flourId = await AddIngredientAsync("Flour", 0.05m);
         var roleId = await AddRoleAsync("Base");
-        var id = await SubAssemblies.SaveStandaloneAsync(new SubAssembly { Name = "Dough", RoleId = roleId }, [new RecipeLine(flourId, 100m)], Cancellation);
+        var id = await SubRecipes.SaveStandaloneAsync(new SubRecipe { Name = "Dough", RoleId = roleId }, [new RecipeLine(flourId, 100m)], Cancellation);
         return (id, flourId);
     }
 }

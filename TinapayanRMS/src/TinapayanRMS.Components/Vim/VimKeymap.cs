@@ -47,7 +47,7 @@ public enum VimContexts
     /// <summary>A table: one typed straight into (a recipe's lines), or a grid of rows to pick from.</summary>
     Table = 2,
 
-    /// <summary>The Raw Materials, Sub-Assemblies and Products lists, whose rows are folders and records.</summary>
+    /// <summary>The Raw Materials, Sub-Recipes and Products lists, whose rows are folders and records.</summary>
     Tree = 4,
 
     /// <summary>A button, a tab, a check box, or nothing at all.</summary>

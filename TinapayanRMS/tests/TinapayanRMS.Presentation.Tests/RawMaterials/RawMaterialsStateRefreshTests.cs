@@ -483,7 +483,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
         var sugarId = await AddIngredientAsync("Sugar");
-        await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(sugarId, 100m)]);
+        await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(sugarId, 100m)]);
         HeldCatalog held = null!;
         var form = RawMaterialsViews.Create(CreateDbContextFactory(), queries: real => held = new HeldCatalog(real)).Form!;
         await form.LoadCommand.ExecuteAsync();
@@ -497,7 +497,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         // Meanwhile Ensaymada starts using Sugar, and the tab goes to Flour and back, reading Sugar's Dependents afresh. The
         // screen isn't idle while the load is held, so each pick is waited for by its details.
-        await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(sugarId, 50m)]);
+        await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(sugarId, 50m)]);
         foreach (var id in new[] { flourId, sugarId })
         {
             form.Pick(form.RawMaterials.Single(m => m.Id == id));
@@ -541,8 +541,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         public Task<IReadOnlyList<RawMaterialPriceHistory>> ReadPriceHistoryAsync(int rawMaterialId, CancellationToken cancellationToken) =>
             real.ReadPriceHistoryAsync(rawMaterialId, cancellationToken);
 
-        public Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken) =>
-            real.ReadSubAssemblyLinesAsync(subAssemblyId, cancellationToken);
+        public Task<IReadOnlyList<SubRecipeLine>> ReadSubRecipeLinesAsync(int subRecipeId, CancellationToken cancellationToken) =>
+            real.ReadSubRecipeLinesAsync(subRecipeId, cancellationToken);
 
         public Task<IReadOnlyDictionary<int, decimal>?> ReadCostSharesAsync(int rawMaterialId, IReadOnlyList<int> productIds, CancellationToken cancellationToken) =>
             real.ReadCostSharesAsync(rawMaterialId, productIds, cancellationToken);
@@ -554,7 +554,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
         var sugarId = await AddIngredientAsync("Sugar");
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
@@ -563,7 +563,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.Dependents.Text.Should().StartWith("These products use it");
 
         // A product made on the Products tab while this screen kept Flour open.
-        await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m), (sugarId, 100m)]);
+        await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m), (sugarId, 100m)]);
         await state.LoadCommand.ExecuteAsync();
         state.Dependents.Products.Select(p => p.Name).Should().Equal("Ensaymada", "Pandesal");
 
@@ -769,7 +769,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task A_made_ingredients_sub_assembly_and_add_ins_are_saved_with_the_rest_and_add_ins_left_alone_by_a_save_that_did_not_touch_them() => UiThread.RunAsync(async () =>
+    public Task A_made_ingredients_sub_recipe_and_add_ins_are_saved_with_the_rest_and_add_ins_left_alone_by_a_save_that_did_not_touch_them() => UiThread.RunAsync(async () =>
     {
         await MadeCategoryIdAsync();
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
@@ -783,7 +783,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ChangeSource(RawMaterialSource.Made);
         PickCategory(state);
         state.EditingWeightLossPercent = 20m;
-        state.ShowPurchaseSetup.Should().BeFalse("a made ingredient is made from a sub-assembly instead of priced");
+        state.ShowPurchaseSetup.Should().BeFalse("a made ingredient is made from a sub-recipe instead of priced");
         await PickRecipeAsync(state, "Syrup Base");
         state.Recipe.AddIns.Add(new IngredientLineRow { IngredientId = state.Ingredients.Single(m => m.Name == "Vanilla").Id, Grams = 10m });
         await state.SaveCommand.ExecuteAsync();
@@ -791,7 +791,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await Settle.UntilAsync(state, () => state.SelectedRawMaterial is not null && state.Recipe.AddIns.Count == 1,
             () => $"selected={state.SelectedRawMaterial?.Name ?? "none"}, lines={state.Recipe.AddIns.Count}, error={state.ErrorMessage ?? "none"}");
         state.ErrorMessage.Should().BeNull();
-        state.SelectedRawMaterial!.SubAssemblyId.Should().Be(recipeId);
+        state.SelectedRawMaterial!.SubRecipeId.Should().Be(recipeId);
         state.PurchaseCost.HeaderCostUnitText.Should().Be("g", "a made ingredient has no Purchase Cost Setup, so its header stays per gram");
         state.PurchaseCost.CurrentCostText.Should().MatchRegex(@"^\d+\.\d{4}$");
         var addInId = await AddInIdAsync();
@@ -804,7 +804,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task A_made_ingredient_needs_a_sub_assembly_picked_before_it_saves() => UiThread.RunAsync(async () =>
+    public Task A_made_ingredient_needs_a_sub_recipe_picked_before_it_saves() => UiThread.RunAsync(async () =>
     {
         await MadeCategoryIdAsync();
         await SeedPurchasedIngredientAsync("Sugar");
@@ -817,38 +817,38 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         PickCategory(state);
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Pick the sub-assembly it's made from.");
+        state.ErrorMessage.Should().Be("Pick the sub-recipe it's made from.");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(m => m.Name == "Simple Syrup", Cancellation)).Should().BeFalse();
     });
 
     [Test]
-    public Task The_recipe_card_lists_only_recipes_and_opens_the_picked_one_on_Sub_Assemblies() => UiThread.RunAsync(async () =>
+    public Task The_recipe_card_lists_only_recipes_and_opens_the_picked_one_on_Sub_Recipes() => UiThread.RunAsync(async () =>
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var recipeId = await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)]);
         var packagingRoleId = await AddRoleAsync("Packaging", sortOrder: 9, isPackaging: true);
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.SubAssemblies.Add(new SubAssembly { Name = "Gift Set", RoleId = packagingRoleId });
+            dbContext.SubRecipes.Add(new SubRecipe { Name = "Gift Set", RoleId = packagingRoleId });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.Recipe.SubAssemblyOptions.Select(s => s.Name).Should().Equal(["Syrup Base"], "a packaging set isn't a recipe");
+        state.Recipe.SubRecipeOptions.Select(s => s.Name).Should().Equal(["Syrup Base"], "a packaging set isn't a recipe");
 
         var opened = new List<int>();
-        using var subscription = state.Recipe.SubAssemblyOpenRequests.Subscribe(opened.Add);
+        using var subscription = state.Recipe.SubRecipeOpenRequests.Subscribe(opened.Add);
         state.ChangeSource(RawMaterialSource.Made);
         await PickRecipeAsync(state, "Syrup Base");
-        await state.Recipe.OpenSubAssemblyCommand.ExecuteAsync();
+        await state.Recipe.OpenSubRecipeCommand.ExecuteAsync();
 
         opened.Should().Equal(recipeId);
     });
 
     [Test]
-    public Task A_picked_sub_assembly_shows_as_a_badge_and_only_Edit_brings_the_picker_back() => UiThread.RunAsync(async () =>
+    public Task A_picked_sub_recipe_shows_as_a_badge_and_only_Edit_brings_the_picker_back() => UiThread.RunAsync(async () =>
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         await AddRecipeAsync("Syrup Base", [(sugarId, 1000m)]);
@@ -859,27 +859,27 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await state.NewCommand.ExecuteAsync();
         state.ChangeSource(RawMaterialSource.Made);
-        state.Recipe.IsPickingSubAssembly.Should().BeTrue("nothing is picked yet");
+        state.Recipe.IsPickingSubRecipe.Should().BeTrue("nothing is picked yet");
         await PickRecipeAsync(state, "Syrup Base");
-        (state.Recipe.IsPickingSubAssembly, state.Recipe.IsShowingSubAssemblyBadge).Should().Be((false, true), "a pick settles it");
-        state.Recipe.SubAssemblyBadgeText.Should().Be("Syrup Base, from Sub-Assemblies");
+        (state.Recipe.IsPickingSubRecipe, state.Recipe.IsShowingSubRecipeBadge).Should().Be((false, true), "a pick settles it");
+        state.Recipe.SubRecipeBadgeText.Should().Be("Syrup Base, from Sub-Recipes");
 
-        await state.Recipe.StartChangingSubAssemblyCommand.ExecuteAsync();
-        (state.Recipe.IsPickingSubAssembly, state.Recipe.IsChangingSubAssembly).Should().Be((true, true));
-        await state.Recipe.CancelChangingSubAssemblyCommand.ExecuteAsync();
-        state.Recipe.IsShowingSubAssemblyBadge.Should().BeTrue();
-        state.Recipe.SubAssembly!.Name.Should().Be("Syrup Base", "Cancel keeps it as it was");
+        await state.Recipe.StartChangingSubRecipeCommand.ExecuteAsync();
+        (state.Recipe.IsPickingSubRecipe, state.Recipe.IsChangingSubRecipe).Should().Be((true, true));
+        await state.Recipe.CancelChangingSubRecipeCommand.ExecuteAsync();
+        state.Recipe.IsShowingSubRecipeBadge.Should().BeTrue();
+        state.Recipe.SubRecipe!.Name.Should().Be("Syrup Base", "Cancel keeps it as it was");
 
-        await state.Recipe.StartChangingSubAssemblyCommand.ExecuteAsync();
-        state.Recipe.PickSubAssembly(state.Recipe.SubAssemblyOptions.Single(s => s.Name == "Thin Syrup Base"));
-        (state.Recipe.IsChangingSubAssembly, state.Recipe.IsShowingSubAssemblyBadge).Should().Be((false, true), "another pick settles it again");
+        await state.Recipe.StartChangingSubRecipeCommand.ExecuteAsync();
+        state.Recipe.PickSubRecipe(state.Recipe.SubRecipeOptions.Single(s => s.Name == "Thin Syrup Base"));
+        (state.Recipe.IsChangingSubRecipe, state.Recipe.IsShowingSubRecipeBadge).Should().Be((false, true), "another pick settles it again");
 
         // A saved one opens with its badge, even after Edit was left open on the form before.
-        await state.Recipe.StartChangingSubAssemblyCommand.ExecuteAsync();
+        await state.Recipe.StartChangingSubRecipeCommand.ExecuteAsync();
         state.Pick(state.RawMaterials.Single(m => m.Id == syrupId));
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.Recipe.Lines.Count == 1, () => $"lines={state.Recipe.Lines.Count}");
-        (state.Recipe.IsChangingSubAssembly, state.Recipe.IsShowingSubAssemblyBadge).Should().Be((false, true));
-        state.Recipe.SubAssemblyBadgeText.Should().Be("Simple Syrup Base, from Sub-Assemblies");
+        (state.Recipe.IsChangingSubRecipe, state.Recipe.IsShowingSubRecipeBadge).Should().Be((false, true));
+        state.Recipe.SubRecipeBadgeText.Should().Be("Simple Syrup Base, from Sub-Recipes");
     });
 
     [Test]
@@ -980,7 +980,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ChangeSource(RawMaterialSource.Made);
         PickCategory(state);
         state.EditingWeightLossPercent.Should().Be(3m);
-        state.Recipe.BomTotalWeight.Should().Be(0m, "no sub-assembly picked yet");
+        state.Recipe.BomTotalWeight.Should().Be(0m, "no sub-recipe picked yet");
         state.Recipe.BomTotalCost.Should().Be(0m);
 
         await PickRecipeAsync(state, "Syrup Base");
@@ -2171,17 +2171,17 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             Category = new RawMaterialCategory { Name = $"{name} goods" },
             Source = RawMaterialSource.Made,
             WeightLossPercent = 0m,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
         };
         dbContext.RawMaterials.Add(ingredient);
         await dbContext.SaveChangesAsync(Cancellation);
         return ingredient.Id;
     }
 
-    /// <summary>Picks the sub-assembly named <paramref name="name"/> on the Recipe card, and waits for its lines to show.</summary>
+    /// <summary>Picks the sub-recipe named <paramref name="name"/> on the Recipe card, and waits for its lines to show.</summary>
     private static async Task PickRecipeAsync(RawMaterialForm state, string name)
     {
-        state.Recipe.PickSubAssembly(state.Recipe.SubAssemblyOptions.Single(s => s.Name == name));
+        state.Recipe.PickSubRecipe(state.Recipe.SubRecipeOptions.Single(s => s.Name == name));
         await Settle.UntilAsync(state, () => state.Recipe.Lines.Count > 0, () => $"recipe lines={state.Recipe.Lines.Count}");
     }
 

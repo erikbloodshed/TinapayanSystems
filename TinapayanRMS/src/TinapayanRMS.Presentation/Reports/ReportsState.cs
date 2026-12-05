@@ -34,8 +34,8 @@ public sealed class ProductCostRow(Product product, ProductCostSummary costs, IR
     /// </summary>
     public int? Pieces => product.IsComposite ? null : product.QuantityRequired;
 
-    /// <summary>The recipe cost, the Costing tab's Sub-assemblies (ingredients) row: a composite's is what its products bring.</summary>
-    public decimal IngredientsCost => costs.SubAssemblies;
+    /// <summary>The recipe cost, the Costing tab's Sub-recipes (ingredients) row: a composite's is what its products bring.</summary>
+    public decimal IngredientsCost => costs.SubRecipes;
 
     /// <summary>All of the packaging, the Costing tab's Packaging row: a composite's products' too when it includes theirs.</summary>
     public decimal PackagingCost => costs.Packaging;
@@ -281,7 +281,7 @@ public sealed class ReportsState : ScreenState, IDisposable
 
     /// <summary>
     /// The products the Product Cost Summary asks to open, by id. The main window, which owns the tabs, subscribes and
-    /// opens each on the Products screen, as it does for the Dependents tiles on Raw Materials and Sub-Assemblies.
+    /// opens each on the Products screen, as it does for the Dependents tiles on Raw Materials and Sub-Recipes.
     /// </summary>
     public IObservable<int> ProductOpenRequests => _productOpenRequests;
 

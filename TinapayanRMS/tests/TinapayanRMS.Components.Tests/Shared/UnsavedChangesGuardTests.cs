@@ -4,7 +4,7 @@ using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.Settings;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Components.Tests.Shared;
 
@@ -118,7 +118,7 @@ public class UnsavedChangesGuardTests
         app.KeepsWindowOpen.Should().BeNull("the form has nothing unsaved");
 
         form.HasUnsavedChanges = true;
-        app.KeepsWindowOpen.Should().Be("A product, sub-assembly or raw material has changes you haven't saved.");
+        app.KeepsWindowOpen.Should().Be("A product, sub-recipe or raw material has changes you haven't saved.");
 
         busy.KeepsWindowOpen = "A restore is running, and closing now would cut it short.";
         app.KeepsWindowOpen.Should().Be("A restore is running, and closing now would cut it short.");
@@ -160,7 +160,7 @@ public class UnsavedChangesGuardTests
         await using var context = AppServices.NewContext();
         var guard = context.Services.GetRequiredService<UnsavedChangesGuard>();
         var confirmations = context.Services.GetRequiredService<Confirmations>();
-        var view = context.Services.GetRequiredService<SubAssembliesState>();
+        var view = context.Services.GetRequiredService<SubRecipesState>();
         var form = view.Form!;
         guard.HasUnsavedChanges.Should().BeFalse("the view opens on a blank form");
 

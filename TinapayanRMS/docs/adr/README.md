@@ -3,6 +3,8 @@
 Each file here records one decision about how TinapayanRMS is built: what was decided, why, what it costs, and what
 was considered and turned down. PLAN.md describes the app as it is; these say why it's that way, and they stay as
 written. A decision that changes gets a new record that supersedes the old one, and the old one's status says so.
+Records from before 2026-12-05 call sub-recipes sub-assemblies, and name their types by that name: `SubAssemblyDraft`
+is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssembliesState` `SubRecipesState`, and so on.
 
 | # | Decision | Status |
 |---|---|---|

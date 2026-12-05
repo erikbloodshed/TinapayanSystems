@@ -23,13 +23,13 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
     /// <summary>The links <paramref name="filter"/> picks, each with the product or packaging set it's linked to.</summary>
     private Task<IReadOnlyList<PackagingLink>> GetLinksAsync(string filter, object parameters, CancellationToken cancellationToken) =>
         dbContextFactory.ReadAsync<IReadOnlyList<PackagingLink>>(
-            async dbContext => (await dbContext.Connection().QueryAsync<PackagingLink, Product?, SubAssembly?, PackagingLink>(
+            async dbContext => (await dbContext.Connection().QueryAsync<PackagingLink, Product?, SubRecipe?, PackagingLink>(
                 dbContext.Command(
                     $"""
-                    SELECT {Columns.Of<PackagingLink>("l")}, {Columns.Of<Product>("p")}, {Columns.Of<SubAssembly>("s")}
+                    SELECT {Columns.Of<PackagingLink>("l")}, {Columns.Of<Product>("p")}, {Columns.Of<SubRecipe>("s")}
                     FROM packaging_links l
                     LEFT JOIN products p ON p.id = l.linked_product_id
-                    LEFT JOIN sub_assemblies s ON s.id = l.linked_sub_assembly_id
+                    LEFT JOIN sub_recipes s ON s.id = l.linked_sub_recipe_id
                     WHERE {filter}
                     ORDER BY l.product_id
                     """,
@@ -38,17 +38,17 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
                 (link, linkedProduct, linkedSet) =>
                 {
                     link.LinkedProduct = linkedProduct;
-                    link.LinkedSubAssembly = linkedSet;
+                    link.LinkedSubRecipe = linkedSet;
                     return link;
                 },
                 splitOn: "Id,Id")).AsList(),
             cancellationToken);
 
-    public async Task SetSubAssemblyLinkAsync(int productId, int subAssemblyId, CancellationToken cancellationToken)
+    public async Task SetSubRecipeLinkAsync(int productId, int subRecipeId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await EnsureProductExistsAsync(dbContext, productId, cancellationToken);
-        await SetSetLinkAsync(dbContext, productId, subAssemblyId, isBulk: false, cancellationToken);
+        await SetSetLinkAsync(dbContext, productId, subRecipeId, isBulk: false, cancellationToken);
     }
 
     public async Task SetLinkAsync(int productId, int linkedProductId, CancellationToken cancellationToken)
@@ -115,9 +115,9 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
     }
 
     /// <summary>
-    /// Move to Sub-Assemblies on the Products screen's Packaging tab (<see cref="PackagingLinkDraft.NewSet"/>), on the
+    /// Move to Sub-Recipes on the Products screen's Packaging tab (<see cref="PackagingLinkDraft.NewSet"/>), on the
     /// caller's context, which should hold a transaction: <paramref name="lines"/> become a new packaging set on the
-    /// Sub-Assemblies screen, named after the product and the Packaging role as a recipe section moved there is
+    /// Sub-Recipes screen, named after the product and the Packaging role as a recipe section moved there is
     /// ("Ensaymada Packaging", numbered when taken), and the product's packaging links it in place of lines of its own.
     /// One set per sellable unit, so each line's quantity for one unit is its quantity for one set, and the product's
     /// packaging reads and costs as it did.
@@ -136,14 +136,14 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
             ?? throw new BusinessRuleException($"Product {productId} does not exist.");
 
         // Known by its flag, never its name: the role can be renamed.
-        var role = await dbContext.SubAssemblyRoles.AsNoTracking().FirstOrDefaultAsync(r => r.IsPackaging, cancellationToken)
+        var role = await dbContext.SubRecipeRoles.AsNoTracking().FirstOrDefaultAsync(r => r.IsPackaging, cancellationToken)
             ?? throw new BusinessRuleException("There's no Packaging role to keep a packaging set in.");
-        var takenNames = await dbContext.SubAssemblies.Select(s => s.Name).ToListAsync(cancellationToken);
-        var name = SubAssemblyRules.UniqueStandaloneName(SubAssemblyRules.StandaloneNameFor(productName, role.Name, null), takenNames);
+        var takenNames = await dbContext.SubRecipes.Select(s => s.Name).ToListAsync(cancellationToken);
+        var name = SubRecipeRules.UniqueStandaloneName(SubRecipeRules.StandaloneNameFor(productName, role.Name, null), takenNames);
 
-        var setId = await SubAssemblyRepository.SavePackagingSetAsync(
+        var setId = await SubRecipeRepository.SavePackagingSetAsync(
             dbContext,
-            new SubAssembly { Name = name, RoleId = role.Id },
+            new SubRecipe { Name = name, RoleId = role.Id },
             [.. lines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, ProductRules.ReconcileReciprocal(l.AuthoredField, l.AuthoredValue).QtyPerUnit))],
             cancellationToken);
 
@@ -195,7 +195,7 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
         else
         {
             existing.LinkedProductId = linkedProductId;
-            existing.LinkedSubAssemblyId = null;
+            existing.LinkedSubRecipeId = null;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -203,32 +203,32 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
 
     /// <summary>
     /// Links the product's packaging per piece, or its bulk packaging (<paramref name="isBulk"/>), to a packaging set, which
-    /// is all either can link among sub-assemblies.
+    /// is all either can link among sub-recipes.
     /// </summary>
-    private static async Task SetSetLinkAsync(TinapayanRMSDbContext dbContext, int productId, int subAssemblyId, bool isBulk, CancellationToken cancellationToken)
+    private static async Task SetSetLinkAsync(TinapayanRMSDbContext dbContext, int productId, int subRecipeId, bool isBulk, CancellationToken cancellationToken)
     {
-        var set = await dbContext.SubAssemblies
-            .Where(s => s.Id == subAssemblyId)
+        var set = await dbContext.SubRecipes
+            .Where(s => s.Id == subRecipeId)
             .Select(s => new { s.Role!.IsPackaging })
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new BusinessRuleException($"Sub-assembly {subAssemblyId} does not exist.");
+            ?? throw new BusinessRuleException($"Sub-recipe {subRecipeId} does not exist.");
         if (!set.IsPackaging)
         {
             throw new BusinessRuleException(isBulk
-                ? "A product's bulk packaging can only link a packaging set from the Sub-Assemblies screen."
-                : "A product's packaging can only link a packaging set from the Sub-Assemblies screen.");
+                ? "A product's bulk packaging can only link a packaging set from the Sub-Recipes screen."
+                : "A product's packaging can only link a packaging set from the Sub-Recipes screen.");
         }
 
         // A set links nothing itself, so no chain runs through it and there's nothing to cycle.
         var existing = await dbContext.PackagingLinks.FirstOrDefaultAsync(l => l.ProductId == productId && l.IsBulk == isBulk, cancellationToken);
         if (existing is null)
         {
-            dbContext.PackagingLinks.Add(new PackagingLink { ProductId = productId, LinkedSubAssemblyId = subAssemblyId, IsBulk = isBulk });
+            dbContext.PackagingLinks.Add(new PackagingLink { ProductId = productId, LinkedSubRecipeId = subRecipeId, IsBulk = isBulk });
         }
         else
         {
             existing.LinkedProductId = null;
-            existing.LinkedSubAssemblyId = subAssemblyId;
+            existing.LinkedSubRecipeId = subRecipeId;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

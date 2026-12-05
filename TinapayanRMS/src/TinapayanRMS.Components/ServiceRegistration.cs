@@ -14,7 +14,7 @@ using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.Presentation.Settings;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Pricing.Versions;
 using TinapayanRMS.UseCases.Access;
@@ -26,7 +26,7 @@ using TinapayanRMS.UseCases.QuickFind;
 using TinapayanRMS.UseCases.RawMaterials;
 using TinapayanRMS.UseCases.Reports;
 using TinapayanRMS.UseCases.Settings;
-using TinapayanRMS.UseCases.SubAssemblies;
+using TinapayanRMS.UseCases.SubRecipes;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Vim;
@@ -104,19 +104,19 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<ProductTag>, ProductTagValidator>();
         services.AddSingleton<IValidator<Supplier>, SupplierValidator>();
         services.AddSingleton<IValidator<RawMaterial>, RawMaterialValidator>();
-        services.AddSingleton<IValidator<SubAssemblyRole>, SubAssemblyRoleValidator>();
-        services.AddSingleton<IValidator<SubAssembly>, SubAssemblyValidator>();
+        services.AddSingleton<IValidator<SubRecipeRole>, SubRecipeRoleValidator>();
+        services.AddSingleton<IValidator<SubRecipe>, SubRecipeValidator>();
         services.AddSingleton<IValidator<Product>, ProductValidator>();
         services.AddSingleton<IValidator<CostingParameters>, CostingParametersValidator>();
         services.AddSingleton<IValidator<RawMaterialBrandPrice>, RawMaterialBrandPriceValidator>();
 
         services.AddScoped<MainWindowState>();
         services.AddScoped<RawMaterialsState>();
-        services.AddScoped<SubAssembliesState>();
+        services.AddScoped<SubRecipesState>();
 
         // A record view's open forms, every tab's, which the window asks about as it closes (UnsavedChangesGuard).
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<RawMaterialsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SubAssembliesState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SubRecipesState>());
         services.AddScoped<ProductsState>();
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
         services.AddScoped<ReportsState>();
@@ -130,7 +130,7 @@ public static class ServiceRegistration
         services.AddScoped<SuppliersState>();
         services.AddScoped<ProductCategoriesState>();
         services.AddScoped<ProductTagsState>();
-        services.AddScoped<SubAssemblyRolesState>();
+        services.AddScoped<SubRecipeRolesState>();
         services.AddScoped<CostingDefaultsState>();
         services.AddScoped<OptionalFieldsState>();
         services.AddScoped<SecurityState>();
@@ -204,13 +204,13 @@ public static class ServiceRegistration
     private static void AddUseCases(IServiceCollection services)
     {
         services.AddSingleton<SharedRecipeImpact>();
-        services.AddSingleton<ISubAssemblyQueries, SubAssemblyQueries>();
-        services.AddSingleton<ISubAssemblyEditor>(provider => new SubAssemblyEditor(
-            provider.GetRequiredService<ISubAssemblyRepository>(),
-            provider.GetRequiredService<IValidator<SubAssembly>>(),
+        services.AddSingleton<ISubRecipeQueries, SubRecipeQueries>();
+        services.AddSingleton<ISubRecipeEditor>(provider => new SubRecipeEditor(
+            provider.GetRequiredService<ISubRecipeRepository>(),
+            provider.GetRequiredService<IValidator<SubRecipe>>(),
             provider.GetRequiredService<VersionedSaves>(),
             provider.GetRequiredService<SharedRecipeImpact>()));
-        services.AddSingleton<ISubAssemblyRoleEditor, SubAssemblyRoleEditor>();
+        services.AddSingleton<ISubRecipeRoleEditor, SubRecipeRoleEditor>();
         services.AddSingleton<MaterialCostShares>();
         services.AddSingleton<IRawMaterialQueries>(provider => new RawMaterialQueries(
             provider.GetRequiredService<IUnitOfWork>(),
@@ -218,8 +218,8 @@ public static class ServiceRegistration
             provider.GetRequiredService<IRawMaterialPriceHistoryRepository>(),
             provider.GetRequiredService<IRawMaterialBrandPriceRepository>(),
             provider.GetRequiredService<IIngredientBomLineRepository>(),
-            provider.GetRequiredService<ISubAssemblyRepository>(),
-            provider.GetRequiredService<ISubAssemblyLineRepository>(),
+            provider.GetRequiredService<ISubRecipeRepository>(),
+            provider.GetRequiredService<ISubRecipeLineRepository>(),
             provider.GetRequiredService<IRawMaterialCategoryRepository>(),
             provider.GetRequiredService<IUnitOfMeasureRepository>(),
             provider.GetRequiredService<ICostingDefaultsRepository>(),

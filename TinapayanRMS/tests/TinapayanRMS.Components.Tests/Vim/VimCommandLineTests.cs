@@ -30,7 +30,7 @@ public class VimCommandLineTests
     [Test]
     [Arguments("ra", AppScreen.RawMaterials)]
     [Arguments("raw", AppScreen.RawMaterials)]
-    [Arguments("sub", AppScreen.SubAssemblies)]
+    [Arguments("sub", AppScreen.SubRecipes)]
     [Arguments("pro", AppScreen.Products)]
     [Arguments("products", AppScreen.Products)]
     [Arguments("rep", AppScreen.Reports)]

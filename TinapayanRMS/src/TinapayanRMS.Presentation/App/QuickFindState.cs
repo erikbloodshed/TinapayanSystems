@@ -9,14 +9,14 @@ namespace TinapayanRMS.Presentation.App;
 
 /// <summary>
 /// One record Find can open: the screen it's on and its id there, its name, what it is ("Raw Material", "Made Ingredient",
-/// "Sub-Assembly", "Product") and its category, or a sub-assembly's role.
+/// "Sub-Recipe", "Product") and its category, or a sub-recipe's role.
 /// </summary>
 public sealed record QuickFindResult(AppScreen Screen, int Id, string Name, string Kind, string? Group);
 
 /// <summary>
 /// Find (Ctrl+K): one box over the names of every raw material,
-/// standalone sub-assembly and product, whatever screen is showing, and the record picked opened on its own screen as a link
-/// from another screen opens one, by its address. A sub-assembly a product owns isn't one: it's opened with its product. The
+/// standalone sub-recipe and product, whatever screen is showing, and the record picked opened on its own screen as a link
+/// from another screen opens one, by its address. A sub-recipe a product owns isn't one: it's opened with its product. The
 /// records are read each time the dialog opens (<see cref="LoadCommand"/>), so a name saved since is found.
 /// </summary>
 public sealed class QuickFindState : ScreenState
@@ -109,12 +109,12 @@ public sealed class QuickFindState : ScreenState
 
     private async Task LoadAsync()
     {
-        var (rawMaterials, subAssemblies, products) = await _queries.ReadAsync(CancellationToken.None);
+        var (rawMaterials, subRecipes, products) = await _queries.ReadAsync(CancellationToken.None);
         _records =
         [
             .. rawMaterials.Select(m => new QuickFindResult(
                 AppScreen.RawMaterials, m.Id, m.Name, m.Source == RawMaterialSource.Made ? "Made Ingredient" : "Raw Material", m.Category?.Name)),
-            .. subAssemblies.Select(s => new QuickFindResult(AppScreen.SubAssemblies, s.Id, s.Name, "Sub-Assembly", s.Role?.Name)),
+            .. subRecipes.Select(s => new QuickFindResult(AppScreen.SubRecipes, s.Id, s.Name, "Sub-Recipe", s.Role?.Name)),
             .. products.Select(p => new QuickFindResult(AppScreen.Products, p.Id, p.Name, "Product", p.Category?.Name)),
         ];
         Filter();
@@ -131,7 +131,7 @@ public sealed class QuickFindState : ScreenState
 
         SelectedResult = Results.FirstOrDefault();
         ResultsNote = Query.Trim().Length == 0 ? "Type part of a name."
-            : matches.Count == 0 ? $"No raw material, sub-assembly or product is named anything like \"{Query.Trim()}\"."
+            : matches.Count == 0 ? $"No raw material, sub-recipe or product is named anything like \"{Query.Trim()}\"."
             : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
             : null;
     }

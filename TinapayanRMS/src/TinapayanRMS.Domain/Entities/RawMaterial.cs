@@ -37,13 +37,13 @@ public sealed class RawMaterial
     public decimal? TolerancePercent { get; set; }
 
     /// <summary>
-    /// Made only, and required for one: the sub-assembly whose recipe it's made from. The Sub-Assemblies screen
+    /// Made only, and required for one: the sub-recipe whose recipe it's made from. The Sub-Recipes screen
     /// is the one place the recipe is written; the made ingredient adds its own add-ins (IngredientAddInLine) and its
-    /// weight loss on top. Only one kept on the Sub-Assemblies screen, and not a packaging set (SubAssemblyRules.EnsureLinkableByMadeIngredient).
+    /// weight loss on top. Only one kept on the Sub-Recipes screen, and not a packaging set (SubRecipeRules.EnsureLinkableByMadeIngredient).
     /// </summary>
-    public int? SubAssemblyId { get; set; }
+    public int? SubRecipeId { get; set; }
 
-    public SubAssembly? SubAssembly { get; set; }
+    public SubRecipe? SubRecipe { get; set; }
 
     /// <summary>
     /// Linked only: the ingredient this one is a part of, whose cost it takes a share of — egg white
@@ -63,7 +63,7 @@ public sealed class RawMaterial
     /// Packaging only: the unit its quantities and cost are tracked in, chosen per material —
     /// typically a piece for boxes, a length for ribbon. Fixed once the material has prices or
     /// packaging lines, which are all measured against it. Null for an ingredient,
-    /// whose base unit is always the gram: recipes, BOMs and sub-assembly weights all add up grams.
+    /// whose base unit is always the gram: recipes, BOMs and sub-recipe weights all add up grams.
     /// </summary>
     public int? BaseUnitId { get; set; }
 
@@ -71,7 +71,7 @@ public sealed class RawMaterial
 
     /// <summary>
     /// The cost of one base unit (one gram, for an ingredient). Stored rather than computed, matching
-    /// SubAssembly/Product costs elsewhere in the cascade: for Purchased it's the latest price divided
+    /// SubRecipe/Product costs elsewhere in the cascade: for Purchased it's the latest price divided
     /// by the base units in that price's unit, for Made it's a BOM-tree rollup (Phase 6), for Linked a
     /// share of the linked-to ingredient's. Defaults to 0 until priced / given a BOM.
     /// </summary>
@@ -105,7 +105,7 @@ public sealed class RawMaterial
     public int? PreferredSupplierId { get; set; }
 
     /// <summary>
-    /// The cost of one base unit with the buffer on top: what recipes, sub-assemblies, packaging lines and products are
+    /// The cost of one base unit with the buffer on top: what recipes, sub-recipes, packaging lines and products are
     /// costed with, while <see cref="CostPerBaseUnit"/> stays the true cost. For Purchased a fixed amount: the
     /// costed brand's price plus the buffer, set on the first price and whenever the buffer % is typed or
     /// re-applied, and left where it is as prices move, so its buffer drifts and it can fall below the true cost

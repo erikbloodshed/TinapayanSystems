@@ -9,7 +9,7 @@ using TinapayanRMS.Presentation.Trees;
 namespace TinapayanRMS.Components.Tests.Shared;
 
 /// <summary>
-/// FolderTree: the Raw Materials, Sub-Assemblies and Products lists. The screen's state owns the folders, which are
+/// FolderTree: the Raw Materials, Sub-Recipes and Products lists. The screen's state owns the folders, which are
 /// open and the rows picked; the tree draws them and changes them as rows are clicked and keys pressed.
 /// </summary>
 public class FolderTreeTests

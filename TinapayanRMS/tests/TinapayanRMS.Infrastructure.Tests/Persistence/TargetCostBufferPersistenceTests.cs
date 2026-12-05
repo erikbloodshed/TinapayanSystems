@@ -25,8 +25,8 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.06m, bufferedCostPerGram: 0.055m);
         await SetTargetAsync(flourId, 10m);
         var roleId = await AddRoleAsync("Filling");
-        var (_, subAssemblyId) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [(flourId, 1000m)]);
-        (await SubAssemblyCostAsync(subAssemblyId)).Should().Be(55m);
+        var (_, subRecipeId) = await AddProductWithSubRecipeAsync("Pandesal", roleId, [(flourId, 1000m)]);
+        (await SubRecipeCostAsync(subRecipeId)).Should().Be(55m);
 
         var changed = await CreateRepository().ReapplyTargetBuffersAsync([flourId], Cancellation);
 
@@ -36,7 +36,7 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         flour.BufferedCostPerBaseUnit.Should().Be(0.066m);
         flour.CostBufferPercent.Should().Be(10m);
         flour.CostPerBaseUnit.Should().Be(0.06m, "the true cost doesn't move");
-        (await SubAssemblyCostAsync(subAssemblyId)).Should().Be(66m, "the recipes using it are costed at the new buffered cost");
+        (await SubRecipeCostAsync(subRecipeId)).Should().Be(66m, "the recipes using it are costed at the new buffered cost");
     }
 
     [Test]
@@ -143,5 +143,5 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         await dbContext.SaveChangesAsync(Cancellation);
     }
 
-    private async Task<decimal> SubAssemblyCostAsync(int subAssemblyId) => (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost;
+    private async Task<decimal> SubRecipeCostAsync(int subRecipeId) => (await SubRecipeTotalsAsync(subRecipeId)).TotalCost;
 }

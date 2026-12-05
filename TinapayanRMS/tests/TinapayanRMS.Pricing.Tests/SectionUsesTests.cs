@@ -150,9 +150,9 @@ public class SectionUsesTests
         priced.Select(s => s.TotalWeight).Should().Equal(1700m, 500m);
     }
 
-    private static PricedSection Section(int subAssemblyId, string name, IReadOnlyList<SectionLine> lines, UsageAuthoredField authoredField, decimal authoredValue) =>
+    private static PricedSection Section(int subRecipeId, string name, IReadOnlyList<SectionLine> lines, UsageAuthoredField authoredField, decimal authoredValue) =>
         new(
-            subAssemblyId,
+            subRecipeId,
             null,
             null,
             name,

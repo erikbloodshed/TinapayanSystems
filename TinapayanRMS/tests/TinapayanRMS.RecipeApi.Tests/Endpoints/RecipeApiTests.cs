@@ -31,14 +31,14 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 {
     /// <summary>
     /// Flour and water, a 1,500 g Pandesal Dough at 50 g a piece (30 pieces a batch) that Pandesal links, and a Sweet Dough
-    /// on the Sub-Assemblies screen that nothing uses.
+    /// on the Sub-Recipes screen that nothing uses.
     /// </summary>
     private async Task<Bakery> AddBakeryAsync()
     {
         var doughId = await AddRoleAsync("Dough", sortOrder: 2);
         var flourId = await AddIngredientAsync("Flour");
         var waterId = await AddIngredientAsync("Water");
-        var (pandesalId, pandesalDoughId) = await AddProductWithSubAssemblyAsync(
+        var (pandesalId, pandesalDoughId) = await AddProductWithSubRecipeAsync(
             "Pandesal", doughId, [new RecipeLine(flourId, 1000m, IsFormulaBase: true), (waterId, 500m)], weightPerPiece: 50m);
         var sweetDoughId = await AddRecipeAsync("Sweet Dough", [(waterId, 300m), (flourId, 600m)]);
         return new Bakery(flourId, waterId, pandesalId, pandesalDoughId, sweetDoughId);
@@ -57,7 +57,7 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     }
 
     [Test]
-    public async Task The_mixes_are_the_sub_assemblies_with_ingredients_and_never_a_packaging_set()
+    public async Task The_mixes_are_the_sub_recipes_with_ingredients_and_never_a_packaging_set()
     {
         var bakery = await AddBakeryAsync();
         var packagingRoleId = await AddRoleAsync("Packaging", sortOrder: 9, isPackaging: true);
@@ -65,10 +65,10 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await using (var dbContext = CreateDbContext())
         {
             // With an ingredient line, as the app never gives a set: the role alone keeps it out.
-            var set = new SubAssembly { Name = "Gift Set", RoleId = packagingRoleId };
-            dbContext.SubAssemblies.Add(set);
+            var set = new SubRecipe { Name = "Gift Set", RoleId = packagingRoleId };
+            dbContext.SubRecipes.Add(set);
             await dbContext.SaveChangesAsync(Cancellation);
-            dbContext.SubAssemblyLines.Add(new SubAssemblyLine { SubAssemblyId = set.Id, IngredientId = bakery.FlourId, Grams = 5m });
+            dbContext.SubRecipeLines.Add(new SubRecipeLine { SubRecipeId = set.Id, IngredientId = bakery.FlourId, Grams = 5m });
             await dbContext.SaveChangesAsync(Cancellation);
             setId = set.Id;
         }
@@ -267,12 +267,12 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         after.Single().Sections.Single().Lines.Should().Contain(new PlanLine(bakery.FlourId, "Flour", 1200m), "the next answer reads it");
     }
 
-    /// <summary>The flour of a sub-assembly's line changed and committed at once, on a connection of the test's own, as a Save on the app.</summary>
-    private async Task SetGramsAsync(int subAssemblyId, int ingredientId, decimal grams, CancellationToken cancellationToken)
+    /// <summary>The flour of a sub-recipe's line changed and committed at once, on a connection of the test's own, as a Save on the app.</summary>
+    private async Task SetGramsAsync(int subRecipeId, int ingredientId, decimal grams, CancellationToken cancellationToken)
     {
         await using var dbContext = CreateDbContext();
-        await dbContext.SubAssemblyLines
-            .Where(l => l.SubAssemblyId == subAssemblyId && l.IngredientId == ingredientId)
+        await dbContext.SubRecipeLines
+            .Where(l => l.SubRecipeId == subRecipeId && l.IngredientId == ingredientId)
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.Grams, grams), cancellationToken);
     }
 
@@ -431,7 +431,7 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var factory = host.Services.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>();
 
         await using var dbContext = await factory.CreateDbContextAsync(Cancellation);
-        dbContext.SubAssemblyRoles.Add(new SubAssemblyRole { Name = "Glaze" });
+        dbContext.SubRecipeRoles.Add(new SubRecipeRole { Name = "Glaze" });
 
         (await FluentActions.Awaiting(() => dbContext.SaveChangesAsync(Cancellation)).Should().ThrowAsync<DbUpdateException>())
             .WithInnerException<PostgresException>().Which.SqlState.Should().Be(PostgresErrorCodes.ReadOnlySqlTransaction);

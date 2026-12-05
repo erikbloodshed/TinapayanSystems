@@ -164,7 +164,7 @@ public class CategoryPersistenceTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     private async Task<RawMaterial> MadeIngredientAsync(string name, int categoryId) =>
-        new() { Name = name, CategoryId = categoryId, Source = RawMaterialSource.Made, WeightLossPercent = 0m, SubAssemblyId = await AddEmptyRecipeAsync() };
+        new() { Name = name, CategoryId = categoryId, Source = RawMaterialSource.Made, WeightLossPercent = 0m, SubRecipeId = await AddEmptyRecipeAsync() };
 
     /// <summary>Saves the material as it is, past the repository's checks, as one saved before they came in would be.</summary>
     private async Task AddDirectlyAsync(RawMaterial material)

@@ -15,7 +15,7 @@ namespace TinapayanRMS.Presentation.Tests.Products;
 /// The product's packaging on the Products screen, on real repositories: the Packaging tab, which every product has,
 /// with its table of packaging per piece, typed straight into, linked to a packaging set or copied from one or another
 /// product (Link and Copy), and its bulk packaging. Make a Copy on a linked tab makes it the product's own, and Remove
-/// Link takes it out. Add Sub-Assembly never offers packaging. Save writes the link and the lines together.
+/// Link takes it out. Add Sub-Recipe never offers packaging. Save writes the link and the lines together.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
@@ -70,13 +70,13 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     });
 
     [Test]
-    public Task Add_Sub_Assembly_never_offers_packaging_which_the_Packaging_tab_takes() => UiThread.RunAsync(async () =>
+    public Task Add_Sub_Recipe_never_offers_packaging_which_the_Packaging_tab_takes() => UiThread.RunAsync(async () =>
     {
         var packagingRoleId = await AddRoleAsync("Packaging", sortOrder: 6, isPackaging: true);
         await AddRoleAsync("Dough", sortOrder: 1);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var otherId = await AddProductAsync("Cream Loaf");
         await new PackagingLineRepository(CreateDbContextFactory())
             .SetLinesAsync(otherId, [(boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
@@ -86,7 +86,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         {
             await state.Recipe.AddUsageCommand.ExecuteAsync(mode);
             state.UsageForm.FormRoleOptions.Select(r => r.Name).Should().Equal("Dough");
-            state.UsageForm.LinkableSubAssemblies.Should().BeEmpty("neither the packaging set nor Cream Loaf's packaging is a recipe section");
+            state.UsageForm.LinkableSubRecipes.Should().BeEmpty("neither the packaging set nor Cream Loaf's packaging is a recipe section");
         }
     });
 
@@ -96,8 +96,8 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var ribbonId = await AddPackagingAsync("Ribbon", 0.05m, "cm");
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m), (ribbonId, null, 30m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m), (ribbonId, null, 30m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await AddProductAsync("Cream Loaf");
         var state = await CreateLoadedStateAsync();
@@ -105,7 +105,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await Settle.UntilAsync(state, () => state.SelectedProduct?.Id == productId && state.AreDetailsReady, () => $"selected={state.SelectedProduct?.Id}, ready={state.AreDetailsReady}");
         state.Recipe.RecipeTabs.Should().Equal(state.Recipe.PackagingTab);
 
-        // Link offers only the Sub-Assemblies screen's packaging sets, never another product's packaging.
+        // Link offers only the Sub-Recipes screen's packaging sets, never another product's packaging.
         await state.Packaging.StartLinkingCommand.ExecuteAsync();
         state.Packaging.IsPickingSource.Should().BeTrue();
         state.Packaging.SourceOptions.Select(o => o.PackagingSourceName).Should().Equal("Gift Box Set — packaging set");
@@ -115,7 +115,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.Packaging.IsPickingSource.Should().BeFalse();
         state.Packaging.IsPackagingLinked.Should().BeTrue();
         state.Packaging.IsPackagingEditable.Should().BeFalse();
-        state.Packaging.PackagingLinkedToText.Should().Be("Linked to Gift Box Set (Sub-Assemblies)");
+        state.Packaging.PackagingLinkedToText.Should().Be("Linked to Gift Box Set (Sub-Recipes)");
         state.Costing.Costs.Packaging.Should().Be(31.5m, "one set per piece: a ₱30 box and 30 cm of ribbon at ₱0.05");
 
         await state.SaveCommand.ExecuteAsync();
@@ -124,7 +124,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await using (var dbContext = CreateDbContext())
         {
             var link = await dbContext.PackagingLinks.SingleAsync(Cancellation);
-            (link.ProductId, link.LinkedSubAssemblyId, link.LinkedProductId).Should().Be((productId, setId, null));
+            (link.ProductId, link.LinkedSubRecipeId, link.LinkedProductId).Should().Be((productId, setId, null));
             (await dbContext.PackagingLines.CountAsync(Cancellation)).Should().Be(0, "a link has no lines of its own");
         }
 
@@ -143,8 +143,8 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var bagId = await AddPackagingAsync("Bag", 1m);
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var sourceId = await AddProductAsync("Cream Loaf");
         await new PackagingLineRepository(CreateDbContextFactory())
             .SetLinesAsync(sourceId, [(boxId, null, PackagingLineAuthoredField.QtyPerUnit, 2m)], Cancellation);
@@ -214,10 +214,10 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
         var state = await CreateLoadedStateAsync();
         state.Pick(state.Products.Single());
         await Settle.UntilAsync(state, () => state.Packaging.LineEdits.Count == 1, () => $"lines={state.Packaging.LineEdits.Count}");
@@ -241,34 +241,34 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     });
 
     // The view's load reads every open tab's linked packaging together: each tab still showing its link as saved shows its
-    // set's lines and name as they're saved now, with nothing to save, as they were saved on the Sub-Assemblies screen, not
+    // set's lines and name as they're saved now, with nothing to save, as they were saved on the Sub-Recipes screen, not
     // typed here; and one whose set didn't change keeps its rows.
     [Test]
     public Task Each_tab_linking_a_packaging_set_shows_its_lines_as_saved_now_after_a_load() => UiThread.RunAsync(async () =>
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
-        var sets = new SubAssemblyRepository(CreateDbContextFactory());
+        var sets = new SubRecipeRepository(CreateDbContextFactory());
         var giftSetId = await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var partySetId = await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Party Box Set", RoleId = packagingRoleId }, [(boxId, null, 2m)], Cancellation);
+            new SubRecipe { Name = "Party Box Set", RoleId = packagingRoleId }, [(boxId, null, 2m)], Cancellation);
         var giftId = await AddProductAsync("Ensaymada");
         var partyId = await AddProductAsync("Mamon");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(giftId, giftSetId, Cancellation);
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(partyId, partySetId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(giftId, giftSetId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(partyId, partySetId, Cancellation);
         var view = (await CreateLoadedStateAsync()).View;
         var gift = await OpenKeptAsync(view, giftId);
         var party = await OpenKeptAsync(view, partyId);
         var partyRow = party.Packaging.LineEdits.Single();
 
         await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Id = giftSetId, Name = "Gift Box Set Deluxe", RoleId = packagingRoleId }, [(boxId, null, 3m)], Cancellation);
+            new SubRecipe { Id = giftSetId, Name = "Gift Box Set Deluxe", RoleId = packagingRoleId }, [(boxId, null, 3m)], Cancellation);
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(gift, () => gift.Packaging.LineEdits.Single().QtyPerUnit == 3m, () => $"qty={gift.Packaging.LineEdits.Single().QtyPerUnit}");
 
-        gift.Packaging.PackagingLinkedToText.Should().Be("Linked to Gift Box Set Deluxe (Sub-Assemblies)");
-        gift.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Assemblies screen, not typed here");
+        gift.Packaging.PackagingLinkedToText.Should().Be("Linked to Gift Box Set Deluxe (Sub-Recipes)");
+        gift.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Recipes screen, not typed here");
         gift.HasUnsavedChanges.Should().BeFalse();
         party.Packaging.LineEdits.Should().ContainSingle().Which.Should().BeSameAs(partyRow, "its set didn't change, so its rows stay");
         partyRow.QtyPerUnit.Should().Be(2m);
@@ -288,11 +288,11 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
-        var sets = new SubAssemblyRepository(CreateDbContextFactory());
+        var sets = new SubRecipeRepository(CreateDbContextFactory());
         var setId = await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+            new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
         var view = (await CreateLoadedStateAsync()).View;
         var form = await OpenKeptAsync(view, productId);
         var recorder = (IUndoRecorder)form;
@@ -301,7 +301,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         recorder.EndUndoStep();
 
         await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Id = setId, Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 3m)], Cancellation);
+            new SubRecipe { Id = setId, Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 3m)], Cancellation);
         await view.LoadCommand.ExecuteAsync();
         form.SaveCommand.CanExecute().Should().BeTrue("the new name is still to be saved");
 
@@ -324,14 +324,14 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     }
 
     [Test]
-    public Task Move_to_Sub_Assemblies_on_the_Packaging_tab_saves_its_lines_as_a_set_and_links_it() => UiThread.RunAsync(async () =>
+    public Task Move_to_Sub_Recipes_on_the_Packaging_tab_saves_its_lines_as_a_set_and_links_it() => UiThread.RunAsync(async () =>
     {
         await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var state = await OpenWithOwnPackagingAsync(boxId);
         state.Packaging.CanMovePackaging.Should().BeTrue("the lines are the product's own");
 
-        await state.Packaging.MoveToSubAssembliesCommand.ExecuteAsync();
+        await state.Packaging.MoveToSubRecipesCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
         state.Packaging.IsPackagingMoving.Should().BeTrue("the badge says Save moves it");
@@ -347,27 +347,27 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await Settle.UntilAsync(state, () => state.Packaging.IsPackagingLinked && state.Packaging.LineEdits.Count == 1, () => $"linked={state.Packaging.IsPackagingLinked}");
         state.Packaging.IsPackagingMoving.Should().BeFalse();
         state.Packaging.IsPackagingLinkedToSet.Should().BeTrue();
-        state.Packaging.PackagingLinkedToText.Should().Be("Linked to Ensaymada Packaging (Sub-Assemblies)");
-        state.Packaging.IsPackagingEditable.Should().BeFalse("a linked set's lines are kept on the Sub-Assemblies screen");
+        state.Packaging.PackagingLinkedToText.Should().Be("Linked to Ensaymada Packaging (Sub-Recipes)");
+        state.Packaging.IsPackagingEditable.Should().BeFalse("a linked set's lines are kept on the Sub-Recipes screen");
         state.Packaging.CanMovePackaging.Should().BeFalse();
         state.Costing.Costs.Packaging.Should().Be(60m, "one set per piece, as the lines were: two ₱30 boxes");
 
         await using var dbContext = CreateDbContext();
-        var set = await dbContext.SubAssemblies.SingleAsync(Cancellation);
+        var set = await dbContext.SubRecipes.SingleAsync(Cancellation);
         (set.Name, set.OwnerProductId).Should().Be(("Ensaymada Packaging", (int?)null));
-        (await dbContext.SubAssemblyPackagingLines.SingleAsync(Cancellation)).QtyPerSet.Should().Be(2m);
-        (await dbContext.PackagingLinks.SingleAsync(Cancellation)).LinkedSubAssemblyId.Should().Be(set.Id);
+        (await dbContext.SubRecipePackagingLines.SingleAsync(Cancellation)).QtyPerSet.Should().Be(2m);
+        (await dbContext.PackagingLinks.SingleAsync(Cancellation)).LinkedSubRecipeId.Should().Be(set.Id);
         (await dbContext.PackagingLines.CountAsync(Cancellation)).Should().Be(0);
     });
 
     [Test]
-    public Task Undoing_Move_to_Sub_Assemblies_on_the_Packaging_tab_keeps_its_lines_the_products_own_and_stops_offering_Save() => UiThread.RunAsync(async () =>
+    public Task Undoing_Move_to_Sub_Recipes_on_the_Packaging_tab_keeps_its_lines_the_products_own_and_stops_offering_Save() => UiThread.RunAsync(async () =>
     {
         await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var state = await OpenWithOwnPackagingAsync(boxId);
 
-        await state.Packaging.MoveToSubAssembliesCommand.ExecuteAsync();
+        await state.Packaging.MoveToSubRecipesCommand.ExecuteAsync();
         state.SaveCommand.CanExecute().Should().BeTrue();
 
         state.TryUndo().Should().BeTrue();
@@ -381,7 +381,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     });
 
     [Test]
-    public Task Move_to_Sub_Assemblies_with_no_packaging_lines_is_refused_with_a_message() => UiThread.RunAsync(async () =>
+    public Task Move_to_Sub_Recipes_with_no_packaging_lines_is_refused_with_a_message() => UiThread.RunAsync(async () =>
     {
         await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Gift Box", 30m);
@@ -389,7 +389,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.Packaging.SelectedLineEdit = state.Packaging.LineEdits.Single();
         await state.Packaging.RemoveLineCommand.ExecuteAsync();
 
-        await state.Packaging.MoveToSubAssembliesCommand.ExecuteAsync();
+        await state.Packaging.MoveToSubRecipesCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().Contain("at least one");
         state.Packaging.IsPackagingMoving.Should().BeFalse();
@@ -404,7 +404,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await SaveBulkAsync(productId, boxId, productsPerPack: 6);
         var state = await OpenLinkedAsync();
         state.Costing.Costs.Packaging.Should().Be(4m, "a ₱2 wrapper a piece, and a ₱12 box shared by 6");
-        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab isn't a sub-assembly to delete");
+        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab isn't a sub-recipe to delete");
         state.Packaging.RemoveLinkCommand.CanExecute().Should().BeTrue();
 
         await state.Packaging.RemoveLinkCommand.ExecuteAsync();
@@ -540,10 +540,10 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var wrapperId = await AddPackagingAsync("Wrapper", 2m);
         var boxId = await AddPackagingAsync("Box", 12m);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Wrapper Set", RoleId = packagingRoleId }, [(wrapperId, null, 1m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Wrapper Set", RoleId = packagingRoleId }, [(wrapperId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
         return (wrapperId, boxId);
     }
 
@@ -581,9 +581,9 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         var boxId = await AddPackagingAsync("Box of 6", 12m);
         var tapeId = await AddPackagingAsync("Tape", 0.15m, "cm");
         var wrapperId = await AddPackagingAsync("Wrapper", 2m);
-        var sets = new SubAssemblyRepository(CreateDbContextFactory());
+        var sets = new SubRecipeRepository(CreateDbContextFactory());
         var boxSetId = await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m), (tapeId, null, 20m)], Cancellation);
+            new SubRecipe { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m), (tapeId, null, 20m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await new PackagingLineRepository(CreateDbContextFactory()).SetLinesAsync(productId, [(wrapperId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
         var state = await CreateLoadedStateAsync();
@@ -600,7 +600,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.Packaging.IsBulkLinked.Should().BeTrue();
         state.Packaging.IsBulkEditable.Should().BeFalse();
         state.Packaging.RemoveBulkLineCommand.CanExecute().Should().BeFalse();
-        state.Packaging.BulkLinkedToText.Should().Be("Linked to Box of 6 Set (Sub-Assemblies)");
+        state.Packaging.BulkLinkedToText.Should().Be("Linked to Box of 6 Set (Sub-Recipes)");
         state.Packaging.BulkLinkedSetId.Should().Be(boxSetId);
         state.Packaging.BulkEdits.Select(r => (r.PackagingMaterialId, r.QtyPerUnit)).Should().Equal([(boxId, 1m), (tapeId, 20m)]);
         state.Packaging.IsPackagingLinked.Should().BeFalse("the packaging per piece stays the product's own");
@@ -614,7 +614,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await using (var dbContext = CreateDbContext())
         {
             var link = await dbContext.PackagingLinks.SingleAsync(Cancellation);
-            (link.ProductId, link.LinkedSubAssemblyId, link.IsBulk).Should().Be((productId, boxSetId, true));
+            (link.ProductId, link.LinkedSubRecipeId, link.IsBulk).Should().Be((productId, boxSetId, true));
             (await dbContext.PackagingLines.Where(l => l.IsBulk).CountAsync(Cancellation)).Should().Be(0, "a linked bulk packaging has no lines of its own");
             (await dbContext.Products.SingleAsync(p => p.Id == productId, Cancellation)).BulkPackagingQuantity.Should().Be(6);
         }
@@ -634,8 +634,8 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Box of 6", 12m);
-        var boxSetId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+        var boxSetId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await LinkBulkAsync(productId, boxSetId, productsPerPack: 6);
         var state = await CreateLoadedStateAsync();
@@ -679,9 +679,9 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var boxId = await AddPackagingAsync("Box of 6", 12m);
-        var sets = new SubAssemblyRepository(CreateDbContextFactory());
+        var sets = new SubRecipeRepository(CreateDbContextFactory());
         var boxSetId = await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+            new SubRecipe { Name = "Box of 6 Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await LinkBulkAsync(productId, boxSetId, productsPerPack: 6);
         var view = (await CreateLoadedStateAsync()).View;
@@ -695,14 +695,14 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         recorder.EndUndoStep();
 
         await sets.SaveStandalonePackagingAsync(
-            new SubAssembly { Id = boxSetId, Name = "Box of 6 Deluxe", RoleId = packagingRoleId }, [(boxId, null, 2m)], Cancellation);
+            new SubRecipe { Id = boxSetId, Name = "Box of 6 Deluxe", RoleId = packagingRoleId }, [(boxId, null, 2m)], Cancellation);
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(form, () => form.Packaging.BulkEdits.Single().QtyPerUnit == 2m, () => $"qty={form.Packaging.BulkEdits.Single().QtyPerUnit}");
 
-        form.Packaging.BulkLinkedToText.Should().Be("Linked to Box of 6 Deluxe (Sub-Assemblies)");
+        form.Packaging.BulkLinkedToText.Should().Be("Linked to Box of 6 Deluxe (Sub-Recipes)");
         form.TryUndo().Should().BeTrue();
         form.Packaging.BulkEdits.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m, "the set as it's saved now, not as it was");
-        form.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Assemblies screen, not typed here");
+        form.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Recipes screen, not typed here");
     });
 
     /// <summary>Links the product's bulk packaging to <paramref name="setId"/>, a pack holding <paramref name="productsPerPack"/>.</summary>

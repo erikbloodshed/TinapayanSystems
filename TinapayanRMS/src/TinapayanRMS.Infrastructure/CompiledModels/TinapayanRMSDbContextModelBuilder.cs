@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("73d5e952-8bc8-4dd1-951a-35a628c0b754"), entityTypeCount: 30)
+        : base(skipDetectChanges: false, modelId: new Guid("05ea9120-c8e2-463b-9276-d192dc90791d"), entityTypeCount: 30)
     {
     }
 
@@ -31,7 +31,7 @@ public partial class TinapayanRMSDbContextModel
         var productCategory = ProductCategoryEntityType.Create(this);
         var productComponent = ProductComponentEntityType.Create(this);
         var productFolder = ProductFolderEntityType.Create(this);
-        var productSubAssemblyUsage = ProductSubAssemblyUsageEntityType.Create(this);
+        var productSubRecipeUsage = ProductSubRecipeUsageEntityType.Create(this);
         var productTag = ProductTagEntityType.Create(this);
         var productTagLink = ProductTagLinkEntityType.Create(this);
         var productVersion = ProductVersionEntityType.Create(this);
@@ -39,10 +39,10 @@ public partial class TinapayanRMSDbContextModel
         var rawMaterialBrandPrice = RawMaterialBrandPriceEntityType.Create(this);
         var rawMaterialCategory = RawMaterialCategoryEntityType.Create(this);
         var rawMaterialPriceHistory = RawMaterialPriceHistoryEntityType.Create(this);
-        var subAssembly = SubAssemblyEntityType.Create(this);
-        var subAssemblyLine = SubAssemblyLineEntityType.Create(this);
-        var subAssemblyPackagingLine = SubAssemblyPackagingLineEntityType.Create(this);
-        var subAssemblyRole = SubAssemblyRoleEntityType.Create(this);
+        var subRecipe = SubRecipeEntityType.Create(this);
+        var subRecipeLine = SubRecipeLineEntityType.Create(this);
+        var subRecipePackagingLine = SubRecipePackagingLineEntityType.Create(this);
+        var subRecipeRole = SubRecipeRoleEntityType.Create(this);
         var supplier = SupplierEntityType.Create(this);
         var unitOfMeasure = UnitOfMeasureEntityType.Create(this);
         var usageAddInLine = UsageAddInLineEntityType.Create(this);
@@ -56,7 +56,7 @@ public partial class TinapayanRMSDbContextModel
         PackagingLineEntityType.CreateForeignKey2(packagingLine, product);
         PackagingLineEntityType.CreateForeignKey3(packagingLine, unitOfMeasure);
         PackagingLinkEntityType.CreateForeignKey1(packagingLink, product);
-        PackagingLinkEntityType.CreateForeignKey2(packagingLink, subAssembly);
+        PackagingLinkEntityType.CreateForeignKey2(packagingLink, subRecipe);
         PackagingLinkEntityType.CreateForeignKey3(packagingLink, product);
         PriceScenarioLineEntityType.CreateForeignKey1(priceScenarioLine, priceScenario);
         PriceScenarioLineEntityType.CreateForeignKey2(priceScenarioLine, rawMaterial);
@@ -65,8 +65,8 @@ public partial class TinapayanRMSDbContextModel
         ProductComponentEntityType.CreateForeignKey1(productComponent, product);
         ProductComponentEntityType.CreateForeignKey2(productComponent, product);
         ProductFolderEntityType.CreateForeignKey1(productFolder, productFolder);
-        ProductSubAssemblyUsageEntityType.CreateForeignKey1(productSubAssemblyUsage, product);
-        ProductSubAssemblyUsageEntityType.CreateForeignKey2(productSubAssemblyUsage, subAssembly);
+        ProductSubRecipeUsageEntityType.CreateForeignKey1(productSubRecipeUsage, product);
+        ProductSubRecipeUsageEntityType.CreateForeignKey2(productSubRecipeUsage, subRecipe);
         ProductTagLinkEntityType.CreateForeignKey1(productTagLink, product);
         ProductTagLinkEntityType.CreateForeignKey2(productTagLink, productTag);
         ProductVersionEntityType.CreateForeignKey1(productVersion, product);
@@ -74,7 +74,7 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialEntityType.CreateForeignKey2(rawMaterial, rawMaterialCategory);
         RawMaterialEntityType.CreateForeignKey3(rawMaterial, rawMaterial);
         RawMaterialEntityType.CreateForeignKey4(rawMaterial, supplier);
-        RawMaterialEntityType.CreateForeignKey5(rawMaterial, subAssembly);
+        RawMaterialEntityType.CreateForeignKey5(rawMaterial, subRecipe);
         RawMaterialBrandPriceEntityType.CreateForeignKey1(rawMaterialBrandPrice, unitOfMeasure);
         RawMaterialBrandPriceEntityType.CreateForeignKey2(rawMaterialBrandPrice, unitOfMeasure);
         RawMaterialBrandPriceEntityType.CreateForeignKey3(rawMaterialBrandPrice, rawMaterial);
@@ -83,17 +83,17 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialPriceHistoryEntityType.CreateForeignKey2(rawMaterialPriceHistory, unitOfMeasure);
         RawMaterialPriceHistoryEntityType.CreateForeignKey3(rawMaterialPriceHistory, rawMaterial);
         RawMaterialPriceHistoryEntityType.CreateForeignKey4(rawMaterialPriceHistory, supplier);
-        SubAssemblyEntityType.CreateForeignKey1(subAssembly, product);
-        SubAssemblyEntityType.CreateForeignKey2(subAssembly, subAssemblyRole);
-        SubAssemblyLineEntityType.CreateForeignKey1(subAssemblyLine, rawMaterial);
-        SubAssemblyLineEntityType.CreateForeignKey2(subAssemblyLine, subAssembly);
-        SubAssemblyPackagingLineEntityType.CreateForeignKey1(subAssemblyPackagingLine, rawMaterial);
-        SubAssemblyPackagingLineEntityType.CreateForeignKey2(subAssemblyPackagingLine, subAssembly);
-        SubAssemblyPackagingLineEntityType.CreateForeignKey3(subAssemblyPackagingLine, unitOfMeasure);
+        SubRecipeEntityType.CreateForeignKey1(subRecipe, product);
+        SubRecipeEntityType.CreateForeignKey2(subRecipe, subRecipeRole);
+        SubRecipeLineEntityType.CreateForeignKey1(subRecipeLine, rawMaterial);
+        SubRecipeLineEntityType.CreateForeignKey2(subRecipeLine, subRecipe);
+        SubRecipePackagingLineEntityType.CreateForeignKey1(subRecipePackagingLine, rawMaterial);
+        SubRecipePackagingLineEntityType.CreateForeignKey2(subRecipePackagingLine, subRecipe);
+        SubRecipePackagingLineEntityType.CreateForeignKey3(subRecipePackagingLine, unitOfMeasure);
         UsageAddInLineEntityType.CreateForeignKey1(usageAddInLine, rawMaterial);
-        UsageAddInLineEntityType.CreateForeignKey2(usageAddInLine, productSubAssemblyUsage);
-        UsageSectionLineEntityType.CreateForeignKey1(usageSectionLine, subAssembly);
-        UsageSectionLineEntityType.CreateForeignKey2(usageSectionLine, productSubAssemblyUsage);
+        UsageAddInLineEntityType.CreateForeignKey2(usageAddInLine, productSubRecipeUsage);
+        UsageSectionLineEntityType.CreateForeignKey1(usageSectionLine, subRecipe);
+        UsageSectionLineEntityType.CreateForeignKey2(usageSectionLine, productSubRecipeUsage);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         CostingDefaultsEntityType.CreateAnnotations(costingDefaults);
@@ -108,7 +108,7 @@ public partial class TinapayanRMSDbContextModel
         ProductCategoryEntityType.CreateAnnotations(productCategory);
         ProductComponentEntityType.CreateAnnotations(productComponent);
         ProductFolderEntityType.CreateAnnotations(productFolder);
-        ProductSubAssemblyUsageEntityType.CreateAnnotations(productSubAssemblyUsage);
+        ProductSubRecipeUsageEntityType.CreateAnnotations(productSubRecipeUsage);
         ProductTagEntityType.CreateAnnotations(productTag);
         ProductTagLinkEntityType.CreateAnnotations(productTagLink);
         ProductVersionEntityType.CreateAnnotations(productVersion);
@@ -116,10 +116,10 @@ public partial class TinapayanRMSDbContextModel
         RawMaterialBrandPriceEntityType.CreateAnnotations(rawMaterialBrandPrice);
         RawMaterialCategoryEntityType.CreateAnnotations(rawMaterialCategory);
         RawMaterialPriceHistoryEntityType.CreateAnnotations(rawMaterialPriceHistory);
-        SubAssemblyEntityType.CreateAnnotations(subAssembly);
-        SubAssemblyLineEntityType.CreateAnnotations(subAssemblyLine);
-        SubAssemblyPackagingLineEntityType.CreateAnnotations(subAssemblyPackagingLine);
-        SubAssemblyRoleEntityType.CreateAnnotations(subAssemblyRole);
+        SubRecipeEntityType.CreateAnnotations(subRecipe);
+        SubRecipeLineEntityType.CreateAnnotations(subRecipeLine);
+        SubRecipePackagingLineEntityType.CreateAnnotations(subRecipePackagingLine);
+        SubRecipeRoleEntityType.CreateAnnotations(subRecipeRole);
         SupplierEntityType.CreateAnnotations(supplier);
         UnitOfMeasureEntityType.CreateAnnotations(unitOfMeasure);
         UsageAddInLineEntityType.CreateAnnotations(usageAddInLine);

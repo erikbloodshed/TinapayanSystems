@@ -14,8 +14,8 @@ namespace TinapayanRMS.Presentation.Tests.Printing;
 /// </summary>
 public class ProductPrintoutTests
 {
-    private static readonly SubAssemblyRole Dough = new() { Id = 1, Name = "Dough", SortOrder = 1 };
-    private static readonly SubAssemblyRole Glaze = new() { Id = 2, Name = "Glaze", SortOrder = 2 };
+    private static readonly SubRecipeRole Dough = new() { Id = 1, Name = "Dough", SortOrder = 1 };
+    private static readonly SubRecipeRole Glaze = new() { Id = 2, Name = "Glaze", SortOrder = 2 };
 
     private static RawMaterial Ingredient(string name, decimal costPerGram) => new() { Name = name, BufferedCostPerBaseUnit = costPerGram };
 
@@ -66,7 +66,7 @@ public class ProductPrintoutTests
 
         var section = PrintedSection.From(usage.ToPriced(), CostBasis.Buffered);
 
-        section.Source.Should().Be("Variety Bread Dough, from Sub-Assemblies");
+        section.Source.Should().Be("Variety Bread Dough, from Sub-Recipes");
         section.AddIns.Should().Equal(new PrintedLine("Ube Flavouring", 20m, 2m, CostPerGram: 0.5m, 10m));
         (section.TotalWeight, section.TotalPercent, section.BatchCost).Should().Be((1620m, (decimal?)162m, 60m), "the add-ins are part of the batch");
     }
@@ -155,9 +155,9 @@ public class ProductPrintoutTests
 
         var packaging = PrintedPackaging.From(
             [new PackagingLineRow(box, 1m).ToPriced(), new PackagingLineRow(ribbon, 0.5m, metre).ToPriced(), new PackagingLineRow().ToPriced()],
-            linkedTo: "Linked to Gift Box Set (Sub-Assemblies)");
+            linkedTo: "Linked to Gift Box Set (Sub-Recipes)");
 
-        packaging.LinkedTo.Should().Be("Linked to Gift Box Set (Sub-Assemblies)");
+        packaging.LinkedTo.Should().Be("Linked to Gift Box Set (Sub-Recipes)");
         packaging.Lines.Should().Equal(
             new PrintedPackagingLine("Gift Box", 1m, "pc", 30m, 30m),
             new PrintedPackagingLine("Ribbon", 0.5m, "m", 5m, 2.5m));

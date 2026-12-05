@@ -89,7 +89,7 @@ const [port, command, ...args] = process.argv.slice(2);
 // folders in view-state.json, as any pick does. Returns the exit code: 1 when anything failed. Quiet, it prints only
 // what failed.
 async function smoke(page, quiet) {
-  const screens = ['raw-materials', 'sub-assemblies', 'products', 'reports', 'price-simulator'];
+  const screens = ['raw-materials', 'sub-recipes', 'products', 'reports', 'price-simulator'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];
@@ -159,7 +159,7 @@ async function smoke(page, quiet) {
     }
   }
 
-  for (const screen of ['raw-materials', 'sub-assemblies', 'products']) {
+  for (const screen of ['raw-materials', 'sub-recipes', 'products']) {
     await page.evaluate(to => window.Blazor.navigateTo(to), screen);
     await settle();
     // With every folder closed no record shows: one is opened, a few at most, as a person would.

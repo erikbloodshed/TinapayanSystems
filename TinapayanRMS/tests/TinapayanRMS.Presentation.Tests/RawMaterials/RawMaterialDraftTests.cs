@@ -13,7 +13,7 @@ namespace TinapayanRMS.Presentation.Tests.RawMaterials;
 /// <summary>
 /// The Raw Materials draft on its own, with no database and no screen (docs/adr/0006): random sequences of what a user does
 /// to a new material (its name, type, source, category, weight loss, a link and its shares, a base unit, the cost buffer and
-/// preferred brand, brand prices, the unit the buffered cost is shown in, a made ingredient's sub-assembly and add-ins), each an undo step, with
+/// preferred brand, brand prices, the unit the buffered cost is shown in, a made ingredient's sub-recipe and add-ins), each an undo step, with
 /// undos, redos and Saves among them, loads that bring fresh copies of what it refers to, renamed or repriced or not, and
 /// Settings' cost buffer for a new material read again, moved or not.
 /// After every step the draft is where its history says it is, the dirty check says whether it would save differently from
@@ -110,11 +110,11 @@ public class RawMaterialDraftTests
     }
 
     [Test]
-    public void A_made_ingredients_totals_take_its_sub_assemblys_lines_less_the_weight_loss()
+    public void A_made_ingredients_totals_take_its_sub_recipes_lines_less_the_weight_loss()
     {
         var world = new World();
         world.Apply(new PickSource(1));
-        world.Apply(new PickSubAssembly(0));
+        world.Apply(new PickSubRecipe(0));
 
         var (grams, _) = IngredientBomRules.CalculateCost([(500m, 0.42m * 1.1m), (100m, 0.09m * 1.1m)], 3m);
         world.Draft.Recipe.BomTotalWeight.Should().Be(grams);
@@ -233,7 +233,7 @@ public class RawMaterialDraftTests
     /// <summary>The unit the buffered cost is shown in (Per): the base unit, a standard unit or a priced pack, by its place.</summary>
     private sealed record PickPer(int Index) : Step;
 
-    private sealed record PickSubAssembly(int Index) : Step;
+    private sealed record PickSubRecipe(int Index) : Step;
 
     private sealed record AddAddIn(int Ingredient, int Grams) : Step;
 
@@ -249,7 +249,7 @@ public class RawMaterialDraftTests
     private sealed record Save : Step;
 
     /// <summary>
-    /// The view's load: fresh copies of the categories, materials, units and sub-assemblies, as saved elsewhere since:
+    /// The view's load: fresh copies of the categories, materials, units and sub-recipes, as saved elsewhere since:
     /// repriced, renamed, both or neither.
     /// </summary>
     private sealed record Load(bool CostsChanged, bool Renamed) : Step;
@@ -286,7 +286,7 @@ public class RawMaterialDraftTests
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 2], (row, index) => (Step)new PickSupplier(row, index)),
             Gen.Int[0, 2].Select(index => (Step)new PickPreferredSupplier(index)),
             Gen.Int[0, 9].Select(index => (Step)new PickPer(index)),
-            Gen.Int[0, 1].Select(index => (Step)new PickSubAssembly(index)),
+            Gen.Int[0, 1].Select(index => (Step)new PickSubRecipe(index)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[0, 500], (ingredient, grams) => (Step)new AddAddIn(ingredient, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 500], (row, grams) => (Step)new TypeAddInGrams(row, grams)),
             Gen.Int[0, 9].Select(row => (Step)new RemoveAddIn(row)))),
@@ -296,22 +296,22 @@ public class RawMaterialDraftTests
         (2, Gen.Select(Gen.Bool, Gen.Bool, (costs, renamed) => (Step)new Load(costs, renamed))),
         (2, Gen.Int[5, 15].Select(percent => (Step)new MoveDefault(percent))));
 
-    /// <summary>The lines each of the sub-assemblies a made ingredient can be made from has, as saved: (ingredient, grams).</summary>
-    private static readonly Dictionary<int, (int Ingredient, decimal Grams)[]> SubAssemblyLines = new()
+    /// <summary>The lines each of the sub-recipes a made ingredient can be made from has, as saved: (ingredient, grams).</summary>
+    private static readonly Dictionary<int, (int Ingredient, decimal Grams)[]> SubRecipeLines = new()
     {
         [41] = [(23, 500m), (22, 100m)],
         [42] = [(22, 300m), (21, 50m)],
     };
 
     /// <summary>
-    /// A new material's draft as a form holds it: the view's lists it reads, the sub-assembly's lines read as a pick or a load
+    /// A new material's draft as a form holds it: the view's lists it reads, the sub-recipe's lines read as a pick or a load
     /// shows another (RawMaterialForm.LoadRecipeLinesAsync), an undo history over it recording only the user's steps and
     /// measuring what a Save would write as the form does (SavesSameAs), and beside it a model of that history.
     /// </summary>
     private sealed class World : IRawMaterialDraftHost
     {
-        /// <summary>The view's sub-assemblies, which its load merges before the draft rebases (RawMaterialsState.SubAssemblyOptions).</summary>
-        private readonly ObservableCollection<SubAssembly> _subAssemblies = [];
+        /// <summary>The view's sub-recipes, which its load merges before the draft rebases (RawMaterialsState.SubRecipeOptions).</summary>
+        private readonly ObservableCollection<SubRecipe> _subRecipes = [];
         private readonly UndoModel<RawMaterialFormSnapshot> _model;
         private bool _restoring;
         private int _loads;
@@ -328,14 +328,14 @@ public class RawMaterialDraftTests
             Load(costsChanged: false, renamed: false);
             Draft = new RawMaterialDraft(
                 this,
-                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subAssemblies, ListedSuppliers.Of("Mill A", "Mill B")),
+                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subRecipes, ListedSuppliers.Of("Mill A", "Mill B")),
                 new RawMaterialRowChecks(_ => { }));
             History = new UndoHistory<RawMaterialFormSnapshot>(
                 () => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.SavesSameAs(b));
             Draft.Changed += History.RefreshDirty;
 
-            // As the form reads the recipe's lines: whenever the pick shows another sub-assembly, and on every load.
-            Draft.Recipe.SubAssemblies.Subscribe(ReadRecipeLines);
+            // As the form reads the recipe's lines: whenever the pick shows another sub-recipe, and on every load.
+            Draft.Recipe.SubRecipes.Subscribe(ReadRecipeLines);
 
             Draft.Rebase(null, null, null, null);
             Draft.Clear(RawMaterialType.Ingredient, categoryId: null, RawMaterialSource.Purchased, _defaultBuffer);
@@ -367,10 +367,10 @@ public class RawMaterialDraftTests
                     var before = draft.Capture(0);
                     Load(load.CostsChanged, load.Renamed);
                     _restoring = true;
-                    draft.Rebase(before.CategoryId, before.LinkedToId, before.SubAssemblyId, before.BaseUnitId);
+                    draft.Rebase(before.CategoryId, before.LinkedToId, before.SubRecipeId, before.BaseUnitId);
 
-                    // The form reads the picked sub-assembly's lines on every load (RawMaterialForm's load), not only on a new pick.
-                    ReadRecipeLines(draft.Recipe.SubAssembly);
+                    // The form reads the picked sub-recipe's lines on every load (RawMaterialForm's load), not only on a new pick.
+                    ReadRecipeLines(draft.Recipe.SubRecipe);
                     _restoring = false;
                     draft.Capture(0).SavesSameAs(before).Should().BeTrue($"{load} re-points the draft, changing nothing it saves");
                     ShouldReferToTheFreshCopies(load);
@@ -446,11 +446,11 @@ public class RawMaterialDraftTests
             (recipe.BomTotalWeight, recipe.BomTotalCost).Should().Be((grams, rows.Sum(l => l.Cost)), $"{when}, the totals follow the lines and the weight loss");
         }
 
-        /// <summary>The picked sub-assembly's lines as saved, each at the screen's copy of its ingredient, into the recipe (RawMaterialForm.LoadRecipeLinesAsync).</summary>
-        private void ReadRecipeLines(SubAssembly? subAssembly) =>
-            Draft.Recipe.ShowLines(subAssembly is null ? [] : [.. SubAssemblyLines[subAssembly.Id].Select(l => new SubAssemblyLine
+        /// <summary>The picked sub-recipe's lines as saved, each at the screen's copy of its ingredient, into the recipe (RawMaterialForm.LoadRecipeLinesAsync).</summary>
+        private void ReadRecipeLines(SubRecipe? subRecipe) =>
+            Draft.Recipe.ShowLines(subRecipe is null ? [] : [.. SubRecipeLines[subRecipe.Id].Select(l => new SubRecipeLine
             {
-                SubAssemblyId = subAssembly.Id, IngredientId = l.Ingredient, Ingredient = Ingredients.Single(m => m.Id == l.Ingredient), Grams = l.Grams,
+                SubRecipeId = subRecipe.Id, IngredientId = l.Ingredient, Ingredient = Ingredients.Single(m => m.Id == l.Ingredient), Grams = l.Grams,
             })]);
 
         private bool Move(bool moved, RawMaterialFormSnapshot snapshot)
@@ -516,13 +516,13 @@ public class RawMaterialDraftTests
                 linkedTo.Should().BeSameAs(Ingredients.Single(m => m.Id == linkedTo.Id), $"after {load}, the linked ingredient is the load's copy");
             }
 
-            // The picker's options keep a sub-assembly whose values didn't change (CollectionMerge.MergeFrom), so it's known by
+            // The picker's options keep a sub-recipe whose values didn't change (CollectionMerge.MergeFrom), so it's known by
             // what it shows: the name saved now.
-            if (draft.Recipe.SubAssembly is { } subAssembly)
+            if (draft.Recipe.SubRecipe is { } subRecipe)
             {
-                (subAssembly.Name, subAssembly.Role?.Name).Should().Be(
-                    (_subAssemblies.Single(s => s.Id == subAssembly.Id).Name, _subAssemblies.Single(s => s.Id == subAssembly.Id).Role?.Name),
-                    $"after {load}, the sub-assembly shows as it's saved now");
+                (subRecipe.Name, subRecipe.Role?.Name).Should().Be(
+                    (_subRecipes.Single(s => s.Id == subRecipe.Id).Name, _subRecipes.Single(s => s.Id == subRecipe.Id).Role?.Name),
+                    $"after {load}, the sub-recipe shows as it's saved now");
             }
 
             foreach (var line in draft.Recipe.Lines.Concat(draft.Recipe.AddIns).Where(l => l.IngredientId is not null))
@@ -615,8 +615,8 @@ public class RawMaterialDraftTests
                     var per = draft.PurchaseCost.BufferedCostUnitOptions;
                     draft.PurchaseCost.BufferedCostUnit = per[index % per.Count];
                     break;
-                case PickSubAssembly(var index) when draft.IsEditingMade:
-                    draft.Recipe.PickSubAssembly(draft.Recipe.SubAssemblyOptions[index]);
+                case PickSubRecipe(var index) when draft.IsEditingMade:
+                    draft.Recipe.PickSubRecipe(draft.Recipe.SubRecipeOptions[index]);
                     break;
                 case AddAddIn(var ingredient, var grams) when draft.IsEditingMade:
                     var line = draft.Recipe.NewAddIn();
@@ -633,7 +633,7 @@ public class RawMaterialDraftTests
             }
         }
 
-        /// <summary>Fresh copies of the categories, materials, units of measure and sub-assemblies, in place of the ones held.</summary>
+        /// <summary>Fresh copies of the categories, materials, units of measure and sub-recipes, in place of the ones held.</summary>
         private void Load(bool costsChanged, bool renamed)
         {
             var factor = costsChanged ? 1m + (++_loads % 3) * 0.25m : 1m;
@@ -660,10 +660,10 @@ public class RawMaterialDraftTests
                 });
             }
 
-            _subAssemblies.Clear();
-            var filling = new SubAssemblyRole { Id = 31, Name = "Filling" + suffix };
-            _subAssemblies.Add(new SubAssembly { Id = 41, Name = "Butter Icing Base" + suffix, RoleId = filling.Id, Role = filling });
-            _subAssemblies.Add(new SubAssembly { Id = 42, Name = "Custard Base" + suffix, RoleId = filling.Id, Role = filling });
+            _subRecipes.Clear();
+            var filling = new SubRecipeRole { Id = 31, Name = "Filling" + suffix };
+            _subRecipes.Add(new SubRecipe { Id = 41, Name = "Butter Icing Base" + suffix, RoleId = filling.Id, Role = filling });
+            _subRecipes.Add(new SubRecipe { Id = 42, Name = "Custard Base" + suffix, RoleId = filling.Id, Role = filling });
         }
 
         RawMaterial? IRawMaterialDraftHost.SelectedRawMaterial => null;

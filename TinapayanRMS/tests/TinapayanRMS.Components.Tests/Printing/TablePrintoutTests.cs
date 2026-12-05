@@ -10,7 +10,7 @@ using TinapayanRMS.Pricing;
 namespace TinapayanRMS.Components.Tests.Printing;
 
 /// <summary>
-/// Printouts of tables (a Reports table, a sub-assembly) and a product's costing to Excel: the table printed under its
+/// Printouts of tables (a Reports table, a sub-recipe) and a product's costing to Excel: the table printed under its
 /// title with its figures at the right and its total once; a grid's cells in their columns' formats; the preview's bar
 /// for tables; and the costing workbook's sheets.
 /// </summary>
@@ -89,7 +89,7 @@ public class TablePrintoutTests
         var costing = workbook.Worksheets["Costing"];
         costing.Range["A1"].Text.Should().Be("Component");
         costing.Range["B1"].Text.Should().Be("Per piece");
-        costing.Range["A2"].Text.Should().Be("Sub-assemblies (ingredients)");
+        costing.Range["A2"].Text.Should().Be("Sub-recipes (ingredients)");
         costing.Range["B2"].Number.Should().Be(2.6);
 
         // Under the subtotal, after a blank row, the suggested price beside the current one in the breakdown's columns,

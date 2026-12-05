@@ -1,8 +1,8 @@
 namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 /// <summary>
-/// One ingredient line of a sub-assembly as a caller hands it over: the ingredient, its grams, and whether
-/// it's part of the formula's 100% base (baker's percentage — see <c>SubAssemblyRules.CalculateBakersPercent</c>), and
+/// One ingredient line of a sub-recipe as a caller hands it over: the ingredient, its grams, and whether
+/// it's part of the formula's 100% base (baker's percentage — see <c>SubRecipeRules.CalculateBakersPercent</c>), and
 /// the percentage typed for it when that, rather than its grams, is the figure the user gave.
 /// <para>
 /// The implicit conversion from a plain <c>(IngredientId, Grams)</c> tuple is what lets the many callers

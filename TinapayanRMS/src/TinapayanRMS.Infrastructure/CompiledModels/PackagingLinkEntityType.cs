@@ -56,14 +56,14 @@ public partial class PackagingLinkEntityType
         linkedProductId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         linkedProductId.AddAnnotation("Relational:ColumnName", "linked_product_id");
 
-        var linkedSubAssemblyId = runtimeEntityType.AddProperty(
-            "LinkedSubAssemblyId",
+        var linkedSubRecipeId = runtimeEntityType.AddProperty(
+            "LinkedSubRecipeId",
             typeof(int?),
-            propertyInfo: typeof(PackagingLink).GetProperty("LinkedSubAssemblyId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PackagingLink).GetField("<LinkedSubAssemblyId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            propertyInfo: typeof(PackagingLink).GetProperty("LinkedSubRecipeId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackagingLink).GetField("<LinkedSubRecipeId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
-        linkedSubAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        linkedSubAssemblyId.AddAnnotation("Relational:ColumnName", "linked_sub_assembly_id");
+        linkedSubRecipeId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        linkedSubRecipeId.AddAnnotation("Relational:ColumnName", "linked_sub_recipe_id");
 
         var productId = runtimeEntityType.AddProperty(
             "ProductId",
@@ -84,8 +84,8 @@ public partial class PackagingLinkEntityType
         index.AddAnnotation("Relational:Name", "ix_packaging_links_linked_product_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { linkedSubAssemblyId });
-        index0.AddAnnotation("Relational:Name", "ix_packaging_links_linked_sub_assembly_id");
+            new[] { linkedSubRecipeId });
+        index0.AddAnnotation("Relational:Name", "ix_packaging_links_linked_sub_recipe_id");
 
         var index1 = runtimeEntityType.AddIndex(
             new[] { productId, isBulk },
@@ -115,19 +115,19 @@ public partial class PackagingLinkEntityType
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LinkedSubAssemblyId") },
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LinkedSubRecipeId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
             deleteBehavior: DeleteBehavior.Restrict);
 
-        var linkedSubAssembly = declaringEntityType.AddNavigation("LinkedSubAssembly",
+        var linkedSubRecipe = declaringEntityType.AddNavigation("LinkedSubRecipe",
             runtimeForeignKey,
             onDependent: true,
-            typeof(SubAssembly),
-            propertyInfo: typeof(PackagingLink).GetProperty("LinkedSubAssembly", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PackagingLink).GetField("<LinkedSubAssembly>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            typeof(SubRecipe),
+            propertyInfo: typeof(PackagingLink).GetProperty("LinkedSubRecipe", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PackagingLink).GetField("<LinkedSubRecipe>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_packaging_links_sub_assemblies_linked_sub_assembly_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_packaging_links_sub_recipes_linked_sub_recipe_id");
         return runtimeForeignKey;
     }
 

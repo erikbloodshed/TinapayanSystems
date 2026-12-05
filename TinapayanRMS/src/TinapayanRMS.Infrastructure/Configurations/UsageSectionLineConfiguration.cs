@@ -12,21 +12,21 @@ public sealed class UsageSectionLineConfiguration : IEntityTypeConfiguration<Usa
         builder.ToTable(t => t.HasCheckConstraint("CK_UsageSectionLines_Grams", "grams > 0"));
 
         // Taking the section out of the recipe takes its lines with it, as it takes its add-ins: a Save deletes every usage
-        // of the product before it writes them again (ProductSubAssemblyUsageRepository.SetRecipeAsync).
+        // of the product before it writes them again (ProductSubRecipeUsageRepository.SetRecipeAsync).
         builder.HasOne(l => l.Usage)
             .WithMany()
             .HasForeignKey(l => l.UsageId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // The section it uses is another of the same product's, whose usage (Restrict) keeps its sub-assembly from being
-        // deleted from under it; a Save deletes the usages, and these with them, before any sub-assembly it drops. Only
-        // deleting the product for good reaches this, deleting its own sub-assemblies and its usages in one statement by
+        // The section it uses is another of the same product's, whose usage (Restrict) keeps its sub-recipe from being
+        // deleted from under it; a Save deletes the usages, and these with them, before any sub-recipe it drops. Only
+        // deleting the product for good reaches this, deleting its own sub-recipes and its usages in one statement by
         // their cascades: Restrict, or no action, refused it there, checked before the usages' cascade had taken the lines.
-        builder.HasOne<SubAssembly>()
+        builder.HasOne<SubRecipe>()
             .WithMany()
-            .HasForeignKey(l => l.SectionSubAssemblyId)
+            .HasForeignKey(l => l.SectionSubRecipeId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(l => new { l.UsageId, l.SectionSubAssemblyId }).IsUnique();
+        builder.HasIndex(l => new { l.UsageId, l.SectionSubRecipeId }).IsUnique();
     }
 }

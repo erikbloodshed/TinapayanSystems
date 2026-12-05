@@ -1,7 +1,7 @@
 namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
-/// The naming in place a screen's list does, as in a file explorer, shared by Products, Raw Materials and Sub-Assemblies:
+/// The naming in place a screen's list does, as in a file explorer, shared by Products, Raw Materials and Sub-Recipes:
 /// the row being named (<see cref="Edit"/>), and the rules for what's typed into its box. An empty name, or the name a row
 /// had already, is an Esc; a second commit for the same box, as Enter's box is left, does nothing. What a name typed does,
 /// and what Esc takes away, the screen says.

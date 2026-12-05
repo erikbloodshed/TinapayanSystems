@@ -147,9 +147,9 @@ public sealed record BackupHeader(string DatabaseName, DateTime TakenAt);
 
 /// <summary>
 /// A backup restored into a scratch database and found whole: how many of the app's updates it records, and how many raw
-/// materials, sub-assemblies and products it holds, deleted ones included.
+/// materials, sub-recipes and products it holds, deleted ones included.
 /// </summary>
-public sealed record BackupProof(DatabaseBackup Backup, int Updates, long RawMaterials, long SubAssemblies, long Products);
+public sealed record BackupProof(DatabaseBackup Backup, int Updates, long RawMaterials, long SubRecipes, long Products);
 
 /// <summary>A restore that went through: the safety backup taken before it, and how many app updates the backup needed.</summary>
 public sealed record RestoredBackup(DatabaseBackup SafetyBackup, int UpdatesApplied);

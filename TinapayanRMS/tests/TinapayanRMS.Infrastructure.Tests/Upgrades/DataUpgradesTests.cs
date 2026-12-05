@@ -41,8 +41,12 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         string[] migrations;
         await using (var back = CreateDbContext())
         {
+            // Every upgrade recorded first, so migrating back makes none: they're written against today's model, which
+            // names the sub-recipes' tables as they've been since RenameSubAssemblyToSubRecipe, after DropLegacyColumns.
+            await back.Database.MigrateAsync(Cancellation);
             migrations = [.. back.Database.GetMigrations()];
-            await back.GetService<IMigrator>().MigrateAsync(migrations[^2], cancellationToken: Cancellation);
+            var drop = Array.FindIndex(migrations, m => m.EndsWith("_DropLegacyColumns", StringComparison.Ordinal));
+            await back.GetService<IMigrator>().MigrateAsync(migrations[drop - 1], cancellationToken: Cancellation);
             await back.DataUpgrades.ExecuteDeleteAsync(Cancellation); // what migrating back's seeding recorded
         }
 
@@ -76,18 +80,18 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var productId = await AddProductAsync("Spanish Bread");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
                 {
                     SectionLines = [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), 300m, null, 1)],
                 },
-                new NewSubAssemblyDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
-                new NewSubAssemblyDraft(fillingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
+                new NewSubRecipeDraft(spongeRoleId, [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
+                new NewSubRecipeDraft(fillingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
             ],
             []));
         await using (var dbContext = CreateDbContext())
         {
             // As the column came in: unticked everywhere.
-            await dbContext.SubAssemblyRoles.ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, false), Cancellation);
+            await dbContext.SubRecipeRoles.ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, false), Cancellation);
             await DataUpgrades.RunAsync(dbContext, Cancellation);
         }
 
@@ -96,8 +100,8 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         // Made once: a role ticked or unticked since stays as it is.
         await using (var dbContext = CreateDbContext())
         {
-            await dbContext.SubAssemblyRoles.Where(r => r.Id == fillingRoleId).ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, true), Cancellation);
-            await dbContext.SubAssemblyRoles.Where(r => r.Id == spongeRoleId).ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, false), Cancellation);
+            await dbContext.SubRecipeRoles.Where(r => r.Id == fillingRoleId).ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, true), Cancellation);
+            await dbContext.SubRecipeRoles.Where(r => r.Id == spongeRoleId).ExecuteUpdateAsync(set => set.SetProperty(r => r.CanGoIntoOtherSections, false), Cancellation);
             await DataUpgrades.RunAsync(dbContext, Cancellation);
         }
 
@@ -107,7 +111,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     private async Task<List<string>> TickedRolesAsync()
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblyRoles.Where(r => r.CanGoIntoOtherSections).OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
+        return await dbContext.SubRecipeRoles.Where(r => r.CanGoIntoOtherSections).OrderBy(r => r.Name).Select(r => r.Name).ToListAsync(Cancellation);
     }
 
     [Test]
@@ -118,11 +122,11 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         int namedId, plainId, numberedId, keptId, standaloneId;
         await using (var dbContext = CreateDbContext())
         {
-            SubAssembly Add(string name, int? ownerId)
+            SubRecipe Add(string name, int? ownerId)
             {
-                var subAssembly = new SubAssembly { Name = name, RoleId = fillingRoleId, OwnerProductId = ownerId };
-                dbContext.SubAssemblies.Add(subAssembly);
-                return subAssembly;
+                var subRecipe = new SubRecipe { Name = name, RoleId = fillingRoleId, OwnerProductId = ownerId };
+                dbContext.SubRecipes.Add(subRecipe);
+                return subRecipe;
             }
 
             // As they were saved before section names were stored: the label only in the name.
@@ -144,12 +148,12 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         (await SectionNameOfAsync(plainId)).Should().BeNull();
         (await SectionNameOfAsync(numberedId)).Should().BeNull("the number only kept its name apart");
         (await SectionNameOfAsync(keptId)).Should().Be("Pan de Coco", "it went by all of its name, which it keeps");
-        (await SectionNameOfAsync(standaloneId)).Should().BeNull("one on the Sub-Assemblies screen goes by its name");
+        (await SectionNameOfAsync(standaloneId)).Should().BeNull("one on the Sub-Recipes screen goes by its name");
 
         // Made once: a section name changed since stays as it is.
         await using (var dbContext = CreateDbContext())
         {
-            await dbContext.SubAssemblies.Where(s => s.Id == namedId).ExecuteUpdateAsync(set => set.SetProperty(s => s.SectionName, "Purple Yam"), Cancellation);
+            await dbContext.SubRecipes.Where(s => s.Id == namedId).ExecuteUpdateAsync(set => set.SetProperty(s => s.SectionName, "Purple Yam"), Cancellation);
             await DataUpgrades.RunAsync(dbContext, Cancellation);
         }
 
@@ -280,9 +284,9 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         return await dbContext.RawMaterials.Where(m => m.Id == materialId).Select(m => m.TargetCostBufferPercent).SingleAsync(Cancellation);
     }
 
-    private async Task<string?> SectionNameOfAsync(int subAssemblyId)
+    private async Task<string?> SectionNameOfAsync(int subRecipeId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblies.Where(s => s.Id == subAssemblyId).Select(s => s.SectionName).SingleAsync(Cancellation);
+        return await dbContext.SubRecipes.Where(s => s.Id == subRecipeId).Select(s => s.SectionName).SingleAsync(Cancellation);
     }
 }

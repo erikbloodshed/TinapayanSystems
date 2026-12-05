@@ -80,8 +80,8 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
             $"SELECT {Columns.Of<PackagingLink>("l")} FROM packaging_links l", null, cancellationToken);
         var links = allLinks.Where(l => !l.IsBulk).ToDictionary(l => l.ProductId);
         var bulkSetByProduct = allLinks
-            .Where(l => l.IsBulk && l.LinkedSubAssemblyId is not null)
-            .ToDictionary(l => l.ProductId, l => l.LinkedSubAssemblyId!.Value);
+            .Where(l => l.IsBulk && l.LinkedSubRecipeId is not null)
+            .ToDictionary(l => l.ProductId, l => l.LinkedSubRecipeId!.Value);
         var ids = productIds.Distinct().ToList();
 
         var chainEnds = withLines ? ids.ToDictionary(id => id, id => ChainEnd(id, links)) : [];
@@ -116,7 +116,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
                 dbContext, $"WHERE l.product_id IN ({DapperReads.IdsTable}) AND l.is_bulk", new { ids = DapperReads.IdList(bulkOwnerIds) }, cancellationToken);
 
         var ownLinesByProduct = ownLines.ToLookup(l => l.ProductId);
-        var setLinesBySet = setLines.ToLookup(l => l.SubAssemblyId);
+        var setLinesBySet = setLines.ToLookup(l => l.SubRecipeId);
         var ownBulkByProduct = ownBulkLines.ToLookup(l => l.ProductId);
         IReadOnlyDictionary<int, IReadOnlyList<PackagingLine>> lines = chainEnds.ToDictionary(
             pair => pair.Key,
@@ -150,12 +150,12 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
                 return null;
             }
 
-            if (!links.TryGetValue(productId, out var link) || link is { LinkedSubAssemblyId: null, LinkedProductId: null })
+            if (!links.TryGetValue(productId, out var link) || link is { LinkedSubRecipeId: null, LinkedProductId: null })
             {
                 return (productId, null);
             }
 
-            if (link.LinkedSubAssemblyId is { } setId)
+            if (link.LinkedSubRecipeId is { } setId)
             {
                 return (productId, setId);
             }
@@ -171,7 +171,7 @@ public sealed class PackagingLineRepository(IDbContextFactory<TinapayanRMSDbCont
     /// Everything that reads a product's packaging (the Products screen, Reports, unlinking's copy, a clone)
     /// takes them as they are.
     /// </summary>
-    private static IReadOnlyList<PackagingLine> SetLinesAsPackagingLines(int productId, IEnumerable<SubAssemblyPackagingLine> setLines, bool isBulk) =>
+    private static IReadOnlyList<PackagingLine> SetLinesAsPackagingLines(int productId, IEnumerable<SubRecipePackagingLine> setLines, bool isBulk) =>
         [
             .. setLines.Select(l =>
             {

@@ -56,9 +56,9 @@ public class ProductVersionSectionLineTests
     }
 
     [Test]
-    public void Sections_rewritten_under_new_sub_assemblies_are_the_same_lines()
+    public void Sections_rewritten_under_new_sub_recipes_are_the_same_lines()
     {
-        // A restored version saves the product's own sections afresh: both come back under new sub-assemblies.
+        // A restored version saves the product's own sections afresh: both come back under new sub-recipes.
         ProductVersionRules.Changes(SpanishBread(spongeGrams: 400m), SpanishBread(spongeGrams: 400m, doughId: 300, spongeId: 400)).Should().BeEmpty();
     }
 
@@ -84,15 +84,15 @@ public class ProductVersionSectionLineTests
             [
                 new VersionSection(100, "Spanish Bread Dough", true, Dough, UsageAuthoredField.WeightPerPiece, 70m, [new VersionLine(Flour, 1000m, true, null)], []),
                 new VersionSection(200, "Spanish Bread Sponge", true, Sponge, UsageAuthoredField.WeightPerPiece, 0m,
-                    [new VersionLine(Flour, 400m, false, null), new VersionLine(Water, 250m, false, null)], [], GoesIntoSubAssemblyId: 100),
+                    [new VersionLine(Flour, 400m, false, null), new VersionLine(Water, 250m, false, null)], [], GoesIntoSubRecipeId: 100),
                 new VersionSection(300, "Spanish Bread Starter", true, Sponge, UsageAuthoredField.WeightPerPiece, 0m,
-                    [new VersionLine(Flour, 30m, false, null)], [], Label: "Starter", GoesIntoSubAssemblyId: 200),
+                    [new VersionLine(Flour, 30m, false, null)], [], Label: "Starter", GoesIntoSubRecipeId: 200),
             ],
         }).ToJson();
 
         var read = ProductVersionContent.FromJson(json);
 
-        read.Sections.Should().AllSatisfy(s => s.GoesIntoSubAssemblyId.Should().BeNull());
+        read.Sections.Should().AllSatisfy(s => s.GoesIntoSubRecipeId.Should().BeNull());
         read.Sections[0].SectionLines.Should().Equal(new VersionSectionLine(200, 680m, null, 1));
         read.Sections[1].SectionLines.Should().Equal(new VersionSectionLine(300, 30m, null, 2));
         read.Sections[2].SectionLines.Should().BeEmpty();

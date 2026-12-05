@@ -4,7 +4,7 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Components.Shared;
 
 /// <summary>
-/// A record view's form, as its tab shows it (SubAssemblyFormView): a screen over the form it's given rather than the
+/// A record view's form, as its tab shows it (SubRecipeFormView): a screen over the form it's given rather than the
 /// page's own state, drawn afresh each time its tab shows (keyed by the form). It shows the form's messages, answers its
 /// questions, redraws as it changes and puts it on show for the Vim keys and the undo keys, as any screen does; but it
 /// loads nothing (the view's load, run as the view's page opens, merges into every form). A move to another address asks

@@ -73,7 +73,7 @@ public sealed record ProductCostSheet(
 }
 
 /// <summary>
-/// One section of a recipe (a sub-assembly it uses): its batch, how much of it a piece takes, and its lines. Line and
+/// One section of a recipe (a sub-recipe it uses): its batch, how much of it a piece takes, and its lines. Line and
 /// batch costs are for the whole batch; CostPerPiece is what one piece takes of it, add-ins included. Its lines that are the
 /// recipe's other sections (SectionLines, each named by the section and costed at its cost per gram; null when none) are in
 /// its batch; what the others use of it (UsedElsewhereGrams; null when nothing) leaves the rest for its own pieces, unless it's
@@ -148,7 +148,7 @@ public sealed record BulkPackagingCosting(IReadOnlyList<PackagingCosting> LinesP
 
 /// <summary>The Costing tab, from the materials down to the selling price.</summary>
 public sealed record CostSummary(
-    decimal SubAssemblies,
+    decimal SubRecipes,
     decimal Packaging,
     decimal Material,
     decimal WastagePercent,
@@ -170,7 +170,7 @@ public sealed record CostSummary(
     bool IsBelowTargetMarkup)
 {
     public static CostSummary From(ProductCostSummary costs) => new(
-        costs.SubAssemblies,
+        costs.SubRecipes,
         costs.Packaging,
         costs.Material,
         costs.WastagePercent,

@@ -31,10 +31,10 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     /// <summary>
     /// GetDependentsAsync's products. feeds is the material and every ingredient whose cost it feeds: a made one with it in its
-    /// BOM (a line of the sub-assembly it's made from, or one of its add-ins: IngredientBoms), a linked one cut from it, and on up (both kinds are rejected when they'd close a loop). PostgreSQL lets a
+    /// BOM (a line of the sub-recipe it's made from, or one of its add-ins: IngredientBoms), a linked one cut from it, and on up (both kinds are rejected when they'd close a loop). PostgreSQL lets a
     /// recursive query name itself only once in its recursive part, so feeds follows both kinds of link through one union
     /// of them. A recipe takes an
-    /// ingredient through a sub-assembly's lines or a usage's add-ins, and a composite through the products it holds, and
+    /// ingredient through a sub-recipe's lines or a usage's add-ins, and a composite through the products it holds, and
     /// on up (a composite can't end up containing itself). Packaging is read as a product sees it: its own lines unless
     /// its packaging links, a set's lines when it links a set, and another product's packaging when it links that
     /// product, followed down the chain (PackagingLineRepository.ResolveEffectiveAsync). A composite's products bring
@@ -55,7 +55,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             SELECT e.id
             FROM feeds f
             JOIN (
-                SELECT l.ingredient_id AS source_id, m.id FROM raw_materials m JOIN sub_assembly_lines l ON l.sub_assembly_id = m.sub_assembly_id
+                SELECT l.ingredient_id AS source_id, m.id FROM raw_materials m JOIN sub_recipe_lines l ON l.sub_recipe_id = m.sub_recipe_id
                 UNION ALL
                 SELECT a.add_in_ingredient_id, a.ingredient_id FROM ingredient_add_in_lines a
                 UNION ALL
@@ -64,12 +64,12 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         ) CYCLE id SET is_cycle USING path,
         section_users AS (
             SELECT u.product_id
-            FROM product_sub_assembly_usages u
-            JOIN sub_assembly_lines l ON l.sub_assembly_id = u.sub_assembly_id
+            FROM product_sub_recipe_usages u
+            JOIN sub_recipe_lines l ON l.sub_recipe_id = u.sub_recipe_id
             WHERE l.ingredient_id IN (SELECT id FROM feeds)
             UNION
             SELECT u.product_id
-            FROM product_sub_assembly_usages u
+            FROM product_sub_recipe_usages u
             JOIN usage_add_in_lines a ON a.usage_id = u.id
             WHERE a.ingredient_id IN (SELECT id FROM feeds)
         ),
@@ -87,7 +87,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             SELECT k.product_id
             FROM packaging_links k
             WHERE NOT k.is_bulk
-                AND EXISTS (SELECT 1 FROM sub_assembly_packaging_lines s WHERE s.sub_assembly_id = k.linked_sub_assembly_id AND s.packaging_material_id = @id)
+                AND EXISTS (SELECT 1 FROM sub_recipe_packaging_lines s WHERE s.sub_recipe_id = k.linked_sub_recipe_id AND s.packaging_material_id = @id)
             UNION ALL
             SELECT k.product_id FROM packaging_links k JOIN packaging_users p ON p.product_id = k.linked_product_id
         ),
@@ -100,7 +100,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             SELECT k.product_id
             FROM packaging_links k
             WHERE k.is_bulk
-                AND EXISTS (SELECT 1 FROM sub_assembly_packaging_lines s WHERE s.sub_assembly_id = k.linked_sub_assembly_id AND s.packaging_material_id = @id)
+                AND EXISTS (SELECT 1 FROM sub_recipe_packaging_lines s WHERE s.sub_recipe_id = k.linked_sub_recipe_id AND s.packaging_material_id = @id)
         ),
         packaging_costs AS (
             SELECT product_id FROM (SELECT product_id FROM packaging_users UNION ALL SELECT product_id FROM bulk_users) u
@@ -179,7 +179,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // A new buffer on an ingredient reaches the made and linked ingredients and sub-assemblies using it, as a Save's does;
+        // A new buffer on an ingredient reaches the made and linked ingredients and sub-recipes using it, as a Save's does;
         // a packaging material's needs nothing, since products cost their packaging lines on read.
         await IngredientCostPropagator.RecomputeAndPropagateAsync(
             dbContext, [.. materials.Where(m => reapplied.Contains(m.Id) && m.Type == RawMaterialType.Ingredient).Select(m => m.Id)], cancellationToken);
@@ -301,7 +301,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 WeightLossPercent = material.WeightLossPercent,
                 Allergens = material.Allergens,
                 TolerancePercent = material.TolerancePercent,
-                SubAssemblyId = material.SubAssemblyId,
+                SubRecipeId = material.SubRecipeId,
                 LinkedToId = material.LinkedToId,
                 WeightSharePercent = material.WeightSharePercent,
                 CostSharePercent = material.CostSharePercent,
@@ -396,9 +396,9 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         static string Listed(string name, DateTime? deletedAt) => ProductRules.ListedName(name, deletedAt is not null);
         List<(string User, string How)> uses =
         [
-            .. (await dbContext.SubAssemblyLines.Where(l => l.IngredientId == id).Select(l => l.SubAssembly!.Name).Distinct().ToListAsync(cancellationToken))
+            .. (await dbContext.SubRecipeLines.Where(l => l.IngredientId == id).Select(l => l.SubRecipe!.Name).Distinct().ToListAsync(cancellationToken))
                 .Select(n => (n, "recipe")),
-            .. (await dbContext.SubAssemblyPackagingLines.Where(l => l.PackagingMaterialId == id).Select(l => l.SubAssembly!.Name).Distinct().ToListAsync(cancellationToken))
+            .. (await dbContext.SubRecipePackagingLines.Where(l => l.PackagingMaterialId == id).Select(l => l.SubRecipe!.Name).Distinct().ToListAsync(cancellationToken))
                 .Select(n => (n, "packaging set")),
             .. (await dbContext.PackagingLines.Where(l => l.PackagingMaterialId == id).Select(l => new { l.Product!.Name, l.Product.DeletedAt }).Distinct().ToListAsync(cancellationToken))
                 .Select(p => (Listed(p.Name, p.DeletedAt), "packaging")),
@@ -422,7 +422,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     /// no cost yet, so its buffered cost only stands if one was typed for a purchased
     /// material; otherwise its first brand price or the cascade works it out. Returns whether the caller must
     /// cascade its cost: a linked ingredient's is worked out from the one it's linked to, and a made one's from the
-    /// sub-assembly it's made from, which the caller checks first (EnsureMadeIngredientFitsAsync).
+    /// sub-recipe it's made from, which the caller checks first (EnsureMadeIngredientFitsAsync).
     /// </summary>
     internal static async Task<bool> AddAsync(TinapayanRMSDbContext dbContext, RawMaterial material, CancellationToken cancellationToken)
     {
@@ -450,15 +450,15 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     }
 
     /// <summary>
-    /// Move to In-House, from a product's section or from the Sub-Assemblies screen: a new made ingredient
-    /// (<paramref name="made"/>) made from <paramref name="subAssemblyId"/>, with no add-ins and the draft's weight loss
+    /// Move to In-House, from a product's section or from the Sub-Recipes screen: a new made ingredient
+    /// (<paramref name="made"/>) made from <paramref name="subRecipeId"/>, with no add-ins and the draft's weight loss
     /// (EnsureFieldsMatchSource refuses one out of range), costed (with nothing using it yet, the cascade stops there), on the caller's
     /// context and in its transaction. Returns its id. The caller checks the name
-    /// (SubAssemblyRules.EnsureValidMadeIngredientName); a category that isn't Made, and a sub-assembly a made ingredient
+    /// (SubRecipeRules.EnsureValidMadeIngredientName); a category that isn't Made, and a sub-recipe a made ingredient
     /// can't be made from, are refused here.
     /// </summary>
     internal static async Task<int> AddMadeAsync(
-        TinapayanRMSDbContext dbContext, MadeIngredientDraft made, int subAssemblyId, CancellationToken cancellationToken)
+        TinapayanRMSDbContext dbContext, MadeIngredientDraft made, int subRecipeId, CancellationToken cancellationToken)
     {
         var ingredient = new RawMaterial
         {
@@ -466,7 +466,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             Type = RawMaterialType.Ingredient,
             Source = RawMaterialSource.Made,
             WeightLossPercent = made.WeightLossPercent,
-            SubAssemblyId = subAssemblyId,
+            SubRecipeId = subRecipeId,
             CategoryId = made.CategoryId,
         };
         await AddAsync(dbContext, ingredient, cancellationToken);
@@ -477,7 +477,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     /// <summary>
     /// Replaces a made ingredient's add-ins with <paramref name="addIns"/>, in their order, and saves, once every one
-    /// passes: an ingredient, positive grams, each once, and none its sub-assembly already has. Its cost is the caller's
+    /// passes: an ingredient, positive grams, each once, and none its sub-recipe already has. Its cost is the caller's
     /// to cascade, in its transaction.
     /// </summary>
     private static async Task SetAddInsAsync(
@@ -487,7 +487,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
         var names = await LineChecks.UsableIngredientNamesAsync(dbContext, [.. addIns.Select(a => a.IngredientId)], cancellationToken);
         IngredientBomRules.EnsureValidAddIns(
-            [.. addIns.Select(a => (a.IngredientId, a.Grams, names[a.IngredientId]))], made.SubAssemblyName, made.LineIngredientIds);
+            [.. addIns.Select(a => (a.IngredientId, a.Grams, names[a.IngredientId]))], made.SubRecipeName, made.LineIngredientIds);
 
         await dbContext.IngredientAddInLines.Where(l => l.IngredientId == ingredientId).ExecuteDeleteAsync(cancellationToken);
         dbContext.IngredientAddInLines.AddRange(addIns.Select((a, index) => new IngredientAddInLine
@@ -502,9 +502,9 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     /// <summary>
     /// Refuses a made ingredient, as saved on <paramref name="dbContext"/>, that doesn't fit what it's made from: a
-    /// sub-assembly that's a packaging set or a product's own, an add-in its recipe now has, or a recipe with the made
+    /// sub-recipe that's a packaging set or a product's own, an add-in its recipe now has, or a recipe with the made
     /// ingredient in it, directly or through another one. Nothing to check for any other material. Call after every part
-    /// of a save is written, before its cascade: a save that changes the sub-assembly and the add-ins together is checked as
+    /// of a save is written, before its cascade: a save that changes the sub-recipe and the add-ins together is checked as
     /// a whole.
     /// </summary>
     private static async Task EnsureMadeIngredientFitsAsync(TinapayanRMSDbContext dbContext, int id, CancellationToken cancellationToken)
@@ -515,45 +515,45 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         }
 
         var made = await MadeIngredientRecipeAsync(dbContext, id, cancellationToken);
-        SubAssemblyRules.EnsureLinkableByMadeIngredient(made.SubAssemblyName, made.OwnerName, made.IsPackaging);
+        SubRecipeRules.EnsureLinkableByMadeIngredient(made.SubRecipeName, made.OwnerName, made.IsPackaging);
 
         var addIns = await dbContext.IngredientAddInLines
             .Where(l => l.IngredientId == id)
             .OrderBy(l => l.SortOrder)
             .Select(l => new { l.AddInIngredientId, l.Grams, l.AddInIngredient!.Name })
             .ToListAsync(cancellationToken);
-        IngredientBomRules.EnsureValidAddIns([.. addIns.Select(a => (a.AddInIngredientId, a.Grams, a.Name))], made.SubAssemblyName, made.LineIngredientIds);
+        IngredientBomRules.EnsureValidAddIns([.. addIns.Select(a => (a.AddInIngredientId, a.Grams, a.Name))], made.SubRecipeName, made.LineIngredientIds);
 
-        IngredientBomRules.EnsureNotInOwnRecipe(id, made.Name, made.SubAssemblyName, made.LineIngredientIds);
+        IngredientBomRules.EnsureNotInOwnRecipe(id, made.Name, made.SubRecipeName, made.LineIngredientIds);
         await IngredientDependencies.EnsureNoCycleAsync(dbContext, [id], cancellationToken);
     }
 
-    /// <summary>A made ingredient's name, and the sub-assembly it's made from: its name, owner, kind and lines' ingredients.</summary>
-    private sealed record MadeIngredientRecipe(string Name, string SubAssemblyName, string? OwnerName, bool IsPackaging, IReadOnlyCollection<int> LineIngredientIds);
+    /// <summary>A made ingredient's name, and the sub-recipe it's made from: its name, owner, kind and lines' ingredients.</summary>
+    private sealed record MadeIngredientRecipe(string Name, string SubRecipeName, string? OwnerName, bool IsPackaging, IReadOnlyCollection<int> LineIngredientIds);
 
     private static async Task<MadeIngredientRecipe> MadeIngredientRecipeAsync(TinapayanRMSDbContext dbContext, int id, CancellationToken cancellationToken)
     {
         var made = await dbContext.RawMaterials
             .Where(m => m.Id == id)
-            .Select(m => new { m.Name, m.Source, m.SubAssemblyId })
+            .Select(m => new { m.Name, m.Source, m.SubRecipeId })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException($"Ingredient {id} does not exist.");
-        if (made is not { Source: RawMaterialSource.Made, SubAssemblyId: { } subAssemblyId })
+        if (made is not { Source: RawMaterialSource.Made, SubRecipeId: { } subRecipeId })
         {
             throw new BusinessRuleException("Only a made ingredient has add-ins.");
         }
 
-        var subAssembly = await dbContext.SubAssemblies
-            .Where(s => s.Id == subAssemblyId)
+        var subRecipe = await dbContext.SubRecipes
+            .Where(s => s.Id == subRecipeId)
             .Select(s => new { s.Name, OwnerName = s.OwnerProduct!.Name, s.Role!.IsPackaging })
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new BusinessRuleException("The sub-assembly it's made from no longer exists.");
-        var lineIngredientIds = await dbContext.SubAssemblyLines
-            .Where(l => l.SubAssemblyId == subAssemblyId)
+            ?? throw new BusinessRuleException("The sub-recipe it's made from no longer exists.");
+        var lineIngredientIds = await dbContext.SubRecipeLines
+            .Where(l => l.SubRecipeId == subRecipeId)
             .Select(l => l.IngredientId)
             .ToListAsync(cancellationToken);
 
-        return new MadeIngredientRecipe(made.Name, subAssembly.Name, subAssembly.OwnerName, subAssembly.IsPackaging, lineIngredientIds);
+        return new MadeIngredientRecipe(made.Name, subRecipe.Name, subRecipe.OwnerName, subRecipe.IsPackaging, lineIngredientIds);
     }
 
     /// <summary>A material goes in a category of its own type, a made ingredient in a Made one. A category that doesn't exist is left to the foreign key.</summary>
@@ -571,7 +571,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
     /// <summary>
     /// Copies the form's fields onto the stored material and saves it. Returns whether the caller must
-    /// cascade its cost: a made ingredient's weight loss percent or sub-assembly, a linked ingredient's link or shares,
+    /// cascade its cost: a made ingredient's weight loss percent or sub-recipe, a linked ingredient's link or shares,
     /// or an ingredient's buffer or fixed buffered cost may have just changed.
     /// </summary>
     internal static async Task<bool> UpdateAsync(TinapayanRMSDbContext dbContext, RawMaterial material, CancellationToken cancellationToken)
@@ -599,7 +599,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 hasPrices: await dbContext.RawMaterialBrandPrices.AnyAsync(p => p.RawMaterialId == existing.Id, cancellationToken)
                     || await dbContext.RawMaterialPriceHistories.AnyAsync(h => h.RawMaterialId == existing.Id, cancellationToken),
                 hasLines: await dbContext.PackagingLines.AnyAsync(l => l.PackagingMaterialId == existing.Id, cancellationToken)
-                    || await dbContext.SubAssemblyPackagingLines.AnyAsync(l => l.PackagingMaterialId == existing.Id, cancellationToken));
+                    || await dbContext.SubRecipePackagingLines.AnyAsync(l => l.PackagingMaterialId == existing.Id, cancellationToken));
         }
 
         // Field by field, not a blind Update(): CostPerBaseUnit and BufferedCostPerBaseUnit are owned
@@ -609,7 +609,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         existing.WeightLossPercent = material.WeightLossPercent;
         existing.Allergens = material.Allergens;
         existing.TolerancePercent = material.TolerancePercent;
-        existing.SubAssemblyId = material.SubAssemblyId;
+        existing.SubRecipeId = material.SubRecipeId;
         existing.LinkedToId = material.LinkedToId;
         existing.WeightSharePercent = material.WeightSharePercent;
         existing.CostSharePercent = material.CostSharePercent;
@@ -642,9 +642,9 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // WeightLossPercent or the sub-assembly, or the link and its shares, may have just changed; the cascade
+        // WeightLossPercent or the sub-recipe, or the link and its shares, may have just changed; the cascade
         // recomputes the cost from its current BOM or link. A new buffer on an ingredient reaches the made and linked
-        // ingredients and sub-assemblies using it; a packaging material's needs nothing, since products
+        // ingredients and sub-recipes using it; a packaging material's needs nothing, since products
         // cost their packaging lines on read.
         return existing.Source is RawMaterialSource.Made or RawMaterialSource.Linked
             || (bufferChanged && existing.Type == RawMaterialType.Ingredient);

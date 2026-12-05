@@ -19,7 +19,7 @@ public interface IFormSnapshot<in TSnapshot>
 }
 
 /// <summary>
-/// What the three record screens (Products, Raw Materials, Sub-Assemblies) share about their form: its undo and redo
+/// What the three record screens (Products, Raw Materials, Sub-Recipes) share about their form: its undo and redo
 /// (<see cref="History"/>, the Undo and Redo commands, the steps the fields record through <see cref="IUndoRecorder"/>),
 /// whether it holds anything to save, the question about unsaved changes before it's left, and opening a record by its id
 /// or name (<see cref="OpenRecord"/>). Each screen says how its form is captured and put back, what it's called in the
@@ -81,7 +81,7 @@ public abstract class RecordScreenState<TSnapshot> : ScreenState, IUndoScreen, I
     /// <summary>
     /// Puts the whole form back as <paramref name="snapshot"/> had it. <paramref name="settledThen"/> is what Save measured
     /// against when it was taken (null if nothing had been settled yet), for a screen that moves what it measures against
-    /// as the user moves around (Products' sub-assembly form).
+    /// as the user moves around (Products' sub-recipe form).
     /// </summary>
     protected abstract void RestoreSnapshot(TSnapshot snapshot, TSnapshot? settledThen);
 
@@ -237,7 +237,7 @@ public abstract class RecordScreenState<TSnapshot> : ScreenState, IUndoScreen, I
 
     /// <summary>
     /// What a refusal for a save made since says once the form has read the record again: as it was refused, unless the form
-    /// now shows what it was refused over as it's saved (Products, a sub-assembly whose owner changed).
+    /// now shows what it was refused over as it's saved (Products, a sub-recipe whose owner changed).
     /// </summary>
     protected virtual Exception RefusalReadAgain(SavedSinceException refusal) => refusal;
 

@@ -17,8 +17,8 @@ public sealed record ProductVersionCapture(IReadOnlyDictionary<int, CapturedProd
 }
 
 /// <summary>
-/// Records versions of the products a save changes without being their own Save: those linking a sub-assembly saved on
-/// the Sub-Assemblies screen, or sharing lines, or linking the packaging, of a product saved on the Products screen.
+/// Records versions of the products a save changes without being their own Save: those linking a sub-recipe saved on
+/// the Sub-Recipes screen, or sharing lines, or linking the packaging, of a product saved on the Products screen.
 /// Read before the save (<see cref="CaptureAsync"/>) and again after it (<see cref="RecordChangesAsync"/>), each one
 /// whose recipe changed gets a version with a note saying where the change came from, and one with no versions yet
 /// first gets how it stood before, as its own first Save would record. And a clone's or a variant's first version
@@ -30,14 +30,14 @@ public sealed class ProductVersionRecorder(
     IProductVersionRepository versionRepository)
 {
     /// <summary>
-    /// The products that read through these sub-assemblies, or through <paramref name="productIds"/>' sections and
+    /// The products that read through these sub-recipes, or through <paramref name="productIds"/>' sections and
     /// packaging (IProductRepository.GetProductsReadingAsync), as they're saved now; <paramref name="productIds"/>
     /// themselves are left out, since their own Save records them.
     /// </summary>
     public async Task<ProductVersionCapture> CaptureAsync(
-        IReadOnlyCollection<int> subAssemblyIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken)
+        IReadOnlyCollection<int> subRecipeIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken)
     {
-        var readers = await productRepository.GetProductsReadingAsync(subAssemblyIds, productIds, cancellationToken);
+        var readers = await productRepository.GetProductsReadingAsync(subRecipeIds, productIds, cancellationToken);
         return new ProductVersionCapture(await SnapshotAsync([.. readers.Except(productIds)], cancellationToken));
     }
 

@@ -2,7 +2,7 @@ Pricing.ReadAll | sql = 13 | allocated = 2906 KB
 Products.ReadLoad | sql = 14 | allocated = 974 KB
 Products.ReadDetail | sql = 12 | allocated = 541 KB
 RawMaterials.ReadCatalog | sql = 7 | allocated = 510 KB
-SubAssemblies.ReadCatalog | sql = 7 | allocated = 720 KB
+SubRecipes.ReadCatalog | sql = 7 | allocated = 720 KB
 Reports.Read | sql = 17 | allocated = 2481 KB
 PriceSimulator.Read | sql = 21 | allocated = 2582 KB
 PriceSimulator.Simulate | sql = 0 | allocated = 1332 KB
@@ -10,5 +10,5 @@ Cascade.SaveFlourPrice | sql = 18 | allocated = 620 KB
 Screens.OpenProduct | sql = 39 | allocated = 6242 KB
 Screens.PickProduct | sql = 12 | allocated = 1809 KB
 Screens.OpenRawMaterials | sql = 7 | allocated = 1210 KB
-Screens.OpenSubAssemblies | sql = 7 | allocated = 1074 KB
+Screens.OpenSubRecipes | sql = 7 | allocated = 1074 KB
 Start.SignInAndFirstScreen | sql = 15 | allocated = 1809 KB

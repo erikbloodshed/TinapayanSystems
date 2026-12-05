@@ -33,7 +33,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     public required Allergens Allergens { get; init; }
 
     public required decimal? TolerancePercent { get; init; }
-    public required int? SubAssemblyId { get; init; }
+    public required int? SubRecipeId { get; init; }
 
     public required int? LinkedToId { get; init; }
     public required decimal? WeightSharePercent { get; init; }
@@ -48,7 +48,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     public required MeasureChoice? BufferedCostUnit { get; init; }
 
     public required IReadOnlyList<BrandPriceSnapshot> BrandPrices { get; init; }
-    /// <summary>A made ingredient's add-ins. Its sub-assembly's lines aren't the form's: they follow <see cref="SubAssemblyId"/>.</summary>
+    /// <summary>A made ingredient's add-ins. Its sub-recipe's lines aren't the form's: they follow <see cref="SubRecipeId"/>.</summary>
     public required IReadOnlyList<IngredientLineSnapshot> AddIns { get; init; }
 
     /// <summary>
@@ -66,7 +66,7 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
         && WeightLossPercent == other.WeightLossPercent
         && Allergens == other.Allergens
         && TolerancePercent == other.TolerancePercent
-        && SubAssemblyId == other.SubAssemblyId
+        && SubRecipeId == other.SubRecipeId
         && LinkedToId == other.LinkedToId
         && WeightSharePercent == other.WeightSharePercent
         && CostSharePercent == other.CostSharePercent

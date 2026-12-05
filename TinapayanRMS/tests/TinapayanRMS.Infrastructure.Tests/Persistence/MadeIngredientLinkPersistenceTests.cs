@@ -11,7 +11,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// A made ingredient is made from a sub-assembly, the one place its recipe is written, with add-ins of its own and its
+/// A made ingredient is made from a sub-recipe, the one place its recipe is written, with add-ins of its own and its
 /// weight loss on top. Its bill of materials is read from the two.
 /// </summary>
 [NotInParallel(DatabaseCollection.C)]
@@ -22,7 +22,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
     private RawMaterialRepository CreateRepository() => new(CreateDbContextFactory());
 
-    private SubAssemblyRepository CreateSubAssemblyRepository() => new(CreateDbContextFactory());
+    private SubRecipeRepository CreateSubRecipeRepository() => new(CreateDbContextFactory());
 
     /// <summary>A purchased ingredient bought by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).</summary>
     private async Task<int> SeedPurchasedIngredientAsync(string name)
@@ -45,7 +45,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task A_made_ingredient_is_costed_from_its_sub_assemblys_lines_less_its_weight_loss()
+    public async Task A_made_ingredient_is_costed_from_its_sub_recipes_lines_less_its_weight_loss()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water"); // never priced: its cost stays 0
@@ -72,9 +72,9 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         // ₱90 + ₱90 over 1,100 g.
         (await GetIngredientAsync(syrupId)).CostPerBaseUnit.Should().Be(RawMaterialRules.StoredCost(180m / 1100m));
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
+        (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
             .Should().Equal([sugarId], "an add-in is the made ingredient's, not the recipe's");
-        (await SubAssemblyTotalsAsync(recipeId)).TotalWeight.Should().Be(1000m);
+        (await SubRecipeTotalsAsync(recipeId)).TotalWeight.Should().Be(1000m);
     }
 
     [Test]
@@ -127,7 +127,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task Changing_the_sub_assemblys_lines_reprices_the_made_ingredient_and_what_uses_it()
+    public async Task Changing_the_sub_recipes_lines_reprices_the_made_ingredient_and_what_uses_it()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water");
@@ -139,7 +139,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         await SetRecipeLinesAsync(syrupId, [(sugarId, 1000m), (waterId, 1000m)]);
 
         (await GetIngredientAsync(syrupId)).CostPerBaseUnit.Should().Be(0.045m);
-        (await SubAssemblyTotalsAsync(toppingId)).TotalCost.Should().Be(4.5m);
+        (await SubRecipeTotalsAsync(toppingId)).TotalCost.Should().Be(4.5m);
     }
 
     [Test]
@@ -158,7 +158,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task Making_it_from_another_sub_assembly_reprices_it()
+    public async Task Making_it_from_another_sub_recipe_reprices_it()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var waterId = await SeedPurchasedIngredientAsync("Water");
@@ -167,7 +167,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         var thinId = await AddRecipeAsync("Thin Syrup", [(sugarId, 1000m), (waterId, 1000m)]);
 
         var syrup = await GetIngredientAsync(syrupId);
-        syrup.SubAssemblyId = thinId;
+        syrup.SubRecipeId = thinId;
         await CreateRepository().UpdateAsync(syrup, Cancellation);
 
         (await GetIngredientAsync(syrupId)).CostPerBaseUnit.Should().Be(0.045m);
@@ -185,7 +185,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("B can't be costed from A: A is already costed from B*");
         await using var dbContext = CreateDbContext();
         var recipeId = await RecipeIdOfAsync(bId);
-        (await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
+        (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
             .Should().Equal([sugarId], "the refused lines roll back with their save");
     }
 
@@ -204,7 +204,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
                 Source = RawMaterialSource.Made,
                 CategoryId = await MadeCategoryIdAsync(),
                 WeightLossPercent = 30m,
-                SubAssemblyId = await RecipeIdOfAsync(thinId),
+                SubRecipeId = await RecipeIdOfAsync(thinId),
             },
             brandPrices: null,
             addIns: null,
@@ -217,12 +217,12 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
             .WithMessage("Thick Syrup can't be costed from Glaze: Glaze is already costed from Thick Syrup*");
         await using var dbContext = CreateDbContext();
         var recipeId = await RecipeIdOfAsync(thinId);
-        (await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
+        (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
             .Should().Equal([sugarId], "the refused lines roll back with their save");
     }
 
     [Test]
-    public async Task The_made_ingredient_as_a_line_of_its_own_sub_assembly_is_refused_by_name()
+    public async Task The_made_ingredient_as_a_line_of_its_own_sub_recipe_is_refused_by_name()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 100m)]);
@@ -259,7 +259,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task A_made_ingredient_without_a_sub_assembly_is_refused()
+    public async Task A_made_ingredient_without_a_sub_recipe_is_refused()
     {
         var made = new RawMaterial
         {
@@ -271,30 +271,30 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         var act = () => CreateRepository().SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Pick the sub-assembly it's made from.");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Pick the sub-recipe it's made from.");
     }
 
     [Test]
-    public async Task A_product_own_sub_assembly_or_a_packaging_set_is_refused()
+    public async Task A_product_own_sub_recipe_or_a_packaging_set_is_refused()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var fillingRoleId = await AddRoleAsync("Filling", isProductOwned: true);
-        var (_, ownId) = await AddProductWithSubAssemblyAsync("Cheese Roll", fillingRoleId, [new RecipeLine(sugarId, 100m)]);
+        var (_, ownId) = await AddProductWithSubRecipeAsync("Cheese Roll", fillingRoleId, [new RecipeLine(sugarId, 100m)]);
         var packagingRoleId = await AddRoleAsync("Packaging", sortOrder: 2, isPackaging: true);
         int setId;
         await using (var dbContext = CreateDbContext())
         {
-            var giftSet = new SubAssembly { Name = "Gift Set", RoleId = packagingRoleId };
-            dbContext.SubAssemblies.Add(giftSet);
+            var giftSet = new SubRecipe { Name = "Gift Set", RoleId = packagingRoleId };
+            dbContext.SubRecipes.Add(giftSet);
             await dbContext.SaveChangesAsync(Cancellation);
             setId = giftSet.Id;
         }
 
         var categoryId = await MadeCategoryIdAsync();
 
-        RawMaterial MadeFrom(int subAssemblyId) => new()
+        RawMaterial MadeFrom(int subRecipeId) => new()
         {
-            Name = "Simple Syrup", Source = RawMaterialSource.Made, WeightLossPercent = 0m, CategoryId = categoryId, SubAssemblyId = subAssemblyId,
+            Name = "Simple Syrup", Source = RawMaterialSource.Made, WeightLossPercent = 0m, CategoryId = categoryId, SubRecipeId = subRecipeId,
         };
 
         var own = () => CreateRepository().SaveAsync(MadeFrom(ownId), brandPrices: null, addIns: null, Cancellation);
@@ -307,25 +307,25 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task Its_sub_assembly_cant_be_deleted_while_it_is_made_from_it()
+    public async Task Its_sub_recipe_cant_be_deleted_while_it_is_made_from_it()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 100m)]);
 
         var recipeId = await RecipeIdOfAsync(syrupId);
 
-        var act = () => CreateSubAssemblyRepository().DeleteStandaloneAsync(recipeId, Cancellation);
+        var act = () => CreateSubRecipeRepository().DeleteStandaloneAsync(recipeId, Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Simple Syrup is made from Simple Syrup Base, so it can't be deleted*");
     }
 
     [Test]
-    public async Task Its_sub_assembly_lists_it_as_made_from_it()
+    public async Task Its_sub_recipe_lists_it_as_made_from_it()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 100m)]);
 
-        var madeFrom = await CreateSubAssemblyRepository().GetMadeIngredientsBySubAssemblyAsync(Cancellation);
+        var madeFrom = await CreateSubRecipeRepository().GetMadeIngredientsBySubRecipeAsync(Cancellation);
 
         madeFrom[await RecipeIdOfAsync(syrupId)].Should().Equal(new MadeIngredientUse(syrupId, "Simple Syrup"));
     }
@@ -346,7 +346,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
     }
 
     [Test]
-    public async Task Deleting_the_made_ingredient_takes_its_add_ins_and_leaves_its_sub_assembly()
+    public async Task Deleting_the_made_ingredient_takes_its_add_ins_and_leaves_its_sub_recipe()
     {
         var sugarId = await SeedPurchasedIngredientAsync("Sugar");
         var ubeId = await SeedPurchasedIngredientAsync("Ube Flavor");
@@ -358,6 +358,6 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         await using var dbContext = CreateDbContext();
         (await dbContext.IngredientAddInLines.AnyAsync(Cancellation)).Should().BeFalse();
-        (await dbContext.SubAssemblies.AnyAsync(s => s.Id == recipeId, Cancellation)).Should().BeTrue();
+        (await dbContext.SubRecipes.AnyAsync(s => s.Id == recipeId, Cancellation)).Should().BeTrue();
     }
 }

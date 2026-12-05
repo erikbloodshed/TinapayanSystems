@@ -76,13 +76,13 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<IngredientAddInLine> IngredientAddInLines => Set<IngredientAddInLine>();
 
-    public DbSet<SubAssemblyRole> SubAssemblyRoles => Set<SubAssemblyRole>();
+    public DbSet<SubRecipeRole> SubRecipeRoles => Set<SubRecipeRole>();
 
-    public DbSet<SubAssembly> SubAssemblies => Set<SubAssembly>();
+    public DbSet<SubRecipe> SubRecipes => Set<SubRecipe>();
 
-    public DbSet<SubAssemblyLine> SubAssemblyLines => Set<SubAssemblyLine>();
+    public DbSet<SubRecipeLine> SubRecipeLines => Set<SubRecipeLine>();
 
-    public DbSet<SubAssemblyPackagingLine> SubAssemblyPackagingLines => Set<SubAssemblyPackagingLine>();
+    public DbSet<SubRecipePackagingLine> SubRecipePackagingLines => Set<SubRecipePackagingLine>();
 
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
 
@@ -98,7 +98,7 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<ProductTagLink> ProductTagLinks => Set<ProductTagLink>();
 
-    public DbSet<ProductSubAssemblyUsage> ProductSubAssemblyUsages => Set<ProductSubAssemblyUsage>();
+    public DbSet<ProductSubRecipeUsage> ProductSubRecipeUsages => Set<ProductSubRecipeUsage>();
 
     public DbSet<UsageAddInLine> UsageAddInLines => Set<UsageAddInLine>();
 

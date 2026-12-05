@@ -3,7 +3,7 @@ namespace TinapayanRMS.Presentation.Trees;
 /// <summary>
 /// The row of each record a list's tree shows, by the record's id, kept while the record is listed: a fresh copy of the
 /// record (after a load, or a move) updates its row rather than replacing it, so the tree's selection stays on it, and a
-/// record moved to another folder takes its row along. ProductTree, RawMaterialTree and SubAssemblyTree each hold one.
+/// record moved to another folder takes its row along. ProductTree, RawMaterialTree and SubRecipeTree each hold one.
 /// </summary>
 /// <param name="idOf">The record's id.</param>
 /// <param name="create">A row for a record listed for the first time.</param>

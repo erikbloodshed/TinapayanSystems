@@ -123,11 +123,11 @@ public partial class UsageAddInLineEntityType
         var usage = declaringEntityType.AddNavigation("Usage",
             runtimeForeignKey,
             onDependent: true,
-            typeof(ProductSubAssemblyUsage),
+            typeof(ProductSubRecipeUsage),
             propertyInfo: typeof(UsageAddInLine).GetProperty("Usage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(UsageAddInLine).GetField("<Usage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_add_in_lines_product_sub_assembly_usages_usage_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_add_in_lines_product_sub_recipe_usages_usage_id");
         return runtimeForeignKey;
     }
 

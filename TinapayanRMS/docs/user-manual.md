@@ -13,7 +13,7 @@ This manual is for the people who use the app day to day. It doesn't assume any 
 3. [First-time setup](#3-first-time-setup)
 4. [Settings](#4-settings)
 5. [Raw Materials](#5-raw-materials)
-6. [Sub-Assemblies](#6-sub-assemblies)
+6. [Sub-Recipes](#6-sub-recipes)
 7. [Products](#7-products)
 8. [Printing recipes and costings](#8-printing-recipes-and-costings)
 9. [Reports](#9-reports)
@@ -66,7 +66,7 @@ Until December 2026 a material also had **alternative units** of its own, such a
 Every ingredient has a **source**, which is set when it's created and can't be changed afterwards:
 
 - **Purchased**: bought from a supplier. Its cost comes from the brand prices you enter. Packaging is always purchased.
-- **Made**: made in the shop from other ingredients, such as a syrup or an icing. Its recipe is a **sub-assembly** on the Sub-Assemblies screen, the one place that recipe is written. Its cost comes from that recipe's ingredients, any **add-ins** of its own on top, and its **weight loss %**, the weight lost while making it.
+- **Made**: made in the shop from other ingredients, such as a syrup or an icing. Its recipe is a **sub-recipe** on the Sub-Recipes screen, the one place that recipe is written. Its cost comes from that recipe's ingredients, any **add-ins** of its own on top, and its **weight loss %**, the weight lost while making it.
 - **Linked**: a part of another ingredient, such as egg white and egg yolk from a whole egg. Its cost is a share of that ingredient's cost.
 
 An ingredient's cost can't end up coming from itself. A recipe line, an add-in or a link that would close such a loop is refused, and the red notice names the two ingredients in it, for example "Egg White can't be costed from Meringue Base: Meringue Base is already costed from Egg White…".
@@ -81,30 +81,30 @@ For a purchased material, the buffered cost is a **fixed amount**. A new brand p
 
 ### Wastage
 
-**Wastage %** is a cost allowance for what's lost making a product: dough left in the mixer, a filling that cooks down, a tray that burns. It's one figure for the whole shop, set in Settings → Costing Defaults (3% unless you change it there), and a product category can set its own in its place (Settings → Product Categories): say 5% for Cakes, whose batters stick to the pans, while everything else stays at the shop's 3%. Every product adds its category's figure, or the shop's if its category doesn't set one, to its costing as a percentage of its **sub-assemblies (ingredients) cost**: 3% of 100.00 of ingredients is 3.00 more. Packaging isn't wasted, so it's left out.
+**Wastage %** is a cost allowance for what's lost making a product: dough left in the mixer, a filling that cooks down, a tray that burns. It's one figure for the whole shop, set in Settings → Costing Defaults (3% unless you change it there), and a product category can set its own in its place (Settings → Product Categories): say 5% for Cakes, whose batters stick to the pans, while everything else stays at the shop's 3%. Every product adds its category's figure, or the shop's if its category doesn't set one, to its costing as a percentage of its **sub-recipes (ingredients) cost**: 3% of 100.00 of ingredients is 3.00 more. Packaging isn't wasted, so it's left out.
 
 Wastage is a cost, not lost weight. A batch's pieces share out the whole batch, and the wastage goes on the product's Costing tab. A composite product adds it once, on everything it holds, so its products' ingredients are never charged wastage twice. It uses its own category's figure (or the shop's), not those of the products in it.
 
-### Sub-assemblies and roles
+### Sub-recipes and roles
 
-A **sub-assembly** is one part of a recipe that's made as a batch: a dough, a filling, a topping, a glaze. It's a list of ingredients in grams.
+A **sub-recipe** is one part of a recipe that's made as a batch: a dough, a filling, a topping, a glaze. It's a list of ingredients in grams. (Until December 2026 the app called them **sub-assemblies**, and the screen Sub-Assemblies.)
 
-Every sub-assembly has a **role** that says what it is in the recipe, such as Dough, Filling, Topping or Packaging. Roles also set the order in which a product's sections appear.
+Every sub-recipe has a **role** that says what it is in the recipe, such as Dough, Filling, Topping or Packaging. Roles also set the order in which a product's sections appear.
 
-A product uses a sub-assembly in one of two ways:
+A product uses a sub-recipe in one of two ways:
 
-- **Linked**: the product uses a sub-assembly that's kept on the Sub-Assemblies screen. Every product that links it follows every change made to it. Use this when several products share one dough, for example.
-- **Its own**: the sub-assembly belongs to that one product. Other products can copy it but can't link it, except its variants (see [Clone tab](#clone-tab)). A role can be set to be **product-owned** in Settings. A section made in a product in that role is then always the product's own.
+- **Linked**: the product uses a sub-recipe that's kept on the Sub-Recipes screen. Every product that links it follows every change made to it. Use this when several products share one dough, for example.
+- **Its own**: the sub-recipe belongs to that one product. Other products can copy it but can't link it, except its variants (see [Clone tab](#clone-tab)). A role can be set to be **product-owned** in Settings. A section made in a product in that role is then always the product's own.
 
-A sub-assembly in the **Packaging** role is a **packaging set**, such as a gift box with its ribbon and tag. It holds packaging materials instead of ingredients.
+A sub-recipe in the **Packaging** role is a **packaging set**, such as a gift box with its ribbon and tag. It holds packaging materials instead of ingredients.
 
-A sub-assembly on the Sub-Assemblies screen can also be the recipe of a **made ingredient**, such as Butter Icing, so other recipes can use it as one ingredient. The made ingredient follows every change made to the sub-assembly, as linking products do.
+A sub-recipe on the Sub-Recipes screen can also be the recipe of a **made ingredient**, such as Butter Icing, so other recipes can use it as one ingredient. The made ingredient follows every change made to the sub-recipe, as linking products do.
 
 ### Products
 
 A **product** is something the shop sells. It is made from:
 
-- its **recipe**: one or more sub-assemblies, each with how much of it one piece takes
+- its **recipe**: one or more sub-recipes, each with how much of it one piece takes
 - its **packaging**
 - its **costing**: the percentages that turn the cost of materials into a selling price
 
@@ -119,16 +119,16 @@ Other terms you'll see on a product:
 
 A **composite product** is made of two or more other products, such as a *Pasalubong Box* of 6 Ensaymada and 4 Cheese Rolls. Its recipe is a list of products and how many of each go in. It has its own packaging and its own costing.
 
-- Each product in it brings its **recipe cost**: what its sub-assemblies (ingredients) cost for one of it, as that product's own Costing tab shows.
+- Each product in it brings its **recipe cost**: what its sub-recipes (ingredients) cost for one of it, as that product's own Costing tab shows.
 - A product's packaging stays out. The composite's own packaging covers the box and anything wrapping the pieces in it. If the pieces go into the box already in their own packaging, tick **Include each product's packaging** on the composite's Products tab. Each product's packaging then joins the composite's.
-- It can also have sub-assemblies of its own, such as icing over a whole party box, but only in **product-owned** roles (see [Roles](#roles)). With the usual roles that's Topping, Filling and Pan Greasing, never Dough or Sponge. Its sections are sized for one whole composite.
+- It can also have sub-recipes of its own, such as icing over a whole party box, but only in **product-owned** roles (see [Roles](#roles)). With the usual roles that's Topping, Filling and Pan Greasing, never Dough or Sponge. Its sections are sized for one whole composite.
 - A composite can hold another composite, but it can never end up holding itself.
 - A composite is always one sellable unit, so it has no **Quantity Required**.
 - You choose whether a product is a composite when you make it. That can't change once it's saved.
 
 ### Piece size: weight per piece and yield
 
-For each sub-assembly in a product you say how much of the batch one piece takes. Type **either** figure, and the app works out the other:
+For each sub-recipe in a product you say how much of the batch one piece takes. Type **either** figure, and the app works out the other:
 
 - **Weight/piece (g)**: how many grams of the batch one piece takes
 - **Yield (pcs)**: how many pieces one batch makes
@@ -159,14 +159,14 @@ The column heading changes to show which one you're looking at. Only the grams a
 - **The window** opens in the middle of the screen the mouse pointer is on. On a screen too small for it, it opens as large as the screen leaves room for, above the taskbar. Only one copy of the app opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open (see [Troubleshooting](#14-troubleshooting-and-questions)).
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find**, **Lock**, **Back**, **Forward**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
-- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Assemblies**, **Products**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
-  - Each screen keeps its place until you close the app. **Raw Materials**, **Sub-Assemblies** and **Products** keep every record you've opened, each in a tab of its own along the top, with what you've typed into it: going to another screen asks nothing, and coming back finds them as you left them (see [Editing and saving](#editing-and-saving)).
+- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Recipes**, **Products**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
+  - Each screen keeps its place until you close the app. **Raw Materials**, **Sub-Recipes** and **Products** keep every record you've opened, each in a tab of its own along the top, with what you've typed into it: going to another screen asks nothing, and coming back finds them as you left them (see [Editing and saving](#editing-and-saving)).
 - **Printing** opens the **Print** window over the screen you printed from, which stays as it was, changes not yet saved included. It shows the pages as they'll print, with **Print** and **Export to PDF** above them. Close it with its **✕** or **Esc** to go back to the screen (see [Printing recipes and costings](#8-printing-recipes-and-costings)).
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the record tabs you've shown, like a web browser. With Settings open, **Back** closes it and goes back a step on the screen under it. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
-- **Find** (the magnifier at the top right, before Back, or **Ctrl+K** from anywhere) looks up any raw material, sub-assembly or product by name and opens it on its own screen: in its tab if it's open already, otherwise in the preview tab. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Assembly or Product) and its category or role. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-assembly that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either. Changes you haven't saved on the screen you leave stay in their tab.
+- **Find** (the magnifier at the top right, before Back, or **Ctrl+K** from anywhere) looks up any raw material, sub-recipe or product by name and opens it on its own screen: in its tab if it's open already, otherwise in the preview tab. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Recipe or Product) and its category or role. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-recipe that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either. Changes you haven't saved on the screen you leave stay in their tab.
 - Changes made on one screen show up on another the next time you open it. What you change in Settings shows up on the screen under it as soon as you close Settings.
-- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-assembly or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each tab with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
-- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-assembly or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
+- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-recipe or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each tab with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
+- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-recipe or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
 
 ### Signing in and locking
 
@@ -182,7 +182,7 @@ The app has one password, for whoever uses it: there's no user name.
 
 ### Lists as folder trees
 
-The **Raw Materials**, **Sub-Assemblies** and **Products** lists are trees of folders, like File Explorer:
+The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folders, like File Explorer:
 
 - **Search** at the top of the list narrows it to matching names and opens the folders that hold them.
 - **Drag** one or more items onto a folder to move them there. To reach a folder further down (or up), hold the item near the bottom (or top) edge of the list: it scrolls, faster the nearer the edge. While you drag, a see-through copy of the item follows the pointer, with a number on its corner when you drag several, and **→ Move to …** under it when it's over a folder it can go in, which is outlined too. Let go beside the list, or press **Esc**, to move nothing. A notice under the list says what moved, with an **Undo** button.
@@ -194,16 +194,16 @@ The **Raw Materials**, **Sub-Assemblies** and **Products** lists are trees of fo
 - **One Save saves the whole record**, including everything on its tabs. Until you press **Save**, nothing you type is stored.
 - **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) step back and forth through the changes you've made since opening the record.
 - **Revert**, on the Products screen only, puts the whole product back as it was last saved.
-- **Pickers** (the boxes with a ˅ arrow, such as Category, Role or Existing Sub-Assembly) can be typed into. Typing narrows the list to the names that contain what you typed, closest first: the name itself, then names starting with it, then names with a word starting with it, then the rest, so "salt" lists Sea Salt before Unsalted Butter. The closest is highlighted in blue, with a bar down its left side, and the box keeps just what you typed. **Enter** or **Tab** picks the highlighted name, so "marg" and Enter picks Margarine, and so does clicking somewhere else. **Down** and **Up** move the highlight through the list: the first press puts the highlighted name in the box, and each one after moves to the next. Before you type, the highlight is on the name the picker holds, or on an empty picker the first name, which Enter picks but Tab doesn't. The name under the mouse is the same blue, without the bar. **Backspace** takes off a letter at a time, and you can empty the picker to see the whole list. If what you typed matches nothing, or you leave the picker empty where a name is needed (a recipe line's ingredient), it shows what it had again once you leave it. **Esc** closes the list, and the picker keeps what it had. Clicking or tabbing into a picker selects its text, so what you type replaces it.
+- **Pickers** (the boxes with a ˅ arrow, such as Category, Role or Existing Sub-Recipe) can be typed into. Typing narrows the list to the names that contain what you typed, closest first: the name itself, then names starting with it, then names with a word starting with it, then the rest, so "salt" lists Sea Salt before Unsalted Butter. The closest is highlighted in blue, with a bar down its left side, and the box keeps just what you typed. **Enter** or **Tab** picks the highlighted name, so "marg" and Enter picks Margarine, and so does clicking somewhere else. **Down** and **Up** move the highlight through the list: the first press puts the highlighted name in the box, and each one after moves to the next. Before you type, the highlight is on the name the picker holds, or on an empty picker the first name, which Enter picks but Tab doesn't. The name under the mouse is the same blue, without the bar. **Backspace** takes off a letter at a time, and you can empty the picker to see the whole list. If what you typed matches nothing, or you leave the picker empty where a name is needed (a recipe line's ingredient), it shows what it had again once you leave it. **Esc** closes the list, and the picker keeps what it had. Clicking or tabbing into a picker selects its text, so what you type replaces it.
 - **Number boxes take only numbers**, in the forms and in the tables alike: digits, commas between thousands, and one decimal point. A letter, a symbol or a second point doesn't appear when you press it. A box that holds a count, such as a quantity of pieces, takes no point either, and only a box whose figure can go below zero, such as the Price Simulator's **Change %**, takes a minus, at the start. Pasting or dropping a figure puts it in where the cursor is when it's one number, so `₱1,250.00` goes in as `1,250.00`; text with more than the number in it, such as `1/2` or `3 x 250 g`, and a figure the box can't take, such as `10-12` or a negative figure where none can go, is left out, and the box stays as it was.
 - **New** (the **+** under the list's search box) starts a blank record, in the preview tab. **Delete** asks before deleting anything, and closes the deleted record's tab.
 - **The buttons in a record's header show only their icons.** Point at one to see its name and what it does. The record's name is on its tab, not in the header.
-- **Each raw material, sub-assembly and product you open has a tab of its own** (see Raw Materials' [Tabs](#tabs), Sub-Assemblies' [Tabs](#tabs-1) and Products' [Tabs](#tabs-2)), which keeps what you've typed, and its **Undo**, until you save it or close the tab. So going somewhere else asks nothing: picking another item in the list, **New**, **Copy**, another screen (from the activity bar, Find, a **Dependents** tile or another link), **Back** or **Forward** leave the changes in their tab.
+- **Each raw material, sub-recipe and product you open has a tab of its own** (see Raw Materials' [Tabs](#tabs), Sub-Recipes' [Tabs](#tabs-1) and Products' [Tabs](#tabs-2)), which keeps what you've typed, and its **Undo**, until you save it or close the tab. So going somewhere else asks nothing: picking another item in the list, **New**, **Copy**, another screen (from the activity bar, Find, a **Dependents** tile or another link), **Back** or **Forward** leave the changes in their tab.
 - **Changes you haven't saved are never thrown away without asking.** A message asks **Save the changes to …?** when you close a tab that has them, and when you close the window, for each tab with changes, even one on another screen. **Clone**, **Create Variant** and **Apply Costing Defaults** ask too, before they work from a product with changes, since what they make or change is the product as saved. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
   - **Yes** saves them, then goes on. If the save is refused, for example because a field is missing, you stay, and the red notice says why.
   - **No** throws them away, then goes on: the tab closes, or the product is put back as it was last saved. If it can't be put back, for example because the database isn't answering, the red notice says why and you stay.
   - **Cancel** keeps them, and you stay where you were.
-  - The **Print** window doesn't ask, since it prints the item with your changes and leaves it as it was. Nor does **Copy**: on Sub-Assemblies the copy holds them, and on Raw Materials it opens beside them.
+  - The **Print** window doesn't ask, since it prints the item with your changes and leaves it as it was. Nor does **Copy**: on Sub-Recipes the copy holds them, and on Raw Materials it opens beside them.
 - **If another PC saves the same record while you have it open**, your **Save** is refused, so neither of you overwrites the other without knowing. So is renaming or moving that record in the list while you have unsaved changes on it, in whichever tab it's open, showing or not (a move of several records, or of a folder, is refused if any one of them is). A red notice says so, and what you typed stays on the form. [Troubleshooting](#14-troubleshooting-and-questions) says what to do next.
 - A green notice confirms a save. A red notice explains anything the app refused, such as a missing field, a name already taken, or something that can't be deleted because it's in use. It also says when the app couldn't reach its database, or the database didn't answer in time. Nothing is saved then, and the screen keeps working: once the database answers again, try again, or pick the record again. A red notice stays until you close it or do something else, and goes when you open another item, answer **No** about unsaved changes, or leave the screen.
 - If something goes wrong that the app didn't expect, a red notice says what happened, the screen keeps working, and the details go in the [log files](#14-troubleshooting-and-questions). Nothing you haven't saved is lost. If it was worse than that, the screen gives way to a panel saying **This screen ran into a problem it didn't expect**: press **Open It Again**, and the screen comes back as it was, changes you haven't saved included. The other screens keep working meanwhile. Only rarely, a bar at the bottom of the window says the page needs reloading: see [Troubleshooting](#14-troubleshooting-and-questions).
@@ -215,7 +215,7 @@ The **Raw Materials**, **Sub-Assemblies** and **Products** lists are trees of fo
 - Pickers inside tables, such as the ingredient or material pickers, suggest names as you type.
 - To change a line's ingredient, material or product, type over it. The line keeps what it had until you pick another, so its cost and the totals don't change while you type. Text that names nothing in the list leaves the line as it was.
 - **Drag a row** by its left edge (the narrow cell before the first column) to change the order of recipe lines, add-ins, packaging lines and a composite product's products. While you drag, the line fades and a blue bar shows where it will go: above the line under the pointer when you drag up, below it when you drag down. Let go there, and the lines in between move up or down one to make room. Dragging near the top or bottom of the table scrolls it. Press **Esc**, or let go beside the table, to leave the order as it was. A move is one step for **Undo**, and the order is saved with the rest.
-- **Insert Line** puts a blank line in above the selected one, so you don't have to add it at the bottom and drag it up. The new line's Ingredient cell takes the cursor, ready to type. With no line selected, the new line goes in at the bottom. You can also press **Insert** while the cursor is in the table. It's on the ingredient and packaging tables: a sub-assembly's or packaging set's lines on the Sub-Assemblies screen, a product's packaging, a product section's lines and add-ins (the add-ins button is **Insert Add-In**), and a made ingredient's add-ins. A line you leave blank does no harm, because Save leaves it out. **Undo** or **Remove Line** takes it away.
+- **Insert Line** puts a blank line in above the selected one, so you don't have to add it at the bottom and drag it up. The new line's Ingredient cell takes the cursor, ready to type. With no line selected, the new line goes in at the bottom. You can also press **Insert** while the cursor is in the table. It's on the ingredient and packaging tables: a sub-recipe's or packaging set's lines on the Sub-Recipes screen, a product's packaging, a product section's lines and add-ins (the add-ins button is **Insert Add-In**), and a made ingredient's add-ins. A line you leave blank does no harm, because Save leaves it out. **Undo** or **Remove Line** takes it away.
 - **Remove Line** removes the selected line.
 - Figures shown in grey are worked out by the app, so they can't be typed into.
 
@@ -240,7 +240,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 **Moving around**
 
 - **j** and **k**: down and up. In a list or table that's a row. In a form, it's the next or previous field, like Tab and Shift+Tab.
-- **h** and **l**: left and right. In a table that's a cell. In the Raw Materials, Sub-Assemblies and Products lists, **h** closes a folder and **l** opens it. In a field, they move the cursor.
+- **h** and **l**: left and right. In a table that's a cell. In the Raw Materials, Sub-Recipes and Products lists, **h** closes a folder and **l** opens it. In a field, they move the cursor.
 - **gg** and **G**: the first and last row.
 - **0** and **$**: the first and last column of a table, or the start and end of a field.
 - **J** and **K**: leave the list or table, for the control after it or before it.
@@ -255,7 +255,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 - **cc**: type over a field or cell. Its text is selected, so what you type replaces it.
 - **o**: start a new line in a table, in the empty row at the bottom.
 - **O**: start a new line above the one under the cursor, as **Insert Line** does. It works in the ingredient tables that have that button.
-- **dd**: delete the table line under the cursor. In the Raw Materials, Sub-Assemblies and Products lists, it deletes the row, as the row's menu does, and asks first.
+- **dd**: delete the table line under the cursor. In the Raw Materials, Sub-Recipes and Products lists, it deletes the row, as the row's menu does, and asks first.
 - **r**: rename the list row, as the row's menu does.
 - **u**: undo. **Ctrl+R**: redo. While the Vim keys are on, Ctrl+R doesn't reload the page as it otherwise does; use **F5** for that.
 
@@ -301,8 +301,8 @@ On a new database, the app first asks you to set its password (see [Signing in a
 4. **Roles** (Settings → Roles): the parts of a recipe. Dough, Filling, Topping, Inclusion, Finishing and Packaging are there from the start.
 5. **Costing defaults** (Settings → Costing Defaults): the stage a new product goes in, the labour, overhead, administrative and markup percentages that it starts with, the cost buffer a new raw material starts with, and the shop's VAT and wastage.
 6. **Raw materials**: every purchased ingredient and packaging material with its prices, then the linked ingredients.
-7. **Sub-assemblies**: the doughs, fillings and packaging sets shared by more than one product, and the recipes of the shop's made ingredients, such as a syrup or an icing.
-8. **Made ingredients**, on the Raw Materials screen, each made from one of those sub-assemblies.
+7. **Sub-recipes**: the doughs, fillings and packaging sets shared by more than one product, and the recipes of the shop's made ingredients, such as a syrup or an icing.
+8. **Made ingredients**, on the Raw Materials screen, each made from one of those sub-recipes.
 9. **Products**.
 
 You don't have to finish each list before moving on. You can add a category or unit later, and most pickers let you add a new category just by typing its name.
@@ -363,16 +363,16 @@ The roles are a table you type into (see [Settings](#4-settings)), in their orde
 
 - **Name**: what the section is called in a recipe, such as Dough or Filling.
 - **Its place in the table**: where the role's sections go in a recipe, the top one first. A new role goes where its row is, at the bottom unless you move it. To change a role's place, drag its row by its left edge (the handle shows as you point at it) to where it goes; **Save** saves the order with the rest, and **Discard Changes** puts it back.
-- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Assemblies screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-assemblies will move; one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
+- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Recipes screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-recipes will move; one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
   - These are also the only roles a composite product can have sections in. So Product-owned can't be turned off while a composite has a section in the role; the message names the composites. Take the section out there first.
   - A section you make in a product in this role starts at a Yield of 1, so its Weight/piece is the whole batch (see [Piece size](#piece-size-weight-per-piece-and-yield)).
 - **Into other sections**: a section in this role can be a line of another section of the same product, as a sponge goes into the dough (see [A section on another section's lines](#a-section-on-another-sections-lines)). Only sections in these roles are offered in a line's Ingredient list.
   - It can't be turned off while a product has a section in the role on another's lines; the message names the products. Take the section off those lines first.
   - The roles already used that way when this came in (2026-11-26) were ticked for you. Every other role starts without it, a new one too.
 
-The **Packaging** role is special. Sub-assemblies in it are packaging sets. It can be renamed but not deleted, and it can't be product-owned or go into another section.
+The **Packaging** role is special. Sub-recipes in it are packaging sets. It can be renamed but not deleted, and it can't be product-owned or go into another section.
 
-A role can't be deleted while any sub-assembly uses it.
+A role can't be deleted while any sub-recipe uses it.
 
 ### Costing Defaults
 
@@ -380,12 +380,12 @@ A role can't be deleted while any sub-assembly uses it.
 
 Under it are the four percentages a **new** product's costing starts with, unless its category sets its own (Settings → [Product Categories](#product-categories)):
 
-- **Labor %**, **Overhead %** and **Administrative %** (office, permits, bookkeeping): each is a percentage of the product's sub-assemblies (ingredients) cost.
+- **Labor %**, **Overhead %** and **Administrative %** (office, permits, bookkeeping): each is a percentage of the product's sub-recipes (ingredients) cost.
 - **Markup %**: added on the base cost (materials, wastage, labour, overhead and administrative).
 
 **VAT %** is the shop's VAT, added on top of every product's marked-up price. It isn't where a new product starts: **every** product is priced with it, saved ones included, so changing it changes every product's suggested price. A product's Costing Summary shows what it adds to the price, but you change it only here.
 
-Under them, **Wastage %** is the shop's [wastage](#wastage): a percentage of every product's sub-assemblies (ingredients) cost, added to its costing. It starts at 3%, and can be anything from 0 to 100. Like the VAT, it isn't where a new product starts: **every** product is priced with it, saved ones included, unless its category sets its own (Settings → Product Categories), so changing it changes those products' costs and suggested prices.
+Under them, **Wastage %** is the shop's [wastage](#wastage): a percentage of every product's sub-recipes (ingredients) cost, added to its costing. It starts at 3%, and can be anything from 0 to 100. Like the VAT, it isn't where a new product starts: **every** product is priced with it, saved ones included, unless its category sets its own (Settings → Product Categories), so changing it changes those products' costs and suggested prices.
 
 **Price Rounding** rounds a suggested price up to a price you'd charge: up to the next 0.25, 0.50, 1, 5 or 10, or **None** (the default). It's always rounded up, so the rounded price still earns at least the markup. The exact figures don't change: the rounded price is shown beside them, in the last row of a product's Costing tab, under the **Suggested Price** (*Rounded up to the next 0.25*), in the **Rounded Price** column of Reports' Product Cost Summary, and in the Price Simulator.
 
@@ -395,7 +395,7 @@ Under them, **Wastage %** is the shop's [wastage](#wastage): a percentage of eve
 
 Each product keeps its own stage and percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new stage, since you didn't pick one for it, and to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
 
-**Stored Costs**, to the right of the defaults, has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-assemblies and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
+**Stored Costs**, to the right of the defaults, has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-recipes and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
 
 ### Optional Fields
 
@@ -422,7 +422,7 @@ Under them, a line says how much of the paper each page prints on, such as *Each
 - **Logo**: press **Choose…** to pick a PNG or JPEG picture of at most 512 KB. It's printed at the heading's left, at most 16 mm tall. **Remove** takes it away. Either takes effect when you press **Save**.
 - **Note at the Foot**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
 - **Type Size**: **Compact** (a tenth smaller, more rows on each page), **Normal** or **Large** (a fifth larger, easier to read at arm's length in the kitchen).
-- **Print**: untick what you don't want on the paper. **Cost/g and Unit Cost** is each recipe line's cost per gram and each packaging line's unit cost; the lines' costs and totals still print, and a printout with **Sub-assembly total** ticked prints them anyway. **Baker's % and Absolute %** is the recipe's percentage column. **Figure tiles** are Material Cost, Base Cost, Current Price and Markup under each product's title. **Suggested beside current price** is the table of the suggested price's and the current price's markup, VAT and selling price under the costing.
+- **Print**: untick what you don't want on the paper. **Cost/g and Unit Cost** is each recipe line's cost per gram and each packaging line's unit cost; the lines' costs and totals still print, and a printout with **Sub-recipe total** ticked prints them anyway. **Baker's % and Absolute %** is the recipe's percentage column. **Figure tiles** are Material Cost, Base Cost, Current Price and Markup under each product's title. **Suggested beside current price** is the table of the suggested price's and the current price's markup, VAT and selling price under the costing.
 
 These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, with no heading or note, and with everything printed.
 
@@ -441,7 +441,7 @@ The app's password and how soon the window locks itself (see [Signing in and loc
 
 ### Databases
 
-A database holds a whole set of the app's data: its raw materials, sub-assemblies, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
+A database holds a whole set of the app's data: its raw materials, sub-recipes, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
 
 - **Open Now** is the database the app is working in. When it isn't the installed one, the title bar shows its name in amber beside the app's name, so a practice copy is never taken for the shop's own data.
 - **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS from its installer](#install-tinapayanrms-from-its-installer-msi)). The Recipe API, which TinapayanBMS reads the recipes from, always reads this one, whichever the app has open.
@@ -457,7 +457,7 @@ Each database has its own backups, named after it, in the same folder (see [Back
 
 ### Backups
 
-Backups of all of the data in the database the app has open: every raw material, price, sub-assembly, product and setting.
+Backups of all of the data in the database the app has open: every raw material, price, sub-recipe, product and setting.
 
 - **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanRMS\Backups*. **Open Folder** shows it in File Explorer. Only the Windows user who uses TinapayanRMS on this computer (and its administrators) can open the folder: a backup holds all the data.
 - The list shows every backup, newest first: when it was **Taken**, the **Database** it's of, its **Kind** and its **Size (MB)**. Backups of every database on the PC are listed together.
@@ -470,7 +470,7 @@ Backups of all of the data in the database the app has open: every raw material,
   - Only automatic backups are ever deleted by the app. Delete others in File Explorer when you no longer need them.
 - **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
   - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanRMS starts again.
-- **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup it took itself into a scratch copy (a file put in the backups folder by hand, or changed since the app wrote it, is never checked this way), counts the raw materials, sub-assemblies and products in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
+- **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup it took itself into a scratch copy (a file put in the backups folder by hand, or changed since the app wrote it, is never checked this way), counts the raw materials, sub-recipes and products in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
 - **App Version** shows which build of TinapayanRMS this is, such as *1.0 (commit 6c89b34)*. Give it when you report a problem.
 - If an automatic backup can't be taken, a note in amber under **Folder** says why, and the app tries again within the hour. The note stays until one is taken, even if you close the app and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Ask whoever set up the app to look into it.
 - A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It isn't listed, it can't be restored, and the app deletes one that's left behind after a day.
@@ -483,7 +483,7 @@ Backups of all of the data in the database the app has open: every raw material,
   - A backup of another database (its **Database** isn't the one open) can be restored too, and the question says so first: its data takes the place of the open database's. To keep both, use **Restore as New Database…** instead.
 - **Restore as New Database…** makes a new database holding the backup picked in the list, and leaves the database open now as it is: no safety backup is needed. It asks for the new database's name, suggesting the backup's database's name with *_copy*, then asks whether to open it now (see [Databases](#databases)). It keeps the backup's password. A backup from an earlier version is brought up to date, and one from a later version is refused, as a restore's is.
 - **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
-- **Start Over…**, under the list, empties the data, as a new database is: every raw material, price, sub-assembly and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
+- **Start Over…**, under the list, empties the data, as a new database is: every raw material, price, sub-recipe and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
 
 A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
 
@@ -497,7 +497,7 @@ The Raw Materials screen has the list of materials on the left, and to its right
 
 ### Tabs
 
-**Each material you open has a tab of its own**, along the top, as on the Sub-Assemblies screen, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
+**Each material you open has a tab of its own**, along the top, as on the Sub-Recipes screen, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
 
 - **A click on a material in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A material that's open already just shows its own tab.
 - **To keep a tab open**, double-click the material in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
@@ -525,21 +525,21 @@ The same commands are buttons under the search box: **New Raw Material**, **New 
 
 - **Rename** (or F2, or clicking the material you've already picked once more, slowly: a double-click doesn't rename) turns its name into a box. Type the new name and press **Enter**, or click away, and it's saved straight away. **Esc** leaves it as it was. **Rename Category** does the same for a category's folder.
 - **New Folder** adds a *New folder* row, its name selected. Type the category's name and press **Enter**: the category is saved. **Esc**, an empty name, or clicking away before you've typed one, adds nothing.
-- **New**, **New Raw Material** and **New … Here** add a row for the new material, its name selected: in the folder you picked, or at the end of **Ingredients** when it has no category yet. **New Raw Material** (under the search box, or in the empty space's menu) goes where the highlighted row in the list is: in that folder, or beside that material, in its category. A Made folder or a made ingredient starts a made one, beginning with its recipe on the Sub-Assemblies screen (below), and **Ingredients** or **Packaging** itself a material of that type with no category yet. With nothing highlighted, it starts an ingredient. Type its name and press **Enter**. The name goes into the form, and the row keeps it, but **the material isn't saved yet**: fill in the rest (its category, its prices, a packaging material's base unit) and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the form stays on the new material.
+- **New**, **New Raw Material** and **New … Here** add a row for the new material, its name selected: in the folder you picked, or at the end of **Ingredients** when it has no category yet. **New Raw Material** (under the search box, or in the empty space's menu) goes where the highlighted row in the list is: in that folder, or beside that material, in its category. A Made folder or a made ingredient starts a made one, beginning with its recipe on the Sub-Recipes screen (below), and **Ingredients** or **Packaging** itself a material of that type with no category yet. With nothing highlighted, it starts an ingredient. Type its name and press **Enter**. The name goes into the form, and the row keeps it, but **the material isn't saved yet**: fill in the rest (its category, its prices, a packaging material's base unit) and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the form stays on the new material.
 
-**A new made ingredient starts with its recipe.** A made ingredient is made from a recipe on the Sub-Assemblies screen, so **New Made Ingredient Here** (or **New Raw Material** with a Made folder or a made ingredient highlighted) takes you there first:
+**A new made ingredient starts with its recipe.** A made ingredient is made from a recipe on the Sub-Recipes screen, so **New Made Ingredient Here** (or **New Raw Material** with a Made folder or a made ingredient highlighted) takes you there first:
 
-1. The Sub-Assemblies screen opens on a new recipe, its tab titled *New recipe for a made ingredient*, with its name ready to be typed in the list.
+1. The Sub-Recipes screen opens on a new recipe, its tab titled *New recipe for a made ingredient*, with its name ready to be typed in the list.
 2. Type the recipe's name and its lines, then press **Save**.
 3. Once it's saved, the **Make In-House Ingredient** prompt opens by itself: the name starts as the recipe's, the **Category** is the Made folder you started from, and **Weight Loss %** starts at 3%. Press **OK** and the made ingredient is saved and opens on the Raw Materials screen.
 
-If you press **Cancel** instead, the recipe stays saved on the Sub-Assemblies screen, and you can make the ingredient from it later with **Make In-House Ingredient**. The prompt only comes with the recipe's first Save.
+If you press **Cancel** instead, the recipe stays saved on the Sub-Recipes screen, and you can make the ingredient from it later with **Make In-House Ingredient**. The prompt only comes with the recipe's first Save.
 
-To make a made ingredient from a recipe that's already written, use **Make In-House Ingredient** on the Sub-Assemblies screen, or start an ingredient here, change its **Source** to **Made** and pick the recipe in **Made from**.
+To make a made ingredient from a recipe that's already written, use **Make In-House Ingredient** on the Sub-Recipes screen, or start an ingredient here, change its **Source** to **Made** and pick the recipe in **Made from**.
 
 Dragging materials onto another category moves them straight away. A material can't be dragged into a category of another type, so a made ingredient only drops into a Made category, and nothing else does.
 
-**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-assembly. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy opens in the preview tab, so a tab with unsaved changes stays as it is.
+**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-recipe. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy opens in the preview tab, so a tab with unsaved changes stays as it is.
 
 ### The header
 
@@ -608,19 +608,19 @@ Every Save that changes a purchased material's cost adds an entry to its **Price
 
 #### Made ingredients: Recipe
 
-A made ingredient is made from a sub-assembly, the recipe kept on the Sub-Assemblies screen, with extras of its own on top.
+A made ingredient is made from a sub-recipe, the recipe kept on the Sub-Recipes screen, with extras of its own on top.
 
-- **Made from**: pick the sub-assembly. Every recipe on the Sub-Assemblies screen is offered. A packaging set isn't, and nor is a product's own section: move it to the Sub-Assemblies screen first. You need to pick one before a new made ingredient can be saved.
-- Once it's picked, it shows as a badge, such as **Butter Icing Base, from Sub-Assemblies**, so it can't be changed by accident. Click the badge to open that sub-assembly on the Sub-Assemblies screen. That's where its lines are changed. When you save it there, the made ingredient's cost follows, and so does every product that uses it.
-- To make it from another sub-assembly, click the **Edit** button (the pencil) beside the badge. The picker comes back. Pick the other sub-assembly, or click the **✕** beside the picker to keep the one you had. Save as usual, or Undo to put the old one back.
+- **Made from**: pick the sub-recipe. Every recipe on the Sub-Recipes screen is offered. A packaging set isn't, and nor is a product's own section: move it to the Sub-Recipes screen first. You need to pick one before a new made ingredient can be saved.
+- Once it's picked, it shows as a badge, such as **Butter Icing Base, from Sub-Recipes**, so it can't be changed by accident. Click the badge to open that sub-recipe on the Sub-Recipes screen. That's where its lines are changed. When you save it there, the made ingredient's cost follows, and so does every product that uses it.
+- To make it from another sub-recipe, click the **Edit** button (the pencil) beside the badge. The picker comes back. Pick the other sub-recipe, or click the **✕** beside the picker to keep the one you had. Save as usual, or Undo to put the old one back.
 - The table under the picker shows the recipe's lines as they're saved: **Ingredient**, **Grams**, **Cost/g** (its buffered cost per gram) and **Cost**. You can't type into it here.
-- **Add-Ins** are this made ingredient's own extra ingredients on top of the recipe, such as a colouring or a flavouring. Type them like any recipe lines, in grams. An add-in can't be an ingredient the recipe already has, and can't be the made ingredient itself. Add-ins go into the made ingredient only: the sub-assembly itself stays as it is, and so do the products that link it. **Remove Add-In** removes the selected one.
+- **Add-Ins** are this made ingredient's own extra ingredients on top of the recipe, such as a colouring or a flavouring. Type them like any recipe lines, in grams. An add-in can't be an ingredient the recipe already has, and can't be the made ingredient itself. Add-ins go into the made ingredient only: the sub-recipe itself stays as it is, and so do the products that link it. **Remove Add-In** removes the selected one.
 
-Several made ingredients can be made from the same sub-assembly, each with its own add-ins and weight loss.
+Several made ingredients can be made from the same sub-recipe, each with its own add-ins and weight loss.
 
 The header's **Total Weight** is the recipe's grams and the add-ins', less the **Weight Loss %**. The **Total Cost** is the sum of both tables' Cost columns. Its buffered cost per gram is Total Cost ÷ Total Weight.
 
-A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-assembly with **Make In-House Ingredient…** on the Sub-Assemblies screen, from its menu in the list or the button in its form's header (see *Make In-House Ingredient* there). Make In-House Ingredient asks for the Weight Loss % too, starting at 3%; Move to In-House starts it at 0, so the product's cost doesn't move. **New Made Ingredient Here** in the list starts on the Sub-Assemblies screen too, with a new recipe (see *A new made ingredient starts with its recipe*).
+A recipe can also become a made ingredient from the other screens: a product's own filling or topping with **Move to In-House** on the Products screen (see *The product's own sections*), and a sub-recipe with **Make In-House Ingredient…** on the Sub-Recipes screen, from its menu in the list or the button in its form's header (see *Make In-House Ingredient* there). Make In-House Ingredient asks for the Weight Loss % too, starting at 3%; Move to In-House starts it at 0, so the product's cost doesn't move. **New Made Ingredient Here** in the list starts on the Sub-Recipes screen too, with a new recipe (see *A new made ingredient starts with its recipe*).
 
 Made ingredients can be built from other made ingredients to any depth.
  For example, a caramel can be made from a recipe with a syrup in it, and the syrup from a recipe with sugar in it. The app refuses a recipe or an add-in that would contain the made ingredient itself anywhere down the chain.
@@ -660,65 +660,65 @@ A Save adds an entry only when it changes the material's cost. Saving again with
 
 ---
 
-## 6. Sub-Assemblies
+## 6. Sub-Recipes
 
-The Sub-Assemblies screen keeps the sub-assemblies that products **link**: shared doughs, fillings, toppings and packaging sets.
+The Sub-Recipes screen keeps the sub-recipes that products **link**: shared doughs, fillings, toppings and packaging sets.
 
 Sections that belong to a single product, in a product-owned role, aren't listed here. They're edited in that product's recipe instead.
 
 ### Tabs
 
-The list is on the left. To its right, **each sub-assembly you open has a tab of its own**, along the top, as in Visual Studio Code, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
+The list is on the left. To its right, **each sub-recipe you open has a tab of its own**, along the top, as in Visual Studio Code, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
 
-- **A click on a sub-assembly in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A sub-assembly that's open already just shows its own tab.
-- **To keep a tab open**, double-click the sub-assembly in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
-- **New Sub-Assembly** starts a blank new sub-assembly in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new one, in the preview tab, as it always has.
+- **A click on a sub-recipe in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A sub-recipe that's open already just shows its own tab.
+- **To keep a tab open**, double-click the sub-recipe in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
+- **New Sub-Recipe** starts a blank new sub-recipe in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new one, in the preview tab, as it always has.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
 - **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save the changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
-- **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a sub-assembly whose tab you've closed opens it again, in the preview tab.
-- **Delete** closes the deleted sub-assembly's tab.
-- With every tab closed, the screen says so, with **New** beside it. Click a sub-assembly in the list to open it.
+- **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a sub-recipe whose tab you've closed opens it again, in the preview tab.
+- **Delete** closes the deleted sub-recipe's tab.
+- With every tab closed, the screen says so, with **New** beside it. Click a sub-recipe in the list to open it.
 
 ### The list
 
-The list has a folder for each role, in the order set in Settings → Roles, with the sub-assemblies in that role inside it, by name. Each folder shows how many it holds. When a product saves a new section, it's saved here under a name made from the product and the role, such as *Cheese Roll Dough*. If the section has its own name, that's added after them, as in *Cheese Roll Filling: Ube*.
+The list has a folder for each role, in the order set in Settings → Roles, with the sub-recipes in that role inside it, by name. Each folder shows how many it holds. When a product saves a new section, it's saved here under a name made from the product and the role, such as *Cheese Roll Dough*. If the section has its own name, that's added after them, as in *Cheese Roll Filling: Ube*.
 
 Right-click menus:
 
-- **A sub-assembly**: **Move to** (another role), **Rename** (F2), **Make In-House Ingredient…** and **Delete** (Del). A packaging set has no **Move to** or **Make In-House Ingredient…**: it always stays in the Packaging role.
-- **A role's folder**: **New Sub-Assembly Here** (**New Packaging Set Here** on the Packaging role), **New Folder**, **Rename Role** (F2), **Delete Role** (Del), **Expand All** and **Collapse All**. You can only delete a role when no sub-assembly here is in it. Otherwise the menu shows how many it holds. The Packaging role can't be deleted.
-- **The empty space**: **New Sub-Assembly**, **New Folder**, **Expand All** and **Collapse All**.
+- **A sub-recipe**: **Move to** (another role), **Rename** (F2), **Make In-House Ingredient…** and **Delete** (Del). A packaging set has no **Move to** or **Make In-House Ingredient…**: it always stays in the Packaging role.
+- **A role's folder**: **New Sub-Recipe Here** (**New Packaging Set Here** on the Packaging role), **New Folder**, **Rename Role** (F2), **Delete Role** (Del), **Expand All** and **Collapse All**. You can only delete a role when no sub-recipe here is in it. Otherwise the menu shows how many it holds. The Packaging role can't be deleted.
+- **The empty space**: **New Sub-Recipe**, **New Folder**, **Expand All** and **Collapse All**.
 
 The same commands are buttons under the search box. Each button shows only its icon; point at it to see its name.
 
-Dragging sub-assemblies onto another role's folder changes their role straight away, and every product that links them follows. A recipe can't go into the Packaging role, and a packaging set can't leave it. A move is refused, with a message saying why, when a product that links the sub-assembly would end up with two sections in that role it can't tell apart, or when a composite product links it and the new role isn't product-owned, or when a product has it on another section's lines and the new role can't go into another section.
+Dragging sub-recipes onto another role's folder changes their role straight away, and every product that links them follows. A recipe can't go into the Packaging role, and a packaging set can't leave it. A move is refused, with a message saying why, when a product that links the sub-recipe would end up with two sections in that role it can't tell apart, or when a composite product links it and the new role isn't product-owned, or when a product has it on another section's lines and the new role can't go into another section.
 
-**Names are typed straight into the list**, as on the Products screen. **Rename** (or F2, or clicking the sub-assembly you've already picked once more, slowly: a double-click doesn't rename) turns its name into a box: press **Enter**, or click away, and the new name is saved straight away, as a move is. If the sub-assembly is open in a tab, its name or role there changes too, and anything else you've changed stays to be saved. **Esc** leaves it as it was. **Rename Role** does the same for a role's folder.
+**Names are typed straight into the list**, as on the Products screen. **Rename** (or F2, or clicking the sub-recipe you've already picked once more, slowly: a double-click doesn't rename) turns its name into a box: press **Enter**, or click away, and the new name is saved straight away, as a move is. If the sub-recipe is open in a tab, its name or role there changes too, and anything else you've changed stays to be saved. **Esc** leaves it as it was. **Rename Role** does the same for a role's folder.
 
-**New Folder** adds a *New folder* row after the roles: type the role's name and press **Enter** to add it. **New Sub-Assembly** and **New … Here** add a row for the new sub-assembly in its role's folder: type its name and press **Enter**. **New Sub-Assembly** (under the search box, or in the empty space's menu) goes in the role of the highlighted row in the list: that role's folder, or that sub-assembly's role, so with the Packaging role or a packaging set highlighted it starts a packaging set. With nothing highlighted, it goes in the first role. The name goes into the new sub-assembly's tab, but **it isn't saved yet**: add its lines and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the tab stays on the new sub-assembly.
+**New Folder** adds a *New folder* row after the roles: type the role's name and press **Enter** to add it. **New Sub-Recipe** and **New … Here** add a row for the new sub-recipe in its role's folder: type its name and press **Enter**. **New Sub-Recipe** (under the search box, or in the empty space's menu) goes in the role of the highlighted row in the list: that role's folder, or that sub-recipe's role, so with the Packaging role or a packaging set highlighted it starts a packaging set. With nothing highlighted, it goes in the first role. The name goes into the new sub-recipe's tab, but **it isn't saved yet**: add its lines and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the tab stays on the new sub-recipe.
 
 A new role from the list goes after the others and isn't product-owned. Change its place and **Product-owned** in Settings → Roles.
 
 #### Make In-House Ingredient
 
-**Make In-House Ingredient…** adds a made ingredient on the Raw Materials screen that's made from this recipe, so other recipes can use it as one ingredient. It's in the sub-assembly's menu in the list, and it's a button in the header of the sub-assembly's form (the grain icon, the Raw Materials screen's own, beside **New Product**). It asks for:
+**Make In-House Ingredient…** adds a made ingredient on the Raw Materials screen that's made from this recipe, so other recipes can use it as one ingredient. It's in the sub-recipe's menu in the list, and it's a button in the header of the sub-recipe's form (the grain icon, the Raw Materials screen's own, beside **New Product**). It asks for:
 
-- the ingredient's **Name**, which starts as the sub-assembly's name;
+- the ingredient's **Name**, which starts as the sub-recipe's name;
 - its **Category**, one of the Made categories, starting on **In-House** when there is one;
 - its **Weight Loss %**, how much of the batch's weight is lost while it's made, starting at 3% as a new made ingredient on the Raw Materials screen does. Set it to 0 if the recipe loses nothing, so the ingredient costs per gram what the recipe does. Left empty, it's 0.
 
 If there's no Made category yet, add one on the Raw Materials screen first, with **New Made Category…**. The name can't be one another raw material already has. Press **OK** and it's saved straight away:
 
-- The new made ingredient is made from this sub-assembly, with no add-ins and the Weight Loss % you typed. Its cost per gram is the recipe's cost spread over what's left after the loss.
-- The sub-assembly stays here exactly as it is, and you still change its lines here. The products that link it don't change.
+- The new made ingredient is made from this sub-recipe, with no add-ins and the Weight Loss % you typed. Its cost per gram is the recipe's cost spread over what's left after the loss.
+- The sub-recipe stays here exactly as it is, and you still change its lines here. The products that link it don't change.
 - You can change its Weight Loss %, or add add-ins, on the Raw Materials screen afterwards. Every product that uses the made ingredient then follows.
 
-If the sub-assembly is open in a tab with changes you haven't saved, save or undo them first: the made ingredient is made from it as it's saved. To remove the made ingredient again, delete it on the Raw Materials screen.
+If the sub-recipe is open in a tab with changes you haven't saved, save or undo them first: the made ingredient is made from it as it's saved. To remove the made ingredient again, delete it on the Raw Materials screen.
 
 
 ### The form
 
-Each tab holds the sub-assembly's form, which has two cards. The header at the top holds **Copy**, **New Product**, **Make In-House Ingredient**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. **Make In-House Ingredient** does what the list's menu item does (see *Make In-House Ingredient*), for the recipe the tab shows; it isn't offered for a packaging set, or for a new sub-assembly that isn't saved yet. The sub-assembly's name is on its tab, and **New Sub-Assembly** is under the list's search box. Then:
+Each tab holds the sub-recipe's form, which has two cards. The header at the top holds **Copy**, **New Product**, **Make In-House Ingredient**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. **Make In-House Ingredient** does what the list's menu item does (see *Make In-House Ingredient*), for the recipe the tab shows; it isn't offered for a packaging set, or for a new sub-recipe that isn't saved yet. The sub-recipe's name is on its tab, and **New Sub-Recipe** is under the list's search box. Then:
 
 - **Batch Weight**, **Batch Cost** and **Cost per g**, worked out from the lines as you type.
 - **Name** and **Role**.
@@ -726,21 +726,21 @@ Each tab holds the sub-assembly's form, which has two cards. The header at the t
 The card under it has two tabs along its bottom. Each scrolls while the header stays put:
 
 - **Recipe**: the **Lines**, with **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base** (tick it for baker's percentages).
-- **Dependents**: a tile for each product that links this sub-assembly. Click one to open it.
+- **Dependents**: a tile for each product that links this sub-recipe. Click one to open it.
 
-Each sub-assembly's tab stays on the card tab you left it on (Recipe or Dependents), when you show another sub-assembly's and when you go to another screen and come back.
+Each sub-recipe's tab stays on the card tab you left it on (Recipe or Dependents), when you show another sub-recipe's and when you go to another screen and come back.
 
 **Scale**, under the lines, resizes the recipe. Pick **the whole batch** or **the base (ticked lines)**, type the grams it should weigh, and press **Scale**: every line is multiplied by the same amount, so each keeps its percentage. For example, a 1,200 g batch scaled to 2,400 g doubles every line, and a dough whose ticked flour is 1,000 g, scaled on the base to 500 g, halves. It's one step for **Undo**, and **Save** keeps it. Scaling the base needs at least one line's **Base** ticked. It isn't offered for a packaging set.
 
-**Print** shows the sub-assembly on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost, and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-assembly as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
+**Print** shows the sub-recipe on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost, and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-recipe as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
 
-**Copy** turns the tab into a new, unsaved sub-assembly with the same role and lines, named "… Copy". Rename it if you like, then press Save. The original stays as it was last saved.
+**Copy** turns the tab into a new, unsaved sub-recipe with the same role and lines, named "… Copy". Rename it if you like, then press Save. The original stays as it was last saved.
 
-**New Product** starts a new product from the sub-assembly picked in the list. The Products screen opens with a new, unsaved product named after the sub-assembly, and its recipe already **links** the sub-assembly. Type the piece size (and rename the product if you like), then press Save there. New Product isn't offered for a packaging set. If the sub-assembly has changes you haven't saved, save or undo them first, because the product links the sub-assembly as it's saved.
+**New Product** starts a new product from the sub-recipe picked in the list. The Products screen opens with a new, unsaved product named after the sub-recipe, and its recipe already **links** the sub-recipe. Type the piece size (and rename the product if you like), then press Save there. New Product isn't offered for a packaging set. If the sub-recipe has changes you haven't saved, save or undo them first, because the product links the sub-recipe as it's saved.
 
-Changing a sub-assembly here changes every product that links it, and every made ingredient made from it. When saving new lines would change what any of those products cost, **Save** asks first and lists each one's base cost now and after, for one sellable unit, such as *Pandesal x 8: 2.58 → 2.32 (-0.26)*, biggest change first. **No** leaves the changes unsaved in the tab. When made ingredients are made from it, the question says they change too. A sub-assembly that a product links, or that a made ingredient is made from, **can't be deleted**. The message names them.
+Changing a sub-recipe here changes every product that links it, and every made ingredient made from it. When saving new lines would change what any of those products cost, **Save** asks first and lists each one's base cost now and after, for one sellable unit, such as *Pandesal x 8: 2.58 → 2.32 (-0.26)*, biggest change first. **No** leaves the changes unsaved in the tab. When made ingredients are made from it, the question says they change too. A sub-recipe that a product links, or that a made ingredient is made from, **can't be deleted**. The message names them.
 
-The **Dependents** tab shows a tile for each product that links the sub-assembly, then one for each made ingredient made from it. Click a product's tile to open it on the Products screen, and a made ingredient's to open it on the Raw Materials screen. Saving lines here refuses a line that's a made ingredient made from this sub-assembly, directly or further down, because that ingredient would contain itself.
+The **Dependents** tab shows a tile for each product that links the sub-recipe, then one for each made ingredient made from it. Click a product's tile to open it on the Products screen, and a made ingredient's to open it on the Raw Materials screen. Saving lines here refuses a line that's a made ingredient made from this sub-recipe, directly or further down, because that ingredient would contain itself.
 
 ### Packaging sets
 
@@ -748,7 +748,7 @@ Pick the **Packaging** role to make a packaging set. The lines table then holds 
 
 A product whose packaging links a set takes one whole set per sellable unit. For example, *Ensaymada Box of 8* can link a set holding 8 bags and 1 box.
 
-A sub-assembly can't be switched between a recipe role and the Packaging role once it's saved.
+A sub-recipe can't be switched between a recipe role and the Packaging role once it's saved.
 
 ---
 
@@ -758,11 +758,11 @@ The Products screen has the product list on the left, and to its right a tab for
 
 ### Tabs
 
-**Each product you open has a tab of its own**, along the top, as on the Raw Materials and Sub-Assemblies screens, so you can have several open at once and go between them. Each keeps what you've typed into it, its **Undo**, the tab it was on along the bottom, and **Unbuffered**, while another shows, and while you're on another screen.
+**Each product you open has a tab of its own**, along the top, as on the Raw Materials and Sub-Recipes screens, so you can have several open at once and go between them. Each keeps what you've typed into it, its **Undo**, the tab it was on along the bottom, and **Unbuffered**, while another shows, and while you're on another screen.
 
 - **A click on a product in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A product that's open already just shows its own tab.
 - **To keep a tab open**, double-click the product in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
-- **New Product** and **New Composite Product** start the new product in the preview tab, so a tab with changes stays as it is. So does Sub-Assemblies' **New Product**. The screen opens on a blank new product, in the preview tab, as it always has.
+- **New Product** and **New Composite Product** start the new product in the preview tab, so a tab with changes stays as it is. So does Sub-Recipes' **New Product**. The screen opens on a blank new product, in the preview tab, as it always has.
 - **Clone** and **Create Variant** open the new product in a tab of its own, beside the one it came from.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
 - **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save the changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
@@ -823,7 +823,7 @@ A ⚠ after a product's name means its **Current Price** earns less than the **M
 
 The header has **Save**, **Undo**, **Redo**, **Revert**, **Print**, **Export to PDF**, **Unbuffered** and **Delete**, as icons: point at one to see its name. The product's name is on its tab, and **New Product** and **New Composite Product** are under the list's search box. Below them are these figures, all **per sellable unit**:
 
-- **Material Cost**: sub-assemblies plus packaging. For a composite product, its products' recipe cost and its own sub-assemblies, plus its own packaging, and its products' packaging too when it includes theirs.
+- **Material Cost**: sub-recipes plus packaging. For a composite product, its products' recipe cost and its own sub-recipes, plus its own packaging, and its products' packaging too when it includes theirs.
 - **Base Cost**: materials plus wastage, labour, overhead and administrative.
 - **Current Price**: what the shop charges now.
 - **Markup %**: what the current price actually earns on the base cost, with VAT taken out. Compare it with the markup you set on the Costing tab. It shows in amber when it's less than that markup, and in red when the price doesn't even cover the base cost.
@@ -851,31 +851,31 @@ A **No piece size** badge in the header means a section of the recipe has neithe
 Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, stage, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and TinapayanBMS's copy leaves it out.
 
 - **Restore** (right-click it in the Deleted folder) puts it back in its folder and opens it in the preview tab. If its folder was deleted in the meantime, it comes back where that folder's products went. If its category was deleted, it comes back uncategorized.
-- **Delete Permanently** asks first and can't be undone. The product's own sub-assemblies are deleted with it. Its linked sub-assemblies stay on the Sub-Assemblies screen. Deleting a composite product leaves the products it holds as they are.
-- A deleted product **still holds everything it uses**, so it can come back whole. A sub-assembly it links, an ingredient in its recipe, or a product it holds or whose packaging it links can't be deleted until you delete the deleted product permanently. **Dependents** tiles and refusal messages name it with "(deleted)" after its name. Clicking its tile picks it in the Deleted folder.
+- **Delete Permanently** asks first and can't be undone. The product's own sub-recipes are deleted with it. Its linked sub-recipes stay on the Sub-Recipes screen. Deleting a composite product leaves the products it holds as they are.
+- A deleted product **still holds everything it uses**, so it can come back whole. A sub-recipe it links, an ingredient in its recipe, or a product it holds or whose packaging it links can't be deleted until you delete the deleted product permanently. **Dependents** tiles and refusal messages name it with "(deleted)" after its name. Clicking its tile picks it in the Deleted folder.
 - A deleted product keeps its name, so no other product can take that name until it's deleted permanently.
 - A product can't be deleted, to the Deleted folder or permanently, while another product's packaging links it, or while a composite product holds it. That includes a deleted product.
 
 ### Recipe tab: Recipe Structure
 
-The recipe has a tab for every section: each sub-assembly, named by its role, then **Packaging**, which every product has. A new product's recipe has only the Packaging tab, and opens on it.
+The recipe has a tab for every section: each sub-recipe, named by its role, then **Packaging**, which every product has. A new product's recipe has only the Packaging tab, and opens on it.
 
-- **Add Sub-Assembly** opens a menu with three choices:
-  - **New sub-assembly**: type its lines in here.
-  - **Link an existing one**: use a sub-assembly from the Sub-Assemblies screen. It follows every change made to it where it's kept.
-  - **Copy an existing one**: start from an existing sub-assembly's lines and role, including another product's own. The copy is a new sub-assembly.
-- **Delete Sub-Assembly** takes the section showing out of the recipe when you Save. A linked sub-assembly stays on the Sub-Assemblies screen. It isn't offered on the Packaging tab.
+- **Add Sub-Recipe** opens a menu with three choices:
+  - **New sub-recipe**: type its lines in here.
+  - **Link an existing one**: use a sub-recipe from the Sub-Recipes screen. It follows every change made to it where it's kept.
+  - **Copy an existing one**: start from an existing sub-recipe's lines and role, including another product's own. The copy is a new sub-recipe.
+- **Delete Sub-Recipe** takes the section showing out of the recipe when you Save. A linked sub-recipe stays on the Sub-Recipes screen. It isn't offered on the Packaging tab.
 
-Add Sub-Assembly is only for recipe sections. Packaging is added on the Packaging tab.
+Add Sub-Recipe is only for recipe sections. Packaging is added on the Packaging tab.
 
-**The tabs' order.** The sections come in the order of their roles, as set in **Settings → Roles**. Two or more sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, come in the order they were first saved, until you change it. To change it, drag one of their tabs onto another tab of the same role: it takes that tab's place. Press **Esc** while dragging to cancel; letting go of the mouse afterwards does nothing. A tab dropped on a tab of another role, or anywhere else, stays where it was, so a Dough tab can't go after a Filling tab. The new order is part of the recipe: **Undo** puts it back, **Save** keeps it and records a version, whose changes read like *Filling sections reordered: Filling: Cheese, Filling: Ube*, and Reports, printouts and the History tab show the sections in the same order. Dragging a tab back where it was saved leaves nothing to save, and **Restore** on the History tab puts back the order that version had. A section from **Sub-Assemblies** moved to another role there goes last among its new role's sections in every product that uses it.
+**The tabs' order.** The sections come in the order of their roles, as set in **Settings → Roles**. Two or more sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, come in the order they were first saved, until you change it. To change it, drag one of their tabs onto another tab of the same role: it takes that tab's place. Press **Esc** while dragging to cancel; letting go of the mouse afterwards does nothing. A tab dropped on a tab of another role, or anywhere else, stays where it was, so a Dough tab can't go after a Filling tab. The new order is part of the recipe: **Undo** puts it back, **Save** keeps it and records a version, whose changes read like *Filling sections reordered: Filling: Cheese, Filling: Ube*, and Reports, printouts and the History tab show the sections in the same order. Dragging a tab back where it was saved leaves nothing to save, and **Restore** on the History tab puts back the order that version had. A section from **Sub-Recipes** moved to another role there goes last among its new role's sections in every product that uses it.
 
 #### A section's form
 
 Each section's tab shows its form:
 
 - **Role**, and an optional **Name**. The name tells apart two sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, here and wherever the saved product shows: Reports, printouts and the Price Simulator.
-- **Existing Sub-Assembly** picker, when you're linking or copying.
+- **Existing Sub-Recipe** picker, when you're linking or copying.
 - **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base**. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
 - **Batch parameters**:
   - **Weight/piece (g)** and **Yield (pcs)**: type either one.
@@ -897,7 +897,7 @@ Some sections go into another: a sponge or a tangzhong into the dough, say. On t
 - The sponge is then **locked** as the dough's ingredient. Its lines and add-ins can't be changed, it has no pieces of its own whatever piece size it had, and its tab says *Locked as an ingredient*. The dough counts its cost, and it isn't flagged for having no piece size.
 - Press **Unlock** on the sponge's tab to change its lines, or to give it pieces of what the dough leaves: its **Yield** then shares out the rest. With a Yield and nothing left, it's flagged for having no piece size. **Lock** makes it only the dough's ingredient again. Each is undone like any change, and Save keeps it. Taken off the dough's lines and saved, it's no longer locked; used again after that, it starts locked.
 - The sponge keeps its own tab and lines, and can be linked or the product's own, like any section. A section can be on several sections' lines, and one on another's that's on a third's, but never back round on its own, so the list only offers the sections that can go in. A section is never part of the Base.
-- On a linked section, whose lines are kept on Sub-Assemblies, put the sponge in its **Add-Ins** instead.
+- On a linked section, whose lines are kept on Sub-Recipes, put the sponge in its **Add-Ins** instead.
 - A section another uses can't be deleted from the recipe: take it off the other's lines first. Deleting the dough takes its line of the sponge with it.
 
 Before 24 November 2026 a section could instead go whole into another, with a **Goes into** picker. The update took that setting away: put the section on the other's lines with its whole batch's grams, and save.
@@ -906,23 +906,23 @@ Printouts show the sponge among the dough's lines too. The History tab lists a s
 
 #### Linked sections
 
-A linked section has a badge saying where it's from. Click the badge to open the sub-assembly on its own screen. The pencil beside the badge lets you **link another sub-assembly in its place**, keeping this product's piece size and add-ins.
+A linked section has a badge saying where it's from. Click the badge to open the sub-recipe on its own screen. The pencil beside the badge lets you **link another sub-recipe in its place**, keeping this product's piece size and add-ins.
 
-- **Editing the lines** of a linked section changes the sub-assembly itself. Save asks first when other products also use it, because their recipes and costs change too. If its lines have been saved from anywhere else since you opened the product (the Sub-Assemblies screen, another product's tab, another PC), Save is refused rather than write over them, and what you typed stays. A new name alone doesn't refuse it.
-- **The Add-Ins table** under the linked recipe's lines holds this product's own extras on top of the linked recipe, such as a colouring, a flavouring or an inclusion. Add-ins go into the batch but don't change the shared sub-assembly. An ingredient the linked recipe already has can't be added as an add-in.
+- **Editing the lines** of a linked section changes the sub-recipe itself. Save asks first when other products also use it, because their recipes and costs change too. If its lines have been saved from anywhere else since you opened the product (the Sub-Recipes screen, another product's tab, another PC), Save is refused rather than write over them, and what you typed stays. A new name alone doesn't refuse it.
+- **The Add-Ins table** under the linked recipe's lines holds this product's own extras on top of the linked recipe, such as a colouring, a flavouring or an inclusion. Add-ins go into the batch but don't change the shared sub-recipe. An ingredient the linked recipe already has can't be added as an add-in.
 - **The add-ins badge**, over the top right corner of the linked recipe's lines, level with the badge saying where the section is from, tells you whether the product has add-ins: it reads **No add-ins**, or the count, such as **2 add-ins**. When there are some, click the badge (or Tab to it and press Enter) to jump down to the Add-Ins table. The **Go to top** badge over the Add-Ins table's top right corner takes you back up to the linked recipe's lines.
-- **Copy** makes a copy for this product alone, with the same lines, base ticks and typed percentages. Save keeps the copy named after this product and uses it instead. In a product-owned role the copy is the product's own. Otherwise it's saved on the Sub-Assemblies screen and linked.
-- **Unlink** makes the section this product's own copy, whatever its role. The original on the Sub-Assemblies screen stays as it is.
+- **Copy** makes a copy for this product alone, with the same lines, base ticks and typed percentages. Save keeps the copy named after this product and uses it instead. In a product-owned role the copy is the product's own. Otherwise it's saved on the Sub-Recipes screen and linked.
+- **Unlink** makes the section this product's own copy, whatever its role. The original on the Sub-Recipes screen stays as it is.
 
 #### The product's own sections
 
-- **Move to Sub-Assemblies** is the reverse of Unlink. Save puts the section on the Sub-Assemblies screen, keeping its name and lines, and this product links it there. Other products can then link it too.
+- **Move to Sub-Recipes** is the reverse of Unlink. Save puts the section on the Sub-Recipes screen, keeping its name and lines, and this product links it there. Other products can then link it too.
 - **Move to In-House** makes a made ingredient from the section, so other recipes can use it as one ingredient, the way a topping uses Butter Icing. It asks for the ingredient's **Name**, which starts as the name the section is saved under (such as *Cheese Roll Filling*), and its **Category**, one of the Made categories, starting on **In-House** when there is one. If there's no Made category yet, add one on the Raw Materials screen first, with **New Made Category…**. The name can't be one another raw material already has.
 
-  Until you save, a **Moves to Sub-Assemblies and In-House on Save, as …** badge shows and you can still change the lines. Undo or Revert keeps the section this product's own. When you save:
+  Until you save, a **Moves to Sub-Recipes and In-House on Save, as …** badge shows and you can still change the lines. Undo or Revert keeps the section this product's own. When you save:
 
-  - The section moves to the Sub-Assemblies screen, as **Move to Sub-Assemblies** does, keeping its name, lines and baker's percentages. This product links it there at the same piece size, so it costs what it did. From then on its lines are changed on the Sub-Assemblies screen, or through this product's linked section.
-  - The new made ingredient goes in the category you picked, made from that sub-assembly, with no add-ins and a **Weight Loss %** of 0.
+  - The section moves to the Sub-Recipes screen, as **Move to Sub-Recipes** does, keeping its name, lines and baker's percentages. This product links it there at the same piece size, so it costs what it did. From then on its lines are changed on the Sub-Recipes screen, or through this product's linked section.
+  - The new made ingredient goes in the category you picked, made from that sub-recipe, with no add-ins and a **Weight Loss %** of 0.
   - If the filling or topping really does lose weight while it's made, set its Weight Loss % on the Raw Materials screen afterwards. Every product that uses the made ingredient then follows.
 
   Move to In-House isn't offered for a section that's already just one made ingredient.
@@ -938,7 +938,7 @@ Beside the heading, **Per piece** (or the unit the product is sold in) shows wha
 
 To use packaging that already exists, use the buttons at the top right of the tab:
 
-- **Link** opens a picker of the **packaging sets** on the Sub-Assemblies screen, with its list open and the cursor in it, so you can start typing a name straight away. Pick one, and its lines show in the table in place of the ones there. They can't be changed here: they follow every change made to the set. If there's no packaging set yet, the screen says so.
+- **Link** opens a picker of the **packaging sets** on the Sub-Recipes screen, with its list open and the cursor in it, so you can start typing a name straight away. Pick one, and its lines show in the table in place of the ones there. They can't be changed here: they follow every change made to the set. If there's no packaging set yet, the screen says so.
 - **Copy** opens a picker of the packaging sets and every other product, ready to type into in the same way. Pick one, and its lines come in as this product's own, in place of the ones there, to change as you like.
 - The **✕** beside the picker closes it without changing anything. A product with no packaging per piece can't be picked: the screen says so, and you can pick another.
 - Under linked lines, **Make a Copy** turns them into this product's own lines so you can change them, and **Remove Link** takes the link and its lines out, leaving no packaging per piece.
@@ -952,12 +952,12 @@ To use packaging that already exists, use the buttons at the top right of the ta
 - **Insert Line** puts a blank line in above the selected one, and **Remove Line** takes the selected one out.
 - Save refuses bulk lines with no **Products per pack**. Take every line out to have no bulk packaging.
 - A material can be both one of the packaging lines and one of the bulk lines, such as tape on each product's bag and on the box.
-- **Link**, beside **Products per pack**, uses a packaging set from the Sub-Assemblies screen as what one bulk pack takes. It opens a picker of the packaging sets in its place, as the packaging per piece's Link does. Pick one, and its lines show in the Bulk Packaging table, read-only, and follow every change made to the set. Each of the set's quantities is for one whole pack. **Products per pack** stays this product's own, so one box set can hold 6 of one product and 4 of a bigger one. The badge beside the heading names the set; click it to open the set on the Sub-Assemblies screen.
+- **Link**, beside **Products per pack**, uses a packaging set from the Sub-Recipes screen as what one bulk pack takes. It opens a picker of the packaging sets in its place, as the packaging per piece's Link does. Pick one, and its lines show in the Bulk Packaging table, read-only, and follow every change made to the set. Each of the set's quantities is for one whole pack. **Products per pack** stays this product's own, so one box set can hold 6 of one product and 4 of a bigger one. The badge beside the heading names the set; click it to open the set on the Sub-Recipes screen.
 - Under linked bulk lines, **Make a Copy** turns them into this product's own lines so you can change them, and **Remove Link** takes the link and its lines out, leaving no bulk packaging. **Undo** puts back what the table held before a Link, a Make a Copy or a Remove Link.
-- The packaging per piece's **Link**, **Copy**, **Make a Copy**, **Remove Link** and **Move to Sub-Assemblies** leave the bulk packaging as it is. **Clone** copies it, or links the same packaging set; **Create Variant** doesn't, since a variant starts with no packaging. Restoring a version from the History tab brings back the bulk lines it showed as this product's own.
-- A packaging set that a product's bulk packaging links can't be deleted from the Sub-Assemblies screen until that product stops linking it.
+- The packaging per piece's **Link**, **Copy**, **Make a Copy**, **Remove Link** and **Move to Sub-Recipes** leave the bulk packaging as it is. **Clone** copies it, or links the same packaging set; **Create Variant** doesn't, since a variant starts with no packaging. Restoring a version from the History tab brings back the bulk lines it showed as this product's own.
+- A packaging set that a product's bulk packaging links can't be deleted from the Sub-Recipes screen until that product stops linking it.
 
-**Move to Sub-Assemblies**, at the top right of the Packaging tab while the packaging per piece is this product's own lines, works as it does for the product's own sections. Save puts the lines on the Sub-Assemblies screen as a packaging set named after the product, such as *Ensaymada Packaging*, and this product links it there. The cost doesn't change. Until you save, a **Moves to Sub-Assemblies on Save** badge shows and you can still change the lines; Undo or Revert keeps them the product's own. Afterwards other products can link the set too, its lines are changed on the Sub-Assemblies screen, and **Make a Copy** makes them this product's own again.
+**Move to Sub-Recipes**, at the top right of the Packaging tab while the packaging per piece is this product's own lines, works as it does for the product's own sections. Save puts the lines on the Sub-Recipes screen as a packaging set named after the product, such as *Ensaymada Packaging*, and this product links it there. The cost doesn't change. Until you save, a **Moves to Sub-Recipes on Save** badge shows and you can still change the lines; Undo or Revert keeps them the product's own. Afterwards other products can link the set too, its lines are changed on the Sub-Recipes screen, and **Make a Copy** makes them this product's own again.
 
 Packaging quantities are for one sellable unit. They aren't multiplied by Quantity Required. If you change Quantity Required, check the packaging yourself.
 
@@ -977,7 +977,7 @@ Each product goes on one line. Drag lines into order, and use **Remove Line** to
 
 **Include each product's packaging**, on the same row as Remove Line, is off for a new composite. Tick it when the products go into the composite already in their own packaging, such as an Ensaymada in its bag. The **Packaging Cost** column then appears, and each line's **Cost** adds its packaging in. On the Costing tab, that packaging goes into the composite's **Packaging** row, not into its products' recipe cost, so Labor, Overhead and Admin aren't taken of it. The products listed under **Products (ingredients)** there still show their recipe cost only. The Packaging tab still shows only the composite's own packaging. Ticking or unticking the box is one step for **Undo**, and **Save** keeps it. A printed composite's Products table has the Packaging Cost column too while the box is ticked.
 
-**Add Sub-Assembly** works as it does for any product, but a composite is offered only the **product-owned** roles. Its packaging is on its Packaging tab, as any product's is. A section's piece size is for one whole composite: a Topping with a **Weight/piece** of 100 g puts 100 g on each box. **Delete Sub-Assembly** takes the section showing out.
+**Add Sub-Recipe** works as it does for any product, but a composite is offered only the **product-owned** roles. Its packaging is on its Packaging tab, as any product's is. A section's piece size is for one whole composite: a Topping with a **Weight/piece** of 100 g puts 100 g on each box. **Delete Sub-Recipe** takes the section showing out.
 
 Save needs at least **two different products** in a composite.
 
@@ -985,9 +985,9 @@ Save needs at least **two different products** in a composite.
 
 On the left are the product's four metrics, **Labor Metric**, **Overhead Metric**, **Admin Metric** and **Markup Metric**. A new product's metrics start with the Costing Defaults, or its category's own where it sets them, and change when you pick another category until you type into them. The VAT is the same for every product, so it isn't set here: the summary on the right shows what it adds to the price, and it's changed only in Settings → Costing Defaults.
 
-Each metric has two boxes. The first is its percentage, shown to one decimal with its % sign. The second is what that percentage comes to in pesos for one sellable unit, shown to two decimals. Type in either box and the other one follows. For example, with ₱20.00 of sub-assemblies, typing **5.00** in Labor Metric's peso box sets its percentage to **25.0%**.
+Each metric has two boxes. The first is its percentage, shown to one decimal with its % sign. The second is what that percentage comes to in pesos for one sellable unit, shown to two decimals. Type in either box and the other one follows. For example, with ₱20.00 of sub-recipes, typing **5.00** in Labor Metric's peso box sets its percentage to **25.0%**.
 
-- Labor, Overhead and Admin are a percentage of the **sub-assemblies (ingredients) cost**.
+- Labor, Overhead and Admin are a percentage of the **sub-recipes (ingredients) cost**.
 - Markup is a percentage of the **base cost**.
 - Only the percentage is saved. If the recipe's cost changes later, the percentage stays and the peso amount changes with it.
 - A product with nothing in its recipe yet has no cost to take a percentage of, so its peso boxes stay at 0.00. Type the percentage instead.
@@ -996,7 +996,7 @@ Under each metric is its share of the price.
 
 On the right, the **Costing Summary** lists each component of the base cost with its amount and its **% of Price**:
 
-- **Sub-assemblies (ingredients)**, with each sub-assembly listed under it. For a composite product this row is **Products (ingredients)**, with each product and its quantity listed under it, such as *Ensaymada × 6*. When the composite has sections of its own, the row is **Products and sub-assemblies (ingredients)** and lists them after the products. Its Labor, Overhead and Admin are a percentage of that row.
+- **Sub-recipes (ingredients)**, with each sub-recipe listed under it. For a composite product this row is **Products (ingredients)**, with each product and its quantity listed under it, such as *Ensaymada × 6*. When the composite has sections of its own, the row is **Products and sub-recipes (ingredients)** and lists them after the products. Its Labor, Overhead and Admin are a percentage of that row.
 - **Wastage**, labelled with the [Wastage %](#wastage) the product is priced with: its category's own, or the shop's if its category doesn't set one. It's set in Settings (Product Categories, or Costing Defaults), not here. Picking another **Category** on the product changes it at once.
 - **Packaging**. For a composite product that includes its products' packaging, this row is **Packaging (own and products')**.
 - **Labor**, **Overhead** and **Administrative**, each labelled with its percentage
@@ -1027,12 +1027,12 @@ Everything updates as you type, before you save. See [How costs are worked out](
 
 The Clone tab is shown for saved products only. Type a **New Product Name**, then choose:
 
-- **Clone**: the new product links the same sub-assemblies from the Sub-Assemblies screen at the same piece sizes, gets its **own copy** of this product's own sub-assemblies, and gets its **own copy of the packaging**.
-- **Create Variant**: the new product **links every sub-assembly this product uses** at the same piece sizes: the ones it links from the Sub-Assemblies screen (a dough, sponge or batter) and this product's own (a filling, topping and so on). So it follows every change made to them. It gets **no packaging**, neither linked nor copied. Use this for a smaller or bigger version of the same product, then give it its own packaging.
+- **Clone**: the new product links the same sub-recipes from the Sub-Recipes screen at the same piece sizes, gets its **own copy** of this product's own sub-recipes, and gets its **own copy of the packaging**.
+- **Create Variant**: the new product **links every sub-recipe this product uses** at the same piece sizes: the ones it links from the Sub-Recipes screen (a dough, sponge or batter) and this product's own (a filling, topping and so on). So it follows every change made to them. It gets **no packaging**, neither linked nor copied. Use this for a smaller or bigger version of the same product, then give it its own packaging.
 
-A section that's this product's own shows in the variant with a badge such as "Ensaymada Big Filling, from Ensaymada Big". Click it to open the product the section belongs to. You can change the section's lines in the variant too: Save writes them to that product's sub-assembly. That counts as a save of that product: its tab shows the new lines, or, if you have unsaved changes on it, refuses its next Save as it does when another PC has saved it. **Make a Copy** gives the variant its own copy instead. Once a variant drops a linked section, it can't link it again.
+A section that's this product's own shows in the variant with a badge such as "Ensaymada Big Filling, from Ensaymada Big". Click it to open the product the section belongs to. You can change the section's lines in the variant too: Save writes them to that product's sub-recipe. That counts as a save of that product: its tab shows the new lines, or, if you have unsaved changes on it, refuses its next Save as it does when another PC has saved it. **Make a Copy** gives the variant its own copy instead. Once a variant drops a linked section, it can't link it again.
 
-While a variant links one of this product's own sub-assemblies, this product can't remove that sub-assembly and can't be deleted. Make a copy of it in the variant, or remove it there, first.
+While a variant links one of this product's own sub-recipes, this product can't remove that sub-recipe and can't be deleted. Make a copy of it in the variant, or remove it there, first.
 
 The category, Quantity Required, Current Price and costing percentages are copied with both. The new product starts in Innovation, opens in a tab of its own, and you can change its piece sizes. Both copy the product as saved: if it has changes you haven't saved, you're asked about them first. Its History tab starts with one version that says where it came from (see [History tab](#history-tab)).
 
@@ -1046,8 +1046,8 @@ The History tab keeps a product's earlier versions, so you can see how its recip
 
 **Changes made from somewhere else are recorded too**, with a note that says where they came from:
 
-- Saving a sub-assembly on the **Sub-Assemblies** screen records a version of every product it changes ("House Dough changed on Sub-Assemblies"). The green notice names them: "House Dough was saved. A version was recorded for Cheese Roll and Pandesal."
-- Saving a product whose changes reach other products records a version of each of those too ("Changed when Cream Loaf Mini was saved"). That happens when you change the lines of a sub-assembly it shares with other products, or packaging another product links.
+- Saving a sub-recipe on the **Sub-Recipes** screen records a version of every product it changes ("House Dough changed on Sub-Recipes"). The green notice names them: "House Dough was saved. A version was recorded for Cheese Roll and Pandesal."
+- Saving a product whose changes reach other products records a version of each of those too ("Changed when Cream Loaf Mini was saved"). That happens when you change the lines of a sub-recipe it shares with other products, or packaging another product links.
 - A product with no versions yet gets two, as on its own first Save: how it was before, and how it is now.
 
 **A clone or a variant starts with one version**, the product as it was made, noted with where it came from: "Cloned from Almond Cheese Bread, version 4" or "Variant of Almond Cheese Bread, version 4". The version number is there when the product it came from matched its latest version.
@@ -1078,9 +1078,9 @@ The figures follow the screen's buffered or unbuffered costs, as the Costing tab
 **Restore** puts the picked version's sections, packaging, products (for a composite), costing percentages, Quantity Required and Current Price back into the form. The product's name, description, category and stage stay as they are. Nothing is saved yet: press **Save** to keep it, or **Undo** to put the form back as it was. Saving a restored version records it as a new version.
 
 - A section that was the product's own comes back with its old lines.
-- A section that links a sub-assembly links it again **as it is now**. Restore never changes a sub-assembly that other products may share. If its lines have changed since, the green notice says so.
-- If that sub-assembly has become this product's own since (its role was made **Product-owned** in Settings), it comes back as the product's own section, with its lines as they are now, and the green notice says so.
-- A linked sub-assembly that has been deleted since comes back as a new section with the old lines.
+- A section that links a sub-recipe links it again **as it is now**. Restore never changes a sub-recipe that other products may share. If its lines have changed since, the green notice says so.
+- If that sub-recipe has become this product's own since (its role was made **Product-owned** in Settings), it comes back as the product's own section, with its lines as they are now, and the green notice says so.
+- A linked sub-recipe that has been deleted since comes back as a new section with the old lines.
 - Packaging links what it linked, if that still exists. Otherwise the lines it showed come back as the product's own.
 - If a material, role or product the version needs has been deleted, Restore refuses and names it, and nothing in the form changes.
 
@@ -1103,7 +1103,7 @@ Press **Print** in a product's header to open the **Print** window over the Prod
 - **Categories** (the list beside it) narrows **Print** to the products of the categories you tick, such as **Breads**; **No category** is the products without one. A product ticked under **Print** that isn't in them is unticked. To print every bread, tick **Breads** here, then **Select All** under **Print**. With no category ticked (**All categories**), **Print** lists every product.
 - **Tags** (beside **Categories**) narrows **Print** the same way to the products carrying any of the [tags](#product-tags) you tick, such as **Holiday**; **No tag** is the products carrying none. With categories ticked too, a product has to be in one of them and carry one of the tags. To print every holiday product, tick **Holiday** here, then **Select All** under **Print**: the set is titled *Holiday*. Each printed product lists its tags under its title.
 - **Include**: tick **Recipe**, **Costing** or both. Without the costing, the recipe prints with no costs, which is useful for the kitchen. A composite product's recipe prints as its products table, then its own sections. The ticks stay as you leave them for the next time you print on this computer, for your Windows account. To leave out single columns, such as Cost/g, or the figure tiles, see [Settings → Printing](#printing).
-- **Sub-assembly total** (beside **Costing**) prints the recipe with its costs but without the costing's breakdown: each ingredient's **Cost/g** and **Cost**, each packaging material's **Unit Cost** and **Cost**, each table's **Total** and each sub-assembly's cost per piece, then one line at the end, **Total sub-assembly cost**, for one piece (or pack). The unit prices print here even when [Settings → Printing](#printing) leaves them out of the full costing. A composite's line names what it holds, such as **Total products cost**. Ticking it ticks **Recipe** and clears **Costing**; ticking **Costing** clears it, since the costing has the same total at its top. It stays as you leave it, like the other ticks.
+- **Sub-recipe total** (beside **Costing**) prints the recipe with its costs but without the costing's breakdown: each ingredient's **Cost/g** and **Cost**, each packaging material's **Unit Cost** and **Cost**, each table's **Total** and each sub-recipe's cost per piece, then one line at the end, **Total sub-recipe cost**, for one piece (or pack). The unit prices print here even when [Settings → Printing](#printing) leaves them out of the full costing. A composite's line names what it holds, such as **Total products cost**. Ticking it ticks **Recipe** and clears **Costing**; ticking **Costing** clears it, since the costing has the same total at its top. It stays as you leave it, like the other ticks.
 - Each printed section lists its ingredients with their **Grams** and **Baker's %** (or **Absolute %**), and with the costing their **Cost/g** and **Cost**. The **Base** ticks aren't printed.
 - The printed costing is laid out as the Costing tab is: the breakdown down to the **Subtotal (base cost)**, then, in the same table, the **Suggested Price** under the amounts beside the **Current Price** under **% of Price**, each with its Markup (its percentage in brackets, lighter, then the amount, such as *(30.0%) 30.00*), VAT and selling price, and the rounded suggested price when Settings sets a price rounding. The current price's Markup prints amber below the Markup Metric and red below the base cost. A Price Simulator report keeps its own layout (see [Printing a Price Simulator report](#printing-a-price-simulator-report)).
 - **Print** (the button at the top right) opens Windows' print window. Choose the printer there. The pages are already laid out on the paper, orientation and margins set in [Settings → Printing](#printing), which the print window starts with.
@@ -1141,7 +1141,7 @@ One row for every product, as it's saved:
 
 - **Product**, its **Stage** (Production or Innovation) and its **Category**.
 - **Pieces**: how many pieces make one sellable unit (1 for a product sold by the piece). Every amount after it is for one sellable unit. Blank for a composite product, which is one unit made of other products.
-- **Ingredients Cost**: the recipe's cost, the **Sub-assemblies (ingredients)** row of the product's Costing tab. For a composite product, it's what its products bring (and its own sub-assemblies).
+- **Ingredients Cost**: the recipe's cost, the **Sub-recipes (ingredients)** row of the product's Costing tab. For a composite product, it's what its products bring (and its own sub-recipes).
 - **Wastage Cost**: the Costing tab's **Wastage** row, the product's Wastage % (its category's, or the shop's) of the ingredients cost.
 - **Packaging Cost**: the **Packaging** row of the Costing tab. For a composite product that includes its products' packaging, theirs is counted too.
 - **Labor Cost**, **Overhead Cost** and **Admin Cost**: the Costing tab's Labor, Overhead and Admin metrics in pesos, each a percentage of the ingredients cost.
@@ -1304,7 +1304,7 @@ To print only some products, click one in the **Products** table, or several wit
 The first page lists the **Price Changes** tried, then every product with its **Base Cost**, **Simulated Base Cost**, **Change %** and the page it starts on. Each product then starts on a new page, with:
 
 - **Price Changes Applied**: the changes that reach the product. That includes changes reaching it through a made or linked ingredient, or through the products a composite holds. A product no change reaches says so.
-- **Recipe**: each sub-assembly's ingredients and the packaging, at the new prices. A line a change moves is in the accent colour, with what it costs today in the **Cost Now** column.
+- **Recipe**: each sub-recipe's ingredients and the packaging, at the new prices. A line a change moves is in the accent colour, with what it costs today in the **Cost Now** column.
 - **Costing**: the Base Cost, Suggested Price and Markup at Current Price with the changes, with today's figure under each. Under the **Current Price** of a product a change reaches is the price to keep today's markup, such as **To keep markup 61.28**. The breakdown has **Now**, **Simulated** and **Change** columns for every part, up to the Suggested Selling Price.
 
 **Include** chooses **Recipe**, **Costing** or both. Without the costing, the report prints the recipes with no costs and no price changes.
@@ -1322,11 +1322,11 @@ When a cost changes, the app carries the change upwards:
 ```
 A purchased ingredient's price changes
   → every made or linked ingredient that uses it (all the way up the chain)
-    → every sub-assembly with those ingredients in its lines
+    → every sub-recipe with those ingredients in its lines
 
-A sub-assembly's lines change
+A sub-recipe's lines change
   → every made ingredient made from it, and on up the same way
-      → every product that uses those sub-assemblies
+      → every product that uses those sub-recipes
         → every composite product that holds those products
 
 A packaging material's price changes
@@ -1339,10 +1339,10 @@ This happens as soon as you save. A product you had open on the Products screen 
 ### Raw materials
 
 - **Purchased**: cost per base unit = the price in Basis (the dearest price unless a supplier and brand are picked) ÷ the base units its pack holds. The buffered cost is a fixed amount. It's set from the Cost Buffer % on the first price, or whenever you type the percentage again.
-- **Made**: final weight = the grams of its sub-assembly's lines and its add-ins × (1 − Weight Loss %). Cost per gram = their total cost ÷ final weight. The buffered cost uses their buffered costs.
+- **Made**: final weight = the grams of its sub-recipe's lines and its add-ins × (1 − Weight Loss %). Cost per gram = their total cost ÷ final weight. The buffered cost uses their buffered costs.
 - **Linked**: cost per gram = linked-to ingredient's cost per gram × Cost Share % ÷ Weight Share %.
 
-### Sub-assemblies
+### Sub-recipes
 
 - Each line's cost = grams × the ingredient's buffered cost per gram.
 - Batch weight and batch cost = the sum of the lines.
@@ -1356,11 +1356,11 @@ This happens as soon as you save. A product you had open on the Products screen 
 
 All figures below are per sellable unit.
 
-1. **Sub-assemblies** = the sum of the sections' cost per piece × Quantity Required.
-2. **Wastage** = the product's category's Wastage % (Settings → Product Categories), or the shop's (Settings → Costing Defaults) when its category doesn't set one, **of the sub-assemblies alone**.
+1. **Sub-recipes** = the sum of the sections' cost per piece × Quantity Required.
+2. **Wastage** = the product's category's Wastage % (Settings → Product Categories), or the shop's (Settings → Costing Defaults) when its category doesn't set one, **of the sub-recipes alone**.
 3. **Packaging** = the sum of the packaging lines, which are already per sellable unit, plus the bulk packaging's share: the cost of one bulk pack's lines ÷ **Products per pack**. A ₱12.00 box and ₱0.60 of tape for 6 products adds ₱2.10.
-4. **Labor**, **Overhead** and **Administrative** = their percentage **of the sub-assemblies alone**. Packaging and wastage aren't included.
-5. **Base cost** = sub-assemblies + wastage + packaging + labour + overhead + administrative.
+4. **Labor**, **Overhead** and **Administrative** = their percentage **of the sub-recipes alone**. Packaging and wastage aren't included.
+5. **Base cost** = sub-recipes + wastage + packaging + labour + overhead + administrative.
 6. **Price before VAT** = base cost × (1 + Markup %).
 7. **Selling price** = price before VAT × (1 + VAT %).
 
@@ -1372,7 +1372,7 @@ Say a product's sections cost **20.00** a piece, its packaging costs **2.00**, a
 
 | Step | Working | Amount |
 |---|---|---|
-| Sub-assemblies | 20.00 × 1 | 20.00 |
+| Sub-recipes | 20.00 × 1 | 20.00 |
 | Wastage | 3% of 20.00 | 0.60 |
 | Packaging | | 2.00 |
 | Labor | 25% of 20.00 | 5.00 |
@@ -1390,9 +1390,9 @@ A **section's cost per piece**, for comparison: a 1,000 g dough costing 50.00, a
 
 ### A composite product
 
-A composite product is priced like any other product, with its products in place of sub-assemblies:
+A composite product is priced like any other product, with its products in place of sub-recipes:
 
-1. **Products** = the sum of its lines. Each line is its Qty × the product's recipe cost for one sellable unit, which is the **Sub-assemblies** figure on that product's own Costing tab. The products' packaging isn't included here. The composite's own sections, such as a Topping, are added at their cost per piece, since one piece is one whole composite.
+1. **Products** = the sum of its lines. Each line is its Qty × the product's recipe cost for one sellable unit, which is the **Sub-recipes** figure on that product's own Costing tab. The products' packaging isn't included here. The composite's own sections, such as a Topping, are added at their cost per piece, since one piece is one whole composite.
 2. **Packaging** = the composite's own packaging. With **Include each product's packaging** ticked, add each line's Qty × the product's **Packaging** figure on its own Costing tab. A composite held in another brings all of its packaging this way, its products' included if it includes theirs.
 3. **Wastage**, **Labor**, **Overhead** and **Administrative** = their percentage of step 1: its products, and its own sections if it has any. Each product brings its recipe cost before its wastage, so the wastage is added once, here, on the whole of step 1.
 4. Then the base cost, markup, VAT and selling price, as above.
@@ -1439,12 +1439,12 @@ The app keeps costs at full precision and rounds them only for display. So a tot
 
 - For **a different product that shares some recipes**, use **Clone** (Clone tab, or right-click → **Clone…**). It gets its own packaging.
 - For **a size or pack variation** that should follow the original's recipes, use **Create Variant**. Then adjust its piece sizes, give it its packaging, and set its **Quantity Required** if it's sold as a pack.
-- To **reuse just one dough or filling**, use **Add Sub-Assembly → Link an existing one** in the new product.
+- To **reuse just one dough or filling**, use **Add Sub-Recipe → Link an existing one** in the new product.
 
 ### See which products use an ingredient
 
 - **Raw Materials** → pick the ingredient → **Dependents** tab.
-- For a shared sub-assembly: **Sub-Assemblies** → pick it → **Dependents**.
+- For a shared sub-recipe: **Sub-Recipes** → pick it → **Dependents**.
 
 ### Check whether a product's price still earns enough
 
@@ -1527,16 +1527,16 @@ Right-click the folder in the Products list and choose **Print Folder**: it prin
 2. Type its name into the *New composite product* row the list shows, and press **Enter**. It's saved once you press **Save** in step 6.
 3. On the **Products** tab, add a line for each product: pick the product, then type how many go in under **Qty**.
 4. On the **Packaging** tab, type the box into **Packaging per Piece**, with anything wrapping the pieces inside it, or **Link** a packaging set that has them. The products' own packaging isn't included. If the pieces go in already in their own packaging, tick **Include each product's packaging** under the Products table instead of listing it again.
-5. For a topping or filling over the whole composite, use **Add Sub-Assembly** in that role. Its **Weight/piece** is what one whole composite takes.
+5. For a topping or filling over the whole composite, use **Add Sub-Recipe** in that role. Its **Weight/piece** is what one whole composite takes.
 6. Check the **Costing** tab, then press **Save**. A composite needs at least two different products.
 
 ### Give a product a box for a pack of several pieces
 
-1. On **Sub-Assemblies**, right-click the **Packaging** folder, choose **New Packaging Set Here**, type its name and press **Enter**. List the box and the bags one pack takes, then Save.
+1. On **Sub-Recipes**, right-click the **Packaging** folder, choose **New Packaging Set Here**, type its name and press **Enter**. List the box and the bags one pack takes, then Save.
 2. Make the pack product. For example, use **Create Variant** of the single and set **Quantity Required** to 8.
 3. On its **Packaging** tab, press **Link** and pick the set. Save.
 
-Or type the packaging straight into the pack product's Packaging tab, then press **Move to Sub-Assemblies** and Save. The set is made from those lines and linked for you.
+Or type the packaging straight into the pack product's Packaging tab, then press **Move to Sub-Recipes** and Save. The set is made from those lines and linked for you.
 
 ### Add a box several products share
 
@@ -1544,7 +1544,7 @@ For products packed several to a box, whether or not each is in its own wrapper 
 
 1. Open the product on its **Packaging** tab, which every product has. Under **Packaging per Piece** is **Bulk Packaging**.
 2. In **Products per pack**, type how many products one box holds, such as 6.
-3. In the Bulk Packaging table, add what one box takes: the box itself (Qty 1), and anything else for the whole box, such as its tape. Or, if the box is kept as a packaging set on the Sub-Assemblies screen, press **Link** beside Products per pack and pick the set.
+3. In the Bulk Packaging table, add what one box takes: the box itself (Qty 1), and anything else for the whole box, such as its tape. Or, if the box is kept as a packaging set on the Sub-Recipes screen, press **Link** beside Products per pack and pick the set.
 4. Check the caption under the table, then Save. Each product now carries a sixth of the box's cost, on top of any packaging of its own.
 
 ### Install or update TinapayanRMS
@@ -1642,7 +1642,7 @@ TinapayanBMS keeps working from its own copy of the recipes while the Recipe API
 It's still in use. The message says where. For example:
 - A category, unit or role that something is in.
 - An ingredient used in a recipe or as a made ingredient's add-in, or linked by a part.
-- A sub-assembly a product links, or that a made ingredient is made from.
+- A sub-recipe a product links, or that a made ingredient is made from.
 - A product whose packaging another product links.
 - A product that a composite product holds.
 
@@ -1655,10 +1655,10 @@ A product in the **Deleted** folder keeps its name. Restore it, or delete it per
 A composite is made of two or more different products. For more of one product, give that line a bigger **Qty**. For a pack of one product, use **Quantity Required** on a product of its own instead.
 
 **"… can only have sections in product-owned roles …"**
-A composite product's own sections can only be in a role with **Product-owned** ticked in Settings ▸ Roles, such as Topping or Filling. Pick one of those, or tick Product-owned for the role. Settings also won't untick Product-owned, nor the Sub-Assemblies screen move a sub-assembly out of such a role, while a composite has a section there: the message names it.
+A composite product's own sections can only be in a role with **Product-owned** ticked in Settings ▸ Roles, such as Topping or Filling. Pick one of those, or tick Product-owned for the role. Settings also won't untick Product-owned, nor the Sub-Recipes screen move a sub-recipe out of such a role, while a composite has a section there: the message names it.
 
 **"… can't be on Dough's lines: Settings → Roles doesn't let a … section go into another …"**
-A line of a section holds another section whose role doesn't have **Into other sections** ticked in Settings ▸ Roles. Tick it for that role, or delete the line. Settings won't untick it while a product has a section in the role on another's lines, nor will the Sub-Assemblies screen move such a sub-assembly into a role without it: the message names the products. Take the section off those lines first, or pick a role that has it.
+A line of a section holds another section whose role doesn't have **Into other sections** ticked in Settings ▸ Roles. Tick it for that role, or delete the line. Settings won't untick it while a product has a section in the role on another's lines, nor will the Sub-Recipes screen move such a sub-recipe into a role without it: the message names the products. Take the section off those lines first, or pick a role that has it.
 
 **A product can't go into a composite.**
 The product picker leaves out the composite itself, and any composite that already holds it. Otherwise the composite would end up holding itself.
@@ -1727,18 +1727,18 @@ Something happened on that screen that the app didn't expect. It's in the log fi
 Something happened outside the screens that the app didn't expect. It's in the log file. Press **Reload**. What you had saved is safe; what you hadn't saved is lost.
 
 **Opening the app brings up the window that's already open, not a new one.**
-Only one copy of TinapayanRMS opens at a time on a PC, so that two copies don't run the same backups or overwrite each other's settings. Another PC can still use the same database. If both change the same product, raw material or sub-assembly, the second **Save** is refused (see below).
+Only one copy of TinapayanRMS opens at a time on a PC, so that two copies don't run the same backups or overwrite each other's settings. Another PC can still use the same database. If both change the same product, raw material or sub-recipe, the second **Save** is refused (see below).
 
 **Opening the app says it's open in another Windows sign-in on this PC.**
 Someone else signed in to Windows on this PC has TinapayanRMS open. Only one copy can be open on the PC, for the same reason as above. Sign in as them and close it there, or ask them to, then open it again.
 
 **"Someone else saved … after you opened it, so your changes weren't saved."**
-This product, raw material or sub-assembly was saved while you had changes on it, and saving yours would have overwritten what was saved. Usually that's another PC using the same database. A product is also saved by its variant: a variant's **Save** that changes a section of this product's own saves this product too, even from another tab on this PC (see [Clone tab](#clone-tab)). What you typed is still on the form, and **Save** keeps refusing it. Note what you changed. Then close the item's tab with its **✕** and answer **No** when asked about saving your changes. Open the item again: it now shows what was saved. On the Products screen, **Revert** does the same without closing the tab. Make your changes again and press **Save**.
+This product, raw material or sub-recipe was saved while you had changes on it, and saving yours would have overwritten what was saved. Usually that's another PC using the same database. A product is also saved by its variant: a variant's **Save** that changes a section of this product's own saves this product too, even from another tab on this PC (see [Clone tab](#clone-tab)). What you typed is still on the form, and **Save** keeps refusing it. Note what you changed. Then close the item's tab with its **✕** and answer **No** when asked about saving your changes. Open the item again: it now shows what was saved. On the Products screen, **Revert** does the same without closing the tab. Make your changes again and press **Save**.
 
 **"…'s lines were saved after you opened this product, so your changes weren't saved."**
-You changed a linked sub-assembly's lines in a product's recipe, and that sub-assembly's lines were saved meanwhile: on the Sub-Assemblies screen, from another product's tab or on another PC. What you typed is still on the form. Note it, press **Revert** to see the lines saved, then make your changes again and press **Save**.
+You changed a linked sub-recipe's lines in a product's recipe, and that sub-recipe's lines were saved meanwhile: on the Sub-Recipes screen, from another product's tab or on another PC. What you typed is still on the form. Note it, press **Revert** to see the lines saved, then make your changes again and press **Save**.
 
-**"… became this product's own after you opened this product, …"** or **"… moved to the Sub-Assemblies screen after you opened this product, …"**
+**"… became this product's own after you opened this product, …"** or **"… moved to the Sub-Recipes screen after you opened this product, …"**
 **Product-owned** was turned on or off in Settings ▸ Roles, after you opened the product, for the role of one of its sections or of one you had taken out, and you had changed the recipe. Nothing was saved, and what you typed is still on the form. The message ends with what to do:
 
 - **"… press Save again."** You hadn't changed that section (Product-owned was changed on another PC), and the product now shows it as it is now. Press **Save** again: you don't need **Revert**.
@@ -1763,7 +1763,7 @@ Something stopped it before its window opened. The message says what, and where 
 The copy that's open has stopped responding, or is busy with something long. Give it a moment. If its window doesn't come back, end **TinapayanRMS.Maui** in Task Manager, then open the app again. Anything it hadn't saved is lost.
 
 **"That name is already in use."** or **"That abbreviation is already in use."**
-Names must be unique within each list: raw materials, sub-assemblies, products, categories, roles and units. A unit's abbreviation must be unique too. Upper and lower case count as the same. Spaces at the start or end of a name don't count either: they're taken off when it's saved.
+Names must be unique within each list: raw materials, sub-recipes, products, categories, roles and units. A unit's abbreviation must be unique too. Upper and lower case count as the same. Spaces at the start or end of a name don't count either: they're taken off when it's saved.
 
 **Letters don't type, or a table cell won't start an edit when I type.**
 The Vim keys are on, and the top right of the window says NORMAL. Click the field or cell, or press **i**, to type. Turn them off in Settings → Keyboard. See [Vim keys](#vim-keys).
@@ -1778,7 +1778,7 @@ Purchased materials are costed at their **buffered cost**, which stays fixed unt
 Packaging quantities are per sellable unit and aren't rescaled. Update the Packaging tab by hand, or link a packaging set made for that pack size.
 
 **A message asks "Save the changes to …?" when I close a tab.**
-The product, sub-assembly or raw material in that tab has changes you haven't saved. **Yes** saves them, **No** throws them away, and **Cancel** keeps the tab open. See [Editing and saving](#editing-and-saving). Going to another screen or another record doesn't ask: the changes wait in their tab, marked with a dot. Closing the window asks the same, for each tab with changes, and so does Windows closing the app to sign out, shut down or install an update. Right after **Save**, it doesn't ask: the app waits for the save to go through first. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
+The product, sub-recipe or raw material in that tab has changes you haven't saved. **Yes** saves them, **No** throws them away, and **Cancel** keeps the tab open. See [Editing and saving](#editing-and-saving). Going to another screen or another record doesn't ask: the changes wait in their tab, marked with a dot. Closing the window asks the same, for each tab with changes, and so does Windows closing the app to sign out, shut down or install an update. Right after **Save**, it doesn't ask: the app waits for the save to go through first. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
 
 **The window shows a notice about a Syncfusion licence.**
 The app needs a licence key for its screen components, set on the computer by whoever installed it. Ask them to check it.

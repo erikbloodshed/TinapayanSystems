@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
-/// The rows picked in a screen's list (Products, Raw Materials, Sub-Assemblies), shared with the tree as its SelectedItems:
+/// The rows picked in a screen's list (Products, Raw Materials, Sub-Recipes), shared with the tree as its SelectedItems:
 /// one row, or several with Ctrl or Shift held. The tree changes them as rows are clicked, and the screen as the item it
 /// shows changes (<see cref="BringFirst"/>). The screen still says what a change means (its TreeSelectionChanged): a row
 /// picked by the user picks its item, unless <see cref="IsSyncing"/>.

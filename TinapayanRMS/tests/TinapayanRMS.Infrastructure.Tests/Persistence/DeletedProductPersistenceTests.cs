@@ -21,15 +21,15 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
 {
     private ProductRepository CreateRepository() => new(CreateDbContextFactory());
 
-    private Task LinkAsync(int productId, int subAssemblyId) =>
-        SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(subAssemblyId, UsageAuthoredField.WeightPerPiece, 30m)]));
+    private Task LinkAsync(int productId, int subRecipeId) =>
+        SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(subRecipeId, UsageAuthoredField.WeightPerPiece, 30m)]));
 
     [Test]
     public async Task Delete_moves_a_product_to_the_Deleted_folder_whole_and_Restore_brings_it_back()
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
-        var (productId, doughId) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(flourId, 1000m)]);
+        var (productId, doughId) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(flourId, 1000m)]);
         await AddProductAsync("Pandesal");
         await new CostingParametersRepository(CreateDbContextFactory())
             .SetAsync(productId, laborPercent: 5m, overheadPercent: 3m, administrativePercent: 1m, markupPercent: 40m, Cancellation);
@@ -43,8 +43,8 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
             .Which.Should().Match<Product>(p => p.Name == "Ensaymada" && p.IsDeleted);
         var deleted = (await repository.GetByIdAsync(productId, Cancellation))!;
         deleted.DeletedAt.Should().NotBeNull("it's still read by its id");
-        (await new ProductSubAssemblyUsageRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation))
-            .Should().ContainSingle(u => u.SubAssemblyId == doughId, "nothing of it goes");
+        (await new ProductSubRecipeUsageRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation))
+            .Should().ContainSingle(u => u.SubRecipeId == doughId, "nothing of it goes");
         (await new CostingParametersRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation)).Should().NotBeNull();
 
         await repository.RestoreAsync(productId, Cancellation);
@@ -104,24 +104,24 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Test]
-    public async Task A_deleted_product_still_holds_the_sub_assembly_it_links_named_as_deleted()
+    public async Task A_deleted_product_still_holds_the_sub_recipe_it_links_named_as_deleted()
     {
         var roleId = await AddRoleAsync("Glaze");
         var sugarId = await AddIngredientAsync("Sugar");
-        var subAssemblies = new SubAssemblyRepository(CreateDbContextFactory());
-        var glazeId = await subAssemblies.SaveStandaloneAsync(new SubAssembly { Name = "Glaze", RoleId = roleId }, [(sugarId, 100m)], Cancellation);
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
+        var glazeId = await subRecipes.SaveStandaloneAsync(new SubRecipe { Name = "Glaze", RoleId = roleId }, [(sugarId, 100m)], Cancellation);
         var creamLoafId = await AddProductAsync("Cream Loaf");
         await LinkAsync(creamLoafId, glazeId);
 
         await CreateRepository().DeleteAsync(creamLoafId, Cancellation);
 
-        (await subAssemblies.GetStandaloneLinkedByAsync(Cancellation))[glazeId]
+        (await subRecipes.GetStandaloneLinkedByAsync(Cancellation))[glazeId]
             .Should().ContainSingle().Which.Should().Be(new LinkingProduct(creamLoafId, "Cream Loaf (deleted)", null));
-        var deleteGlaze = () => subAssemblies.DeleteStandaloneAsync(glazeId, Cancellation);
+        var deleteGlaze = () => subRecipes.DeleteStandaloneAsync(glazeId, Cancellation);
         await deleteGlaze.Should().ThrowAsync<BusinessRuleException>().WithMessage("Cream Loaf (deleted) links Glaze.*");
 
         await CreateRepository().DeletePermanentlyAsync(creamLoafId, Cancellation);
-        await subAssemblies.DeleteStandaloneAsync(glazeId, Cancellation);
+        await subRecipes.DeleteStandaloneAsync(glazeId, Cancellation);
     }
 
     [Test]
@@ -129,7 +129,7 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(flourId, 1000m)]);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(flourId, 1000m)]);
 
         await CreateRepository().DeleteAsync(productId, Cancellation);
 

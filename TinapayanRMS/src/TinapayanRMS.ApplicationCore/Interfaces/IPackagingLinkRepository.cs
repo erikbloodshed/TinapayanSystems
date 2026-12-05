@@ -17,10 +17,10 @@ public interface IPackagingLinkRepository
     Task<IReadOnlyList<PackagingLink>> GetForProductsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Links productId's packaging to a standalone packaging set (a sub-assembly in the Packaging role), one set per
-    /// piece, replacing any existing link. Refused for any other sub-assembly.
+    /// Links productId's packaging to a standalone packaging set (a sub-recipe in the Packaging role), one set per
+    /// piece, replacing any existing link. Refused for any other sub-recipe.
     /// </summary>
-    Task SetSubAssemblyLinkAsync(int productId, int subAssemblyId, CancellationToken cancellationToken);
+    Task SetSubRecipeLinkAsync(int productId, int subRecipeId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Links productId's packaging to linkedProductId's, replacing any existing link. Its own lines (if

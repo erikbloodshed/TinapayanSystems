@@ -4,7 +4,7 @@ namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
 /// A folder of one of the main screens' lists that holds rows of <typeparamref name="TNode"/>, as TreeRows lays it out:
-/// ProductFolderNode, RawMaterialFolderNode and SubAssemblyFolderNode.
+/// ProductFolderNode, RawMaterialFolderNode and SubRecipeFolderNode.
 /// </summary>
 internal interface ITreeFolder<TNode> : IListFolder
 {

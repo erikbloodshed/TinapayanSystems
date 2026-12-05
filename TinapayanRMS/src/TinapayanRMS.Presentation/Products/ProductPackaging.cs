@@ -49,11 +49,11 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     private readonly IProductPackagingHost _host;
     private readonly IProductQueries _queries;
 
-    /// <summary>The standalone packaging sets (sub-assemblies in the Packaging role), by name, as last loaded, for Link and Copy.</summary>
-    private IReadOnlyList<SubAssembly> _packagingSets = [];
+    /// <summary>The standalone packaging sets (sub-recipes in the Packaging role), by name, as last loaded, for Link and Copy.</summary>
+    private IReadOnlyList<SubRecipe> _packagingSets = [];
 
     /// <summary>Each packaging picked to link or copy, nothing picked first: what loads its lines (PickedSource).</summary>
-    private readonly BehaviorSubject<LinkableSubAssemblyOption?> _pickedSources = new(null);
+    private readonly BehaviorSubject<LinkableSubRecipeOption?> _pickedSources = new(null);
 
     /// <param name="host">The Products screen: its runners and messages, its undo steps, and the other products.</param>
     /// <param name="draft">The packaging the tab edits, which the form loads and saves.</param>
@@ -91,10 +91,10 @@ public sealed class ProductPackaging : ObservableState, IDisposable
             _pickedSources.Where(source => source is not null && SourceMode is not null).Select(source => source!),
             ApplySourceAsync);
 
-        // The product's own packaging lines go to the Sub-Assemblies screen as a packaging set on Save, which it links. A
+        // The product's own packaging lines go to the Sub-Recipes screen as a packaging set on Save, which it links. A
         // line half filled in, or none at all, is refused with the message, as a recipe section's form a rule refuses is.
         // They're still typed into until Save.
-        MoveToSubAssembliesCommand = ScreenCommand.Of(
+        MoveToSubRecipesCommand = ScreenCommand.Of(
             () => host.AsUndoStep(() =>
             {
                 host.ShowError(null);
@@ -148,10 +148,10 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     public ScreenCommand CancelPickingCommand { get; }
 
     /// <summary>
-    /// Move to Sub-Assemblies, while the lines are the product's own: Save puts them on the Sub-Assemblies screen as a
+    /// Move to Sub-Recipes, while the lines are the product's own: Save puts them on the Sub-Recipes screen as a
     /// packaging set named after the product, and links it (PackagingLinkDraft.NewSet). Make a Copy the other way round.
     /// </summary>
-    public ScreenCommand MoveToSubAssembliesCommand { get; }
+    public ScreenCommand MoveToSubRecipesCommand { get; }
 
     /// <summary>Removes the line picked in the packaging per piece's table, as one undo step.</summary>
     public ScreenCommand RemoveLineCommand { get; }
@@ -215,16 +215,16 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     /// <summary>The packaging is the product's own, so its table can be typed into; linked packaging is kept where it's from.</summary>
     public bool IsPackagingEditable => Draft.IsPackagingEditable;
 
-    /// <summary>Move to Sub-Assemblies was pressed: Save makes the lines a packaging set, and links it.</summary>
+    /// <summary>Move to Sub-Recipes was pressed: Save makes the lines a packaging set, and links it.</summary>
     public bool IsPackagingMoving => Draft.IsPackagingMoving;
 
-    /// <summary>The packaging is the product's own lines, not on their way already: the tab offers Move to Sub-Assemblies.</summary>
+    /// <summary>The packaging is the product's own lines, not on their way already: the tab offers Move to Sub-Recipes.</summary>
     public bool CanMovePackaging => Draft.CanMovePackaging;
 
-    /// <summary>"Linked to Cream Loaf" or "Linked to Gift Box Set (Sub-Assemblies)", or empty while the product has its own packaging.</summary>
+    /// <summary>"Linked to Cream Loaf" or "Linked to Gift Box Set (Sub-Recipes)", or empty while the product has its own packaging.</summary>
     public string PackagingLinkedToText => Draft.PackagingLinkedToText;
 
-    /// <summary>The packaging set linked packaging comes from, whose badge opens it on Sub-Assemblies; null for another product's, or none.</summary>
+    /// <summary>The packaging set linked packaging comes from, whose badge opens it on Sub-Recipes; null for another product's, or none.</summary>
     public int? PackagingLinkedSetId => Draft.PackagingLinkedSetId;
 
     public bool IsPackagingLinkedToSet => Draft.IsPackagingLinkedToSet;
@@ -237,14 +237,14 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     /// <summary>The bulk packaging's lines are the product's own, so its table can be typed into.</summary>
     public bool IsBulkEditable => Draft.IsBulkEditable;
 
-    /// <summary>"Linked to Box of 6 (Sub-Assemblies)", or empty while the bulk packaging is the product's own.</summary>
+    /// <summary>"Linked to Box of 6 (Sub-Recipes)", or empty while the bulk packaging is the product's own.</summary>
     public string BulkLinkedToText => Draft.BulkLinkedToText;
 
-    /// <summary>The packaging set the bulk packaging links, whose badge opens it on Sub-Assemblies; null for none.</summary>
+    /// <summary>The packaging set the bulk packaging links, whose badge opens it on Sub-Recipes; null for none.</summary>
     public int? BulkLinkedSetId => Draft.BulkLinkedSetId;
 
     /// <summary>The packaging sets as LoadCommand read them: what Link offers, and Copy before the other products.</summary>
-    public void TakePackagingSets(IReadOnlyList<SubAssembly> packagingSets) => _packagingSets = packagingSets;
+    public void TakePackagingSets(IReadOnlyList<SubRecipe> packagingSets) => _packagingSets = packagingSets;
 
     private PackagingSourceMode? _sourceMode;
     /// <summary>
@@ -273,21 +273,21 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     public string SourcePlaceholder => SourceMode == PackagingSourceMode.Copy ? "Copy the packaging of…" : "Link a packaging set…";
 
     /// <summary>
-    /// What the picker offers: to link, the Sub-Assemblies screen's packaging sets; to copy, those and every other
+    /// What the picker offers: to link, the Sub-Recipes screen's packaging sets; to copy, those and every other
     /// product's packaging.
     /// </summary>
-    public ObservableCollection<LinkableSubAssemblyOption> SourceOptions { get; } = [];
+    public ObservableCollection<LinkableSubRecipeOption> SourceOptions { get; } = [];
 
-    private LinkableSubAssemblyOption? _pickedSource;
+    private LinkableSubRecipeOption? _pickedSource;
     /// <summary>The packaging picked to link or copy (<see cref="PickSource"/>), or none while the picker opens or closes.</summary>
-    public LinkableSubAssemblyOption? PickedSource
+    public LinkableSubRecipeOption? PickedSource
     {
         get => _pickedSource;
         private set => RaiseAndSetIfChanged(ref _pickedSource, value);
     }
 
     /// <summary>The user picks the packaging to link or copy: its lines load, and then fill the table (ApplySourceAsync).</summary>
-    public void PickSource(LinkableSubAssemblyOption? source)
+    public void PickSource(LinkableSubRecipeOption? source)
     {
         if (source != PickedSource)
         {
@@ -297,7 +297,7 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     }
 
     /// <summary>Opens the picker for <paramref name="mode"/>, offering <paramref name="options"/>, nothing picked yet.</summary>
-    public void StartPickingSource(PackagingSourceMode mode, IEnumerable<LinkableSubAssemblyOption> options)
+    public void StartPickingSource(PackagingSourceMode mode, IEnumerable<LinkableSubRecipeOption> options)
     {
         PickedSource = null;
         SourceOptions.Clear();
@@ -321,17 +321,17 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     }
 
     /// <summary>
-    /// Link: the picker offers the Sub-Assemblies screen's packaging sets, less the one linked now. With none, it says how
+    /// Link: the picker offers the Sub-Recipes screen's packaging sets, less the one linked now. With none, it says how
     /// to make one. Another product's packaging is only copied, never linked.
     /// </summary>
     private void StartLinking()
     {
         var linkedKey = Draft.LinkTarget?.Key;
-        List<LinkableSubAssemblyOption> options = [.. _packagingSets.Select(s => new LinkableSubAssemblyOption(s)).Where(o => o.Key != linkedKey)];
+        List<LinkableSubRecipeOption> options = [.. _packagingSets.Select(s => new LinkableSubRecipeOption(s)).Where(o => o.Key != linkedKey)];
         if (options.Count == 0)
         {
             _host.ShowError(_packagingSets.Count == 0
-                ? "There's no packaging set to link yet. Make one on the Sub-Assemblies screen, or type the lines here and press Move to Sub-Assemblies."
+                ? "There's no packaging set to link yet. Make one on the Sub-Recipes screen, or type the lines here and press Move to Sub-Recipes."
                 : "This product links the only packaging set there is.");
             return;
         }
@@ -341,17 +341,17 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     }
 
     /// <summary>
-    /// Link on the bulk packaging: the picker offers the Sub-Assemblies screen's packaging sets, less the one it links now,
+    /// Link on the bulk packaging: the picker offers the Sub-Recipes screen's packaging sets, less the one it links now,
     /// each set's lines for one bulk pack. With none, it says how to make one.
     /// </summary>
     private void StartLinkingBulk()
     {
         var linkedKey = Draft.BulkLinkTarget?.Key;
-        List<LinkableSubAssemblyOption> options = [.. _packagingSets.Select(s => new LinkableSubAssemblyOption(s)).Where(o => o.Key != linkedKey)];
+        List<LinkableSubRecipeOption> options = [.. _packagingSets.Select(s => new LinkableSubRecipeOption(s)).Where(o => o.Key != linkedKey)];
         if (options.Count == 0)
         {
             _host.ShowError(_packagingSets.Count == 0
-                ? "There's no packaging set to link yet. Make one on the Sub-Assemblies screen, with what one bulk pack takes."
+                ? "There's no packaging set to link yet. Make one on the Sub-Recipes screen, with what one bulk pack takes."
                 : "This product's bulk packaging links the only packaging set there is.");
             return;
         }
@@ -367,8 +367,8 @@ public sealed class ProductPackaging : ObservableState, IDisposable
         StartPickingSource(
             PackagingSourceMode.Copy,
             [
-                .. _packagingSets.Select(s => new LinkableSubAssemblyOption(s)),
-                .. _host.OtherProducts.Select(p => new LinkableSubAssemblyOption(p)),
+                .. _packagingSets.Select(s => new LinkableSubRecipeOption(s)),
+                .. _host.OtherProducts.Select(p => new LinkableSubRecipeOption(p)),
             ]);
     }
 
@@ -380,7 +380,7 @@ public sealed class ProductPackaging : ObservableState, IDisposable
     /// lines instead, linked, and the packaging per piece stays. Packaging with no lines is refused, and the picker stays
     /// open for another.
     /// </summary>
-    private async Task ApplySourceAsync(LinkableSubAssemblyOption source, CancellationToken cancellationToken)
+    private async Task ApplySourceAsync(LinkableSubRecipeOption source, CancellationToken cancellationToken)
     {
         var target = source.PackagingTarget!;
         IReadOnlyList<PackagingLineRow> rows = target switch

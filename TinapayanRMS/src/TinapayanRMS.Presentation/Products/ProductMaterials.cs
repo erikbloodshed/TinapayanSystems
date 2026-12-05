@@ -13,7 +13,7 @@ namespace TinapayanRMS.Presentation.Products;
 /// </summary>
 public sealed class ProductMaterials
 {
-    /// <summary>The ingredients only, for a sub-assembly's lines: packaging never goes in a recipe.</summary>
+    /// <summary>The ingredients only, for a sub-recipe's lines: packaging never goes in a recipe.</summary>
     public ObservableCollection<RawMaterial> Ingredients { get; } = [];
 
     /// <summary>The packaging materials only: ingredients never go on a packaging line.</summary>

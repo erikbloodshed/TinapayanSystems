@@ -36,8 +36,8 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         await SetVatAsync(12m);
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var products = new ProductRepository(CreateDbContextFactory());
         foreach (var id in new[] { ensaymadaId, cheeseRollId })
         {
@@ -112,7 +112,7 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         var icingId = await AddIngredientAsync("Icing", costPerGram: 0.1m);
         var box = await AddCompositeAsync("Pasalubong Box", (ensaymada.Id, 2), (cheeseRoll.Id, 1));
         await SaveRecipeAsync(box.Id, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
+            [new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
             []) { Components = [(ensaymada.Id, 2), (cheeseRoll.Id, 1)] });
 
         var printout = (await CreateReader().ReadAsync(box, Cancellation)).ToPrintout(PrintedAt);
@@ -165,10 +165,10 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         var factory = CreateDbContextFactory();
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

@@ -241,7 +241,7 @@ public abstract class ScreenState : ObservableState, IScreenPartHost
     /// A load
     /// cancelled by a newer value isn't a failure, whatever it threw on its way out (a driver can report a command cancelled
     /// mid-read as its own exception). Nothing picked loads nothing, so it leaves a failed load's error showing: the
-    /// failure itself can clear the pick, as Sub-Assemblies does.
+    /// failure itself can clear the pick, as Sub-Recipes does.
     /// </summary>
     protected void LoadLatest<T>(IObservable<T> values, Func<T, CancellationToken, Task> load) => LoadLatest(values, load, () => this);
 

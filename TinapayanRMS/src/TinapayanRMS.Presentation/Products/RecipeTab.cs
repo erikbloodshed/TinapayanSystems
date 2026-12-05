@@ -3,8 +3,8 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
-/// A tab of the Products screen's Recipe Structure (ProductsState.RecipeTabs): one per sub-assembly, in
-/// recipe order (after a composite's Products), then New Sub-Assembly while one is being added, then Packaging while
+/// A tab of the Products screen's Recipe Structure (ProductsState.RecipeTabs): one per sub-recipe, in
+/// recipe order (after a composite's Products), then New Sub-Recipe while one is being added, then Packaging while
 /// the product has any.
 /// </summary>
 public closed class RecipeTab : ObservableState
@@ -16,11 +16,11 @@ public closed class RecipeTab : ObservableState
 }
 
 /// <summary>
-/// A sub-assembly's tab, which shows the form that edits it (ProductsState.EditingUsage). When its section
+/// A sub-recipe's tab, which shows the form that edits it (ProductsState.EditingUsage). When its section
 /// is replaced (applied, copied, or refreshed with new costs) the tab is kept and shows the replacement, so it
 /// stays the tab showing.
 /// </summary>
-public sealed class SubAssemblyRecipeTab(ProductUsageEdit usage) : RecipeTab
+public sealed class SubRecipeRecipeTab(ProductUsageEdit usage) : RecipeTab
 {
     private ProductUsageEdit _usage = usage;
     public ProductUsageEdit Usage
@@ -34,7 +34,7 @@ public sealed class SubAssemblyRecipeTab(ProductUsageEdit usage) : RecipeTab
         }
     }
 
-    /// <summary>What the sub-assembly is called: its role, with its name when the recipe has more than one in the role.</summary>
+    /// <summary>What the sub-recipe is called: its role, with its name when the recipe has more than one in the role.</summary>
     public override string Header => Usage.SectionName;
 
     /// <summary>Shows the header again once the recipe has gained or lost another section in the role (ProductUsageEdit.IsRoleRepeated).</summary>
@@ -45,12 +45,12 @@ public sealed class SubAssemblyRecipeTab(ProductUsageEdit usage) : RecipeTab
 }
 
 /// <summary>
-/// The tab a sub-assembly is added in, with the add form. Add Sub-Assembly opens it; it goes again once the add is
+/// The tab a sub-recipe is added in, with the add form. Add Sub-Recipe opens it; it goes again once the add is
 /// applied, cancelled, or left with nothing entered.
 /// </summary>
-public sealed class AddSubAssemblyRecipeTab : RecipeTab
+public sealed class AddSubRecipeRecipeTab : RecipeTab
 {
-    public override string Header => "New Sub-Assembly";
+    public override string Header => "New Sub-Recipe";
 
     public override AppIcon Icon => AppIcon.Add;
 }

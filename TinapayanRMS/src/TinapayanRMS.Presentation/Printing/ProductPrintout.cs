@@ -19,9 +19,9 @@ namespace TinapayanRMS.Presentation.Printing;
 /// <param name="LastUpdatedText">When it was last saved, "Sep 14, 2026, 6:27 PM", or "—".</param>
 /// <param name="SaveNote"><see cref="NotSavedNote"/>, <see cref="UnsavedChangesNote"/>, or null when it's the product as saved.</param>
 /// <param name="PrintedAt">When Print was pressed, for the footer.</param>
-/// <param name="Sections">The recipe's sub-assemblies, in recipe order; none for a composite.</param>
+/// <param name="Sections">The recipe's sub-recipes, in recipe order; none for a composite.</param>
 /// <param name="Packaging">Its packaging, or null when it has none.</param>
-/// <param name="Components">A composite's products, in its Products table's order; null for a product made of sub-assemblies.</param>
+/// <param name="Components">A composite's products, in its Products table's order; null for a product made of sub-recipes.</param>
 public sealed record ProductPrintout(
     string ProductName,
     string CategoryName,
@@ -103,12 +103,12 @@ public sealed record ProductPrintout(
 
 /// <summary>
 /// What Print gets from the Products screen (ProductsState.PreparePrintout): the pages of the product it has open, or
-/// why the sub-assembly form left open there can't give them (<see cref="PrintProblem"/>). Empty (<c>default</c>) while
+/// why the sub-recipe form left open there can't give them (<see cref="PrintProblem"/>). Empty (<c>default</c>) while
 /// there's nothing to print yet: the details are still arriving, or the History tab has no version picked.
 /// </summary>
 public union PreparedPrintout(ProductPrintout, PrintProblem);
 
-/// <summary>A rule refused the sub-assembly form left open, so Print keeps the pages it had: the rule's message.</summary>
+/// <summary>A rule refused the sub-recipe form left open, so Print keeps the pages it had: the rule's message.</summary>
 public sealed record PrintProblem(string Message);
 
 /// <summary>
@@ -142,11 +142,11 @@ public sealed record PrintChoice(string Label, ProductPrintSet Set)
 
 
 /// <summary>
-/// One sub-assembly of the recipe on paper: its lines and add-ins, each with its share of the formula, the batch they make
+/// One sub-recipe of the recipe on paper: its lines and add-ins, each with its share of the formula, the batch they make
 /// and the piece cut from it. The figures are the recipe tab's.
 /// </summary>
 /// <param name="Name">What the recipe calls it, its tab's header: "Dough", "Filling: Ube".</param>
-/// <param name="Source">Where a linked one comes from, "Cream Loaf Dough, from Sub-Assemblies"; null for the product's own or a new one.</param>
+/// <param name="Source">Where a linked one comes from, "Cream Loaf Dough, from Sub-Recipes"; null for the product's own or a new one.</param>
 /// <param name="PercentHeader">"Baker's %" while a line is ticked as the formula's base, "Absolute %" otherwise.</param>
 /// <param name="TotalPercent">The whole formula, as a share of the base (167.7), or 100 with no base; null for an empty batch.</param>
 /// <param name="HasPieceSize">A weight per piece or a yield was typed; until one is, the section costs nothing per piece.</param>
@@ -176,10 +176,10 @@ public sealed record PrintedSection(
         // Read as the recipe form reads them (ProductsState.RecomputeUsageForm): against the formula's base while a
         // line is ticked, add-ins included, since an add-in is read against the recipe's base; with nothing ticked, every
         // line of both tables against the whole batch, add-ins included, so they come to 100 between them.
-        var formulaBase = SubAssemblyRules.FormulaBaseWeight([.. section.Lines.Select(l => (l.Grams, l.IsFormulaBase))]);
+        var formulaBase = SubRecipeRules.FormulaBaseWeight([.. section.Lines.Select(l => (l.Grams, l.IsFormulaBase))]);
         decimal? PercentOf(decimal grams) => formulaBase > 0
-            ? SubAssemblyRules.CalculateBakersPercent(grams, formulaBase)
-            : SubAssemblyRules.CalculateAbsolutePercent(grams, section.TotalWeight);
+            ? SubRecipeRules.CalculateBakersPercent(grams, formulaBase)
+            : SubRecipeRules.CalculateAbsolutePercent(grams, section.TotalWeight);
         PrintedLine Line(SectionLine line) =>
             new(line.Ingredient.Name, line.Grams, PercentOf(line.Grams), line.CostPerGramAt(basis), line.CostAt(basis));
 
@@ -220,7 +220,7 @@ public sealed record PrintedLine(string Ingredient, decimal Grams, decimal? Perc
 }
 
 /// <summary>The product's packaging on paper: what one sellable unit takes of each material, as the Packaging tab shows it.</summary>
-/// <param name="LinkedTo">"Linked to Gift Box Set (Sub-Assemblies)" for linked packaging; null for the product's own lines.</param>
+/// <param name="LinkedTo">"Linked to Gift Box Set (Sub-Recipes)" for linked packaging; null for the product's own lines.</param>
 /// <param name="Total">What the lines cost together, for one sellable unit; the bulk pack's share is its own (<see cref="Bulk"/>).</param>
 public sealed record PrintedPackaging(string? LinkedTo, IReadOnlyList<PrintedPackagingLine> Lines, decimal Total)
 {
@@ -254,7 +254,7 @@ public sealed record PrintedPackaging(string? LinkedTo, IReadOnlyList<PrintedPac
 /// </summary>
 public sealed record PrintedBulkPackaging(IReadOnlyList<PrintedPackagingLine> Lines, int? Quantity, decimal PackCost, decimal CostPerUnit)
 {
-    /// <summary>"Linked to Box of 6 (Sub-Assemblies)" while it links a packaging set; null for the product's own lines.</summary>
+    /// <summary>"Linked to Box of 6 (Sub-Recipes)" while it links a packaging set; null for the product's own lines.</summary>
     public string? LinkedTo { get; init; }
 }
 

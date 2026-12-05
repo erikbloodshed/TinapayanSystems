@@ -13,7 +13,7 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// Derived products: a packaging link reads through to another product's packaging, and a clone is an
-/// independent copy — its own copy of every sub-assembly, with no links.
+/// independent copy — its own copy of every sub-recipe, with no links.
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
@@ -21,7 +21,7 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
 {
     private ProductRepository CreateProductRepository() => new(CreateDbContextFactory());
 
-    private ProductSubAssemblyUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
+    private ProductSubRecipeUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
 
     private PackagingLineRepository CreatePackagingLineRepository() => new(CreateDbContextFactory());
 
@@ -187,14 +187,14 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
-    public async Task ProductCloner_CloneAsync_links_the_sources_sub_assemblies_and_copies_its_packaging_and_costing()
+    public async Task ProductCloner_CloneAsync_links_the_sources_sub_recipes_and_copies_its_packaging_and_costing()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.3m);
         var boxId = await SeedBoxAsync();
-        var (otherId, linkedDoughId) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
+        var (otherId, linkedDoughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
         var sourceId = await AddProductAsync("Source");
         await using (var dbContext = CreateDbContext())
         {
@@ -205,7 +205,7 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
         }
 
         await SaveRecipeAsync(sourceId, new RecipeDraft(
-            [new NewSubAssemblyDraft(fillingRoleId, [(ubeId, 100m)], UsageAuthoredField.Yield, 10m)],
+            [new NewSubRecipeDraft(fillingRoleId, [(ubeId, 100m)], UsageAuthoredField.Yield, 10m)],
             [new LinkedUsageDraft(linkedDoughId, UsageAuthoredField.WeightPerPiece, 40m)]));
         await CreatePackagingLineRepository().SetLinesAsync(otherId, [(boxId, null, PackagingLineAuthoredField.UnitsPerPackagingUnit, 6m)], Cancellation);
         await CreatePackagingLinkRepository().SetLinkAsync(sourceId, otherId, Cancellation);
@@ -218,18 +218,18 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
         clone.CurrentPrice.Should().Be(35m);
         clone.UpdatedAt.Should().BeCloseTo(DateTime.Now, TimeSpan.FromMinutes(1), "a clone is saved when it's made");
 
-        // The clone links what the source's recipe does, at the same piece sizes: nothing new is kept on the Sub-Assemblies screen.
-        var sourceIds = (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Select(u => u.SubAssemblyId);
+        // The clone links what the source's recipe does, at the same piece sizes: nothing new is kept on the Sub-Recipes screen.
+        var sourceIds = (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Select(u => u.SubRecipeId);
         var usages = await CreateUsageRepository().GetForProductAsync(cloneId, Cancellation);
-        usages.Select(u => u.SubAssemblyId).Should().BeEquivalentTo(sourceIds);
-        usages.Select(u => (u.SubAssembly!.Name, u.AuthoredField, u.AuthoredValue)).Should().BeEquivalentTo(new[]
+        usages.Select(u => u.SubRecipeId).Should().BeEquivalentTo(sourceIds);
+        usages.Select(u => (u.SubRecipe!.Name, u.AuthoredField, u.AuthoredValue)).Should().BeEquivalentTo(new[]
         {
             ("Source Filling", UsageAuthoredField.Yield, 10m),
             ("Pandesal Dough", UsageAuthoredField.WeightPerPiece, 40m),
         });
         await using (var dbContext = CreateDbContext())
         {
-            (await dbContext.SubAssemblies.CountAsync(Cancellation)).Should().Be(2);
+            (await dbContext.SubRecipes.CountAsync(Cancellation)).Should().Be(2);
         }
 
         (await CreatePackagingLinkRepository().GetForProductAsync(cloneId, Cancellation)).Should().BeNull("a clone never inherits a link");
@@ -246,16 +246,16 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
 
         // The clone's recipe is its own: taking the dough out of it leaves the source's link to it alone.
         await SaveRecipeAsync(cloneId, new RecipeDraft([], []));
-        (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Should().Contain(u => u.SubAssemblyId == linkedDoughId);
+        (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Should().Contain(u => u.SubRecipeId == linkedDoughId);
     }
 
     [Test]
-    public async Task ProductCloner_CloneAsync_links_two_sub_assemblies_in_one_role_each_going_by_its_name()
+    public async Task ProductCloner_CloneAsync_links_two_sub_recipes_in_one_role_each_going_by_its_name()
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
-        var (_, otherDoughId) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [(flourId, 800m)]);
-        var (sourceId, sourceDoughId) = await AddProductWithSubAssemblyAsync("Source", roleId, [(flourId, 1000m)]);
+        var (_, otherDoughId) = await AddProductWithSubRecipeAsync("Pandesal", roleId, [(flourId, 800m)]);
+        var (sourceId, sourceDoughId) = await AddProductWithSubRecipeAsync("Source", roleId, [(flourId, 1000m)]);
         await SaveRecipeAsync(sourceId, new RecipeDraft(
             [],
             [
@@ -265,7 +265,7 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
 
         var cloneId = await CreateProductCloner().CloneAsync(sourceId, "Clone Of Source", Cancellation);
 
-        (await CreateUsageRepository().GetForProductAsync(cloneId, Cancellation)).Select(u => (u.SubAssembly!.Name, u.AuthoredValue))
+        (await CreateUsageRepository().GetForProductAsync(cloneId, Cancellation)).Select(u => (u.SubRecipe!.Name, u.AuthoredValue))
             .Should().BeEquivalentTo([("Source Dough", 10m), ("Pandesal Dough", 20m)], "Dough: Source Dough and Dough: Pandesal Dough stay apart");
     }
 

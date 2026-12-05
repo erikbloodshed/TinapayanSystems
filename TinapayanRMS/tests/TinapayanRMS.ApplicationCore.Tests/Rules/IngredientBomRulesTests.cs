@@ -38,11 +38,11 @@ public class IngredientBomRulesTests
     {
         var act = () => IngredientBomRules.EnsureValidAddIns([(IngredientId: 2, Grams: 10m, IngredientName: "Sugar")], "Butter Icing Base", [1, 2]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar is already in Butter Icing Base*Sub-Assemblies screen*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar is already in Butter Icing Base*Sub-Recipes screen*");
     }
 
     [Test]
-    public void EnsureNotInOwnRecipe_rejects_the_made_ingredient_as_a_line_of_its_sub_assembly()
+    public void EnsureNotInOwnRecipe_rejects_the_made_ingredient_as_a_line_of_its_sub_recipe()
     {
         var act = () => IngredientBomRules.EnsureNotInOwnRecipe(5, "Butter Icing", "Butter Icing Base", [1, 5]);
 

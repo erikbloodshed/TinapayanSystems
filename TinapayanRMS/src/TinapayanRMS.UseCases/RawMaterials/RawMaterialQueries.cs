@@ -8,7 +8,7 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 public interface IRawMaterialQueries
 {
     /// <summary>
-    /// The categories, units of measure, materials, costing defaults and standalone sub-assemblies, and the products using
+    /// The categories, units of measure, materials, costing defaults and standalone sub-recipes, and the products using
     /// each of <paramref name="dependentsFor"/>, read side by side.
     /// </summary>
     Task<RawMaterialsCatalog> ReadCatalogAsync(IReadOnlyCollection<int> dependentsFor, CancellationToken cancellationToken);
@@ -22,8 +22,8 @@ public interface IRawMaterialQueries
     /// <summary>A purchased material's price history, newest first.</summary>
     Task<IReadOnlyList<RawMaterialPriceHistory>> ReadPriceHistoryAsync(int rawMaterialId, CancellationToken cancellationToken);
 
-    /// <summary>A sub-assembly's lines as saved, which a made ingredient made from it shows.</summary>
-    Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken);
+    /// <summary>A sub-recipe's lines as saved, which a made ingredient made from it shows.</summary>
+    Task<IReadOnlyList<SubRecipeLine>> ReadSubRecipeLinesAsync(int subRecipeId, CancellationToken cancellationToken);
 
     /// <summary>
     /// What the material makes up of each of <paramref name="productIds"/>' material cost, from 0 to 1 (MaterialCostShares);
@@ -40,8 +40,8 @@ public sealed class RawMaterialQueries(
     IRawMaterialPriceHistoryRepository priceHistoryRepository,
     IRawMaterialBrandPriceRepository brandPriceRepository,
     IIngredientBomLineRepository bomLineRepository,
-    ISubAssemblyRepository subAssemblyRepository,
-    ISubAssemblyLineRepository subAssemblyLineRepository,
+    ISubRecipeRepository subRecipeRepository,
+    ISubRecipeLineRepository subRecipeLineRepository,
     IRawMaterialCategoryRepository categoryRepository,
     IUnitOfMeasureRepository unitOfMeasureRepository,
     ICostingDefaultsRepository costingDefaultsRepository,
@@ -59,7 +59,7 @@ public sealed class RawMaterialQueries(
                 var units = await unitOfMeasureRepository.GetAllAsync(cancellationToken);
                 var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
                 var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
-                var subAssemblies = await subAssemblyRepository.GetStandaloneAsync(cancellationToken);
+                var subRecipes = await subRecipeRepository.GetStandaloneAsync(cancellationToken);
                 var suppliers = await supplierRepository.GetAllAsync(cancellationToken);
                 Dictionary<int, IReadOnlyList<LinkingProduct>> dependents = [];
                 foreach (var id in dependentsFor.Distinct())
@@ -67,7 +67,7 @@ public sealed class RawMaterialQueries(
                     dependents[id] = await rawMaterialRepository.GetDependentsAsync(id, cancellationToken);
                 }
 
-                return new RawMaterialsCatalog(categories, units, rawMaterials, costingDefaults, subAssemblies, suppliers, dependents);
+                return new RawMaterialsCatalog(categories, units, rawMaterials, costingDefaults, subRecipes, suppliers, dependents);
             },
             cancellationToken);
 
@@ -97,8 +97,8 @@ public sealed class RawMaterialQueries(
     public Task<IReadOnlyList<RawMaterialPriceHistory>> ReadPriceHistoryAsync(int rawMaterialId, CancellationToken cancellationToken) =>
         priceHistoryRepository.GetForRawMaterialAsync(rawMaterialId, cancellationToken);
 
-    public Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken) =>
-        subAssemblyLineRepository.GetForSubAssembliesAsync([subAssemblyId], cancellationToken);
+    public Task<IReadOnlyList<SubRecipeLine>> ReadSubRecipeLinesAsync(int subRecipeId, CancellationToken cancellationToken) =>
+        subRecipeLineRepository.GetForSubRecipesAsync([subRecipeId], cancellationToken);
 
     public async Task<IReadOnlyDictionary<int, decimal>?> ReadCostSharesAsync(int rawMaterialId, IReadOnlyList<int> productIds, CancellationToken cancellationToken) =>
         costShares is null ? null : await costShares.ReadAsync(rawMaterialId, productIds, cancellationToken);

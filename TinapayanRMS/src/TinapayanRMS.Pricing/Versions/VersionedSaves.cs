@@ -11,8 +11,8 @@ namespace TinapayanRMS.Pricing.Versions;
 /// </summary>
 public sealed record ProductSaved(int Id, Product Product, ProductDetail Detail, IReadOnlyList<string> SharingVersioned);
 
-/// <summary>What a sub-assembly's Save wrote: its id, and the names of the products using it that got a version.</summary>
-public sealed record SubAssemblySaved(int Id, IReadOnlyList<string> ProductsVersioned);
+/// <summary>What a sub-recipe's Save wrote: its id, and the names of the products using it that got a version.</summary>
+public sealed record SubRecipeSaved(int Id, IReadOnlyList<string> ProductsVersioned);
 
 /// <summary>
 /// The saves that record product versions, each in one unit of work with the versions it records (IUnitOfWork), so a
@@ -147,20 +147,20 @@ public sealed class VersionedSaves(
         }, cancellationToken);
 
     /// <summary>
-    /// The Sub-Assemblies screen's Save, made by <paramref name="save"/>, with a version of each product using the
-    /// sub-assembly that it changes, noted "<paramref name="name"/> changed on Sub-Assemblies". A new one has none yet.
+    /// The Sub-Recipes screen's Save, made by <paramref name="save"/>, with a version of each product using the
+    /// sub-recipe that it changes, noted "<paramref name="name"/> changed on Sub-Recipes". A new one has none yet.
     /// </summary>
-    public Task<SubAssemblySaved> SaveSubAssemblyAsync(
-        int subAssemblyId, string name, Func<CancellationToken, Task<int>> save, DateTime savedAt, CancellationToken cancellationToken) =>
+    public Task<SubRecipeSaved> SaveSubRecipeAsync(
+        int subRecipeId, string name, Func<CancellationToken, Task<int>> save, DateTime savedAt, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async () =>
         {
-            var usingProducts = subAssemblyId == 0
+            var usingProducts = subRecipeId == 0
                 ? ProductVersionCapture.Empty
-                : await versionRecorder.CaptureAsync([subAssemblyId], [], cancellationToken);
+                : await versionRecorder.CaptureAsync([subRecipeId], [], cancellationToken);
             var id = await save(cancellationToken);
             var versioned = await versionRecorder.RecordChangesAsync(
-                usingProducts, $"{name} changed on Sub-Assemblies", savedAt, cancellationToken);
-            return new SubAssemblySaved(id, versioned);
+                usingProducts, $"{name} changed on Sub-Recipes", savedAt, cancellationToken);
+            return new SubRecipeSaved(id, versioned);
         }, cancellationToken);
 
     /// <summary>

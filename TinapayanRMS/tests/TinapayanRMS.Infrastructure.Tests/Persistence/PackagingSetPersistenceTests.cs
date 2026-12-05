@@ -12,15 +12,15 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Packaging sets: standalone sub-assemblies in the Packaging role, whose lines are packaging materials per set.
-/// Saved and deleted on the Sub-Assemblies screen, kept apart from recipes, and linked by a product's packaging,
+/// Packaging sets: standalone sub-recipes in the Packaging role, whose lines are packaging materials per set.
+/// Saved and deleted on the Sub-Recipes screen, kept apart from recipes, and linked by a product's packaging,
 /// one set per piece.
 /// </summary>
 [NotInParallel(DatabaseCollection.C)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
 public class PackagingSetPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private SubAssemblyRepository CreateRepository() => new(CreateDbContextFactory());
+    private SubRecipeRepository CreateRepository() => new(CreateDbContextFactory());
 
     private PackagingLineRepository CreatePackagingLineRepository() => new(CreateDbContextFactory());
 
@@ -32,7 +32,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
 
     /// <summary>A set whose lines name the unit of measure they're entered in: null for the material's base unit.</summary>
     private Task<int> SaveSetInUnitsAsync(string name, int roleId, IReadOnlyList<(int PackagingMaterialId, int? UnitOfMeasureId, decimal QtyPerSet)> lines, int id = 0) =>
-        CreateRepository().SaveStandalonePackagingAsync(new SubAssembly { Id = id, Name = name, RoleId = roleId }, lines, Cancellation);
+        CreateRepository().SaveStandalonePackagingAsync(new SubRecipe { Id = id, Name = name, RoleId = roleId }, lines, Cancellation);
 
     /// <summary>A packaging material with <paramref name="baseUnit"/> as its base unit, costing <paramref name="cost"/> a base unit.</summary>
     private async Task<int> AddPackagingAsync(string name, decimal cost, string baseUnit = "pc")
@@ -67,7 +67,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
 
         var id = await repository.SaveAsync(
             new Product { Name = "Small" }, recipe: null, new PackagingLinkDraft.Set(setId), packagingLines: null, costing: null, Cancellation);
-        (await CreatePackagingLinkRepository().GetForProductAsync(id, Cancellation))!.LinkedSubAssemblyId.Should().Be(setId, "a new product can link on its first save");
+        (await CreatePackagingLinkRepository().GetForProductAsync(id, Cancellation))!.LinkedSubRecipeId.Should().Be(setId, "a new product can link on its first save");
 
         await repository.SaveAsync(
             new Product { Id = id, Name = "Small" }, recipe: null, new PackagingLinkDraft.OtherProduct(bigId), packagingLines: null, costing: null, Cancellation);
@@ -110,11 +110,11 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var set = (await CreateRepository().GetStandaloneAsync(Cancellation)).Should().ContainSingle().Subject;
         set.Name.Should().Be("Ensaymada Packaging");
         set.Role!.IsPackaging.Should().BeTrue();
-        set.OwnerProductId.Should().BeNull("it's kept on the Sub-Assemblies screen, for any product to link");
+        set.OwnerProductId.Should().BeNull("it's kept on the Sub-Recipes screen, for any product to link");
         (await CreateRepository().GetPackagingLinesAsync(set.Id, Cancellation)).Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet)).Should()
             .Equal([(ribbonId, meterId, 0.3m), (boxId, null, 1m)], "the lines as they were, in their units and order, one set per sellable unit");
 
-        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubAssemblyId.Should().Be(set.Id);
+        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubRecipeId.Should().Be(set.Id);
         (await CreatePackagingLineRepository().GetForProductAsync(productId, Cancellation)).Should().BeEmpty("the product keeps no lines of its own");
         (await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation))
             .Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerUnit)).Should()
@@ -137,8 +137,8 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
             Cancellation);
 
         var link = await CreatePackagingLinkRepository().GetForProductAsync(id, Cancellation);
-        link!.LinkedSubAssembly!.Name.Should().Be("Ensaymada Packaging 2");
-        (await CreateRepository().GetPackagingLinesAsync(link.LinkedSubAssemblyId!.Value, Cancellation)).Should().ContainSingle()
+        link!.LinkedSubRecipe!.Name.Should().Be("Ensaymada Packaging 2");
+        (await CreateRepository().GetPackagingLinesAsync(link.LinkedSubRecipeId!.Value, Cancellation)).Should().ContainSingle()
             .Which.QtyPerSet.Should().Be(2m);
     }
 
@@ -154,7 +154,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*at least one line*");
         await using var dbContext = CreateDbContext();
         (await dbContext.Products.SingleAsync(p => p.Id == productId, Cancellation)).Name.Should().Be("Ensaymada", "nothing is left half saved");
-        (await dbContext.SubAssemblies.CountAsync(Cancellation)).Should().Be(0);
+        (await dbContext.SubRecipes.CountAsync(Cancellation)).Should().Be(0);
         (await dbContext.PackagingLinks.CountAsync(Cancellation)).Should().Be(0);
     }
 
@@ -183,9 +183,9 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var id = await SaveSetAsync(" Gift Box Set ", packagingRoleId, [(boxId, 1m), (ribbonId, 30m)]);
 
         await using var dbContext = CreateDbContext();
-        var set = await dbContext.SubAssemblies.AsNoTracking().SingleAsync(s => s.Id == id, Cancellation);
+        var set = await dbContext.SubRecipes.AsNoTracking().SingleAsync(s => s.Id == id, Cancellation);
         set.Name.Should().Be("Gift Box Set");
-        (await SubAssemblyTotalsAsync(id)).Should().Be((0m, 0m), "a set has no ingredient lines");
+        (await SubRecipeTotalsAsync(id)).Should().Be((0m, 0m), "a set has no ingredient lines");
         var lines = await CreateRepository().GetPackagingLinesAsync(id, Cancellation);
         lines.Select(l => (l.PackagingMaterialId, l.QtyPerSet)).Should().Equal((boxId, 1m), (ribbonId, 30m));
         lines.Select(l => (l.PackagingMaterial!.Name, l.PackagingMaterial.Category!.Name, l.PackagingMaterial.BaseUnit!.Abbreviation))
@@ -219,7 +219,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
 
         await inRecipeRole.Should().ThrowAsync<BusinessRuleException>().WithMessage("*goes in the Packaging role*");
         await withIngredient.Should().ThrowAsync<BusinessRuleException>().WithMessage("*Sugar*");
-        (await CreateDbContext().SubAssemblies.CountAsync(Cancellation)).Should().Be(0, "nothing is left half saved");
+        (await CreateDbContext().SubRecipes.CountAsync(Cancellation)).Should().Be(0, "nothing is left half saved");
     }
 
     [Test]
@@ -230,12 +230,12 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var sugarId = await AddIngredientAsync("Sugar", 0.09m);
         var repository = CreateRepository();
-        var glazeId = await repository.SaveStandaloneAsync(new SubAssembly { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
+        var glazeId = await repository.SaveStandaloneAsync(new SubRecipe { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
         var setId = await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m)]);
 
-        var newRecipeAsPackaging = () => repository.SaveStandaloneAsync(new SubAssembly { Name = "Syrup", RoleId = packagingRoleId }, [(sugarId, 100m)], Cancellation);
+        var newRecipeAsPackaging = () => repository.SaveStandaloneAsync(new SubRecipe { Name = "Syrup", RoleId = packagingRoleId }, [(sugarId, 100m)], Cancellation);
         var recipeToSet = () => SaveSetAsync("Glaze", packagingRoleId, [(boxId, 1m)], glazeId);
-        var setToRecipe = () => repository.SaveStandaloneAsync(new SubAssembly { Id = setId, Name = "Gift Box Set", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
+        var setToRecipe = () => repository.SaveStandaloneAsync(new SubRecipe { Id = setId, Name = "Gift Box Set", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
 
         await newRecipeAsPackaging.Should().ThrowAsync<BusinessRuleException>().WithMessage("*for packaging sets*");
         await recipeToSet.Should().ThrowAsync<BusinessRuleException>().WithMessage("*recipe can't move to the Packaging role*");
@@ -250,7 +250,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var productId = await AddProductAsync("Cream Loaf");
 
         var act = () => SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(packagingRoleId, [(sugarId, 100m)], UsageAuthoredField.Yield, 10m)], []));
+            [new NewSubRecipeDraft(packagingRoleId, [(sugarId, 100m)], UsageAuthoredField.Yield, 10m)], []));
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*for packaging sets*");
     }
@@ -264,7 +264,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var setId = await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m), (ribbonId, 30m)]);
         var productId = await AddProductAsync("Ensaymada");
 
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         var lines = await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation);
         lines.Select(l => (l.PackagingMaterialId, l.QtyPerUnit, l.AuthoredField)).Should().Equal(
@@ -272,7 +272,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
             (ribbonId, 30m, PackagingLineAuthoredField.QtyPerUnit));
         lines.Should().OnlyContain(l => l.ProductId == productId && l.UnitOfMeasureId == null && l.PackagingMaterial != null);
         var link = await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation);
-        link!.LinkedSubAssembly!.Name.Should().Be("Gift Box Set");
+        link!.LinkedSubRecipe!.Name.Should().Be("Gift Box Set");
         link.LinkedProductId.Should().BeNull();
 
         await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 2m)], setId);
@@ -290,7 +290,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var bigId = await AddProductAsync("Big");
         var smallId = await AddProductAsync("Small");
         var linkRepository = CreatePackagingLinkRepository();
-        await linkRepository.SetSubAssemblyLinkAsync(bigId, setId, Cancellation);
+        await linkRepository.SetSubRecipeLinkAsync(bigId, setId, Cancellation);
 
         await linkRepository.SetLinkAsync(smallId, bigId, Cancellation);
 
@@ -309,14 +309,14 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var smallId = await AddProductAsync("Small");
         var linkRepository = CreatePackagingLinkRepository();
 
-        await linkRepository.SetSubAssemblyLinkAsync(smallId, setId, Cancellation);
+        await linkRepository.SetSubRecipeLinkAsync(smallId, setId, Cancellation);
         await linkRepository.SetLinkAsync(smallId, bigId, Cancellation);
         var toProduct = await linkRepository.GetForProductAsync(smallId, Cancellation);
-        await linkRepository.SetSubAssemblyLinkAsync(smallId, setId, Cancellation);
+        await linkRepository.SetSubRecipeLinkAsync(smallId, setId, Cancellation);
         var toSet = await linkRepository.GetForProductAsync(smallId, Cancellation);
 
-        (toProduct!.LinkedProductId, toProduct.LinkedSubAssemblyId).Should().Be((bigId, null));
-        (toSet!.LinkedProductId, toSet.LinkedSubAssemblyId).Should().Be((null, setId));
+        (toProduct!.LinkedProductId, toProduct.LinkedSubRecipeId).Should().Be((bigId, null));
+        (toSet!.LinkedProductId, toSet.LinkedSubRecipeId).Should().Be((null, setId));
     }
 
     [Test]
@@ -324,10 +324,10 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
     {
         var glazeRoleId = await AddRoleAsync("Glaze");
         var sugarId = await AddIngredientAsync("Sugar");
-        var glazeId = await CreateRepository().SaveStandaloneAsync(new SubAssembly { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
+        var glazeId = await CreateRepository().SaveStandaloneAsync(new SubRecipe { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
 
-        var act = () => CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, glazeId, Cancellation);
+        var act = () => CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, glazeId, Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*only link a packaging set*");
     }
@@ -341,7 +341,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var setId = await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m), (ribbonId, 30m)]);
         var productId = await AddProductAsync("Ensaymada");
         var linkRepository = CreatePackagingLinkRepository();
-        await linkRepository.SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await linkRepository.SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         await linkRepository.RemoveLinkAsync(productId, Cancellation);
 
@@ -357,12 +357,12 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var setId = await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m)]);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         var cloneId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(productId, "Ensaymada (copy)", Cancellation);
 
         var link = await CreatePackagingLinkRepository().GetForProductAsync(cloneId, Cancellation);
-        link!.LinkedSubAssemblyId.Should().Be(setId);
+        link!.LinkedSubRecipeId.Should().Be(setId);
         (await CreatePackagingLineRepository().GetForProductAsync(cloneId, Cancellation)).Should().BeEmpty("the clone reads the set, it doesn't copy it");
     }
 
@@ -375,7 +375,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var bigId = await AddProductAsync("Big");
         var smallId = await AddProductAsync("Small");
         var linkRepository = CreatePackagingLinkRepository();
-        await linkRepository.SetSubAssemblyLinkAsync(bigId, setId, Cancellation);
+        await linkRepository.SetSubRecipeLinkAsync(bigId, setId, Cancellation);
         await linkRepository.SetLinkAsync(smallId, bigId, Cancellation);
 
         var cloneId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(smallId, "Small (copy)", Cancellation);
@@ -391,7 +391,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var setId = await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m)]);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         (await CreateRepository().GetStandaloneLinkedByAsync(Cancellation))[setId].Select(p => p.Name).Should().Equal("Ensaymada");
         var act = () => CreateRepository().DeleteStandaloneAsync(setId, Cancellation);
@@ -399,18 +399,18 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Ensaymada links Gift Box Set*");
         await CreatePackagingLinkRepository().RemoveLinkAsync(productId, Cancellation);
         await CreateRepository().DeleteStandaloneAsync(setId, Cancellation);
-        (await CreateDbContext().SubAssemblyPackagingLines.CountAsync(Cancellation)).Should().Be(0, "its lines go with it");
+        (await CreateDbContext().SubRecipePackagingLines.CountAsync(Cancellation)).Should().Be(0, "its lines go with it");
     }
 
     [Test]
-    public async Task Sets_arent_offered_as_recipe_sub_assemblies_to_link_or_copy()
+    public async Task Sets_arent_offered_as_recipe_sub_recipes_to_link_or_copy()
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var glazeRoleId = await AddRoleAsync("Glaze");
         var boxId = await AddPackagingAsync("Gift Box", 30m);
         var sugarId = await AddIngredientAsync("Sugar");
         await SaveSetAsync("Gift Box Set", packagingRoleId, [(boxId, 1m)]);
-        await CreateRepository().SaveStandaloneAsync(new SubAssembly { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
+        await CreateRepository().SaveStandaloneAsync(new SubRecipe { Name = "Glaze", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
 
         (await CreateRepository().GetLinkableAsync(Cancellation)).Should().ContainSingle().Which.Name.Should().Be("Glaze");
     }
@@ -420,7 +420,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
     {
         var packagingRoleId = await AddRoleAsync("Packaging", isPackaging: true);
         var glazeRoleId = await AddRoleAsync("Glaze");
-        var roleRepository = new SubAssemblyRoleRepository(CreateDbContextFactory());
+        var roleRepository = new SubRecipeRoleRepository(CreateDbContextFactory());
 
         var act = () => roleRepository.DeleteAsync(packagingRoleId, Cancellation);
 
@@ -461,7 +461,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         line.UnitOfMeasure!.Abbreviation.Should().Be("m", "the read brings the unit back, so the line can be costed and shown");
 
         var productId = await AddProductAsync("Gift Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         var resolved = (await CreatePackagingLineRepository().GetEffectiveForProductAsync(productId, Cancellation))
             .Should().ContainSingle().Subject;

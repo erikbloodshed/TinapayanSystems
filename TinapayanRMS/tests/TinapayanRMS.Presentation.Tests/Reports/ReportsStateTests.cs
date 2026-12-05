@@ -38,10 +38,10 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         return ReportsViews.Create(factory, new SavedProductReader(
                 new PackagingLinkRepository(factory),
-                new ProductSubAssemblyUsageRepository(factory),
+                new ProductSubRecipeUsageRepository(factory),
                 packagingLineRepository,
                 new CostingParametersRepository(factory),
-                new SubAssemblyLineRepository(factory),
+                new SubRecipeLineRepository(factory),
                 new ProductRepository(factory),
                 new CostingDefaultsRepository(factory),
                 CreateUnitOfWork()));
@@ -56,7 +56,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var ubeId = await AddIngredientAsync("Ube Flavour", costPerGram: 0.8m);
 
         // Cream Loaf owns a 1,000 g / ₱50 dough. Both linkers use 100 g a piece, but only one adds ube.
-        var (_, doughId) = await AddProductWithSubAssemblyAsync(
+        var (_, doughId) = await AddProductWithSubRecipeAsync(
             "Cream Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var plainId = await AddProductAsync("Cream Loaf Plain");
         var ubeLoafId = await AddProductAsync("Cream Loaf Ube");
@@ -85,7 +85,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         // A 1,000 g / ₱50 dough at 50 g a piece, a ₱30 gift box a piece, and 25% labor, 10% overhead and 5% admin, at the
         // 3% wastage nothing saved in Settings gives, and the shop's 12% VAT.
         await SetVatAsync(12m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(flourId, 1000m)], weightPerPiece: 50m);
         await using (var dbContext = CreateDbContext())
         {
             var box = new RawMaterial
@@ -132,11 +132,11 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var ensaymadaId = await AddProductAsync("Ensaymada");
         await SaveRecipeAsync(ensaymadaId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
-                new NewSubAssemblyDraft(toppingId, [(sugarId, 100m)], UsageAuthoredField.WeightPerPiece, 0m),
+                new NewSubRecipeDraft(doughId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(toppingId, [(sugarId, 100m)], UsageAuthoredField.WeightPerPiece, 0m),
             ],
             []));
-        await AddProductWithSubAssemblyAsync("Pandesal", doughId, [(flourId, 1000m)], weightPerPiece: 30m);
+        await AddProductWithSubRecipeAsync("Pandesal", doughId, [(flourId, 1000m)], weightPerPiece: 30m);
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();

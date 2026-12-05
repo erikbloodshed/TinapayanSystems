@@ -25,7 +25,7 @@ public static class CatalogEndpoints
             (await materials.GetAllAsync(cancellationToken))
                 .Where(m => m.Type == RawMaterialType.Ingredient)
                 .Select(m => new IngredientInfo(
-                    m.Id, m.Name, m.CategoryId, m.Category?.Name ?? string.Empty, m.Source.ToString(), m.WeightLossPercent, m.LinkedToId, m.WeightSharePercent, m.SubAssemblyId,
+                    m.Id, m.Name, m.CategoryId, m.Category?.Name ?? string.Empty, m.Source.ToString(), m.WeightLossPercent, m.LinkedToId, m.WeightSharePercent, m.SubRecipeId,
                     [.. Enum.GetValues<Allergens>().Where(a => a != Allergens.None && m.Allergens.HasFlag(a)).Select(a => a.ToString())],
                     m.TolerancePercent))
                 .ToList());

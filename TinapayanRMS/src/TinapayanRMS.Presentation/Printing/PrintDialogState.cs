@@ -421,7 +421,7 @@ public sealed class PrintDialogState : ScreenState
                 break;
 
             case PrintProblem(var problem):
-                Note = $"These pages are the product as it was: the open sub-assembly form on Products can't be applied yet. {problem}";
+                Note = $"These pages are the product as it was: the open sub-recipe form on Products can't be applied yet. {problem}";
                 break;
 
             case null:

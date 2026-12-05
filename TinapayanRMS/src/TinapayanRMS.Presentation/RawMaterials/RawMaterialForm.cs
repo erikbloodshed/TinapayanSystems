@@ -18,8 +18,8 @@ namespace TinapayanRMS.Presentation.RawMaterials;
 /// <summary>
 /// One tab of the Raw Materials view (<see cref="RawMaterialsState"/>): a material's form, a new one's, or a copy's. A
 /// material's type decides which parts of its details apply — an ingredient is measured in grams and can be made from a
-/// sub-assembly or linked to another, a packaging material has a base unit of its own and is always purchased. Its details,
-/// brand prices and a made ingredient's sub-assembly and add-ins are all edited in memory, and Save writes them together. Its
+/// sub-recipe or linked to another, a packaging material has a base unit of its own and is always purchased. Its details,
+/// brand prices and a made ingredient's sub-recipe and add-ins are all edited in memory, and Save writes them together. Its
 /// parts each hold a piece of it: the Cost Setup tab (<see cref="PurchaseCost"/>), a made ingredient's recipe
 /// (<see cref="Recipe"/>), the Usage Example, Price History and Dependents tabs. What's edited is the draft
 /// (<see cref="Draft"/>: the material's own fields, and the Cost Setup and recipe parts). The form keeps which material it shows, the details it reads, Save through the editor
@@ -89,7 +89,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         // The draft and the parts. The draft makes its own parts (Cost Setup, the recipe) and wires them to
         // each other; each part makes its commands, and subscribes to what it holds alone; what reaches from a part to the
         // form is subscribed below, in the order it always ran. The lists they read are the view's.
-        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubAssemblyOptions, view.Suppliers), new RawMaterialRowChecks(editor.EnsureValid));
+        Draft = new RawMaterialDraft(this, new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, view.SubRecipeOptions, view.Suppliers), new RawMaterialRowChecks(editor.EnsureValid));
         Draft.PropertyChanged += (_, e) => DraftChanged(e.PropertyName);
         UsageExample = new RawMaterialUsageExample(UnitsOfMeasure);
         PriceLog = new RawMaterialPriceLog(this, queries, editor, view.Suppliers);
@@ -142,10 +142,10 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// </summary>
     private void WireLoads()
     {
-        // The Recipe card shows the picked sub-assembly's lines as it's saved: read again on every pick, an undo's included,
-        // and on every load, which re-points the pick at the refreshed copy, so a change made on the Sub-Assemblies screen
+        // The Recipe card shows the picked sub-recipe's lines as it's saved: read again on every pick, an undo's included,
+        // and on every load, which re-points the pick at the refreshed copy, so a change made on the Sub-Recipes screen
         // shows here. The totals follow them.
-        LoadLatest(Recipe.SubAssemblies, LoadRecipeLinesAsync);
+        LoadLatest(Recipe.SubRecipes, LoadRecipeLinesAsync);
 
         // A pick loads the material into the form, in these three steps, in this order. Only a pick does (_picks): a load
         // re-points the selection at its fresh copy quietly, so nothing here has to tell the two apart.
@@ -515,7 +515,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     public bool IsEditingPackaging => Draft.IsEditingPackaging;
 
-    /// <summary>A made ingredient: it has a sub-assembly, add-ins and a weight loss percent instead of a purchase price.</summary>
+    /// <summary>A made ingredient: it has a sub-recipe, add-ins and a weight loss percent instead of a purchase price.</summary>
     public bool IsEditingMade => Draft.IsEditingMade;
 
     /// <summary>A linked ingredient: its cost is a share of another ingredient's, instead of a price or a BOM.</summary>
@@ -634,7 +634,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
         public int? LinkedToId { get; init; }
 
-        public int? SubAssemblyId { get; init; }
+        public int? SubRecipeId { get; init; }
 
         public int? BaseUnitId { get; init; }
 
@@ -655,7 +655,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         SelectedId = SelectedRawMaterial?.Id,
         CategoryId = EditingCategory?.Id,
         LinkedToId = EditingLinkedTo?.Id,
-        SubAssemblyId = Recipe.SubAssembly?.Id,
+        SubRecipeId = Recipe.SubRecipe?.Id,
         BaseUnitId = EditingBaseUnit?.Id,
         ExampleMaterialId = UsageExample.Material?.Id,
         ExampleUnit = UsageExample.Unit,
@@ -669,7 +669,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     internal void TakeLoad(Load load, decimal defaultCostBufferPercent)
     {
         // The draft takes the load's fresh copies of what it refers to, nothing typed changed (RawMaterialDraft.Rebase).
-        Draft.Rebase(load.CategoryId, load.LinkedToId, load.SubAssemblyId, load.BaseUnitId);
+        Draft.Rebase(load.CategoryId, load.LinkedToId, load.SubRecipeId, load.BaseUnitId);
 
         SelectedRawMaterial = RawMaterials.FirstOrDefault(m => m.Id == load.SelectedId);
 
@@ -687,9 +687,9 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// </summary>
     internal async Task EndLoadAsync(Load load, Func<int, IReadOnlyList<LinkingProduct>?> dependentsRead)
     {
-        // The Sub-Assemblies screen may have changed the recipe's lines. Pointing the recipe at its fresh copy reads them only
-        // when the sub-assembly's own row changed, so they're read here every time.
-        if (Recipe.SubAssembly is { } recipe)
+        // The Sub-Recipes screen may have changed the recipe's lines. Pointing the recipe at its fresh copy reads them only
+        // when the sub-recipe's own row changed, so they're read here every time.
+        if (Recipe.SubRecipe is { } recipe)
         {
             await LoadRecipeLinesAsync(recipe, CancellationToken.None);
         }
@@ -849,14 +849,14 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     }
 
     /// <summary>
-    /// The recipe's lines: <paramref name="subAssembly"/>'s as it's saved (IRawMaterialQueries.ReadSubAssemblyLinesAsync),
+    /// The recipe's lines: <paramref name="subRecipe"/>'s as it's saved (IRawMaterialQueries.ReadSubRecipeLinesAsync),
     /// which the draft's recipe shows. None for no pick.
     /// </summary>
-    private async Task LoadRecipeLinesAsync(SubAssembly? subAssembly, CancellationToken cancellationToken)
+    private async Task LoadRecipeLinesAsync(SubRecipe? subRecipe, CancellationToken cancellationToken)
     {
-        IReadOnlyList<SubAssemblyLine> lines = subAssembly is null
+        IReadOnlyList<SubRecipeLine> lines = subRecipe is null
             ? []
-            : await _queries.ReadSubAssemblyLinesAsync(subAssembly.Id, cancellationToken);
+            : await _queries.ReadSubRecipeLinesAsync(subRecipe.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         Recipe.ShowLines(lines);
     }
@@ -899,7 +899,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         PriceLog.Show(material, detail.PriceHistory);
         ShowUpdatedAt(material);
 
-        // The recipe's own lines show from the sub-assembly picked (LoadRecipeLinesAsync); only the add-ins are the material's.
+        // The recipe's own lines show from the sub-recipe picked (LoadRecipeLinesAsync); only the add-ins are the material's.
         Recipe.ShowAddIns(detail.BomLines);
         PurchaseCost.ShowBrandPrices(detail.BrandPrices);
         Dependents.Show(detail.Dependents);

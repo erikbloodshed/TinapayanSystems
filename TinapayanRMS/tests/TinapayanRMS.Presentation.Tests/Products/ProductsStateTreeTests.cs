@@ -1167,8 +1167,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var fillingId = await AddRoleAsync("Filling");
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.25m);
-        var (shortId, _) = await AddProductWithSubAssemblyAsync("Ube Pandesal", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
-        var (enoughId, _) = await AddProductWithSubAssemblyAsync("Ube Roll", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
+        var (shortId, _) = await AddProductWithSubRecipeAsync("Ube Pandesal", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
+        var (enoughId, _) = await AddProductWithSubRecipeAsync("Ube Roll", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
 
         // 2.50 of ube a piece and a 30% target: 3.00 earns well under it, 10.00 well over, whatever the VAT.
         await PriceAsync(shortId, currentPrice: 3m, targetMarkupPercent: 30m);
@@ -1187,8 +1187,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.25m);
 
         // Ube Pandesal's filling has neither a weight per piece nor a yield yet, so it costs the bread nothing.
-        var (unsizedId, _) = await AddProductWithSubAssemblyAsync("Ube Pandesal", fillingId, [(ubeId, 100m)], weightPerPiece: 0m);
-        var (sizedId, _) = await AddProductWithSubAssemblyAsync("Ube Roll", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
+        var (unsizedId, _) = await AddProductWithSubRecipeAsync("Ube Pandesal", fillingId, [(ubeId, 100m)], weightPerPiece: 0m);
+        var (sizedId, _) = await AddProductWithSubRecipeAsync("Ube Roll", fillingId, [(ubeId, 100m)], weightPerPiece: 10m);
 
         var state = await LoadedStateAsync();
         await Settle.UntilAsync(state, () => state.View.List.ProductTree.Find(unsizedId)!.HasSectionWithoutPieceSize, () => "not flagged yet");

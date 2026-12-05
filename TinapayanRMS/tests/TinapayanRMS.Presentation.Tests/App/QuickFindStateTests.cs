@@ -9,7 +9,7 @@ using TinapayanRMS.UseCases.QuickFind;
 
 namespace TinapayanRMS.Presentation.Tests.App;
 
-/// <summary>Find (Ctrl+K): every raw material, standalone sub-assembly and product by name, best first.</summary>
+/// <summary>Find (Ctrl+K): every raw material, standalone sub-recipe and product by name, best first.</summary>
 [NotInParallel(DatabaseCollection.C)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
 public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -28,9 +28,9 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind)).Should().Equal(
             (AppScreen.Products, pandesalId, "Ube Cheese Pandesal", "Product"),
-            (AppScreen.SubAssemblies, fillingId, "Ube Filling", "Sub-Assembly"),
+            (AppScreen.SubRecipes, fillingId, "Ube Filling", "Sub-Recipe"),
             (AppScreen.RawMaterials, ubeId, "Ube Halaya", "Raw Material"));
-        find.Results[1].Group.Should().Be("Base", "a sub-assembly's role");
+        find.Results[1].Group.Should().Be("Base", "a sub-recipe's role");
         find.SelectedResult.Should().Be(find.Results[0]);
         find.ResultsNote.Should().BeNull();
     });
@@ -87,7 +87,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var factory = CreateDbContextFactory();
         return new QuickFindState(
-            new QuickFindQueries(new RawMaterialRepository(factory), new SubAssemblyRepository(factory), new ProductRepository(factory)),
+            new QuickFindQueries(new RawMaterialRepository(factory), new SubRecipeRepository(factory), new ProductRepository(factory)),
             new LoggerConfiguration().CreateLogger());
     }
 }

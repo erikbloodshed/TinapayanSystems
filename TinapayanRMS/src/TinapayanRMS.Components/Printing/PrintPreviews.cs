@@ -11,14 +11,14 @@ public enum PrintPreviewKind
     /// <summary>The printouts a screen offered (the Price Simulator's choices).</summary>
     Choices,
 
-    /// <summary>Tables: a Reports table as it's shown, a sub-assembly's recipe.</summary>
+    /// <summary>Tables: a Reports table as it's shown, a sub-recipe.</summary>
     Tables,
 }
 
 /// <summary>
 /// The Print dialog (PrintDialog, over the window): whether it's open, and on what. Products' Print, its list's Print
 /// and the Vim keys' :print open it on the products (<see cref="ShowProducts"/>); the Price Simulator on its printouts
-/// (<see cref="Show"/>); Reports and Sub-Assemblies on a table (<see cref="ShowTables"/>). The screen it was opened over
+/// (<see cref="Show"/>); Reports and Sub-Recipes on a table (<see cref="ShowTables"/>). The screen it was opened over
 /// stays as it was, unsaved edits and all. One per page the window loads.
 /// </summary>
 public sealed class PrintPreviews

@@ -33,7 +33,7 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var (ensaymadaId, flourId, _, _) = await AddEnsaymadaAsync();
         var cheeseId = await AddIngredientAsync("Cheese", costPerGram: 0.10m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", await RoleIdAsync("Dough"), [(cheeseId, 1000m)], weightPerPiece: 100m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", await RoleIdAsync("Dough"), [(cheeseId, 1000m)], weightPerPiece: 100m);
         var boxId = await new ProductRepository(CreateDbContextFactory()).SaveAsync(
             new Product { Name = "Pasalubong Box", IsComposite = true },
             new RecipeDraft([], []) { Components = [(ensaymadaId, 2), (cheeseRollId, 1)] },
@@ -76,7 +76,7 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
             Source = RawMaterialSource.Made,
             CategoryId = categoryId,
             WeightLossPercent = 0m,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
         });
         await dbContext.SaveChangesAsync(Cancellation);
     }
@@ -100,14 +100,14 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
         return (productId, flourId, sugarId, syrupId);
     }
 
     private async Task<int> RoleIdAsync(string name)
     {
         await using var dbContext = CreateDbContext();
-        return dbContext.SubAssemblyRoles.Where(r => r.Name == name).Select(r => r.Id).Single();
+        return dbContext.SubRecipeRoles.Where(r => r.Name == name).Select(r => r.Id).Single();
     }
 
     private MaterialCostShares CreateShares(IUnitOfWork? unitOfWork = null, Func<IIngredientBomLineRepository, IIngredientBomLineRepository>? bomLines = null)
@@ -120,10 +120,10 @@ public class MaterialCostSharesTests(DatabaseFixture fixture) : PersistenceTestB
             (bomLines ?? (real => real))(new IngredientBomLineRepository(factory)),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
-                new ProductSubAssemblyUsageRepository(factory),
+                new ProductSubRecipeUsageRepository(factory),
                 new PackagingLineRepository(factory),
                 new CostingParametersRepository(factory),
-                new SubAssemblyLineRepository(factory),
+                new SubRecipeLineRepository(factory),
                 new ProductRepository(factory),
                 new CostingDefaultsRepository(factory),
                 CreateUnitOfWork()));

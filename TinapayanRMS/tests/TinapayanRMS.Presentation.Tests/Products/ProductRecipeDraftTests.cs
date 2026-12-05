@@ -14,10 +14,10 @@ namespace TinapayanRMS.Presentation.Tests.Products;
 
 /// <summary>
 /// A product's recipe draft on its own, with no database and no screen (docs/adr/0006): random sequences of what the recipe
-/// part does to a saved product's sections (a section of its own added, a sub-assembly linked, a linked one copied or
-/// unlinked, one of its own moved to Sub-Assemblies, its lines or a linked one's piece size changed, a section taken out),
+/// part does to a saved product's sections (a section of its own added, a sub-recipe linked, a linked one copied or
+/// unlinked, one of its own moved to Sub-Recipes, its lines or a linked one's piece size changed, a section taken out),
 /// each an undo step, with undos, redos and Saves among them, and loads that bring fresh copies of the ingredients and the
-/// sub-assemblies, their costs moved or not, and what was saved elsewhere since. After every step the sections are where
+/// sub-recipes, their costs moved or not, and what was saved elsewhere since. After every step the sections are where
 /// their history says, in recipe order and told apart, each knows whether others share its role, and the dirty check says
 /// whether a Save would write the recipe differently from what was last saved; a load changes nothing Save writes, a
 /// recipe that saves as loaded is as saved, and an undo shows the costs the last load brought. A Save here is what the
@@ -88,13 +88,13 @@ public class ProductRecipeDraftTests
                 world.Apply(step);
             }
 
-            var before = world.Draft.CurrentDraft().Linked.Where(l => l.Lines is not null).ToDictionary(l => l.SubAssemblyId);
+            var before = world.Draft.CurrentDraft().Linked.Where(l => l.Lines is not null).ToDictionary(l => l.SubRecipeId);
             world.Apply(new ChangedElsewhere(kind));
 
             // One whose lines are now what's kept there has nothing left to write, so nothing to check.
             foreach (var now in world.Draft.CurrentDraft().Linked.Where(l => l.Lines is not null))
             {
-                if (before.TryGetValue(now.SubAssemblyId, out var was))
+                if (before.TryGetValue(now.SubRecipeId, out var was))
                 {
                     now.LinesTaken.Should().Equal(was.LinesTaken!, "the Save that writes them is refused over what was saved since");
                 }
@@ -113,13 +113,13 @@ public class ProductRecipeDraftTests
 
             // The dough of its own released (4), or the icing it links made its own (5).
             var id = kind == 4 ? 51 : 41;
-            var before = world.Capture().FirstOrDefault(u => u.SubAssemblyId == id);
-            var start = world.Start.FirstOrDefault(u => u.SubAssemblyId == id);
+            var before = world.Capture().FirstOrDefault(u => u.SubRecipeId == id);
+            var start = world.Start.FirstOrDefault(u => u.SubRecipeId == id);
             world.Apply(new ChangedElsewhere(kind));
 
             if (before is not null && start is not null && Saved(before) != Saved(start))
             {
-                Saved(world.Capture().Single(u => u.SubAssemblyId == id)).Should().Be(Saved(before), "a load changes nothing typed (ADR 0007)");
+                Saved(world.Capture().Single(u => u.SubRecipeId == id)).Should().Be(Saved(before), "a load changes nothing typed (ADR 0007)");
             }
         }, iter: 300);
 
@@ -161,16 +161,16 @@ public class ProductRecipeDraftTests
     {
         // The cheese filling linked, then copied as the product's own: only the step before the copy holds it linked.
         var world = new World();
-        world.Apply(new Link(SubAssembly: 2));
-        var cheese = world.Draft.UsageEdits.Single(u => u.SubAssemblyId == 43);
+        world.Apply(new Link(SubRecipe: 2));
+        var cheese = world.Draft.UsageEdits.Single(u => u.SubRecipeId == 43);
         world.Apply(new CopyLinked(Row: world.Draft.UsageEdits.IndexOf(cheese), IsOwn: true));
-        world.Draft.UsageEdits.Should().NotContain(u => u.SubAssemblyId == 43);
+        world.Draft.UsageEdits.Should().NotContain(u => u.SubRecipeId == 43);
 
-        // Its role made product-owned on the Sub-Assemblies screen, so this product owns it now.
+        // Its role made product-owned on the Sub-Recipes screen, so this product owns it now.
         world.Apply(new ChangedElsewhere(Kind: 3));
         world.Apply(new Undo()).Should().BeTrue();
 
-        world.Draft.UsageEdits.Single(u => u.SubAssemblyId == 43).IsOwned.Should().BeTrue("the step was taken in as the form takes one the product owns now");
+        world.Draft.UsageEdits.Single(u => u.SubRecipeId == 43).IsOwned.Should().BeTrue("the step was taken in as the form takes one the product owns now");
         world.ShouldBeRight("undone");
         var before = Describe(world.Draft.CurrentDraft());
         world.Apply(new Load(CostsChanged: false));
@@ -197,7 +197,7 @@ public class ProductRecipeDraftTests
     private static string Describe(RecipeDraft draft) =>
         string.Join(" | ", draft.New.Select(n => $"new {n.Id} {n.Placement} role {n.RoleId} '{n.SectionName}' {n.AuthoredField} {n.AuthoredValue} [{string.Join(", ", n.Lines)}]"))
         + " || "
-        + string.Join(" | ", draft.Linked.Select(l => $"linked {l.SubAssemblyId} {l.AuthoredField} {l.AuthoredValue} add-ins [{string.Join(", ", l.AddIns)}] lines [{(l.Lines is null ? "as kept" : string.Join(", ", l.Lines))}]"));
+        + string.Join(" | ", draft.Linked.Select(l => $"linked {l.SubRecipeId} {l.AuthoredField} {l.AuthoredValue} add-ins [{string.Join(", ", l.AddIns)}] lines [{(l.Lines is null ? "as kept" : string.Join(", ", l.Lines))}]"));
 
     /// <summary>Two recipes as an undo step keeps them, section for section, looking the same, costs and all.</summary>
     private static bool ShowsSameAs(IReadOnlyList<ProductUsageEdit> a, IReadOnlyList<ProductUsageEdit> b) =>
@@ -208,7 +208,7 @@ public class ProductRecipeDraftTests
         a.Count == b.Count && a.Zip(b).All(pair => Saved(pair.First) == Saved(pair.Second));
 
     private static string Saved(ProductUsageEdit u) =>
-        $"{u.SubAssemblyId} {u.IsOwned} {u.IsReleasing} {u.RoleId} {u.LinkedName} '{u.Name}' {u.AuthoredField} {u.AuthoredValue} {u.AreLinkedLinesEdited} "
+        $"{u.SubRecipeId} {u.IsOwned} {u.IsReleasing} {u.RoleId} {u.LinkedName} '{u.Name}' {u.AuthoredField} {u.AuthoredValue} {u.AreLinkedLinesEdited} "
         + $"[{string.Join(", ", u.Lines.Select(l => (l.Ingredient.Id, l.Grams, l.IsFormulaBase)))}] [{string.Join(", ", u.AddIns.Select(l => (l.Ingredient.Id, l.Grams)))}]";
 
     /// <summary>One thing the recipe part does to the sections, as one undo step, or a load between them.</summary>
@@ -216,11 +216,11 @@ public class ProductRecipeDraftTests
 
     private sealed record AddOwn(int Role, int Name, int Ingredient, int Grams) : Step;
 
-    private sealed record Link(int SubAssembly) : Step;
+    private sealed record Link(int SubRecipe) : Step;
 
     private sealed record CopyLinked(int Row, bool IsOwn) : Step;
 
-    private sealed record MoveToSubAssemblies(int Row) : Step;
+    private sealed record MoveToSubRecipes(int Row) : Step;
 
     private sealed record EditLines(int Row, int Ingredient, int Grams) : Step;
 
@@ -228,7 +228,7 @@ public class ProductRecipeDraftTests
 
     private sealed record Remove(int Row) : Step;
 
-    /// <summary>The view's load: fresh copies of the ingredients, the roles and the sub-assemblies, the costs moved or not.</summary>
+    /// <summary>The view's load: fresh copies of the ingredients, the roles and the sub-recipes, the costs moved or not.</summary>
     private sealed record Load(bool CostsChanged) : Step;
 
     /// <summary>
@@ -250,9 +250,9 @@ public class ProductRecipeDraftTests
     private static readonly Gen<Step> Steps = Gen.Frequency(
         (12, Gen.OneOf<Step>(
             Gen.Select(Gen.Int[0, 2], Gen.Int[0, 2], Gen.Int[0, 3], Gen.Int[1, 900], (role, name, ingredient, grams) => (Step)new AddOwn(role, name, ingredient, grams)),
-            Gen.Int[0, 2].Select(subAssembly => (Step)new Link(subAssembly)),
+            Gen.Int[0, 2].Select(subRecipe => (Step)new Link(subRecipe)),
             Gen.Select(Gen.Int[0, 9], Gen.Bool, (row, isOwn) => (Step)new CopyLinked(row, isOwn)),
-            Gen.Int[0, 9].Select(row => (Step)new MoveToSubAssemblies(row)),
+            Gen.Int[0, 9].Select(row => (Step)new MoveToSubRecipes(row)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 3], Gen.Int[1, 900], (row, ingredient, grams) => (Step)new EditLines(row, ingredient, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Bool, Gen.Int[1, 120], (row, yield, value) => (Step)new PieceSize(row, yield, value)),
             Gen.Int[0, 9].Select(row => (Step)new Remove(row)))),
@@ -269,14 +269,14 @@ public class ProductRecipeDraftTests
     }
 
     /// <summary>
-    /// A saved product's recipe as its form holds it, a dough of its own and a topping linked from the Sub-Assemblies
-    /// screen: the ingredients, roles and sub-assemblies it reads, and an undo history over the sections recording only the
+    /// A saved product's recipe as its form holds it, a dough of its own and a topping linked from the Sub-Recipes
+    /// screen: the ingredients, roles and sub-recipes it reads, and an undo history over the sections recording only the
     /// part's steps, measuring them as the form does, by what a Save would write.
     /// </summary>
     private sealed class World : IProductRecipeDraftHost, IProductComponentsDraftHost
     {
-        private readonly List<SubAssembly> _kept = [];
-        private readonly List<SubAssemblyLine> _keptLines = [];
+        private readonly List<SubRecipe> _kept = [];
+        private readonly List<SubRecipeLine> _keptLines = [];
         private readonly HashSet<int> _changedElsewhere = [];
         private readonly UndoModel<Snapshot> _model;
         private bool _restoring;
@@ -290,10 +290,10 @@ public class ProductRecipeDraftTests
                 () => new Snapshot(Capture()), (a, b) => ShowsSameAs(a.Usages, b.Usages), () => !_restoring, (a, b) => SavesSameAs(a.Usages, b.Usages));
             Draft.UsageEdits.CollectionChanged += (_, _) => History.RefreshDirty();
 
-            // As the form shows a saved product (ProductForm.ShowDetails): its usages, their sub-assemblies' lines, its add-ins.
+            // As the form shows a saved product (ProductForm.ShowDetails): its usages, their sub-recipes' lines, its add-ins.
             Draft.Show(
                 [Usage(81, 51, UsageAuthoredField.WeightPerPiece, 280m), Usage(82, 41, UsageAuthoredField.WeightPerPiece, 15m)],
-                [.. _keptLines.Where(l => l.SubAssemblyId is 51 or 41)],
+                [.. _keptLines.Where(l => l.SubRecipeId is 51 or 41)],
                 new UsageLines([new UsageAddInLine { UsageId = 82, IngredientId = 24, Ingredient = Ingredients.First(i => i.Id == 24), Grams = 5m }], []));
             History.MarkClean();
             Start = Capture();
@@ -309,7 +309,7 @@ public class ProductRecipeDraftTests
 
         public ObservableCollection<RawMaterial> Ingredients { get; } = [];
 
-        public ObservableCollection<SubAssemblyRole> Roles { get; } = [];
+        public ObservableCollection<SubRecipeRole> Roles { get; } = [];
 
         public ProductRecipeDraft Draft { get; }
 
@@ -345,7 +345,7 @@ public class ProductRecipeDraftTests
         {
             var sections = Draft.UsageEdits;
             sections.Should().Equal(sections.Order(ProductUsageEdit.RecipeOrder), $"{when}, the sections are in recipe order");
-            FluentActions.Invoking(() => SubAssemblyRules.EnsureSectionsDistinct([.. sections.Select(u => (u.RoleId, u.RoleName, u.Label))]))
+            FluentActions.Invoking(() => SubRecipeRules.EnsureSectionsDistinct([.. sections.Select(u => (u.RoleId, u.RoleName, u.Label))]))
                 .Should().NotThrow($"{when}, the sections are told apart");
             foreach (var section in sections)
             {
@@ -386,11 +386,11 @@ public class ProductRecipeDraftTests
                     Draft.RefreshRows(_kept, _keptLines);
 
                     // As the form does (ProductForm.TakeLoad), on every load: what came in from where it's kept goes into every
-                    // step too, the form showing it or not, so an undo never puts back a linked sub-assembly's lines as they
+                    // step too, the form showing it or not, so an undo never puts back a linked sub-recipe's lines as they
                     // were before they were saved there, nor a section linked that the product owns now.
                     var asSavedNow = Draft.StepsAsSavedNow(_kept, _keptLines);
                     IReadOnlyList<ProductUsageEdit> AsSavedNow(IReadOnlyList<ProductUsageEdit> usages) =>
-                        asSavedNow(new RecipeSnapshot { Usages = usages, SelectedTab = null, HasAddSubAssemblyTab = false, Form = ClosedForm }).Usages;
+                        asSavedNow(new RecipeSnapshot { Usages = usages, SelectedTab = null, HasAddSubRecipeTab = false, Form = ClosedForm }).Usages;
                     History.RewriteAll(snapshot => new Snapshot(AsSavedNow(snapshot.Usages)));
                     _model.Rewritten(snapshot => new Snapshot(AsSavedNow(snapshot.Usages)));
                     Start = AsSavedNow(Start);
@@ -457,19 +457,19 @@ public class ProductRecipeDraftTests
                     Draft.InsertInRecipeOrder(own);
                     break;
 
-                // A sub-assembly the recipe doesn't hold yet, linked as the form links one, from its lines as kept.
-                case Link(var index) when _kept.Where(s => s.OwnerProductId is null).ElementAtOrDefault(index) is { } subAssembly && sections.All(u => u.SubAssemblyId != subAssembly.Id):
-                    var linkRole = Roles.First(r => r.Id == subAssembly.RoleId);
+                // A sub-recipe the recipe doesn't hold yet, linked as the form links one, from its lines as kept.
+                case Link(var index) when _kept.Where(s => s.OwnerProductId is null).ElementAtOrDefault(index) is { } subRecipe && sections.All(u => u.SubRecipeId != subRecipe.Id):
+                    var linkRole = Roles.First(r => r.Id == subRecipe.RoleId);
                     var linked = new ProductUsageEdit(
-                        subAssembly.Id, linkRole, [.. KeptLines(subAssembly.Id)], UsageAuthoredField.Yield, 1m,
-                        linkedName: subAssembly.Name, name: Draft.SectionLabelOf(subAssembly.Name, linkRole));
+                        subRecipe.Id, linkRole, [.. KeptLines(subRecipe.Id)], UsageAuthoredField.Yield, 1m,
+                        linkedName: subRecipe.Name, name: Draft.SectionLabelOf(subRecipe.Name, linkRole));
                     Draft.EnsureSectionsDistinct(linked, replacing: null);
                     Draft.InsertInRecipeOrder(linked);
                     break;
                 case CopyLinked(var row, var isOwn) when At(row) is { IsLinked: true } usage:
                     Draft.ReplaceInRecipeOrder(usage, ProductRecipeDraft.CopyOfLinked(usage, isOwn));
                     break;
-                case MoveToSubAssemblies(var row) when At(row) is { IsOwned: true, IsReleasing: false } usage:
+                case MoveToSubRecipes(var row) when At(row) is { IsOwned: true, IsReleasing: false } usage:
                     Draft.ReplaceInRecipeOrder(usage, usage.Released());
                     break;
                 case EditLines(var row, var ingredient, var grams) when At(row) is { } usage:
@@ -493,22 +493,22 @@ public class ProductRecipeDraftTests
             AuthoredField = UsageAuthoredField.WeightPerPiece, WeightPerPiece = 0m, Yield = 0m,
         };
 
-        private IEnumerable<SectionLine> KeptLines(int subAssemblyId) =>
-            _keptLines.Where(l => l.SubAssemblyId == subAssemblyId).Select(l => new SectionLine(Ingredients.First(i => i.Id == l.IngredientId), l.Grams));
+        private IEnumerable<SectionLine> KeptLines(int subRecipeId) =>
+            _keptLines.Where(l => l.SubRecipeId == subRecipeId).Select(l => new SectionLine(Ingredients.First(i => i.Id == l.IngredientId), l.Grams));
 
-        private ProductSubAssemblyUsage Usage(int id, int subAssemblyId, UsageAuthoredField field, decimal value) => new()
+        private ProductSubRecipeUsage Usage(int id, int subRecipeId, UsageAuthoredField field, decimal value) => new()
         {
             Id = id,
             ProductId = ProductId,
-            SubAssemblyId = subAssemblyId,
-            SubAssembly = _kept.First(s => s.Id == subAssemblyId),
+            SubRecipeId = subRecipeId,
+            SubRecipe = _kept.First(s => s.Id == subRecipeId),
             AuthoredField = field,
             AuthoredValue = value,
         };
 
         /// <summary>
-        /// Fresh copies of the ingredients, the roles and the sub-assemblies with their lines as kept, in place of the ones
-        /// held: the product's own dough, and on the Sub-Assemblies screen a butter icing and two fillings.
+        /// Fresh copies of the ingredients, the roles and the sub-recipes with their lines as kept, in place of the ones
+        /// held: the product's own dough, and on the Sub-Recipes screen a butter icing and two fillings.
         /// </summary>
         private void Load(bool costsChanged)
         {
@@ -525,30 +525,30 @@ public class ProductRecipeDraftTests
             }
 
             Roles.Clear();
-            Roles.Add(new SubAssemblyRole { Id = 31, Name = "Dough", SortOrder = 1 });
-            Roles.Add(new SubAssemblyRole { Id = 32, Name = "Filling", SortOrder = 2 });
-            Roles.Add(new SubAssemblyRole { Id = 33, Name = "Topping", SortOrder = 3 });
+            Roles.Add(new SubRecipeRole { Id = 31, Name = "Dough", SortOrder = 1 });
+            Roles.Add(new SubRecipeRole { Id = 32, Name = "Filling", SortOrder = 2 });
+            Roles.Add(new SubRecipeRole { Id = 33, Name = "Topping", SortOrder = 3 });
 
             // What was saved elsewhere since stays saved: each later load reads it too.
             var ubeMoved = _changedElsewhere.Contains(2);
             _kept.Clear();
             int? doughOwner = _changedElsewhere.Contains(4) ? null : ProductId;
             int? icingOwner = _changedElsewhere.Contains(5) ? ProductId : null;
-            _kept.Add(new SubAssembly { Id = 51, Name = "Ube Loaf Dough", RoleId = 31, Role = Roles[0], OwnerProductId = doughOwner });
-            _kept.Add(new SubAssembly { Id = 41, Name = "Butter Icing", RoleId = 33, Role = Roles[2], OwnerProductId = icingOwner });
-            _kept.Add(new SubAssembly
+            _kept.Add(new SubRecipe { Id = 51, Name = "Ube Loaf Dough", RoleId = 31, Role = Roles[0], OwnerProductId = doughOwner });
+            _kept.Add(new SubRecipe { Id = 41, Name = "Butter Icing", RoleId = 33, Role = Roles[2], OwnerProductId = icingOwner });
+            _kept.Add(new SubRecipe
             {
                 Id = 42, Name = _changedElsewhere.Contains(1) ? "Ube Halaya Filling" : "Ube Filling", RoleId = ubeMoved ? 33 : 32, Role = Roles[ubeMoved ? 2 : 1],
             });
             _kept.Add(_changedElsewhere.Contains(3)
-                ? new SubAssembly { Id = 43, Name = "Cheese Filling", RoleId = 32, Role = Roles[1], OwnerProductId = ProductId, SectionName = "Cheese" }
-                : new SubAssembly { Id = 43, Name = "Cheese Filling", RoleId = 32, Role = Roles[1] });
+                ? new SubRecipe { Id = 43, Name = "Cheese Filling", RoleId = 32, Role = Roles[1], OwnerProductId = ProductId, SectionName = "Cheese" }
+                : new SubRecipe { Id = 43, Name = "Cheese Filling", RoleId = 32, Role = Roles[1] });
 
             _keptLines.Clear();
             var icing = _changedElsewhere.Contains(0) ? 350m : 300m;
-            foreach (var (subAssemblyId, ingredientId, grams) in new[] { (51, 21, 1000m), (51, 22, 120m), (41, 23, icing), (41, 22, 200m), (42, 22, 150m), (43, 24, 250m) })
+            foreach (var (subRecipeId, ingredientId, grams) in new[] { (51, 21, 1000m), (51, 22, 120m), (41, 23, icing), (41, 22, 200m), (42, 22, 150m), (43, 24, 250m) })
             {
-                _keptLines.Add(new SubAssemblyLine { SubAssemblyId = subAssemblyId, IngredientId = ingredientId, Ingredient = Ingredients.First(i => i.Id == ingredientId), Grams = grams });
+                _keptLines.Add(new SubRecipeLine { SubRecipeId = subRecipeId, IngredientId = ingredientId, Ingredient = Ingredients.First(i => i.Id == ingredientId), Grams = grams });
             }
         }
     }

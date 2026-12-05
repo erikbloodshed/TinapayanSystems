@@ -7,7 +7,7 @@ namespace TinapayanRMS.Infrastructure.Repositories;
 
 /// <summary>
 /// Writes a linked usage's add-ins. There's no read side here: they're loaded with the product's usages
-/// (<see cref="ProductSubAssemblyUsageRepository.GetLinesForProductAsync"/>), as a usage's own detail.
+/// (<see cref="ProductSubRecipeUsageRepository.GetLinesForProductAsync"/>), as a usage's own detail.
 /// </summary>
 public static class UsageAddInLineRepository
 {
@@ -16,7 +16,7 @@ public static class UsageAddInLineRepository
     /// Lines are in grams, every one must be an ingredient, and none may be one the linked recipe already
     /// has (<see cref="ProductRules.EnsureValidAddIns"/>). Nothing is deleted until every line passes.
     /// <para>
-    /// An add-in is this product's own, never the sub-assembly's: the sub-assembly's lines stay as they are,
+    /// An add-in is this product's own, never the sub-recipe's: the sub-recipe's lines stay as they are,
     /// and a usage's effective batch, its lines and its add-ins, is worked out on read
     /// (ProductRules.CalculateEffectiveBatch).
     /// </para>
@@ -24,21 +24,21 @@ public static class UsageAddInLineRepository
     /// <param name="usage">The usage, tracked by <paramref name="dbContext"/> and saved already (it has its id).</param>
     internal static async Task SetLinesAsync(
         TinapayanRMSDbContext dbContext,
-        ProductSubAssemblyUsage usage,
-        string subAssemblyName,
+        ProductSubRecipeUsage usage,
+        string subRecipeName,
         IReadOnlyList<(int IngredientId, decimal Grams)> lines,
         CancellationToken cancellationToken)
     {
         var names = await LineChecks.UsableIngredientNamesAsync(dbContext, [.. lines.Select(l => l.IngredientId)], cancellationToken);
 
-        var baseIngredientIds = await dbContext.SubAssemblyLines
-            .Where(l => l.SubAssemblyId == usage.SubAssemblyId)
+        var baseIngredientIds = await dbContext.SubRecipeLines
+            .Where(l => l.SubRecipeId == usage.SubRecipeId)
             .Select(l => l.IngredientId)
             .ToListAsync(cancellationToken);
 
         ProductRules.EnsureValidAddIns(
             [.. lines.Select(l => (l.IngredientId, l.Grams, names[l.IngredientId]))],
-            subAssemblyName,
+            subRecipeName,
             baseIngredientIds);
 
         await dbContext.UsageAddInLines

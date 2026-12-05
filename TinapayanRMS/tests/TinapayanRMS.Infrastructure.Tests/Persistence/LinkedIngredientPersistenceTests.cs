@@ -71,7 +71,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         return await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == id, Cancellation);
     }
 
-    private async Task<decimal> GetSubAssemblyTotalCostAsync(int id) => (await SubAssemblyTotalsAsync(id)).TotalCost;
+    private async Task<decimal> GetSubRecipeTotalCostAsync(int id) => (await SubRecipeTotalsAsync(id)).TotalCost;
 
     [Test]
     public async Task Egg_white_and_yolk_are_costed_from_the_egg_by_their_shares()
@@ -106,16 +106,16 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
     }
 
     [Test]
-    public async Task Repricing_the_egg_moves_its_parts_and_the_sub_assemblies_using_them()
+    public async Task Repricing_the_egg_moves_its_parts_and_the_sub_recipes_using_them()
     {
         var categoryId = await SeedCategoryAsync();
         var eggId = await SaveEggAsync(categoryId);
         var whiteId = await SaveAsync(Linked("Egg White", categoryId, eggId, weightShare: 70m, costShare: 30m));
         var yolkId = await SaveAsync(Linked("Egg Yolk", categoryId, eggId, weightShare: 30m, costShare: 70m));
         var roleId = await AddRoleAsync("Filling");
-        var (_, custardId) = await AddProductWithSubAssemblyAsync("Custard Bun", roleId, [(yolkId, 450m)]);
+        var (_, custardId) = await AddProductWithSubRecipeAsync("Custard Bun", roleId, [(yolkId, 450m)]);
 
-        (await GetSubAssemblyTotalCostAsync(custardId)).Should().Be(94.50m, "450 g of yolk is 70% of a ₱135 tray");
+        (await GetSubRecipeTotalCostAsync(custardId)).Should().Be(94.50m, "450 g of yolk is 70% of a ₱135 tray");
 
         // ₱180 a tray is ₱0.12 a gram.
         var trayUnitId = await TrayUnitOfMeasureIdAsync();
@@ -123,7 +123,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
 
         (await GetMaterialAsync(whiteId)).CostPerBaseUnit.Should().BeApproximately(0.0514286m, StoredPrecision, "₱0.12 × 30 / 70");
         (await GetMaterialAsync(yolkId)).CostPerBaseUnit.Should().Be(0.28m, "₱0.12 × 70 / 30");
-        (await GetSubAssemblyTotalCostAsync(custardId)).Should().Be(126m, "450 g of yolk is 70% of a ₱180 tray");
+        (await GetSubRecipeTotalCostAsync(custardId)).Should().Be(126m, "450 g of yolk is 70% of a ₱180 tray");
     }
 
     [Test]
@@ -302,7 +302,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
     }
 
     [Test]
-    public async Task A_sub_assembly_line_using_a_part_linked_to_the_made_ingredient_made_from_it_is_refused_as_a_cycle()
+    public async Task A_sub_recipe_line_using_a_part_linked_to_the_made_ingredient_made_from_it_is_refused_as_a_cycle()
     {
         var categoryId = await SeedCategoryAsync();
         var eggId = await SaveEggAsync(categoryId);

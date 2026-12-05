@@ -15,7 +15,7 @@ namespace TinapayanRMS.Components.Shared;
 public sealed class UnsavedChangesGuard : IDisposable
 {
     /// <summary>What Windows shows beside the app while it keeps a sign-out, a shutdown or an install waiting for it.</summary>
-    public const string UnsavedChangesReason = "A product, sub-assembly or raw material has changes you haven't saved.";
+    public const string UnsavedChangesReason = "A product, sub-recipe or raw material has changes you haven't saved.";
 
     private readonly IServiceProvider _services;
     private readonly Notices _notices;

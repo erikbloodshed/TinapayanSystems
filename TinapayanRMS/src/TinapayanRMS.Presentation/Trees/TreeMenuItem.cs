@@ -5,7 +5,7 @@ namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
 /// One item of the menu a right-click opens on a folder tree (the Products list's, ProductsList.TreeMenuFor, the Raw
-/// Materials list's, RawMaterialsList.TreeMenuFor, and the Sub-Assemblies list's, SubAssembliesList.TreeMenuFor),
+/// Materials list's, RawMaterialsList.TreeMenuFor, and the Sub-Recipes list's, SubRecipesList.TreeMenuFor),
 /// which the list's TreeMenu (TinapayanRMS.Components) draws as an item: what it reads, the command it runs and what with, the key that
 /// runs it too, and a submenu in place of a command.
 /// </summary>

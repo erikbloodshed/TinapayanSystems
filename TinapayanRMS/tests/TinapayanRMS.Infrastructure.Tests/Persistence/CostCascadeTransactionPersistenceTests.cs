@@ -39,24 +39,24 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
     }
 
     [Test]
-    public async Task A_sub_assembly_line_edit_whose_made_ingredients_cascade_fails_is_not_saved_either()
+    public async Task A_sub_recipe_line_edit_whose_made_ingredients_cascade_fails_is_not_saved_either()
     {
         var (flourId, syrupId) = await SeedFlourAndSyrupAsync();
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var recipeId = await RecipeIdOfAsync(syrupId);
-        SubAssembly recipe;
+        SubRecipe recipe;
         await using (var read = CreateDbContext())
         {
-            recipe = await read.SubAssemblies.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
+            recipe = await read.SubRecipes.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
         }
 
         var failing = FactoryFailingWhen(entry => entry is { Entity: RawMaterial { Source: RawMaterialSource.Made }, State: EntityState.Modified });
 
-        var act = () => new SubAssemblyRepository(failing).SaveStandaloneAsync(recipe, [new RecipeLine(flourId, 1000m), new RecipeLine(sugarId, 1000m)], Cancellation);
+        var act = () => new SubRecipeRepository(failing).SaveStandaloneAsync(recipe, [new RecipeLine(flourId, 1000m), new RecipeLine(sugarId, 1000m)], Cancellation);
 
         await act.Should().ThrowAsync<SimulatedFailureException>();
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
+        (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
             .Should().Equal([flourId], "the old lines' delete went with the made ingredient's cascade too");
         (await dbContext.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).CostPerBaseUnit.Should().Be(0.05m);
     }
@@ -111,7 +111,7 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
     {
         var (_, syrupId) = await SeedFlourAndSyrupAsync();
         var roleId = await AddRoleAsync("Dough");
-        var (_, doughId) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [new RecipeLine(syrupId, 1000m)]);
+        var (_, doughId) = await AddProductWithSubRecipeAsync("Pandesal", roleId, [new RecipeLine(syrupId, 1000m)]);
 
         // As a script run on the database might leave them.
         await using (var dbContext = CreateDbContext())
@@ -127,7 +127,7 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
         var syrup = await check.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == syrupId, Cancellation);
         syrup.CostPerBaseUnit.Should().Be(0.05m, "₱50 of flour over the 1,000 g it makes");
         syrup.BufferedCostPerBaseUnit.Should().Be(0.05m);
-        (await SubAssemblyTotalsAsync(doughId)).TotalCost.Should().Be(50m, "the dough is costed from its lines, at the syrup's cost put right");
+        (await SubRecipeTotalsAsync(doughId)).TotalCost.Should().Be(50m, "the dough is costed from its lines, at the syrup's cost put right");
 
         var again = await new CostRecalculator(CreateDbContextFactory()).RecalculateAllAsync(Cancellation);
 

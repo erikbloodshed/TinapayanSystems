@@ -6,8 +6,8 @@ using TinapayanRMS.Infrastructure.Queries;
 namespace TinapayanRMS.Infrastructure.Repositories;
 
 /// <summary>
-/// Made ingredients' bills of materials, read from the sub-assembly each is made from and its own add-ins (IngredientBoms).
-/// Nothing is written here: the lines are the Sub-Assemblies screen's, and the add-ins RawMaterialRepository.SaveAsync's.
+/// Made ingredients' bills of materials, read from the sub-recipe each is made from and its own add-ins (IngredientBoms).
+/// Nothing is written here: the lines are the Sub-Recipes screen's, and the add-ins RawMaterialRepository.SaveAsync's.
 /// </summary>
 public sealed class IngredientBomLineRepository(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory) : IIngredientBomLineRepository
 {

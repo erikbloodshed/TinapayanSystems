@@ -168,14 +168,14 @@ public partial class RawMaterialEntityType
         source.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         source.AddAnnotation("Relational:ColumnName", "source");
 
-        var subAssemblyId = runtimeEntityType.AddProperty(
-            "SubAssemblyId",
+        var subRecipeId = runtimeEntityType.AddProperty(
+            "SubRecipeId",
             typeof(int?),
-            propertyInfo: typeof(RawMaterial).GetProperty("SubAssemblyId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RawMaterial).GetField("<SubAssemblyId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            propertyInfo: typeof(RawMaterial).GetProperty("SubRecipeId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterial).GetField("<SubRecipeId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
-        subAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        subAssemblyId.AddAnnotation("Relational:ColumnName", "sub_assembly_id");
+        subRecipeId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        subRecipeId.AddAnnotation("Relational:ColumnName", "sub_recipe_id");
 
         var targetCostBufferPercent = runtimeEntityType.AddProperty(
             "TargetCostBufferPercent",
@@ -269,8 +269,8 @@ public partial class RawMaterialEntityType
         index3.AddAnnotation("Relational:Name", "ix_raw_materials_preferred_supplier_id");
 
         var index4 = runtimeEntityType.AddIndex(
-            new[] { subAssemblyId });
-        index4.AddAnnotation("Relational:Name", "ix_raw_materials_sub_assembly_id");
+            new[] { subRecipeId });
+        index4.AddAnnotation("Relational:Name", "ix_raw_materials_sub_recipe_id");
 
         return runtimeEntityType;
     }
@@ -343,19 +343,19 @@ public partial class RawMaterialEntityType
 
     public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SubAssemblyId") },
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SubRecipeId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
             deleteBehavior: DeleteBehavior.Restrict);
 
-        var subAssembly = declaringEntityType.AddNavigation("SubAssembly",
+        var subRecipe = declaringEntityType.AddNavigation("SubRecipe",
             runtimeForeignKey,
             onDependent: true,
-            typeof(SubAssembly),
-            propertyInfo: typeof(RawMaterial).GetProperty("SubAssembly", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RawMaterial).GetField("<SubAssembly>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            typeof(SubRecipe),
+            propertyInfo: typeof(RawMaterial).GetProperty("SubRecipe", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterial).GetField("<SubRecipe>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_materials_sub_assemblies_sub_assembly_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_materials_sub_recipes_sub_recipe_id");
         return runtimeForeignKey;
     }
 

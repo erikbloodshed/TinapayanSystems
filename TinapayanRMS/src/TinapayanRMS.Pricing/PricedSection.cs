@@ -9,14 +9,14 @@ namespace TinapayanRMS.Pricing;
 /// Simulator, the Recipe API and the MCP server) see. Immutable; the Products screen's editable section is
 /// ProductUsageEdit, which gives one of these as it stands (ProductUsageEdit.ToPriced).
 /// </summary>
-/// <param name="SubAssemblyId">The sub-assembly's id, or 0 for a section not saved yet.</param>
+/// <param name="SubRecipeId">The sub-recipe's id, or 0 for a section not saved yet.</param>
 /// <param name="Label">What it goes by beside its role, "Ube"; null when it goes by its role alone.</param>
 /// <param name="SectionName">What the recipe calls it: its role, and its label too when the recipe has more than one section in that role.</param>
-/// <param name="LinkedName">The linked sub-assembly's name; null for the product's own or a new section.</param>
-/// <param name="LinkedOwner">The product a linked one is kept in as its own (a variant's link); null for one on the Sub-Assemblies screen.</param>
+/// <param name="LinkedName">The linked sub-recipe's name; null for the product's own or a new section.</param>
+/// <param name="LinkedOwner">The product a linked one is kept in as its own (a variant's link); null for one on the Sub-Recipes screen.</param>
 public sealed record PricedSection(
-    int SubAssemblyId,
-    SubAssemblyRole? Role,
+    int SubRecipeId,
+    SubRecipeRole? Role,
     string? Label,
     string SectionName,
     string? LinkedName,
@@ -27,12 +27,12 @@ public sealed record PricedSection(
     IReadOnlyList<SectionLine> AddIns,
     SectionFigures Figures)
 {
-    /// <summary>Where every sub-assembly not kept in a product is kept, and edited: the Sub-Assemblies screen.</summary>
-    public const string StandaloneSourceName = "Sub-Assemblies";
+    /// <summary>Where every sub-recipe not kept in a product is kept, and edited: the Sub-Recipes screen.</summary>
+    public const string StandaloneSourceName = "Sub-Recipes";
 
     /// <summary>Sections in recipe order: by their role's sort order, then in the order they were saved, then any not saved yet.</summary>
     public static IComparer<PricedSection> RecipeOrder { get; } =
-        Comparer<PricedSection>.Create((a, b) => CompareInRecipe(a.Role, a.SortOrder, a.SubAssemblyId, b.Role, b.SortOrder, b.SubAssemblyId));
+        Comparer<PricedSection>.Create((a, b) => CompareInRecipe(a.Role, a.SortOrder, a.SubRecipeId, b.Role, b.SortOrder, b.SubRecipeId));
 
     public string RoleName => Role?.Name ?? string.Empty;
 
@@ -45,10 +45,10 @@ public sealed record PricedSection(
     /// <summary>Some of its batch is on the product's other sections' lines: its pieces come of what's left.</summary>
     public bool IsUsedElsewhere => Figures.UsedElsewhereWeight > 0;
 
-    /// <summary>Unlocked while the product's other sections use it (ProductSubAssemblyUsage.IsUnlocked): it can have pieces of what they leave.</summary>
+    /// <summary>Unlocked while the product's other sections use it (ProductSubRecipeUsage.IsUnlocked): it can have pieces of what they leave.</summary>
     public bool IsUnlocked { get; init; }
 
-    /// <summary>Its place among the product's sections of its role (ProductSubAssemblyUsage.SortOrder); 0 for none set.</summary>
+    /// <summary>Its place among the product's sections of its role (ProductSubRecipeUsage.SortOrder); 0 for none set.</summary>
     public int SortOrder { get; init; }
 
     /// <summary>
@@ -66,7 +66,7 @@ public sealed record PricedSection(
 
     public bool IsLinked => LinkedName is not null;
 
-    /// <summary>Where a linked one is kept, "Cheese Roll Dough, from Sub-Assemblies"; null for the product's own or a new section.</summary>
+    /// <summary>Where a linked one is kept, "Cheese Roll Dough, from Sub-Recipes"; null for the product's own or a new section.</summary>
     public string? LinkedFrom => LinkedName is null ? null : LinkedFromText(LinkedName, LinkedOwner);
 
     public decimal TotalWeight => Figures.TotalWeight;
@@ -89,17 +89,17 @@ public sealed record PricedSection(
     public static string NameOf(string roleName, string? label, bool isRoleRepeated) =>
         isRoleRepeated && label is not null ? $"{roleName}: {label}" : roleName;
 
-    /// <summary>"Cheese Roll Dough, from Sub-Assemblies", or a variant's "Ensaymada Filling, from Ensaymada".</summary>
+    /// <summary>"Cheese Roll Dough, from Sub-Recipes", or a variant's "Ensaymada Filling, from Ensaymada".</summary>
     public static string LinkedFromText(string linkedName, (int Id, string Name)? linkedOwner) =>
         $"{linkedName}, from {linkedOwner?.Name ?? StandaloneSourceName}";
 
     /// <summary>
     /// Recipe order for two sections: role sort order (a section with no role last), then role name; within a role, those
-    /// given a place (ProductSubAssemblyUsage.SortOrder, a tab dragged) first, by it, then the order they were saved in,
+    /// given a place (ProductSubRecipeUsage.SortOrder, a tab dragged) first, by it, then the order they were saved in,
     /// with one not saved yet (id 0) after every saved one.
     /// </summary>
     public static int CompareInRecipe(
-        SubAssemblyRole? roleA, int sortOrderA, int subAssemblyIdA, SubAssemblyRole? roleB, int sortOrderB, int subAssemblyIdB)
+        SubRecipeRole? roleA, int sortOrderA, int subRecipeIdA, SubRecipeRole? roleB, int sortOrderB, int subRecipeIdB)
     {
         var byRole = (roleA?.SortOrder ?? int.MaxValue).CompareTo(roleB?.SortOrder ?? int.MaxValue);
         if (byRole == 0)
@@ -112,59 +112,59 @@ public sealed record PricedSection(
             byRole = Placed(sortOrderA).CompareTo(Placed(sortOrderB));
         }
 
-        return byRole != 0 ? byRole : SavedOrder(subAssemblyIdA).CompareTo(SavedOrder(subAssemblyIdB));
+        return byRole != 0 ? byRole : SavedOrder(subRecipeIdA).CompareTo(SavedOrder(subRecipeIdB));
 
         static int Placed(int sortOrder) => sortOrder > 0 ? sortOrder : int.MaxValue;
-        static int SavedOrder(int subAssemblyId) => subAssemblyId > 0 ? subAssemblyId : int.MaxValue;
+        static int SavedOrder(int subRecipeId) => subRecipeId > 0 ? subRecipeId : int.MaxValue;
     }
 
     /// <summary>
-    /// A saved usage of <paramref name="productName"/>'s as its section: the sub-assembly's lines, the product's add-ins and
+    /// A saved usage of <paramref name="productName"/>'s as its section: the sub-recipe's lines, the product's add-ins and
     /// lines that are its other sections, and the piece size, named after <paramref name="role"/>. Its figures are its own
     /// batch's, until <see cref="SectionUses"/> prices the lines that are sections. <paramref name="ingredientsById"/>, when given, replaces the
     /// ingredients the lines were read with (the Price Simulator's materials at other costs, or a screen's own copies).
     /// </summary>
     public static PricedSection FromSaved(
-        ProductSubAssemblyUsage usage,
-        IEnumerable<SubAssemblyLine> lines,
+        ProductSubRecipeUsage usage,
+        IEnumerable<SubRecipeLine> lines,
         IEnumerable<UsageAddInLine> addIns,
         IEnumerable<UsageSectionLine> sectionUses,
-        SubAssemblyRole? role,
+        SubRecipeRole? role,
         string productName,
         bool isRoleRepeated,
         IReadOnlyDictionary<int, RawMaterial>? ingredientsById = null)
     {
-        var subAssembly = usage.SubAssembly!;
-        var isOwn = subAssembly.OwnerProductId == usage.ProductId;
+        var subRecipe = usage.SubRecipe!;
+        var isOwn = subRecipe.OwnerProductId == usage.ProductId;
         RawMaterial IngredientOf(int id, RawMaterial? read) => ingredientsById?.GetValueOrDefault(id) ?? read!;
         IReadOnlyList<SectionLine> sectionLines =
             [.. lines.Select(l => new SectionLine(IngredientOf(l.IngredientId, l.Ingredient), l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
         IReadOnlyList<SectionLine> sectionAddIns =
             [.. addIns.Select(a => new SectionLine(IngredientOf(a.IngredientId, a.Ingredient), a.Grams))];
         var roleName = role?.Name ?? string.Empty;
-        var label = SubAssemblyRules.NormalizeName(SubAssemblyRules.LabelIn(subAssembly, usage.ProductId, productName, roleName));
+        var label = SubRecipeRules.NormalizeName(SubRecipeRules.LabelIn(subRecipe, usage.ProductId, productName, roleName));
         return new PricedSection(
-            subAssembly.Id,
+            subRecipe.Id,
             role,
             label,
             NameOf(roleName, label, isRoleRepeated),
-            isOwn ? null : subAssembly.Name,
-            isOwn ? null : LinkedOwnerOf(subAssembly),
+            isOwn ? null : subRecipe.Name,
+            isOwn ? null : LinkedOwnerOf(subRecipe),
             usage.AuthoredField,
             usage.AuthoredValue,
             sectionLines,
             sectionAddIns,
             SectionFigures.Of(sectionLines, sectionAddIns, usage.AuthoredField, usage.AuthoredValue))
         {
-            SectionLines = [.. sectionUses.Select(l => new SectionUse(l.SectionSubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
+            SectionLines = [.. sectionUses.Select(l => new SectionUse(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = usage.IsUnlocked,
             SortOrder = usage.SortOrder,
         };
     }
 
-    /// <summary>The product a linked sub-assembly is kept in, when it's that product's own (a variant's link); null for one on the Sub-Assemblies screen.</summary>
-    public static (int Id, string Name)? LinkedOwnerOf(SubAssembly subAssembly) =>
-        subAssembly.OwnerProductId is { } ownerId ? (ownerId, subAssembly.OwnerProduct?.Name ?? $"Product {ownerId}") : null;
+    /// <summary>The product a linked sub-recipe is kept in, when it's that product's own (a variant's link); null for one on the Sub-Recipes screen.</summary>
+    public static (int Id, string Name)? LinkedOwnerOf(SubRecipe subRecipe) =>
+        subRecipe.OwnerProductId is { } ownerId ? (ownerId, subRecipe.OwnerProduct?.Name ?? $"Product {ownerId}") : null;
 
     /// <summary>The roles more than one of <paramref name="roleIds"/> is in: a section in one of them is called by its label too.</summary>
     public static IReadOnlySet<int> RepeatedRoles(IEnumerable<int> roleIds) =>
@@ -173,12 +173,12 @@ public sealed record PricedSection(
 
 /// <summary>
 /// A line of a section that is another of the product's sections (UsageSectionLine): the sponge on the dough's lines, by the
-/// sponge's sub-assembly (0 for a section not saved yet), in grams, at its place among the section's lines. Named and priced
+/// sponge's sub-recipe (0 for a section not saved yet), in grams, at its place among the section's lines. Named and priced
 /// by <see cref="SectionUses"/>: it costs its grams at that section's cost per gram.
 /// </summary>
 /// <param name="AuthoredBakersPercent">The percentage typed for it, or null when its grams were.</param>
 /// <param name="Position">Its place in its section's table, among the ingredient lines, or a linked one's add-ins.</param>
-public sealed record SectionUse(int SubAssemblyId, decimal Grams, decimal? AuthoredBakersPercent, int Position)
+public sealed record SectionUse(int SubRecipeId, decimal Grams, decimal? AuthoredBakersPercent, int Position)
 {
     /// <summary>What the recipe calls the section it uses, "Sponge".</summary>
     public string SectionName { get; init; } = string.Empty;

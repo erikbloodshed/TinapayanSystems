@@ -16,7 +16,7 @@ public class VimKeysStateTests
 {
     [Test]
     [Arguments("raw", "raw-materials")]
-    [Arguments("sub", "sub-assemblies")]
+    [Arguments("sub", "sub-recipes")]
     [Arguments("pro", "products")]
     [Arguments("rep", "reports")]
     [Arguments("si", "price-simulator")]

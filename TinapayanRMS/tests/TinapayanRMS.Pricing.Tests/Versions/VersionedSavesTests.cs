@@ -25,7 +25,7 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         var products = new ProductRepository(CreateDbContextFactory());
         var product = (await products.GetByIdAsync(pandesalId, Cancellation))!;
         var priceBefore = product.CurrentPrice;
@@ -45,8 +45,8 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
         var costings = new CostingParametersRepository(CreateDbContextFactory());
         await costings.SetAsync(ensaymadaId, 35m, 25m, 15m, 60m, Cancellation);
         var defaults = new CostingParameters { LaborPercent = 35m, OverheadPercent = 25m, AdministrativePercent = 15m, MarkupPercent = 60m };
@@ -67,10 +67,10 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [new RecipeLine(flourId, 300m)]);
-        var (spanishBreadId, _) = await AddProductWithSubAssemblyAsync("Spanish Bread", doughRoleId, [new RecipeLine(flourId, 200m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 400m)]);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [new RecipeLine(flourId, 300m)]);
+        var (spanishBreadId, _) = await AddProductWithSubRecipeAsync("Spanish Bread", doughRoleId, [new RecipeLine(flourId, 200m)]);
         var costings = new CostingParametersRepository(CreateDbContextFactory());
         await costings.SetAsync(ensaymadaId, 35m, 25m, 15m, 60m, Cancellation);
         await costings.SetAsync(spanishBreadId, 10m, 5m, 5m, 40m, Cancellation);
@@ -112,9 +112,9 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
-        var (ubeCakeId, _) = await AddProductWithSubAssemblyAsync("Ube Cake", doughRoleId, [new RecipeLine(flourId, 400m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 300m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (ubeCakeId, _) = await AddProductWithSubRecipeAsync("Ube Cake", doughRoleId, [new RecipeLine(flourId, 400m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [new RecipeLine(flourId, 300m)]);
         var costings = new CostingParametersRepository(CreateDbContextFactory());
         await costings.SetAsync(ensaymadaId, 50m, 25m, 15m, 80m, Cancellation);
         var settings = new CostingParameters { LaborPercent = 35m, OverheadPercent = 25m, AdministrativePercent = 15m, MarkupPercent = 60m };
@@ -138,7 +138,7 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         var costings = new CostingParametersRepository(CreateDbContextFactory());
         await costings.SetAsync(pandesalId, 10m, 5m, 5m, 40m, Cancellation);
         var defaults = new CostingParameters { LaborPercent = 35m, OverheadPercent = 25m, AdministrativePercent = 15m, MarkupPercent = 60m };
@@ -154,7 +154,7 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         var products = new ProductRepository(CreateDbContextFactory());
 
         // A version to start from, so its Save writes the product before the version that's refused.
@@ -172,23 +172,23 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Test]
-    public async Task SaveSubAssembly_whose_products_versions_are_refused_saves_nothing()
+    public async Task SaveSubRecipe_whose_products_versions_are_refused_saves_nothing()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (_, doughId) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
-        var subAssemblies = new SubAssemblyRepository(CreateDbContextFactory());
+        var (_, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
 
-        var save = () => CreateSaves(refuseVersions: true).SaveSubAssemblyAsync(
+        var save = () => CreateSaves(refuseVersions: true).SaveSubRecipeAsync(
             doughId,
             "Pandesal Dough",
-            cancellationToken => subAssemblies.SaveStandaloneAsync(
-                new SubAssembly { Id = doughId, Name = "Pandesal Dough", RoleId = doughRoleId }, [new RecipeLine(flourId, 450m)], cancellationToken),
+            cancellationToken => subRecipes.SaveStandaloneAsync(
+                new SubRecipe { Id = doughId, Name = "Pandesal Dough", RoleId = doughRoleId }, [new RecipeLine(flourId, 450m)], cancellationToken),
             DateTime.Now,
             Cancellation);
 
         await save.Should().ThrowAsync<TimeoutException>().WithMessage(Refused);
-        var lines = await new SubAssemblyLineRepository(CreateDbContextFactory()).GetForSubAssembliesAsync([doughId], Cancellation);
+        var lines = await new SubRecipeLineRepository(CreateDbContextFactory()).GetForSubRecipesAsync([doughId], Cancellation);
         lines.Single().Grams.Should().Be(500m);
     }
 
@@ -197,7 +197,7 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         var cloner = new ProductCloner(CreateDbContextFactory());
 
         var make = () => CreateSaves(refuseVersions: true).MakeProductFromAsync(
@@ -220,10 +220,10 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
         var versions = new RefusingVersions(new ProductVersionRepository(factory));
         var reader = new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             productRepository,
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

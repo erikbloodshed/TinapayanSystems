@@ -2,12 +2,12 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
 /// What every set of add-ins must be, a product usage's (ProductRules.EnsureValidAddIns) or a made ingredient's
-/// (IngredientBomRules.EnsureValidAddIns): extra ingredients on top of a sub-assembly's recipe, so an empty set is fine,
+/// (IngredientBomRules.EnsureValidAddIns): extra ingredients on top of a sub-recipe, so an empty set is fine,
 /// but each needs positive grams, comes once, and is something the recipe doesn't already have.
 /// </summary>
 internal static class AddInRules
 {
-    /// <param name="baseIngredientIds">The sub-assembly's own lines' ingredients.</param>
+    /// <param name="baseIngredientIds">The sub-recipe's own lines' ingredients.</param>
     /// <param name="alreadyThereMessage">The refusal for an add-in the recipe already has, given that ingredient's name.</param>
     public static void EnsureValid(
         IReadOnlyList<(int IngredientId, decimal Grams, string IngredientName)> addIns,

@@ -7,26 +7,26 @@ namespace TinapayanRMS.UseCases.QuickFind;
 public interface IQuickFindQueries
 {
     /// <summary>
-    /// Every raw material, standalone sub-assembly (a product's own is opened with its product) and product, read side by
+    /// Every raw material, standalone sub-recipe (a product's own is opened with its product) and product, read side by
     /// side, off the calling thread.
     /// </summary>
     Task<FindableRecords> ReadAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>The records Find can open, with the category, or a sub-assembly's role, each is listed with.</summary>
-public sealed record FindableRecords(IReadOnlyList<RawMaterial> RawMaterials, IReadOnlyList<SubAssembly> SubAssemblies, IReadOnlyList<Product> Products);
+/// <summary>The records Find can open, with the category, or a sub-recipe's role, each is listed with.</summary>
+public sealed record FindableRecords(IReadOnlyList<RawMaterial> RawMaterials, IReadOnlyList<SubRecipe> SubRecipes, IReadOnlyList<Product> Products);
 
 /// <inheritdoc cref="IQuickFindQueries"/>
 public sealed class QuickFindQueries(
-    IRawMaterialRepository rawMaterialRepository, ISubAssemblyRepository subAssemblyRepository, IProductRepository productRepository) : IQuickFindQueries
+    IRawMaterialRepository rawMaterialRepository, ISubRecipeRepository subRecipeRepository, IProductRepository productRepository) : IQuickFindQueries
 {
     public async Task<FindableRecords> ReadAsync(CancellationToken cancellationToken)
     {
         // Together, off the calling thread: three lists of names, none worked out from another, so they needn't be one moment.
         var rawMaterialsRead = Task.Run(() => rawMaterialRepository.GetAllAsync(cancellationToken), cancellationToken);
-        var subAssembliesRead = Task.Run(() => subAssemblyRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
+        var subRecipesRead = Task.Run(() => subRecipeRepository.GetStandaloneAsync(cancellationToken), cancellationToken);
         var productsRead = Task.Run(() => productRepository.GetAllAsync(cancellationToken), cancellationToken);
-        await Task.WhenAll(rawMaterialsRead, subAssembliesRead, productsRead);
-        return new FindableRecords(await rawMaterialsRead, await subAssembliesRead, await productsRead);
+        await Task.WhenAll(rawMaterialsRead, subRecipesRead, productsRead);
+        return new FindableRecords(await rawMaterialsRead, await subRecipesRead, await productsRead);
     }
 }

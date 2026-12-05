@@ -4,7 +4,7 @@ namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
 /// A row of one of the main screens' lists, a folder or a record in one: what the list's tree draws for it, whichever
-/// list it is. ProductTreeNode, RawMaterialTreeNode and SubAssemblyTreeNode are each a closed set of these.
+/// list it is. ProductTreeNode, RawMaterialTreeNode and SubRecipeTreeNode are each a closed set of these.
 /// </summary>
 public abstract class ListTreeNode : ObservableState
 {

@@ -6,15 +6,15 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 /// <summary>
 /// A recipe section whose lines the product's Recipe Structure edits: its role, its gram lines and the product's piece
-/// size. Its <see cref="Placement"/> says where Save puts it: the product's own sub-assembly, new or saved
-/// (<see cref="Id"/>), or one Save keeps on the Sub-Assemblies screen and links. Either is named after the product and its
-/// role (SubAssemblyRules.StandaloneNameFor).
+/// size. Its <see cref="Placement"/> says where Save puts it: the product's own sub-recipe, new or saved
+/// (<see cref="Id"/>), or one Save keeps on the Sub-Recipes screen and links. Either is named after the product and its
+/// role (SubRecipeRules.StandaloneNameFor).
 /// </summary>
 /// <param name="SectionName">
-/// Optional: what tells it apart from others in its role, e.g. "Ube" beside "Cheese" (SubAssemblyRules.EnsureSectionsDistinct),
+/// Optional: what tells it apart from others in its role, e.g. "Ube" beside "Cheese" (SubRecipeRules.EnsureSectionsDistinct),
 /// and what's put after the product and role in its saved name.
 /// </param>
-public sealed record NewSubAssemblyDraft(
+public sealed record NewSubRecipeDraft(
     int RoleId,
     IReadOnlyList<RecipeLine> Lines,
     UsageAuthoredField AuthoredField,
@@ -22,7 +22,7 @@ public sealed record NewSubAssemblyDraft(
     string? SectionName = null)
 {
     /// <summary>
-    /// The product's own saved sub-assembly this section is, whose lines, role and name Save rewrites in place; 0 for a
+    /// The product's own saved sub-recipe this section is, whose lines, role and name Save rewrites in place; 0 for a
     /// new one.
     /// </summary>
     public int Id { get; init; }
@@ -36,25 +36,25 @@ public sealed record NewSubAssemblyDraft(
     /// </summary>
     public IReadOnlyList<SectionLineDraft> SectionLines { get; init; } = [];
 
-    /// <summary>Unlocked while another section uses it on its lines (ProductSubAssemblyUsage.IsUnlocked); false otherwise.</summary>
+    /// <summary>Unlocked while another section uses it on its lines (ProductSubRecipeUsage.IsUnlocked); false otherwise.</summary>
     public bool IsUnlocked { get; init; }
 
-    /// <summary>Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder): 0 until a tab was dragged.</summary>
+    /// <summary>Its place among the recipe's sections of its role (ProductSubRecipeUsage.SortOrder): 0 until a tab was dragged.</summary>
     public int SortOrder { get; init; }
 
-    /// <summary>Save keeps it on the Sub-Assemblies screen and links it: moved there, or to In-House.</summary>
-    public bool MovesToSubAssemblies => Placement is SectionPlacement.MoveToSubAssemblies or SectionPlacement.MoveToInHouse;
+    /// <summary>Save keeps it on the Sub-Recipes screen and links it: moved there, or to In-House.</summary>
+    public bool MovesToSubRecipes => Placement is SectionPlacement.MoveToSubRecipes or SectionPlacement.MoveToInHouse;
 }
 
 /// <summary>
-/// Where Save puts a recipe section's sub-assembly (<see cref="NewSubAssemblyDraft.Placement"/>): one case for each thing
+/// Where Save puts a recipe section's sub-recipe (<see cref="NewSubRecipeDraft.Placement"/>): one case for each thing
 /// the Products form can ask of it.
 /// </summary>
 public closed record SectionPlacement
 {
     /// <summary>
-    /// Its role decides (SubAssemblyRole.IsProductOwned): the product's own in a product-owned role, otherwise kept on the
-    /// Sub-Assemblies screen and linked. A saved one of the product's own stays its own, unless it moves out of a
+    /// Its role decides (SubRecipeRole.IsProductOwned): the product's own in a product-owned role, otherwise kept on the
+    /// Sub-Recipes screen and linked. A saved one of the product's own stays its own, unless it moves out of a
     /// product-owned role into one that isn't.
     /// </summary>
     public sealed record ByRole : SectionPlacement;
@@ -66,29 +66,29 @@ public closed record SectionPlacement
     public sealed record ProductsOwn : SectionPlacement;
 
     /// <summary>
-    /// Move to Sub-Assemblies: kept on the Sub-Assemblies screen and linked, whatever its role. A saved one keeps its id,
+    /// Move to Sub-Recipes: kept on the Sub-Recipes screen and linked, whatever its role. A saved one keeps its id,
     /// name and lines (as written in this save).
     /// </summary>
-    public sealed record MoveToSubAssemblies : SectionPlacement;
+    public sealed record MoveToSubRecipes : SectionPlacement;
 
     /// <summary>
     /// Move to In-House: moved to
-    /// the Sub-Assemblies screen as <see cref="MoveToSubAssemblies"/> is, and a new made ingredient is made from it. The
+    /// the Sub-Recipes screen as <see cref="MoveToSubRecipes"/> is, and a new made ingredient is made from it. The
     /// product links it at the same piece size, so it costs what it did.
     /// </summary>
     public sealed record MoveToInHouse(MadeIngredientDraft Ingredient) : SectionPlacement;
 }
 
 /// <summary>
-/// A made ingredient made from a sub-assembly by Move to In-House or Make In-House Ingredient: its name, unique among raw
+/// A made ingredient made from a sub-recipe by Move to In-House or Make In-House Ingredient: its name, unique among raw
 /// materials, the Made category it goes in, and the weight it loses in the making, at least 0 and under 100. It has no
 /// add-ins. Move to In-House leaves the weight loss at 0, so it costs per gram what the recipe does and the product's cost
 /// doesn't move; Make In-House Ingredient asks for it. Either can be changed on the Raw Materials screen afterwards.
 /// </summary>
 public sealed record MadeIngredientDraft(string Name, int CategoryId, decimal WeightLossPercent = 0m);
 
-/// <summary>A sub-assembly the product links, at the product's own piece size.</summary>
-public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField AuthoredField, decimal AuthoredValue)
+/// <summary>A sub-recipe the product links, at the product's own piece size.</summary>
+public sealed record LinkedUsageDraft(int SubRecipeId, UsageAuthoredField AuthoredField, decimal AuthoredValue)
 {
     /// <summary>
     /// This product's own extra ingredients on top of the linked recipe, in grams, and never one the recipe
@@ -98,13 +98,13 @@ public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField Auth
     public IReadOnlyList<(int IngredientId, decimal Grams)> AddIns { get; init; } = [];
 
     /// <summary>
-    /// The linked sub-assembly's new lines, changed in this product's recipe: Save writes them to the sub-assembly
-    /// itself, on the Sub-Assemblies screen, so every product linking it follows. Null leaves its lines as they are.
+    /// The linked sub-recipe's new lines, changed in this product's recipe: Save writes them to the sub-recipe
+    /// itself, on the Sub-Recipes screen, so every product linking it follows. Null leaves its lines as they are.
     /// </summary>
     public IReadOnlyList<RecipeLine>? Lines { get; init; }
 
     /// <summary>
-    /// The lines <see cref="Lines"/> were changed from, as the form took them: Save is refused when the sub-assembly's have
+    /// The lines <see cref="Lines"/> were changed from, as the form took them: Save is refused when the sub-recipe's have
     /// been saved as others since (SavedVersionRules.EnsureLinesNotSavedSince). Null, from a caller that isn't a form, isn't
     /// checked.
     /// </summary>
@@ -116,10 +116,10 @@ public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField Auth
     /// </summary>
     public IReadOnlyList<SectionLineDraft> SectionLines { get; init; } = [];
 
-    /// <summary>Unlocked while another section uses it on its lines (ProductSubAssemblyUsage.IsUnlocked); false otherwise.</summary>
+    /// <summary>Unlocked while another section uses it on its lines (ProductSubRecipeUsage.IsUnlocked); false otherwise.</summary>
     public bool IsUnlocked { get; init; }
 
-    /// <summary>Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder): 0 until a tab was dragged.</summary>
+    /// <summary>Its place among the recipe's sections of its role (ProductSubRecipeUsage.SortOrder): 0 until a tab was dragged.</summary>
     public int SortOrder { get; init; }
 }
 
@@ -127,29 +127,29 @@ public sealed record LinkedUsageDraft(int SubAssemblyId, UsageAuthoredField Auth
 /// A line of a recipe section that is another of the recipe's sections, as Save writes it (UsageSectionLine): a sponge on
 /// the dough's lines.
 /// </summary>
-/// <param name="SectionId">The section it uses (<see cref="RecipeDraft.SectionIdOf"/>): a saved sub-assembly's id, or a new section's stand-in.</param>
+/// <param name="SectionId">The section it uses (<see cref="RecipeDraft.SectionIdOf"/>): a saved sub-recipe's id, or a new section's stand-in.</param>
 /// <param name="AuthoredBakersPercent">The percentage typed for it, or null when its grams were.</param>
 /// <param name="Position">Its place in its section's table, among the ingredient lines (or a linked one's add-ins).</param>
 public sealed record SectionLineDraft(int SectionId, decimal Grams, decimal? AuthoredBakersPercent, int Position);
 
 /// <summary>
-/// A product's whole recipe of sub-assemblies: the sections whose lines it edits (its own, and new ones), and the ones
+/// A product's whole recipe of sub-recipes: the sections whose lines it edits (its own, and new ones), and the ones
 /// it links. Saving it replaces the product's usages; one of its own it no longer lists is deleted, and one on the
-/// Sub-Assemblies screen is kept. A composite product's recipe is its <see cref="Components"/>, and any sections it has
+/// Sub-Recipes screen is kept. A composite product's recipe is its <see cref="Components"/>, and any sections it has
 /// are in product-owned roles (CompositeProductRules.EnsureSectionRoles).
 /// </summary>
-public sealed record RecipeDraft(IReadOnlyList<NewSubAssemblyDraft> New, IReadOnlyList<LinkedUsageDraft> Linked)
+public sealed record RecipeDraft(IReadOnlyList<NewSubRecipeDraft> New, IReadOnlyList<LinkedUsageDraft> Linked)
 {
     /// <summary>
     /// A composite product's products, in its Products table's order, each with how many of its sellable units go in: at
-    /// least two different ones (CompositeProductRules.EnsureValidComponents). Empty for a product made of sub-assemblies,
+    /// least two different ones (CompositeProductRules.EnsureValidComponents). Empty for a product made of sub-recipes,
     /// whose <see cref="New"/> and <see cref="Linked"/> are then its recipe; a composite's are only its toppings, fillings
     /// and the like, in product-owned roles.
     /// </summary>
     public IReadOnlyList<(int ComponentProductId, int Quantity)> Components { get; init; } = [];
 
     /// <summary>
-    /// The product's own sub-assemblies as the form took them. One that's its own now, isn't among these and isn't kept
+    /// The product's own sub-recipes as the form took them. One that's its own now, isn't among these and isn't kept
     /// as its own here became so since (its role made product-owned), so Save is refused rather than delete it as one
     /// taken out (SavedVersionRules.OwnershipChanged). Null, from a caller that isn't a form, isn't checked.
     /// </summary>
@@ -157,10 +157,10 @@ public sealed record RecipeDraft(IReadOnlyList<NewSubAssemblyDraft> New, IReadOn
 
     /// <summary>
     /// How a section of this recipe is named where it's on another's lines (<see cref="SectionLineDraft.SectionId"/>): its
-    /// sub-assembly's id once it has one, or -(i + 1) for the i-th of
+    /// sub-recipe's id once it has one, or -(i + 1) for the i-th of
     /// <see cref="New"/> while it's new (Id 0).
     /// </summary>
-    public static int SectionIdOf(int subAssemblyId, int newIndex) => subAssemblyId > 0 ? subAssemblyId : -(newIndex + 1);
+    public static int SectionIdOf(int subRecipeId, int newIndex) => subRecipeId > 0 ? subRecipeId : -(newIndex + 1);
 }
 
 /// <summary>
@@ -174,14 +174,14 @@ public closed record PackagingLinkDraft
     public sealed record None : PackagingLinkDraft;
 
     /// <summary>
-    /// Move to Sub-Assemblies on the Products screen's Packaging tab: the packaging lines saved with it become a new
-    /// packaging set on the Sub-Assemblies screen, named after the product and the Packaging role, and the product links
+    /// Move to Sub-Recipes on the Products screen's Packaging tab: the packaging lines saved with it become a new
+    /// packaging set on the Sub-Recipes screen, named after the product and the Packaging role, and the product links
     /// it in their place.
     /// </summary>
     public sealed record NewSet : PackagingLinkDraft;
 
-    /// <summary>A standalone packaging set from the Sub-Assemblies screen.</summary>
-    public sealed record Set(int SubAssemblyId) : PackagingLinkDraft;
+    /// <summary>A standalone packaging set from the Sub-Recipes screen.</summary>
+    public sealed record Set(int SubRecipeId) : PackagingLinkDraft;
 
     /// <summary>Another product's packaging, whatever it is: its own lines, or what it links in turn.</summary>
     public sealed record OtherProduct(int ProductId) : PackagingLinkDraft;
@@ -189,7 +189,7 @@ public closed record PackagingLinkDraft
 
 /// <summary>
 /// A product's bulk packaging as Save writes it: the packaging one bulk pack takes (a box several units share, its tape),
-/// each line's quantity per pack, or the packaging set on the Sub-Assemblies screen it links instead (<paramref name="SetId"/>,
+/// each line's quantity per pack, or the packaging set on the Sub-Recipes screen it links instead (<paramref name="SetId"/>,
 /// whose lines are the pack's), and how many sellable units one pack holds (Product.BulkPackagingQuantity), which its cost
 /// is shared out among, the product's own either way. No lines and no set is no bulk packaging, and the quantity is then
 /// stored as null.
@@ -233,7 +233,7 @@ public interface IProductRepository
 
     /// <summary>
     /// A composite product's lines, in its Products table's order, each with its product (and that product's category);
-    /// none for a product made of sub-assemblies.
+    /// none for a product made of sub-recipes.
     /// </summary>
     Task<IReadOnlyList<ProductComponent>> GetComponentsAsync(int productId, CancellationToken cancellationToken);
 
@@ -251,14 +251,14 @@ public interface IProductRepository
     Task<IReadOnlyList<ProductComponent>> GetAllComponentsAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// The ids of the products, deleted or not, whose saved recipe or packaging reads through these sub-assemblies, or
+    /// The ids of the products, deleted or not, whose saved recipe or packaging reads through these sub-recipes, or
     /// through <paramref name="productIds"/>' sections and packaging: those products themselves, every product that uses
-    /// one of the sub-assemblies (their own or the products' sections), every product whose packaging links one of them
+    /// one of the sub-recipes (their own or the products' sections), every product whose packaging links one of them
     /// as a set, and every product whose packaging links one of those products, however many links deep. What a save of
     /// them can change besides itself, for the version history.
     /// </summary>
     Task<IReadOnlyList<int>> GetProductsReadingAsync(
-        IReadOnlyCollection<int> subAssemblyIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken);
+        IReadOnlyCollection<int> subRecipeIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken);
 
     /// <summary>Adds the product and stamps its UpdatedAt.</summary>
     Task AddAsync(Product product, CancellationToken cancellationToken);
@@ -297,7 +297,7 @@ public interface IProductRepository
     Task<StageMove> MoveToStageAsync(IReadOnlyCollection<int> productIds, ProductStage stage, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Renames the product and nothing else, stamping UpdatedAt; its own sub-assemblies, named after it, take the new
+    /// Renames the product and nothing else, stamping UpdatedAt; its own sub-recipes, named after it, take the new
     /// name as a Save's rename gives it to them.
     /// </summary>
     Task RenameAsync(int productId, string name, CancellationToken cancellationToken);
@@ -318,8 +318,8 @@ public interface IProductRepository
     /// keeps its stage and folder. Whether it's a composite is a new one's to say; a saved one's can't change.
     /// </param>
     /// <param name="recipe">
-    /// The product's complete recipe of sub-assemblies, or null to leave it as it is. One of its own it no longer lists is
-    /// deleted; one from the Sub-Assemblies screen stays there. A composite's recipe is its products (RecipeDraft.Components)
+    /// The product's complete recipe of sub-recipes, or null to leave it as it is. One of its own it no longer lists is
+    /// deleted; one from the Sub-Recipes screen stays there. A composite's recipe is its products (RecipeDraft.Components)
     /// and its sections in product-owned roles; a new composite saved with none is refused, as one with fewer than two
     /// different products is, and so is a section in another role.
     /// </param>
@@ -327,7 +327,7 @@ public interface IProductRepository
     /// What the packaging links from now on, or null to leave the link as it is. Written before the lines, so
     /// a product unlinked here can be given its own lines in the same save. Removing a link doesn't copy the lines it
     /// showed: pass them as <paramref name="packagingLines"/>. <see cref="PackagingLinkDraft.NewSet"/> makes
-    /// <paramref name="packagingLines"/> a new packaging set on the Sub-Assemblies screen, named after the product
+    /// <paramref name="packagingLines"/> a new packaging set on the Sub-Recipes screen, named after the product
     /// ("Ensaymada Packaging", numbered when taken), and links it: the product keeps no lines of its own.
     /// </param>
     /// <param name="packagingLines">The new packaging lines, as IPackagingLineRepository.SetLinesAsync takes them, or null to leave them as they are.</param>
@@ -368,8 +368,8 @@ public interface IProductRepository
     Task RestoreAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the product for good, with its own sub-assemblies, usages, packaging, costing and, for a composite, its
-    /// lines; the sub-assemblies it links from the Sub-Assemblies screen, and the products a composite holds, stay. Refused
+    /// Deletes the product for good, with its own sub-recipes, usages, packaging, costing and, for a composite, its
+    /// lines; the sub-recipes it links from the Sub-Recipes screen, and the products a composite holds, stay. Refused
     /// as DeleteAsync is.
     /// </summary>
     Task DeletePermanentlyAsync(int id, CancellationToken cancellationToken);

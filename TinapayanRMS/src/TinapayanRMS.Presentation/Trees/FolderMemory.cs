@@ -8,7 +8,7 @@ namespace TinapayanRMS.Presentation.Trees;
 /// Which of a list's folders start open, from what was kept last time, and every folder opened or closed since, so the
 /// closed ones can be kept for next time (<see cref="ClosedKeys"/>, which FolderStateWriter writes). Every folder starts
 /// open, one new since last time included, but those left closed. With nothing kept yet, a folder starts as its list says
-/// (only Products' Deleted folder starts closed). ProductTree, RawMaterialTree and SubAssemblyTree each hold one.
+/// (only Products' Deleted folder starts closed). ProductTree, RawMaterialTree and SubRecipeTree each hold one.
 /// </summary>
 public sealed class FolderMemory : IDisposable
 {

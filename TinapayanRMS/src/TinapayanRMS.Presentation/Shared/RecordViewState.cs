@@ -6,7 +6,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Shared;
 
 /// <summary>
-/// A record view (Sub-Assemblies, Raw Materials, Products): its list beside a strip of tabs, each holding a form of its own
+/// A record view (Sub-Recipes, Raw Materials, Products): its list beside a strip of tabs, each holding a form of its own
 /// (<see cref="Tabs"/>), as Visual Studio Code's editors are, so each record keeps its edits and its undo while another
 /// shows, and a record shows in one tab at most. A record picked in the list opens in the preview tab, which the next pick
 /// replaces while it holds nothing unsaved; one with changes, or kept by a double-click, stays. The view's own work (its
@@ -174,7 +174,7 @@ public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordS
     /// <summary>Keeps <paramref name="tab"/> open: a double-click on it, or on its record in the list. It's no longer the preview tab.</summary>
     public void Keep(RecordTab<TForm> tab) => tab.IsPreview = false;
 
-    /// <summary>Shows the tab numbered <paramref name="number"/>, the one a new record's address names (sub-assemblies/new/3), if it's still open.</summary>
+    /// <summary>Shows the tab numbered <paramref name="number"/>, the one a new record's address names (sub-recipes/new/3), if it's still open.</summary>
     public void ShowNumbered(int number)
     {
         if (Tabs.Numbered(number) is { } tab)

@@ -5,7 +5,7 @@ using TinapayanRMS.Domain.Enums;
 namespace TinapayanRMS.Presentation.Shared;
 
 /// <summary>
-/// One row of an ingredient lines table that is typed into directly: the sub-assembly form's lines and a
+/// One row of an ingredient lines table that is typed into directly: the sub-recipe form's lines and a
 /// made ingredient's Bill of Materials. The grid's ingredient cell sets <see cref="IngredientId"/>; the
 /// screen points <see cref="Ingredient"/> at that ingredient (<see cref="Resolve"/>), which prices the row.
 /// On a product's section, a row can be another of the recipe's sections instead (<see cref="Section"/>, picked with
@@ -293,8 +293,8 @@ public sealed class IngredientLineRow : ObservableRow
     /// The line's percentage column. With a base ticked it's baker's percentage: the line's weight against the base, so
     /// the base comes to 100 and 650 g of water on 1,000 g of flour comes to 65. With nothing ticked (a glaze or a filling
     /// needn't have a base) it's absolute percentage instead: the line's weight against the whole batch, so the lines come
-    /// to 100 between them (SubAssemblyRules.CalculateAbsolutePercent), and the column's header says which it is. Only a
-    /// baker's percentage can be typed: that works out the grams (SubAssemblyRules.GramsFromBakersPercent) and makes the
+    /// to 100 between them (SubRecipeRules.CalculateAbsolutePercent), and the column's header says which it is. Only a
+    /// baker's percentage can be typed: that works out the grams (SubRecipeRules.GramsFromBakersPercent) and makes the
     /// percentage the figure that stays put; clearing it keeps the grams and makes those the figure instead.
     /// </summary>
     public decimal? Percent
@@ -304,8 +304,8 @@ public sealed class IngredientLineRow : ObservableRow
             : Grams is not { } grams
                 ? null
                 : BaseWeight <= 0
-                    ? SubAssemblyRules.CalculateAbsolutePercent(grams, BatchWeight)
-                    : SubAssemblyRules.CalculateBakersPercent(grams, BaseWeight);
+                    ? SubRecipeRules.CalculateAbsolutePercent(grams, BatchWeight)
+                    : SubRecipeRules.CalculateBakersPercent(grams, BaseWeight);
         set
         {
             // The table's cell is read-only where it can't be typed (IngredientLinesGrid); this is the backstop. Checked
@@ -324,7 +324,7 @@ public sealed class IngredientLineRow : ObservableRow
             }
 
             AuthoredBakersPercent = value;
-            SetGrams(SubAssemblyRules.GramsFromBakersPercent(value.Value, BaseWeight));
+            SetGrams(SubRecipeRules.GramsFromBakersPercent(value.Value, BaseWeight));
         }
     }
 
@@ -380,7 +380,7 @@ public sealed class IngredientLineRow : ObservableRow
     public static decimal ApplyFormulaBase(IReadOnlyList<IngredientLineRow> rows, decimal batchWeight)
     {
         // A typed percentage is never on a base line, so reworking those lines' grams can't move the base itself.
-        var baseWeight = SubAssemblyRules.FormulaBaseWeight([.. rows.Select(r => (r.Grams ?? 0m, r.IsFormulaBase))]);
+        var baseWeight = SubRecipeRules.FormulaBaseWeight([.. rows.Select(r => (r.Grams ?? 0m, r.IsFormulaBase))]);
         ApplyFormulaBase(rows, baseWeight, batchWeight);
         return baseWeight;
     }
@@ -400,7 +400,7 @@ public sealed class IngredientLineRow : ObservableRow
             // share of, so it keeps its last grams, and its percentage waits for a base to come back.
             if (row.AuthoredBakersPercent is { } percent && baseWeight > 0)
             {
-                row.SetGrams(SubAssemblyRules.GramsFromBakersPercent(percent, baseWeight));
+                row.SetGrams(SubRecipeRules.GramsFromBakersPercent(percent, baseWeight));
             }
         }
     }

@@ -2,7 +2,7 @@ namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
 /// One version in a product's history: its recipe, packaging, costing and price as one Save left them, with the costs of
-/// everything it used at that moment. Self-contained (<see cref="Content"/> points at nothing), so a material, sub-assembly
+/// everything it used at that moment. Self-contained (<see cref="Content"/> points at nothing), so a material, sub-recipe
 /// or role deleted since leaves it readable. Recorded only when the recipe or price differs from the version before.
 /// </summary>
 public sealed class ProductVersion

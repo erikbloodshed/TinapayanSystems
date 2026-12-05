@@ -36,14 +36,14 @@ public class RawMaterialValidatorTests
             CategoryId = 1,
             Source = RawMaterialSource.Made,
             WeightLossPercent = 20m,
-            SubAssemblyId = 7,
+            SubRecipeId = 7,
         });
 
         result.IsValid.Should().BeTrue();
     }
 
     [Test]
-    public void Rejects_a_made_ingredient_without_a_sub_assembly()
+    public void Rejects_a_made_ingredient_without_a_sub_recipe()
     {
         var result = _validator.Validate(new RawMaterial
         {
@@ -54,7 +54,7 @@ public class RawMaterialValidatorTests
             WeightLossPercent = 20m,
         });
 
-        Messages(result).Should().Contain("Pick the sub-assembly it's made from.");
+        Messages(result).Should().Contain("Pick the sub-recipe it's made from.");
     }
 
     [Test]

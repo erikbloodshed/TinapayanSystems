@@ -55,7 +55,7 @@ public sealed class RawMaterialDependents : ObservableState, IDisposable
 
     /// <summary>
     /// The products the tiles ask to open, by id. ScreenLinks subscribes and opens each on the Products screen, as it does
-    /// for Sub-Assemblies' tiles.
+    /// for Sub-Recipes' tiles.
     /// </summary>
     public IObservable<int> ProductOpenRequests => _productOpenRequests;
 

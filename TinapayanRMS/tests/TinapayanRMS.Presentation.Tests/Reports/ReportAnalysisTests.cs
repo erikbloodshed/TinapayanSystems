@@ -22,8 +22,8 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
         await SetStageAsync([ensaymadaId, pandesalId], ProductStage.Production);
 
         var rows = await AnalyseCostDriversAsync();
@@ -42,7 +42,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubAssemblyAsync("Test Bun", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        await AddProductWithSubRecipeAsync("Test Bun", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
 
         (await AnalyseCostDriversAsync()).Should().BeEmpty("a product still in Innovation isn't counted");
     });
@@ -52,7 +52,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
         await using (var dbContext = CreateDbContext())
         {
             dbContext.Products.Single(p => p.Id == pandesalId).CurrentPrice = 1m;
@@ -90,7 +90,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
         await SetStageAsync([pandesalId], ProductStage.Production);
         await using (var dbContext = CreateDbContext())
         {
@@ -169,10 +169,10 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         var factory = CreateDbContextFactory();
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

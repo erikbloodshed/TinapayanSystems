@@ -22,10 +22,10 @@ public sealed class PackagingLinkConfiguration : IEntityTypeConfiguration<Packag
             .OnDelete(DeleteBehavior.Restrict);
 
         // A standalone packaging set a product links can't be deleted until that link is repointed or unlinked
-        // first (SubAssemblyRepository.DeleteStandaloneAsync says which products).
-        builder.HasOne(l => l.LinkedSubAssembly)
+        // first (SubRecipeRepository.DeleteStandaloneAsync says which products).
+        builder.HasOne(l => l.LinkedSubRecipe)
             .WithMany()
-            .HasForeignKey(l => l.LinkedSubAssemblyId)
+            .HasForeignKey(l => l.LinkedSubRecipeId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // A link points at a product or at a set, never both or neither; a bulk packaging's only at a set.
@@ -33,8 +33,8 @@ public sealed class PackagingLinkConfiguration : IEntityTypeConfiguration<Packag
         {
             t.HasCheckConstraint(
                 "CK_PackagingLinks_OneTarget",
-                "(linked_product_id IS NOT NULL AND linked_sub_assembly_id IS NULL) OR (linked_product_id IS NULL AND linked_sub_assembly_id IS NOT NULL)");
-            t.HasCheckConstraint("CK_PackagingLinks_BulkLinksASet", "NOT is_bulk OR linked_sub_assembly_id IS NOT NULL");
+                "(linked_product_id IS NOT NULL AND linked_sub_recipe_id IS NULL) OR (linked_product_id IS NULL AND linked_sub_recipe_id IS NOT NULL)");
+            t.HasCheckConstraint("CK_PackagingLinks_BulkLinksASet", "NOT is_bulk OR linked_sub_recipe_id IS NOT NULL");
         });
 
         // A product has one packaging per piece and one bulk packaging, so at most one link for each.

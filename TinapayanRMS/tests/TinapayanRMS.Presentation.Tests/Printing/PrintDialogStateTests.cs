@@ -386,8 +386,8 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
-                new NewSubAssemblyDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.Yield, 40m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.Yield, 40m),
             ],
             []));
         await AddBoxAsync(productId);
@@ -406,7 +406,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
         await AddBoxAsync(productId, unbufferedCost: 25m);
         await SetCostingAsync(productId);
         var products = await OpenProductsAsync("Ensaymada", vm => vm.Recipe.UsageEdits.Count == 1 && vm.Packaging.LineEdits.Count > 0);
@@ -422,7 +422,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var saved = tab.PrintSet!.Products.Single();
 
         saved.CostBasis.Should().Be(CostBasis.Unbuffered);
-        (saved.Costs.SubAssemblies, saved.Costs.Packaging).Should().Be((2.00m, 25m));
+        (saved.Costs.SubRecipes, saved.Costs.Packaging).Should().Be((2.00m, 25m));
         saved.Should().BeEquivalentTo(screen, o => o.Excluding(p => p.PrintedAt));
         tab.Note.Should().BeNull("the open product has no edits: the switch isn't one");
     });
@@ -432,8 +432,8 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var boxId = await new ProductRepository(CreateDbContextFactory()).SaveAsync(
             new Product { Name = "Pasalubong Box", IsComposite = true },
             new RecipeDraft([], []) { Components = [(ensaymadaId, 6), (cheeseRollId, 4)] },
@@ -450,7 +450,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         saved.Should().BeEquivalentTo(screen);
         saved.Components.Should().HaveCount(2);
-        saved.Costs.SubAssemblies.Should().Be(35m);
+        saved.Costs.SubRecipes.Should().Be(35m);
         saved.Costs.Packaging.Should().Be(30m);
     });
 
@@ -529,10 +529,10 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var factory = CreateDbContextFactory();
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             new PackagingLineRepository(factory),
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

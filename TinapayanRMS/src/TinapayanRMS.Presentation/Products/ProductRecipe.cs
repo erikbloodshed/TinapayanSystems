@@ -18,8 +18,8 @@ public interface IProductRecipeHost : IFormPartHost, IProductRecipeDraftHost
     /// </summary>
     UndoHistory<ProductFormSnapshot> History { get; }
 
-    /// <summary>Every sub-assembly that could be linked or copied, as the screen last loaded them.</summary>
-    IReadOnlyList<SubAssembly> Linkable { get; }
+    /// <summary>Every sub-recipe that could be linked or copied, as the screen last loaded them.</summary>
+    IReadOnlyList<SubRecipe> Linkable { get; }
 
     /// <summary>
     /// Counts the loads that changed <see cref="Linkable"/> or the roles: the section form's choices are built from them,
@@ -33,12 +33,12 @@ public interface IProductRecipeHost : IFormPartHost, IProductRecipeDraftHost
     /// <summary>Opens a product on this screen, as another screen's link would (a variant's linked section's owner).</summary>
     void OpenProduct(int productId);
 
-    /// <summary>Opens a sub-assembly on the Sub-Assemblies screen (the screen's SubAssemblyOpenRequests).</summary>
-    void OpenSubAssembly(int subAssemblyId);
+    /// <summary>Opens a sub-recipe on the Sub-Recipes screen (the screen's SubRecipeOpenRequests).</summary>
+    void OpenSubRecipe(int subRecipeId);
 }
 
 /// <summary>
-/// The Products screen's recipe (through ProductsState.Recipe; RecipeStructure draws it): the sub-assemblies it holds,
+/// The Products screen's recipe (through ProductsState.Recipe; RecipeStructure draws it): the sub-recipes it holds,
 /// its sections, each with a tab of its own, in recipe order (RecipeOrder), between a composite's Products tab and the
 /// Packaging tab, which every product has; and the section form (ProductUsageForm) that adds, links, copies and edits them,
 /// opened by its tab and applied as the tab is left. It keeps what Save compares the recipe against, and works out the
@@ -50,7 +50,7 @@ public sealed class ProductRecipe : ObservableState
     private readonly IProductRecipeHost _host;
     private readonly ProductUsageForm _usageForm;
     private readonly IReadOnlyList<RawMaterial> _ingredients;
-    private readonly IReadOnlyList<SubAssemblyRole> _roles;
+    private readonly IReadOnlyList<SubRecipeRole> _roles;
     private readonly IProductQueries _queries;
     private readonly SectionFormChoices _choices;
 
@@ -66,7 +66,7 @@ public sealed class ProductRecipe : ObservableState
     /// <param name="host">The screen: its undo history, what can be linked, the product's name and costs.</param>
     /// <param name="usageForm">The section form, which the recipe opens on a section's tab and applies as the tab is left.</param>
     /// <param name="draft">The recipe's sections and what Save writes of them, with the ingredients and roles they point at.</param>
-    /// <param name="queries">What reads a sub-assembly's lines for a section, and the Made categories for Make In-House Ingredient.</param>
+    /// <param name="queries">What reads a sub-recipe's lines for a section, and the Made categories for Make In-House Ingredient.</param>
     public ProductRecipe(
         IProductRecipeHost host,
         ProductUsageForm usageForm,
@@ -83,7 +83,7 @@ public sealed class ProductRecipe : ObservableState
 
         // The recipe's tabs follow its sections as they're added, taken out and moved. The Packaging tab is always there,
         // last: the packaging per piece is typed, linked and copied on the tab itself, and the bulk packaging typed there,
-        // never through Add Sub-Assembly, which is for recipe sections.
+        // never through Add Sub-Recipe, which is for recipe sections.
         RecipeTabs.CollectionChanged += (_, _) => RaisePropertyChanged(nameof(HasRecipeSections));
         RecipeTabs.Add(PackagingTab);
 
@@ -109,11 +109,11 @@ public sealed class ProductRecipe : ObservableState
             }
             else
             {
-                host.OpenSubAssembly(usage.SubAssemblyId);
+                host.OpenSubRecipe(usage.SubRecipeId);
             }
         });
 
-        // Add Sub-Assembly opens a New Sub-Assembly tab, after the sub-assemblies' and before Packaging's, with a fresh
+        // Add Sub-Recipe opens a New Sub-Recipe tab, after the sub-recipes' and before Packaging's, with a fresh
         // add form in it, for a recipe section: packaging is typed, linked or copied on the Packaging tab itself. The form
         // showing is applied first, as leaving its tab would apply it; one a rule refuses keeps its tab, with the
         // message, and nothing opens. The tab goes again once another shows (RecipeTabShown).
@@ -124,12 +124,12 @@ public sealed class ProductRecipe : ObservableState
         //
         // The button stays live on the add tab, since the drop-down is the only place the way in can be changed now
         // that the form has no picker of its own. An item picked over an add form nothing was entered in only changes
-        // its way, keeping the tab; over one already typed into it does what a second Add Sub-Assembly always did —
+        // its way, keeping the tab; over one already typed into it does what a second Add Sub-Recipe always did —
         // applies what's there and starts another, in the way picked.
         AddUsageCommand = ScreenCommand.Of<UsageFormMode>(
             mode =>
             {
-                if (SelectedRecipeTab is AddSubAssemblyRecipeTab && IsUsageFormUntouched())
+                if (SelectedRecipeTab is AddSubRecipeRecipeTab && IsUsageFormUntouched())
                 {
                     host.AsUndoStep(() => usageForm.PickMode(mode));
                     return;
@@ -142,27 +142,27 @@ public sealed class ProductRecipe : ObservableState
 
                 host.AsUndoStep(() =>
                 {
-                    InsertAddSubAssemblyTab();
-                    SelectRecipeTab(AddSubAssemblyTab);
+                    InsertAddSubRecipeTab();
+                    SelectRecipeTab(AddSubRecipeTab);
                     usageForm.PickMode(mode);
                 });
             });
 
-        // A sub-assembly's tab is its form, so editing one is just showing its tab (RecipeTabShown opens the form).
+        // A sub-recipe's tab is its form, so editing one is just showing its tab (RecipeTabShown opens the form).
         EditUsageCommand = ScreenCommand.Of<ProductUsageEdit>(usage => SelectRecipeTab(TabFor(usage)));
 
-        // A linked sub-assembly becomes a new section in the same role and at the same piece size, whose lines the form
-        // edits; Save makes it the product's own in a product-owned role, and otherwise keeps it on the Sub-Assemblies
-        // screen as a sub-assembly of its own, and links that instead.
+        // A linked sub-recipe becomes a new section in the same role and at the same piece size, whose lines the form
+        // edits; Save makes it the product's own in a product-owned role, and otherwise keeps it on the Sub-Recipes
+        // screen as a sub-recipe of its own, and links that instead.
         MakeCopyCommand = ScreenCommand.Of<ProductUsageEdit>(usage => host.AsUndoStep(() => ReplaceUsage(usage, ProductRecipeDraft.CopyOfLinked(usage, isOwn: false))));
 
         // The same copy, but the product's own whatever its role: Save keeps it with the product, off the
-        // Sub-Assemblies screen, and the one it was linked to stays there as it is.
+        // Sub-Recipes screen, and the one it was linked to stays there as it is.
         UnlinkCommand = ScreenCommand.Of<ProductUsageEdit>(usage => host.AsUndoStep(() => ReplaceUsage(usage, ProductRecipeDraft.CopyOfLinked(usage, isOwn: true))));
 
         // Anything typed into its form goes in first, so what moves is what shows; a form a rule refuses stays as it
         // is, with the message. It's still edited here until Save, which moves it and links it.
-        MoveToSubAssembliesCommand = ScreenCommand.Of<ProductUsageEdit>(usage => host.AsUndoStep(() =>
+        MoveToSubRecipesCommand = ScreenCommand.Of<ProductUsageEdit>(usage => host.AsUndoStep(() =>
         {
             var wasEditing = ReferenceEquals(usage, usageForm.EditingUsage);
             ProductUsageEdit applied;
@@ -189,13 +189,13 @@ public sealed class ProductRecipe : ObservableState
 
         MoveToInHouseCommand = new ScreenCommand<ProductUsageEdit>(usage => host.RunSafelyAsync(() => MoveToInHouseAsync(usage)));
 
-        // Delete Sub-Assembly takes out the one whose tab is showing. Nothing to confirm: it only leaves the recipe,
-        // with Save, and the sub-assembly stays on the Sub-Assemblies screen. The Packaging tab isn't a sub-assembly: its
+        // Delete Sub-Recipe takes out the one whose tab is showing. Nothing to confirm: it only leaves the recipe,
+        // with Save, and the sub-recipe stays on the Sub-Recipes screen. The Packaging tab isn't a sub-recipe: its
         // lines are taken out with Remove Line, and a link with Remove Link.
         RemoveUsageCommand = new ScreenCommand(
             () => host.RunSafelyAsync(() =>
             {
-                var usage = ((SubAssemblyRecipeTab)SelectedRecipeTab!).Usage;
+                var usage = ((SubRecipeRecipeTab)SelectedRecipeTab!).Usage;
                 RecipeSectionLines.EnsureNotUsedElsewhere(Draft, usage);
                 host.AsUndoStep(() =>
                 {
@@ -205,7 +205,7 @@ public sealed class ProductRecipe : ObservableState
                         CloseUsageForm();
                     }
 
-                    // Its neighbour's tab shows instead: the next sub-assembly's, else the one before, else a composite's
+                    // Its neighbour's tab shows instead: the next sub-recipe's, else the one before, else a composite's
                     // Products, else Packaging.
                     var index = UsageEdits.IndexOf(usage);
                     var neighbour = index + 1 < UsageEdits.Count ? UsageEdits[index + 1] : index > 0 ? UsageEdits[index - 1] : null;
@@ -217,29 +217,29 @@ public sealed class ProductRecipe : ObservableState
                 });
                 return Task.CompletedTask;
             }),
-            () => SelectedRecipeTab is SubAssemblyRecipeTab);
+            () => SelectedRecipeTab is SubRecipeRecipeTab);
     }
 
     /// <summary>The recipe's sections and what it was saved as: what Save writes of it (<see cref="ProductRecipeDraft"/>).</summary>
     public ProductRecipeDraft Draft { get; }
 
-    /// <summary>Every sub-assembly, saved or not, its own and linked, in recipe order (the draft's).</summary>
+    /// <summary>Every sub-recipe, saved or not, its own and linked, in recipe order (the draft's).</summary>
     public ObservableCollection<ProductUsageEdit> UsageEdits => Draft.UsageEdits;
 
     /// <summary>
-    /// The Recipe Structure's tabs: a composite's ComponentsTab first, then a sub-assembly's for each of UsageEdits, in
-    /// the same order (MirrorUsageTabs, SectionTabOffset), then AddSubAssemblyTab while a sub-assembly is being added,
+    /// The Recipe Structure's tabs: a composite's ComponentsTab first, then a sub-recipe's for each of UsageEdits, in
+    /// the same order (MirrorUsageTabs, SectionTabOffset), then AddSubRecipeTab while a sub-recipe is being added,
     /// then PackagingTab, always last and always there, so bulk packaging can be typed into with no packaging for each piece.
     /// A new product has only Packaging, and a new composite its Products and Packaging. Only this part changes them: the
     /// tab strip (RecipeStructure) draws them, and picks one when it's clicked.
     /// </summary>
     public ObservableCollection<RecipeTab> RecipeTabs { get; } = [];
 
-    /// <summary>The recipe has a tab besides Packaging (a section's, New Sub-Assembly's, or a composite's Products); with none, the card says how to start.</summary>
+    /// <summary>The recipe has a tab besides Packaging (a section's, New Sub-Recipe's, or a composite's Products); with none, the card says how to start.</summary>
     public bool HasRecipeSections => RecipeTabs.Any(t => t is not PackagingRecipeTab);
 
-    /// <summary>The New Sub-Assembly tab, in RecipeTabs only while Add Sub-Assembly's form is open in it.</summary>
-    public AddSubAssemblyRecipeTab AddSubAssemblyTab { get; } = new();
+    /// <summary>The New Sub-Recipe tab, in RecipeTabs only while Add Sub-Recipe's form is open in it.</summary>
+    public AddSubRecipeRecipeTab AddSubRecipeTab { get; } = new();
 
     public PackagingRecipeTab PackagingTab { get; } = new();
 
@@ -249,7 +249,7 @@ public sealed class ProductRecipe : ObservableState
     private RecipeTab? _selectedRecipeTab;
     /// <summary>
     /// The Recipe Structure tab showing: picked in the strip (<see cref="PickRecipeTab"/>), shown by the screen
-    /// (SelectRecipeTab), or put back by an undo. Showing New Sub-Assembly opens the form that adds one.
+    /// (SelectRecipeTab), or put back by an undo. Showing New Sub-Recipe opens the form that adds one.
     /// </summary>
     public RecipeTab? SelectedRecipeTab
     {
@@ -258,11 +258,11 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// The sub-assembly form shows under the Recipe Structure's tabs: on a sub-assembly's tab, and on New
-    /// Sub-Assembly's while its form is open. There's one form for them all (RecipeStructure).
+    /// The sub-recipe form shows under the Recipe Structure's tabs: on a sub-recipe's tab, and on New
+    /// Sub-Recipe's while its form is open. There's one form for them all (RecipeStructure).
     /// </summary>
     public bool IsUsageFormShowing =>
-        SelectedRecipeTab is SubAssemblyRecipeTab || (SelectedRecipeTab is AddSubAssemblyRecipeTab && _usageForm.IsUsageFormOpen);
+        SelectedRecipeTab is SubRecipeRecipeTab || (SelectedRecipeTab is AddSubRecipeRecipeTab && _usageForm.IsUsageFormOpen);
 
     /// <summary>The packaging shows under the Recipe Structure's tabs: on the Packaging tab.</summary>
     public bool IsPackagingShowing => SelectedRecipeTab is PackagingRecipeTab;
@@ -270,7 +270,7 @@ public sealed class ProductRecipe : ObservableState
     /// <summary>A composite's Products table shows under the Recipe Structure's tabs: on its Products tab.</summary>
     public bool IsComponentsShowing => SelectedRecipeTab is ComponentsRecipeTab;
 
-    /// <summary>Adds a sub-assembly the way the parameter says: Add Sub-Assembly's drop-down carries one item per way.</summary>
+    /// <summary>Adds a sub-recipe the way the parameter says: Add Sub-Recipe's drop-down carries one item per way.</summary>
     public ScreenCommand<UsageFormMode> AddUsageCommand { get; }
 
     public ScreenCommand<ProductUsageEdit> EditUsageCommand { get; }
@@ -281,23 +281,23 @@ public sealed class ProductRecipe : ObservableState
     public ScreenCommand<ProductUsageEdit> UnlinkCommand { get; }
 
     /// <summary>
-    /// Move to Sub-Assemblies on one of the product's own: Save puts it on the Sub-Assemblies screen, keeping its name and
+    /// Move to Sub-Recipes on one of the product's own: Save puts it on the Sub-Recipes screen, keeping its name and
     /// lines, and links it. Unlink the other way round.
     /// </summary>
-    public ScreenCommand<ProductUsageEdit> MoveToSubAssembliesCommand { get; }
+    public ScreenCommand<ProductUsageEdit> MoveToSubRecipesCommand { get; }
 
     /// <summary>
     /// Move to In-House on one of the product's own: asks for the made ingredient's name and Made category, then Save moves
-    /// the section to the Sub-Assemblies screen, links it there, and adds that ingredient, made from it.
+    /// the section to the Sub-Recipes screen, links it there, and adds that ingredient, made from it.
     /// </summary>
     public ScreenCommand<ProductUsageEdit> MoveToInHouseCommand { get; }
 
-    /// <summary>Delete Sub-Assembly: takes the sub-assembly whose tab is showing out of the recipe.</summary>
+    /// <summary>Delete Sub-Recipe: takes the sub-recipe whose tab is showing out of the recipe.</summary>
     public ScreenCommand RemoveUsageCommand { get; }
 
     /// <summary>
     /// A linked recipe section's badge clicked: opens where it's kept, the product whose own it is for a variant's link
-    /// (IProductRecipeHost.OpenProduct), and otherwise the Sub-Assemblies screen, as the screen's OpenSubAssemblyCommand does.
+    /// (IProductRecipeHost.OpenProduct), and otherwise the Sub-Recipes screen, as the screen's OpenSubRecipeCommand does.
     /// </summary>
     public ScreenCommand<ProductUsageEdit> OpenLinkedSourceCommand { get; }
 
@@ -309,7 +309,7 @@ public sealed class ProductRecipe : ObservableState
     public Interaction<ChoicePromptRequest, ChoicePromptResult?> PromptForMadeIngredient { get; } = new();
 
     /// <summary>
-    /// A composite's Products tab, first, before its sections' tabs, for a composite; none for a product of sub-assemblies.
+    /// A composite's Products tab, first, before its sections' tabs, for a composite; none for a product of sub-recipes.
     /// The screen sets IsEditingComposite first.
     /// </summary>
     internal void ShowComponentsTab(bool isComposite)
@@ -329,44 +329,44 @@ public sealed class ProductRecipe : ObservableState
         }
     }
 
-    /// <summary>A composite's Products tab, or null for a product made of sub-assemblies: the tab to fall back on before Packaging.</summary>
+    /// <summary>A composite's Products tab, or null for a product made of sub-recipes: the tab to fall back on before Packaging.</summary>
     private RecipeTab? ComponentsTabIfShown => RecipeTabs.Contains(ComponentsTab) ? ComponentsTab : null;
 
     /// <summary>Where the sections' tabs start in RecipeTabs: after a composite's Products tab, which comes first.</summary>
     private int SectionTabOffset => RecipeTabs.Count > 0 && RecipeTabs[0] == ComponentsTab ? 1 : 0;
 
-    /// <summary>New Sub-Assembly's tab, after a composite's Products and the sections', before Packaging; nothing if it's there.</summary>
-    private void InsertAddSubAssemblyTab()
+    /// <summary>New Sub-Recipe's tab, after a composite's Products and the sections', before Packaging; nothing if it's there.</summary>
+    private void InsertAddSubRecipeTab()
     {
-        if (!RecipeTabs.Contains(AddSubAssemblyTab))
+        if (!RecipeTabs.Contains(AddSubRecipeTab))
         {
-            RecipeTabs.Insert(SectionTabOffset + UsageEdits.Count, AddSubAssemblyTab);
+            RecipeTabs.Insert(SectionTabOffset + UsageEdits.Count, AddSubRecipeTab);
         }
     }
 
-    /// <summary>New Sub-Assembly's tab, shown, with a fresh add form in it: a new product started linking a sub-assembly.</summary>
-    internal void OpenAddSubAssemblyTab()
+    /// <summary>New Sub-Recipe's tab, shown, with a fresh add form in it: a new product started linking a sub-recipe.</summary>
+    internal void OpenAddSubRecipeTab()
     {
-        InsertAddSubAssemblyTab();
-        SelectRecipeTab(AddSubAssemblyTab);
+        InsertAddSubRecipeTab();
+        SelectRecipeTab(AddSubRecipeTab);
     }
 
     /// <summary>The saved usages as sections, in recipe order; they're also what Save compares the recipe against.</summary>
     internal void ShowSaved(
-        IReadOnlyList<ProductSubAssemblyUsage> usages, IReadOnlyList<SubAssemblyLine> subAssemblyLines, UsageLines usageLines)
+        IReadOnlyList<ProductSubRecipeUsage> usages, IReadOnlyList<SubRecipeLine> subRecipeLines, UsageLines usageLines)
     {
         // Another product's recipe opens on its first tab; the same product's, reloaded, keeps the tab it showed. Its
         // section is read now, before the tabs take on the new sections.
         var previousTab = _isRecipeClearedForAnother ? null : SelectedRecipeTab;
-        var previousUsage = (previousTab as SubAssemblyRecipeTab)?.Usage;
-        HashSet<int> previousIds = [.. UsageEdits.Select(u => u.SubAssemblyId)];
+        var previousUsage = (previousTab as SubRecipeRecipeTab)?.Usage;
+        HashSet<int> previousIds = [.. UsageEdits.Select(u => u.SubRecipeId)];
         _isRecipeClearedForAnother = false;
 
         // The section form holds what was saved before. Closed, its tab opens it again on what's saved now: left open over a
         // clean form's reload (RecordScreenState.FollowSavedVersion), the next Save, or a change of tab, applied its old rows
         // over the save the reload had just shown.
         CloseUsageForm();
-        Draft.Show(usages, subAssemblyLines, usageLines);
+        Draft.Show(usages, subRecipeLines, usageLines);
         ReselectRecipeTab(previousTab, previousUsage, previousIds);
     }
 
@@ -378,11 +378,11 @@ public sealed class ProductRecipe : ObservableState
     internal void Clear(bool keepRecipeTabs)
     {
         Draft.Clear(keepSections: keepRecipeTabs);
-        RemoveAddSubAssemblyTab();
+        RemoveAddSubRecipeTab();
     }
 
     /// <summary>
-    /// After the form was cleared: a picked product's sub-assemblies are on their way (<paramref name="forAnother"/>), and
+    /// After the form was cleared: a picked product's sub-recipes are on their way (<paramref name="forAnother"/>), and
     /// pick the tab when they arrive; a blank form opens on its first tab, a composite's on its Products, whatever showed
     /// before.
     /// </summary>
@@ -396,7 +396,7 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// Keeps RecipeTabs' sub-assembly tabs in step with UsageEdits, index for index after a composite's Products tab
+    /// Keeps RecipeTabs' sub-recipe tabs in step with UsageEdits, index for index after a composite's Products tab
     /// (SectionTabOffset). A replaced section keeps
     /// its tab, and the form follows it when it was the one being edited (a refresh swaps in a copy with new
     /// costs), so neither a refresh nor an Apply moves the tab showing or loses the form's place.
@@ -409,7 +409,7 @@ public sealed class ProductRecipe : ObservableState
             case NotifyCollectionChangedAction.Add:
                 for (var i = 0; i < e.NewItems!.Count; i++)
                 {
-                    RecipeTabs.Insert(offset + e.NewStartingIndex + i, new SubAssemblyRecipeTab((ProductUsageEdit)e.NewItems[i]!));
+                    RecipeTabs.Insert(offset + e.NewStartingIndex + i, new SubRecipeRecipeTab((ProductUsageEdit)e.NewItems[i]!));
                 }
 
                 break;
@@ -426,20 +426,20 @@ public sealed class ProductRecipe : ObservableState
             {
                 var replacement = (ProductUsageEdit)e.NewItems![0]!;
                 var previous = (ProductUsageEdit)e.OldItems![0]!;
-                ((SubAssemblyRecipeTab)RecipeTabs[offset + e.NewStartingIndex]).Usage = replacement;
+                ((SubRecipeRecipeTab)RecipeTabs[offset + e.NewStartingIndex]).Usage = replacement;
                 if (ReferenceEquals(previous, _usageForm.EditingUsage))
                 {
                     if (replacement.IsEditable != previous.IsEditable)
                     {
                         // Its role was made product-owned in Settings, or no longer is: the form opens on it again, its
-                        // lines now the product's to type into, or the Sub-Assemblies screen's to show.
+                        // lines now the product's to type into, or the Sub-Recipes screen's to show.
                         OpenUsageForm(replacement);
                     }
                     else
                     {
                         _usageForm.EditingUsage = replacement;
 
-                        // A linked one's lines as they now are, from the Sub-Assemblies screen or changed here and applied;
+                        // A linked one's lines as they now are, from the Sub-Recipes screen or changed here and applied;
                         // lines typed into the form and not applied yet stay, repriced by UsageForm.ResolveRows.
                         if (replacement.IsLinked && _usageForm.IsShowing(previous.Lines))
                         {
@@ -456,7 +456,7 @@ public sealed class ProductRecipe : ObservableState
                 break;
 
             default:
-                while (RecipeTabs.Count > offset && RecipeTabs[offset] is SubAssemblyRecipeTab)
+                while (RecipeTabs.Count > offset && RecipeTabs[offset] is SubRecipeRecipeTab)
                 {
                     RecipeTabs.RemoveAt(offset);
                 }
@@ -468,8 +468,8 @@ public sealed class ProductRecipe : ObservableState
     /// <summary>A section's tab dragged onto another of its role's: it takes that one's place, as one undo step (RecipeTabMoves).</summary>
     public void MoveRecipeTab(RecipeTab tab, RecipeTab onto) => RecipeTabMoves.Move(_host, UsageEdits, tab, onto);
 
-    private SubAssemblyRecipeTab TabFor(ProductUsageEdit usage) =>
-        RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => ReferenceEquals(t.Usage, usage));
+    private SubRecipeRecipeTab TabFor(ProductUsageEdit usage) =>
+        RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => ReferenceEquals(t.Usage, usage));
 
     /// <summary>
     /// The screen shows <paramref name="tab"/>, as part of whatever undo step it's taking, and does what showing it does
@@ -510,9 +510,9 @@ public sealed class ProductRecipe : ObservableState
 
     /// <summary>
     /// A tab was picked, by the user or the screen. Leaving one applies the form it was showing, so nothing typed
-    /// is lost; a rule refusing it keeps the tab it was on, with the message shown. A sub-assembly's tab then
-    /// opens its form, which is all it shows, and New Sub-Assembly opens a form to add one (a form already adding
-    /// one is left as it is). So a form still open is always one Save should apply. New Sub-Assembly's tab only
+    /// is lost; a rule refusing it keeps the tab it was on, with the message shown. A sub-recipe's tab then
+    /// opens its form, which is all it shows, and New Sub-Recipe opens a form to add one (a form already adding
+    /// one is left as it is). So a form still open is always one Save should apply. New Sub-Recipe's tab only
     /// lasts while it shows: once another does, its add has been applied or had nothing in it, and it goes.
     ///
     /// The tab moves only once the form left is applied: an undo step taken by the apply keeps the tab the form was on,
@@ -531,15 +531,15 @@ public sealed class ProductRecipe : ObservableState
 
         switch (tab)
         {
-            case SubAssemblyRecipeTab subAssembly:
-                if (!ReferenceEquals(_usageForm.EditingUsage, subAssembly.Usage))
+            case SubRecipeRecipeTab subRecipe:
+                if (!ReferenceEquals(_usageForm.EditingUsage, subRecipe.Usage))
                 {
-                    OpenUsageForm(subAssembly.Usage);
+                    OpenUsageForm(subRecipe.Usage);
                 }
 
                 break;
 
-            case AddSubAssemblyRecipeTab:
+            case AddSubRecipeRecipeTab:
                 if (!_usageForm.IsUsageFormOpen || !_usageForm.IsAddingUsage)
                 {
                     StartAddingUsage();
@@ -551,22 +551,22 @@ public sealed class ProductRecipe : ObservableState
                 break;
         }
 
-        if (tab is not AddSubAssemblyRecipeTab)
+        if (tab is not AddSubRecipeRecipeTab)
         {
-            RemoveAddSubAssemblyTab();
+            RemoveAddSubRecipeTab();
         }
     }
 
-    /// <summary>Takes New Sub-Assembly's tab out of the strip, if it's there.</summary>
-    private void RemoveAddSubAssemblyTab() => RecipeTabs.Remove(AddSubAssemblyTab);
+    /// <summary>Takes New Sub-Recipe's tab out of the strip, if it's there.</summary>
+    private void RemoveAddSubRecipeTab() => RecipeTabs.Remove(AddSubRecipeTab);
 
     /// <summary>
     /// After the sections were rebuilt (a product loaded, reloaded after Save, or cleared for a new one): the
-    /// tab that showed if it's still there (the same sub-assembly's, a composite's Products, or Packaging), else the first
-    /// tab: a composite's Products, else the first sub-assembly's, which is the first in role order, else Packaging. Another product's
+    /// tab that showed if it's still there (the same sub-recipe's, a composite's Products, or Packaging), else the first
+    /// tab: a composite's Products, else the first sub-recipe's, which is the first in role order, else Packaging. Another product's
     /// recipe has no tab that showed (<paramref name="previous"/> is null), so it opens on its first.
     /// </summary>
-    /// <param name="previousIds">The sub-assemblies the recipe used before, which a new section saved since isn't among.</param>
+    /// <param name="previousIds">The sub-recipes the recipe used before, which a new section saved since isn't among.</param>
     private void ReselectRecipeTab(RecipeTab? previous, ProductUsageEdit? previousUsage, HashSet<int> previousIds)
     {
         RecipeTab? tab = previous switch
@@ -577,20 +577,20 @@ public sealed class ProductRecipe : ObservableState
         };
         if (previousUsage is not null)
         {
-            var tabs = RecipeTabs.OfType<SubAssemblyRecipeTab>();
+            var tabs = RecipeTabs.OfType<SubRecipeRecipeTab>();
 
-            // A linked sub-assembly is known by its id. A new section saved since is linked now, under an id the recipe
+            // A linked sub-recipe is known by its id. A new section saved since is linked now, under an id the recipe
             // didn't have, in its role, and by the name it went by when it can be.
-            tab = previousUsage.SubAssemblyId > 0
-                ? tabs.FirstOrDefault(t => t.Usage.SubAssemblyId == previousUsage.SubAssemblyId)
-                : tabs.Where(t => t.Usage.RoleId == previousUsage.RoleId && !previousIds.Contains(t.Usage.SubAssemblyId))
+            tab = previousUsage.SubRecipeId > 0
+                ? tabs.FirstOrDefault(t => t.Usage.SubRecipeId == previousUsage.SubRecipeId)
+                : tabs.Where(t => t.Usage.RoleId == previousUsage.RoleId && !previousIds.Contains(t.Usage.SubRecipeId))
                     .OrderBy(t => t.Usage.Name == previousUsage.Name ? 0 : 1)
                     .FirstOrDefault();
         }
 
         // A product with neither shows Packaging, which is always there, and the card says how to start. A composite
         // always has its Products.
-        SelectRecipeTab(tab ?? ComponentsTabIfShown ?? RecipeTabs.OfType<SubAssemblyRecipeTab>().FirstOrDefault<RecipeTab>() ?? PackagingTab);
+        SelectRecipeTab(tab ?? ComponentsTabIfShown ?? RecipeTabs.OfType<SubRecipeRecipeTab>().FirstOrDefault<RecipeTab>() ?? PackagingTab);
     }
 
     /// <summary>The view's load is merged: the section form's choices follow the lists it read, if they changed.</summary>
@@ -599,7 +599,7 @@ public sealed class ProductRecipe : ObservableState
     /// <summary>The section form's choices built again from the recipe as it is (SectionFormChoices.Refresh).</summary>
     internal void RefreshLinkableOptions() => _choices.Refresh();
 
-    /// <summary>The add form, fresh for its mode: a new sub-assembly's name, role and lines, or the pick of another product's.</summary>
+    /// <summary>The add form, fresh for its mode: a new sub-recipe's name, role and lines, or the pick of another product's.</summary>
     internal void StartUsageFormMode()
     {
         var mode = _usageForm.EditingUsageMode;
@@ -607,13 +607,13 @@ public sealed class ProductRecipe : ObservableState
         _usageForm.IsFormPickingSource = mode != UsageFormMode.New;
 
         // The title is the one thing on the form that says which way in was picked, now that the picker that used to
-        // say it is on Add Sub-Assembly's drop-down instead. Set here, not in StartAddingUsage, so it follows another
-        // item picked while the form is open. A new one has none: its "Moves to Sub-Assemblies on Save" badge
-        // (IsFormNewMovingToSubAssemblies) takes the title's place, and in a product-owned role nothing does.
+        // say it is on Add Sub-Recipe's drop-down instead. Set here, not in StartAddingUsage, so it follows another
+        // item picked while the form is open. A new one has none: its "Moves to Sub-Recipes on Save" badge
+        // (IsFormNewMovingToSubRecipes) takes the title's place, and in a product-owned role nothing does.
         _usageForm.UsageFormTitle = mode switch
         {
-            UsageFormMode.Link => "Link an existing sub-assembly",
-            UsageFormMode.Copy => "Copy an existing sub-assembly",
+            UsageFormMode.Link => "Link an existing sub-recipe",
+            UsageFormMode.Copy => "Copy an existing sub-recipe",
             _ => string.Empty,
         };
         _usageForm.FormLines.Clear();
@@ -637,14 +637,14 @@ public sealed class ProductRecipe : ObservableState
     /// already has (a toast names them). Lines changed here but not saved go with the old link. The section keeps its
     /// tab, which takes the new one's role and name; Save writes the new link.
     /// </summary>
-    internal async Task ChangeLinkAsync(LinkableSubAssemblyOption target, CancellationToken cancellationToken)
+    internal async Task ChangeLinkAsync(LinkableSubRecipeOption target, CancellationToken cancellationToken)
     {
-        if (_usageForm.EditingUsage is not { IsLinked: true } linked || target.SubAssembly is not { } subAssembly)
+        if (_usageForm.EditingUsage is not { IsLinked: true } linked || target.SubRecipe is not { } subRecipe)
         {
             return;
         }
 
-        var saved = await _queries.ReadSubAssemblyLinesAsync(subAssembly.Id, cancellationToken);
+        var saved = await _queries.ReadSubRecipeLinesAsync(subRecipe.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         // The form moved on while the lines loaded: another section, or the change was cancelled.
@@ -656,30 +656,30 @@ public sealed class ProductRecipe : ObservableState
         var ingredientsById = _ingredients.ToDictionary(m => m.Id);
         IReadOnlyList<SectionLine> lines =
             [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
-        var role = _roles.FirstOrDefault(r => r.Id == subAssembly.RoleId) ?? subAssembly.Role;
+        var role = _roles.FirstOrDefault(r => r.Id == subRecipe.RoleId) ?? subRecipe.Role;
         try
         {
             _host.ShowError(null);
             if (lines.Count == 0)
             {
-                throw new BusinessRuleException($"{subAssembly.Name} has no ingredients yet. Add them on the Sub-Assemblies screen first.");
+                throw new BusinessRuleException($"{subRecipe.Name} has no ingredients yet. Add them on the Sub-Recipes screen first.");
             }
 
             var lineIngredientIds = lines.Select(l => l.Ingredient.Id).ToHashSet();
-            var addIns = IngredientLineRow.CompleteLines(_usageForm.FormAddIns, subAssembly.Name);
+            var addIns = IngredientLineRow.CompleteLines(_usageForm.FormAddIns, subRecipe.Name);
             var dropped = addIns.Where(a => lineIngredientIds.Contains(a.Ingredient.Id)).Select(a => a.Ingredient.Name).ToList();
             var replacement = new ProductUsageEdit(
-                subAssembly.Id,
+                subRecipe.Id,
                 role,
                 lines,
                 _usageForm.AuthoredField,
                 _usageForm.AuthoredValue,
-                subAssembly.Name,
+                subRecipe.Name,
                 [.. addIns.Where(a => !lineIngredientIds.Contains(a.Ingredient.Id)).Select(a => new SectionLine(a.Ingredient, a.Grams))],
-                Draft.SectionLabelOf(subAssembly.Name, role))
+                Draft.SectionLabelOf(subRecipe.Name, role))
             {
                 Key = linked.Key,
-                SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormAddIns, subAssembly.Name),
+                SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormAddIns, subRecipe.Name),
                 IsUnlocked = _usageForm.Sections.IsUnlocked,
                 SortOrder = linked.SortOrderIn(role),
             };
@@ -688,7 +688,7 @@ public sealed class ProductRecipe : ObservableState
             _host.AsUndoStep(() => ReplaceUsage(linked, replacement));
             if (dropped.Count > 0)
             {
-                _host.ShowSuccess($"Now linked to {subAssembly.Name}. {string.Join(", ", dropped)} left the add-ins: {subAssembly.Name} already has {(dropped.Count == 1 ? "it" : "them")}.");
+                _host.ShowSuccess($"Now linked to {subRecipe.Name}. {string.Join(", ", dropped)} left the add-ins: {subRecipe.Name} already has {(dropped.Count == 1 ? "it" : "them")}.");
             }
         }
         catch (BusinessRuleException ex)
@@ -698,15 +698,15 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// After a sub-assembly was picked to link or copy: its lines, for the batch weight, and for a copy
+    /// After a sub-recipe was picked to link or copy: its lines, for the batch weight, and for a copy
     /// also its role, all editable from then on.
     /// </summary>
-    internal async Task LoadUsageSourceAsync(LinkableSubAssemblyOption? source, CancellationToken cancellationToken)
+    internal async Task LoadUsageSourceAsync(LinkableSubRecipeOption? source, CancellationToken cancellationToken)
     {
         IReadOnlyList<SectionLine> lines = [];
-        if (source?.SubAssembly is { } subAssembly)
+        if (source?.SubRecipe is { } subRecipe)
         {
-            var saved = await _queries.ReadSubAssemblyLinesAsync(subAssembly.Id, cancellationToken);
+            var saved = await _queries.ReadSubRecipeLinesAsync(subRecipe.Id, cancellationToken);
             var ingredientsById = _ingredients.ToDictionary(m => m.Id);
             lines = [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
         }
@@ -725,7 +725,7 @@ public sealed class ProductRecipe : ObservableState
         // Cheese"): Save names the copy after this product.
         if (_usageForm.EditingUsageMode == UsageFormMode.Copy && source is not null)
         {
-            _usageForm.PickRole(_usageForm.FormRoleOptions.FirstOrDefault(r => r.Id == source.SubAssembly!.RoleId) ?? _usageForm.EditingUsageRole);
+            _usageForm.PickRole(_usageForm.FormRoleOptions.FirstOrDefault(r => r.Id == source.SubRecipe!.RoleId) ?? _usageForm.EditingUsageRole);
             _usageForm.EditingUsageName = null;
         }
 
@@ -750,12 +750,12 @@ public sealed class ProductRecipe : ObservableState
         }
 
         var wasEditing = ReferenceEquals(usage, _usageForm.EditingUsage);
-        var initialName = SubAssemblyRules.StandaloneNameFor(_host.EditingName.Trim(), usage.RoleName, wasEditing ? _usageForm.EditingUsageName : usage.Name);
+        var initialName = SubRecipeRules.StandaloneNameFor(_host.EditingName.Trim(), usage.RoleName, wasEditing ? _usageForm.EditingUsageName : usage.Name);
         var answer = await PromptForMadeIngredient.Handle(MadeIngredientPrompt.RequestFor(
             "Move to In-House",
             initialName,
             categories,
-            "Save puts this section on the Sub-Assemblies screen, keeping its name and lines, links this product to it there, and adds a made ingredient made from it, with no weight loss, so other recipes can use it as an ingredient."));
+            "Save puts this section on the Sub-Recipes screen, keeping its name and lines, links this product to it there, and adds a made ingredient made from it, with no weight loss, so other recipes can use it as an ingredient."));
         if (answer is null)
         {
             return;
@@ -795,8 +795,8 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// Puts the form's sub-assembly in the recipe and closes the form, without moving the tab showing: the caller
-    /// decides which tab follows, since Apply shows the sub-assembly's own and a tab change shows the one left for.
+    /// Puts the form's sub-recipe in the recipe and closes the form, without moving the tab showing: the caller
+    /// decides which tab follows, since Apply shows the sub-recipe's own and a tab change shows the one left for.
     /// An edit that changes nothing is left alone, so merely looking at a section doesn't churn the recipe.
     /// </summary>
     private ProductUsageEdit ApplyUsageForm()
@@ -820,7 +820,7 @@ public sealed class ProductRecipe : ObservableState
         else if (_usageForm.IsFormEditingLines)
         {
             var role = _usageForm.EditingUsageRole
-                ?? throw new BusinessRuleException("Pick the sub-assembly's role. It's what the sub-assembly is called.");
+                ?? throw new BusinessRuleException("Pick the sub-recipe's role. It's what the sub-recipe is called.");
 
             var lines = IngredientLineRow.CompleteLines(_usageForm.FormLines, role.Name);
             if (lines.Count == 0)
@@ -829,9 +829,9 @@ public sealed class ProductRecipe : ObservableState
             }
 
             // One of the product's own keeps its id, so Save rewrites it in place; a new one has none yet. One unlinked
-            // and not saved yet stays the product's own, and one on its way to the Sub-Assemblies screen stays so.
+            // and not saved yet stays the product's own, and one on its way to the Sub-Recipes screen stays so.
             usage = new ProductUsageEdit(
-                _usageForm.EditingUsage is { IsOwned: true } own ? own.SubAssemblyId : 0, role, [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], _usageForm.AuthoredField, authoredValue, linkedName: null, name: _usageForm.EditingUsageName, isOwn: _usageForm.EditingUsage?.IsOwned == true, isReleasing: _usageForm.EditingUsage?.IsReleasing == true, toMadeIngredient: _usageForm.EditingUsage?.ToMadeIngredient)
+                _usageForm.EditingUsage is { IsOwned: true } own ? own.SubRecipeId : 0, role, [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], _usageForm.AuthoredField, authoredValue, linkedName: null, name: _usageForm.EditingUsageName, isOwn: _usageForm.EditingUsage?.IsOwned == true, isReleasing: _usageForm.EditingUsage?.IsReleasing == true, toMadeIngredient: _usageForm.EditingUsage?.ToMadeIngredient)
             {
                 Key = _usageForm.EditingUsage?.Key ?? ProductUsageEdit.NewKey(),
                 SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormLines, role.Name),
@@ -841,8 +841,8 @@ public sealed class ProductRecipe : ObservableState
         }
         else
         {
-            var source = _usageForm.EditingUsageSource?.SubAssembly
-                ?? throw new BusinessRuleException("Pick the sub-assembly to link, or cancel the form.");
+            var source = _usageForm.EditingUsageSource?.SubRecipe
+                ?? throw new BusinessRuleException("Pick the sub-recipe to link, or cancel the form.");
             var sourceName = source.Name;
 
             // The table's read-only lines are the ones LoadUsageSourceAsync loaded for this very pick; a pick
@@ -877,7 +877,7 @@ public sealed class ProductRecipe : ObservableState
         }
 
         // Sections in one role told apart by their names. A linked one being edited keeps its role and name, which are
-        // the Sub-Assemblies screen's to change; and a section left as it was returned above, so it can still be looked
+        // the Sub-Recipes screen's to change; and a section left as it was returned above, so it can still be looked
         // through, and Save says what's wrong when it's next changed.
         if (_usageForm.EditingUsage is not { IsLinked: true })
         {
@@ -968,7 +968,7 @@ public sealed class ProductRecipe : ObservableState
 
     /// <summary>
     /// Save's apply: a form left open is part of what's being saved, unless it's an add form nothing was entered in, which
-    /// has nothing to save. Its sub-assembly's tab shows, as Apply would show it, so an add made this way stays the tab
+    /// has nothing to save. Its sub-recipe's tab shows, as Apply would show it, so an add made this way stays the tab
     /// showing through the reload. A rule refusing the form throws, and the form stays as typed.
     /// </summary>
     internal void ApplyFormForSave()
@@ -984,12 +984,12 @@ public sealed class ProductRecipe : ObservableState
     /// The repository checks the same rule as it writes them; this is what puts the message on the screen
     /// the moment Apply is pressed, or the tab is left.
     /// </summary>
-    private IReadOnlyList<SectionLine> CompleteAddIns(string subAssemblyName, IReadOnlyList<SectionLine> baseLines)
+    private IReadOnlyList<SectionLine> CompleteAddIns(string subRecipeName, IReadOnlyList<SectionLine> baseLines)
     {
-        var addIns = IngredientLineRow.CompleteLines(_usageForm.FormAddIns, subAssemblyName);
+        var addIns = IngredientLineRow.CompleteLines(_usageForm.FormAddIns, subRecipeName);
         ProductRules.EnsureValidAddIns(
             [.. addIns.Select(a => (a.Ingredient.Id, a.Grams, a.Ingredient.Name))],
-            subAssemblyName,
+            subRecipeName,
             [.. baseLines.Select(l => l.Ingredient.Id)]);
 
         return [.. addIns.Select(a => new SectionLine(a.Ingredient, a.Grams))];
@@ -1001,7 +1001,7 @@ public sealed class ProductRecipe : ObservableState
     /// </summary>
     private void RefreshTabHeaders()
     {
-        foreach (var tab in RecipeTabs.OfType<SubAssemblyRecipeTab>())
+        foreach (var tab in RecipeTabs.OfType<SubRecipeRecipeTab>())
         {
             tab.RefreshHeader();
         }
@@ -1017,7 +1017,7 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// The sub-assembly form now holds another section's values, or none, without anything having been edited,
+    /// The sub-recipe form now holds another section's values, or none, without anything having been edited,
     /// so what Save measures itself against follows it: clicking through the recipe's tabs isn't a change to
     /// write. Only the form and the tabs move (ProductFormSnapshot.WithFormOf) - the recipe a tab left has
     /// already been applied into the sections by then, and those are measured as they were saved.
@@ -1048,7 +1048,7 @@ public sealed class ProductRecipe : ObservableState
         _usageForm.EditingUsageName = usage.Name;
         SectionFormCapture.ShowSections(_usageForm, usage, Draft);
 
-        // A linked one's lines show too, read-only: they're the Sub-Assemblies screen's. What is this product's is its piece
+        // A linked one's lines show too, read-only: they're the Sub-Recipes screen's. What is this product's is its piece
         // size and its add-ins, which go in the table under them, open if there are any, with its lines that are sections.
         var sectionRows = SectionFormCapture.SectionRows(usage, Draft);
         _usageForm.ShowLines(usage.Lines, usage.IsEditable ? sectionRows : null);
@@ -1061,7 +1061,7 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// A fresh form to add a sub-assembly, in place of any the form had open. It starts in New, and AddUsageCommand
+    /// A fresh form to add a sub-recipe, in place of any the form had open. It starts in New, and AddUsageCommand
     /// sets the way its drop-down item asked for straight after, which starts the form again in it.
     /// </summary>
     private void StartAddingUsage()
@@ -1135,13 +1135,13 @@ public sealed class ProductRecipe : ObservableState
 
     /// <summary>
     /// The recipe as one undo step keeps it (ProductFormSnapshot.Recipe): its sections, the tab showing, whether New
-    /// Sub-Assembly's tab is there, and the section form, the section it edits by its place among the sections.
+    /// Sub-Recipe's tab is there, and the section form, the section it edits by its place among the sections.
     /// </summary>
     internal RecipeSnapshot Capture() => new()
     {
         Usages = [.. UsageEdits],
         SelectedTab = CaptureTabChoice(),
-        HasAddSubAssemblyTab = RecipeTabs.Contains(AddSubAssemblyTab),
+        HasAddSubRecipeTab = RecipeTabs.Contains(AddSubRecipeTab),
         Form = CaptureForm(),
     };
 
@@ -1169,7 +1169,7 @@ public sealed class ProductRecipe : ObservableState
     /// </summary>
     internal void Restore(RecipeSnapshot snapshot)
     {
-        RestoreSections(snapshot.Usages, snapshot.HasAddSubAssemblyTab, snapshot.SelectedTab);
+        RestoreSections(snapshot.Usages, snapshot.HasAddSubRecipeTab, snapshot.SelectedTab);
 
         var form = snapshot.Form;
         _usageForm.IsAddingUsage = form.IsAdding;
@@ -1182,7 +1182,7 @@ public sealed class ProductRecipe : ObservableState
         _choices.RefreshRoles();
 
         _usageForm.EditingUsageRole = form.RoleId is { } roleId ? _usageForm.FormRoleOptions.FirstOrDefault(r => r.Id == roleId) : null;
-        _usageForm.EditingUsageSource = form.SourceKey is { } sourceKey ? _usageForm.LinkableSubAssemblies.FirstOrDefault(o => o.Key == sourceKey) : null;
+        _usageForm.EditingUsageSource = form.SourceKey is { } sourceKey ? _usageForm.LinkableSubRecipes.FirstOrDefault(o => o.Key == sourceKey) : null;
         _usageForm.EditingUsageName = form.Name;
 
         SectionFormCapture.RestoreTables(_usageForm, form, _ingredients, Draft);
@@ -1196,8 +1196,8 @@ public sealed class ProductRecipe : ObservableState
     /// <summary>The tab showing, as an undo step keeps it (RecipeSnapshot.SelectedTab).</summary>
     private RecipeTabChoice? CaptureTabChoice() => SelectedRecipeTab switch
     {
-        SubAssemblyRecipeTab tab => new RecipeTabChoice.Usage(RecipeTabs.OfType<SubAssemblyRecipeTab>().ToList().IndexOf(tab)),
-        AddSubAssemblyRecipeTab => new RecipeTabChoice.AddSubAssembly(),
+        SubRecipeRecipeTab tab => new RecipeTabChoice.Usage(RecipeTabs.OfType<SubRecipeRecipeTab>().ToList().IndexOf(tab)),
+        AddSubRecipeRecipeTab => new RecipeTabChoice.AddSubRecipe(),
         PackagingRecipeTab => new RecipeTabChoice.Packaging(),
         ComponentsRecipeTab => new RecipeTabChoice.Components(),
         null => null,
@@ -1207,23 +1207,23 @@ public sealed class ProductRecipe : ObservableState
     /// An undo's sections and their tabs, put back. The tab is written, not shown (RecipeTabShown): showing it would apply
     /// the form of the tab being moved off, which is the very change being undone.
     /// </summary>
-    private void RestoreSections(IReadOnlyList<ProductUsageEdit> usages, bool hasAddSubAssemblyTab, RecipeTabChoice? tab)
+    private void RestoreSections(IReadOnlyList<ProductUsageEdit> usages, bool hasAddSubRecipeTab, RecipeTabChoice? tab)
     {
         Draft.Restore(usages);
 
-        if (hasAddSubAssemblyTab)
+        if (hasAddSubRecipeTab)
         {
-            InsertAddSubAssemblyTab();
+            InsertAddSubRecipeTab();
         }
         else
         {
-            RecipeTabs.Remove(AddSubAssemblyTab);
+            RecipeTabs.Remove(AddSubRecipeTab);
         }
 
         SelectedRecipeTab = tab switch
         {
-            RecipeTabChoice.Usage(var index) => RecipeTabs.OfType<SubAssemblyRecipeTab>().ElementAtOrDefault(index),
-            RecipeTabChoice.AddSubAssembly => RecipeTabs.Contains(AddSubAssemblyTab) ? AddSubAssemblyTab : null,
+            RecipeTabChoice.Usage(var index) => RecipeTabs.OfType<SubRecipeRecipeTab>().ElementAtOrDefault(index),
+            RecipeTabChoice.AddSubRecipe => RecipeTabs.Contains(AddSubRecipeTab) ? AddSubRecipeTab : null,
             RecipeTabChoice.Packaging => PackagingTab,
             RecipeTabChoice.Components => ComponentsTabIfShown,
             null => null,

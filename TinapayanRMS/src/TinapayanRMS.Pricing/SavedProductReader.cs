@@ -10,16 +10,16 @@ namespace TinapayanRMS.Pricing;
 /// <param name="PackagingLink">What its packaging per piece links, or null for its own lines.</param>
 public sealed record ProductDetail(
     PackagingLink? PackagingLink,
-    IReadOnlyList<ProductSubAssemblyUsage> Usages,
+    IReadOnlyList<ProductSubRecipeUsage> Usages,
     IReadOnlyList<PackagingLine> Lines,
     CostingParameters? Costing,
-    IReadOnlyList<SubAssemblyLine> SubAssemblyLines,
+    IReadOnlyList<SubRecipeLine> SubRecipeLines,
     IReadOnlyList<UsageAddInLine> AddIns)
 {
     /// <summary>Its lines that are others of its sections (UsageSectionLine), each in its section's order; none for most.</summary>
     public IReadOnlyList<UsageSectionLine> SectionUses { get; init; } = [];
 
-    /// <summary>A composite's products, in its Products table's order, each with its recipe and packaging costs as saved; none for a product made of sub-assemblies.</summary>
+    /// <summary>A composite's products, in its Products table's order, each with its recipe and packaging costs as saved; none for a product made of sub-recipes.</summary>
     public IReadOnlyList<SavedComponent> Components { get; init; } = [];
 
     /// <summary>
@@ -65,7 +65,7 @@ public sealed record ProductDetail(
 
 /// <summary>
 /// What one sellable unit of a product brings into a composite at each basis, its materials at their buffered costs and at
-/// their true ones: its recipe cost (the Sub-assemblies figure on its Costing tab), and its packaging cost (the Packaging
+/// their true ones: its recipe cost (the Sub-recipes figure on its Costing tab), and its packaging cost (the Packaging
 /// figure there), which the composite takes only when it includes its products' packaging.
 /// </summary>
 public sealed record ComponentCosts(decimal RecipeBuffered, decimal RecipeUnbuffered, decimal PackagingBuffered, decimal PackagingUnbuffered)
@@ -110,13 +110,13 @@ public sealed record SavedProduct(
     ProductCostSummary Costs,
     CostBasis CostBasis = CostBasis.Buffered)
 {
-    /// <summary>A composite's products, each with its recipe cost; none for a product made of sub-assemblies.</summary>
+    /// <summary>A composite's products, each with its recipe cost; none for a product made of sub-recipes.</summary>
     public IReadOnlyList<SavedComponent> Components { get; init; } = [];
 
     /// <summary>Its bulk packaging, priced, whose share per unit is in its packaging cost; null for a product without.</summary>
     public PricedBulkPackaging? BulkPackaging { get; init; }
 
-    /// <summary>"Linked to Box of 6 (Sub-Assemblies)" while its bulk packaging links a packaging set; null for its own lines, or none.</summary>
+    /// <summary>"Linked to Box of 6 (Sub-Recipes)" while its bulk packaging links a packaging set; null for its own lines, or none.</summary>
     public string? BulkPackagingLinkedTo { get; init; }
 
     /// <summary>
@@ -140,10 +140,10 @@ public sealed record SavedProduct(
 /// </summary>
 public sealed class SavedProductReader(
     IPackagingLinkRepository packagingLinkRepository,
-    IProductSubAssemblyUsageRepository usageRepository,
+    IProductSubRecipeUsageRepository usageRepository,
     IPackagingLineRepository packagingLineRepository,
     ICostingParametersRepository costingParametersRepository,
-    ISubAssemblyLineRepository subAssemblyLineRepository,
+    ISubRecipeLineRepository subRecipeLineRepository,
     IProductRepository productRepository,
     ICostingDefaultsRepository costingDefaultsRepository,
     IUnitOfWork unitOfWork)
@@ -192,7 +192,7 @@ public sealed class SavedProductReader(
         var costingsByProduct = (await costingParametersRepository.GetForProductsAsync(ids, cancellationToken)).ToDictionary(c => c.ProductId);
         var usageLines = await usageRepository.GetLinesForProductsAsync(ids, cancellationToken);
         var usages = await usageRepository.GetForProductsAsync(ids, cancellationToken);
-        var sectionLines = await subAssemblyLineRepository.GetForSubAssembliesAsync([.. usages.Select(u => u.SubAssemblyId).Distinct()], cancellationToken);
+        var sectionLines = await subRecipeLineRepository.GetForSubRecipesAsync([.. usages.Select(u => u.SubRecipeId).Distinct()], cancellationToken);
         var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
         var categoryFigures = await productRepository.GetCategoryFiguresForProductsAsync(ids, cancellationToken);
 
@@ -200,7 +200,7 @@ public sealed class SavedProductReader(
         var productIdByUsage = usages.ToDictionary(u => u.Id, u => u.ProductId);
         var addInsByProduct = usageLines.AddIns.ToLookup(a => productIdByUsage[a.UsageId]);
         var sectionUsesByProduct = usageLines.SectionLines.ToLookup(l => productIdByUsage[l.UsageId]);
-        var sectionLinesBySubAssembly = sectionLines.ToLookup(l => l.SubAssemblyId);
+        var sectionLinesBySubRecipe = sectionLines.ToLookup(l => l.SubRecipeId);
 
         // Each product put together from what was read, a composite's products before it: what one brings is its own
         // costing worked out, at both bases, once however many composites hold it.
@@ -227,7 +227,7 @@ public sealed class SavedProductReader(
                 productUsages,
                 packagingByProduct[productId],
                 costingsByProduct.GetValueOrDefault(productId),
-                [.. productUsages.Select(u => u.SubAssemblyId).Distinct().SelectMany(id => sectionLinesBySubAssembly[id])],
+                [.. productUsages.Select(u => u.SubRecipeId).Distinct().SelectMany(id => sectionLinesBySubRecipe[id])],
                 [.. addInsByProduct[productId]])
             {
                 SectionUses = [.. sectionUsesByProduct[productId]],
@@ -273,8 +273,8 @@ public sealed class SavedProductReader(
     }
 
     /// <summary>
-    /// What one of each product brings into a composite, as it's saved: its recipe (sub-assemblies, ingredients) cost for
-    /// one sellable unit, which is the Sub-assemblies figure on its Costing tab, and its packaging cost, the Packaging figure
+    /// What one of each product brings into a composite, as it's saved: its recipe (sub-recipes, ingredients) cost for
+    /// one sellable unit, which is the Sub-recipes figure on its Costing tab, and its packaging cost, the Packaging figure
     /// there, buffered and unbuffered. A product that's gone is left out.
     /// </summary>
     public async Task<IReadOnlyDictionary<int, ComponentCosts>> ReadComponentCostsAsync(IReadOnlyCollection<int> productIds, CancellationToken cancellationToken)
@@ -302,7 +302,7 @@ public sealed class SavedProductReader(
     {
         var buffered = Build(product, detail, CostBasis.Buffered, materialsById).Costs;
         var unbuffered = Build(product, detail, CostBasis.Unbuffered, materialsById).Costs;
-        return new(buffered.SubAssemblies, unbuffered.SubAssemblies, buffered.Packaging, unbuffered.Packaging);
+        return new(buffered.SubRecipes, unbuffered.SubRecipes, buffered.Packaging, unbuffered.Packaging);
     }
 
     /// <summary>
@@ -400,21 +400,21 @@ public sealed class SavedProductReader(
     /// </summary>
     public static SavedProduct Build(Product product, ProductDetail detail, CostBasis basis, IReadOnlyDictionary<int, RawMaterial>? materialsById)
     {
-        var linesBySubAssembly = detail.SubAssemblyLines.ToLookup(l => l.SubAssemblyId);
+        var linesBySubRecipe = detail.SubRecipeLines.ToLookup(l => l.SubRecipeId);
         var addInsByUsage = detail.AddIns.ToLookup(a => a.UsageId);
         var sectionUsesByUsage = detail.SectionUses.ToLookup(l => l.UsageId);
 
         // Two sections in one role are told apart by their labels, "Dough" beside "Dough: Paste", as the screen tells them.
-        var repeatedRoles = PricedSection.RepeatedRoles(detail.Usages.Select(u => u.SubAssembly!.Role?.Id ?? 0));
+        var repeatedRoles = PricedSection.RepeatedRoles(detail.Usages.Select(u => u.SubRecipe!.Role?.Id ?? 0));
         // A section on another's lines costs that one its grams, and its own pieces come of what's left of it.
         var sections = SectionUses.Apply(
         [
             .. detail.Usages
                 .Select(u =>
                 {
-                    var role = u.SubAssembly!.Role;
+                    var role = u.SubRecipe!.Role;
                     return PricedSection.FromSaved(
-                        u, linesBySubAssembly[u.SubAssemblyId], addInsByUsage[u.Id], sectionUsesByUsage[u.Id], role, product.Name, repeatedRoles.Contains(role?.Id ?? 0), materialsById);
+                        u, linesBySubRecipe[u.SubRecipeId], addInsByUsage[u.Id], sectionUsesByUsage[u.Id], role, product.Name, repeatedRoles.Contains(role?.Id ?? 0), materialsById);
                 })
                 .Order(PricedSection.RecipeOrder),
         ]);

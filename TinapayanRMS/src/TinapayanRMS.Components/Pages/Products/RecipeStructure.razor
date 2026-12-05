@@ -2,8 +2,8 @@
 @inject IJSRuntime JS
 
 @* A product's Recipe Structure: a tab per section (a composite's Products first, then its
-   sub-assemblies, one while a sub-assembly is being added, and Packaging, always), with Add Sub-Assembly's
-   three ways in and Delete Sub-Assembly. Under the tabs, the form for the tab showing. The strip and the heading stay
+   sub-recipes, one while a sub-recipe is being added, and Packaging, always), with Add Sub-Recipe's
+   three ways in and Delete Sub-Recipe. Under the tabs, the form for the tab showing. The strip and the heading stay
    put while the form under them scrolls. A section's tab is dragged onto another of its role's to take its place
    (app.js's watchTabDrag, ProductRecipe.MoveRecipeTab): only one whose role the recipe has another section in carries a
    drag group, the role's id, and its section's key, which the drop names it by. *@
@@ -11,25 +11,25 @@
     <div class="recipe-heading">
         <h2 class="panel-header">Recipe Structure</h2>
         <div class="button-row">
-            <MenuButton CssClass="e-outline" Tooltip="Make a new sub-assembly, or link or copy an existing one, in a tab of its own">
-                <Face><Icon Of="AppIcon.Add" /> <span class="command-label">Add Sub-Assembly</span></Face>
+            <MenuButton CssClass="e-outline" Tooltip="Make a new sub-recipe, or link or copy an existing one, in a tab of its own">
+                <Face><Icon Of="AppIcon.Add" /> <span class="command-label">Add Sub-Recipe</span></Face>
                 <ChildContent>
-                    <ActionButton Icon="AppIcon.Add" Label="New sub-assembly" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.New)"
-                                  Tooltip="Type its lines here. Save keeps it with this product in a product-owned role, otherwise on Sub-Assemblies, linked." />
+                    <ActionButton Icon="AppIcon.Add" Label="New sub-recipe" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.New)"
+                                  Tooltip="Type its lines here. Save keeps it with this product in a product-owned role, otherwise on Sub-Recipes, linked." />
                     <ActionButton Icon="AppIcon.Link" Label="Link an existing one" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Link)"
-                                  Tooltip="Link one from Sub-Assemblies; it follows its changes. Another product's own can only be copied." />
+                                  Tooltip="Link one from Sub-Recipes; it follows its changes. Another product's own can only be copied." />
                     <ActionButton Icon="AppIcon.Copy" Label="Copy an existing one" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Copy)"
                                   Tooltip="Start from an existing one's lines and role. Save keeps it as a new one, named after this product." />
                 </ChildContent>
             </MenuButton>
-            <CommandButton Command="State.Recipe.RemoveUsageCommand" Icon="AppIcon.Delete" Label="Delete Sub-Assembly"
-                           Tooltip="Remove the sub-assembly showing, on Save. This product's own is deleted; a linked one stays on Sub-Assemblies." />
+            <CommandButton Command="State.Recipe.RemoveUsageCommand" Icon="AppIcon.Delete" Label="Delete Sub-Recipe"
+                           Tooltip="Remove the sub-recipe showing, on Save. This product's own is deleted; a linked one stays on Sub-Recipes." />
         </div>
     </div>
 
     @if (!State.Recipe.HasRecipeSections)
     {
-        <p class="caption">Nothing in the recipe yet. Add Sub-Assembly adds a section — a new one, or one linked or copied. Packaging is typed, linked or copied on the Packaging tab.</p>
+        <p class="caption">Nothing in the recipe yet. Add Sub-Recipe adds a section — a new one, or one linked or copied. Packaging is typed, linked or copied on the Packaging tab.</p>
     }
 
     <div @ref="_strip" class="recipe-tabs" role="tablist">
@@ -72,13 +72,13 @@
 
     /// <summary>A section's tab in a role the recipe has another section in: the role's id, which the drag keeps to; null for any other tab.</summary>
     private string? DragGroupOf(RecipeTab tab) =>
-        tab is SubAssemblyRecipeTab { Usage.Role: { } role } && State.Recipe.UsageEdits.Count(u => u.Role?.Id == role.Id) > 1
+        tab is SubRecipeRecipeTab { Usage.Role: { } role } && State.Recipe.UsageEdits.Count(u => u.Role?.Id == role.Id) > 1
             ? role.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : null;
 
     /// <summary>A section's tab that can be dragged: its section's key (ProductUsageEdit.Key), which a drop names it by; null for any other.</summary>
     private string? TabKeyOf(RecipeTab tab) =>
-        DragGroupOf(tab) is not null ? ((SubAssemblyRecipeTab)tab).Usage.Key.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        DragGroupOf(tab) is not null ? ((SubRecipeRecipeTab)tab).Usage.Key.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 
     /// <summary>
     /// A tab dragged onto another of its role's (watchTabDrag), each named by its section's key: it takes that one's place.
@@ -94,9 +94,9 @@
         return Task.CompletedTask;
     }
 
-    private SubAssemblyRecipeTab? TabOf(string key) =>
+    private SubRecipeRecipeTab? TabOf(string key) =>
         long.TryParse(key, System.Globalization.CultureInfo.InvariantCulture, out var id)
-            ? State.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().FirstOrDefault(t => t.Usage.Key == id)
+            ? State.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().FirstOrDefault(t => t.Usage.Key == id)
             : null;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

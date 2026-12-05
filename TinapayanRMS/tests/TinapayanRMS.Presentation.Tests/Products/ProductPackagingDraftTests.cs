@@ -15,7 +15,7 @@ namespace TinapayanRMS.Presentation.Tests.Products;
 /// <summary>
 /// A product's packaging draft on its own, with no database and no screen (docs/adr/0006): random sequences of what a user
 /// does to a saved product's packaging (lines typed, picked, given a unit and taken out, a set linked or a product's
-/// packaging copied in, Make a Copy, Remove Link, Move to Sub-Assemblies, bulk lines and how many a pack holds, a set linked
+/// packaging copied in, Make a Copy, Remove Link, Move to Sub-Recipes, bulk lines and how many a pack holds, a set linked
 /// for the bulk packaging, its Make a Copy and Remove Link), each an undo step, with undos, redos and Saves among them, and
 /// loads that bring fresh copies of the materials, renamed or repriced or not. After every step the draft is where its
 /// history says it is and the dirty check says whether it shows differently from what was last saved; packaging that shows
@@ -114,7 +114,7 @@ public class ProductPackagingDraftTests
         }, iter: 300);
 
     [Test]
-    public void Move_to_Sub_Assemblies_needs_a_line_and_a_link_ends_it()
+    public void Move_to_Sub_Recipes_needs_a_line_and_a_link_ends_it()
     {
         var world = new World(linked: false);
         world.Apply(new RemoveLine(0));
@@ -125,7 +125,7 @@ public class ProductPackagingDraftTests
         world.Draft.IsPackagingMoving.Should().BeFalse();
 
         world.Apply(new AddLine(1, 4));
-        world.Apply(new MoveToSubAssemblies());
+        world.Apply(new MoveToSubRecipes());
         world.Draft.IsPackagingMoving.Should().BeTrue();
         world.Draft.ChangedLink().Should().BeOfType<PackagingLinkDraft.NewSet>();
         world.Draft.ChangedLines().Should().ContainSingle();
@@ -216,7 +216,7 @@ public class ProductPackagingDraftTests
 
     private sealed record RemoveLink : Step;
 
-    private sealed record MoveToSubAssemblies : Step;
+    private sealed record MoveToSubRecipes : Step;
 
     private sealed record LinkBulkSet(int Index) : Step;
 
@@ -255,7 +255,7 @@ public class ProductPackagingDraftTests
         Gen.Int[0, 1].Select(index => (Step)new CopyProduct(index)),
         Gen.Const<Step>(new MakeCopy()),
         Gen.Const<Step>(new RemoveLink()),
-        Gen.Const<Step>(new MoveToSubAssemblies()),
+        Gen.Const<Step>(new MoveToSubRecipes()),
         Gen.Int[0, 1].Select(index => (Step)new LinkBulkSet(index)),
         Gen.Const<Step>(new MakeBulkCopy()),
         Gen.Const<Step>(new RemoveBulkLink()));
@@ -280,7 +280,7 @@ public class ProductPackagingDraftTests
             Draft.Changed += History.RefreshDirty;
 
             // As the form loads a saved product's packaging (ProductForm.ShowDetails): the link, its lines, the bulk packaging.
-            Draft.LoadLink(linked ? new PackagingLink { LinkedSubAssemblyId = SetId, LinkedSubAssembly = new SubAssembly { Id = SetId, Name = "Gift Box Set" } } : null);
+            Draft.LoadLink(linked ? new PackagingLink { LinkedSubRecipeId = SetId, LinkedSubRecipe = new SubRecipe { Id = SetId, Name = "Gift Box Set" } } : null);
             Draft.LoadLines([Saved(61, 0.3m, Metre), Saved(62, 1m)]);
             Draft.LoadBulk(linked ? [] : [Saved(63, 5m)], linked ? null : 6);
             History.MarkClean();
@@ -446,7 +446,7 @@ public class ProductPackagingDraftTests
                 case RemoveLink when draft.IsPackagingLinked:
                     draft.RemoveLink();
                     break;
-                case MoveToSubAssemblies when draft.CanMovePackaging:
+                case MoveToSubRecipes when draft.CanMovePackaging:
                     draft.StartMoving();
                     break;
                 case LinkBulkSet(var index):

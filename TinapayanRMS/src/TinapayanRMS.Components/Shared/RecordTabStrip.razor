@@ -47,7 +47,7 @@
     /// <summary>Keeps a tab open: it's no longer the preview tab (RecordViewState.Keep).</summary>
     [Parameter, EditorRequired] public Action<RecordTab<TForm>> Keep { get; set; } = null!;
 
-    /// <summary>What the strip is called for a screen reader: "Sub-assemblies open".</summary>
+    /// <summary>What the strip is called for a screen reader: "Sub-recipes open".</summary>
     [Parameter] public string Label { get; set; } = "Records open";
 
     protected override void OnInitialized()

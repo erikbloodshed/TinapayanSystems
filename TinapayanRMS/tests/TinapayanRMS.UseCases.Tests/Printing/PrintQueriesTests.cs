@@ -46,8 +46,8 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     {
         var flourId = await AddIngredientAsync("Bread Flour", costPerGram: 0.05m);
         var doughRoleId = await AddRoleAsync("Dough");
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 100m)]);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 200m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 100m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 200m)]);
         var queries = CreateQueries();
         var products = (await queries.ReadListsAsync(Cancellation)).Products;
 
@@ -69,10 +69,10 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             new ProductTagRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
-                new ProductSubAssemblyUsageRepository(factory),
+                new ProductSubRecipeUsageRepository(factory),
                 new PackagingLineRepository(factory),
                 new CostingParametersRepository(factory),
-                new SubAssemblyLineRepository(factory),
+                new SubRecipeLineRepository(factory),
                 new ProductRepository(factory),
                 new CostingDefaultsRepository(factory),
                 CreateUnitOfWork()));

@@ -3,11 +3,11 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 namespace TinapayanRMS.Presentation.Printing;
 
 /// <summary>
-/// The print preview's ticks, as they were last left: Include's Recipe, Costing and Sub-assembly total, and Production
+/// The print preview's ticks, as they were last left: Include's Recipe, Costing and Sub-recipe total, and Production
 /// copy. Kept for the Windows user on this computer, with the lists' open folders (IViewStateStore), since one person
 /// prints for production and another for the office. Recipe and Costing until they're changed, at least one of them
-/// always, as the preview can't clear the last; Sub-assembly total and Production copy off until they're ticked.
-/// Sub-assembly total is the recipe with only its sub-assembly costs, in place of the costing, so ticking it ticks Recipe
+/// always, as the preview can't clear the last; Sub-recipe total and Production copy off until they're ticked.
+/// Sub-recipe total is the recipe with only its sub-recipe costs, in place of the costing, so ticking it ticks Recipe
 /// and clears Costing, and ticking Costing clears it.
 /// </summary>
 public sealed class PrintIncludes(IViewStateStore viewState)
@@ -17,28 +17,29 @@ public sealed class PrintIncludes(IViewStateStore viewState)
 
     private const string RecipePart = "recipe";
     private const string CostingPart = "costing";
-    private const string SubAssemblyTotalPart = "sub-assembly-total";
+    // Stored in the view state by the name it had while sub-recipes were sub-assemblies (before 2026-12-05).
+    private const string SubRecipeTotalPart = "sub-assembly-total";
     private const string ProductionPart = "production";
 
     public bool Recipe
     {
         get => Includes(RecipePart);
-        set => Keep(value, Costing, SubAssemblyTotal, ProductionCopy);
+        set => Keep(value, Costing, SubRecipeTotal, ProductionCopy);
     }
 
     public bool Costing
     {
         get => Includes(CostingPart);
-        set => Keep(Recipe, value, SubAssemblyTotal && !value, ProductionCopy);
+        set => Keep(Recipe, value, SubRecipeTotal && !value, ProductionCopy);
     }
 
     /// <summary>
-    /// The recipe with each sub-assembly's batch cost under its table and the total sub-assembly cost at the end, and no
+    /// The recipe with each sub-recipe's batch cost under its table and the total sub-recipe cost at the end, and no
     /// other cost: instead of the costing.
     /// </summary>
-    public bool SubAssemblyTotal
+    public bool SubRecipeTotal
     {
-        get => Ticked(SubAssemblyTotalPart) && !Costing;
+        get => Ticked(SubRecipeTotalPart) && !Costing;
         set => Keep(Recipe || value, Costing && !value, value, ProductionCopy);
     }
 
@@ -46,7 +47,7 @@ public sealed class PrintIncludes(IViewStateStore viewState)
     public bool ProductionCopy
     {
         get => Ticked(ProductionPart);
-        set => Keep(Recipe, Costing, SubAssemblyTotal, value);
+        set => Keep(Recipe, Costing, SubRecipeTotal, value);
     }
 
     private bool Ticked(string part) => viewState.ReadList(Key)?.Contains(part) ?? false;
@@ -55,7 +56,7 @@ public sealed class PrintIncludes(IViewStateStore viewState)
     private bool Includes(string part) =>
         viewState.ReadList(Key) is { } parts && parts.Any(p => p is RecipePart or CostingPart) ? parts.Contains(part) : true;
 
-    private void Keep(bool recipe, bool costing, bool subAssemblyTotal, bool production)
+    private void Keep(bool recipe, bool costing, bool subRecipeTotal, bool production)
     {
         if (!recipe && !costing)
         {
@@ -73,9 +74,9 @@ public sealed class PrintIncludes(IViewStateStore viewState)
             parts.Add(CostingPart);
         }
 
-        if (subAssemblyTotal)
+        if (subRecipeTotal)
         {
-            parts.Add(SubAssemblyTotalPart);
+            parts.Add(SubRecipeTotalPart);
         }
 
         if (production)

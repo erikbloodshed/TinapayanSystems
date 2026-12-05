@@ -8,7 +8,7 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 /// <summary>
 /// A product as one Save left it, for its version history (ProductVersion.Content): its recipe, packaging, costing and
 /// price, and every material it used with that moment's costs. It points at nothing it can't do without, so a material,
-/// sub-assembly, role or product deleted since leaves it readable; the ids are kept for Restore and for telling sections
+/// sub-recipe, role or product deleted since leaves it readable; the ids are kept for Restore and for telling sections
 /// and lines apart. The name, description and category are kept for display only: they aren't part of a version's
 /// recipe (ProductVersionRules.Changes).
 /// </summary>
@@ -16,9 +16,9 @@ public sealed record ProductVersionContent
 {
     /// <summary>
     /// The shape written today. A later change of shape bumps it, so an old snapshot can still be read. 2: each section
-    /// keeps its label (VersionSection.Label), which 1 read from the sub-assembly's name. 3: the VAT is the shop's
+    /// keeps its label (VersionSection.Label), which 1 read from the sub-recipe's name. 3: the VAT is the shop's
     /// (<see cref="VatPercent"/>), where 2 and before kept the product's own in its costing. 4: a section could go whole into
-    /// another (VersionSection.GoesIntoSubAssemblyId), which before 4 none did. 5: a section can be on another's lines, in
+    /// another (VersionSection.GoesIntoSubRecipeId), which before 4 none did. 5: a section can be on another's lines, in
     /// grams (VersionSection.SectionLines), which replaced 4's; <see cref="FromJson"/> reads a 4 as lines of the whole batch.
     /// 6: a section the others use can be unlocked (VersionSection.IsUnlocked), which before 6 none was, so an older one reads
     /// as locked. 7: a section can have a place among its role's (VersionSection.SortOrder), which before 7 none had, so an
@@ -28,7 +28,7 @@ public sealed record ProductVersionContent
 
     public int Schema { get; init; } = CurrentSchema;
 
-    /// <summary>What the product was called then, which a section's label is read against (SubAssemblyRules.SectionLabel).</summary>
+    /// <summary>What the product was called then, which a section's label is read against (SubRecipeRules.SectionLabel).</summary>
     public string ProductName { get; init; } = string.Empty;
 
     public bool IsComposite { get; init; }
@@ -63,7 +63,7 @@ public sealed record ProductVersionContent
     /// <summary>The VAT it was priced with then: the shop's, or before that its costing's own; 0 when it had none.</summary>
     public decimal VatThen => VatPercent ?? Costing?.VatPercent ?? 0m;
 
-    /// <summary>Its sub-assemblies, in the order they were read.</summary>
+    /// <summary>Its sub-recipes, in the order they were read.</summary>
     public IReadOnlyList<VersionSection> Sections { get; init; } = [];
 
     /// <summary>What its packaging linked, or null for its own lines.</summary>
@@ -72,7 +72,7 @@ public sealed record ProductVersionContent
     /// <summary>The packaging lines it showed: its own, or those its link brought, resolved; then its bulk packaging's (IsBulk).</summary>
     public IReadOnlyList<VersionPackagingLine> PackagingLines { get; init; } = [];
 
-    /// <summary>A composite's products, each with what one of it brought then; none for a product of sub-assemblies.</summary>
+    /// <summary>A composite's products, each with what one of it brought then; none for a product of sub-recipes.</summary>
     public IReadOnlyList<VersionComponent> Components { get; init; } = [];
 
     /// <summary>Every material its lines, add-ins and packaging used, with its costs then.</summary>
@@ -99,20 +99,20 @@ public sealed record ProductVersionContent
     }
 
     /// <summary>
-    /// A schema 4 snapshot's sections that went whole into another (VersionSection.GoesIntoSubAssemblyId) as what they are
+    /// A schema 4 snapshot's sections that went whole into another (VersionSection.GoesIntoSubRecipeId) as what they are
     /// today: a line on that one's of the section's whole batch, its lines, add-ins and whatever went into it, after that
     /// one's lines, or a linked one's add-ins. So a version saved then reads, compares and restores as it costed.
     /// </summary>
     private ProductVersionContent WithFoldsAsLines()
     {
-        if (Sections.All(s => s.GoesIntoSubAssemblyId is null))
+        if (Sections.All(s => s.GoesIntoSubRecipeId is null))
         {
             return this;
         }
 
-        var indexOf = Sections.Select((s, i) => (s.SubAssemblyId, i)).ToDictionary(p => p.SubAssemblyId, p => p.i);
+        var indexOf = Sections.Select((s, i) => (s.SubRecipeId, i)).ToDictionary(p => p.SubRecipeId, p => p.i);
         int? TargetOf(int i) =>
-            Sections[i].GoesIntoSubAssemblyId is { } id && id != Sections[i].SubAssemblyId && indexOf.TryGetValue(id, out var target) ? target : null;
+            Sections[i].GoesIntoSubRecipeId is { } id && id != Sections[i].SubRecipeId && indexOf.TryGetValue(id, out var target) ? target : null;
         var weights = new decimal?[Sections.Count];
         var working = new bool[Sections.Count];
         decimal WholeBatch(int i)
@@ -141,11 +141,11 @@ public sealed record ProductVersionContent
                     var first = section.IsOwn ? section.Lines.Count : section.AddIns.Count;
                     return section with
                     {
-                        GoesIntoSubAssemblyId = null,
+                        GoesIntoSubRecipeId = null,
                         SectionLines =
                         [
                             .. section.SectionLines ?? [],
-                            .. foldedIn.Select((j, n) => new VersionSectionLine(Sections[j].SubAssemblyId, WholeBatch(j), null, first + n)),
+                            .. foldedIn.Select((j, n) => new VersionSectionLine(Sections[j].SubRecipeId, WholeBatch(j), null, first + n)),
                         ],
                     };
                 }),
@@ -169,32 +169,34 @@ public sealed record VersionCosting(
     decimal LaborPercent, decimal OverheadPercent, decimal AdministrativePercent, [property: JsonPropertyName("MarginPercent")] decimal MarkupPercent, decimal? VatPercent = null);
 
 /// <summary>
-/// One sub-assembly in the recipe, as the product used it: its own (<see cref="IsOwn"/>) or linked, at the product's piece
-/// size, with the sub-assembly's lines as they were then and the product's own add-ins on top.
+/// One sub-recipe in the recipe, as the product used it: its own (<see cref="IsOwn"/>) or linked, at the product's piece
+/// size, with the sub-recipe's lines as they were then and the product's own add-ins on top. Its sub-recipe's id and name,
+/// and every other one's id in a snapshot, keep the JSON names they had while sub-recipes were called sub-assemblies
+/// (before 2026-12-05), as every snapshot in the database has them.
 /// </summary>
 /// <param name="Label">
 /// What it went by beside its role in the recipe, "Cheese"; null for one that went by its role alone, and in a snapshot
-/// from before schema 2, which read it from <paramref name="SubAssemblyName"/> instead (<see cref="LabelIn"/>).
+/// from before schema 2, which read it from <paramref name="SubRecipeName"/> instead (<see cref="LabelIn"/>).
 /// </param>
-/// <param name="GoesIntoSubAssemblyId">
-/// Schema 4 only: the sub-assembly of the recipe's other section it went into whole, as that one's <see cref="SubAssemblyId"/>
+/// <param name="GoesIntoSubRecipeId">
+/// Schema 4 only: the sub-recipe of the recipe's other section it went into whole, as that one's <see cref="SubRecipeId"/>
 /// here. Read as a line on that one's (ProductVersionContent.FromJson), and never written since.
 /// </param>
 /// <param name="SectionLines">
 /// The recipe's other sections on its lines, or a linked one's add-ins (UsageSectionLine), each by that one's
-/// <see cref="SubAssemblyId"/> here; null or empty for none, and in every snapshot before schema 5.
+/// <see cref="SubRecipeId"/> here; null or empty for none, and in every snapshot before schema 5.
 /// </param>
 /// <param name="IsUnlocked">
-/// True when the recipe's other sections used it and it was unlocked (ProductSubAssemblyUsage.IsUnlocked); null otherwise,
+/// True when the recipe's other sections used it and it was unlocked (ProductSubRecipeUsage.IsUnlocked); null otherwise,
 /// and in every snapshot before schema 6.
 /// </param>
 /// <param name="SortOrder">
-/// Its place among the recipe's sections of its role (ProductSubAssemblyUsage.SortOrder), once a tab was dragged; null
+/// Its place among the recipe's sections of its role (ProductSubRecipeUsage.SortOrder), once a tab was dragged; null
 /// otherwise, and in every snapshot before schema 7.
 /// </param>
 public sealed record VersionSection(
-    int SubAssemblyId,
-    string SubAssemblyName,
+    [property: JsonPropertyName("SubAssemblyId")] int SubRecipeId,
+    [property: JsonPropertyName("SubAssemblyName")] string SubRecipeName,
     bool IsOwn,
     VersionRole Role,
     UsageAuthoredField AuthoredField,
@@ -202,17 +204,17 @@ public sealed record VersionSection(
     IReadOnlyList<VersionLine> Lines,
     IReadOnlyList<VersionAddIn> AddIns,
     string? Label = null,
-    int? GoesIntoSubAssemblyId = null,
+    [property: JsonPropertyName("GoesIntoSubAssemblyId")] int? GoesIntoSubRecipeId = null,
     IReadOnlyList<VersionSectionLine>? SectionLines = null,
     bool? IsUnlocked = null,
     int? SortOrder = null)
 {
     /// <summary>
     /// What it went by beside its role in <paramref name="productName"/>'s recipe: its <see cref="Label"/>, or in a
-    /// snapshot from before schema 2, what its name gives (SubAssemblyRules.SectionLabel).
+    /// snapshot from before schema 2, what its name gives (SubRecipeRules.SectionLabel).
     /// </summary>
     public string? LabelIn(string productName, int schema) =>
-        schema >= 2 ? Label : SubAssemblyRules.SectionLabel(SubAssemblyName, productName, Role.Name);
+        schema >= 2 ? Label : SubRecipeRules.SectionLabel(SubRecipeName, productName, Role.Name);
 }
 
 public sealed record VersionRole(int Id, string Name, int SortOrder, bool IsPackaging, bool IsProductOwned);
@@ -223,12 +225,12 @@ public sealed record VersionAddIn(int IngredientId, decimal Grams);
 
 /// <summary>
 /// A line of a section that was another of the recipe's sections (UsageSectionLine), by that one's
-/// <see cref="VersionSection.SubAssemblyId"/> in the same snapshot, at its place among the lines (or a linked one's add-ins).
+/// <see cref="VersionSection.SubRecipeId"/> in the same snapshot, at its place among the lines (or a linked one's add-ins).
 /// </summary>
-public sealed record VersionSectionLine(int SubAssemblyId, decimal Grams, decimal? AuthoredBakersPercent, int Position);
+public sealed record VersionSectionLine([property: JsonPropertyName("SubAssemblyId")] int SubRecipeId, decimal Grams, decimal? AuthoredBakersPercent, int Position);
 
-/// <summary>Another product's packaging (<see cref="ProductId"/>) or a packaging set (<see cref="SubAssemblyId"/>), by the name it had.</summary>
-public sealed record VersionPackagingLink(int? ProductId, int? SubAssemblyId, string Name);
+/// <summary>Another product's packaging (<see cref="ProductId"/>) or a packaging set (<see cref="SubRecipeId"/>), by the name it had.</summary>
+public sealed record VersionPackagingLink(int? ProductId, [property: JsonPropertyName("SubAssemblyId")] int? SubRecipeId, string Name);
 
 /// <summary>
 /// A packaging line, its quantity per sellable unit in <see cref="Unit"/> (a standard unit of the material's kind, since

@@ -30,7 +30,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Undoing_a_grams_edit_puts_the_line_and_the_costs_back() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         var line = state.UsageForm.FormLines.Single();
         state.UsageForm.UsageFormTotalWeightText.Should().Be("1,000 g");
 
@@ -94,7 +94,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Undoing_puts_back_a_line_that_was_only_half_filled_in() => UiThread.RunAsync(async () =>
     {
-        var (state, seeded) = await OpenOneSubAssemblyProductAsync();
+        var (state, seeded) = await OpenOneSubRecipeProductAsync();
 
         // An ingredient picked with no grams yet: a legitimate row, and one no constructor can rebuild.
         Edit(state, () => state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = seeded.Ingredients.SugarId }));
@@ -125,8 +125,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // The direct test that the baselines weren't restored: a change undone must leave the database exactly
         // as a change never made would. Restoring _savedRecipe would make Save think the recipe had changed.
-        var (state, seeded) = await OpenOneSubAssemblyProductAsync();
-        var subAssemblyId = await SubAssemblyIdAsync(seeded.ProductId, seeded.DoughRoleId);
+        var (state, seeded) = await OpenOneSubRecipeProductAsync();
+        var subRecipeId = await SubRecipeIdAsync(seeded.ProductId, seeded.DoughRoleId);
 
         Edit(state, () => state.UsageForm.FormLines.Single().Grams = 500m);
         state.TryUndo().Should().BeTrue();
@@ -135,7 +135,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
 
         await using var dbContext = CreateDbContext();
-        var lines = await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == subAssemblyId).ToListAsync(Cancellation);
+        var lines = await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == subRecipeId).ToListAsync(Cancellation);
         lines.Should().ContainSingle().Which.Grams.Should().Be(1000m);
     });
 
@@ -144,7 +144,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // Quantity Required multiplies every cost on the screen, so an undo has to put both back: the typed
         // figure and the summary worked out from it.
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         var costPerPiece = state.Costing.Costs.Material;
         costPerPiece.Should().BeGreaterThan(0m);
 
@@ -164,8 +164,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         // undo takes back both, and puts back the tab the edit was made on with its own form, not Filling's tab over
         // Dough's form with Save still offered.
         var (state, _) = await OpenTwoSectionProductAsync();
-        var dough = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough");
-        var filling = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling");
+        var dough = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough");
+        var filling = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling");
 
         state.Recipe.PickRecipeTab(dough);
         Edit(state, () => state.UsageForm.TypeWeightPerPiece(75m));
@@ -195,8 +195,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         // Typing no step holds, as an undo can put back: the apply on leaving is a step of its own, and its undo shows
         // the form it applied, still typed, on that form's tab.
         var (state, _) = await OpenTwoSectionProductAsync();
-        var dough = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough");
-        var filling = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling");
+        var dough = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough");
+        var filling = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling");
 
         state.Recipe.PickRecipeTab(dough);
         state.UsageForm.TypeWeightPerPiece(75m);
@@ -217,8 +217,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         // Leaving a tab applies its form, which closes it, and a form closed isn't an edit: only the section it
         // applied is, and nothing was typed.
         var (state, _) = await OpenTwoSectionProductAsync();
-        var dough = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough");
-        var filling = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling");
+        var dough = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough");
+        var filling = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling");
 
         state.Recipe.PickRecipeTab(filling);
         state.Recipe.PickRecipeTab(dough);
@@ -237,14 +237,14 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
         recorder.BeginUndoStep();
-        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough"));
+        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough"));
         recorder.EndUndoStep();
 
         state.History.CanUndo.Should().BeFalse("the form opening on the tab picked isn't an edit");
 
         // And a field still holding the cursor after the change records what's typed into it next.
         recorder.BeginUndoStep();
-        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling"));
+        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling"));
         state.UsageForm.TypeWeightPerPiece(12m);
         recorder.EndUndoStep();
 
@@ -260,8 +260,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         // Guards the bookkeeping a restore does by hand: RecipeTabShown is skipped while the tab is put back,
         // and it's the only other thing that records which tab's form is open.
         var (state, _) = await OpenTwoSectionProductAsync();
-        var dough = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough");
-        var filling = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling");
+        var dough = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough");
+        var filling = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling");
 
         state.Recipe.PickRecipeTab(dough);
         Edit(state, () => state.UsageForm.TypeWeightPerPiece(75m));
@@ -279,20 +279,20 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task Undoing_Add_Sub_Assembly_takes_its_tab_away_and_puts_the_previous_form_back() => UiThread.RunAsync(async () =>
+    public Task Undoing_Add_Sub_Recipe_takes_its_tab_away_and_puts_the_previous_form_back() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         var tabsBefore = state.Recipe.RecipeTabs.Count;
         var linesBefore = state.UsageForm.FormLines.Count;
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
-        state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.AddSubAssemblyTab);
+        state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.AddSubRecipeTab);
 
         state.TryUndo().Should().BeTrue();
 
-        state.Recipe.RecipeTabs.Should().NotContain(state.Recipe.AddSubAssemblyTab);
+        state.Recipe.RecipeTabs.Should().NotContain(state.Recipe.AddSubRecipeTab);
         state.Recipe.RecipeTabs.Should().HaveCount(tabsBefore);
-        state.Recipe.SelectedRecipeTab.Should().BeOfType<SubAssemblyRecipeTab>();
+        state.Recipe.SelectedRecipeTab.Should().BeOfType<SubRecipeRecipeTab>();
         state.UsageForm.FormLines.Should().HaveCount(linesBefore, "the form the add replaced is back with its lines");
     });
 
@@ -300,7 +300,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     public Task Undoing_a_removed_section_puts_it_back_with_its_tab() => UiThread.RunAsync(async () =>
     {
         var (state, _) = await OpenTwoSectionProductAsync();
-        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling"));
+        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling"));
 
         await state.Recipe.RemoveUsageCommand.ExecuteAsync();
         state.Recipe.UsageEdits.Should().ContainSingle();
@@ -309,19 +309,19 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.Recipe.UsageEdits.Should().HaveCount(2);
         state.Recipe.UsageEdits.Select(u => u.RoleName).Should().Equal("Dough", "Filling");
-        state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().Should().HaveCount(2, "the tabs follow the sections");
+        state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().Should().HaveCount(2, "the tabs follow the sections");
     });
 
     [Test]
     public Task The_tabs_stay_in_step_with_the_sections_across_an_undo() => UiThread.RunAsync(async () =>
     {
         var (state, _) = await OpenTwoSectionProductAsync();
-        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First());
+        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First());
 
         await state.Recipe.RemoveUsageCommand.ExecuteAsync();
         state.TryUndo().Should().BeTrue();
 
-        var tabs = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().ToList();
+        var tabs = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().ToList();
         tabs.Should().HaveCount(state.Recipe.UsageEdits.Count);
         for (var i = 0; i < tabs.Count; i++)
         {
@@ -335,7 +335,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_step_that_changes_nothing_is_not_recorded() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         var recorder = (IUndoRecorder)state;
 
         // Opened and closed with nothing done, as a cell clicked into and left alone would be.
@@ -353,7 +353,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // Two sections in one role and neither named: the apply is refused, and a refusal changes only the
         // message and whether the add-ins table is open, neither of which is an edit.
-        var (state, seeded) = await OpenOneSubAssemblyProductAsync();
+        var (state, seeded) = await OpenOneSubRecipeProductAsync();
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
         state.UsageForm.PickRole(state.UsageForm.FormRoleOptions.First(r => r.Name == "Dough"));
@@ -361,7 +361,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         state.UsageForm.TypeWeightPerPiece(20m);
 
         var stepsBefore = state.History.CanUndo;
-        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First());
+        state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First());
 
         state.ErrorMessage.Should().StartWith("This recipe has more than one Dough without a name");
         state.History.CanUndo.Should().Be(stepsBefore, "a refusal changed nothing to take back");
@@ -372,7 +372,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // A LoadCommand landing between a field taking the cursor and losing it swaps in freshly priced
         // ingredients. Capturing them by id rather than by reference is what keeps that from reading as a change.
-        var (state, seeded) = await OpenOneSubAssemblyProductAsync();
+        var (state, seeded) = await OpenOneSubRecipeProductAsync();
         var recorder = (IUndoRecorder)state;
 
         recorder.BeginUndoStep();
@@ -387,7 +387,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task The_history_goes_when_the_form_stops_being_the_one_it_recorded() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
 
         Edit(state, () => state.EditingName = "Renamed");
         state.History.CanUndo.Should().BeTrue();
@@ -412,7 +412,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // Revert reads the product back from the database, so the steps recorded against the form it replaced
         // would put back a form that no longer matches what Save compares against.
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
 
         Edit(state, () => state.EditingName = "Renamed");
@@ -436,7 +436,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // The other branch: nothing is selected, so there is nothing to read back and a new product goes back
         // to being a blank one.
-        var (state, seeded) = await OpenOneSubAssemblyProductAsync();
+        var (state, seeded) = await OpenOneSubRecipeProductAsync();
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
 
         await state.NewCommand.ExecuteAsync();
@@ -460,7 +460,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Revert_turned_down_at_the_prompt_leaves_the_form_and_its_history_alone() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(false));
 
         Edit(state, () => state.EditingName = "Renamed");
@@ -476,7 +476,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Save_is_not_offered_until_the_form_is_changed() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
 
         state.History.IsDirty.Should().BeFalse("the load itself isn't a change");
         CanSave(state).Should().BeFalse();
@@ -493,8 +493,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         // Each tab opens its section's form over the previous one, so the form holds different values without
         // anything having been edited. What Save measures against follows the form through (RebaseSettledForm).
         var (state, _) = await OpenTwoSectionProductAsync();
-        var dough = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Dough");
-        var filling = state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().First(t => t.Header == "Filling");
+        var dough = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough");
+        var filling = state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Filling");
 
         state.Recipe.PickRecipeTab(dough);
         CanSave(state).Should().BeFalse();
@@ -522,8 +522,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         var cheeseId = await AddIngredientAsync("Cheese", costPerGram: 0.4m);
         var cheeseRollId = await AddProductAsync("Cheese Roll");
         await SaveRecipeAsync(cheeseRollId, new RecipeDraft(
-            [new NewSubAssemblyDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+            [new NewSubRecipeDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
+        var (state, _) = await OpenOneSubRecipeProductAsync();
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(mode);
         state.UsageForm.EditingUsageMode.Should().Be(mode);
@@ -536,14 +536,14 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         CanSave(state).Should().BeFalse("the form is still empty");
 
         // Picking what to link or copy is an entry, though.
-        Edit(state, () => state.UsageForm.PickSource(state.UsageForm.LinkableSubAssemblies.First()));
+        Edit(state, () => state.UsageForm.PickSource(state.UsageForm.LinkableSubRecipes.First()));
         CanSave(state).Should().BeTrue();
     });
 
     [Test]
     public Task Save_stops_being_offered_once_the_change_is_taken_back() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         Edit(state, () => state.EditingName = "Renamed");
         CanSave(state).Should().BeTrue();
 
@@ -555,7 +555,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Save_stops_being_offered_once_it_has_written() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         Edit(state, () => state.EditingName = "Renamed");
 
         await state.SaveCommand.ExecuteAsync();
@@ -572,7 +572,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // What's typed into a cell doesn't reach the line until the edit ends, and the click that saves is the
         // click that ends it - a Save disabled under the cursor would swallow it.
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         var recorder = (IUndoRecorder)state;
 
         recorder.IsEditPending = true;
@@ -602,7 +602,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     public Task Showing_the_tab_again_is_not_something_to_save() => UiThread.RunAsync(async () =>
     {
         // LoadCommand runs every time the tab is shown; it only merges in fresh data and re-points the pickers.
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
 
         await state.LoadCommand.ExecuteAsync();
 
@@ -623,7 +623,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         var linked = state.Recipe.UsageEdits.Single();
         linked.IsLinked.Should().BeTrue();
-        linked.SubAssemblyId.Should().Be(doughId);
+        linked.SubRecipeId.Should().Be(doughId);
         CanSave(state).Should().BeFalse("the recipe links the dough again, as saved, and its form shows it as it was");
 
         state.TryRedo().Should().BeTrue();
@@ -632,17 +632,17 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task Undoing_Move_to_Sub_Assemblies_keeps_it_the_products_own_and_stops_offering_Save() => UiThread.RunAsync(async () =>
+    public Task Undoing_Move_to_Sub_Recipes_keeps_it_the_products_own_and_stops_offering_Save() => UiThread.RunAsync(async () =>
     {
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 1, isProductOwned: true);
         var cheeseId = await AddIngredientAsync("Cheese", costPerGram: 0.4m);
         var productId = await AddProductAsync("Cheese Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
+            [new NewSubRecipeDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
         var state = await OpenAsync(productId, vm => vm.UsageForm.FormLines.Count == 1);
         state.UsageForm.IsEditingOwnedUsage.Should().BeTrue();
 
-        await state.Recipe.MoveToSubAssembliesCommand.ExecuteAsync(state.UsageForm.EditingUsage!);
+        await state.Recipe.MoveToSubRecipesCommand.ExecuteAsync(state.UsageForm.EditingUsage!);
         state.Recipe.UsageEdits.Single().IsReleasing.Should().BeTrue();
         CanSave(state).Should().BeTrue();
 
@@ -665,7 +665,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         await MadeCategoryIdAsync();
         var productId = await AddProductAsync("Cheese Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
+            [new NewSubRecipeDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 10m)], []));
         var state = await OpenAsync(productId, vm => vm.UsageForm.FormLines.Count == 1);
         state.Recipe.PromptForMadeIngredient.RegisterHandler(interaction => interaction.SetOutput(new ChoicePromptResult("Cheese Filling", 0)));
 
@@ -703,7 +703,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         // The other half of taking the settled form back from when the step was taken: it's the form as the
         // section showed, not as it was typed into, so typing an undo puts back still counts as a change.
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.TypeWeightPerPiece(70m);
 
         Edit(state, () => state.EditingName = "Renamed");
@@ -733,26 +733,26 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     private sealed record Seeded(int ProductId, int DoughRoleId, SeededIngredients Ingredients);
 
     /// <summary>A saved product with one Dough of 1,000 g of flour, opened with its form showing.</summary>
-    private async Task<(ProductForm State, Seeded Seeded)> OpenOneSubAssemblyProductAsync()
+    private async Task<(ProductForm State, Seeded Seeded)> OpenOneSubRecipeProductAsync()
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)], []));
+            [new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)], []));
 
         var state = await OpenAsync(productId, vm => vm.UsageForm.FormLines.Count == 1);
         return (state, new Seeded(productId, doughRoleId, new SeededIngredients(flourId, sugarId)));
     }
 
-    /// <summary>A product linking House Dough from the Sub-Assemblies screen (1,000 g of flour), opened with its form showing.</summary>
+    /// <summary>A product linking House Dough from the Sub-Recipes screen (1,000 g of flour), opened with its form showing.</summary>
     private async Task<(ProductForm State, int DoughId)> OpenLinkedDoughProductAsync()
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var doughId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 50m)]));
 
@@ -769,7 +769,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m), (sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m), (sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 50m),
             ],
             []));
 
@@ -788,8 +788,8 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
-                new NewSubAssemblyDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
             ],
             []));
         if (withPackaging)

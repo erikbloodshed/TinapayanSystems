@@ -8,7 +8,7 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// stored, in dependency order and one transaction. A safety net, not part of any save: the cascade commits with the save
 /// that causes it, so a stored cost can only go wrong through a change made outside the app.
 /// Purchased materials aren't touched: their cost comes straight from their own saved prices. Nothing else is stored to
-/// put right: sub-assemblies and products are costed from their lines as they're read.
+/// put right: sub-recipes and products are costed from their lines as they're read.
 /// </summary>
 public sealed class CostRecalculator(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory) : ICostRecalculator
 {

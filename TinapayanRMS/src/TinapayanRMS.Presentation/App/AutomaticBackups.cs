@@ -179,11 +179,11 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
             LastProof = $"On {now:MMMM d, yyyy}, the backup of {newest.TakenAt:MMMM d 'at' h:mm tt} was restored into a scratch copy in full: "
-                + $"{proof.RawMaterials:N0} raw materials, {proof.SubAssemblies:N0} sub-assemblies and {proof.Products:N0} products.";
+                + $"{proof.RawMaterials:N0} raw materials, {proof.SubRecipes:N0} sub-recipes and {proof.Products:N0} products.";
             LastProofProblem = null;
             _logger.Information(
-                "Proved the backup {Path}: restored with {Updates} updates, {RawMaterials} raw materials, {SubAssemblies} sub-assemblies and {Products} products",
-                newest.Path, proof.Updates, proof.RawMaterials, proof.SubAssemblies, proof.Products);
+                "Proved the backup {Path}: restored with {Updates} updates, {RawMaterials} raw materials, {SubRecipes} sub-recipes and {Products} products",
+                newest.Path, proof.Updates, proof.RawMaterials, proof.SubRecipes, proof.Products);
             return proof;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

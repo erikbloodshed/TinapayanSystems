@@ -24,7 +24,7 @@ public class PriceSimulatorUseCasesTests(DatabaseFixture fixture) : PersistenceT
             .SetAsync(flourId, [new RawMaterialBrandPrice { RawMaterialId = flourId, Brand = "Wellington", Price = 1200m }], Cancellation);
         var custardId = await AddMadeIngredientAsync("Custard Filling", [(flourId, 200m)]);
         var doughRoleId = await AddRoleAsync("Dough");
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 100m)]);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 100m)]);
 
         var read = await CreateQueries().ReadAsync(Cancellation);
 
@@ -62,10 +62,10 @@ public class PriceSimulatorUseCasesTests(DatabaseFixture fixture) : PersistenceT
             new ProductRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
-                new ProductSubAssemblyUsageRepository(factory),
+                new ProductSubRecipeUsageRepository(factory),
                 new PackagingLineRepository(factory),
                 new CostingParametersRepository(factory),
-                new SubAssemblyLineRepository(factory),
+                new SubRecipeLineRepository(factory),
                 new ProductRepository(factory),
                 new CostingDefaultsRepository(factory),
                 CreateUnitOfWork()),

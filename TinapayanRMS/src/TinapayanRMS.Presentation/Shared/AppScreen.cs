@@ -7,7 +7,7 @@ namespace TinapayanRMS.Presentation.Shared;
 public enum AppScreen
 {
     RawMaterials,
-    SubAssemblies,
+    SubRecipes,
     Products,
     Reports,
     PriceSimulator,

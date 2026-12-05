@@ -47,7 +47,7 @@ public static class VimCommandLine
         new("edit", 1, VimCommandKind.Open, default, true, ":e name", "Open the one whose name matches, from the screen's list"),
         new("revert", 3, VimCommandKind.Revert, default, false, ":revert", "Throw away the changes since the last Save (Products)"),
         new("raw", 2, VimCommandKind.Screen, AppScreen.RawMaterials, false, ":raw", "Raw Materials"),
-        new("sub", 3, VimCommandKind.Screen, AppScreen.SubAssemblies, false, ":sub", "Sub-Assemblies"),
+        new("sub", 3, VimCommandKind.Screen, AppScreen.SubRecipes, false, ":sub", "Sub-Recipes"),
         new("products", 3, VimCommandKind.Screen, AppScreen.Products, false, ":products", "Products"),
         new("reports", 3, VimCommandKind.Screen, AppScreen.Reports, false, ":reports", "Reports"),
         new("simulator", 2, VimCommandKind.Screen, AppScreen.PriceSimulator, false, ":simulator", "Price Simulator"),

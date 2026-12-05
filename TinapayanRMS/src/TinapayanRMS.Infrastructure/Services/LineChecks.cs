@@ -5,7 +5,7 @@ namespace TinapayanRMS.Infrastructure.Services;
 
 /// <summary>
 /// The checks every write of a recipe's or a packaging's lines makes of what they name, before they're written, on the
-/// caller's context: a sub-assembly's lines, a usage's add-ins, a made ingredient's add-ins, a product's packaging lines
+/// caller's context: a sub-recipe's lines, a usage's add-ins, a made ingredient's add-ins, a product's packaging lines
 /// and a packaging set's.
 /// </summary>
 internal static class LineChecks

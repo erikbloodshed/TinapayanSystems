@@ -1,6 +1,6 @@
 # TinapayanRMS
 
-Recipe management and costing for Tinapayan Festival Bakeshoppe. The app tracks raw material prices. When a price changes, it carries the change up through made ingredients and sub-assemblies to every product's cost and selling price.
+Recipe management and costing for Tinapayan Festival Bakeshoppe. The app tracks raw material prices. When a price changes, it carries the change up through made ingredients and sub-recipes to every product's cost and selling price.
 
 ## Using the app
 

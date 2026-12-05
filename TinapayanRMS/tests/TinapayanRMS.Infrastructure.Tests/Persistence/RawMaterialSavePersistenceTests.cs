@@ -36,11 +36,11 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
     private static RawMaterial PurchasedIngredient(string name, int categoryId, int id = 0) =>
         new() { Id = id, Name = name, Type = RawMaterialType.Ingredient, CategoryId = categoryId, Source = RawMaterialSource.Purchased };
 
-    private static RawMaterial MadeIngredient(string name, int categoryId, decimal weightLossPercent, int subAssemblyId, int id = 0) =>
+    private static RawMaterial MadeIngredient(string name, int categoryId, decimal weightLossPercent, int subRecipeId, int id = 0) =>
         new()
         {
             Id = id, Name = name, Type = RawMaterialType.Ingredient, CategoryId = categoryId, Source = RawMaterialSource.Made,
-            WeightLossPercent = weightLossPercent, SubAssemblyId = subAssemblyId,
+            WeightLossPercent = weightLossPercent, SubRecipeId = subRecipeId,
         };
 
     [Test]
@@ -107,7 +107,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
     }
 
     [Test]
-    public async Task A_new_made_ingredient_is_saved_with_its_sub_assembly_and_add_ins_and_costed_from_them()
+    public async Task A_new_made_ingredient_is_saved_with_its_sub_recipe_and_add_ins_and_costed_from_them()
     {
         var categoryId = await SeedCategoryAsync();
         var madeCategoryId = await MadeCategoryIdAsync();

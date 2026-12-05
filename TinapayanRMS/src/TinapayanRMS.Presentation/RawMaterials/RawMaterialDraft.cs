@@ -29,7 +29,7 @@ public sealed record RawMaterialLists(
     IReadOnlyList<RawMaterialCategory> Categories,
     IReadOnlyList<RawMaterial> Ingredients,
     IReadOnlyList<UnitOfMeasure> UnitsOfMeasure,
-    ObservableCollection<SubAssembly> SubAssemblies,
+    ObservableCollection<SubRecipe> SubRecipes,
     RawMaterialSuppliers Suppliers);
 
 /// <summary>The checks a draft's tables run on each row as Save reads them (IRawMaterialEditor's).</summary>
@@ -61,7 +61,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
         // The parts, each its own subscriptions to what it holds alone; what reaches from one to another is below.
         PurchaseCost = new RawMaterialPurchaseCost(this, lists.UnitsOfMeasure, lists.Suppliers, checks.BrandPrice, _updates);
-        Recipe = new RawMaterialRecipe(this, lists.Ingredients, lists.SubAssemblies);
+        Recipe = new RawMaterialRecipe(this, lists.Ingredients, lists.SubRecipes);
 
         // Every change to anything the draft holds, its tables' cells included, moves its version: what's worked out from
         // the whole draft (whether there's anything to save) hears of it here, in one place. Grams typed into an add-in, or
@@ -97,7 +97,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     /// <summary>The Cost Setup tab: the brand prices, the buffered cost and its target, and the header's saved costs.</summary>
     public RawMaterialPurchaseCost PurchaseCost { get; }
 
-    /// <summary>A made ingredient's recipe: the sub-assembly it's made from, its lines, the add-ins, and the batch's totals.</summary>
+    /// <summary>A made ingredient's recipe: the sub-recipe it's made from, its lines, the add-ins, and the batch's totals.</summary>
     public RawMaterialRecipe Recipe { get; }
 
     /// <summary>A count that any change to the draft moves, its tables and their cells included.</summary>
@@ -283,7 +283,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     public bool IsEditingPackaging => Type == RawMaterialType.Packaging;
 
-    /// <summary>A made ingredient: it has a sub-assembly, add-ins and a weight loss percent instead of a purchase price.</summary>
+    /// <summary>A made ingredient: it has a sub-recipe, add-ins and a weight loss percent instead of a purchase price.</summary>
     public bool IsEditingMade => Type == RawMaterialType.Ingredient && Source == RawMaterialSource.Made;
 
     /// <summary>A linked ingredient: its cost is a share of another ingredient's, instead of a price or a BOM.</summary>
@@ -310,8 +310,8 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         WeightLossPercent = material.WeightLossPercent;
         Allergens = material.Allergens;
         TolerancePercent = material.TolerancePercent;
-        Recipe.IsChangingSubAssembly = false;
-        Recipe.SubAssembly = Recipe.SubAssemblyOptions.FirstOrDefault(s => s.Id == material.SubAssemblyId);
+        Recipe.IsChangingSubRecipe = false;
+        Recipe.SubRecipe = Recipe.SubRecipeOptions.FirstOrDefault(s => s.Id == material.SubRecipeId);
         LinkedTo = _lists.Ingredients.FirstOrDefault(m => m.Id == material.LinkedToId);
         WeightSharePercent = material.WeightSharePercent;
         CostSharePercent = material.CostSharePercent;
@@ -343,8 +343,8 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         ChangeSource(source);
         Category = _lists.Categories.FirstOrDefault(c => c.Id == categoryId && c.Type == RawMaterialRules.CategoryTypeFor(type, source));
 
-        Recipe.IsChangingSubAssembly = false;
-        Recipe.SubAssembly = null;
+        Recipe.IsChangingSubRecipe = false;
+        Recipe.SubRecipe = null;
         LinkedTo = null;
         WeightSharePercent = null;
         CostSharePercent = null;
@@ -383,14 +383,14 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
     /// <summary>
     /// A load's fresh copies taken in place of what the draft refers to, by id, nothing typed changed (ADR 0007): the category,
-    /// the linked-to ingredient, the sub-assembly picked, the base unit and the add-ins' ingredients, so a rename or a new
+    /// the linked-to ingredient, the sub-recipe picked, the base unit and the add-ins' ingredients, so a rename or a new
     /// price elsewhere shows. The view's lists are merged already.
     /// </summary>
-    public void Rebase(int? categoryId, int? linkedToId, int? subAssemblyId, int? baseUnitId)
+    public void Rebase(int? categoryId, int? linkedToId, int? subRecipeId, int? baseUnitId)
     {
         Category = _lists.Categories.FirstOrDefault(c => c.Id == categoryId);
         LinkedTo = _lists.Ingredients.FirstOrDefault(m => m.Id == linkedToId);
-        Recipe.SubAssembly = Recipe.SubAssemblyOptions.FirstOrDefault(s => s.Id == subAssemblyId);
+        Recipe.SubRecipe = Recipe.SubRecipeOptions.FirstOrDefault(s => s.Id == subRecipeId);
         BaseUnit = _lists.UnitsOfMeasure.FirstOrDefault(u => u.Id == baseUnitId);
 
         Recipe.ResolveAddIns();
@@ -417,7 +417,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         WeightLossPercent = WeightLossPercent,
         Allergens = Allergens,
         TolerancePercent = TolerancePercent,
-        SubAssemblyId = Recipe.SubAssembly?.Id,
+        SubRecipeId = Recipe.SubRecipe?.Id,
         LinkedToId = LinkedTo?.Id,
         WeightSharePercent = WeightSharePercent,
         CostSharePercent = CostSharePercent,
@@ -453,8 +453,8 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             WeightLossPercent = snapshot.WeightLossPercent;
             Allergens = snapshot.Allergens;
             TolerancePercent = snapshot.TolerancePercent;
-            Recipe.IsChangingSubAssembly = false;
-            Recipe.SubAssembly = snapshot.SubAssemblyId is { } subAssemblyId ? Recipe.SubAssemblyOptions.FirstOrDefault(s => s.Id == subAssemblyId) : null;
+            Recipe.IsChangingSubRecipe = false;
+            Recipe.SubRecipe = snapshot.SubRecipeId is { } subRecipeId ? Recipe.SubRecipeOptions.FirstOrDefault(s => s.Id == subRecipeId) : null;
             LinkedTo = snapshot.LinkedToId is { } linkedToId ? _lists.Ingredients.FirstOrDefault(m => m.Id == linkedToId) : null;
             WeightSharePercent = snapshot.WeightSharePercent;
             CostSharePercent = snapshot.CostSharePercent;
@@ -507,7 +507,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             WeightLossPercent = source == RawMaterialSource.Made ? WeightLossPercent ?? 0m : null,
             Allergens = Type == RawMaterialType.Ingredient ? Allergens : Allergens.None,
             TolerancePercent = Type == RawMaterialType.Ingredient ? TolerancePercent : null,
-            SubAssemblyId = source == RawMaterialSource.Made ? Recipe.SubAssembly?.Id : null,
+            SubRecipeId = source == RawMaterialSource.Made ? Recipe.SubRecipe?.Id : null,
             LinkedToId = source == RawMaterialSource.Linked ? LinkedTo?.Id : null,
             WeightSharePercent = source == RawMaterialSource.Linked ? WeightSharePercent : null,
             CostSharePercent = source == RawMaterialSource.Linked ? CostSharePercent : null,

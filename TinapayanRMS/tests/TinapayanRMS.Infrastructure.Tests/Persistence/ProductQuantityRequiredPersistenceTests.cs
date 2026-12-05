@@ -89,7 +89,7 @@ public class ProductQuantityRequiredPersistenceTests(DatabaseFixture fixture) : 
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (sourceId, _) = await AddProductWithSubAssemblyAsync("Ensaymada Box of 8", roleId, [(flourId, 1000m)]);
+        var (sourceId, _) = await AddProductWithSubRecipeAsync("Ensaymada Box of 8", roleId, [(flourId, 1000m)]);
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.Products.SingleAsync(p => p.Id == sourceId, Cancellation)).QuantityRequired = 8;
@@ -118,25 +118,25 @@ public class ProductQuantityRequiredPersistenceTests(DatabaseFixture fixture) : 
         var bagId = await AddPackagingAsync("Cello Bag", 0.25m, packagingCategoryId);
         var boxId = await AddPackagingAsync("8-Piece Box", 12m, packagingCategoryId);
 
-        var (singleId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Ensaymada Box of 8 Packaging", RoleId = packagingRoleId },
+        var (singleId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Ensaymada Box of 8 Packaging", RoleId = packagingRoleId },
             [(bagId, null, 8m), (boxId, null, 1m)],
             Cancellation);
 
         var variantId = await CreateCloner().CreateVariantAsync(singleId, "Ensaymada Box of 8", Cancellation);
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(variantId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(variantId, setId, Cancellation);
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.Products.SingleAsync(p => p.Id == variantId, Cancellation)).QuantityRequired = 8;
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
-        var usages = await new ProductSubAssemblyUsageRepository(CreateDbContextFactory()).GetForProductAsync(variantId, Cancellation);
+        var usages = await new ProductSubRecipeUsageRepository(CreateDbContextFactory()).GetForProductAsync(variantId, Cancellation);
         List<decimal> usageCosts = [];
         foreach (var u in usages)
         {
-            var (totalWeight, totalCost) = await SubAssemblyTotalsAsync(u.SubAssemblyId);
+            var (totalWeight, totalCost) = await SubRecipeTotalsAsync(u.SubRecipeId);
             var (weightPerPiece, _) = ProductRules.ResolvePieceSize(u.AuthoredField, u.AuthoredValue, totalWeight);
             usageCosts.Add(ProductRules.CalculateUsageCostPerPiece(totalCost, weightPerPiece, totalWeight));
         }

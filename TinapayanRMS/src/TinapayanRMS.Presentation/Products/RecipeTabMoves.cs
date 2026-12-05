@@ -15,8 +15,8 @@ internal static class RecipeTabMoves
 {
     /// <summary>Whether <paramref name="tab"/> can take <paramref name="onto"/>'s place: two sections' tabs, of one role.</summary>
     public static bool CanMove(RecipeTab tab, RecipeTab onto) =>
-        tab is SubAssemblyRecipeTab { Usage: var moving }
-        && onto is SubAssemblyRecipeTab { Usage: var target }
+        tab is SubRecipeRecipeTab { Usage: var moving }
+        && onto is SubRecipeRecipeTab { Usage: var target }
         && !ReferenceEquals(moving, target)
         && moving.Role is { } role
         && target.Role?.Id == role.Id;
@@ -29,8 +29,8 @@ internal static class RecipeTabMoves
             return;
         }
 
-        var moving = ((SubAssemblyRecipeTab)tab).Usage;
-        var target = ((SubAssemblyRecipeTab)onto).Usage;
+        var moving = ((SubRecipeRecipeTab)tab).Usage;
+        var target = ((SubRecipeRecipeTab)onto).Usage;
         recorder.AsUndoStep(() => Move(sections, moving, target));
     }
 

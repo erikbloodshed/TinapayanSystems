@@ -79,7 +79,7 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
     public static string UrlOf(AppScreen screen) => screen switch
     {
         AppScreen.RawMaterials => "raw-materials",
-        AppScreen.SubAssemblies => "sub-assemblies",
+        AppScreen.SubRecipes => "sub-recipes",
         AppScreen.Products => "products",
         AppScreen.Reports => "reports",
         AppScreen.PriceSimulator => "price-simulator",

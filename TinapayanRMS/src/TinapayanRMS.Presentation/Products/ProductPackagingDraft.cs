@@ -20,7 +20,7 @@ public interface IProductPackagingDraftHost
 
 /// <summary>
 /// A product's packaging as its form edits it (ADR 0002): the lines for each piece, typed in or what they link (a packaging
-/// set on the Sub-Assemblies screen, or another product's packaging), a Move to Sub-Assemblies waiting for Save, its bulk
+/// set on the Sub-Recipes screen, or another product's packaging), a Move to Sub-Recipes waiting for Save, its bulk
 /// packaging (a box several units share, typed in or a packaging set it links, with how many it holds), and the packaging
 /// last loaded, which Save compares against.
 /// It holds the rules that follow an edit (what a link or a move does to the lines and to Save), its undo share
@@ -200,8 +200,8 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     private bool _isPackagingMoving;
     /// <summary>
-    /// Move to Sub-Assemblies was pressed: Save puts the product's own lines on the Sub-Assemblies screen as a packaging set,
-    /// and links it. They're still typed into until then, and the tab's "Moves to Sub-Assemblies on Save" badge says so.
+    /// Move to Sub-Recipes was pressed: Save puts the product's own lines on the Sub-Recipes screen as a packaging set,
+    /// and links it. They're still typed into until then, and the tab's "Moves to Sub-Recipes on Save" badge says so.
     /// Whatever changes what the packaging links ends it (<see cref="ShowLink"/>).
     /// </summary>
     public bool IsPackagingMoving
@@ -214,19 +214,19 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
         }
     }
 
-    /// <summary>The packaging is the product's own lines, not on their way already: Move to Sub-Assemblies is offered.</summary>
+    /// <summary>The packaging is the product's own lines, not on their way already: Move to Sub-Recipes is offered.</summary>
     public bool CanMovePackaging => IsPackagingEditable && !IsPackagingMoving;
 
     private string _packagingLinkedToText = string.Empty;
-    /// <summary>"Linked to Cream Loaf" or "Linked to Gift Box Set (Sub-Assemblies)", or empty while the product has its own packaging.</summary>
+    /// <summary>"Linked to Cream Loaf" or "Linked to Gift Box Set (Sub-Recipes)", or empty while the product has its own packaging.</summary>
     public string PackagingLinkedToText
     {
         get => _packagingLinkedToText;
         private set => RaiseAndSetIfChanged(ref _packagingLinkedToText, value);
     }
 
-    /// <summary>The packaging set linked packaging comes from, whose badge opens it on Sub-Assemblies; null for another product's, or none.</summary>
-    public int? PackagingLinkedSetId => (LinkTarget as PackagingLinkTarget.Set)?.SubAssemblyId;
+    /// <summary>The packaging set linked packaging comes from, whose badge opens it on Sub-Recipes; null for another product's, or none.</summary>
+    public int? PackagingLinkedSetId => (LinkTarget as PackagingLinkTarget.Set)?.SubRecipeId;
 
     public bool IsPackagingLinkedToSet => PackagingLinkedSetId is not null;
 
@@ -244,11 +244,11 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// <summary>The bulk packaging's lines are the product's own, so its table can be typed into.</summary>
     public bool IsBulkEditable => !IsBulkLinked;
 
-    /// <summary>"Linked to Box of 6 (Sub-Assemblies)", or empty while the bulk packaging is the product's own.</summary>
+    /// <summary>"Linked to Box of 6 (Sub-Recipes)", or empty while the bulk packaging is the product's own.</summary>
     public string BulkLinkedToText => BulkLinkTarget?.LinkedToText ?? string.Empty;
 
-    /// <summary>The packaging set the bulk packaging links, whose badge opens it on Sub-Assemblies; null for none.</summary>
-    public int? BulkLinkedSetId => (BulkLinkTarget as PackagingLinkTarget.Set)?.SubAssemblyId;
+    /// <summary>The packaging set the bulk packaging links, whose badge opens it on Sub-Recipes; null for none.</summary>
+    public int? BulkLinkedSetId => (BulkLinkTarget as PackagingLinkTarget.Set)?.SubRecipeId;
 
     /// <summary>What the bulk packaging links as the form stands, saved or not: a load, Link, Make a Copy and Remove Link come through here.</summary>
     public void ShowBulkLink(PackagingLinkTarget? target)
@@ -289,7 +289,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     }
 
     /// <summary>
-    /// Move to Sub-Assemblies: Save puts the product's own lines on the Sub-Assemblies screen as a packaging set named after
+    /// Move to Sub-Recipes: Save puts the product's own lines on the Sub-Recipes screen as a packaging set named after
     /// the product, and links it (PackagingLinkDraft.NewSet). They're typed straight into the tab rather than through a
     /// form, so they're checked now: a line half filled in, or none at all, is refused (BusinessRuleException), and nothing
     /// changes.
@@ -316,7 +316,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     /// <summary>
     /// What the per-piece packaging links as the form stands, saved or not, and the banner. A load, Link, Copy, Make a Copy
-    /// and Remove Link all come through here, so a Move to Sub-Assemblies waiting for Save ends here too; an undo puts it
+    /// and Remove Link all come through here, so a Move to Sub-Recipes waiting for Save ends here too; an undo puts it
     /// back afterwards (<see cref="Restore"/>).
     /// </summary>
     public void ShowLink(PackagingLinkTarget? target)
@@ -386,7 +386,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// <summary>
     /// An undo step's packaging with what its links show now (<paramref name="now"/>, as <see cref="RefreshLinked"/> left the
     /// draft): each part linking what the form links now takes the lines it shows now, so undoing something typed before a
-    /// set was saved on the Sub-Assemblies screen never puts back the set's lines as they were.
+    /// set was saved on the Sub-Recipes screen never puts back the set's lines as they were.
     /// </summary>
     public static PackagingSnapshot AsLinkedNow(PackagingSnapshot step, PackagingSnapshot now)
     {
@@ -474,7 +474,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
         LoadBulk([], null);
     }
 
-    /// <summary>The draft as one undo step keeps it: what it links, the move to Sub-Assemblies, its lines and its bulk packaging.</summary>
+    /// <summary>The draft as one undo step keeps it: what it links, the move to Sub-Recipes, its lines and its bulk packaging.</summary>
     public PackagingSnapshot Capture() => new()
     {
         Link = LinkTarget,
@@ -488,7 +488,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// <summary>
     /// Puts the draft back as <paramref name="snapshot"/> had it, for an undo (the form's RestoreSnapshot, which has taken the
     /// rows picked away first). The link as saved is deliberately left alone: it's what Save compares against. Showing the
-    /// link ends a Move to Sub-Assemblies, so the move goes back after it.
+    /// link ends a Move to Sub-Recipes, so the move goes back after it.
     /// </summary>
     public void Restore(PackagingSnapshot snapshot)
     {
@@ -537,7 +537,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     /// <summary>
     /// The packaging lines when they differ from those last loaded, else null. Linked packaging is never saved here. Lines
-    /// moving to the Sub-Assemblies screen always go, since they're what the new packaging set is made of.
+    /// moving to the Sub-Recipes screen always go, since they're what the new packaging set is made of.
     /// </summary>
     public List<(int PackagingMaterialId, int? UnitOfMeasureId, PackagingLineAuthoredField AuthoredField, decimal AuthoredValue)>? ChangedLines()
     {
@@ -554,7 +554,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     /// <summary>
     /// What the packaging links when it differs from the link last loaded, else null; no link is PackagingLinkDraft.None, and
-    /// a set made of its own lines (Move to Sub-Assemblies) is PackagingLinkDraft.NewSet.
+    /// a set made of its own lines (Move to Sub-Recipes) is PackagingLinkDraft.NewSet.
     /// </summary>
     public PackagingLinkDraft? ChangedLink() =>
         IsPackagingMoving ? new PackagingLinkDraft.NewSet()

@@ -202,7 +202,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         (await automatic.ProveIfDueAsync(Today.AddDays(7), Cancellation)).Should().NotBeNull();
 
         backups.Proved.Should().Equal(newest, newest);
-        state.ProofText.Should().Contain("November 5, 2026").And.Contain("117 raw materials").And.Contain("30 sub-assemblies").And.Contain("1,088 products");
+        state.ProofText.Should().Contain("November 5, 2026").And.Contain("117 raw materials").And.Contain("30 sub-recipes").And.Contain("1,088 products");
         automatic.ProofWarning.Should().BeNull();
     });
 

@@ -61,18 +61,18 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         CreatePackagingLineRepository().SetLinesAsync(productId, [(boxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
 
     [Test]
-    public async Task An_ingredient_is_used_by_every_product_whose_sub_assemblies_have_it_each_once_by_name()
+    public async Task An_ingredient_is_used_by_every_product_whose_sub_recipes_have_it_each_once_by_name()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2);
         var flourId = await AddIngredientAsync("Flour");
         var sugarId = await AddIngredientAsync("Sugar");
-        var (pandesalId, _) = await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
+        var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)]);
         var ensaymadaId = await AddProductAsync("Ensaymada");
         await SaveRecipeAsync(ensaymadaId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m), (sugarId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
-                new NewSubAssemblyDraft(fillingRoleId, [(flourId, 50m)], UsageAuthoredField.WeightPerPiece, 5m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m), (sugarId, 100m)], UsageAuthoredField.WeightPerPiece, 10m),
+                new NewSubRecipeDraft(fillingRoleId, [(flourId, 50m)], UsageAuthoredField.WeightPerPiece, 5m),
             ],
             []));
         await using (var dbContext = CreateDbContext())
@@ -110,8 +110,8 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var yolkId = await AddLinkedIngredientAsync("Egg Yolk", eggId);
         var custardBaseId = await AddMadeIngredientAsync("Custard Base", [(yolkId, 100m), (milkId, 400m)]);
         var custardId = await AddMadeIngredientAsync("Custard", [(custardBaseId, 500m)]);
-        await AddProductWithSubAssemblyAsync("Custard Cake", fillingRoleId, [(custardId, 300m)]);
-        await AddProductWithSubAssemblyAsync("Leche Flan", fillingRoleId, [(eggId, 200m)]);
+        await AddProductWithSubRecipeAsync("Custard Cake", fillingRoleId, [(custardId, 300m)]);
+        await AddProductWithSubRecipeAsync("Leche Flan", fillingRoleId, [(eggId, 200m)]);
 
         (await DependentNamesAsync(eggId)).Should().Equal("Custard Cake", "Leche Flan");
         (await DependentNamesAsync(milkId)).Should().Equal("Custard Cake");
@@ -127,7 +127,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var custardId = await AddMadeIngredientAsync("Custard", [(milkId, 400m)]);
         var rawMaterials = CreateRepository();
         await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(custardId, Cancellation))!, brandPrices: null, [(vanillaId, 5m)], Cancellation);
-        await AddProductWithSubAssemblyAsync("Custard Cake", fillingRoleId, [(custardId, 300m)]);
+        await AddProductWithSubRecipeAsync("Custard Cake", fillingRoleId, [(custardId, 300m)]);
 
         (await DependentNamesAsync(vanillaId)).Should().Equal("Custard Cake");
     }
@@ -138,7 +138,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var glazeRoleId = await AddRoleAsync("Glaze");
         var sugarId = await AddIngredientAsync("Sugar");
         var ubeId = await AddIngredientAsync("Ube Flavour");
-        var (_, glazeId) = await AddProductWithSubAssemblyAsync("Cream Loaf", glazeRoleId, [(sugarId, 100m)]);
+        var (_, glazeId) = await AddProductWithSubRecipeAsync("Cream Loaf", glazeRoleId, [(sugarId, 100m)]);
         var ubeLoafId = await AddProductAsync("Ube Loaf");
         await SaveRecipeAsync(ubeLoafId, new RecipeDraft(
             [],
@@ -154,8 +154,8 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var boxId = await AddBoxAsync("Box");
         var ribbonId = await AddBoxAsync("Ribbon");
         var setRoleId = await AddRoleAsync("Packaging", isPackaging: true);
-        var giftSetId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Set", RoleId = setRoleId }, [(ribbonId, null, 1m)], Cancellation);
+        var giftSetId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Gift Set", RoleId = setRoleId }, [(ribbonId, null, 1m)], Cancellation);
 
         var bigId = await AddProductAsync("Big");
         var smallId = await AddProductAsync("Small");
@@ -166,7 +166,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var links = CreatePackagingLinkRepository();
         await links.SetLinkAsync(smallId, bigId, Cancellation);        // Small -> Big
         await links.SetLinkAsync(miniId, smallId, Cancellation);       // Mini -> Small -> Big
-        await links.SetSubAssemblyLinkAsync(giftId, giftSetId, Cancellation);
+        await links.SetSubRecipeLinkAsync(giftId, giftSetId, Cancellation);
         await links.SetLinkAsync(giftMiniId, giftId, Cancellation);    // Gift Mini -> Gift -> Gift Set
 
         (await DependentNamesAsync(boxId)).Should().Equal("Big", "Mini", "Small");
@@ -181,8 +181,8 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var sugarId = await AddIngredientAsync("Sugar");
         var bagId = await AddBoxAsync("Bag");
         var giftBoxId = await AddBoxAsync("Gift Box");
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
-        var (rollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(sugarId, 1000m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
+        var (rollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(sugarId, 1000m)]);
         await SetOwnPackagingAsync(ensaymadaId, bagId);
         var products = new ProductRepository(CreateDbContextFactory());
         var boxId = await products.SaveAsync(
@@ -246,7 +246,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var products = new ProductRepository(CreateDbContextFactory());
         var boxId = await products.SaveAsync(
             new Product { Name = "Pasalubong Box", IsComposite = true },
-            new RecipeDraft([new NewSubAssemblyDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)], [])
+            new RecipeDraft([new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)], [])
             {
                 Components = [(ensaymadaId, 6), (rollId, 4)],
             },
@@ -282,14 +282,14 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var milkId = await AddIngredientAsync("Milk");
         var custardId = await AddMadeIngredientAsync("Custard", [(milkId, 400m)]);
         var custardSkinId = await AddLinkedIngredientAsync("Custard Skin", custardId);
-        await AddProductWithSubAssemblyAsync("Custard Cake", fillingRoleId, [(custardSkinId, 300m)]);
+        await AddProductWithSubRecipeAsync("Custard Cake", fillingRoleId, [(custardSkinId, 300m)]);
 
         // Custard Skin is cut from Custard, and now Custard is made with Custard Skin: the app refuses that
         // (IngredientDependencies), so it goes in past the repository.
         var recipeId = await RecipeIdOfAsync(custardId);
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.SubAssemblyLines.Add(new SubAssemblyLine { SubAssemblyId = recipeId, IngredientId = custardSkinId, Grams = 100m });
+            dbContext.SubRecipeLines.Add(new SubRecipeLine { SubRecipeId = recipeId, IngredientId = custardSkinId, Grams = 100m });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
@@ -306,7 +306,7 @@ public class RawMaterialDependentsPersistenceTests(DatabaseFixture fixture) : Pe
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
         var bagId = await AddBoxAsync("Bag");
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)]);
         await SetOwnPackagingAsync(ensaymadaId, bagId);
         var rollId = await AddProductAsync("Cheese Roll");
         var products = new ProductRepository(CreateDbContextFactory());

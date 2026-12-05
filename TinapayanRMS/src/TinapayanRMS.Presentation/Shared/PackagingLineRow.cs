@@ -76,7 +76,7 @@ public sealed class PackagingLineRow : ObservableRow
 
     /// <summary>
     /// A line an undo step kept (<see cref="PackagingLineSnapshot"/>), as a row again, half filled in if that's how it stood:
-    /// the Products screen's packaging and a Sub-Assemblies packaging set both put theirs back through here. The material
+    /// the Products screen's packaging and a Sub-Recipes packaging set both put theirs back through here. The material
     /// goes on first: it brings the units the row can be in, and a key it doesn't offer falls back to the base unit, which
     /// would drop a restored unit set the other way round.
     /// </summary>

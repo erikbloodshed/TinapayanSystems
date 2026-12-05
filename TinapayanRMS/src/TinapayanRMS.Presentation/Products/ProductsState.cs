@@ -19,7 +19,7 @@ namespace TinapayanRMS.Presentation.Products;
 /// The Products view: every product in its stage and the user's folders (<see cref="List"/>) beside a strip of tabs, each a
 /// product's form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm}.Tabs"/>), so several can
 /// be open at once, each with its edits and its undo. A product picked in the list opens in the preview tab, which the next
-/// pick replaces while it holds nothing unsaved; New, New composite product and a product started from a sub-assembly start
+/// pick replaces while it holds nothing unsaved; New, New composite product and a product started from a sub-recipe start
 /// one there too, and a clone or a variant opens in a tab of its own. The view keeps what every form reads (the products,
 /// the deleted ones, the folders, the categories, the roles and materials, what can be linked, the packaging sets and
 /// Settings' costing defaults) and the load that brings them, which keeps each form, and what's typed into it, as it is; and
@@ -44,13 +44,13 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     // What the forms and the list ask of other screens, passed on from whichever asks (Wire).
     private readonly Subject<PrintScope> _printRequests = new();
-    private readonly Subject<int> _subAssemblyOpenRequests = new();
+    private readonly Subject<int> _subRecipeOpenRequests = new();
 
     /// <summary>
-    /// A sub-assembly <see cref="StartNewProductFrom"/> was asked to link, for the load to start the new product with once
+    /// A sub-recipe <see cref="StartNewProductFrom"/> was asked to link, for the load to start the new product with once
     /// its lists are fresh. New drops it.
     /// </summary>
-    private int? _subAssemblyToStartFrom;
+    private int? _subRecipeToStartFrom;
 
     public ProductsState(
         IProductQueries queries,
@@ -85,7 +85,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
         // Runs each time the page opens (ScreenBase) and after the forms' own saves. It merges rather than replaces, so each
         // form keeps its selection, pickers and unsaved edits while picking up what changed elsewhere: a repriced
-        // ingredient, or a linked sub-assembly its owner changed. It runs as the form showing does (Runner).
+        // ingredient, or a linked sub-recipe its owner changed. It runs as the form showing does (Runner).
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
 
         // Through the list, which adds the new product's row for its name to be typed into (NewInList), and starts it
@@ -141,16 +141,16 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// <summary>The list's Add Tags and Remove Tags: tags added to the products picked, or taken off them, at once.</summary>
     public ProductListTags ListTags { get; }
 
-    public ObservableCollection<SubAssemblyRole> Roles { get; } = [];
+    public ObservableCollection<SubRecipeRole> Roles { get; } = [];
 
     /// <summary>The ingredients, packaging materials and Units of Measure the forms pick from.</summary>
     public ProductMaterials Materials { get; } = new();
 
     /// <summary>
-    /// Every sub-assembly that could be linked or copied, as last loaded; a section form's LinkableSubAssemblies filters it.
+    /// Every sub-recipe that could be linked or copied, as last loaded; a section form's LinkableSubRecipes filters it.
     /// A load that reads the same keeps the list it had, so the forms' choices built from it stay (<see cref="LinkableVersion"/>).
     /// </summary>
-    internal IReadOnlyList<SubAssembly> Linkable { get; private set; } = [];
+    internal IReadOnlyList<SubRecipe> Linkable { get; private set; } = [];
 
     /// <summary>
     /// Counts the loads that changed <see cref="Linkable"/> or the roles, which each form's section choices are built from:
@@ -160,7 +160,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     internal int LinkableVersion { get; private set; }
 
     /// <summary>The packaging sets, as last loaded, which a form's Packaging tab links.</summary>
-    internal IReadOnlyList<SubAssembly> PackagingSets { get; private set; } = [];
+    internal IReadOnlyList<SubRecipe> PackagingSets { get; private set; } = [];
 
     /// <summary>Settings' costing defaults, as last loaded; null until the first load.</summary>
     internal CostingDefaults? CostingDefaults { get; private set; }
@@ -183,8 +183,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// </summary>
     public IObservable<PrintScope> PrintRequests => _printRequests;
 
-    /// <summary>The sub-assemblies a form's linked badges ask to open, by id. ScreenLinks opens each on Sub-Assemblies.</summary>
-    public IObservable<int> SubAssemblyOpenRequests => _subAssemblyOpenRequests;
+    /// <summary>The sub-recipes a form's linked badges ask to open, by id. ScreenLinks opens each on Sub-Recipes.</summary>
+    public IObservable<int> SubRecipeOpenRequests => _subRecipeOpenRequests;
 
     protected override RecordList ViewList => List;
 
@@ -192,17 +192,17 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     protected override IDisposable Wire(ProductForm form) => new CompositeDisposable(
         form.PrintRequests.Subscribe(_printRequests.OnNext),
-        form.SubAssemblyOpenRequests.Subscribe(_subAssemblyOpenRequests.OnNext));
+        form.SubRecipeOpenRequests.Subscribe(_subRecipeOpenRequests.OnNext));
 
     /// <summary>
-    /// Starts a new product that links a standalone sub-assembly, for Sub-Assemblies' New Product. It waits for the next
-    /// load, which showing the view runs, so the sub-assembly is found as it's saved now: it may have been made or renamed
+    /// Starts a new product that links a standalone sub-recipe, for Sub-Recipes' New Product. It waits for the next
+    /// load, which showing the view runs, so the sub-recipe is found as it's saved now: it may have been made or renamed
     /// there since this view last loaded. It starts in the preview tab, as New does.
     /// </summary>
-    public void StartNewProductFrom(int subAssemblyId)
+    public void StartNewProductFrom(int subRecipeId)
     {
         RecordToOpen = null;
-        _subAssemblyToStartFrom = subAssemblyId;
+        _subRecipeToStartFrom = subRecipeId;
     }
 
     /// <summary>
@@ -308,10 +308,10 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
         OpenRecordWaiting();
 
-        if (_subAssemblyToStartFrom is { } subAssemblyId)
+        if (_subRecipeToStartFrom is { } subRecipeId)
         {
-            _subAssemblyToStartFrom = null;
-            StartNewProductLinking(subAssemblyId);
+            _subRecipeToStartFrom = null;
+            StartNewProductLinking(subRecipeId);
         }
     }
 
@@ -450,26 +450,26 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     }
 
     /// <summary>
-    /// New, New composite product, or a product started from a sub-assembly: a fresh form in the preview tab, which
-    /// <paramref name="start"/> fills. A product still waiting for the load to open it, or a sub-assembly waiting for it to
+    /// New, New composite product, or a product started from a sub-recipe: a fresh form in the preview tab, which
+    /// <paramref name="start"/> fills. A product still waiting for the load to open it, or a sub-recipe waiting for it to
     /// start a product from, no longer is: New is the later word.
     /// </summary>
     private void NewDraft(Action<ProductForm> start)
     {
-        _subAssemblyToStartFrom = null;
+        _subRecipeToStartFrom = null;
         OpenDraft(start);
     }
 
-    /// <summary>Sub-Assemblies' New Product, once the load has read the sub-assembly as it's saved now.</summary>
-    private void StartNewProductLinking(int subAssemblyId)
+    /// <summary>Sub-Recipes' New Product, once the load has read the sub-recipe as it's saved now.</summary>
+    private void StartNewProductLinking(int subRecipeId)
     {
-        if (Linkable.FirstOrDefault(s => s.Id == subAssemblyId && s.OwnerProductId is null && s.Role?.IsPackaging != true) is not { } subAssembly)
+        if (Linkable.FirstOrDefault(s => s.Id == subRecipeId && s.OwnerProductId is null && s.Role?.IsPackaging != true) is not { } subRecipe)
         {
-            ((IScreenPartHost)this).ShowError("That sub-assembly is no longer on the Sub-Assemblies screen.");
+            ((IScreenPartHost)this).ShowError("That sub-recipe is no longer on the Sub-Recipes screen.");
             return;
         }
 
-        NewDraft(form => form.StartNewProductLinking(subAssembly));
+        NewDraft(form => form.StartNewProductLinking(subRecipe));
     }
 
     /// <summary>
@@ -497,7 +497,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             Form,
             product.IsComposite
                 ? $"Delete '{product.Name}' permanently? The products it holds stay. This can't be undone."
-                : $"Delete '{product.Name}' permanently? Its own sub-assemblies go with it; the ones it links stay on the Sub-Assemblies screen. This can't be undone.",
+                : $"Delete '{product.Name}' permanently? Its own sub-recipes go with it; the ones it links stay on the Sub-Recipes screen. This can't be undone.",
             async () =>
             {
                 await _editor.DeletePermanentlyAsync(product.Id, CancellationToken.None);
@@ -617,7 +617,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             _categoryCache.Dispose();
             _flagChecks.Dispose();
             _printRequests.Dispose();
-            _subAssemblyOpenRequests.Dispose();
+            _subRecipeOpenRequests.Dispose();
         }
     }
 

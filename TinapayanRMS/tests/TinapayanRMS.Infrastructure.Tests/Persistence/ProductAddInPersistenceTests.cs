@@ -11,18 +11,18 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Add-ins: a product's own extra ingredients on top of a sub-assembly it links. They hang off the usage,
-/// not the sub-assembly, so two products linking the same dough each keep their own and neither moves the
+/// Add-ins: a product's own extra ingredients on top of a sub-recipe it links. They hang off the usage,
+/// not the sub-recipe, so two products linking the same dough each keep their own and neither moves the
 /// dough's stored batch. Written with the rest of the recipe (ProductRepository.SaveAsync).
 /// </summary>
 [NotInParallel(DatabaseCollection.B)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.B)]
 public class ProductAddInPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private ProductSubAssemblyUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
+    private ProductSubRecipeUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
 
-    private static LinkedUsageDraft Linked(int subAssemblyId, decimal weightPerPiece, params (int IngredientId, decimal Grams)[] addIns) =>
-        new(subAssemblyId, UsageAuthoredField.WeightPerPiece, weightPerPiece) { AddIns = addIns };
+    private static LinkedUsageDraft Linked(int subRecipeId, decimal weightPerPiece, params (int IngredientId, decimal Grams)[] addIns) =>
+        new(subRecipeId, UsageAuthoredField.WeightPerPiece, weightPerPiece) { AddIns = addIns };
 
     private async Task<IReadOnlyList<UsageAddInLine>> AddInsAsync(int productId) =>
         (await CreateUsageRepository().GetLinesForProductAsync(productId, Cancellation)).AddIns;
@@ -32,7 +32,7 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (ownerId, doughId) = await AddProductWithSubAssemblyAsync(
+        var (ownerId, doughId) = await AddProductWithSubRecipeAsync(
             "Cream Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
         var linkerId = await AddProductAsync("Cream Loaf Mini");
         return (ownerId, linkerId, doughId, flourId);
@@ -69,7 +69,7 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task Two_products_linking_the_same_sub_assembly_each_keep_their_own_add_ins()
+    public async Task Two_products_linking_the_same_sub_recipe_each_keep_their_own_add_ins()
     {
         var (_, miniId, doughId, _) = await SeedLinkedDoughAsync();
         var ubeId = await AddIngredientAsync("Ube Flavour", costPerGram: 0.8m);
@@ -84,7 +84,7 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task Add_ins_leave_the_linked_sub_assemblys_own_batch_alone()
+    public async Task Add_ins_leave_the_linked_sub_recipes_own_batch_alone()
     {
         var (_, linkerId, doughId, _) = await SeedLinkedDoughAsync();
         var ubeId = await AddIngredientAsync("Ube Flavour", costPerGram: 0.8m);
@@ -92,8 +92,8 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
         await SaveRecipeAsync(linkerId, new RecipeDraft([], [Linked(doughId, 30m, (ubeId, 20m))]));
 
         await using var dbContext = CreateDbContext();
-        (await SubAssemblyTotalsAsync(doughId)).Should().Be((1000m, 50m), "an add-in is the linking product's own, not the dough's");
-        (await dbContext.SubAssemblyLines.CountAsync(l => l.SubAssemblyId == doughId, Cancellation)).Should().Be(1);
+        (await SubRecipeTotalsAsync(doughId)).Should().Be((1000m, 50m), "an add-in is the linking product's own, not the dough's");
+        (await dbContext.SubRecipeLines.CountAsync(l => l.SubRecipeId == doughId, Cancellation)).Should().Be(1);
     }
 
     [Test]
@@ -112,7 +112,7 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task Taking_a_linked_sub_assembly_out_of_the_recipe_takes_its_add_ins_with_it()
+    public async Task Taking_a_linked_sub_recipe_out_of_the_recipe_takes_its_add_ins_with_it()
     {
         var (_, linkerId, doughId, _) = await SeedLinkedDoughAsync();
         var ubeId = await AddIngredientAsync("Ube Flavour", costPerGram: 0.8m);
@@ -147,6 +147,6 @@ public class ProductAddInPersistenceTests(DatabaseFixture fixture) : Persistence
         var act = async () => await new RawMaterialRepository(CreateDbContextFactory())
             .DeleteAsync(ubeId, Cancellation);
 
-        await act.Should().ThrowAsync<Exception>("the ingredient FK is Restrict, as a sub-assembly line's is");
+        await act.Should().ThrowAsync<Exception>("the ingredient FK is Restrict, as a sub-recipe line's is");
     }
 }

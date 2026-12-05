@@ -10,7 +10,7 @@ namespace TinapayanRMS.Pricing.Tests;
 
 /// <summary>
 /// A saved composite read and priced (SavedProductReader), as Reports, Print and the Products screen price it: each
-/// product it holds brings its recipe cost, as its own Costing tab's Sub-assemblies figure, times its quantity; its
+/// product it holds brings its recipe cost, as its own Costing tab's Sub-recipes figure, times its quantity; its
 /// packaging stays out; a composite inside another brings its products'. How Print puts one on paper is
 /// Presentation's (SavedProductPrintoutTests there).
 /// </summary>
@@ -33,8 +33,8 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         await SetVatAsync(12m);
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var products = new ProductRepository(CreateDbContextFactory());
         foreach (var id in new[] { ensaymadaId, cheeseRollId })
         {
@@ -95,7 +95,7 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
 
         composite.Components.Select(c => (c.LineName, c.RecipeCostAt(CostBasis.Buffered), c.CostAt(CostBasis.Buffered))).Should().Equal(
             ("Ensaymada × 1", 2.50m, 2.50m), ("Cheese Roll × 2", 5m, 10m));
-        composite.Costs.SubAssemblies.Should().Be(single.Costs.SubAssemblies + 2 * roll.Costs.SubAssemblies);
+        composite.Costs.SubRecipes.Should().Be(single.Costs.SubRecipes + 2 * roll.Costs.SubRecipes);
 
         // Wastage, labor, overhead and administrative are percentages of the recipe cost, packaging passes straight
         // through, and markup and VAT multiply, so a composite of products at their own percentages, with no packaging, is
@@ -122,9 +122,9 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         var partied = await reader.ReadAsync(party, Cancellation);
 
         single.Costs.Packaging.Should().Be(1.50m);
-        boxed.Costs.SubAssemblies.Should().Be(10m, "2 × 2.50 and 1 × 5.00, the bags left out");
+        boxed.Costs.SubRecipes.Should().Be(10m, "2 × 2.50 and 1 × 5.00, the bags left out");
         boxed.Costs.Packaging.Should().Be(12m, "the composite's own box only");
-        partied.Costs.SubAssemblies.Should().Be(22.50m, "2 boxes of 10.00 in recipe, and 2.50");
+        partied.Costs.SubRecipes.Should().Be(22.50m, "2 boxes of 10.00 in recipe, and 2.50");
         partied.Costs.Packaging.Should().Be(0m, "the boxes' own packaging stays out too");
         partied.Costs.PartsTitle.Should().Be("Products (ingredients)");
     }
@@ -139,7 +139,7 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
 
         // 500 g of icing at 0.10 a gram, 100 g of it on one box: 10.00.
         await SaveRecipeAsync(box.Id, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
+            [new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
             []) { Components = [(ensaymada.Id, 2), (cheeseRoll.Id, 1)] });
         var party = await AddCompositeAsync("Party Package", (box.Id, 2), (ensaymada.Id, 1));
         var reader = CreateReader();
@@ -147,11 +147,11 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         var boxed = await reader.ReadAsync(box, Cancellation);
         var partied = await reader.ReadAsync(party, Cancellation);
 
-        boxed.Costs.SubAssemblyLines.Select(l => (l.Name, l.Cost)).Should().Equal(
+        boxed.Costs.SubRecipeLines.Select(l => (l.Name, l.Cost)).Should().Equal(
             ("Ensaymada × 2", 5m), ("Cheese Roll × 1", 5m), ("Topping", 10m));
-        boxed.Costs.SubAssemblies.Should().Be(20m);
-        boxed.Costs.PartsTitle.Should().Be("Products and sub-assemblies (ingredients)");
-        partied.Costs.SubAssemblies.Should().Be(42.50m, "2 boxes of 20.00 in recipe, their toppings included, and 2.50");
+        boxed.Costs.SubRecipes.Should().Be(20m);
+        boxed.Costs.PartsTitle.Should().Be("Products and sub-recipes (ingredients)");
+        partied.Costs.SubRecipes.Should().Be(42.50m, "2 boxes of 20.00 in recipe, their toppings included, and 2.50");
         partied.Costs.PartsTitle.Should().Be("Products (ingredients)");
     }
 
@@ -185,7 +185,7 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         var boxed = await reader.ReadAsync(box, Cancellation);
         var partied = await reader.ReadAsync(party, Cancellation);
 
-        boxed.Costs.SubAssemblies.Should().Be(10m, "the recipe is the same either way");
+        boxed.Costs.SubRecipes.Should().Be(10m, "the recipe is the same either way");
         boxed.Costs.OwnPackaging.Should().Be(12m);
         boxed.Costs.ComponentPackaging.Should().Be(3m, "2 bags of 1.50; Cheese Roll has none");
         boxed.Costs.Packaging.Should().Be(15m);
@@ -228,7 +228,7 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
 
         composite.Components.Select(c => (c.LineName, c.RecipeCostAt(CostBasis.Unbuffered), c.CostAt(CostBasis.Unbuffered))).Should().Equal(
             ("Ensaymada × 1", 2.00m, 2.00m), ("Cheese Roll × 2", 4m, 8m));
-        composite.Costs.SubAssemblies.Should().Be(10m, "2.00 + 2 × 4.00, the flour at 0.04 a gram");
+        composite.Costs.SubRecipes.Should().Be(10m, "2.00 + 2 × 4.00, the flour at 0.04 a gram");
         composite.CostBasis.Should().Be(CostBasis.Unbuffered);
     }
 
@@ -240,8 +240,8 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         var buffered = await CreateReader().ReadAsync(ensaymada, Cancellation);
         var unbuffered = await CreateReader().ReadAsync(ensaymada, CostBasis.Unbuffered, Cancellation);
 
-        buffered.Costs.SubAssemblies.Should().Be(2.50m);
-        unbuffered.Costs.SubAssemblies.Should().Be(2.00m, "50 g of a 1,000 g batch of flour at 0.04 a gram");
+        buffered.Costs.SubRecipes.Should().Be(2.50m);
+        unbuffered.Costs.SubRecipes.Should().Be(2.00m, "50 g of a 1,000 g batch of flour at 0.04 a gram");
     }
 
     private SavedProductReader CreateReader()
@@ -250,10 +250,10 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
         var packagingLineRepository = new PackagingLineRepository(factory);
         return new SavedProductReader(
             new PackagingLinkRepository(factory),
-            new ProductSubAssemblyUsageRepository(factory),
+            new ProductSubRecipeUsageRepository(factory),
             packagingLineRepository,
             new CostingParametersRepository(factory),
-            new SubAssemblyLineRepository(factory),
+            new SubRecipeLineRepository(factory),
             new ProductRepository(factory),
             new CostingDefaultsRepository(factory),
             CreateUnitOfWork());

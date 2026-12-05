@@ -32,7 +32,7 @@ public static class FixtureRecords
     }
 
     private static int LinesOf(ProductDetail detail) =>
-        detail.SubAssemblyLines.Count + detail.AddIns.Count + detail.Lines.Count + detail.BulkLines.Count + detail.Components.Count;
+        detail.SubRecipeLines.Count + detail.AddIns.Count + detail.Lines.Count + detail.BulkLines.Count + detail.Components.Count;
 
     /// <summary>The raw material named <paramref name="name"/>.</summary>
     public static async Task<RawMaterial> MaterialAsync(IServiceProvider services, string name) =>

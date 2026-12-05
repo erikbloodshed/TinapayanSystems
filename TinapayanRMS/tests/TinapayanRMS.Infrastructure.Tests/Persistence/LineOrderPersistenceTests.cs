@@ -11,14 +11,14 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// Lines keep the order the user drags them into. Every line table stores each line's position (SortOrder), written
-/// from the order the lines are handed over in and read back in that order, then by Id: a sub-assembly's lines, a
+/// from the order the lines are handed over in and read back in that order, then by Id: a sub-recipe's lines, a
 /// packaging set's, a made ingredient's BOM, a product's packaging and a linked usage's add-ins.
 /// </summary>
 [NotInParallel(DatabaseCollection.D)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.D)]
 public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private SubAssemblyRepository CreateSubAssemblyRepository() => new(CreateDbContextFactory());
+    private SubRecipeRepository CreateSubRecipeRepository() => new(CreateDbContextFactory());
 
     private async Task<int> AddPackagingAsync(string name)
     {
@@ -33,29 +33,29 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         return material.Id;
     }
 
-    private async Task<(int SubAssemblyId, int RoleId, int FlourId, int SugarId, int SaltId)> SaveDoughAsync()
+    private async Task<(int SubRecipeId, int RoleId, int FlourId, int SugarId, int SaltId)> SaveDoughAsync()
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour");
         var sugarId = await AddIngredientAsync("Sugar");
         var saltId = await AddIngredientAsync("Salt");
-        var id = await CreateSubAssemblyRepository().SaveStandaloneAsync(
-            new SubAssembly { Name = "Sweet Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 200m), (saltId, 20m)], Cancellation);
+        var id = await CreateSubRecipeRepository().SaveStandaloneAsync(
+            new SubRecipe { Name = "Sweet Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 200m), (saltId, 20m)], Cancellation);
         return (id, roleId, flourId, sugarId, saltId);
     }
 
-    private async Task<IReadOnlyList<SubAssemblyLine>> SubAssemblyLinesAsync(int subAssemblyId) =>
-        await new SubAssemblyLineRepository(CreateDbContextFactory()).GetForSubAssembliesAsync([subAssemblyId], Cancellation);
+    private async Task<IReadOnlyList<SubRecipeLine>> SubRecipeLinesAsync(int subRecipeId) =>
+        await new SubRecipeLineRepository(CreateDbContextFactory()).GetForSubRecipesAsync([subRecipeId], Cancellation);
 
     [Test]
-    public async Task A_sub_assemblys_lines_come_back_in_the_order_they_were_saved_in()
+    public async Task A_sub_recipes_lines_come_back_in_the_order_they_were_saved_in()
     {
         var (id, roleId, flourId, sugarId, saltId) = await SaveDoughAsync();
 
-        await CreateSubAssemblyRepository().SaveStandaloneAsync(
-            new SubAssembly { Id = id, Name = "Sweet Dough", RoleId = roleId }, [(saltId, 20m), (flourId, 1000m), (sugarId, 200m)], Cancellation);
+        await CreateSubRecipeRepository().SaveStandaloneAsync(
+            new SubRecipe { Id = id, Name = "Sweet Dough", RoleId = roleId }, [(saltId, 20m), (flourId, 1000m), (sugarId, 200m)], Cancellation);
 
-        var lines = await SubAssemblyLinesAsync(id);
+        var lines = await SubRecipeLinesAsync(id);
         lines.Select(l => l.IngredientId).Should().Equal(saltId, flourId, sugarId);
         lines.Select(l => l.SortOrder).Should().Equal(0, 1, 2);
     }
@@ -66,12 +66,12 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         var (id, _, flourId, sugarId, saltId) = await SaveDoughAsync();
         await using (var dbContext = CreateDbContext())
         {
-            await dbContext.SubAssemblyLines
-                .Where(l => l.SubAssemblyId == id)
+            await dbContext.SubRecipeLines
+                .Where(l => l.SubRecipeId == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(l => l.SortOrder, l => 10 - l.SortOrder), Cancellation);
         }
 
-        (await SubAssemblyLinesAsync(id)).Select(l => l.IngredientId).Should().Equal(saltId, sugarId, flourId);
+        (await SubRecipeLinesAsync(id)).Select(l => l.IngredientId).Should().Equal(saltId, sugarId, flourId);
     }
 
     [Test]
@@ -81,12 +81,12 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         await using (var dbContext = CreateDbContext())
         {
             // What the migration left every existing line at.
-            await dbContext.SubAssemblyLines
-                .Where(l => l.SubAssemblyId == id)
+            await dbContext.SubRecipeLines
+                .Where(l => l.SubRecipeId == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(l => l.SortOrder, 0), Cancellation);
         }
 
-        (await SubAssemblyLinesAsync(id)).Select(l => l.IngredientId).Should().Equal(flourId, sugarId, saltId);
+        (await SubRecipeLinesAsync(id)).Select(l => l.IngredientId).Should().Equal(flourId, sugarId, saltId);
     }
 
     [Test]
@@ -96,12 +96,12 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         var boxId = await AddPackagingAsync("Box");
         var bagId = await AddPackagingAsync("Bag");
         var tagId = await AddPackagingAsync("Tag");
-        var repository = CreateSubAssemblyRepository();
+        var repository = CreateSubRecipeRepository();
         var id = await repository.SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Gift Set", RoleId = roleId }, [(boxId, null, 1m), (bagId, null, 8m), (tagId, null, 1m)], Cancellation);
+            new SubRecipe { Name = "Gift Set", RoleId = roleId }, [(boxId, null, 1m), (bagId, null, 8m), (tagId, null, 1m)], Cancellation);
 
         await repository.SaveStandalonePackagingAsync(
-            new SubAssembly { Id = id, Name = "Gift Set", RoleId = roleId }, [(tagId, null, 1m), (boxId, null, 1m), (bagId, null, 8m)], Cancellation);
+            new SubRecipe { Id = id, Name = "Gift Set", RoleId = roleId }, [(tagId, null, 1m), (boxId, null, 1m), (bagId, null, 8m)], Cancellation);
 
         var lines = await repository.GetPackagingLinesAsync(id, Cancellation);
         lines.Select(l => l.PackagingMaterialId).Should().Equal(tagId, boxId, bagId);
@@ -109,7 +109,7 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
     }
 
     [Test]
-    public async Task A_made_ingredients_bom_comes_back_in_its_sub_assemblys_order_then_its_add_ins()
+    public async Task A_made_ingredients_bom_comes_back_in_its_sub_recipes_order_then_its_add_ins()
     {
         var flourId = await AddIngredientAsync("Flour");
         var butterId = await AddIngredientAsync("Butter");
@@ -160,7 +160,7 @@ public class LineOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTes
         await SaveRecipeAsync(productId, new RecipeDraft([], [Linked((ubeId, 20m), (cheeseId, 50m), (pandanId, 5m))]));
         await SaveRecipeAsync(productId, new RecipeDraft([], [Linked((pandanId, 5m), (ubeId, 20m), (cheeseId, 50m))]));
 
-        var addIns = (await new ProductSubAssemblyUsageRepository(CreateDbContextFactory()).GetLinesForProductAsync(productId, Cancellation)).AddIns;
+        var addIns = (await new ProductSubRecipeUsageRepository(CreateDbContextFactory()).GetLinesForProductAsync(productId, Cancellation)).AddIns;
         addIns.Select(l => l.IngredientId).Should().Equal(pandanId, ubeId, cheeseId);
         addIns.Select(l => l.SortOrder).Should().Equal(0, 1, 2);
     }

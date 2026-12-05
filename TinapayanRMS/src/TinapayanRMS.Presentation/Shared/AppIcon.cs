@@ -48,12 +48,12 @@ public enum AppIcon
 
     // The screens, as the activity bar shows them.
     RawMaterials,
-    SubAssemblies,
+    SubRecipes,
     Products,
     Reports,
     PriceSimulator,
 
-    /// <summary>A product's sub-assembly section, typed in on its own tab.</summary>
+    /// <summary>A product's sub-recipe section, typed in on its own tab.</summary>
     Section,
     Packaging,
 

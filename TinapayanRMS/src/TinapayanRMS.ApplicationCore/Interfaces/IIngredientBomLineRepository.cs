@@ -3,8 +3,8 @@ using TinapayanRMS.Domain.Entities;
 namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 /// <summary>
-/// Made ingredients' bills of materials: each one's sub-assembly's lines, then its own add-ins (IngredientBomLine.IsAddIn).
-/// Read only. The lines are written on the Sub-Assemblies screen, and the add-ins with the made ingredient
+/// Made ingredients' bills of materials: each one's sub-recipe's lines, then its own add-ins (IngredientBomLine.IsAddIn).
+/// Read only. The lines are written on the Sub-Recipes screen, and the add-ins with the made ingredient
 /// (IRawMaterialRepository.SaveAsync).
 /// </summary>
 public interface IIngredientBomLineRepository

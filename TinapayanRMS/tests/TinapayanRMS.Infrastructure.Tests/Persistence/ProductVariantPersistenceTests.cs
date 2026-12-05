@@ -12,7 +12,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// A variant (IProductCloner.CreateVariantAsync): a new product that links every sub-assembly its source uses, the
+/// A variant (IProductCloner.CreateVariantAsync): a new product that links every sub-recipe its source uses, the
 /// source's own included, at the source's piece sizes, so it follows every change made there. Its packaging isn't
 /// carried over. Its costing is copied, as a clone's is.
 /// </summary>
@@ -20,7 +20,7 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
 public class ProductVariantPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private ProductSubAssemblyUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
+    private ProductSubRecipeUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
 
     private PackagingLineRepository CreatePackagingLineRepository() => new(CreateDbContextFactory());
 
@@ -29,7 +29,7 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
     private Task<int> CreateVariantAsync(int sourceProductId, string name) =>
         new ProductCloner(CreateDbContextFactory()).CreateVariantAsync(sourceProductId, name, Cancellation);
 
-    private static NewSubAssemblyDraft Own(int roleId, IReadOnlyList<RecipeLine> lines, int id = 0, string? sectionName = null, decimal weightPerPiece = 10m) =>
+    private static NewSubRecipeDraft Own(int roleId, IReadOnlyList<RecipeLine> lines, int id = 0, string? sectionName = null, decimal weightPerPiece = 10m) =>
         new(roleId, lines, UsageAuthoredField.WeightPerPiece, weightPerPiece, sectionName) { Id = id };
 
     /// <summary>A packaging material counted in pieces, costing <paramref name="cost"/> a piece.</summary>
@@ -61,11 +61,11 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sourceId = await AddProductAsync("Ensaymada Big");
         await SaveRecipeAsync(sourceId, new RecipeDraft([Own(fillingRoleId, [(flourId, 1000m)], weightPerPiece: 60m)], []));
-        return (sourceId, await SubAssemblyIdAsync(sourceId, fillingRoleId), fillingRoleId, flourId);
+        return (sourceId, await SubRecipeIdAsync(sourceId, fillingRoleId), fillingRoleId, flourId);
     }
 
     [Test]
-    public async Task Links_every_sub_assembly_the_source_uses_its_own_included_at_its_piece_sizes_with_its_add_ins()
+    public async Task Links_every_sub_recipe_the_source_uses_its_own_included_at_its_piece_sizes_with_its_add_ins()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var fillingRoleId = await AddRoleAsync("Filling", sortOrder: 2, isProductOwned: true);
@@ -74,42 +74,42 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.3m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var flavourId = await AddIngredientAsync("Ube Flavour", costPerGram: 0.8m);
-        var doughId = await new SubAssemblyRepository(CreateDbContextFactory())
-            .SaveStandaloneAsync(new SubAssembly { Name = "Sweet Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory())
+            .SaveStandaloneAsync(new SubRecipe { Name = "Sweet Dough", RoleId = doughRoleId }, [(flourId, 1000m)], Cancellation);
         var sourceId = await AddProductAsync("Ube Loaf Big");
         await SaveRecipeAsync(sourceId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(fillingRoleId, [(ubeId, 100m)], UsageAuthoredField.Yield, 10m),
+                new NewSubRecipeDraft(fillingRoleId, [(ubeId, 100m)], UsageAuthoredField.Yield, 10m),
                 Own(toppingRoleId, [(sugarId, 50m)], weightPerPiece: 5m),
             ],
             [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 60m) { AddIns = [(flavourId, 20m)] }]));
-        var fillingId = await SubAssemblyIdAsync(sourceId, fillingRoleId);
-        var toppingId = await SubAssemblyIdAsync(sourceId, toppingRoleId);
+        var fillingId = await SubRecipeIdAsync(sourceId, fillingRoleId);
+        var toppingId = await SubRecipeIdAsync(sourceId, toppingRoleId);
 
         var variantId = await CreateVariantAsync(sourceId, "Ube Loaf Small");
 
         var usages = await CreateUsageRepository().GetForProductAsync(variantId, Cancellation);
         // The piece sizes come over: the variant makes its sections the same way.
-        usages.Select(u => (u.SubAssemblyId, u.AuthoredField, u.AuthoredValue)).Should().BeEquivalentTo(
+        usages.Select(u => (u.SubRecipeId, u.AuthoredField, u.AuthoredValue)).Should().BeEquivalentTo(
             new[]
             {
                 (fillingId, UsageAuthoredField.Yield, 10m),
                 (toppingId, UsageAuthoredField.WeightPerPiece, 5m),
                 (doughId, UsageAuthoredField.WeightPerPiece, 60m),
             });
-        usages.Where(u => u.SubAssemblyId != doughId)
-            .Should().AllSatisfy(u => u.SubAssembly!.OwnerProduct!.Name.Should().Be("Ube Loaf Big", "each is read with the product it's kept in"));
-        usages.Single(u => u.SubAssemblyId == doughId).SubAssembly!.OwnerProduct.Should().BeNull("the dough is kept on the Sub-Assemblies screen");
+        usages.Where(u => u.SubRecipeId != doughId)
+            .Should().AllSatisfy(u => u.SubRecipe!.OwnerProduct!.Name.Should().Be("Ube Loaf Big", "each is read with the product it's kept in"));
+        usages.Single(u => u.SubRecipeId == doughId).SubRecipe!.OwnerProduct.Should().BeNull("the dough is kept on the Sub-Recipes screen");
 
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblies.CountAsync(Cancellation))
+        (await dbContext.SubRecipes.CountAsync(Cancellation))
             .Should().Be(3, "a variant links every section; it makes none");
         (await dbContext.UsageAddInLines.AsNoTracking()
                 .Where(l => l.Usage!.ProductId == variantId)
-                .Select(l => new { l.Usage!.SubAssemblyId, l.IngredientId, l.Grams })
+                .Select(l => new { l.Usage!.SubRecipeId, l.IngredientId, l.Grams })
                 .ToListAsync(Cancellation))
-            .Should().ContainSingle().Which.Should().Be(new { SubAssemblyId = doughId, IngredientId = flavourId, Grams = 20m }, "the source's add-ins are the variant's own");
-        (await dbContext.SubAssemblies.Where(s => s.Id == fillingId).Select(s => s.OwnerProductId).SingleAsync(Cancellation))
+            .Should().ContainSingle().Which.Should().Be(new { SubRecipeId = doughId, IngredientId = flavourId, Grams = 20m }, "the source's add-ins are the variant's own");
+        (await dbContext.SubRecipes.Where(s => s.Id == fillingId).Select(s => s.OwnerProductId).SingleAsync(Cancellation))
             .Should().Be(sourceId, "the filling stays the source's own");
         (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation))
             .Should().HaveCount(3, "the source's recipe is untouched");
@@ -124,8 +124,8 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         await SaveRecipeAsync(sourceId, new RecipeDraft([Own(fillingRoleId, [(flourId, 1500m)], id: fillingId, weightPerPiece: 60m)], []));
 
         var usage = (await CreateUsageRepository().GetForProductAsync(variantId, Cancellation)).Should().ContainSingle().Subject;
-        usage.SubAssemblyId.Should().Be(fillingId);
-        (await SubAssemblyTotalsAsync(usage.SubAssemblyId)).TotalWeight.Should().Be(1500m, "the variant reads the source's filling as it is now");
+        usage.SubRecipeId.Should().Be(fillingId);
+        (await SubRecipeTotalsAsync(usage.SubRecipeId)).TotalWeight.Should().Be(1500m, "the variant reads the source's filling as it is now");
     }
 
     [Test]
@@ -140,9 +140,9 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
             [new LinkedUsageDraft(fillingId, UsageAuthoredField.WeightPerPiece, 30m) { Lines = [(flourId, 1200m)] }]));
 
         var usage = (await CreateUsageRepository().GetForProductAsync(variantId, Cancellation)).Should().ContainSingle().Subject;
-        usage.SubAssemblyId.Should().Be(fillingId);
+        usage.SubRecipeId.Should().Be(fillingId);
         usage.AuthoredValue.Should().Be(30m);
-        (await SubAssemblyTotalsAsync(usage.SubAssemblyId)).TotalWeight.Should().Be(1200m);
+        (await SubRecipeTotalsAsync(usage.SubRecipeId)).TotalWeight.Should().Be(1200m);
     }
 
     [Test]
@@ -167,7 +167,7 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
 
         await drop.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("Ensaymada Small links Ensaymada Big Filling. Make a copy of it there, or remove it there, first.");
-        (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Should().ContainSingle(u => u.SubAssemblyId == fillingId);
+        (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Should().ContainSingle(u => u.SubRecipeId == fillingId);
 
         await SaveRecipeAsync(variantId, new RecipeDraft([], []));
         await drop();
@@ -198,9 +198,9 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         var sourceId = await AddProductAsync("Big");
         if (sourceLinksSet)
         {
-            var setId = await new SubAssemblyRepository(CreateDbContextFactory())
-                .SaveStandalonePackagingAsync(new SubAssembly { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
-            await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(sourceId, setId, Cancellation);
+            var setId = await new SubRecipeRepository(CreateDbContextFactory())
+                .SaveStandalonePackagingAsync(new SubRecipe { Name = "Gift Box Set", RoleId = packagingRoleId }, [(boxId, null, 1m)], Cancellation);
+            await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(sourceId, setId, Cancellation);
         }
         else
         {
@@ -265,6 +265,6 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         var variantId = await CreateVariantAsync(sourceId, "Variant");
 
         (await CreateUsageRepository().GetForProductAsync(variantId, Cancellation))
-            .Select(u => u.SubAssembly!.Name).Should().BeEquivalentTo(["Source Filling: Cheese", "Source Filling: Ube"]);
+            .Select(u => u.SubRecipe!.Name).Should().BeEquivalentTo(["Source Filling: Cheese", "Source Filling: Ube"]);
     }
 }

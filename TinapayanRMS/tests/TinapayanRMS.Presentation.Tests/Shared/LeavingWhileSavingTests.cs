@@ -7,7 +7,7 @@ using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Presentation.Tests.Shared;
 
@@ -26,7 +26,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubAssemblyAsync("Almond Bread", roleId, [new RecipeLine(flourId, 1000m)]);
+        await AddProductWithSubRecipeAsync("Almond Bread", roleId, [new RecipeLine(flourId, 1000m)]);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
         var state = CreateProductsState(factory);
         await state.LoadCommand.ExecuteAsync();
@@ -88,13 +88,13 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
     });
 
     [Test]
-    public Task Sub_assemblies_leaving_while_a_Save_runs_waits_for_it_and_asks_nothing() => UiThread.RunAsync(async () =>
+    public Task Sub_recipes_leaving_while_a_Save_runs_waits_for_it_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubAssemblyAsync("Almond", roleId, [new RecipeLine(flourId, 1000m)]);
+        await AddProductWithSubRecipeAsync("Almond", roleId, [new RecipeLine(flourId, 1000m)]);
         var factory = new FailingDbContextFactory(CreateDbContextFactory());
-        var state = CreateSubAssembliesState(factory);
+        var state = CreateSubRecipesState(factory);
         await state.LoadCommand.ExecuteAsync();
         await Settle.PickAsync(state, () => state.Pick(state.View.List.Rows.Single()), () => state.EditingName == "Almond Dough" && state.Batch.Lines.Count == 1);
         var asked = CountQuestions(state);
@@ -181,8 +181,8 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
         return RawMaterialsViews.Create(factory).Form!;
     }
 
-    private SubAssemblyForm CreateSubAssembliesState(FailingDbContextFactory factory)
+    private SubRecipeForm CreateSubRecipesState(FailingDbContextFactory factory)
     {
-        return SubAssembliesViews.Create(factory, CreateUnitOfWork()).Form!;
+        return SubRecipesViews.Create(factory, CreateUnitOfWork()).Form!;
     }
 }

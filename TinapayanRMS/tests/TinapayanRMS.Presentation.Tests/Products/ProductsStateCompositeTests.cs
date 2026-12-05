@@ -25,15 +25,15 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
 {
     /// <summary>
     /// Ensaymada (a 1,000 g dough of flour at 0.05 a gram, 50 g a piece: 2.50 of recipe a piece) and Cheese Roll (the
-    /// same dough at 100 g a piece: 5.00), each made of sub-assemblies, with the Dough and Packaging roles.
+    /// same dough at 100 g a piece: 5.00), each made of sub-recipes, with the Dough and Packaging roles.
     /// </summary>
     private async Task<(int EnsaymadaId, int CheeseRollId, int DoughRoleId)> AddTwoProductsAsync()
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         await AddRoleAsync("Packaging", sortOrder: 6, isPackaging: true);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         return (ensaymadaId, cheeseRollId, doughRoleId);
     }
 
@@ -65,7 +65,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         await state.NewCompositeCommand.ExecuteAsync();
 
         state.IsEditingComposite.Should().BeTrue();
-        state.IsEditingSingle.Should().BeFalse("Quantity Required's box shows only for a product of sub-assemblies");
+        state.IsEditingSingle.Should().BeFalse("Quantity Required's box shows only for a product of sub-recipes");
         state.HeaderTitle.Should().Be("New composite product");
         state.Costing.CostUnitCaption.Should().Be("Per unit");
         state.Costing.SuggestedSellingPriceLabel.Should().Be("Suggested Selling Price per Unit");
@@ -75,24 +75,24 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.ComponentProductOptions.Select(p => p.Name).Should().Equal("Cheese Roll", "Ensaymada");
         CanSave(state).Should().BeFalse("nothing is typed into it yet");
 
-        // Add Sub-Assembly opens the add form after the Products tab, offering the product-owned roles: never Dough, never
+        // Add Sub-Recipe opens the add form after the Products tab, offering the product-owned roles: never Dough, never
         // the products' Dough sections to link or copy, and never packaging, which is the Packaging tab's.
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
-        state.Recipe.RecipeTabs.Should().Equal(state.Recipe.ComponentsTab, state.Recipe.AddSubAssemblyTab, state.Recipe.PackagingTab);
-        state.Recipe.AddSubAssemblyTab.Header.Should().Be("New Sub-Assembly");
+        state.Recipe.RecipeTabs.Should().Equal(state.Recipe.ComponentsTab, state.Recipe.AddSubRecipeTab, state.Recipe.PackagingTab);
+        state.Recipe.AddSubRecipeTab.Header.Should().Be("New Sub-Recipe");
         state.UsageForm.FormRoleOptions.Select(r => r.Name).Should().Equal("Topping");
         state.UsageForm.EditingUsageRole!.Name.Should().Be("Topping");
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.Link);
-        state.UsageForm.LinkableSubAssemblies.Should().BeEmpty("the products' sections are all Dough");
+        state.UsageForm.LinkableSubRecipes.Should().BeEmpty("the products' sections are all Dough");
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.Copy);
-        state.UsageForm.LinkableSubAssemblies.Should().BeEmpty();
+        state.UsageForm.LinkableSubRecipes.Should().BeEmpty();
 
-        // Back to a product of sub-assemblies: New takes the Products tab away.
+        // Back to a product of sub-recipes: New takes the Products tab away.
         await state.NewCommand.ExecuteAsync();
         state.IsEditingComposite.Should().BeFalse();
         state.Recipe.RecipeTabs.Should().Equal(state.Recipe.PackagingTab);
         state.HeaderTitle.Should().Be("New product");
-        state.Recipe.AddSubAssemblyTab.Header.Should().Be("New Sub-Assembly");
+        state.Recipe.AddSubRecipeTab.Header.Should().Be("New Sub-Recipe");
     });
 
     [Test]
@@ -113,8 +113,8 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
             ("Ensaymada", 2.50m, 15m), ("Cheese Roll", 5m, 20m));
         state.Costing.Costs.IsComposite.Should().BeTrue();
         state.Costing.Costs.PartsTitle.Should().Be("Products (ingredients)");
-        state.Costing.Costs.SubAssemblies.Should().Be(35m);
-        state.Costing.Costs.SubAssemblyLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Ensaymada × 6", 15m), ("Cheese Roll × 4", 20m));
+        state.Costing.Costs.SubRecipes.Should().Be(35m);
+        state.Costing.Costs.SubRecipeLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Ensaymada × 6", 15m), ("Cheese Roll × 4", 20m));
         state.Costing.Costs.Material.Should().Be(35m, "it has no packaging yet, and a product's own stays out");
 
         await state.SaveCommand.ExecuteAsync();
@@ -135,7 +135,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.ComponentEdits.Select(r => (r.ComponentProductId, r.Quantity, r.RecipeCost)).Should().Equal(
             (ensaymadaId, 6, 2.50m), (cheeseRollId, 4, 5m));
         state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.ComponentsTab);
-        state.Costing.Costs.SubAssemblies.Should().Be(35m);
+        state.Costing.Costs.SubRecipes.Should().Be(35m);
         CanSave(state).Should().BeFalse();
     });
 
@@ -169,28 +169,28 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ErrorMessage.Should().BeNull();
         state.Recipe.RecipeTabs.Should().HaveCount(3);
         state.Recipe.RecipeTabs[0].Should().BeSameAs(state.Recipe.ComponentsTab);
-        state.Recipe.RecipeTabs[1].Should().BeOfType<SubAssemblyRecipeTab>().Which.Header.Should().Be("Topping");
-        state.Costing.Costs.SubAssemblyLines.Select(l => (l.Name, l.Cost)).Should().Equal(
+        state.Recipe.RecipeTabs[1].Should().BeOfType<SubRecipeRecipeTab>().Which.Header.Should().Be("Topping");
+        state.Costing.Costs.SubRecipeLines.Select(l => (l.Name, l.Cost)).Should().Equal(
             ("Ensaymada × 6", 15m), ("Cheese Roll × 4", 20m), ("Topping", 10m));
-        state.Costing.Costs.SubAssemblies.Should().Be(45m);
+        state.Costing.Costs.SubRecipes.Should().Be(45m);
         state.ComponentsTable.ComponentsCost.Should().Be(35m, "the Products tab shows what its products bring");
-        state.Costing.Costs.PartsTitle.Should().Be("Products and sub-assemblies (ingredients)");
-        state.Costing.Costs.PartsBase.Should().Be("products and sub-assemblies");
+        state.Costing.Costs.PartsTitle.Should().Be("Products and sub-recipes (ingredients)");
+        state.Costing.Costs.PartsBase.Should().Be("products and sub-recipes");
         CanSave(state).Should().BeFalse();
         await using (var dbContext = CreateDbContext())
         {
             var box = await dbContext.Products.SingleAsync(p => p.Name == "Party Box", Cancellation);
-            (await dbContext.SubAssemblies.SingleAsync(s => s.RoleId == toppingRoleId, Cancellation)).OwnerProductId.Should().Be(box.Id);
+            (await dbContext.SubRecipes.SingleAsync(s => s.RoleId == toppingRoleId, Cancellation)).OwnerProductId.Should().Be(box.Id);
         }
 
-        // Delete Sub-Assembly on its tab takes it out again, back to the Products tab.
+        // Delete Sub-Recipe on its tab takes it out again, back to the Products tab.
         state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs[1]);
         await state.Recipe.RemoveUsageCommand.ExecuteAsync();
 
         state.Recipe.UsageEdits.Should().BeEmpty();
         state.Recipe.RecipeTabs.Should().Equal(state.Recipe.ComponentsTab, state.Recipe.PackagingTab);
         state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.ComponentsTab);
-        state.Costing.Costs.SubAssemblies.Should().Be(35m);
+        state.Costing.Costs.SubRecipes.Should().Be(35m);
         state.Costing.Costs.PartsTitle.Should().Be("Products (ingredients)");
         CanSave(state).Should().BeTrue();
     });
@@ -266,15 +266,15 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.ComponentProductOptions.Select(p => p.Name).Should().Equal("Cheese Roll", "Chocolate Cake", "Ensaymada", "Office Tray", "Pasalubong Box");
 
         // A composite's own figures follow what's in it, the box inside it included.
-        state.Costing.Costs.SubAssemblyLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Pasalubong Box × 2", 70m), ("Chocolate Cake × 1", 0m));
+        state.Costing.Costs.SubRecipeLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Pasalubong Box × 2", 70m), ("Chocolate Cake × 1", 0m));
 
-        // A product of sub-assemblies has no Products tab.
+        // A product of sub-recipes has no Products tab.
         state.Pick(state.Products.Single(p => p.Id == ensaymadaId));
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.Recipe.UsageEdits.Count == 1, () => $"sections={state.Recipe.UsageEdits.Count}");
         state.IsEditingComposite.Should().BeFalse();
         state.Recipe.RecipeTabs.Should().NotContain(state.Recipe.ComponentsTab);
         state.ComponentsTable.ComponentEdits.Should().BeEmpty();
-        state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().Single().Usage.RoleId.Should().Be(doughRoleId);
+        state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().Single().Usage.RoleId.Should().Be(doughRoleId);
     });
 
     [Test]
@@ -314,19 +314,19 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.ComponentEdits[0].Quantity = 8;
         recorder.EndUndoStep();
 
-        state.Costing.Costs.SubAssemblies.Should().Be(40m);
+        state.Costing.Costs.SubRecipes.Should().Be(40m);
         CanSave(state).Should().BeTrue();
 
         await state.UndoCommand.ExecuteAsync();
 
         state.ComponentsTable.ComponentEdits.Select(r => (r.ComponentProductId, r.Quantity)).Should().Equal((ensaymadaId, 6), (cheeseRollId, 4));
-        state.Costing.Costs.SubAssemblies.Should().Be(35m);
+        state.Costing.Costs.SubRecipes.Should().Be(35m);
         CanSave(state).Should().BeFalse();
 
         await state.RedoCommand.ExecuteAsync();
 
         state.ComponentsTable.ComponentEdits[0].Quantity.Should().Be(8);
-        state.Costing.Costs.SubAssemblies.Should().Be(40m);
+        state.Costing.Costs.SubRecipes.Should().Be(40m);
 
         // Remove Line is a step of its own too.
         state.ComponentsTable.SelectedComponentEdit = state.ComponentsTable.ComponentEdits[1];
@@ -363,14 +363,14 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
             new PrintedComponent("Ensaymada", 6, 2.50m, 24m, 1.50m), new PrintedComponent("Cheese Roll", 4, 5m, 20m, 0m));
 
         // The costing still keeps them apart: the products' lines are their recipe, and their packaging is packaging.
-        state.Costing.Costs.SubAssemblyLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Ensaymada × 6", 15m), ("Cheese Roll × 4", 20m));
+        state.Costing.Costs.SubRecipeLines.Select(l => (l.Name, l.Cost)).Should().Equal(("Ensaymada × 6", 15m), ("Cheese Roll × 4", 20m));
 
         state.ComponentsTable.IncludesPackaging.Should().BeTrue();
         state.Costing.Costs.ComponentPackaging.Should().Be(9m, "6 bags of 1.50; Cheese Roll has none");
         state.Costing.Costs.Packaging.Should().Be(9m);
         state.Costing.Costs.OwnPackaging.Should().Be(0m, "the Packaging tab lists the composite's own lines only");
         state.Costing.Costs.PackagingTitle.Should().Be("Packaging (own and products')");
-        state.Costing.Costs.SubAssemblies.Should().Be(35m, "the recipe cost is unchanged");
+        state.Costing.Costs.SubRecipes.Should().Be(35m, "the recipe cost is unchanged");
         state.Costing.Costs.Material.Should().Be(44m);
         state.ComponentsTable.Caption.Should().Contain("and its own packaging");
         CanSave(state).Should().BeTrue();
@@ -437,13 +437,13 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.ComponentsTable.ComponentEdits.Count == 2, () => $"lines={state.ComponentsTable.ComponentEdits.Count}");
 
         // Ensaymada's pieces are made twice the size elsewhere: each now takes 5.00 of recipe.
-        var doughId = await SubAssemblyIdAsync(ensaymadaId, doughRoleId);
+        var doughId = await SubRecipeIdAsync(ensaymadaId, doughRoleId);
         await SaveRecipeAsync(ensaymadaId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.WeightPerPiece, 100m)]));
 
         await state.LoadCommand.ExecuteAsync();
 
         state.ComponentsTable.ComponentEdits[0].RecipeCost.Should().Be(5m);
-        state.Costing.Costs.SubAssemblies.Should().Be(50m);
+        state.Costing.Costs.SubRecipes.Should().Be(50m);
         CanSave(state).Should().BeFalse("a product repriced elsewhere isn't this product's change");
     });
 
@@ -480,7 +480,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         printout.Components.Should().Equal(
             new PrintedComponent("Ensaymada", 6, 2.50m, 15m),
             new PrintedComponent("Cheese Roll", 4, 5m, 20m));
-        printout.Costs.SubAssemblies.Should().Be(35m);
+        printout.Costs.SubRecipes.Should().Be(35m);
     });
 
     [Test]

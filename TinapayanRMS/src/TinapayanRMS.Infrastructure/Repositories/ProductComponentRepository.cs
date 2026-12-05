@@ -70,7 +70,7 @@ public static class ProductComponentRepository
             if (components.Count > 0)
             {
                 throw new BusinessRuleException(
-                    $"{product.Name} is made of sub-assemblies, so it can't hold other products. Make a composite product for that.");
+                    $"{product.Name} is made of sub-recipes, so it can't hold other products. Make a composite product for that.");
             }
 
             return;
@@ -124,20 +124,20 @@ public static class ProductComponentRepository
 
     /// <summary>
     /// A composite's sections, new or linked, are all in product-owned roles (CompositeProductRules.EnsureSectionRoles),
-    /// read from the database on the caller's context: a new section's role, and a linked one's sub-assembly's.
+    /// read from the database on the caller's context: a new section's role, and a linked one's sub-recipe's.
     /// </summary>
     internal static async Task EnsureSectionRolesAsync(
         TinapayanRMSDbContext dbContext, string compositeName, RecipeDraft recipe, CancellationToken cancellationToken)
     {
         var roleIds = recipe.New.Select(n => n.RoleId).Distinct().ToList();
-        var linkedIds = recipe.Linked.Select(l => l.SubAssemblyId).Distinct().ToList();
+        var linkedIds = recipe.Linked.Select(l => l.SubRecipeId).Distinct().ToList();
         if (roleIds.Count == 0 && linkedIds.Count == 0)
         {
             return;
         }
 
-        var roles = await dbContext.SubAssemblyRoles
-            .Where(r => roleIds.Contains(r.Id) || dbContext.SubAssemblies.Any(s => linkedIds.Contains(s.Id) && s.RoleId == r.Id))
+        var roles = await dbContext.SubRecipeRoles
+            .Where(r => roleIds.Contains(r.Id) || dbContext.SubRecipes.Any(s => linkedIds.Contains(s.Id) && s.RoleId == r.Id))
             .OrderBy(r => r.SortOrder)
             .Select(r => new { r.Name, r.IsProductOwned })
             .ToListAsync(cancellationToken);
@@ -146,16 +146,16 @@ public static class ProductComponentRepository
 
     /// <summary>
     /// The composites with a section in <paramref name="roleId"/>, by name: while there are any, the role stays
-    /// product-owned (SubAssemblyRoleRepository.UpdateAsync). Optionally only through <paramref name="subAssemblyId"/>.
+    /// product-owned (SubRecipeRoleRepository.UpdateAsync). Optionally only through <paramref name="subRecipeId"/>.
     /// A deleted one counts, named as deleted (ProductRules.ListedName).
     /// </summary>
     internal static async Task<IReadOnlyList<string>> CompositesUsingRoleAsync(
-        TinapayanRMSDbContext dbContext, int roleId, int? subAssemblyId, CancellationToken cancellationToken) =>
+        TinapayanRMSDbContext dbContext, int roleId, int? subRecipeId, CancellationToken cancellationToken) =>
         [
-            .. (await dbContext.ProductSubAssemblyUsages
+            .. (await dbContext.ProductSubRecipeUsages
                 .Where(u => u.Product!.IsComposite
-                    && u.SubAssembly!.RoleId == roleId
-                    && (subAssemblyId == null || u.SubAssemblyId == subAssemblyId))
+                    && u.SubRecipe!.RoleId == roleId
+                    && (subRecipeId == null || u.SubRecipeId == subRecipeId))
                 .Select(u => new { u.Product!.Name, u.Product.DeletedAt })
                 .Distinct()
                 .OrderBy(p => p.Name)

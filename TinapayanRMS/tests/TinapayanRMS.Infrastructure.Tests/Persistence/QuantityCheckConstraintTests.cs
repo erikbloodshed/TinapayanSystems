@@ -47,13 +47,13 @@ public class QuantityCheckConstraintTests(DatabaseFixture fixture) : Persistence
     [Test]
     [Arguments(0)]
     [Arguments(-1)]
-    public async Task A_sub_assembly_lines_grams_have_to_be_positive(int grams)
+    public async Task A_sub_recipe_lines_grams_have_to_be_positive(int grams)
     {
         var ingredientId = await AddIngredientAsync("Flour", 0.05m);
         var recipeId = await AddEmptyRecipeAsync();
 
         await SavingShouldBeRefusedByAsync(
-            "CK_SubAssemblyLines_Grams", new SubAssemblyLine { SubAssemblyId = recipeId, IngredientId = ingredientId, Grams = grams });
+            "CK_SubRecipeLines_Grams", new SubRecipeLine { SubRecipeId = recipeId, IngredientId = ingredientId, Grams = grams });
     }
 
     [Test]
@@ -64,11 +64,11 @@ public class QuantityCheckConstraintTests(DatabaseFixture fixture) : Persistence
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", 0.05m);
         var ubeId = await AddIngredientAsync("Ube", 0.2m);
-        await AddProductWithSubAssemblyAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
+        await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
         int usageId;
         await using (var dbContext = CreateDbContext())
         {
-            usageId = await dbContext.ProductSubAssemblyUsages.Select(u => u.Id).SingleAsync(Cancellation);
+            usageId = await dbContext.ProductSubRecipeUsages.Select(u => u.Id).SingleAsync(Cancellation);
         }
 
         await SavingShouldBeRefusedByAsync("CK_UsageAddInLines_Grams", new UsageAddInLine { UsageId = usageId, IngredientId = ubeId, Grams = grams });

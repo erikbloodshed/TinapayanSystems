@@ -5,7 +5,7 @@ namespace TinapayanRMS.Presentation.Trees;
 /// <summary>
 /// Brings a folder tree's rows in line with what should show, moving the rows it has rather than replacing them: a row
 /// keeps its object, which the tree's selection and open folders are tied to. ProductTree, RawMaterialTree and
-/// SubAssemblyTree lay out each level of folders with it: <see cref="RemoveLeaving"/> for every level first, then
+/// SubRecipeTree lay out each level of folders with it: <see cref="RemoveLeaving"/> for every level first, then
 /// <see cref="LayFolders"/> or <see cref="LayTopFolder"/>.
 /// </summary>
 public static class TreeRows

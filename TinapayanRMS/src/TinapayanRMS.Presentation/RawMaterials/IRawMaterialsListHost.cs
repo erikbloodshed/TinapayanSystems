@@ -38,7 +38,7 @@ public interface IRawMaterialsListHost : IRecordListHost
 
     /// <summary>
     /// A new made ingredient for the Made category <paramref name="categoryId"/>: its recipe is written first, as a new
-    /// sub-assembly on the Sub-Assemblies screen, whose Save then asks for the made ingredient (RawMaterialsState.NewMadeIngredientRequests).
+    /// sub-recipe on the Sub-Recipes screen, whose Save then asks for the made ingredient (RawMaterialsState.NewMadeIngredientRequests).
     /// </summary>
     void StartMadeIngredientFromRecipe(int categoryId);
 

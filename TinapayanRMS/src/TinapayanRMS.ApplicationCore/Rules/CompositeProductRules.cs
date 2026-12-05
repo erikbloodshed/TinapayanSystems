@@ -109,7 +109,7 @@ public static class CompositeProductRules
     }
 
     /// <summary>
-    /// A composite's own sections are only in product-owned roles (SubAssemblyRole.IsProductOwned), Settings' checkbox for
+    /// A composite's own sections are only in product-owned roles (SubRecipeRole.IsProductOwned), Settings' checkbox for
     /// what's finished on the product itself: a topping, a filling. What it's made of otherwise is its products.
     /// </summary>
     /// <param name="compositeName">The composite's name, for the message.</param>
@@ -146,7 +146,7 @@ public static class CompositeProductRules
         }
     }
 
-    /// <summary>Only a composite's products can bring their packaging: a product of sub-assemblies holds no products.</summary>
+    /// <summary>Only a composite's products can bring their packaging: a product of sub-recipes holds no products.</summary>
     public static void EnsureComponentPackagingOnComposite(bool isComposite, bool includesComponentPackaging)
     {
         if (!isComposite && includesComponentPackaging)
@@ -158,7 +158,7 @@ public static class CompositeProductRules
 
     /// <summary>
     /// What one line brings into its composite's cost: <paramref name="quantity"/> of the product's sellable units at its
-    /// recipe (sub-assemblies, ingredients) cost for one, its packaging left out.
+    /// recipe (sub-recipes, ingredients) cost for one, its packaging left out.
     /// </summary>
     public static decimal CalculateComponentCost(decimal recipeCostPerUnit, int quantity) => recipeCostPerUnit * quantity;
 

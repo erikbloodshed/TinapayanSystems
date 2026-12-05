@@ -4,7 +4,7 @@ namespace TinapayanRMS.Presentation.Shared;
 
 /// <summary>
 /// What Move to In-House asks on the Products screen for a product's own section, and Make In-House Ingredient on the
-/// Sub-Assemblies screen for a recipe there: the made ingredient's name, and the Made category it goes in, read fresh each
+/// Sub-Recipes screen for a recipe there: the made ingredient's name, and the Made category it goes in, read fresh each
 /// time by the screen's queries (ReadMadeCategoriesAsync), so one added on the Raw Materials screen since is offered at once.
 /// Make In-House Ingredient asks its weight loss too.
 /// </summary>

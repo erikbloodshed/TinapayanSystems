@@ -52,10 +52,10 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
     {
         var roleId = await AddRoleAsync("Packaging", isPackaging: true);
         var wrapperId = await AddPackagingAsync("Wrapper", 2m);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Wrapper Set", RoleId = roleId }, [(wrapperId, null, 1m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Wrapper Set", RoleId = roleId }, [(wrapperId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
         return (productId, setId, wrapperId);
     }
 
@@ -65,12 +65,12 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         int? existingRoleId;
         await using (var dbContext = CreateDbContext())
         {
-            existingRoleId = await dbContext.SubAssemblyRoles.Where(r => r.IsPackaging).Select(r => (int?)r.Id).FirstOrDefaultAsync(Cancellation);
+            existingRoleId = await dbContext.SubRecipeRoles.Where(r => r.IsPackaging).Select(r => (int?)r.Id).FirstOrDefaultAsync(Cancellation);
         }
 
         var roleId = existingRoleId ?? await AddRoleAsync("Packaging", isPackaging: true);
-        return await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = name, RoleId = roleId }, [.. lines.Select(l => (l.MaterialId, (int?)null, l.QtyPerSet))], Cancellation);
+        return await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = name, RoleId = roleId }, [.. lines.Select(l => (l.MaterialId, (int?)null, l.QtyPerSet))], Cancellation);
     }
 
     /// <summary>A bulk pack of <paramref name="lines"/>, each a quantity per pack, holding <paramref name="quantity"/> products.</summary>
@@ -95,7 +95,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         packaging.Bulk[productId].Select(l => (l.PackagingMaterialId, l.QtyPerUnit, l.IsBulk)).Should().Equal([(boxId, 1m, true), (tapeId, 4m, true)],
             "each quantity for one pack, as typed");
         (await CreateProductRepository().GetByIdAsync(productId, Cancellation))!.BulkPackagingQuantity.Should().Be(6);
-        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubAssemblyId.Should().Be(setId, "the set stays linked");
+        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubRecipeId.Should().Be(setId, "the set stays linked");
     }
 
     [Test]
@@ -131,7 +131,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
-    public async Task Unlinking_and_Move_to_Sub_Assemblies_leave_the_bulk_packaging_as_it_is()
+    public async Task Unlinking_and_Move_to_Sub_Recipes_leave_the_bulk_packaging_as_it_is()
     {
         var (productId, _, wrapperId) = await AddLinkedProductAsync();
         var boxId = await AddPackagingAsync("Box", 12m);
@@ -159,11 +159,11 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
     {
         var roleId = await AddRoleAsync("Packaging", isPackaging: true);
         var wrapperId = await AddPackagingAsync("Wrapper", 2m);
-        var setId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
-            new SubAssembly { Name = "Wrapper Set", RoleId = roleId }, [(wrapperId, null, 1m)], Cancellation);
+        var setId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandalonePackagingAsync(
+            new SubRecipe { Name = "Wrapper Set", RoleId = roleId }, [(wrapperId, null, 1m)], Cancellation);
         var productId = await AddProductAsync("Ensaymada");
         await CreatePackagingLineRepository().SetLinesAsync(productId, [(wrapperId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
-        await CreatePackagingLinkRepository().SetSubAssemblyLinkAsync(productId, setId, Cancellation);
+        await CreatePackagingLinkRepository().SetSubRecipeLinkAsync(productId, setId, Cancellation);
 
         var packaging = await CreatePackagingLineRepository().GetEffectiveForProductsAsync([productId], Cancellation);
 
@@ -186,9 +186,9 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         packaging.Bulk[productId].Select(l => (l.PackagingMaterialId, l.QtyPerUnit, l.IsBulk)).Should().Equal([(boxId, 1m, true), (tapeId, 4m, true)],
             "the set's lines, each quantity for one pack");
         (await CreateProductRepository().GetByIdAsync(productId, Cancellation))!.BulkPackagingQuantity.Should().Be(6, "how many a pack holds stays the product's");
-        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubAssemblyId.Should().Be(setId);
+        (await CreatePackagingLinkRepository().GetForProductAsync(productId, Cancellation))!.LinkedSubRecipeId.Should().Be(setId);
         var links = await CreatePackagingLinkRepository().GetForProductsAsync([productId], Cancellation);
-        links.Select(l => (l.IsBulk, l.LinkedSubAssemblyId, l.LinkedSubAssembly?.Name)).Should().BeEquivalentTo(
+        links.Select(l => (l.IsBulk, l.LinkedSubRecipeId, l.LinkedSubRecipe?.Name)).Should().BeEquivalentTo(
             [(false, (int?)setId, "Wrapper Set"), (true, (int?)boxSetId, "Box of 6")]);
     }
 
@@ -202,7 +202,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var packaging = await CreatePackagingLineRepository().GetEffectiveForProductsAsync([productId], Cancellation);
         packaging.Lines[productId].Should().ContainSingle().Which.IsBulk.Should().BeFalse();
         packaging.Bulk[productId].Should().ContainSingle().Which.Should().Match<PackagingLine>(l => l.IsBulk && l.PackagingMaterialId == wrapperId);
-        (await new SubAssemblyRepository(CreateDbContextFactory()).GetStandaloneLinkedByAsync(Cancellation))[setId].Should().ContainSingle(
+        (await new SubRecipeRepository(CreateDbContextFactory()).GetStandaloneLinkedByAsync(Cancellation))[setId].Should().ContainSingle(
             "the product is named once however it links the set");
     }
 
@@ -229,14 +229,14 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var doughRoleId = await AddRoleAsync("Dough");
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.SubAssemblies.Add(new SubAssembly { Name = "Sweet Dough", RoleId = doughRoleId });
+            dbContext.SubRecipes.Add(new SubRecipe { Name = "Sweet Dough", RoleId = doughRoleId });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
         int doughId;
         await using (var dbContext = CreateDbContext())
         {
-            doughId = await dbContext.SubAssemblies.Where(s => s.Name == "Sweet Dough").Select(s => s.Id).SingleAsync(Cancellation);
+            doughId = await dbContext.SubRecipes.Where(s => s.Name == "Sweet Dough").Select(s => s.Id).SingleAsync(Cancellation);
         }
 
         var act = () => SaveBulkAsync(productId, new BulkPackagingDraft([], 6, doughId));
@@ -257,7 +257,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var packaging = await CreatePackagingLineRepository().GetEffectiveForProductsAsync([productId], Cancellation);
         packaging.Bulk[productId].Select(l => l.PackagingMaterialId).Should().Equal([boxId]);
         var links = await CreatePackagingLinkRepository().GetForProductsAsync([productId], Cancellation);
-        links.Should().ContainSingle("the bulk link went").Which.LinkedSubAssemblyId.Should().Be(setId);
+        links.Should().ContainSingle("the bulk link went").Which.LinkedSubRecipeId.Should().Be(setId);
 
         // Remove Link, from a linked one again: no bulk packaging, and no quantity.
         await SaveBulkAsync(productId, new BulkPackagingDraft([], 6, boxSetId));
@@ -274,7 +274,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var boxSetId = await AddSetAsync("Box of 6", (boxId, 1m));
         await SaveBulkAsync(productId, new BulkPackagingDraft([], 6, boxSetId));
 
-        var delete = () => new SubAssemblyRepository(CreateDbContextFactory()).DeleteStandaloneAsync(boxSetId, Cancellation);
+        var delete = () => new SubRecipeRepository(CreateDbContextFactory()).DeleteStandaloneAsync(boxSetId, Cancellation);
         (await delete.Should().ThrowAsync<BusinessRuleException>()).WithMessage("*Ensaymada*");
 
         (await new RawMaterialRepository(CreateDbContextFactory()).GetDependentsAsync(boxId, Cancellation)).Select(d => d.Id).Should().Equal(
@@ -305,7 +305,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var cloneId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(sourceId, "Ensaymada Copy", Cancellation);
 
         var links = await CreatePackagingLinkRepository().GetForProductsAsync([cloneId], Cancellation);
-        links.Should().ContainSingle().Which.Should().Match<PackagingLink>(l => l.IsBulk && l.LinkedSubAssemblyId == boxSetId);
+        links.Should().ContainSingle().Which.Should().Match<PackagingLink>(l => l.IsBulk && l.LinkedSubRecipeId == boxSetId);
         (await CreateProductRepository().GetByIdAsync(cloneId, Cancellation))!.BulkPackagingQuantity.Should().Be(6);
     }
 
@@ -320,7 +320,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var cloneId = await cloner.CloneAsync(sourceId, "Ensaymada Copy", Cancellation);
         var variantId = await cloner.CreateVariantAsync(sourceId, "Ensaymada Small", Cancellation);
 
-        (await CreatePackagingLinkRepository().GetForProductAsync(cloneId, Cancellation))!.LinkedSubAssemblyId.Should().Be(setId);
+        (await CreatePackagingLinkRepository().GetForProductAsync(cloneId, Cancellation))!.LinkedSubRecipeId.Should().Be(setId);
         var packaging = await CreatePackagingLineRepository().GetEffectiveForProductsAsync([cloneId, variantId], Cancellation);
         packaging.Bulk[cloneId].Select(l => (l.PackagingMaterialId, l.QtyPerUnit)).Should().Equal([(boxId, 1m)]);
         (await CreateProductRepository().GetByIdAsync(cloneId, Cancellation))!.BulkPackagingQuantity.Should().Be(6);

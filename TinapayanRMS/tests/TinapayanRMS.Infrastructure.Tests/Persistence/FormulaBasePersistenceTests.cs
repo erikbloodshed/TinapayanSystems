@@ -12,7 +12,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// The formula's 100% base for baker's percentage: a tick per sub-assembly line, so the same ingredient can
+/// The formula's 100% base for baker's percentage: a tick per sub-recipe line, so the same ingredient can
 /// be the base of one formula and an extra in another. It rides along with the lines wherever they go —
 /// saved with the recipe, read back, and carried into a copy — and never touches cost.
 /// </summary>
@@ -20,12 +20,12 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.D)]
 public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private async Task<IReadOnlyList<SubAssemblyLine>> LinesAsync(int subAssemblyId)
+    private async Task<IReadOnlyList<SubRecipeLine>> LinesAsync(int subRecipeId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblyLines
+        return await dbContext.SubRecipeLines
             .AsNoTracking()
-            .Where(l => l.SubAssemblyId == subAssemblyId)
+            .Where(l => l.SubRecipeId == subRecipeId)
             .OrderBy(l => l.Id)
             .ToListAsync(Cancellation);
     }
@@ -40,13 +40,13 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(roleId,
+                new NewSubRecipeDraft(roleId,
                     [new RecipeLine(flourId, 1000m, IsFormulaBase: true), new RecipeLine(waterId, 650m)],
                     UsageAuthoredField.WeightPerPiece, 50m),
             ],
             []));
 
-        var lines = await LinesAsync(await SubAssemblyIdAsync(productId, roleId));
+        var lines = await LinesAsync(await SubRecipeIdAsync(productId, roleId));
         lines.Single(l => l.IngredientId == flourId).IsFormulaBase.Should().BeTrue();
         lines.Single(l => l.IngredientId == waterId).IsFormulaBase.Should().BeFalse();
     }
@@ -62,7 +62,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(roleId,
+                new NewSubRecipeDraft(roleId,
                     [
                         new RecipeLine(breadFlourId, 700m, IsFormulaBase: true),
                         new RecipeLine(cakeFlourId, 300m, IsFormulaBase: true),
@@ -72,7 +72,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
             ],
             []));
 
-        var lines = await LinesAsync(await SubAssemblyIdAsync(productId, roleId));
+        var lines = await LinesAsync(await SubRecipeIdAsync(productId, roleId));
         lines.Where(l => l.IsFormulaBase).Sum(l => l.Grams).Should().Be(1000m, "they make 100% between them");
     }
 
@@ -85,24 +85,24 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(roleId,
+                new NewSubRecipeDraft(roleId,
                     [new RecipeLine(flourId, 1000m, IsFormulaBase: true)], UsageAuthoredField.WeightPerPiece, 50m),
             ],
             []));
 
-        var doughId = await SubAssemblyIdAsync(productId, roleId);
-        (await SubAssemblyTotalsAsync(doughId)).Should().Be((1000m, 50m), "a tick is a reading of the batch, not a change to it");
+        var doughId = await SubRecipeIdAsync(productId, roleId);
+        (await SubRecipeTotalsAsync(doughId)).Should().Be((1000m, 50m), "a tick is a reading of the batch, not a change to it");
     }
 
     [Test]
-    public async Task A_standalone_sub_assembly_keeps_its_base()
+    public async Task A_standalone_sub_recipe_keeps_its_base()
     {
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var waterId = await AddIngredientAsync("Water", costPerGram: 0m);
 
-        var id = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = roleId },
+        var id = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = roleId },
             [new RecipeLine(flourId, 1000m, IsFormulaBase: true), new RecipeLine(waterId, 620m)],
             Cancellation);
 
@@ -120,7 +120,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
         var productId = await AddProductAsync("Pandesal");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(roleId,
+                new NewSubRecipeDraft(roleId,
                     [new RecipeLine(flourId, 1000m, IsFormulaBase: true), new RecipeLine(waterId, 650m)],
                     UsageAuthoredField.WeightPerPiece, 50m),
             ],
@@ -128,7 +128,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         var cloneId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(productId, "Pandesal Mini", Cancellation);
 
-        var lines = await LinesAsync(await SubAssemblyIdAsync(cloneId, roleId));
+        var lines = await LinesAsync(await SubRecipeIdAsync(cloneId, roleId));
         lines.Single(l => l.IngredientId == flourId).IsFormulaBase.Should().BeTrue("the clone's copy is the same formula");
         lines.Single(l => l.IngredientId == waterId).IsFormulaBase.Should().BeFalse();
     }
@@ -141,8 +141,8 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
         var waterId = await AddIngredientAsync("Water", costPerGram: 0m);
         var eggsId = await AddIngredientAsync("Eggs", costPerGram: 0.1m);
 
-        var id = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = roleId },
+        var id = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = roleId },
             [
                 new RecipeLine(flourId, 1000m, IsFormulaBase: true),
                 new RecipeLine(waterId, 650m, AuthoredBakersPercent: 65m),
@@ -162,8 +162,8 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
         var roleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
 
-        var act = async () => await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = roleId },
+        var act = async () => await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = roleId },
             [new RecipeLine(flourId, 1000m, IsFormulaBase: true, AuthoredBakersPercent: 100m)],
             Cancellation);
 
@@ -179,7 +179,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
         var productId = await AddProductAsync("Pandesal");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(roleId,
+                new NewSubRecipeDraft(roleId,
                     [new RecipeLine(flourId, 1000m, IsFormulaBase: true), new RecipeLine(waterId, 650m, AuthoredBakersPercent: 65m)],
                     UsageAuthoredField.WeightPerPiece, 50m),
             ],
@@ -187,7 +187,7 @@ public class FormulaBasePersistenceTests(DatabaseFixture fixture) : PersistenceT
 
         var cloneId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(productId, "Pandesal Mini", Cancellation);
 
-        var lines = await LinesAsync(await SubAssemblyIdAsync(cloneId, roleId));
+        var lines = await LinesAsync(await SubRecipeIdAsync(cloneId, roleId));
         lines.Single(l => l.IngredientId == waterId).AuthoredBakersPercent.Should().Be(65m, "the copy is the same formula, typed the same way");
     }
 }

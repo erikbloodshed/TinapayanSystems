@@ -1,4 +1,4 @@
-/* The record screens (Raw Materials, Sub-Assemblies, Products): a folder tree beside the picked record's header and its
+/* The record screens (Raw Materials, Sub-Recipes, Products): a folder tree beside the picked record's header and its
    tabs, the fields and line tables they're edited in, and the cards inside the tabs. */
 
 /* ---- Tile colours: the palette's washes. ---- */
@@ -876,7 +876,7 @@
     color: var(--muted-foreground);
 }
 
-/* Beside the list's heading (Raw Materials, Sub-Assemblies), the search takes what the heading leaves, as wide as the
+/* Beside the list's heading (Raw Materials, Sub-Recipes), the search takes what the heading leaves, as wide as the
    card allows beside each heading. */
 .list-heading .list-search {
     flex: 1 1 0;
@@ -1055,7 +1055,7 @@
     margin-top: 16px;
 }
 
-/* Sub-Assemblies' Scale, under the lines: the batch or its base, to a weight in grams. */
+/* Sub-Recipes' Scale, under the lines: the batch or its base, to a weight in grams. */
 .scale-row {
     display: flex;
     align-items: center;

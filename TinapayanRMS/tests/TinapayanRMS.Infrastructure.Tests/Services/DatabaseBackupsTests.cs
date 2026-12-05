@@ -324,7 +324,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         await AddCategoryAsync("Breads");
         await using (var dbContext = _database.CreateDbContext())
         {
-            dbContext.SubAssemblyRoles.Add(new SubAssemblyRole { Name = "Glaze" });
+            dbContext.SubRecipeRoles.Add(new SubRecipeRole { Name = "Glaze" });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
@@ -333,7 +333,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         (await CategoryNamesAsync()).Should().BeEmpty();
         await using (var dbContext = _database.CreateDbContext())
         {
-            var roles = await dbContext.SubAssemblyRoles.Select(r => r.Name).ToListAsync(Cancellation);
+            var roles = await dbContext.SubRecipeRoles.Select(r => r.Name).ToListAsync(Cancellation);
             roles.Should().NotContain("Glaze").And.Contain("Dough", "a new database starts with the seeded roles");
             (await dbContext.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty("it has every update of the app");
         }
@@ -555,6 +555,25 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse("the scratch copy is dropped once it's counted");
         (await CategoryNamesAsync()).Should().Equal(["Breads", "Cakes"], "proving a backup never touches the database");
         _backups.List().Should().ContainSingle("a proof takes no safety backup: there's nothing to keep safe");
+    }
+
+    [Test]
+    public async Task A_backup_from_before_sub_recipes_were_renamed_is_proved_with_its_sub_assemblies_counted()
+    {
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            var migrations = dbContext.Database.GetMigrations().ToList();
+            var rename = migrations.FindIndex(m => m.EndsWith("_RenameSubAssemblyToSubRecipe", StringComparison.Ordinal));
+            await dbContext.GetService<IMigrator>().MigrateAsync(migrations[rename - 1], cancellationToken: Cancellation);
+        }
+
+        await ExecuteAsync("INSERT INTO sub_assembly_roles (name, sort_order, is_packaging, is_product_owned, can_go_into_other_sections) VALUES ('Old Glaze', 99, false, false, false)");
+        await ExecuteAsync("INSERT INTO sub_assemblies (name, role_id) SELECT 'Old Chocolate Glaze', id FROM sub_assembly_roles WHERE name = 'Old Glaze'");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+
+        var proof = await _backups.ProveAsync(backup, Cancellation);
+
+        proof.SubRecipes.Should().Be(1, "a backup is counted as it was taken, its sub-recipes still in sub_assemblies");
     }
 
     [Test]

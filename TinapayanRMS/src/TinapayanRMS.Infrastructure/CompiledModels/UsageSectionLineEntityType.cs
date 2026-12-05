@@ -69,14 +69,14 @@ public partial class UsageSectionLineEntityType
         position.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         position.AddAnnotation("Relational:ColumnName", "position");
 
-        var sectionSubAssemblyId = runtimeEntityType.AddProperty(
-            "SectionSubAssemblyId",
+        var sectionSubRecipeId = runtimeEntityType.AddProperty(
+            "SectionSubRecipeId",
             typeof(int),
-            propertyInfo: typeof(UsageSectionLine).GetProperty("SectionSubAssemblyId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(UsageSectionLine).GetField("<SectionSubAssemblyId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            propertyInfo: typeof(UsageSectionLine).GetProperty("SectionSubRecipeId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(UsageSectionLine).GetField("<SectionSubRecipeId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: 0);
-        sectionSubAssemblyId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        sectionSubAssemblyId.AddAnnotation("Relational:ColumnName", "section_sub_assembly_id");
+        sectionSubRecipeId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        sectionSubRecipeId.AddAnnotation("Relational:ColumnName", "section_sub_recipe_id");
 
         var usageId = runtimeEntityType.AddProperty(
             "UsageId",
@@ -93,26 +93,26 @@ public partial class UsageSectionLineEntityType
         key.AddAnnotation("Relational:Name", "pk_usage_section_lines");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { sectionSubAssemblyId });
-        index.AddAnnotation("Relational:Name", "ix_usage_section_lines_section_sub_assembly_id");
+            new[] { sectionSubRecipeId });
+        index.AddAnnotation("Relational:Name", "ix_usage_section_lines_section_sub_recipe_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { usageId, sectionSubAssemblyId },
+            new[] { usageId, sectionSubRecipeId },
             unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_usage_section_lines_usage_id_section_sub_assembly_id");
+        index0.AddAnnotation("Relational:Name", "ix_usage_section_lines_usage_id_section_sub_recipe_id");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SectionSubAssemblyId") },
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SectionSubRecipeId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
             deleteBehavior: DeleteBehavior.Cascade,
             required: true);
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_section_lines_sub_assemblies_section_sub_assembly_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_section_lines_sub_recipes_section_sub_recipe_id");
         return runtimeForeignKey;
     }
 
@@ -127,11 +127,11 @@ public partial class UsageSectionLineEntityType
         var usage = declaringEntityType.AddNavigation("Usage",
             runtimeForeignKey,
             onDependent: true,
-            typeof(ProductSubAssemblyUsage),
+            typeof(ProductSubRecipeUsage),
             propertyInfo: typeof(UsageSectionLine).GetProperty("Usage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(UsageSectionLine).GetField("<Usage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_section_lines_product_sub_assembly_usages_usage_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_section_lines_product_sub_recipe_usages_usage_id");
         return runtimeForeignKey;
     }
 

@@ -119,7 +119,7 @@ public class ProductVersionRulesTests
     {
         var own = new VersionSection(7, "Pandesal Filling", true, Filling, UsageAuthoredField.Yield, 1m, [new VersionLine(Sugar, 30m, false, null)], []);
         var before = Base with { Sections = [.. Base.Sections, own] };
-        var after = Base with { Sections = [.. Base.Sections, own with { SubAssemblyId = 9 }] };
+        var after = Base with { Sections = [.. Base.Sections, own with { SubRecipeId = 9 }] };
 
         ProductVersionRules.IsSameRecipe(before, after).Should().BeTrue();
     }

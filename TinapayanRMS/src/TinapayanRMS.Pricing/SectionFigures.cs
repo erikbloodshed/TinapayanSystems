@@ -9,9 +9,9 @@ namespace TinapayanRMS.Pricing;
 /// Products screen's sections and a saved product's both get theirs from <c>Of</c>, through <see cref="SectionUses"/> when one
 /// is on another's lines.
 /// </summary>
-/// <param name="BaseTotalWeight">The sub-assembly's own batch, before the product's add-ins.</param>
+/// <param name="BaseTotalWeight">The sub-recipe's own batch, before the product's add-ins.</param>
 /// <param name="TotalWeight">
-/// The whole batch: the sub-assembly's own plus the add-ins, and its lines that are the product's other sections
+/// The whole batch: the sub-recipe's own plus the add-ins, and its lines that are the product's other sections
 /// (<see cref="SectionLinesWeight"/>).
 /// </param>
 /// <param name="WeightPerPiece">Grams of the batch in one piece.</param>
@@ -70,8 +70,8 @@ public sealed record SectionFigures(
         SectionsBatch sectionLines,
         decimal usedElsewhere)
     {
-        var (baseTotalWeight, baseBufferedCost) = SubAssemblyRules.CalculateTotals(CostInputs(lines, CostBasis.Buffered));
-        var baseUnbufferedCost = SubAssemblyRules.CalculateTotals(CostInputs(lines, CostBasis.Unbuffered)).TotalCost;
+        var (baseTotalWeight, baseBufferedCost) = SubRecipeRules.CalculateTotals(CostInputs(lines, CostBasis.Buffered));
+        var baseUnbufferedCost = SubRecipeRules.CalculateTotals(CostInputs(lines, CostBasis.Unbuffered)).TotalCost;
         var (effectiveWeight, effectiveBufferedCost) = ProductRules.CalculateEffectiveBatch(baseTotalWeight, baseBufferedCost, CostInputs(addIns, CostBasis.Buffered));
         var effectiveUnbufferedCost = ProductRules.CalculateEffectiveBatch(baseTotalWeight, baseUnbufferedCost, CostInputs(addIns, CostBasis.Unbuffered)).TotalCost;
         var totalWeight = effectiveWeight + sectionLines.Weight;

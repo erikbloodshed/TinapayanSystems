@@ -3,7 +3,7 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
-/// Optimistic concurrency for the three records a form edits at length (a product, a raw material, a sub-assembly). A
+/// Optimistic concurrency for the three records a form edits at length (a product, a raw material, a sub-recipe). A
 /// form's Save says when the record it opened had last been saved (its UpdatedAt as the form took it), and the save is
 /// refused if it's been saved since: by another PC on the same database, whose save would otherwise be written over unseen.
 /// The edits stay on the form, and opening the record again shows what's saved now. Every write takes its turn behind any
@@ -56,9 +56,9 @@ public static class SavedVersionRules
     }
 
     /// <summary>
-    /// Refuses a product's Save that changes the lines of <paramref name="name"/>, a sub-assembly it links, when
+    /// Refuses a product's Save that changes the lines of <paramref name="name"/>, a sub-recipe it links, when
     /// <paramref name="storedLines"/> aren't the <paramref name="linesTaken"/> it changed. By the lines rather than the
-    /// sub-assembly's UpdatedAt, as they're all such a Save writes there: a rename since, or a save of the same lines, is
+    /// sub-recipe's UpdatedAt, as they're all such a Save writes there: a rename since, or a save of the same lines, is
     /// nothing to write over. A save that doesn't say what it took isn't checked.
     /// </summary>
     public static void EnsureLinesNotSavedSince(string name, IReadOnlyList<RecipeLine> storedLines, IReadOnlyList<RecipeLine>? linesTaken)
@@ -69,7 +69,7 @@ public static class SavedVersionRules
         }
     }
 
-    /// <summary>What a product's refused Save says of a linked sub-assembly's lines: they can be this window's own save, from another tab.</summary>
+    /// <summary>What a product's refused Save says of a linked sub-recipe's lines: they can be this window's own save, from another tab.</summary>
     public static string LinesSavedSinceText(string name) => RecipeSavedSinceText($"{name}'s lines were saved");
 
     /// <summary>
@@ -80,15 +80,15 @@ public static class SavedVersionRules
         RecipeSavedSinceText(OwnershipChangedSince(name, isOwnNow));
 
     /// <summary>
-    /// A product's Save refused over <paramref name="subAssemblyId"/>, whose owner changed since the form took the product
+    /// A product's Save refused over <paramref name="subRecipeId"/>, whose owner changed since the form took the product
     /// (<see cref="OwnershipChangedText"/>), saying which it is: once the form has read the product again, it can say whether
     /// it now shows that one as it is (<see cref="OwnershipShownText"/>).
     /// </summary>
-    public static SavedSinceException OwnershipChanged(int subAssemblyId, string name, bool isOwnNow) =>
-        new(OwnershipChangedText(name, isOwnNow)) { Ownership = new(subAssemblyId, name, isOwnNow) };
+    public static SavedSinceException OwnershipChanged(int subRecipeId, string name, bool isOwnNow) =>
+        new(OwnershipChangedText(name, isOwnNow)) { Ownership = new(subRecipeId, name, isOwnNow) };
 
     /// <summary>
-    /// What that refusal says once the form, having read the product again, shows <paramref name="change"/>'s sub-assembly as
+    /// What that refusal says once the form, having read the product again, shows <paramref name="change"/>'s sub-recipe as
     /// it is now, as a load does one with nothing changed in it: Save again saves what's typed, with no Revert.
     /// </summary>
     public static string OwnershipShownText(OwnershipChange change) =>
@@ -96,7 +96,7 @@ public static class SavedVersionRules
         + $"They're still on the form, which shows {change.Name} as it is now: press Save again.";
 
     private static string OwnershipChangedSince(string name, bool isOwnNow) =>
-        isOwnNow ? $"{name} became this product's own" : $"{name} moved to the Sub-Assemblies screen";
+        isOwnNow ? $"{name} became this product's own" : $"{name} moved to the Sub-Recipes screen";
 
     private static string RecipeSavedSinceText(string happened) =>
         $"{happened} after you opened this product, so your changes weren't saved. They're still on the form: "

@@ -90,25 +90,25 @@ public static class CostingRules
         step <= 0m ? price : Math.Ceiling(price / step) * step;
 
     /// <summary>
-    /// A cost entered as a percentage of the sub-assembly (ingredient) cost — wastage, labor, overhead,
-    /// administrative — in pesos per piece: 25% labor on ₱20 of sub-assemblies is ₱5. Packaging is
+    /// A cost entered as a percentage of the sub-recipe (ingredient) cost — wastage, labor, overhead,
+    /// administrative — in pesos per piece: 25% labor on ₱20 of sub-recipes is ₱5. Packaging is
     /// deliberately left out of the base: what these three pay for is making the recipe, not wrapping it.
     /// </summary>
-    public static decimal CalculateCostFromSubAssemblyPercent(decimal subAssemblyCostPerPiece, decimal percent) =>
-        subAssemblyCostPerPiece * percent / 100m;
+    public static decimal CalculateCostFromSubRecipePercent(decimal subRecipeCostPerPiece, decimal percent) =>
+        subRecipeCostPerPiece * percent / 100m;
 
     /// <summary>
     /// Cost-plus pricing: margin is a markup on cost (BaseCost × (1 + Margin%)), and VAT is
     /// added on top of that pre-VAT price (× (1 + VAT%)) as a separate step — never combined
     /// into one formula, so each input maps to exactly one step a shop owner can check by hand.
-    /// The base cost is the materials — the sub-assemblies plus the packaging — plus the wastage, labor,
-    /// overhead and administrative costs, each of those a percentage of the sub-assemblies alone
-    /// (CalculateCostFromSubAssemblyPercent). The wastage is a cost allowance for what's lost making the
+    /// The base cost is the materials — the sub-recipes plus the packaging — plus the wastage, labor,
+    /// overhead and administrative costs, each of those a percentage of the sub-recipes alone
+    /// (CalculateCostFromSubRecipePercent). The wastage is a cost allowance for what's lost making the
     /// product (₱100 of ingredients at 3% is ₱3), added once here and never at each level of a composite;
     /// labor, overhead and administrative are worked out on the ingredients before it.
     /// </summary>
     public static (decimal BaseCost, decimal PreVatPrice, decimal SellingPrice) CalculateSellingPrice(
-        decimal subAssemblyCostPerPiece,
+        decimal subRecipeCostPerPiece,
         decimal packagingCostPerPiece,
         decimal laborPercent,
         decimal overheadPercent,
@@ -117,11 +117,11 @@ public static class CostingRules
         decimal vatPercent,
         decimal wastagePercent = 0m)
     {
-        var wastageCost = CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece, wastagePercent);
-        var laborCost = CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece, laborPercent);
-        var overheadCost = CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece, overheadPercent);
-        var administrativeCost = CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece, administrativePercent);
-        var baseCost = subAssemblyCostPerPiece + wastageCost + packagingCostPerPiece + laborCost + overheadCost + administrativeCost;
+        var wastageCost = CalculateCostFromSubRecipePercent(subRecipeCostPerPiece, wastagePercent);
+        var laborCost = CalculateCostFromSubRecipePercent(subRecipeCostPerPiece, laborPercent);
+        var overheadCost = CalculateCostFromSubRecipePercent(subRecipeCostPerPiece, overheadPercent);
+        var administrativeCost = CalculateCostFromSubRecipePercent(subRecipeCostPerPiece, administrativePercent);
+        var baseCost = subRecipeCostPerPiece + wastageCost + packagingCostPerPiece + laborCost + overheadCost + administrativeCost;
         var preVatPrice = baseCost * (1 + markupPercent / 100m);
         var sellingPrice = preVatPrice * (1 + vatPercent / 100m);
         return (baseCost, preVatPrice, sellingPrice);

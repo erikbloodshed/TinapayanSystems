@@ -28,7 +28,7 @@ public class ProductRulesTests
     [Test]
     public void EnsureValidUsages_accepts_an_empty_list()
     {
-        // A product doesn't have to have a sub-assembly at all times: a new one starts empty.
+        // A product doesn't have to have a sub-recipe at all times: a new one starts empty.
         var act = () => ProductRules.EnsureValidUsages([]);
 
         act.Should().NotThrow();
@@ -38,7 +38,7 @@ public class ProductRulesTests
     public void EnsureValidUsages_accepts_a_section_that_has_no_piece_size_yet()
     {
         // 0 is "not sized yet": a section goes into the recipe before how much of it a piece takes is known.
-        var act = () => ProductRules.EnsureValidUsages([(SubAssemblyId: 1, AuthoredValue: 0m)]);
+        var act = () => ProductRules.EnsureValidUsages([(SubRecipeId: 1, AuthoredValue: 0m)]);
 
         act.Should().NotThrow();
     }
@@ -46,18 +46,18 @@ public class ProductRulesTests
     [Test]
     public void EnsureValidUsages_rejects_a_negative_piece_size()
     {
-        var act = () => ProductRules.EnsureValidUsages([(SubAssemblyId: 1, AuthoredValue: -1m)]);
+        var act = () => ProductRules.EnsureValidUsages([(SubRecipeId: 1, AuthoredValue: -1m)]);
 
         act.Should().Throw<BusinessRuleException>().WithMessage("*can't be negative*");
     }
 
     [Test]
-    public void EnsureValidUsages_rejects_the_same_sub_assembly_twice()
+    public void EnsureValidUsages_rejects_the_same_sub_recipe_twice()
     {
         var act = () => ProductRules.EnsureValidUsages(
         [
-            (SubAssemblyId: 1, AuthoredValue: 10m),
-            (SubAssemblyId: 1, AuthoredValue: 20m),
+            (SubRecipeId: 1, AuthoredValue: 10m),
+            (SubRecipeId: 1, AuthoredValue: 20m),
         ]);
 
         act.Should().Throw<BusinessRuleException>();
@@ -68,8 +68,8 @@ public class ProductRulesTests
     {
         var act = () => ProductRules.EnsureValidUsages(
         [
-            (SubAssemblyId: 1, AuthoredValue: 10m),
-            (SubAssemblyId: 2, AuthoredValue: 20m),
+            (SubRecipeId: 1, AuthoredValue: 10m),
+            (SubRecipeId: 2, AuthoredValue: 20m),
         ]);
 
         act.Should().NotThrow();
@@ -129,7 +129,7 @@ public class ProductRulesTests
     public void CalculateUsageCostPerPiece_matches_the_worked_example()
     {
         // 100g/₱24 filling used at 10g/piece -> ₱2.40/piece.
-        ProductRules.CalculateUsageCostPerPiece(subAssemblyTotalCost: 24m, weightPerPiece: 10m, totalWeight: 100m)
+        ProductRules.CalculateUsageCostPerPiece(subRecipeTotalCost: 24m, weightPerPiece: 10m, totalWeight: 100m)
             .Should().Be(2.4m);
     }
 
@@ -148,8 +148,8 @@ public class ProductRulesTests
         ProductRules.HasPieces(totalWeight: 0m, weightPerPiece: 10m).Should().BeFalse();
         ProductRules.HasPieces(totalWeight: 100m, weightPerPiece: 0m).Should().BeFalse();
         ProductRules.HasPieces(totalWeight: 100m, weightPerPiece: 10m).Should().BeTrue();
-        ProductRules.CalculateUsageCostPerPiece(subAssemblyTotalCost: 24m, weightPerPiece: 10m, totalWeight: 0m).Should().Be(0m);
-        ProductRules.CalculateUsageCostPerPiece(subAssemblyTotalCost: 24m, weightPerPiece: 0m, totalWeight: 100m).Should().Be(0m);
+        ProductRules.CalculateUsageCostPerPiece(subRecipeTotalCost: 24m, weightPerPiece: 10m, totalWeight: 0m).Should().Be(0m);
+        ProductRules.CalculateUsageCostPerPiece(subRecipeTotalCost: 24m, weightPerPiece: 0m, totalWeight: 100m).Should().Be(0m);
     }
 
     [Test]
@@ -308,12 +308,12 @@ public class ProductRulesTests
     }
 
     [Test]
-    public void CalculateEffectiveBatch_adds_the_add_ins_to_the_sub_assemblys_batch()
+    public void CalculateEffectiveBatch_adds_the_add_ins_to_the_sub_recipes_batch()
     {
         // 1,700 g of dough costing ₱85, plus 20 g of ube flavouring @ ₱0.80/g (₱16).
         var (totalWeight, totalCost) = ProductRules.CalculateEffectiveBatch(
-            subAssemblyTotalWeight: 1700m,
-            subAssemblyTotalCost: 85m,
+            subRecipeTotalWeight: 1700m,
+            subRecipeTotalCost: 85m,
             [(Grams: 20m, IngredientCostPerGram: 0.8m)]);
 
         totalWeight.Should().Be(1720m);
@@ -321,7 +321,7 @@ public class ProductRulesTests
     }
 
     [Test]
-    public void CalculateEffectiveBatch_with_no_add_ins_is_the_sub_assemblys_own_batch()
+    public void CalculateEffectiveBatch_with_no_add_ins_is_the_sub_recipes_own_batch()
     {
         ProductRules.CalculateEffectiveBatch(1700m, 85m, []).Should().Be((1700m, 85m));
     }
@@ -366,7 +366,7 @@ public class ProductRulesTests
     [Test]
     public void EnsureValidAddIns_allows_a_usage_with_no_add_ins()
     {
-        // Unlike a sub-assembly's own lines: most linked usages take the recipe as it is.
+        // Unlike a sub-recipe's own lines: most linked usages take the recipe as it is.
         var act = () => ProductRules.EnsureValidAddIns([], "Sweet Dough", [7, 9]);
 
         act.Should().NotThrow();

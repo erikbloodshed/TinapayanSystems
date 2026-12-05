@@ -6,10 +6,10 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Components.Shared;
 
 /// <summary>
-/// A record view's page (Sub-Assemblies): its address names the tab showing, so the browser's Back and Forward step
-/// between the tabs and records shown. A saved record's tab is at sub-assemblies/42; a new one's at sub-assemblies/new/3,
+/// A record view's page (Sub-Recipes): its address names the tab showing, so the browser's Back and Forward step
+/// between the tabs and records shown. A saved record's tab is at sub-recipes/42; a new one's at sub-recipes/new/3,
 /// the tab's own number (RecordTab.Number), which still finds the tab once it's saved; and the view with no tab open at
-/// sub-assemblies. An address names what to show (a record opens as a pick in the list would, in its tab or the preview
+/// sub-recipes. An address names what to show (a record opens as a pick in the list would, in its tab or the preview
 /// tab), and what the view shows goes into the address: a tab shown or opened adds the address to the history, while a new
 /// record saved, or the view's bare address, has its place taken.
 /// </summary>
@@ -26,14 +26,14 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     /// <summary>A saved record in the address, opened in its tab or the preview tab.</summary>
     [Parameter] public int? Id { get; set; }
 
-    /// <summary>A tab's own number in the address, a new record's (sub-assemblies/new/3).</summary>
+    /// <summary>A tab's own number in the address, a new record's (sub-recipes/new/3).</summary>
     [Parameter] public int? Number { get; set; }
 
     [Inject] private NavigationManager Navigation { get; set; } = null!;
 
     [Inject] private SettingsSections Settings { get; set; } = null!;
 
-    /// <summary>The view's address, "sub-assemblies".</summary>
+    /// <summary>The view's address, "sub-recipes".</summary>
     protected abstract string AddressRoot { get; }
 
     /// <summary>The address of <paramref name="tab"/>, or the view's own with none.</summary>
@@ -137,7 +137,7 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         _addressOpened = tab is null ? (null, null) : recordId > 0 ? (recordId, null) : (null, tab.Number);
     }
 
-    /// <summary>Whether <paramref name="path"/> is this view's: "sub-assemblies", or under it.</summary>
+    /// <summary>Whether <paramref name="path"/> is this view's: "sub-recipes", or under it.</summary>
     private bool IsOwnAddress(string path) =>
         string.Equals(path, AddressRoot, StringComparison.OrdinalIgnoreCase)
         || path.StartsWith(AddressRoot + "/", StringComparison.OrdinalIgnoreCase);

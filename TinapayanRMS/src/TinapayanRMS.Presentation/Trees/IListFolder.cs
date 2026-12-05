@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace TinapayanRMS.Presentation.Trees;
 
 /// <summary>
-/// A folder of one of the main screens' lists (ProductFolderNode, RawMaterialFolderNode, SubAssemblyFolderNode), as
+/// A folder of one of the main screens' lists (ProductFolderNode, RawMaterialFolderNode, SubRecipeFolderNode), as
 /// <see cref="FolderMemory"/> sees it: a key that lasts from one run to the next, and whether it's open.
 /// </summary>
 public interface IListFolder : INotifyPropertyChanged

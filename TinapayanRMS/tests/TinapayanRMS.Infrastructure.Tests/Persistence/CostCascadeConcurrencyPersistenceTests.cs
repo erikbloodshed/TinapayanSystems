@@ -58,10 +58,10 @@ public class CostCascadeConcurrencyPersistenceTests(DatabaseFixture fixture) : P
         await SetPriceAsync(sugarId, 0.05m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
         var recipeId = await RecipeIdOfAsync(syrupId);
-        SubAssembly recipe;
+        SubRecipe recipe;
         await using (var dbContext = CreateDbContext())
         {
-            recipe = await dbContext.SubAssemblies.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
+            recipe = await dbContext.SubRecipes.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
         }
 
         // Flour's new price is held as it's about to commit; 1 kg of flour goes into Syrup's recipe in a unit of work meanwhile.
@@ -70,7 +70,7 @@ public class CostCascadeConcurrencyPersistenceTests(DatabaseFixture fixture) : P
             .SetAsync(flourId, [new RawMaterialBrandPrice { Price = 0.07m }], Cancellation);
         await flourHeld.Reached.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         var recipeSave = CreateUnitOfWork().RunAsync(
-            () => new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(recipe, [(sugarId, 1000m), (flourId, 1000m)], Cancellation),
+            () => new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(recipe, [(sugarId, 1000m), (flourId, 1000m)], Cancellation),
             Cancellation);
         await UntilASaveWaitsOnAnotherAsync();
         flourHeld.Release();

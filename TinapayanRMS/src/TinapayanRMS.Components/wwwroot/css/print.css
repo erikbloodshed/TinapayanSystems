@@ -409,8 +409,8 @@
     padding: 6px;
 }
 
-/* Include's Sub-assembly total, in place of the costing: one line under the recipe. */
-.print-sub-assembly-total {
+/* Include's Sub-recipe total, in place of the costing: one line under the recipe. */
+.print-sub-recipe-total {
     margin-top: 14px;
 }
 

@@ -28,8 +28,8 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
-                new NewSubAssemblyDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
             ],
             []));
         await AddPackagingLineAsync(productId);
@@ -56,7 +56,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task The_suggested_selling_price_label_follows_the_quantity_required() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         state.Costing.SuggestedSellingPriceLabel.Should().Be("Suggested Selling Price per Piece");
         var changed = new List<string?>();
         state.Costing.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -70,7 +70,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task Print_applies_a_line_typed_into_the_open_form_and_notes_the_unsaved_change() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.IsUsageFormOpen.Should().BeTrue();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId, Grams = 500m });
 
@@ -89,7 +89,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task A_form_a_rule_refuses_shows_why_and_nothing_opens() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId });
         var requests = 0;
         using var subscription = state.PrintRequests.Subscribe(_ => requests++);
@@ -104,7 +104,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task The_Print_tab_shown_again_has_the_edits_made_on_Products_since() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         (await PrintAsync(state)).SaveNote.Should().BeNull();
 
         state.EditingName = "Ube Roll Deluxe";
@@ -119,7 +119,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task A_form_refused_when_the_Print_tab_is_shown_again_leaves_its_pages_and_says_why() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         await PrintAsync(state);
 
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId });
@@ -147,7 +147,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task Export_to_PDF_saves_the_product_as_the_screen_shows_it_and_says_where() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId, Grams = 500m });
         ProductPrintSet? asked = null;
         using var handler = state.ExportPdf.RegisterHandler(interaction =>
@@ -169,7 +169,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task Cancelling_Export_to_PDF_says_nothing() => UiThread.RunAsync(async () =>
     {
-        var (state, _) = await OpenOneSubAssemblyProductAsync();
+        var (state, _) = await OpenOneSubRecipeProductAsync();
         using var handler = state.ExportPdf.RegisterHandler(interaction => interaction.SetOutput(null));
 
         await state.ExportPdfCommand.ExecuteAsync();
@@ -181,7 +181,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task Export_to_PDF_of_a_form_a_rule_refuses_shows_why_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId });
         var asked = 0;
         using var handler = state.ExportPdf.RegisterHandler(interaction =>
@@ -199,7 +199,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task The_Costing_tabs_Export_to_Excel_gives_the_product_as_the_screen_shows_it_and_says_where() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId, Grams = 500m });
         ProductPrintout? asked = null;
         using var handler = state.ExportCosting.RegisterHandler(interaction =>
@@ -218,7 +218,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task The_Costing_tabs_Export_to_Excel_of_a_form_a_rule_refuses_shows_why_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
-        var (state, sugarId) = await OpenOneSubAssemblyProductAsync();
+        var (state, sugarId) = await OpenOneSubRecipeProductAsync();
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = sugarId });
         var asked = 0;
         using var handler = state.ExportCosting.RegisterHandler(interaction =>
@@ -248,14 +248,14 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     /// <summary>A saved product with one Dough of 1,000 g of flour, opened with its form showing, and the id of an ingredient it doesn't use.</summary>
-    private async Task<(ProductForm State, int SugarId)> OpenOneSubAssemblyProductAsync()
+    private async Task<(ProductForm State, int SugarId)> OpenOneSubRecipeProductAsync()
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var productId = await AddProductAsync("Ube Roll");
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)], []));
+            [new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)], []));
 
         return (await OpenAsync(productId, vm => vm.UsageForm.FormLines.Count == 1), sugarId);
     }

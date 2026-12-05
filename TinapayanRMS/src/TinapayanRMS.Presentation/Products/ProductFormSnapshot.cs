@@ -10,10 +10,10 @@ namespace TinapayanRMS.Presentation.Products;
 /// </summary>
 public closed record RecipeTabChoice
 {
-    /// <summary>A sub-assembly's tab, the <paramref name="Index"/>th of them.</summary>
+    /// <summary>A sub-recipe's tab, the <paramref name="Index"/>th of them.</summary>
     public sealed record Usage(int Index) : RecipeTabChoice;
 
-    public sealed record AddSubAssembly : RecipeTabChoice;
+    public sealed record AddSubRecipe : RecipeTabChoice;
 
     public sealed record Packaging : RecipeTabChoice;
 
@@ -65,7 +65,7 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
     /// <summary>The Packaging tab: its link, its lines and its bulk packaging (ProductPackaging's own share).</summary>
     public required PackagingSnapshot Packaging { get; init; }
 
-    /// <summary>A composite's Products table; empty for a product made of sub-assemblies, which has no such table.</summary>
+    /// <summary>A composite's Products table; empty for a product made of sub-recipes, which has no such table.</summary>
     public required IReadOnlyList<ComponentLineSnapshot> Components { get; init; }
 
     /// <summary>
@@ -92,7 +92,7 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
     /// <summary>
     /// True when two snapshots would be saved the same, which is what the Save button is enabled by. It's
     /// <see cref="ShowsSameAs"/> bar the Create Variant name, which no Save writes: that box belongs to the
-    /// button beside it. Everything else counts, the open sub-assembly form included, since a Save applies it
+    /// button beside it. Everything else counts, the open sub-recipe form included, since a Save applies it
     /// on the way in. Which section the form is pointed at isn't the user's change, so the screen moves what it
     /// measures against on to the form showing (<see cref="WithFormOf"/>) whenever one opens over another.
     /// </summary>
@@ -100,7 +100,7 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
         (this with { CloneName = other.CloneName }).ShowsSameAs(other);
 
     /// <summary>
-    /// This snapshot with <paramref name="form"/>'s sub-assembly form and recipe tabs in place of its own, and
+    /// This snapshot with <paramref name="form"/>'s sub-recipe form and recipe tabs in place of its own, and
     /// nothing else of it: the recipe, the packaging, the costing and the product's own fields stay as they were
     /// settled, so a rebase can never hide a change a Save would write.
     /// </summary>
@@ -109,7 +109,7 @@ public sealed record ProductFormSnapshot : IFormSnapshot<ProductFormSnapshot>
 
 /// <summary>
 /// The recipe's share of an undo step (ProductRecipe.Capture): its sections, which of its tabs was showing, whether New
-/// Sub-Assembly's tab was there, and the section form.
+/// Sub-Recipe's tab was there, and the section form.
 /// </summary>
 public sealed record RecipeSnapshot
 {
@@ -122,30 +122,30 @@ public sealed record RecipeSnapshot
     /// by the section it applied.
     /// </summary>
     public required RecipeTabChoice? SelectedTab { get; init; }
-    public required bool HasAddSubAssemblyTab { get; init; }
+    public required bool HasAddSubRecipeTab { get; init; }
 
     /// <summary>The section form, open or not, as it was.</summary>
     public required SectionFormSnapshot Form { get; init; }
 
-    /// <summary>The recipe looks the same: its sections by what the user put there, New Sub-Assembly's tab and the form.</summary>
+    /// <summary>The recipe looks the same: its sections by what the user put there, New Sub-Recipe's tab and the form.</summary>
     public bool ShowsSameAs(RecipeSnapshot other) =>
         SectionsShowSame(Usages, other.Usages)
-        && HasAddSubAssemblyTab == other.HasAddSubAssemblyTab
+        && HasAddSubRecipeTab == other.HasAddSubRecipeTab
         && Form.ShowsSameAs(other.Form);
 
     /// <summary>
-    /// This one with <paramref name="form"/>'s tab showing, New Sub-Assembly's tab and section form in place of its own:
+    /// This one with <paramref name="form"/>'s tab showing, New Sub-Recipe's tab and section form in place of its own:
     /// its sections stay (ProductFormSnapshot.WithFormOf).
     /// </summary>
     public RecipeSnapshot WithFormOf(RecipeSnapshot form) => this with
     {
         SelectedTab = form.SelectedTab,
-        HasAddSubAssemblyTab = form.HasAddSubAssemblyTab,
+        HasAddSubRecipeTab = form.HasAddSubRecipeTab,
         Form = form.Form,
     };
 
     /// <summary>
-    /// Whether two sets of sections hold the same recipe, by what the user put there: the sub-assembly, its role
+    /// Whether two sets of sections hold the same recipe, by what the user put there: the sub-recipe, its role
     /// and name, its piece size, and each line's ingredient, grams and typed percentage. Prices are deliberately
     /// not compared. A LoadCommand landing mid-gesture swaps every section for a freshly priced copy, and comparing
     /// those — by reference, or through ProductUsageEdit.ShowsSameAs, which reads the ingredient's cost — would
@@ -161,7 +161,7 @@ public sealed record RecipeSnapshot
         for (var i = 0; i < left.Count; i++)
         {
             var (a, b) = (left[i], right[i]);
-            if (a.SubAssemblyId != b.SubAssemblyId
+            if (a.SubRecipeId != b.SubRecipeId
                 || a.IsOwned != b.IsOwned
                 || a.IsReleasing != b.IsReleasing
                 || a.ToMadeIngredient != b.ToMadeIngredient
@@ -194,7 +194,7 @@ public sealed record RecipeSnapshot
 }
 
 /// <summary>
-/// The sub-assembly form's share of an undo step (part of the recipe's, RecipeSnapshot.Form): whether it's open, on which
+/// The sub-recipe form's share of an undo step (part of the recipe's, RecipeSnapshot.Form): whether it's open, on which
 /// section or adding one and how, what's picked and named, its lines and add-ins, and the piece size.
 /// </summary>
 public sealed record SectionFormSnapshot
@@ -318,13 +318,13 @@ public sealed record SectionFormSnapshot
 
 /// <summary>
 /// The Packaging tab's share of an undo step (ProductPackagingDraft.Capture): what its packaging links, whether Move to
-/// Sub-Assemblies was pressed, its lines for each piece and its bulk packaging, with the set that links.
+/// Sub-Recipes was pressed, its lines for each piece and its bulk packaging, with the set that links.
 /// </summary>
 public sealed record PackagingSnapshot
 {
     public required PackagingLinkTarget? Link { get; init; }
 
-    /// <summary>Move to Sub-Assemblies was pressed on the Packaging tab: Save makes its lines a packaging set, and links it.</summary>
+    /// <summary>Move to Sub-Recipes was pressed on the Packaging tab: Save makes its lines a packaging set, and links it.</summary>
     public required bool IsMoving { get; init; }
     public required IReadOnlyList<PackagingLineSnapshot> Lines { get; init; }
 

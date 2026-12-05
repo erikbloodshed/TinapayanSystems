@@ -28,7 +28,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
         var state = await OpenAsync(productId);
         state.Costing.CostBasis.Should().Be(CostBasis.Buffered, "the screen starts on the buffered costs");
         state.Costing.CostBasisButtonLabel.Should().Be("Unbuffered");
-        (state.Costing.Costs.SubAssemblies, state.Costing.Costs.Packaging).Should().Be((2.50m, 30m));
+        (state.Costing.Costs.SubRecipes, state.Costing.Costs.Packaging).Should().Be((2.50m, 30m));
         state.UsageForm.FormLines.Single().CostPerGram.Should().Be(0.05m);
         state.UsageForm.UsageFormBatchCostText.Should().Be($"{50m:N2}");
 
@@ -36,7 +36,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
 
         state.Costing.IsUnbuffered.Should().BeTrue();
         state.Costing.CostBasisButtonLabel.Should().Be("Buffered", "the button names the costs a click switches to");
-        (state.Costing.Costs.SubAssemblies, state.Costing.Costs.Packaging).Should().Be((2.00m, 25m), "50 g of 1,000 g of flour at 0.04, and a box at 25");
+        (state.Costing.Costs.SubRecipes, state.Costing.Costs.Packaging).Should().Be((2.00m, 25m), "50 g of 1,000 g of flour at 0.04, and a box at 25");
         state.UsageForm.FormLines.Single().CostPerGram.Should().Be(0.04m);
         state.Packaging.LineEdits.Single().UnitCost.Should().Be(25m);
         state.UsageForm.UsageFormBatchCostText.Should().Be($"{40m:N2}");
@@ -55,7 +55,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
 
         state.Costing.IsUnbuffered.Should().BeFalse();
         state.Costing.CostBasisButtonLabel.Should().Be("Unbuffered");
-        (state.Costing.Costs.SubAssemblies, state.Costing.Costs.Packaging).Should().Be((2.50m, 30m));
+        (state.Costing.Costs.SubRecipes, state.Costing.Costs.Packaging).Should().Be((2.50m, 30m));
         state.UsageForm.FormLines.Single().CostPerGram.Should().Be(0.05m);
         state.PreparePrintout().Value.Should().BeOfType<ProductPrintout>().Which.CostBasis.Should().Be(CostBasis.Buffered);
     });
@@ -72,7 +72,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
 
         state.UsageForm.FormLines.Single().Should().Match<IngredientLineRow>(r => r.Grams == 1000m && r.CostBasis == CostBasis.Unbuffered);
         state.UsageForm.FormLines.Single().Cost.Should().Be(40m);
-        state.Costing.Costs.SubAssemblies.Should().Be(2.00m);
+        state.Costing.Costs.SubRecipes.Should().Be(2.00m);
     });
 
     [Test]
@@ -81,7 +81,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
         var productId = await AddEnsaymadaAsync();
         var doughRoleId = await RoleIdAsync("Dough");
         var flourId = await IngredientIdAsync("Flour");
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var state = await OpenAsync(productId);
         await state.ToggleCostBasisCommand.ExecuteAsync();
 
@@ -92,7 +92,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
 
         state.Costing.IsUnbuffered.Should().BeTrue();
         state.UsageForm.FormLines.Single().CostBasis.Should().Be(CostBasis.Unbuffered);
-        state.Costing.Costs.SubAssemblies.Should().Be(4.00m, "100 g of 1,000 g of flour at 0.04");
+        state.Costing.Costs.SubRecipes.Should().Be(4.00m, "100 g of 1,000 g of flour at 0.04");
     });
 
     [Test]
@@ -100,8 +100,8 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);
-        var (ensaymadaId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
-        var (cheeseRollId, _) = await AddProductWithSubAssemblyAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
+        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (cheeseRollId, _) = await AddProductWithSubRecipeAsync("Cheese Roll", doughRoleId, [(flourId, 1000m)], weightPerPiece: 100m);
         var boxId = await new ProductRepository(CreateDbContextFactory()).SaveAsync(
             new Product { Name = "Pasalubong Box", IsComposite = true },
             new RecipeDraft([], []) { Components = [(ensaymadaId, 6), (cheeseRollId, 4)] },
@@ -110,12 +110,12 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
             null,
             Cancellation);
         var state = await OpenAsync(boxId, vm => vm.ComponentsTable.ComponentEdits.Count == 2 && vm.ComponentsTable.ComponentEdits.All(r => r.RecipeCost is not null));
-        state.Costing.Costs.SubAssemblies.Should().Be(35m, "6 × 2.50 + 4 × 5.00");
+        state.Costing.Costs.SubRecipes.Should().Be(35m, "6 × 2.50 + 4 × 5.00");
 
         await state.ToggleCostBasisCommand.ExecuteAsync();
 
         state.ComponentsTable.ComponentEdits.Select(r => r.RecipeCost).Should().Equal(2.00m, 4.00m);
-        state.Costing.Costs.SubAssemblies.Should().Be(28m, "6 × 2.00 + 4 × 4.00");
+        state.Costing.Costs.SubRecipes.Should().Be(28m, "6 × 2.00 + 4 × 4.00");
         state.PreparePrintout().Value.Should().BeOfType<ProductPrintout>().Which.Components!.Select(c => c.Cost).Should().Equal(12m, 16m);
         state.History.IsDirty.Should().BeFalse();
     });
@@ -178,7 +178,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
     {
         var productId = await AddProductAsync(name);
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [.. sections.Select(s => new NewSubAssemblyDraft(s.RoleId, [(s.IngredientId, 100m)], UsageAuthoredField.WeightPerPiece, s.WeightPerPiece))],
+            [.. sections.Select(s => new NewSubRecipeDraft(s.RoleId, [(s.IngredientId, 100m)], UsageAuthoredField.WeightPerPiece, s.WeightPerPiece))],
             []));
         return productId;
     }
@@ -187,7 +187,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m);
 
         await using var dbContext = CreateDbContext();
         var box = new RawMaterial
@@ -209,7 +209,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
     private async Task<int> RoleIdAsync(string name)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.SubAssemblyRoles.Where(r => r.Name == name).Select(r => r.Id).SingleAsync(Cancellation);
+        return await dbContext.SubRecipeRoles.Where(r => r.Name == name).Select(r => r.Id).SingleAsync(Cancellation);
     }
 
     private async Task<int> IngredientIdAsync(string name)

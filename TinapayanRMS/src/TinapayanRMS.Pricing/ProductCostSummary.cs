@@ -8,7 +8,7 @@ namespace TinapayanRMS.Pricing;
 /// usages are multiplied by <c>quantityRequired</c>; the packaging lines already wrap one whole unit.
 /// Worked out from the form, so unsaved edits show at once. A composite's "usages" are the products it holds, each
 /// line what its quantity of that product brings in recipe cost (CompositeProductRules.CalculateComponentCost), then its
-/// own sections, at a quantity of 1: its Sub-assemblies figure is its recipe cost, and every formula after that is the same.
+/// own sections, at a quantity of 1: its Sub-recipes figure is its recipe cost, and every formula after that is the same.
 /// </summary>
 public sealed class ProductCostSummary
 {
@@ -28,23 +28,23 @@ public sealed class ProductCostSummary
         IsComposite = inputs.IsComposite;
         HasSections = inputs.HasOwnSections;
         QuantityRequired = quantityRequired;
-        SubAssemblies = usageCostsPerPiece.Sum() * quantityRequired;
+        SubRecipes = usageCostsPerPiece.Sum() * quantityRequired;
         OwnPackaging = inputs.PackagingCosts.Sum();
         ComponentPackaging = inputs.ComponentPackaging;
         Packaging = OwnPackaging + (inputs.ComponentPackaging ?? 0m);
         Material = ProductRules.CalculateMaterialCost(usageCostsPerPiece, quantityRequired, [.. inputs.PackagingCosts, inputs.ComponentPackaging ?? 0m]);
         WastagePercent = inputs.WastagePercent;
-        Wastage = CostingRules.CalculateCostFromSubAssemblyPercent(SubAssemblies, inputs.WastagePercent);
+        Wastage = CostingRules.CalculateCostFromSubRecipePercent(SubRecipes, inputs.WastagePercent);
         LaborPercent = inputs.LaborPercent;
         OverheadPercent = inputs.OverheadPercent;
         AdministrativePercent = inputs.AdministrativePercent;
-        Labor = CostingRules.CalculateCostFromSubAssemblyPercent(SubAssemblies, inputs.LaborPercent);
-        Overhead = CostingRules.CalculateCostFromSubAssemblyPercent(SubAssemblies, inputs.OverheadPercent);
-        Administrative = CostingRules.CalculateCostFromSubAssemblyPercent(SubAssemblies, inputs.AdministrativePercent);
+        Labor = CostingRules.CalculateCostFromSubRecipePercent(SubRecipes, inputs.LaborPercent);
+        Overhead = CostingRules.CalculateCostFromSubRecipePercent(SubRecipes, inputs.OverheadPercent);
+        Administrative = CostingRules.CalculateCostFromSubRecipePercent(SubRecipes, inputs.AdministrativePercent);
         MarkupPercent = inputs.MarkupPercent;
         VatPercent = inputs.VatPercent;
         (BaseCost, PreVatPrice, SellingPrice) = CostingRules.CalculateSellingPrice(
-            SubAssemblies,
+            SubRecipes,
             Packaging,
             inputs.LaborPercent,
             inputs.OverheadPercent,
@@ -59,10 +59,10 @@ public sealed class ProductCostSummary
         CurrentPreVatPrice = inputs.CurrentPrice is { } withVat
             ? CostingRules.PreVatPriceFrom(withVat, inputs.VatPercent)
             : null;
-        SubAssemblyLines = [.. inputs.Parts.Select(u =>
+        SubRecipeLines = [.. inputs.Parts.Select(u =>
         {
             var cost = u.CostPerPiece * quantityRequired;
-            return new SubAssemblyCostLine(u.Name, cost, CostingRules.PercentOf(cost, SellingPrice));
+            return new SubRecipeCostLine(u.Name, cost, CostingRules.PercentOf(cost, SellingPrice));
         })];
     }
 
@@ -72,31 +72,31 @@ public sealed class ProductCostSummary
     /// <summary>How many finished pieces this unit holds: 1 for a product sold by the piece.</summary>
     public int QuantityRequired { get; }
 
-    /// <summary>A composite's costs: its <see cref="SubAssemblies"/> are the recipe cost of the products it holds.</summary>
+    /// <summary>A composite's costs: its <see cref="SubRecipes"/> are the recipe cost of the products it holds.</summary>
     public bool IsComposite { get; }
 
     /// <summary>A composite that also has sections of its own: a topping, a filling.</summary>
     public bool HasSections { get; }
 
     /// <summary>
-    /// What <see cref="SubAssemblies"/> is called in the breakdown: "Sub-assemblies (ingredients)", or a composite's
-    /// "Products (ingredients)", "Products and sub-assemblies (ingredients)" once it has sections of its own.
+    /// What <see cref="SubRecipes"/> is called in the breakdown: "Sub-recipes (ingredients)", or a composite's
+    /// "Products (ingredients)", "Products and sub-recipes (ingredients)" once it has sections of its own.
     /// </summary>
     public string PartsTitle => $"{char.ToUpperInvariant(PartsBase[0])}{PartsBase[1..]} (ingredients)";
 
-    /// <summary>What labor, overhead and administrative are a percentage of, in their labels: "sub-assemblies", or a composite's "products" (and "sub-assemblies").</summary>
+    /// <summary>What labor, overhead and administrative are a percentage of, in their labels: "sub-recipes", or a composite's "products" (and "sub-recipes").</summary>
     public string PartsBase => (IsComposite, HasSections) switch
     {
-        (true, true) => "products and sub-assemblies",
+        (true, true) => "products and sub-recipes",
         (true, false) => "products",
-        _ => "sub-assemblies",
+        _ => "sub-recipes",
     };
 
-    /// <summary>The recipe cost: every sub-assembly's cost per piece times the pieces a unit holds, or the products a composite holds.</summary>
-    public decimal SubAssemblies { get; }
+    /// <summary>The recipe cost: every sub-recipe's cost per piece times the pieces a unit holds, or the products a composite holds.</summary>
+    public decimal SubRecipes { get; }
 
-    /// <summary>SubAssemblies broken down: each sub-assembly in the recipe, in recipe order, adding up to it.</summary>
-    public IReadOnlyList<SubAssemblyCostLine> SubAssemblyLines { get; }
+    /// <summary>SubRecipes broken down: each sub-recipe in the recipe, in recipe order, adding up to it.</summary>
+    public IReadOnlyList<SubRecipeCostLine> SubRecipeLines { get; }
 
     /// <summary>All of the packaging for one sellable unit: its own, and a composite's products' when it includes theirs.</summary>
     public decimal Packaging { get; }
@@ -115,7 +115,7 @@ public sealed class ProductCostSummary
     /// <summary>The shop-wide Wastage % it's priced with.</summary>
     public decimal WastagePercent { get; }
 
-    /// <summary>The wastage per sellable unit, in pesos: WastagePercent of the sub-assembly cost. It's in the base cost.</summary>
+    /// <summary>The wastage per sellable unit, in pesos: WastagePercent of the sub-recipe cost. It's in the base cost.</summary>
     public decimal Wastage { get; }
 
     public decimal LaborPercent { get; }
@@ -124,13 +124,13 @@ public sealed class ProductCostSummary
 
     public decimal AdministrativePercent { get; }
 
-    /// <summary>The labor cost per sellable unit, in pesos: LaborPercent of the sub-assembly cost.</summary>
+    /// <summary>The labor cost per sellable unit, in pesos: LaborPercent of the sub-recipe cost.</summary>
     public decimal Labor { get; }
 
-    /// <summary>The overhead cost per sellable unit, in pesos: OverheadPercent of the sub-assembly cost.</summary>
+    /// <summary>The overhead cost per sellable unit, in pesos: OverheadPercent of the sub-recipe cost.</summary>
     public decimal Overhead { get; }
 
-    /// <summary>The administrative cost per sellable unit, in pesos: AdministrativePercent of the sub-assembly cost.</summary>
+    /// <summary>The administrative cost per sellable unit, in pesos: AdministrativePercent of the sub-recipe cost.</summary>
     public decimal Administrative { get; }
 
     /// <summary>The subtotal the markup goes on: materials, wastage, labor, overhead and administrative.</summary>
@@ -216,7 +216,7 @@ public sealed class ProductCostSummary
             ? string.Create(System.Globalization.CultureInfo.CurrentCulture, $"Less than the Markup Metric, and under {WarnedBelow:0.##}%, the Warn Below % (Settings).")
             : "Less than the Markup Metric.";
 
-    public decimal SubAssembliesShare => CostingRules.PercentOf(SubAssemblies, SellingPrice);
+    public decimal SubRecipesShare => CostingRules.PercentOf(SubRecipes, SellingPrice);
 
     public decimal PackagingShare => CostingRules.PercentOf(Packaging, SellingPrice);
 

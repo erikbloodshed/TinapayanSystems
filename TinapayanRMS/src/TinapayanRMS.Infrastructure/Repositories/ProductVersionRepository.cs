@@ -67,7 +67,7 @@ public sealed class ProductVersionRepository(IDbContextFactory<TinapayanRMSDbCon
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
         // In the writes' turn, as AddAsync's. Every product's latest comes in one read, however many products there are (a
-        // call of AddAsync each would be over 200 commands for a sub-assembly 40 products link).
+        // call of AddAsync each would be over 200 commands for a sub-recipe 40 products link).
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         List<int> productIds = [.. drafts.Select(d => d.ProductId).Distinct()];
         var latestByProduct = await dbContext.Products

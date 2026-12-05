@@ -332,7 +332,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public static string ConfirmStartOverText(string database) =>
         $"Start over with an empty database in place of {database}?"
         + Environment.NewLine + Environment.NewLine
-        + "Everything in it goes: every raw material, price, sub-assembly and product, the units, categories, roles and costing "
+        + "Everything in it goes: every raw material, price, sub-recipe and product, the units, categories, roles and costing "
         + "defaults, the printing settings and the password. Anything not saved yet on the other screens is lost too. A safety "
         + "backup of the data as it is now is taken first, and restoring it brings everything back."
         + Environment.NewLine + Environment.NewLine

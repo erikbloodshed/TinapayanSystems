@@ -6,7 +6,7 @@ using TinapayanRMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanRMS.UseCases.Tests.QuickFind;
 
-/// <summary>What Find reads: every raw material, standalone sub-assembly and product, and not a sub-assembly a product owns.</summary>
+/// <summary>What Find reads: every raw material, standalone sub-recipe and product, and not a sub-recipe a product owns.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class QuickFindQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -17,15 +17,15 @@ public class QuickFindQueriesTests(DatabaseFixture fixture) : PersistenceTestBas
         var flourId = await AddIngredientAsync("Bread Flour");
         var spongeId = await AddRecipeAsync("Sponge", [(flourId, 500m)]);
         var fillingRoleId = await AddRoleAsync("Filling", isProductOwned: true);
-        var (productId, ownedId) = await AddProductWithSubAssemblyAsync("Cheese Roll", fillingRoleId, [(flourId, 100m)]);
+        var (productId, ownedId) = await AddProductWithSubRecipeAsync("Cheese Roll", fillingRoleId, [(flourId, 100m)]);
 
         var found = await new QuickFindQueries(
             new RawMaterialRepository(CreateDbContextFactory()),
-            new SubAssemblyRepository(CreateDbContextFactory()),
+            new SubRecipeRepository(CreateDbContextFactory()),
             new ProductRepository(CreateDbContextFactory())).ReadAsync(Cancellation);
 
         found.RawMaterials.Select(m => m.Id).Should().Contain(flourId);
-        found.SubAssemblies.Select(s => s.Id).Should().Contain(spongeId).And.NotContain(ownedId);
+        found.SubRecipes.Select(s => s.Id).Should().Contain(spongeId).And.NotContain(ownedId);
         found.Products.Select(p => p.Id).Should().Equal(productId);
     }
 }

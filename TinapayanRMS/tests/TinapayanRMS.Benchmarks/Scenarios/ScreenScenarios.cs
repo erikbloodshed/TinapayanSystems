@@ -3,7 +3,7 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Benchmarks.Scenarios;
 
@@ -184,9 +184,9 @@ public static class ScreenScenarios
         null,
         (view, _) => view.RawMaterials.Count == 0 ? "the list is empty" : null);
 
-    /// <summary>Sub-Assemblies, opened on its list.</summary>
-    public static Scenario OpenSubAssemblies() => new OpenViewScenario<SubAssembliesState, SubAssemblyForm>(
-        "Screens.OpenSubAssemblies",
+    /// <summary>Sub-Recipes, opened on its list.</summary>
+    public static Scenario OpenSubRecipes() => new OpenViewScenario<SubRecipesState, SubRecipeForm>(
+        "Screens.OpenSubRecipes",
         null,
         (view, _) => view.List.Rows.Count == 0 ? "the list is empty" : null);
 }

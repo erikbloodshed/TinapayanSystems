@@ -1,0 +1,46 @@
+@page "/sub-recipes"
+@page "/sub-recipes/{Id:int}"
+@page "/sub-recipes/new/{Number:int}"
+@inherits RecordViewBase<SubRecipesState, SubRecipeForm>
+@inject Prompts Prompts
+
+<PageTitle>@(State!.Form?.SelectedRow?.Name ?? "Sub-Recipes") · TinapayanRMS</PageTitle>
+
+@* The Sub-Recipes view: the standalone sub-recipes, the list by role, beside a strip of tabs, a sub-recipe open in
+   each, as Visual Studio Code's editors are; under it, the form of the tab showing (SubRecipeFormView), drawn afresh as
+   another tab shows, each keeping what's typed into it. A sub-recipe picked in the list opens in the preview tab, which
+   the next one picked replaces while it holds nothing unsaved. *@
+<div class="record-screen">
+    <SubRecipesListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="SubRecipeForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Sub-recipes open" />
+
+        @if (State!.Form is { } form)
+        {
+            <SubRecipeFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No sub-recipe is open. Pick one in the list, or start a new one.</p>
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "sub-recipes";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // Make In-House Ingredient: the made ingredient's name and the Made category it goes in.
+        AddSubscription(State!.List.PromptForMadeIngredient.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Prompts.AskChoiceAsync(interaction.Input))));
+    }
+}

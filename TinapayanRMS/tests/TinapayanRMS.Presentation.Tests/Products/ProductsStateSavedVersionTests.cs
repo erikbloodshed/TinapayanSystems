@@ -141,12 +141,12 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var toppingId = await AddRoleAsync("Topping", isProductOwned: true);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var butterId = await AddIngredientAsync("Butter", costPerGram: 0.4m);
-        var (id, sectionId) = await AddProductWithSubAssemblyAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (id, sectionId) = await AddProductWithSubRecipeAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
         var state = await OpenedStateAsync(id);
         state.UsageForm.IsUsageFormOpen.Should().BeTrue("a product opens on its first section");
 
         await AnotherPcSavesRecipeAsync(id, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingId, [(flourId, 1000m), (butterId, 250m)], UsageAuthoredField.WeightPerPiece, 60m) { Id = sectionId }],
+            [new NewSubRecipeDraft(toppingId, [(flourId, 1000m), (butterId, 250m)], UsageAuthoredField.WeightPerPiece, 60m) { Id = sectionId }],
             []));
         await state.LoadCommand.ExecuteAsync();
 
@@ -166,11 +166,11 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     {
         var toppingId = await AddRoleAsync("Topping", isProductOwned: true);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        var (id, sectionId) = await AddProductWithSubAssemblyAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (id, sectionId) = await AddProductWithSubRecipeAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
         var state = await OpenedStateAsync(id);
 
         await AnotherPcSavesRecipeAsync(id, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingId, [(flourId, 800m)], UsageAuthoredField.WeightPerPiece, 60m) { Id = sectionId }],
+            [new NewSubRecipeDraft(toppingId, [(flourId, 800m)], UsageAuthoredField.WeightPerPiece, 60m) { Id = sectionId }],
             []));
         await state.LoadCommand.ExecuteAsync();
         state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
@@ -186,7 +186,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var doughId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var ubeId = await AddIngredientAsync("Ube", costPerGram: 0.2m);
-        var (id, linkedId) = await AddProductWithSubAssemblyAsync("Loaf", doughId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (id, linkedId) = await AddProductWithSubRecipeAsync("Loaf", doughId, [(flourId, 1000m)], weightPerPiece: 60m);
         var state = await OpenedStateAsync(id);
 
         await AnotherPcSavesRecipeAsync(id, new RecipeDraft(
@@ -201,7 +201,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
 
         state.ErrorMessage.Should().BeNull();
         await using var dbContext = CreateDbContext();
-        var usage = await dbContext.ProductSubAssemblyUsages.SingleAsync(u => u.ProductId == id, Cancellation);
+        var usage = await dbContext.ProductSubRecipeUsages.SingleAsync(u => u.ProductId == id, Cancellation);
         usage.AuthoredValue.Should().Be(75m);
         (await dbContext.UsageAddInLines.Where(l => l.UsageId == usage.Id).Select(l => l.Grams).ToListAsync(Cancellation)).Should().Equal(50m);
     });
@@ -215,16 +215,16 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var id = await AddProductAsync("Loaf");
         await SaveRecipeAsync(id, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(toppingId, [(flourId, 100m)], UsageAuthoredField.Yield, 1m),
-                new NewSubAssemblyDraft(fillingId, [(flourId, 200m)], UsageAuthoredField.Yield, 1m),
+                new NewSubRecipeDraft(toppingId, [(flourId, 100m)], UsageAuthoredField.Yield, 1m),
+                new NewSubRecipeDraft(fillingId, [(flourId, 200m)], UsageAuthoredField.Yield, 1m),
             ],
             []));
-        var keptId = await SubAssemblyIdAsync(id, fillingId);
+        var keptId = await SubRecipeIdAsync(id, fillingId);
         var state = await OpenedStateAsync(id);
         state.UsageForm.EditingUsage!.RoleId.Should().Be(toppingId, "the topping's tab shows");
 
         await AnotherPcSavesRecipeAsync(id, new RecipeDraft(
-            [new NewSubAssemblyDraft(fillingId, [(flourId, 200m)], UsageAuthoredField.Yield, 1m) { Id = keptId }],
+            [new NewSubRecipeDraft(fillingId, [(flourId, 200m)], UsageAuthoredField.Yield, 1m) { Id = keptId }],
             []));
         await state.LoadCommand.ExecuteAsync();
 
@@ -278,8 +278,8 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
             state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
         }
 
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Id = linkedId, Name = "House Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 100m)], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Id = linkedId, Name = "House Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 100m)], Cancellation);
         if (loads)
         {
             await state.LoadCommand.ExecuteAsync();
@@ -314,7 +314,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     {
         var (state, linkedId, _, flourId, butterId, _) = await EditingALinkedOnesLinesAsync();
 
-        await new SubAssemblyRepository(CreateDbContextFactory()).RenameAsync(linkedId, "Soft Dough", [], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).RenameAsync(linkedId, "Soft Dough", [], Cancellation);
         await state.LoadCommand.ExecuteAsync();
         await state.SaveCommand.ExecuteAsync();
 
@@ -327,8 +327,8 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     {
         var (state, linkedId, roleId, flourId, butterId, sugarId) = await EditingALinkedOnesLinesAsync();
         state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Id = linkedId, Name = "House Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 100m)], Cancellation);
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Id = linkedId, Name = "House Dough", RoleId = roleId }, [(flourId, 1000m), (sugarId, 100m)], Cancellation);
         await state.LoadCommand.ExecuteAsync();
 
         while (state.TryUndo())
@@ -494,11 +494,11 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var id = await AddProductAsync("Loaf");
         await SaveRecipeAsync(id, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m),
-                new NewSubAssemblyDraft(toppingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 5m),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m),
+                new NewSubRecipeDraft(toppingRoleId, [(flourId, 100m)], UsageAuthoredField.WeightPerPiece, 5m),
             ],
             []));
-        var (doughId, toppingId) = (await SubAssemblyIdAsync(id, doughRoleId), await SubAssemblyIdAsync(id, toppingRoleId));
+        var (doughId, toppingId) = (await SubRecipeIdAsync(id, doughRoleId), await SubRecipeIdAsync(id, toppingRoleId));
         var state = await OpenedStateAsync(id);
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
         await state.Recipe.EditUsageCommand.ExecuteAsync(state.Recipe.UsageEdits.Single(u => u.RoleId == doughRoleId));
@@ -773,10 +773,10 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         await products.SaveAsync(theirs, recipe, packagingLink: null, packagingLines: null, costing: null, Cancellation);
     }
 
-    private async Task<IReadOnlyList<(int? IngredientId, decimal? Grams)>> StoredLinesAsync(int subAssemblyId)
+    private async Task<IReadOnlyList<(int? IngredientId, decimal? Grams)>> StoredLinesAsync(int subRecipeId)
     {
         await using var dbContext = CreateDbContext();
-        var lines = await dbContext.SubAssemblyLines.Where(l => l.SubAssemblyId == subAssemblyId).OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
+        var lines = await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == subRecipeId).OrderBy(l => l.SortOrder).ToListAsync(Cancellation);
         return [.. lines.Select(l => ((int?)l.IngredientId, (decimal?)l.Grams))];
     }
 
@@ -786,7 +786,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var toppingId = await AddRoleAsync("Topping", isProductOwned: true);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var butterId = await AddIngredientAsync("Butter", costPerGram: 0.4m);
-        var (sourceId, sectionId) = await AddProductWithSubAssemblyAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (sourceId, sectionId) = await AddProductWithSubRecipeAsync("Loaf", toppingId, [(flourId, 1000m)], weightPerPiece: 60m);
         var variantId = await new ProductCloner(CreateDbContextFactory()).CreateVariantAsync(sourceId, "Loaf Mini", Cancellation);
 
         var source = await OpenedStateAsync(sourceId);
@@ -814,8 +814,8 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var butterId = await AddIngredientAsync("Butter", costPerGram: 0.4m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.06m);
-        var linkedId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Dough", RoleId = roleId }, [(flourId, 1000m)], Cancellation);
+        var linkedId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Dough", RoleId = roleId }, [(flourId, 1000m)], Cancellation);
         var id = await AddProductAsync("Loaf");
         await SaveRecipeAsync(id, new RecipeDraft([], [new LinkedUsageDraft(linkedId, UsageAuthoredField.WeightPerPiece, 60m)]));
 
@@ -829,13 +829,13 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         return (state, linkedId, roleId, flourId, butterId, sugarId);
     }
 
-    /// <summary>Loaf open on its topping's section: its own, or linked from the Sub-Assemblies screen, as the role has it.</summary>
+    /// <summary>Loaf open on its topping's section: its own, or linked from the Sub-Recipes screen, as the role has it.</summary>
     private async Task<(ProductForm State, int SectionId, int RoleId, int FlourId, int ButterId)> OpenedOnASectionAsync(bool startsOwned)
     {
         var roleId = await AddRoleAsync("Topping", isProductOwned: startsOwned);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var butterId = await AddIngredientAsync("Butter", costPerGram: 0.4m);
-        var (id, sectionId) = await AddProductWithSubAssemblyAsync("Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (id, sectionId) = await AddProductWithSubRecipeAsync("Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
 
         var state = await OpenedStateAsync(id);
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
@@ -854,8 +854,8 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
 
     /// <summary>Product-owned ticked or unticked for the role in Settings.</summary>
     private Task SetProductOwnedAsync(int roleId, bool isProductOwned) =>
-        new SubAssemblyRoleRepository(CreateDbContextFactory()).UpdateAsync(
-            new SubAssemblyRole { Id = roleId, Name = "Topping", IsProductOwned = isProductOwned }, Cancellation);
+        new SubRecipeRoleRepository(CreateDbContextFactory()).UpdateAsync(
+            new SubRecipeRole { Id = roleId, Name = "Topping", IsProductOwned = isProductOwned }, Cancellation);
 
     private async Task<(string Name, string? Description)> StoredAsync(int id)
     {

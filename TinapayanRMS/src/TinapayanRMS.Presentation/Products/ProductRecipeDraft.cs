@@ -15,7 +15,7 @@ public interface IProductRecipeDraftHost
     /// <summary>Whether the product is a composite, whose products the recipe Save writes takes too.</summary>
     bool IsEditingComposite { get; }
 
-    /// <summary>The product whose recipe the form holds, or null for a new one: what a sub-assembly it owns is told by.</summary>
+    /// <summary>The product whose recipe the form holds, or null for a new one: what a sub-recipe it owns is told by.</summary>
     int? DetailProductId { get; }
 
     /// <summary>The product's name as typed: what a linked section's name goes by less (SectionLabelOf).</summary>
@@ -23,10 +23,10 @@ public interface IProductRecipeDraftHost
 }
 
 /// <summary>
-/// A product's recipe as its form edits it (ADR 0002): its sections, each a sub-assembly it holds (its own, linked, or new),
+/// A product's recipe as its form edits it (ADR 0002): its sections, each a sub-recipe it holds (its own, linked, or new),
 /// in recipe order, and the recipe as it was saved, which Save compares against. It holds the rules on the sections (kept
 /// in recipe order, told apart, each marked when its role has others), a linked section copied as a new one, a load's
-/// re-pointing at fresh ingredients, roles and linked sub-assemblies (<see cref="RefreshRows"/>, ADR 0007), and what Save
+/// re-pointing at fresh ingredients, roles and linked sub-recipes (<see cref="RefreshRows"/>, ADR 0007), and what Save
 /// writes of it (<see cref="CurrentDraft"/>, <see cref="IsAsSaved"/>). It reads nothing and asks nothing: the recipe part
 /// (<see cref="ProductRecipe"/>) has the tabs that mirror the sections, the commands and the section form's flow, each a
 /// change of one undo step.
@@ -35,7 +35,7 @@ public sealed class ProductRecipeDraft : ObservableState
 {
     private readonly IProductRecipeDraftHost _host;
     private readonly IReadOnlyList<RawMaterial> _ingredients;
-    private readonly IReadOnlyList<SubAssemblyRole> _roles;
+    private readonly IReadOnlyList<SubRecipeRole> _roles;
     private readonly ProductComponentsDraft _components;
 
     // What the product had when it was loaded, so Save only sends the parts that changed.
@@ -46,10 +46,10 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <param name="host">The form: the product it's for, and its kind.</param>
     /// <param name="ingredients">Every ingredient, as the screen last loaded them: what a section's lines point at.</param>
-    /// <param name="roles">Every sub-assembly role, as the screen last loaded them.</param>
+    /// <param name="roles">Every sub-recipe role, as the screen last loaded them.</param>
     /// <param name="components">A composite's products, whose lines are part of the recipe Save writes.</param>
     public ProductRecipeDraft(
-        IProductRecipeDraftHost host, IReadOnlyList<RawMaterial> ingredients, IReadOnlyList<SubAssemblyRole> roles, ProductComponentsDraft components)
+        IProductRecipeDraftHost host, IReadOnlyList<RawMaterial> ingredients, IReadOnlyList<SubRecipeRole> roles, ProductComponentsDraft components)
     {
         _host = host;
         _ingredients = ingredients;
@@ -75,22 +75,22 @@ public sealed class ProductRecipeDraft : ObservableState
     /// <summary>Each section has been marked when others share its role: what reads it next (the tabs' headers).</summary>
     internal event Action? RepeatedRolesMarked;
 
-    /// <summary>Every sub-assembly, saved or not, its own and linked, in recipe order (ProductUsageEdit.RecipeOrder).</summary>
+    /// <summary>Every sub-recipe, saved or not, its own and linked, in recipe order (ProductUsageEdit.RecipeOrder).</summary>
     public ObservableCollection<ProductUsageEdit> UsageEdits { get; } = [];
 
     /// <summary>Every ingredient, as the screen last loaded them: what a section's lines point at.</summary>
     public IReadOnlyList<RawMaterial> Ingredients => _ingredients;
 
-    /// <summary>Every sub-assembly role, as the screen last loaded them.</summary>
-    public IReadOnlyList<SubAssemblyRole> Roles => _roles;
+    /// <summary>Every sub-recipe role, as the screen last loaded them.</summary>
+    public IReadOnlyList<SubRecipeRole> Roles => _roles;
 
     /// <summary>The saved usages as sections, in recipe order, and what Save compares the recipe against from here.</summary>
     internal void Show(
-        IReadOnlyList<ProductSubAssemblyUsage> usages, IReadOnlyList<SubAssemblyLine> subAssemblyLines, UsageLines usageLines)
+        IReadOnlyList<ProductSubRecipeUsage> usages, IReadOnlyList<SubRecipeLine> subRecipeLines, UsageLines usageLines)
     {
-        var linesBySubAssembly = subAssemblyLines.ToLookup(l => l.SubAssemblyId);
+        var linesBySubRecipe = subRecipeLines.ToLookup(l => l.SubRecipeId);
 
-        // Add-ins, and lines that are sections, key on the usage, not the sub-assembly: they're this product's own, so two
+        // Add-ins, and lines that are sections, key on the usage, not the sub-recipe: they're this product's own, so two
         // products linking the same one have different sets.
         var addInsByUsage = usageLines.AddIns.ToLookup(a => a.UsageId);
         var sectionLinesByUsage = usageLines.SectionLines.ToLookup(l => l.UsageId);
@@ -98,7 +98,7 @@ public sealed class ProductRecipeDraft : ObservableState
         List<ProductUsageEdit> sections =
         [
             .. usages
-                .Select(u => ToUsageEdit(u, linesBySubAssembly[u.SubAssemblyId], addInsByUsage[u.Id], sectionLinesByUsage[u.Id], ingredientsById))
+                .Select(u => ToUsageEdit(u, linesBySubRecipe[u.SubRecipeId], addInsByUsage[u.Id], sectionLinesByUsage[u.Id], ingredientsById))
                 .Order(ProductUsageEdit.RecipeOrder),
         ];
 
@@ -161,7 +161,7 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>
     /// Points the recipe's sections, saved or not, at the refreshed ingredients and roles, and a linked
-    /// section at its refreshed sub-assembly and lines, keeping each section's own piece size, so costs
+    /// section at its refreshed sub-recipe and lines, keeping each section's own piece size, so costs
     /// changed on other tabs reach the recipe and the cost summary. Only a section that shows something
     /// different is rebuilt. One whose role was made product-owned, or no longer, is the product's own now, or linked, but
     /// not while it's changed here (<see cref="IsChangedHere"/>): it stays as it's being edited, and Save is refused (ADR
@@ -169,11 +169,11 @@ public sealed class ProductRecipeDraft : ObservableState
     /// the load in too, every step of it (<see cref="StepsAsSavedNow"/>).
     /// </summary>
     /// <param name="form">The section form as it stands: what's typed into it is changed here too, applied or not.</param>
-    internal void RefreshRows(IReadOnlyList<SubAssembly> linkedSubAssemblies, IReadOnlyList<SubAssemblyLine> linkedLines, SectionFormSnapshot? form = null)
+    internal void RefreshRows(IReadOnlyList<SubRecipe> linkedSubRecipes, IReadOnlyList<SubRecipeLine> linkedLines, SectionFormSnapshot? form = null)
     {
         var ingredientsById = _ingredients.ToDictionary(m => m.Id);
-        var linkedById = linkedSubAssemblies.ToDictionary(s => s.Id);
-        var linkedLinesById = linkedLines.ToLookup(l => l.SubAssemblyId);
+        var linkedById = linkedSubRecipes.ToDictionary(s => s.Id);
+        var linkedLinesById = linkedLines.ToLookup(l => l.SubRecipeId);
         var roles = _roles;
         var productId = _host.DetailProductId;
 
@@ -182,7 +182,7 @@ public sealed class ProductRecipeDraft : ObservableState
         {
             var edit = UsageEdits[i];
             ProductUsageEdit fresh;
-            var saved = edit.SubAssemblyId > 0 ? linkedById.GetValueOrDefault(edit.SubAssemblyId) : null;
+            var saved = edit.SubRecipeId > 0 ? linkedById.GetValueOrDefault(edit.SubRecipeId) : null;
             var isOwnNow = saved is not null && saved.OwnerProductId is { } ownerId && ownerId == productId;
             if (saved is not null && edit.IsOwned != isOwnNow && IsChangedHere(edit, i, form))
             {
@@ -195,12 +195,12 @@ public sealed class ProductRecipeDraft : ObservableState
             else if (edit.IsLinked || (edit.IsOwned && saved is not null && !isOwnNow))
             {
                 // A linked one, or one of its own whose role is no longer product-owned, which it links now.
-                if (saved is not { } subAssembly)
+                if (saved is not { } subRecipe)
                 {
                     continue;
                 }
 
-                fresh = AsSavedNow(edit, subAssembly, linkedLinesById, ingredientsById, form?.HasLinesTypedInto(i, edit) == true);
+                fresh = AsSavedNow(edit, subRecipe, linkedLinesById, ingredientsById, form?.HasLinesTypedInto(i, edit) == true);
             }
             else
             {
@@ -214,7 +214,7 @@ public sealed class ProductRecipeDraft : ObservableState
             }
         }
 
-        // A renamed role or sub-assembly can move a section.
+        // A renamed role or sub-recipe can move a section.
         if (changed)
         {
             var sorted = UsageEdits.Order(ProductUsageEdit.RecipeOrder).ToList();
@@ -234,7 +234,7 @@ public sealed class ProductRecipeDraft : ObservableState
     /// the product owns it now, with any add-ins it had merged into its lines, at its own piece size.
     /// </summary>
     private ProductUsageEdit AsOwnNow(
-        ProductUsageEdit edit, SubAssembly saved, ILookup<int, SubAssemblyLine> linkedLinesById, Dictionary<int, RawMaterial> ingredientsById) =>
+        ProductUsageEdit edit, SubRecipe saved, ILookup<int, SubRecipeLine> linkedLinesById, Dictionary<int, RawMaterial> ingredientsById) =>
         new(
             saved.Id,
             _roles.FirstOrDefault(r => r.Id == saved.RoleId) ?? saved.Role,
@@ -264,29 +264,29 @@ public sealed class ProductRecipeDraft : ObservableState
         }
 
         return edit.IsLinked
-            ? (_savedRecipe.Linked.FirstOrDefault(l => l.SubAssemblyId == edit.SubAssemblyId) is { } linked ? !SavesSame(LinkedDraftOf(edit, SectionIdsByKey(), UsedKeys()), linked) : edit.AreLinkedLinesEdited)
-            : _savedRecipe.New.FirstOrDefault(n => n.Id == edit.SubAssemblyId) is not { } own || !SavesSame(OwnDraftOf(edit, SectionIdsByKey(), UsedKeys()), own);
+            ? (_savedRecipe.Linked.FirstOrDefault(l => l.SubRecipeId == edit.SubRecipeId) is { } linked ? !SavesSame(LinkedDraftOf(edit, SectionIdsByKey(), UsedKeys()), linked) : edit.AreLinkedLinesEdited)
+            : _savedRecipe.New.FirstOrDefault(n => n.Id == edit.SubRecipeId) is not { } own || !SavesSame(OwnDraftOf(edit, SectionIdsByKey(), UsedKeys()), own);
     }
 
     /// <summary>
-    /// A linked section as the sub-assembly where it's kept is saved now (<paramref name="subAssembly"/>): its lines, name
+    /// A linked section as the sub-recipe where it's kept is saved now (<paramref name="subRecipe"/>): its lines, name
     /// and role come from there; its add-ins are this product's own, so they only need their ingredients' new costs; lines
     /// changed here and not saved yet stay, repriced, and with them, as with lines typed in its form
     /// (<paramref name="areLinesTypedInto"/>), the lines they were changed from; its piece size stays the product's.
     /// </summary>
     internal ProductUsageEdit AsSavedNow(
-        ProductUsageEdit edit, SubAssembly subAssembly, ILookup<int, SubAssemblyLine> linkedLinesById, Dictionary<int, RawMaterial> ingredientsById,
+        ProductUsageEdit edit, SubRecipe subRecipe, ILookup<int, SubRecipeLine> linkedLinesById, Dictionary<int, RawMaterial> ingredientsById,
         bool areLinesTypedInto = false)
     {
-        var role = _roles.FirstOrDefault(r => r.Id == subAssembly.RoleId) ?? subAssembly.Role;
+        var role = _roles.FirstOrDefault(r => r.Id == subRecipe.RoleId) ?? subRecipe.Role;
         return edit.WithLinked(
-            subAssembly.Name,
-            SectionLabelOf(subAssembly.Name, role),
+            subRecipe.Name,
+            SectionLabelOf(subRecipe.Name, role),
             role,
-            [.. linkedLinesById[subAssembly.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
+            [.. linkedLinesById[subRecipe.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
             edit.AreLinkedLinesEdited ? Repriced(edit.Lines, ingredientsById) : null,
             Repriced(edit.AddIns, ingredientsById),
-            PricedSection.LinkedOwnerOf(subAssembly),
+            PricedSection.LinkedOwnerOf(subRecipe),
             areLinesTypedInto);
     }
 
@@ -297,20 +297,20 @@ public sealed class ProductRecipeDraft : ObservableState
     /// product's own, as the form takes it, unless the step holds a change of the user's to it. What the product holds of
     /// its own (a piece size, add-ins, lines edited here and the ones they were changed from) stays as the step had it, and
     /// the sections are in recipe order again, a moved role moving its section, the form's and the tab's places with them.
-    /// An undo or a redo then never puts back a sub-assembly as it was before it was saved elsewhere. Every step is taken in
+    /// An undo or a redo then never puts back a sub-recipe as it was before it was saved elsewhere. Every step is taken in
     /// on every load, as one can hold a section the form no longer shows; one holding nothing that changed comes back as it
     /// was, the same instance. What it reads of the load is looked up once, here, for all of them.
     /// </summary>
-    internal Func<RecipeSnapshot, RecipeSnapshot> StepsAsSavedNow(IReadOnlyList<SubAssembly> linkedSubAssemblies, IReadOnlyList<SubAssemblyLine> linkedLines)
+    internal Func<RecipeSnapshot, RecipeSnapshot> StepsAsSavedNow(IReadOnlyList<SubRecipe> linkedSubRecipes, IReadOnlyList<SubRecipeLine> linkedLines)
     {
         var ingredientsById = _ingredients.ToDictionary(m => m.Id);
-        var linkedById = linkedSubAssemblies.ToDictionary(s => s.Id);
-        var linkedLinesById = linkedLines.ToLookup(l => l.SubAssemblyId);
+        var linkedById = linkedSubRecipes.ToDictionary(s => s.Id);
+        var linkedLinesById = linkedLines.ToLookup(l => l.SubRecipeId);
         return step => StepAsSavedNow(step, ingredientsById, linkedById, linkedLinesById);
     }
 
     private RecipeSnapshot StepAsSavedNow(
-        RecipeSnapshot step, Dictionary<int, RawMaterial> ingredientsById, Dictionary<int, SubAssembly> linkedById, ILookup<int, SubAssemblyLine> linkedLinesById)
+        RecipeSnapshot step, Dictionary<int, RawMaterial> ingredientsById, Dictionary<int, SubRecipe> linkedById, ILookup<int, SubRecipeLine> linkedLinesById)
     {
         var productId = _host.DetailProductId;
         List<ProductUsageEdit> usages = [.. step.Usages];
@@ -319,7 +319,7 @@ public sealed class ProductRecipeDraft : ObservableState
         for (var i = 0; i < usages.Count; i++)
         {
             var edit = usages[i];
-            if (!edit.IsLinked || linkedById.GetValueOrDefault(edit.SubAssemblyId) is not { } saved)
+            if (!edit.IsLinked || linkedById.GetValueOrDefault(edit.SubRecipeId) is not { } saved)
             {
                 continue;
             }
@@ -378,7 +378,7 @@ public sealed class ProductRecipeDraft : ObservableState
             Name = fresh.Name,
             Lines = lines,
             AddIns = addIns,
-            FormulaBase = SubAssemblyRules.FormulaBaseWeight([.. lines.Select(l => (l.Grams ?? 0m, l.IsFormulaBase))]),
+            FormulaBase = SubRecipeRules.FormulaBaseWeight([.. lines.Select(l => (l.Grams ?? 0m, l.IsFormulaBase))]),
             WeightPerPiece = form.AuthoredField == UsageAuthoredField.WeightPerPiece ? form.WeightPerPiece : Math.Round(weightPerPiece, 2, MidpointRounding.ToEven),
             Yield = form.AuthoredField == UsageAuthoredField.Yield ? form.Yield : Math.Round(yield, 2, MidpointRounding.ToEven),
         };
@@ -418,15 +418,15 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>
     /// Refuses <paramref name="usage"/> in place of <paramref name="replacing"/> when the recipe could no longer tell its
-    /// sections apart: two in one role by the same name, or both without one (SubAssemblyRules.EnsureSectionsDistinct),
+    /// sections apart: two in one role by the same name, or both without one (SubRecipeRules.EnsureSectionsDistinct),
     /// or a name too long. SetRecipeAsync checks the same as it saves; this is what puts the message up the moment
     /// Apply is pressed, or the tab is left.
     /// </summary>
     internal void EnsureSectionsDistinct(ProductUsageEdit usage, ProductUsageEdit? replacing)
     {
         List<ProductUsageEdit> sections = [.. UsageEdits.Where(u => !ReferenceEquals(u, replacing)), usage];
-        SubAssemblyRules.EnsureSectionsDistinct([.. sections.Select(u => (u.RoleId, u.RoleName, u.Label))]);
-        SubAssemblyRules.EnsureValidSectionName(usage.IsEditable ? usage.Name : null);
+        SubRecipeRules.EnsureSectionsDistinct([.. sections.Select(u => (u.RoleId, u.RoleName, u.Label))]);
+        SubRecipeRules.EnsureValidSectionName(usage.IsEditable ? usage.Name : null);
     }
 
     /// <summary>Puts <paramref name="usage"/> where it sorts among the sections (ProductUsageEdit.RecipeOrder).</summary>
@@ -503,15 +503,15 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>
     /// A version's sections put back, <paramref name="sections"/> built one for each of <paramref name="version"/>'s, in its
-    /// order: each known by the sub-assembly it had there, so its lines that were other sections still are, in recipe order,
+    /// order: each known by the sub-recipe it had there, so its lines that were other sections still are, in recipe order,
     /// each at its place there among its role's (VersionSection.SortOrder) while it's still in that role.
     /// </summary>
     internal static List<ProductUsageEdit> KeyedAsIn(IReadOnlyList<ProductUsageEdit> sections, IReadOnlyList<VersionSection> version) =>
     [
         .. sections
             .Select((s, i) => s.Keyed(
-                version[i].SubAssemblyId,
-                [.. (version[i].SectionLines ?? []).Select(l => new UsedSectionEdit(l.SubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))],
+                version[i].SubRecipeId,
+                [.. (version[i].SectionLines ?? []).Select(l => new UsedSectionEdit(l.SubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
                 version[i].IsUnlocked == true,
                 s.Role?.Id == version[i].Role.Id ? version[i].SortOrder ?? 0 : 0))
             .Order(ProductUsageEdit.RecipeOrder),
@@ -519,26 +519,26 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>A saved usage as its section, with the screen's own copies of its role and ingredients (ProductUsageEdit.FromSaved).</summary>
     private ProductUsageEdit ToUsageEdit(
-        ProductSubAssemblyUsage usage,
-        IEnumerable<SubAssemblyLine> lines,
+        ProductSubRecipeUsage usage,
+        IEnumerable<SubRecipeLine> lines,
         IEnumerable<UsageAddInLine> addIns,
         IEnumerable<UsageSectionLine> sectionLines,
         IReadOnlyDictionary<int, RawMaterial> ingredientsById)
     {
-        var subAssembly = usage.SubAssembly!;
-        var role = _roles.FirstOrDefault(r => r.Id == subAssembly.RoleId) ?? subAssembly.Role;
+        var subRecipe = usage.SubRecipe!;
+        var role = _roles.FirstOrDefault(r => r.Id == subRecipe.RoleId) ?? subRecipe.Role;
         return ProductUsageEdit.FromSaved(usage, lines, addIns, sectionLines, role, _host.EditingName, ingredientsById);
     }
 
     /// <summary>
-    /// What a linked sub-assembly goes by beside its role in this product's recipe: its name, less the product's own and
+    /// What a linked sub-recipe goes by beside its role in this product's recipe: its name, less the product's own and
     /// the role it was saved under from here ("Ube" for "Cheese Roll Filling: Ube"), as SetRecipeAsync reads it.
     /// </summary>
-    internal string? SectionLabelOf(string subAssemblyName, SubAssemblyRole? role) =>
-        SubAssemblyRules.SectionLabel(subAssemblyName, _host.EditingName, role?.Name ?? string.Empty);
+    internal string? SectionLabelOf(string subRecipeName, SubRecipeRole? role) =>
+        SubRecipeRules.SectionLabel(subRecipeName, _host.EditingName, role?.Name ?? string.Empty);
 
     /// <summary>
-    /// The recipe as Save writes it: the new sections with their lines, and the sub-assemblies it links; and a composite's
+    /// The recipe as Save writes it: the new sections with their lines, and the sub-recipes it links; and a composite's
     /// products, each with how many go in (a line half filled in is refused: ProductComponentRow.CompleteLines).
     /// </summary>
     internal RecipeDraft CurrentDraft()
@@ -555,7 +555,7 @@ public sealed class ProductRecipeDraft : ObservableState
     }
 
     /// <summary>
-    /// How Save names each section where it's a line of another (RecipeDraft.SectionIdOf), by its key: its sub-assembly's id,
+    /// How Save names each section where it's a line of another (RecipeDraft.SectionIdOf), by its key: its sub-recipe's id,
     /// or a new one's stand-in by its place among the sections whose lines the form edits, as <see cref="CurrentDraft"/>
     /// lists them.
     /// </summary>
@@ -565,7 +565,7 @@ public sealed class ProductRecipeDraft : ObservableState
         var newIndex = 0;
         foreach (var usage in UsageEdits)
         {
-            ids[usage.Key] = usage.IsEditable ? RecipeDraft.SectionIdOf(usage.SubAssemblyId, newIndex++) : usage.SubAssemblyId;
+            ids[usage.Key] = usage.IsEditable ? RecipeDraft.SectionIdOf(usage.SubRecipeId, newIndex++) : usage.SubRecipeId;
         }
 
         return ids;
@@ -583,13 +583,13 @@ public sealed class ProductRecipeDraft : ObservableState
     /// <summary>The keys of the sections another's lines use: an unlock is kept only for these, so a section used again starts locked.</summary>
     private HashSet<long> UsedKeys() => [.. UsageEdits.SelectMany(u => u.SectionLines.Select(l => l.Key))];
 
-    private static NewSubAssemblyDraft OwnDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
+    private static NewSubRecipeDraft OwnDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
         new(u.RoleId, [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], u.AuthoredField, u.AuthoredValue, u.Name)
         {
             // The product's own keeps its id, so Save rewrites it in place; a new section's is 0.
-            Id = u.SubAssemblyId,
+            Id = u.SubRecipeId,
             Placement = u.ToMadeIngredient is { } made ? new SectionPlacement.MoveToInHouse(made)
-                : u.IsReleasing ? new SectionPlacement.MoveToSubAssemblies()
+                : u.IsReleasing ? new SectionPlacement.MoveToSubRecipes()
                 : u.IsOwned ? new SectionPlacement.ProductsOwn()
                 : new SectionPlacement.ByRole(),
             SectionLines = SectionLinesOf(u, sectionIdOf),
@@ -599,14 +599,14 @@ public sealed class ProductRecipeDraft : ObservableState
 
     /// <summary>A linked section as Save writes it.</summary>
     private static LinkedUsageDraft LinkedDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
-        new(u.SubAssemblyId, u.AuthoredField, u.AuthoredValue)
+        new(u.SubRecipeId, u.AuthoredField, u.AuthoredValue)
         {
             AddIns = [.. u.AddIns.Select(a => (a.Ingredient.Id, a.Grams))],
             SectionLines = SectionLinesOf(u, sectionIdOf),
             IsUnlocked = u.IsUnlocked && used.Contains(u.Key),
             SortOrder = u.SortOrder,
 
-            // Only lines changed here are written, so a product's Save doesn't put back lines the Sub-Assemblies
+            // Only lines changed here are written, so a product's Save doesn't put back lines the Sub-Recipes
             // screen has changed since; and with those, the lines they were changed from, so it's refused over others.
             Lines = u.AreLinkedLinesEdited
                 ? [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))]
@@ -620,15 +620,15 @@ public sealed class ProductRecipeDraft : ObservableState
     internal bool IsAsSaved(RecipeDraft draft) => IsSameRecipe(draft, _savedRecipe);
 
     /// <summary>
-    /// Whether the recipe has <paramref name="change"/>'s sub-assembly as whose it is now, the product's own or linked, as
+    /// Whether the recipe has <paramref name="change"/>'s sub-recipe as whose it is now, the product's own or linked, as
     /// <see cref="CurrentDraft"/> would send it: a load leaves one with nothing changed in it so, and Save is no longer refused
     /// over it. One changed here, or taken out, it doesn't.
     /// </summary>
     internal bool ShowsAsItIsNow(OwnershipChange change) =>
-        UsageEdits.Any(u => u.SubAssemblyId == change.SubAssemblyId && (change.IsOwnNow ? u.IsEditable : u.IsLinked));
+        UsageEdits.Any(u => u.SubRecipeId == change.SubRecipeId && (change.IsOwnNow ? u.IsEditable : u.IsLinked));
 
     /// <summary>
-    /// Whether two recipes would save the same: the same sub-assemblies, roles, lines, add-ins and piece
+    /// Whether two recipes would save the same: the same sub-recipes, roles, lines, add-ins and piece
     /// sizes, and the same products at the same quantities, in the same order. A linked draft is compared field by
     /// field rather than as a record, as a new one already is: a record's own Equals compares its AddIns list by
     /// reference, which no two recipes built separately ever share, so Save would write the recipe every time.
@@ -641,7 +641,7 @@ public sealed class ProductRecipeDraft : ObservableState
         && a.New.Zip(b.New).All(pair => SavesSame(pair.First, pair.Second));
 
     private static bool SavesSame(LinkedUsageDraft a, LinkedUsageDraft b) =>
-        a.SubAssemblyId == b.SubAssemblyId
+        a.SubRecipeId == b.SubRecipeId
         && a.AuthoredField == b.AuthoredField
         && a.AuthoredValue == b.AuthoredValue
         && a.AddIns.SequenceEqual(b.AddIns)
@@ -651,7 +651,7 @@ public sealed class ProductRecipeDraft : ObservableState
         && (a.Lines is null) == (b.Lines is null)
         && (a.Lines ?? []).SequenceEqual(b.Lines ?? []);
 
-    private static bool SavesSame(NewSubAssemblyDraft a, NewSubAssemblyDraft b) =>
+    private static bool SavesSame(NewSubRecipeDraft a, NewSubRecipeDraft b) =>
         a.Id == b.Id
         && a.Placement == b.Placement
         && a.RoleId == b.RoleId

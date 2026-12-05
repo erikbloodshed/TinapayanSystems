@@ -97,26 +97,26 @@ public sealed class ProductCosting : ObservableState
     private TypedAmount? _typedAdministrativeAmount;
     private TypedAmount? _typedMarkupAmount;
 
-    /// <summary>Labor Metric's value: EditingLaborPercent of the sub-assemblies cost.</summary>
+    /// <summary>Labor Metric's value: EditingLaborPercent of the sub-recipes cost.</summary>
     public decimal EditingLaborAmount
     {
-        get => TypedAmount.Shown(_typedLaborAmount, EditingLaborPercent, Costs.SubAssemblies, Costs.Labor);
-        set => EditingLaborPercent = TypedAmount.PercentFor(ref _typedLaborAmount, value, Costs.SubAssemblies, EditingLaborPercent);
+        get => TypedAmount.Shown(_typedLaborAmount, EditingLaborPercent, Costs.SubRecipes, Costs.Labor);
+        set => EditingLaborPercent = TypedAmount.PercentFor(ref _typedLaborAmount, value, Costs.SubRecipes, EditingLaborPercent);
     }
 
-    /// <summary>Overhead Metric's value: EditingOverheadPercent of the sub-assemblies cost.</summary>
+    /// <summary>Overhead Metric's value: EditingOverheadPercent of the sub-recipes cost.</summary>
     public decimal EditingOverheadAmount
     {
-        get => TypedAmount.Shown(_typedOverheadAmount, EditingOverheadPercent, Costs.SubAssemblies, Costs.Overhead);
-        set => EditingOverheadPercent = TypedAmount.PercentFor(ref _typedOverheadAmount, value, Costs.SubAssemblies, EditingOverheadPercent);
+        get => TypedAmount.Shown(_typedOverheadAmount, EditingOverheadPercent, Costs.SubRecipes, Costs.Overhead);
+        set => EditingOverheadPercent = TypedAmount.PercentFor(ref _typedOverheadAmount, value, Costs.SubRecipes, EditingOverheadPercent);
     }
 
-    /// <summary>Admin Metric's value: EditingAdministrativePercent of the sub-assemblies cost.</summary>
+    /// <summary>Admin Metric's value: EditingAdministrativePercent of the sub-recipes cost.</summary>
     public decimal EditingAdministrativeAmount
     {
-        get => TypedAmount.Shown(_typedAdministrativeAmount, EditingAdministrativePercent, Costs.SubAssemblies, Costs.Administrative);
+        get => TypedAmount.Shown(_typedAdministrativeAmount, EditingAdministrativePercent, Costs.SubRecipes, Costs.Administrative);
         set => EditingAdministrativePercent = TypedAmount.PercentFor(
-            ref _typedAdministrativeAmount, value, Costs.SubAssemblies, EditingAdministrativePercent);
+            ref _typedAdministrativeAmount, value, Costs.SubRecipes, EditingAdministrativePercent);
     }
 
     /// <summary>Markup Metric's value: EditingMarkupPercent of the base cost.</summary>
@@ -213,15 +213,15 @@ public sealed class ProductCosting : ObservableState
 
     /// <summary>The header's Material Cost tooltip: what goes into it, which for a composite is what its products bring.</summary>
     public string MaterialCostTooltip => (_figures.Value.IsComposite
-        ? $"{CostUnitCaption}: its products' recipe costs and its own sub-assemblies, plus its packaging"
+        ? $"{CostUnitCaption}: its products' recipe costs and its own sub-recipes, plus its packaging"
             + (_figures.Value.IncludesComponentPackaging ? " and theirs" : string.Empty)
-        : $"{CostUnitCaption}: its sub-assemblies' share, plus its packaging")
+        : $"{CostUnitCaption}: its sub-recipes' share, plus its packaging")
         + (IsUnbuffered ? ", at true costs" : ", at buffered costs");
 
     /// <summary>What the Costing tab's labor, overhead and admin metrics are a percentage of, for their tooltips.</summary>
     public string MetricBaseTooltip => _figures.Value.IsComposite
-        ? $"Of its products' and own sub-assemblies' ingredient cost, packaging excluded. {CostUnitCaption}."
-        : $"Of the ingredient (sub-assembly) cost, packaging excluded. {CostUnitCaption}.";
+        ? $"Of its products' and own sub-recipes' ingredient cost, packaging excluded. {CostUnitCaption}."
+        : $"Of the ingredient (sub-recipe) cost, packaging excluded. {CostUnitCaption}.";
 
     /// <summary>The four percentages as typed, for an undo step to keep and put back (ProductFormSnapshot.Costing).</summary>
     public (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) Percentages

@@ -544,18 +544,27 @@ public sealed class DatabaseBackups(
     private const int ProvingLockKey = 0x54524D50;
 
     /// <summary>
-    /// The restored copy's record of the app's updates, and its raw materials, sub-assemblies and products. A copy with no
-    /// such record isn't the app's data, whatever else it holds.
+    /// The restored copy's record of the app's updates, and its raw materials, sub-recipes and products. A copy with no
+    /// such record isn't the app's data, whatever else it holds. It's counted as it was taken, never brought up to date, so
+    /// its sub-recipes are in <c>sub_assemblies</c> when it's from before they were renamed (2026-12-05).
     /// </summary>
     private static async Task<BackupProof> CountAsync(Target scratch, DatabaseBackup backup, CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(scratch.Connection.ConnectionString);
         await connection.OpenAsync(cancellationToken);
+        await using var tableCommand = new NpgsqlCommand(
+            "SELECT coalesce(to_regclass('public.sub_recipes'), to_regclass('public.sub_assemblies'))::text", connection);
+        var subRecipesTable = await tableCommand.ExecuteScalarAsync(cancellationToken) as string;
+        if (subRecipesTable is not ("sub_recipes" or "sub_assemblies"))
+        {
+            throw new BusinessRuleException(BackupRules.ProvedNotThisAppsText);
+        }
+
         await using var command = new NpgsqlCommand(
-            """
+            $"""
             SELECT (SELECT count(*) FROM "__EFMigrationsHistory"),
                    (SELECT count(*) FROM raw_materials),
-                   (SELECT count(*) FROM sub_assemblies),
+                   (SELECT count(*) FROM {subRecipesTable}),
                    (SELECT count(*) FROM products)
             """,
             connection);

@@ -105,7 +105,7 @@ public class ProductDraftTests
         var world = new World();
         var set = new PackagingLinkTarget.Set(81, "Standard Wrap");
         PackagingLine Line(decimal qty) => new() { PackagingMaterialId = 71, PackagingMaterial = world.Material71, QtyPerUnit = qty, AuthoredField = PackagingLineAuthoredField.QtyPerUnit };
-        world.Draft.Packaging.LoadLink(new PackagingLink { LinkedSubAssemblyId = 81, LinkedSubAssembly = new SubAssembly { Id = 81, Name = "Standard Wrap" } });
+        world.Draft.Packaging.LoadLink(new PackagingLink { LinkedSubRecipeId = 81, LinkedSubRecipe = new SubRecipe { Id = 81, Name = "Standard Wrap" } });
         world.Draft.Packaging.LoadLines([Line(1m)]);
 
         world.Draft.RebaseLinked(null, [], []).Should().BeNull("the linked packaging wasn't read again");
@@ -181,7 +181,7 @@ public class ProductDraftTests
         {
             Usages = [],
             SelectedTab = null,
-            HasAddSubAssemblyTab = false,
+            HasAddSubRecipeTab = false,
             Form = new SectionFormSnapshot
             {
                 IsOpen = false, IsAdding = false, Title = string.Empty, Mode = default, IsEditingLines = false, IsPickingSource = false,

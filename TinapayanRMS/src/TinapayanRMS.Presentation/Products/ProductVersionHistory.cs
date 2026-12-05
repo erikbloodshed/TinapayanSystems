@@ -176,14 +176,14 @@ public interface IProductVersionHistoryHost : IScreenPartHost
     /// <summary>Which of the materials' costs the screen shows, buffered or not: what a version's figures are priced at.</summary>
     CostBasis CostBasis { get; }
 
-    /// <summary>The sub-assemblies of the product's own sections as saved: a version's section of its own still among them keeps its sub-assembly.</summary>
+    /// <summary>The sub-recipes of the product's own sections as saved: a version's section of its own still among them keeps its sub-recipe.</summary>
     IReadOnlySet<int> OwnedSectionIds { get; }
 
     /// <summary>The Packaging tab, whose lines a version that links the same packaging keeps as they show.</summary>
     ProductPackaging Packaging { get; }
 
-    /// <summary>What a linked sub-assembly goes by beside its role in this product's recipe ("Ube" for "Cheese Roll Filling: Ube").</summary>
-    string? SectionLabelOf(string subAssemblyName, SubAssemblyRole? role);
+    /// <summary>What a linked sub-recipe goes by beside its role in this product's recipe ("Ube" for "Cheese Roll Filling: Ube").</summary>
+    string? SectionLabelOf(string subRecipeName, SubRecipeRole? role);
 
     /// <summary>Puts <paramref name="version"/> into the form as one undo step, the section form closed, as Undo can take back.</summary>
     void ApplyVersion(RestoredVersion version);
@@ -204,7 +204,7 @@ public sealed class ProductVersionHistory : ObservableState
     private readonly IReadOnlyList<Product> _products;
     private readonly IReadOnlyList<RawMaterial> _ingredients;
     private readonly IReadOnlyList<RawMaterial> _packagingMaterials;
-    private readonly IReadOnlyList<SubAssemblyRole> _roles;
+    private readonly IReadOnlyList<SubRecipeRole> _roles;
     private readonly IProductQueries _queries;
     private readonly IProductEditor _editor;
 
@@ -224,7 +224,7 @@ public sealed class ProductVersionHistory : ObservableState
     /// <param name="products">Every product in use, as the screen last loaded them: a version's products, and another product its packaging linked.</param>
     /// <param name="ingredients">The ingredients as the screen last loaded them, at today's costs.</param>
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, at today's costs.</param>
-    /// <param name="roles">The sub-assembly roles as the screen last loaded them.</param>
+    /// <param name="roles">The sub-recipe roles as the screen last loaded them.</param>
     /// <param name="queries">What reads the versions, the product as saved now, and what a version linked as it is now.</param>
     /// <param name="editor">What saves a version's note.</param>
     public ProductVersionHistory(
@@ -232,7 +232,7 @@ public sealed class ProductVersionHistory : ObservableState
         IReadOnlyList<Product> products,
         IReadOnlyList<RawMaterial> ingredients,
         IReadOnlyList<RawMaterial> packagingMaterials,
-        IReadOnlyList<SubAssemblyRole> roles,
+        IReadOnlyList<SubRecipeRole> roles,
         IProductQueries queries,
         IProductEditor editor)
     {
@@ -566,11 +566,11 @@ public sealed class ProductVersionHistory : ObservableState
             throw new BusinessRuleException($"{row.Title} is of another kind of product, so it can't be restored here.");
         }
 
-        // What it linked, as it is now: its linked sections' sub-assemblies and its packaging set, and their lines.
+        // What it linked, as it is now: its linked sections' sub-recipes and its packaging set, and their lines.
         IReadOnlyCollection<int> linkedIds =
         [
-            .. content.Sections.Where(s => !s.IsOwn).Select(s => s.SubAssemblyId)
-                .Concat(content.PackagingLink?.SubAssemblyId is { } linkedSetId ? [linkedSetId] : Enumerable.Empty<int>())
+            .. content.Sections.Where(s => !s.IsOwn).Select(s => s.SubRecipeId)
+                .Concat(content.PackagingLink?.SubRecipeId is { } linkedSetId ? [linkedSetId] : Enumerable.Empty<int>())
                 .Distinct(),
         ];
         var linkedNow = await _queries.ReadLinkedSectionsAsync(linkedIds, CancellationToken.None);
@@ -607,7 +607,7 @@ public sealed class ProductVersionHistory : ObservableState
         List<string> notes = [$"{row.Title} is in the form. Save to keep it, or Undo to put the form back."];
         if (restored.ChangedSinceLinks is { Count: > 0 } changedSinceLinks)
         {
-            notes.Add($"{string.Join(", ", changedSinceLinks)} {(changedSinceLinks.Count == 1 ? "has" : "have")} changed on Sub-Assemblies since, and {(changedSinceLinks.Count == 1 ? "is" : "are")} linked as {(changedSinceLinks.Count == 1 ? "it is" : "they are")} now.");
+            notes.Add($"{string.Join(", ", changedSinceLinks)} {(changedSinceLinks.Count == 1 ? "has" : "have")} changed on Sub-Recipes since, and {(changedSinceLinks.Count == 1 ? "is" : "are")} linked as {(changedSinceLinks.Count == 1 ? "it is" : "they are")} now.");
         }
 
         if (restored.OwnNow is { Count: > 0 } ownNow)
@@ -631,7 +631,7 @@ public sealed class ProductVersionHistory : ObservableState
             return null;
         }
 
-        if (versionLink.SubAssemblyId is { } setId && linkedNow.SubAssemblies.FirstOrDefault(s => s.Id == setId) is { } set)
+        if (versionLink.SubRecipeId is { } setId && linkedNow.SubRecipes.FirstOrDefault(s => s.Id == setId) is { } set)
         {
             return new PackagingLinkTarget.Set(setId, set.Name);
         }

@@ -134,7 +134,7 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
     }
 
     [Test]
-    public async Task A_composites_sections_are_in_product_owned_roles_and_a_product_of_sub_assemblies_holds_no_products()
+    public async Task A_composites_sections_are_in_product_owned_roles_and_a_product_of_sub_recipes_holds_no_products()
     {
         var doughRoleId = await AddRoleAsync("Dough");
         var toppingRoleId = await AddRoleAsync("Topping", sortOrder: 3, isProductOwned: true);
@@ -143,26 +143,26 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var ensaymadaId = await AddProductAsync("Ensaymada");
         var cheeseRollId = await AddProductAsync("Cheese Roll");
         var boxId = await AddCompositeAsync("Pasalubong Box", (ensaymadaId, 6), (cheeseRollId, 4));
-        var glazeId = await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = "House Glaze", RoleId = toppingRoleId }, [(icingId, 500m)], Cancellation);
+        var glazeId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "House Glaze", RoleId = toppingRoleId }, [(icingId, 500m)], Cancellation);
 
-        // Its own topping, new, and a topping from the Sub-Assemblies screen, linked.
+        // Its own topping, new, and a topping from the Sub-Recipes screen, linked.
         await SaveRecipeAsync(boxId, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m, SectionName: "Icing")],
+            [new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m, SectionName: "Icing")],
             [new LinkedUsageDraft(glazeId, UsageAuthoredField.WeightPerPiece, 50m)]) { Components = [(ensaymadaId, 6), (cheeseRollId, 4)] });
 
         var sectionInComposite = () => SaveRecipeAsync(boxId, new RecipeDraft(
-            [new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)],
+            [new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m)],
             []) { Components = [(ensaymadaId, 6), (cheeseRollId, 4)] });
         var productsInSingle = () => SaveRecipeAsync(ensaymadaId, Holding((cheeseRollId, 1), (boxId, 1)));
 
         await sectionInComposite.Should().ThrowAsync<BusinessRuleException>().WithMessage(
             "Pasalubong Box can only have sections in product-owned roles, such as a topping or filling. Dough isn't one: tick Product-owned for it in Settings ▸ Roles, or take that section out.");
-        await productsInSingle.Should().ThrowAsync<BusinessRuleException>().WithMessage("Ensaymada is made of sub-assemblies*");
+        await productsInSingle.Should().ThrowAsync<BusinessRuleException>().WithMessage("Ensaymada is made of sub-recipes*");
         await using var dbContext = CreateDbContext();
-        (await dbContext.ProductSubAssemblyUsages.Where(u => u.ProductId == boxId).Select(u => u.SubAssembly!.RoleId).ToListAsync(Cancellation))
+        (await dbContext.ProductSubRecipeUsages.Where(u => u.ProductId == boxId).Select(u => u.SubRecipe!.RoleId).ToListAsync(Cancellation))
             .Should().Equal([toppingRoleId, toppingRoleId], "the refused save left the two toppings as they were");
-        (await dbContext.SubAssemblies.CountAsync(s => s.OwnerProductId == boxId, Cancellation)).Should().Be(1, "its new topping is its own");
+        (await dbContext.SubRecipes.CountAsync(s => s.OwnerProductId == boxId, Cancellation)).Should().Be(1, "its new topping is its own");
         (await HeldAsync(boxId)).Should().Equal(("Ensaymada", 6), ("Cheese Roll", 4));
         (await dbContext.ProductComponents.CountAsync(c => c.ProductId == ensaymadaId, Cancellation)).Should().Be(0);
     }
@@ -176,9 +176,9 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var icingId = await AddIngredientAsync("Icing", costPerGram: 0.1m);
         var ensaymadaId = await AddProductAsync("Ensaymada");
         var cheeseRollId = await AddProductAsync("Cheese Roll");
-        var subAssemblies = new SubAssemblyRepository(CreateDbContextFactory());
-        var glazeId = await subAssemblies.SaveStandaloneAsync(
-            new SubAssembly { Name = "House Glaze", RoleId = toppingRoleId }, [(icingId, 500m)], Cancellation);
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
+        var glazeId = await subRecipes.SaveStandaloneAsync(
+            new SubRecipe { Name = "House Glaze", RoleId = toppingRoleId }, [(icingId, 500m)], Cancellation);
         var boxId = await AddCompositeAsync("Pasalubong Box", (ensaymadaId, 6), (cheeseRollId, 4));
         var partyId = await AddCompositeAsync("Party Box", (ensaymadaId, 12), (cheeseRollId, 8));
         foreach (var id in new[] { boxId, partyId })
@@ -189,9 +189,9 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
             });
         }
 
-        var roles = new SubAssemblyRoleRepository(CreateDbContextFactory());
-        var untick = () => roles.UpdateAsync(new SubAssemblyRole { Id = toppingRoleId, Name = "Topping", SortOrder = 3, IsProductOwned = false }, Cancellation);
-        var toDough = () => subAssemblies.SaveStandaloneAsync(new SubAssembly { Id = glazeId, Name = "House Glaze", RoleId = doughRoleId }, [(icingId, 500m)], Cancellation);
+        var roles = new SubRecipeRoleRepository(CreateDbContextFactory());
+        var untick = () => roles.UpdateAsync(new SubRecipeRole { Id = toppingRoleId, Name = "Topping", SortOrder = 3, IsProductOwned = false }, Cancellation);
+        var toDough = () => subRecipes.SaveStandaloneAsync(new SubRecipe { Id = glazeId, Name = "House Glaze", RoleId = doughRoleId }, [(icingId, 500m)], Cancellation);
 
         await untick.Should().ThrowAsync<BusinessRuleException>().WithMessage(
             "Party Box, Pasalubong Box have a Topping section, and a composite product can only have sections in product-owned roles. Take it out there first, then untick Product-owned.");
@@ -199,10 +199,10 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
             "Party Box, Pasalubong Box have House Glaze as a section*which Dough isn't*");
 
         // Another product-owned role is fine, and so is unticking one no composite uses.
-        await subAssemblies.SaveStandaloneAsync(new SubAssembly { Id = glazeId, Name = "House Glaze", RoleId = fillingRoleId }, [(icingId, 500m)], Cancellation);
-        await roles.UpdateAsync(new SubAssemblyRole { Id = toppingRoleId, Name = "Topping", SortOrder = 3, IsProductOwned = false }, Cancellation);
+        await subRecipes.SaveStandaloneAsync(new SubRecipe { Id = glazeId, Name = "House Glaze", RoleId = fillingRoleId }, [(icingId, 500m)], Cancellation);
+        await roles.UpdateAsync(new SubRecipeRole { Id = toppingRoleId, Name = "Topping", SortOrder = 3, IsProductOwned = false }, Cancellation);
         await using var dbContext = CreateDbContext();
-        (await dbContext.SubAssemblyRoles.SingleAsync(r => r.Id == toppingRoleId, Cancellation)).IsProductOwned.Should().BeFalse();
+        (await dbContext.SubRecipeRoles.SingleAsync(r => r.Id == toppingRoleId, Cancellation)).IsProductOwned.Should().BeFalse();
     }
 
     [Test]
@@ -313,7 +313,7 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var icingId = await AddIngredientAsync("Icing", costPerGram: 0.1m);
         var boxId = await AddCompositeAsync("Pasalubong Box", (cheeseRollId, 4), (ensaymadaId, 6));
         await SaveRecipeAsync(boxId, new RecipeDraft(
-            [new NewSubAssemblyDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
+            [new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
             []) { Components = [(cheeseRollId, 4), (ensaymadaId, 6)] });
         await new PackagingLineRepository(CreateDbContextFactory())
             .SetLinesAsync(boxId, [(giftBoxId, null, PackagingLineAuthoredField.QtyPerUnit, 1m)], Cancellation);
@@ -330,11 +330,11 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
             }
 
             // The clone's topping is its own copy, as any product's own section is; the variant links the source's.
-            var sourceToppingId = await dbContext.ProductSubAssemblyUsages.Where(u => u.ProductId == boxId).Select(u => u.SubAssemblyId).SingleAsync(Cancellation);
-            var cloneTopping = await dbContext.ProductSubAssemblyUsages.Where(u => u.ProductId == cloneId).Select(u => u.SubAssembly!).SingleAsync(Cancellation);
+            var sourceToppingId = await dbContext.ProductSubRecipeUsages.Where(u => u.ProductId == boxId).Select(u => u.SubRecipeId).SingleAsync(Cancellation);
+            var cloneTopping = await dbContext.ProductSubRecipeUsages.Where(u => u.ProductId == cloneId).Select(u => u.SubRecipe!).SingleAsync(Cancellation);
             cloneTopping.RoleId.Should().Be(toppingRoleId);
             cloneTopping.OwnerProductId.Should().Be(cloneId);
-            (await dbContext.ProductSubAssemblyUsages.Where(u => u.ProductId == variantId).Select(u => u.SubAssemblyId).SingleAsync(Cancellation))
+            (await dbContext.ProductSubRecipeUsages.Where(u => u.ProductId == variantId).Select(u => u.SubRecipeId).SingleAsync(Cancellation))
                 .Should().Be(sourceToppingId);
         }
 

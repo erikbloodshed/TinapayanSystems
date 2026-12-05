@@ -3,7 +3,7 @@
 @* The Dependents tiles: one per product that uses the record, in rows and columns of
    equal width, each with the product's name, wrapping when long, and under it, on Raw
    Materials, what the material makes up of the product's material cost. A tile opens its product on the Products screen.
-   On Sub-Assemblies, a tile follows for each made ingredient made from it, which opens it on Raw Materials. *@
+   On Sub-Recipes, a tile follows for each made ingredient made from it, which opens it on Raw Materials. *@
 <div class="dependent-tiles">
     @foreach (var product in Products)
     {
@@ -30,7 +30,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<LinkingProduct> Products { get; set; } = [];
 
-    /// <summary>The made ingredients made from a sub-assembly, after its products; none elsewhere.</summary>
+    /// <summary>The made ingredients made from a sub-recipe, after its products; none elsewhere.</summary>
     [Parameter] public IReadOnlyList<MadeIngredientUse> MadeIngredients { get; set; } = [];
 
     [Parameter] public string? Caption { get; set; }

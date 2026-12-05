@@ -9,7 +9,7 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// <summary>
 /// Keeps every made and linked ingredient's costs (CostPerBaseUnit, BufferedCostPerBaseUnit) correct after something it
 /// (directly or transitively) depends on changes cost: the stored part of the reactive costing cascade, and all of it, since
-/// sub-assemblies and products store no cost and are costed from their lines as they're read. An Infrastructure-internal
+/// sub-recipes and products store no cost and are costed from their lines as they're read. An Infrastructure-internal
 /// collaborator, not exposed as an ApplicationCore interface — callers are other repositories and CostRecalculator, never
 /// the UI.
 ///
@@ -21,18 +21,18 @@ internal static class IngredientCostPropagator
 {
     /// <summary>
     /// Call after anything that can change changedIngredientId's own cost has been saved on <paramref name="dbContext"/>,
-    /// before its transaction commits: a brand price, a made ingredient's sub-assembly, add-in or weight loss percent edit,
-    /// its sub-assembly's lines changing (SubAssemblyLineRepository.SetLinesAsync), a link or share edit, a buffer edit, or
+    /// before its transaction commits: a brand price, a made ingredient's sub-recipe, add-in or weight loss percent edit,
+    /// its sub-recipe's lines changing (SubRecipeLineRepository.SetLinesAsync), a link or share edit, a buffer edit, or
     /// a corrected unit multiplier. If changedIngredientId is itself Made or Linked, its own cost is recomputed first from
-    /// its current BOM (IngredientBoms: its sub-assembly's lines and its add-ins) or link; then every made or linked
+    /// its current BOM (IngredientBoms: its sub-recipe's lines and its add-ins) or link; then every made or linked
     /// ingredient that transitively depends on it is recomputed too, in dependency order. Only ingredients take part:
-    /// packaging is never in a BOM, a link or a sub-assembly.
+    /// packaging is never in a BOM, a link or a sub-recipe.
     /// </summary>
     public static Task RecomputeAndPropagateAsync(TinapayanRMSDbContext dbContext, int changedIngredientId, CancellationToken cancellationToken) =>
         RecomputeAndPropagateAsync(dbContext, [changedIngredientId], cancellationToken);
 
     /// <summary>
-    /// The same for several ingredients one save changed (Re-apply Target Buffers, a sub-assembly several made ingredients
+    /// The same for several ingredients one save changed (Re-apply Target Buffers, a sub-recipe several made ingredients
     /// are made from): the graph is loaded once, and every ingredient they reach is recomputed once, in dependency order,
     /// however many of them changed.
     /// </summary>
@@ -90,7 +90,7 @@ internal static class IngredientCostPropagator
 
     /// <summary>
     /// Every ingredient, tracked, with every BOM line, and what each depends on: its BOM components, or the one it's linked
-    /// to. A made ingredient's BOM is its sub-assembly's lines and its add-ins, so a sub-assembly is never a node: its lines'
+    /// to. A made ingredient's BOM is its sub-recipe's lines and its add-ins, so a sub-recipe is never a node: its lines'
     /// ingredients are the made ingredient's components, and ordering them needs nothing new.
     /// </summary>
     private sealed class IngredientGraph(

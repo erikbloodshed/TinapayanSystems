@@ -158,11 +158,11 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>No wastage on any product, as a test's figures assume when they're about something else.</summary>
     protected Task WithoutWastageAsync() => SetWastageAsync(0m);
 
-    /// <summary>A role for a test's sub-assemblies; <paramref name="isPackaging"/> makes it the role packaging sets go in.</summary>
+    /// <summary>A role for a test's sub-recipes; <paramref name="isPackaging"/> makes it the role packaging sets go in.</summary>
     protected async Task<int> AddRoleAsync(string name, int sortOrder = 1, bool isPackaging = false, bool isProductOwned = false, bool canGoIntoOtherSections = false)
     {
         await using var dbContext = CreateDbContext();
-        var role = new SubAssemblyRole
+        var role = new SubRecipeRole
         {
             Name = name,
             SortOrder = sortOrder,
@@ -170,7 +170,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             IsProductOwned = isProductOwned,
             CanGoIntoOtherSections = canGoIntoOtherSections,
         };
-        dbContext.SubAssemblyRoles.Add(role);
+        dbContext.SubRecipeRoles.Add(role);
         await dbContext.SaveChangesAsync(Cancellation);
         return role.Id;
     }
@@ -241,8 +241,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// A recipe on the Sub-Assemblies screen named <paramref name="name"/>, in a "Base" role added the first time, made of
-    /// <paramref name="lines"/> (grams), saved as that screen's Save does (SubAssemblyRepository.SaveStandaloneAsync), which
+    /// A recipe on the Sub-Recipes screen named <paramref name="name"/>, in a "Base" role added the first time, made of
+    /// <paramref name="lines"/> (grams), saved as that screen's Save does (SubRecipeRepository.SaveStandaloneAsync), which
     /// totals it. What a made ingredient is made from.
     /// </summary>
     protected async Task<int> AddRecipeAsync(string name, IReadOnlyList<(int IngredientId, decimal Grams)> lines)
@@ -250,7 +250,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         int roleId;
         await using (var dbContext = CreateDbContext())
         {
-            roleId = await dbContext.SubAssemblyRoles.Where(r => r.Name == "Base").Select(r => r.Id).FirstOrDefaultAsync(Cancellation);
+            roleId = await dbContext.SubRecipeRoles.Where(r => r.Name == "Base").Select(r => r.Id).FirstOrDefaultAsync(Cancellation);
         }
 
         if (roleId == 0)
@@ -258,20 +258,20 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             roleId = await AddRoleAsync("Base");
         }
 
-        return await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
-            new SubAssembly { Name = name, RoleId = roleId }, [.. lines.Select(l => new RecipeLine(l.IngredientId, l.Grams))], Cancellation);
+        return await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = name, RoleId = roleId }, [.. lines.Select(l => new RecipeLine(l.IngredientId, l.Grams))], Cancellation);
     }
 
     /// <summary>
     /// A recipe with no lines, inserted past the repository's checks, for a made ingredient whose recipe a test doesn't
-    /// look at: a made ingredient has to be made from one (CK_RawMaterials_SubAssemblyMatchesSource).
+    /// look at: a made ingredient has to be made from one (CK_RawMaterials_SubRecipeMatchesSource).
     /// </summary>
     protected async Task<int> AddEmptyRecipeAsync()
     {
         int roleId;
         await using (var dbContext = CreateDbContext())
         {
-            roleId = await dbContext.SubAssemblyRoles.Where(r => r.Name == "Base").Select(r => r.Id).FirstOrDefaultAsync(Cancellation);
+            roleId = await dbContext.SubRecipeRoles.Where(r => r.Name == "Base").Select(r => r.Id).FirstOrDefaultAsync(Cancellation);
         }
 
         if (roleId == 0)
@@ -280,8 +280,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         }
 
         await using var context = CreateDbContext();
-        var recipe = new SubAssembly { Name = $"Recipe {Guid.NewGuid():N}", RoleId = roleId };
-        context.SubAssemblies.Add(recipe);
+        var recipe = new SubRecipe { Name = $"Recipe {Guid.NewGuid():N}", RoleId = roleId };
+        context.SubRecipes.Add(recipe);
         await context.SaveChangesAsync(Cancellation);
         return recipe.Id;
     }
@@ -289,7 +289,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>
     /// A made ingredient named <paramref name="name"/>, in a Made category ("In-House" unless named), made from a new
     /// recipe of <paramref name="lines"/> named "{name} Base" (AddRecipeAsync), with <paramref name="weightLossPercent"/>
-    /// and no add-ins, saved as the Raw Materials screen's Save does, so it's costed. Its sub-assembly is
+    /// and no add-ins, saved as the Raw Materials screen's Save does, so it's costed. Its sub-recipe is
     /// <see cref="RecipeIdOfAsync"/>'s.
     /// </summary>
     protected async Task<int> AddMadeIngredientAsync(
@@ -303,32 +303,32 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             Source = RawMaterialSource.Made,
             CategoryId = await MadeCategoryIdAsync(categoryName),
             WeightLossPercent = weightLossPercent,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
         };
         return await new RawMaterialRepository(CreateDbContextFactory()).SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
     }
 
-    /// <summary>The id of the sub-assembly <paramref name="madeIngredientId"/> is made from.</summary>
+    /// <summary>The id of the sub-recipe <paramref name="madeIngredientId"/> is made from.</summary>
     protected async Task<int> RecipeIdOfAsync(int madeIngredientId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.RawMaterials.Where(m => m.Id == madeIngredientId).Select(m => m.SubAssemblyId!.Value).SingleAsync(Cancellation);
+        return await dbContext.RawMaterials.Where(m => m.Id == madeIngredientId).Select(m => m.SubRecipeId!.Value).SingleAsync(Cancellation);
     }
 
     /// <summary>
-    /// Replaces the lines of the sub-assembly <paramref name="madeIngredientId"/> is made from, keeping its name and role, as
-    /// the Sub-Assemblies screen's Save does: the made ingredient, and everything using it, is repriced.
+    /// Replaces the lines of the sub-recipe <paramref name="madeIngredientId"/> is made from, keeping its name and role, as
+    /// the Sub-Recipes screen's Save does: the made ingredient, and everything using it, is repriced.
     /// </summary>
     protected async Task SetRecipeLinesAsync(int madeIngredientId, IReadOnlyList<(int IngredientId, decimal Grams)> lines)
     {
         var recipeId = await RecipeIdOfAsync(madeIngredientId);
-        SubAssembly recipe;
+        SubRecipe recipe;
         await using (var dbContext = CreateDbContext())
         {
-            recipe = await dbContext.SubAssemblies.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
+            recipe = await dbContext.SubRecipes.AsNoTracking().SingleAsync(s => s.Id == recipeId, Cancellation);
         }
 
-        await new SubAssemblyRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+        await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
             recipe, [.. lines.Select(l => new RecipeLine(l.IngredientId, l.Grams))], Cancellation);
     }
 
@@ -340,49 +340,49 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         await repository.SaveAsync(product, recipe, packagingLink: null, packagingLines: null, costing: null, Cancellation);
     }
 
-    /// <summary>The id of the sub-assembly <paramref name="productId"/>'s recipe uses in the role <paramref name="roleId"/>, which it has one of.</summary>
-    protected async Task<int> SubAssemblyIdAsync(int productId, int roleId)
+    /// <summary>The id of the sub-recipe <paramref name="productId"/>'s recipe uses in the role <paramref name="roleId"/>, which it has one of.</summary>
+    protected async Task<int> SubRecipeIdAsync(int productId, int roleId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.ProductSubAssemblyUsages
-            .Where(u => u.ProductId == productId && u.SubAssembly!.RoleId == roleId)
-            .Select(u => u.SubAssemblyId)
+        return await dbContext.ProductSubRecipeUsages
+            .Where(u => u.ProductId == productId && u.SubRecipe!.RoleId == roleId)
+            .Select(u => u.SubRecipeId)
             .SingleAsync(Cancellation);
     }
 
-    /// <summary>The id of <paramref name="productId"/>'s usage of <paramref name="subAssemblyId"/>, which its add-ins hang off.</summary>
-    protected async Task<int> UsageIdAsync(int productId, int subAssemblyId)
+    /// <summary>The id of <paramref name="productId"/>'s usage of <paramref name="subRecipeId"/>, which its add-ins hang off.</summary>
+    protected async Task<int> UsageIdAsync(int productId, int subRecipeId)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.ProductSubAssemblyUsages
-            .Where(u => u.ProductId == productId && u.SubAssemblyId == subAssemblyId)
+        return await dbContext.ProductSubRecipeUsages
+            .Where(u => u.ProductId == productId && u.SubRecipeId == subRecipeId)
             .Select(u => u.Id)
             .SingleAsync(Cancellation);
     }
 
     /// <summary>
-    /// A new product with one new sub-assembly, in the role <paramref name="roleId"/>, made of <paramref name="lines"/>
+    /// A new product with one new sub-recipe, in the role <paramref name="roleId"/>, made of <paramref name="lines"/>
     /// (grams), used at <paramref name="weightPerPiece"/> grams a piece, saved through ProductRepository.SaveAsync, which
-    /// keeps it on the Sub-Assemblies screen as "{productName} {role}" and links it.
+    /// keeps it on the Sub-Recipes screen as "{productName} {role}" and links it.
     /// </summary>
-    protected async Task<(int ProductId, int SubAssemblyId)> AddProductWithSubAssemblyAsync(
+    protected async Task<(int ProductId, int SubRecipeId)> AddProductWithSubRecipeAsync(
         string productName, int roleId, IReadOnlyList<RecipeLine> lines, decimal weightPerPiece = 10m)
     {
         var productId = await AddProductAsync(productName);
         await SaveRecipeAsync(productId, new RecipeDraft(
-            [new NewSubAssemblyDraft(roleId, lines, UsageAuthoredField.WeightPerPiece, weightPerPiece)],
+            [new NewSubRecipeDraft(roleId, lines, UsageAuthoredField.WeightPerPiece, weightPerPiece)],
             []));
-        return (productId, await SubAssemblyIdAsync(productId, roleId));
+        return (productId, await SubRecipeIdAsync(productId, roleId));
     }
 
     /// <summary>
-    /// A sub-assembly's batch, read through its saved lines and their ingredients' buffered costs as saved now: what every
-    /// recipe using it is costed from (SubAssemblyRules.CalculateTotals). Nothing stores it.
+    /// A sub-recipe's batch, read through its saved lines and their ingredients' buffered costs as saved now: what every
+    /// recipe using it is costed from (SubRecipeRules.CalculateTotals). Nothing stores it.
     /// </summary>
-    protected async Task<(decimal TotalWeight, decimal TotalCost)> SubAssemblyTotalsAsync(int subAssemblyId)
+    protected async Task<(decimal TotalWeight, decimal TotalCost)> SubRecipeTotalsAsync(int subRecipeId)
     {
-        var lines = await new SubAssemblyLineRepository(CreateDbContextFactory()).GetForSubAssembliesAsync([subAssemblyId], Cancellation);
-        return SubAssemblyRules.CalculateTotals([.. lines.Select(l => (l.Grams, l.Ingredient!.BufferedCostPerBaseUnit))]);
+        var lines = await new SubRecipeLineRepository(CreateDbContextFactory()).GetForSubRecipesAsync([subRecipeId], Cancellation);
+        return SubRecipeRules.CalculateTotals([.. lines.Select(l => (l.Grams, l.Ingredient!.BufferedCostPerBaseUnit))]);
     }
 
     private DbContextOptions<TinapayanRMSDbContext> CreateDbContextOptions() =>

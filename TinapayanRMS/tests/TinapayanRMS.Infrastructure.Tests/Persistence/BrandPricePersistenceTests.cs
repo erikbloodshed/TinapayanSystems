@@ -298,7 +298,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
             Category = new RawMaterialCategory { Name = "Fillings" },
             Source = RawMaterialSource.Made,
             WeightLossPercent = 0m,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
         };
         dbContext.RawMaterials.Add(syrup);
         await dbContext.SaveChangesAsync(Cancellation);

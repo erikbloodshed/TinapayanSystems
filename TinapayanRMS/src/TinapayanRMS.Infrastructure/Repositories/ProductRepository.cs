@@ -62,8 +62,8 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
             cancellationToken);
 
     public Task<IReadOnlyList<int>> GetProductsReadingAsync(
-        IReadOnlyCollection<int> subAssemblyIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken) =>
-        subAssemblyIds.Count == 0 && productIds.Count == 0
+        IReadOnlyCollection<int> subRecipeIds, IReadOnlyCollection<int> productIds, CancellationToken cancellationToken) =>
+        subRecipeIds.Count == 0 && productIds.Count == 0
             ? Task.FromResult<IReadOnlyList<int>>([])
             : dbContextFactory.QueryAsync<int>(
                 // The app refuses a loop of packaging links (PackagingLinkRules), but one left by an edit outside it would run
@@ -73,17 +73,17 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
                 WITH RECURSIVE seeds AS (
                     SELECT unnest(@productIds) AS product_id
                 ),
-                sub_assembly_ids AS (
-                    SELECT unnest(@subAssemblyIds) AS id
+                sub_recipe_ids AS (
+                    SELECT unnest(@subRecipeIds) AS id
                     UNION
-                    SELECT u.sub_assembly_id FROM product_sub_assembly_usages u JOIN seeds s ON s.product_id = u.product_id
+                    SELECT u.sub_recipe_id FROM product_sub_recipe_usages u JOIN seeds s ON s.product_id = u.product_id
                 ),
                 readers AS (
                     SELECT product_id FROM seeds
                     UNION
-                    SELECT u.product_id FROM product_sub_assembly_usages u JOIN sub_assembly_ids s ON s.id = u.sub_assembly_id
+                    SELECT u.product_id FROM product_sub_recipe_usages u JOIN sub_recipe_ids s ON s.id = u.sub_recipe_id
                     UNION
-                    SELECT l.product_id FROM packaging_links l JOIN sub_assembly_ids s ON s.id = l.linked_sub_assembly_id
+                    SELECT l.product_id FROM packaging_links l JOIN sub_recipe_ids s ON s.id = l.linked_sub_recipe_id
                 ),
                 chain AS (
                     SELECT product_id FROM readers
@@ -92,7 +92,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
                 ) CYCLE product_id SET is_cycle USING path
                 SELECT DISTINCT p.id FROM chain c JOIN products p ON p.id = c.product_id ORDER BY p.id
                 """,
-                new { subAssemblyIds = DapperReads.IdList(subAssemblyIds), productIds = DapperReads.IdList(productIds) },
+                new { subRecipeIds = DapperReads.IdList(subRecipeIds), productIds = DapperReads.IdList(productIds) },
                 cancellationToken);
 
     private Task<IReadOnlyList<Product>> GetWithCategoryAsync(string filterAndOrder, object? parameters, CancellationToken cancellationToken) =>
@@ -318,18 +318,18 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
             if (recipe is not null)
             {
                 await ProductComponentRepository.EnsureSectionRolesAsync(dbContext, stored.Name, recipe, cancellationToken);
-                await ProductSubAssemblyUsageRepository.SetRecipeAsync(dbContext, fields.Id, recipe, cancellationToken);
+                await ProductSubRecipeUsageRepository.SetRecipeAsync(dbContext, fields.Id, recipe, cancellationToken);
             }
         }
         else if (recipe is not null)
         {
-            // Refuses products in a recipe of sub-assemblies.
+            // Refuses products in a recipe of sub-recipes.
             await ProductComponentRepository.SetComponentsAsync(dbContext, stored, recipe.Components, cancellationToken);
-            await ProductSubAssemblyUsageRepository.SetRecipeAsync(dbContext, fields.Id, recipe, cancellationToken);
+            await ProductSubRecipeUsageRepository.SetRecipeAsync(dbContext, fields.Id, recipe, cancellationToken);
         }
 
-        // Move to Sub-Assemblies: the lines go to a new packaging set, which the packaging links in their place. After
-        // the recipe, so the set's name is kept apart from the sub-assemblies this save has just made.
+        // Move to Sub-Recipes: the lines go to a new packaging set, which the packaging links in their place. After
+        // the recipe, so the set's name is kept apart from the sub-recipes this save has just made.
         if (packagingLink is PackagingLinkDraft.NewSet)
         {
             await PackagingLinkRepository.LinkNewSetAsync(dbContext, fields.Id, packagingLines ?? [], cancellationToken);
@@ -405,15 +405,15 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await EnsureNothingLeansOnAsync(dbContext, id, cancellationToken);
 
-        // The product's cascades take its own sub-assemblies, its packaging lines, its usages with their add-ins, a
-        // composite's lines, and its costing parameters with it. The ones it links from the Sub-Assemblies screen stay
+        // The product's cascades take its own sub-recipes, its packaging lines, its usages with their add-ins, a
+        // composite's lines, and its costing parameters with it. The ones it links from the Sub-Recipes screen stay
         // there, and so do the products a composite holds.
         await dbContext.Products.Where(p => p.Id == id).ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>
     /// Refuses deleting product <paramref name="id"/>, to the Deleted folder or for good, while another product links its
-    /// packaging or one of its own sub-assemblies (a variant), or a composite holds it, deleted or not, naming them.
+    /// packaging or one of its own sub-recipes (a variant), or a composite holds it, deleted or not, naming them.
     /// </summary>
     private static async Task EnsureNothingLeansOnAsync(TinapayanRMSDbContext dbContext, int id, CancellationToken cancellationToken)
     {
@@ -442,9 +442,9 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
                 + $"{(heldBy.Count == 1 ? "holds" : "hold")} this product. Take it out there first.");
         }
 
-        // Its own sub-assemblies go with it for good (Cascade), so none can be left linked by a variant.
-        await SubAssemblyRepository.EnsureNoneLinkedElsewhereAsync(
-            dbContext, u => u.SubAssembly!.OwnerProductId == id && u.ProductId != id, cancellationToken);
+        // Its own sub-recipes go with it for good (Cascade), so none can be left linked by a variant.
+        await SubRecipeRepository.EnsureNoneLinkedElsewhereAsync(
+            dbContext, u => u.SubRecipe!.OwnerProductId == id && u.ProductId != id, cancellationToken);
 
         static string ListedNames(IEnumerable<(string Name, DateTime? DeletedAt)> products) =>
             string.Join(", ", products
@@ -521,8 +521,8 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
     }
 
     /// <summary>
-    /// Its own sub-assemblies named after it, "Cheese Roll Filling: Cheese", numbered or not, take its new name
-    /// (SubAssemblyRules.IsNamedAfter); one named otherwise keeps its name. Run on the caller's context, which should hold
+    /// Its own sub-recipes named after it, "Cheese Roll Filling: Cheese", numbered or not, take its new name
+    /// (SubRecipeRules.IsNamedAfter); one named otherwise keeps its name. Run on the caller's context, which should hold
     /// a transaction.
     /// </summary>
     private static async Task ResyncOwnedNamesAsync(
@@ -533,15 +533,15 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
             return;
         }
 
-        var owned = await dbContext.SubAssemblies
+        var owned = await dbContext.SubRecipes
             .Include(s => s.Role)
             .Where(s => s.OwnerProductId == productId)
             .ToListAsync(cancellationToken);
-        await SubAssemblyRepository.ResyncOwnedNamesAsync(
+        await SubRecipeRepository.ResyncOwnedNamesAsync(
             dbContext,
             owned,
-            s => SubAssemblyRules.IsNamedAfter(s.Name, oldName, s.Role!.Name, s.SectionName)
-                ? SubAssemblyRules.StandaloneNameFor(newName, s.Role.Name, s.SectionName)
+            s => SubRecipeRules.IsNamedAfter(s.Name, oldName, s.Role!.Name, s.SectionName)
+                ? SubRecipeRules.StandaloneNameFor(newName, s.Role.Name, s.SectionName)
                 : s.Name,
             cancellationToken);
     }

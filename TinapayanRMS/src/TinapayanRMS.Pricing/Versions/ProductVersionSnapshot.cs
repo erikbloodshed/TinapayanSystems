@@ -25,30 +25,30 @@ public static class ProductVersionSnapshot
             }
         }
 
-        var linesBySubAssembly = detail.SubAssemblyLines.ToLookup(l => l.SubAssemblyId);
+        var linesBySubRecipe = detail.SubRecipeLines.ToLookup(l => l.SubRecipeId);
         var addInsByUsage = detail.AddIns.ToLookup(a => a.UsageId);
         var sectionUsesByUsage = detail.SectionUses.ToLookup(l => l.UsageId);
         List<VersionSection> sections = [];
         foreach (var usage in detail.Usages)
         {
-            var subAssembly = usage.SubAssembly!;
-            var role = subAssembly.Role!;
-            var lines = linesBySubAssembly[usage.SubAssemblyId].ToList();
+            var subRecipe = usage.SubRecipe!;
+            var role = subRecipe.Role!;
+            var lines = linesBySubRecipe[usage.SubRecipeId].ToList();
             var addIns = addInsByUsage[usage.Id].ToList();
             lines.ForEach(l => Use(l.Ingredient));
             addIns.ForEach(a => Use(a.Ingredient));
             sections.Add(new VersionSection(
-                subAssembly.Id,
-                subAssembly.Name,
-                subAssembly.OwnerProductId == product.Id,
+                subRecipe.Id,
+                subRecipe.Name,
+                subRecipe.OwnerProductId == product.Id,
                 new VersionRole(role.Id, role.Name, role.SortOrder, role.IsPackaging, role.IsProductOwned),
                 usage.AuthoredField,
                 usage.AuthoredValue,
                 [.. lines.Select(l => new VersionLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
                 [.. addIns.Select(a => new VersionAddIn(a.IngredientId, a.Grams))],
-                SubAssemblyRules.NormalizeName(SubAssemblyRules.LabelIn(subAssembly, product.Id, product.Name, role.Name)),
+                SubRecipeRules.NormalizeName(SubRecipeRules.LabelIn(subRecipe, product.Id, product.Name, role.Name)),
                 SectionLines: sectionUsesByUsage[usage.Id] is var uses && uses.Any()
-                    ? [.. uses.Select(l => new VersionSectionLine(l.SectionSubAssemblyId, l.Grams, l.AuthoredBakersPercent, l.Position))]
+                    ? [.. uses.Select(l => new VersionSectionLine(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))]
                     : null,
                 IsUnlocked: usage.IsUnlocked ? true : null,
                 SortOrder: usage.SortOrder > 0 ? usage.SortOrder : null));
@@ -88,7 +88,7 @@ public static class ProductVersionSnapshot
             PackagingLink = detail.PackagingLink is { } link
                 ? new VersionPackagingLink(
                     link.LinkedProductId,
-                    link.LinkedSubAssemblyId,
+                    link.LinkedSubRecipeId,
                     PackagingLinkTarget.From(link).Name)
                 : null,
             PackagingLines = packaging,
@@ -134,8 +134,8 @@ public static class ProductVersionSnapshot
             BulkPackagingQuantity = content.BulkPackagingQuantity,
         };
 
-        List<ProductSubAssemblyUsage> usages = [];
-        List<SubAssemblyLine> lines = [];
+        List<ProductSubRecipeUsage> usages = [];
+        List<SubRecipeLine> lines = [];
         List<UsageAddInLine> addIns = [];
         List<UsageSectionLine> sectionUses = [];
         for (var i = 0; i < content.Sections.Count; i++)
@@ -144,7 +144,7 @@ public static class ProductVersionSnapshot
 
             // A usage id of its own, which only its add-ins and lines that are sections need to find it by.
             var usageId = i + 1;
-            var role = new SubAssemblyRole
+            var role = new SubRecipeRole
             {
                 Id = section.Role.Id,
                 Name = section.Role.Name,
@@ -152,15 +152,15 @@ public static class ProductVersionSnapshot
                 IsPackaging = section.Role.IsPackaging,
                 IsProductOwned = section.Role.IsProductOwned,
             };
-            usages.Add(new ProductSubAssemblyUsage
+            usages.Add(new ProductSubRecipeUsage
             {
                 Id = usageId,
                 ProductId = productId,
-                SubAssemblyId = section.SubAssemblyId,
-                SubAssembly = new SubAssembly
+                SubRecipeId = section.SubRecipeId,
+                SubRecipe = new SubRecipe
                 {
-                    Id = section.SubAssemblyId,
-                    Name = section.SubAssemblyName,
+                    Id = section.SubRecipeId,
+                    Name = section.SubRecipeName,
                     RoleId = role.Id,
                     Role = role,
                     OwnerProductId = section.IsOwn ? productId : null,
@@ -171,9 +171,9 @@ public static class ProductVersionSnapshot
                 IsUnlocked = section.IsUnlocked == true,
                 SortOrder = section.SortOrder ?? 0,
             });
-            lines.AddRange(section.Lines.Select((l, sortOrder) => new SubAssemblyLine
+            lines.AddRange(section.Lines.Select((l, sortOrder) => new SubRecipeLine
             {
-                SubAssemblyId = section.SubAssemblyId,
+                SubRecipeId = section.SubRecipeId,
                 IngredientId = l.IngredientId,
                 Ingredient = MaterialOf(l.IngredientId),
                 Grams = l.Grams,
@@ -192,7 +192,7 @@ public static class ProductVersionSnapshot
             sectionUses.AddRange((section.SectionLines ?? []).Select(l => new UsageSectionLine
             {
                 UsageId = usageId,
-                SectionSubAssemblyId = l.SubAssemblyId,
+                SectionSubRecipeId = l.SubRecipeId,
                 Grams = l.Grams,
                 AuthoredBakersPercent = l.AuthoredBakersPercent,
                 Position = l.Position,
@@ -219,8 +219,8 @@ public static class ProductVersionSnapshot
                 ProductId = productId,
                 LinkedProductId = l.ProductId,
                 LinkedProduct = l.ProductId is { } linkedProductId ? new Product { Id = linkedProductId, Name = l.Name } : null,
-                LinkedSubAssemblyId = l.SubAssemblyId,
-                LinkedSubAssembly = l.SubAssemblyId is { } setId ? new SubAssembly { Id = setId, Name = l.Name } : null,
+                LinkedSubRecipeId = l.SubRecipeId,
+                LinkedSubRecipe = l.SubRecipeId is { } setId ? new SubRecipe { Id = setId, Name = l.Name } : null,
             }
             : null;
 

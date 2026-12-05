@@ -400,7 +400,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         syrupCopy.EditingName.Should().Be("Simple Syrup Copy");
         (syrupCopy.EditingType, syrupCopy.EditingSource).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made));
         syrupCopy.EditingCategory!.Id.Should().Be(inHouseId);
-        syrupCopy.Recipe.SubAssembly.Should().BeNull("its recipe isn't copied");
+        syrupCopy.Recipe.SubRecipe.Should().BeNull("its recipe isn't copied");
     });
 
     [Test]
@@ -504,7 +504,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         RawMaterialTree.MoveTo(state.View.List.RawMaterialTree.Find(syrupId), state.View.List.RawMaterialTree.Find(breadFlourId)!.RawMaterial)
             .Should().BeNull("nor a drop on a made ingredient for a purchased one");
 
-        // New Made Ingredient Here asks for its recipe first, on Sub-Assemblies, and starts nothing here.
+        // New Made Ingredient Here asks for its recipe first, on Sub-Recipes, and starts nothing here.
         var asked = new List<int>();
         using var subscription = state.View.NewMadeIngredientRequests.Subscribe(asked.Add);
         var tabs = state.View.Tabs.All.Count;
@@ -512,7 +512,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await RunAsync(state.View.List.TreeMenuFor(inHouse).Single(i => i.Header == "New Made Ingredient Here"));
 
         asked.Should().Equal(inHouseId);
-        state.View.Tabs.All.Should().HaveCount(tabs, "its recipe is written first, on Sub-Assemblies");
+        state.View.Tabs.All.Should().HaveCount(tabs, "its recipe is written first, on Sub-Recipes");
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull("no new row is named here");
 
         // A new ingredient's Source changed to Made still makes one here, from a recipe already written, in a Made category.
@@ -554,7 +554,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         list.SelectedTreeNode.Should().BeSameAs(list.RawMaterialTree.Find(breadFlourId));
         (await NewFromToolbarAsync()).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Purchased, (int?)flourId));
 
-        // A made ingredient picked, or its Made folder: a made one for that category, its recipe asked for on Sub-Assemblies.
+        // A made ingredient picked, or its Made folder: a made one for that category, its recipe asked for on Sub-Recipes.
         var asked = new List<int>();
         using (state.View.NewMadeIngredientRequests.Subscribe(asked.Add))
         {
@@ -664,7 +664,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
-    public Task A_made_ingredient_opened_in_a_tab_made_after_the_load_shows_the_sub_assembly_it_is_made_from() => UiThread.RunAsync(async () =>
+    public Task A_made_ingredient_opened_in_a_tab_made_after_the_load_shows_the_sub_recipe_it_is_made_from() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddCategoryAsync("Flour", RawMaterialCategoryType.Ingredient);
         var inHouseId = await AddCategoryAsync("In-House", RawMaterialCategoryType.Made);
@@ -677,7 +677,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         int recipeId;
         await using (var dbContext = CreateDbContext())
         {
-            recipeId = (await dbContext.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).SubAssemblyId!.Value;
+            recipeId = (await dbContext.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).SubRecipeId!.Value;
         }
 
         // The tab holding the one deleted closes, so the next pick opens in a new tab, made after the view's load.
@@ -687,15 +687,15 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         var syrup = view.Form!;
         await Settle.UntilAsync(syrup, () => syrup.SelectedRawMaterial?.Id == syrupId && syrup.AreDetailsReady);
 
-        (syrup.Recipe.SubAssembly?.Id).Should().Be(recipeId, "the made ingredient shows the sub-assembly it's made from");
-        syrup.Recipe.SubAssemblyOptions.Select(s => s.Id).Should().Contain(recipeId);
+        (syrup.Recipe.SubRecipe?.Id).Should().Be(recipeId, "the made ingredient shows the sub-recipe it's made from");
+        syrup.Recipe.SubRecipeOptions.Select(s => s.Id).Should().Contain(recipeId);
 
         // A kept tab's next pick opens in a new tab too.
         view.List.KeepOpen(view.List.RawMaterialTree.Find(syrupId)!);
         Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
         var cake = view.Form!;
         await Settle.UntilAsync(cake, () => cake.SelectedRawMaterial?.Id == cakeFlourId && cake.AreDetailsReady);
-        cake.Recipe.SubAssemblyOptions.Select(s => s.Id).Should().Contain(recipeId, "a new tab's Made from picker lists the sub-assemblies");
+        cake.Recipe.SubRecipeOptions.Select(s => s.Id).Should().Contain(recipeId, "a new tab's Made from picker lists the sub-recipes");
     });
 
     [Test]
@@ -1087,7 +1087,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
             CategoryId = categoryId,
             Source = source,
             WeightLossPercent = source == RawMaterialSource.Made ? 0m : null,
-            SubAssemblyId = recipeId,
+            SubRecipeId = recipeId,
         };
 
         dbContext.RawMaterials.Add(material);

@@ -183,17 +183,17 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
-    public Task Undoing_another_sub_assembly_picked_puts_the_recipe_and_its_totals_back() => UiThread.RunAsync(async () =>
+    public Task Undoing_another_sub_recipe_picked_puts_the_recipe_and_its_totals_back() => UiThread.RunAsync(async () =>
     {
         var (state, _) = await OpenMadeIngredientAsync();
 
-        Edit(state, () => state.Recipe.PickSubAssembly(state.Recipe.SubAssemblyOptions.Single(s => s.Name == "Thin Syrup Base")));
+        Edit(state, () => state.Recipe.PickSubRecipe(state.Recipe.SubRecipeOptions.Single(s => s.Name == "Thin Syrup Base")));
         await Settle.UntilAsync(state, () => state.Recipe.Lines.Count == 2, () => $"recipe lines={state.Recipe.Lines.Count}");
         state.Recipe.BomTotalWeight.Should().Be(1455m, "1,000 g of the thinner recipe and the 500 g add-in, less 3%");
 
         state.TryUndo().Should().BeTrue();
         await Settle.UntilAsync(state, () => state.Recipe.Lines.Count == 1, () => $"recipe lines={state.Recipe.Lines.Count}");
-        state.Recipe.SubAssembly!.Name.Should().Be("Syrup Base");
+        state.Recipe.SubRecipe!.Name.Should().Be("Syrup Base");
         state.Recipe.BomTotalWeight.Should().Be(970m);
         state.History.IsDirty.Should().BeFalse("it's back as it was saved");
     });
@@ -456,7 +456,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
                 CategoryId = category.Id,
                 Source = RawMaterialSource.Made,
                 WeightLossPercent = 3m,
-                SubAssemblyId = recipeId,
+                SubRecipeId = recipeId,
             };
             dbContext.RawMaterials.Add(syrup);
             await dbContext.SaveChangesAsync(Cancellation);

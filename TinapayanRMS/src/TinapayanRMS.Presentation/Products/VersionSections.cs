@@ -7,38 +7,38 @@ namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
 /// A version's sections as History's Restore puts them into the form (ProductVersionHistory), as the recipe stands now.
-/// A linked one is linked again as it is now, since Save never writes a version's lines into a sub-assembly others may
+/// A linked one is linked again as it is now, since Save never writes a version's lines into a sub-recipe others may
 /// share; one the product owns now, its role made product-owned since, is the product's own, with its lines as they are
-/// now, as a load turns it round (ProductRecipeDraft.RefreshRows); one of the product's own keeps its sub-assembly while
+/// now, as a load turns it round (ProductRecipeDraft.RefreshRows); one of the product's own keeps its sub-recipe while
 /// the product still owns it; and one deleted since comes back as a new section with the version's lines.
 /// </summary>
 internal static class VersionSections
 {
     /// <summary>
-    /// The sections, in the version's order and keyed as it had them, with the linked ones changed on Sub-Assemblies since
+    /// The sections, in the version's order and keyed as it had them, with the linked ones changed on Sub-Recipes since
     /// and the ones the product owns now, by name, for the screen's note.
     /// </summary>
     internal sealed record Restored(IReadOnlyList<ProductUsageEdit> Sections, IReadOnlyList<string> ChangedSinceLinks, IReadOnlyList<string> OwnNow);
 
-    /// <summary>Whether <paramref name="section"/> links a sub-assembly that's still there, so it's put back from that, as it is now.</summary>
+    /// <summary>Whether <paramref name="section"/> links a sub-recipe that's still there, so it's put back from that, as it is now.</summary>
     internal static bool IsRelinked(VersionSection section, LinkedSections linkedNow) =>
-        !section.IsOwn && linkedNow.SubAssemblies.Any(s => s.Id == section.SubAssemblyId);
+        !section.IsOwn && linkedNow.SubRecipes.Any(s => s.Id == section.SubRecipeId);
 
     /// <param name="productId">The product the version is put back into.</param>
-    /// <param name="linkedNow">What the version linked, as it is now: the sub-assemblies still there, and their lines.</param>
-    /// <param name="ownedNow">The sub-assemblies the product owned as the form took it.</param>
-    /// <param name="sectionLabelOf">What a linked section goes by beside its role, from its sub-assembly's name.</param>
+    /// <param name="linkedNow">What the version linked, as it is now: the sub-recipes still there, and their lines.</param>
+    /// <param name="ownedNow">The sub-recipes the product owned as the form took it.</param>
+    /// <param name="sectionLabelOf">What a linked section goes by beside its role, from its sub-recipe's name.</param>
     internal static Restored Build(
         ProductVersionContent content,
         int productId,
         LinkedSections linkedNow,
         IReadOnlyDictionary<int, RawMaterial> ingredientsById,
-        IReadOnlyList<SubAssemblyRole> roles,
+        IReadOnlyList<SubRecipeRole> roles,
         IReadOnlySet<int> ownedNow,
-        Func<string, SubAssemblyRole?, string?> sectionLabelOf)
+        Func<string, SubRecipeRole?, string?> sectionLabelOf)
     {
-        var subAssembliesNow = linkedNow.SubAssemblies.ToDictionary(s => s.Id);
-        var linesNow = linkedNow.Lines.ToLookup(l => l.SubAssemblyId);
+        var subRecipesNow = linkedNow.SubRecipes.ToDictionary(s => s.Id);
+        var linesNow = linkedNow.Lines.ToLookup(l => l.SubRecipeId);
         List<string> changedSinceLinks = [];
         List<string> ownNow = [];
         List<ProductUsageEdit> sections = [];
@@ -46,7 +46,7 @@ internal static class VersionSections
         {
             if (IsRelinked(section, linkedNow))
             {
-                var linked = subAssembliesNow[section.SubAssemblyId];
+                var linked = subRecipesNow[section.SubRecipeId];
                 var current = linesNow[linked.Id].ToList();
                 var linkedRole = roles.FirstOrDefault(r => r.Id == linked.RoleId) ?? linked.Role;
                 var lines = current.Select(l => new SectionLine(
@@ -82,9 +82,9 @@ internal static class VersionSections
 
             // The product's own, or a linked one deleted since: the version's lines, and a linked one's add-ins with them,
             // since a section of its own has none.
-            var keepsId = section.IsOwn && ownedNow.Contains(section.SubAssemblyId);
+            var keepsId = section.IsOwn && ownedNow.Contains(section.SubRecipeId);
             sections.Add(new ProductUsageEdit(
-                keepsId ? section.SubAssemblyId : 0,
+                keepsId ? section.SubRecipeId : 0,
                 roles.First(r => r.Id == section.Role.Id),
                 [
                     .. section.Lines.Select(l => new SectionLine(ingredientsById[l.IngredientId], l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)),
@@ -100,8 +100,8 @@ internal static class VersionSections
         return new Restored(ProductRecipeDraft.KeyedAsIn(sections, content.Sections), changedSinceLinks, ownNow);
     }
 
-    /// <summary>Whether a sub-assembly's lines now are the ones a version saw: the same ingredients, grams and base ticks, in order.</summary>
-    private static bool HasSameLines(List<SubAssemblyLine> now, IReadOnlyList<VersionLine> then) =>
+    /// <summary>Whether a sub-recipe's lines now are the ones a version saw: the same ingredients, grams and base ticks, in order.</summary>
+    private static bool HasSameLines(List<SubRecipeLine> now, IReadOnlyList<VersionLine> then) =>
         now.Count == then.Count
         && now.Zip(then).All(pair =>
             pair.First.IngredientId == pair.Second.IngredientId

@@ -39,8 +39,8 @@ public class ProductsStateSequenceTests(DatabaseFixture fixture) : PersistenceTe
             var productId = await AddProductAsync($"Ube Roll {run + 1}");
             await SaveRecipeAsync(productId, new RecipeDraft(
                 [
-                    new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m), (sugarId, 120m)], UsageAuthoredField.WeightPerPiece, 50m),
-                    new NewSubAssemblyDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
+                    new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m), (sugarId, 120m)], UsageAuthoredField.WeightPerPiece, 50m),
+                    new NewSubRecipeDraft(fillingRoleId, [(sugarId, 200m)], UsageAuthoredField.WeightPerPiece, 10m),
                 ],
                 []));
             var state = await OpenAsync(productId);
@@ -124,7 +124,7 @@ public class ProductsStateSequenceTests(DatabaseFixture fixture) : PersistenceTe
     private static void ShouldBeTogether(ProductForm state, string when)
     {
         var form = state.UsageForm;
-        if (state.Recipe.SelectedRecipeTab is SubAssemblyRecipeTab tab)
+        if (state.Recipe.SelectedRecipeTab is SubRecipeRecipeTab tab)
         {
             form.IsUsageFormOpen.Should().BeTrue($"{when}, a section's tab shows its form");
             form.EditingUsage.Should().BeSameAs(tab.Usage, $"{when}, the form is the tab's section's, not another's");
@@ -142,7 +142,7 @@ public class ProductsStateSequenceTests(DatabaseFixture fixture) : PersistenceTe
             form.AuthoredField,
             form.AuthoredValue,
             form.FormFormulaBase,
-            form.EditingUsage?.DisplayName ?? form.EditingUsageSource?.SubAssembly?.Name ?? "the recipe");
+            form.EditingUsage?.DisplayName ?? form.EditingUsageSource?.SubRecipe?.Name ?? "the recipe");
         (form.UsageFormTotalWeightText, form.UsageFormPieceSizeCaption, form.UsageFormBaseCaption, form.UsageFormAddInsCaption, form.UsageFormCostPerPieceText, form.UsageFormBatchCostText)
             .Should().Be(
                 (expected.TotalWeightText, expected.PieceSizeCaption, expected.BaseCaption, expected.AddInsCaption, expected.CostPerPieceText, expected.BatchCostText),

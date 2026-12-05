@@ -33,7 +33,7 @@ public static class ProductVersionRules
 
     /// <summary>
     /// Whether two versions hold the same recipe and price: nothing <see cref="Changes"/> would list. Materials' costs
-    /// aren't compared, nor are the product's name, a sub-assembly's id (a section of the product's own rewritten as a new
+    /// aren't compared, nor are the product's name, a sub-recipe's id (a section of the product's own rewritten as a new
     /// one is the same section), or the order of lines.
     /// </summary>
     public static bool IsSameRecipe(ProductVersionContent a, ProductVersionContent b) => Changes(a, b).Count == 0;
@@ -88,15 +88,15 @@ public static class ProductVersionRules
 
     private static void AddSectionChanges(List<string> changes, ProductVersionContent older, ProductVersionContent newer, MaterialNames names)
     {
-        // Paired by sub-assembly first, then by role and label among the rest: a section of the product's own rewritten as a
-        // new one (a restore) is still the same section, and a section linked to another sub-assembly in its place is a
+        // Paired by sub-recipe first, then by role and label among the rest: a section of the product's own rewritten as a
+        // new one (a restore) is still the same section, and a section linked to another sub-recipe in its place is a
         // change of link, not one removed and another added.
         List<VersionSection> unpairedOld = [.. older.Sections];
         List<(VersionSection? Old, VersionSection? New)> pairs = [];
         List<VersionSection> unpairedNew = [];
         foreach (var section in newer.Sections)
         {
-            var match = unpairedOld.FirstOrDefault(o => o.SubAssemblyId == section.SubAssemblyId);
+            var match = unpairedOld.FirstOrDefault(o => o.SubRecipeId == section.SubRecipeId);
             if (match is null)
             {
                 unpairedNew.Add(section);
@@ -135,19 +135,19 @@ public static class ProductVersionRules
             if (was is null)
             {
                 // A linked one's name is in its title already when it isn't named after the product ("Dough: Basic Dough").
-                changes.Add(now.IsOwn || title.EndsWith($": {now.SubAssemblyName}", StringComparison.Ordinal)
+                changes.Add(now.IsOwn || title.EndsWith($": {now.SubRecipeName}", StringComparison.Ordinal)
                     ? $"{title} added"
-                    : $"{title} added, linked to {now.SubAssemblyName}");
+                    : $"{title} added, linked to {now.SubRecipeName}");
                 continue;
             }
 
-            if (was.IsOwn != now.IsOwn || (!now.IsOwn && was.SubAssemblyId != now.SubAssemblyId))
+            if (was.IsOwn != now.IsOwn || (!now.IsOwn && was.SubRecipeId != now.SubRecipeId))
             {
                 changes.Add(now.IsOwn
-                    ? $"{title}: now the product's own (was linked to {was.SubAssemblyName})"
+                    ? $"{title}: now the product's own (was linked to {was.SubRecipeName})"
                     : was.IsOwn
-                        ? $"{title}: now linked to {now.SubAssemblyName}"
-                        : $"{title}: now linked to {now.SubAssemblyName} (was {was.SubAssemblyName})");
+                        ? $"{title}: now linked to {now.SubRecipeName}"
+                        : $"{title}: now linked to {now.SubRecipeName} (was {was.SubRecipeName})");
             }
 
             AddPieceSizeChanges(changes, title, was, now);
@@ -173,7 +173,7 @@ public static class ProductVersionRules
     private static void AddOrderChanges(
         List<string> changes, ProductVersionContent newer, List<(VersionSection? Old, VersionSection? New)> pairs)
     {
-        static (int Placed, int Saved) Rank(VersionSection s) => (s.SortOrder is > 0 and var place ? place : int.MaxValue, s.SubAssemblyId);
+        static (int Placed, int Saved) Rank(VersionSection s) => (s.SortOrder is > 0 and var place ? place : int.MaxValue, s.SubRecipeId);
         foreach (var role in pairs.Where(p => p.Old is not null && p.New is not null && p.Old.Role.Id == p.New.Role.Id).GroupBy(p => p.New!.Role.Id))
         {
             var both = role.ToList();
@@ -193,13 +193,13 @@ public static class ProductVersionRules
 
     /// <summary>
     /// <paramref name="section"/>'s lines that are others of <paramref name="content"/>'s sections, each by the title of the
-    /// one it uses, not its sub-assembly: a restored version's own section is saved as a new one. A line whose section isn't
+    /// one it uses, not its sub-recipe: a restored version's own section is saved as a new one. A line whose section isn't
     /// there (which no save leaves) is left out.
     /// </summary>
     private static List<(string Title, decimal Grams)> SectionLinesOf(VersionSection section, ProductVersionContent content) =>
     [
         .. (section.SectionLines ?? [])
-            .Select(l => (Line: l, Used: content.Sections.FirstOrDefault(s => s.SubAssemblyId == l.SubAssemblyId)))
+            .Select(l => (Line: l, Used: content.Sections.FirstOrDefault(s => s.SubRecipeId == l.SubRecipeId)))
             .Where(p => p.Used is not null)
             .Select(p => (SectionTitle(p.Used!, content), p.Line.Grams)),
     ];
@@ -322,7 +322,7 @@ public static class ProductVersionRules
             case ({ } was, null):
                 changes.Add($"Packaging: now the product's own (was linked to {was.Name})");
                 break;
-            case ({ } was, { } now) when was.ProductId != now.ProductId || was.SubAssemblyId != now.SubAssemblyId:
+            case ({ } was, { } now) when was.ProductId != now.ProductId || was.SubRecipeId != now.SubRecipeId:
                 changes.Add($"Packaging: now linked to {now.Name} (was {was.Name})");
                 break;
         }

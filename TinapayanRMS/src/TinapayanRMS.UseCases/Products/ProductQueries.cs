@@ -9,7 +9,7 @@ namespace TinapayanRMS.UseCases.Products;
 public interface IProductQueries
 {
     /// <summary>
-    /// Everything a load reads, side by side: the sub-assemblies <paramref name="linkedIds"/> and their lines, the packaging
+    /// Everything a load reads, side by side: the sub-recipes <paramref name="linkedIds"/> and their lines, the packaging
     /// links of <paramref name="detailProductIds"/> (the products the open forms show) and what each of
     /// <paramref name="componentIds"/> brings to a composite, with the lists every load reads.
     /// </summary>
@@ -51,19 +51,19 @@ public interface IProductQueries
     /// <summary>Every Made category, which Make In-House Ingredient files the new ingredient in.</summary>
     Task<IReadOnlyList<RawMaterialCategory>> ReadMadeCategoriesAsync(CancellationToken cancellationToken);
 
-    /// <summary>A sub-assembly's lines as saved, which a section linking it or copied from it shows.</summary>
-    Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken);
+    /// <summary>A sub-recipe's lines as saved, which a section linking it or copied from it shows.</summary>
+    Task<IReadOnlyList<SubRecipeLine>> ReadSubRecipeLinesAsync(int subRecipeId, CancellationToken cancellationToken);
 
-    /// <summary>The sub-assemblies of <paramref name="subAssemblyIds"/> as they're saved now, and their lines, side by side.</summary>
-    Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subAssemblyIds, CancellationToken cancellationToken);
+    /// <summary>The sub-recipes of <paramref name="subRecipeIds"/> as they're saved now, and their lines, side by side.</summary>
+    Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subRecipeIds, CancellationToken cancellationToken);
 
     /// <summary>A packaging set's lines as saved.</summary>
-    Task<IReadOnlyList<SubAssemblyPackagingLine>> ReadPackagingSetLinesAsync(int setId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SubRecipePackagingLine>> ReadPackagingSetLinesAsync(int setId, CancellationToken cancellationToken);
 
     /// <summary>The packaging a product shows for one sellable unit as saved: its own, or through its link.</summary>
     Task<IReadOnlyList<PackagingLine>> ReadEffectivePackagingAsync(int productId, CancellationToken cancellationToken);
 
-    /// <summary>Who else uses each standalone sub-assembly: the products linking it, and the made ingredients made from it.</summary>
+    /// <summary>Who else uses each standalone sub-recipe: the products linking it, and the made ingredients made from it.</summary>
     Task<SectionUsers> ReadSectionUsersAsync(CancellationToken cancellationToken);
 
     /// <summary>A product's versions, with the product and its detail as saved now, side by side; null when it's gone.</summary>
@@ -80,9 +80,9 @@ public sealed class ProductQueries(
     IProductVersionRepository versionRepository,
     IRawMaterialRepository rawMaterialRepository,
     IRawMaterialCategoryRepository rawMaterialCategoryRepository,
-    ISubAssemblyRepository subAssemblyRepository,
-    ISubAssemblyLineRepository subAssemblyLineRepository,
-    ISubAssemblyRoleRepository subAssemblyRoleRepository,
+    ISubRecipeRepository subRecipeRepository,
+    ISubRecipeLineRepository subRecipeLineRepository,
+    ISubRecipeRoleRepository subRecipeRoleRepository,
     ICostingDefaultsRepository costingDefaultsRepository,
     IPackagingLinkRepository packagingLinkRepository,
     IPackagingLineRepository packagingLineRepository,
@@ -91,7 +91,7 @@ public sealed class ProductQueries(
 {
     // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, in one Repeatable Read
     // transaction, so a save committing while they run is in none of them. Read side by side, each on a connection and a
-    // moment of its own, a load could show a product beside sub-assembly lines from after a save. Off the calling thread, so
+    // moment of its own, a load could show a product beside sub-recipe lines from after a save. Off the calling thread, so
     // the UI thread doesn't come back between reads. It's slower than side by side was, 4.7 to 8.0 ms on the developer's PC
     // (2026-12-01); side by side as of one exported snapshot (pg_export_snapshot) was slower still, at 15 ms.
     public Task<ProductsLoad> ReadLoadAsync(
@@ -103,17 +103,17 @@ public sealed class ProductQueries(
     private async Task<ProductsLoad> ReadLoadInOneSnapshotAsync(
         IReadOnlyCollection<int> detailProductIds, IReadOnlyCollection<int> linkedIds, IReadOnlyCollection<int> componentIds, CancellationToken cancellationToken)
     {
-        var roles = await subAssemblyRoleRepository.GetAllAsync(cancellationToken);
+        var roles = await subRecipeRoleRepository.GetAllAsync(cancellationToken);
         var categories = await categoryRepository.GetAllAsync(cancellationToken);
         var folders = await folderRepository.GetAllAsync(cancellationToken);
         var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
         var products = await productRepository.GetAllAsync(cancellationToken);
         var deleted = await productRepository.GetDeletedAsync(cancellationToken);
-        var linkable = await subAssemblyRepository.GetLinkableAsync(cancellationToken);
-        var standalone = await subAssemblyRepository.GetStandaloneAsync(cancellationToken);
+        var linkable = await subRecipeRepository.GetLinkableAsync(cancellationToken);
+        var standalone = await subRecipeRepository.GetStandaloneAsync(cancellationToken);
         var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
-        var linkedSubAssemblies = await subAssemblyRepository.GetByIdsAsync(linkedIds, cancellationToken);
-        var linkedLines = await subAssemblyLineRepository.GetForSubAssembliesAsync(linkedIds, cancellationToken);
+        var linkedSubRecipes = await subRecipeRepository.GetByIdsAsync(linkedIds, cancellationToken);
+        var linkedLines = await subRecipeLineRepository.GetForSubRecipesAsync(linkedIds, cancellationToken);
 
         // Every open form's packaging link in one query, however many tabs are open.
         IReadOnlyList<PackagingLink> packagingLinks = detailProductIds.Count == 0
@@ -135,7 +135,7 @@ public sealed class ProductQueries(
             Linkable: linkable,
             PackagingSets: [.. standalone.Where(s => s.Role?.IsPackaging == true)],
             CostingDefaults: costingDefaults,
-            LinkedSubAssemblies: linkedSubAssemblies,
+            LinkedSubRecipes: linkedSubRecipes,
             LinkedLines: linkedLines,
             PackagingLinks: packagingLinks.Where(link => !link.IsBulk).ToDictionary(link => link.ProductId),
             ComponentLinks: componentLinks,
@@ -184,21 +184,21 @@ public sealed class ProductQueries(
     public async Task<IReadOnlyList<RawMaterialCategory>> ReadMadeCategoriesAsync(CancellationToken cancellationToken) =>
         [.. (await rawMaterialCategoryRepository.GetAllAsync(cancellationToken)).Where(c => c.Type == RawMaterialCategoryType.Made)];
 
-    public Task<IReadOnlyList<SubAssemblyLine>> ReadSubAssemblyLinesAsync(int subAssemblyId, CancellationToken cancellationToken) =>
-        subAssemblyLineRepository.GetForSubAssembliesAsync([subAssemblyId], cancellationToken);
+    public Task<IReadOnlyList<SubRecipeLine>> ReadSubRecipeLinesAsync(int subRecipeId, CancellationToken cancellationToken) =>
+        subRecipeLineRepository.GetForSubRecipesAsync([subRecipeId], cancellationToken);
 
-    // As of one moment (IUnitOfWork.ReadSnapshotAsync), off the calling thread: the sub-assemblies and their lines agree.
-    public Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subAssemblyIds, CancellationToken cancellationToken) =>
+    // As of one moment (IUnitOfWork.ReadSnapshotAsync), off the calling thread: the sub-recipes and their lines agree.
+    public Task<LinkedSections> ReadLinkedSectionsAsync(IReadOnlyCollection<int> subRecipeIds, CancellationToken cancellationToken) =>
         Task.Run(
             () => unitOfWork.ReadSnapshotAsync(
                 async () => new LinkedSections(
-                    await subAssemblyRepository.GetByIdsAsync(subAssemblyIds, cancellationToken),
-                    await subAssemblyLineRepository.GetForSubAssembliesAsync(subAssemblyIds, cancellationToken)),
+                    await subRecipeRepository.GetByIdsAsync(subRecipeIds, cancellationToken),
+                    await subRecipeLineRepository.GetForSubRecipesAsync(subRecipeIds, cancellationToken)),
                 cancellationToken),
             cancellationToken);
 
-    public Task<IReadOnlyList<SubAssemblyPackagingLine>> ReadPackagingSetLinesAsync(int setId, CancellationToken cancellationToken) =>
-        subAssemblyRepository.GetPackagingLinesAsync(setId, cancellationToken);
+    public Task<IReadOnlyList<SubRecipePackagingLine>> ReadPackagingSetLinesAsync(int setId, CancellationToken cancellationToken) =>
+        subRecipeRepository.GetPackagingLinesAsync(setId, cancellationToken);
 
     public Task<IReadOnlyList<PackagingLine>> ReadEffectivePackagingAsync(int productId, CancellationToken cancellationToken) =>
         packagingLineRepository.GetEffectiveForProductAsync(productId, cancellationToken);
@@ -207,8 +207,8 @@ public sealed class ProductQueries(
         unitOfWork.ReadSnapshotAsync(
             async () =>
             {
-                var linkedBy = await subAssemblyRepository.GetStandaloneLinkedByAsync(cancellationToken);
-                var madeFrom = await subAssemblyRepository.GetMadeIngredientsBySubAssemblyAsync(cancellationToken);
+                var linkedBy = await subRecipeRepository.GetStandaloneLinkedByAsync(cancellationToken);
+                var madeFrom = await subRecipeRepository.GetMadeIngredientsBySubRecipeAsync(cancellationToken);
                 return new SectionUsers(linkedBy, madeFrom);
             },
             cancellationToken);

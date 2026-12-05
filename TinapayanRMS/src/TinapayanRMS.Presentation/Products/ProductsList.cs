@@ -1055,7 +1055,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         var product = leaf.Product;
         await _editor.RenameAsync(product.Id, name, _host.SavedVersionsFor([product.Id]), CancellationToken.None);
 
-        // What's named after it follows: its own sub-assemblies, as other products' pickers list them.
+        // What's named after it follows: its own sub-recipes, as other products' pickers list them.
         await _host.LoadAfterSavingAsync([product.Id]);
         _host.Renamed(product, name);
     }

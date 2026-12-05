@@ -8,7 +8,7 @@ namespace TinapayanRMS.Presentation.Trees;
 /// What a record screen's list asks of the screen, whichever screen it is: what any part of its form asks
 /// (<see cref="IFormPartHost"/>), and what the list's own actions need of the form. Every record screen is one
 /// (RecordScreenState); each list asks for the record it shows, and what its actions do to it, through an interface of its
-/// own on top of this one (ISubAssembliesListHost).
+/// own on top of this one (ISubRecipesListHost).
 /// </summary>
 public interface IRecordListHost : IFormPartHost
 {
@@ -37,8 +37,8 @@ public interface IRecordListHost : IFormPartHost
 }
 
 /// <summary>
-/// A record screen's list, a part of the screen (SubAssembliesState.List): what the lists of Products, Raw Materials and
-/// Sub-Assemblies work the same way. The rows picked, shared with the tree, and what picking one does; the row whose name is
+/// A record screen's list, a part of the screen (SubRecipesState.List): what the lists of Products, Raw Materials and
+/// Sub-Recipes work the same way. The rows picked, shared with the tree, and what picking one does; the row whose name is
 /// being typed in place; and the notice of the last move. Each screen's list says which row shows the form's record
 /// (<see cref="ShowingRow"/>), what picking a row does (<see cref="PickRowFromList"/>), what a name typed does
 /// (<see cref="CommitTreeNameToAsync"/>) and what Esc takes away (<see cref="TreeNameCancelled"/>), and holds its own tree,
@@ -127,7 +127,7 @@ public abstract class RecordList : ObservableState
     /// <summary>The row of the record the form shows, or the new record's row, or null for neither (or a search hiding it).</summary>
     protected abstract object? ShowingRow { get; }
 
-    /// <summary>The name of the list's property listing the records picked (SelectedTreeSubAssemblies and the like), raised as the rows picked change.</summary>
+    /// <summary>The name of the list's property listing the records picked (SelectedTreeSubRecipes and the like), raised as the rows picked change.</summary>
     protected abstract string PickedRecordsProperty { get; }
 
     /// <summary>

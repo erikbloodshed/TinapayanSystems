@@ -15,7 +15,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
 {
     private ProductRepository CreateProductRepository() => new(CreateDbContextFactory());
 
-    private ProductSubAssemblyUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
+    private ProductSubRecipeUsageRepository CreateUsageRepository() => new(CreateDbContextFactory());
 
     private PackagingLineRepository CreatePackagingLineRepository() => new(CreateDbContextFactory());
 
@@ -52,14 +52,14 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
     private Task<int> SeedProductAsync(string name) => AddProductAsync(name);
 
     [Test]
-    public async Task Deleting_a_sub_assembly_in_use_by_a_product_is_blocked()
+    public async Task Deleting_a_sub_recipe_in_use_by_a_product_is_blocked()
     {
         var roleId = await AddRoleAsync("Filling");
         var sugarId = await AddIngredientAsync("Sugar");
-        var (_, subAssemblyId) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(sugarId, 100m)]);
+        var (_, subRecipeId) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(sugarId, 100m)]);
 
         await using var dbContext = CreateDbContext();
-        var act = () => dbContext.SubAssemblies.Where(s => s.Id == subAssemblyId).ExecuteDeleteAsync(Cancellation);
+        var act = () => dbContext.SubRecipes.Where(s => s.Id == subRecipeId).ExecuteDeleteAsync(Cancellation);
 
         await act.Should().ThrowAsync<Npgsql.PostgresException>();
     }
@@ -206,7 +206,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         var categoryId = await SeedPackagingCategoryAsync("Boxes");
         var pieceId = await GetOrCreateUnitOfMeasureAsync("piece", "pc");
         var boxId = await SeedPackagingMaterialAsync("6-Piece Box", categoryId, pieceId, purchaseUnitQty: 1m, currentCost: 30m);
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(sugarId, 100m)]);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(sugarId, 100m)]);
 
         await CreatePackagingLineRepository().SetLinesAsync(productId,
         [

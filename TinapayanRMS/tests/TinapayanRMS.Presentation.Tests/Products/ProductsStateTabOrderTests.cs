@@ -10,7 +10,7 @@ namespace TinapayanRMS.Presentation.Tests.Products;
 
 /// <summary>
 /// A section's tab dragged onto another of its role's on the Recipe Structure (ProductRecipe.MoveRecipeTab): it takes that
-/// one's place, as one undo step, Save keeps the order (ProductSubAssemblyUsage.SortOrder), and a tab of another role
+/// one's place, as one undo step, Save keeps the order (ProductSubRecipeUsage.SortOrder), and a tab of another role
 /// stays where its role puts it.
 /// </summary>
 [NotInParallel(DatabaseCollection.D)]
@@ -28,9 +28,9 @@ public class ProductsStateTabOrderTests(DatabaseFixture fixture) : PersistenceTe
         var productId = await AddProductAsync("Ensaymada");
         await SaveRecipeAsync(productId, new RecipeDraft(
             [
-                new NewSubAssemblyDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
-                new NewSubAssemblyDraft(fillingRoleId, [(ubeId, 200m)], UsageAuthoredField.WeightPerPiece, 10m, SectionName: "Ube"),
-                new NewSubAssemblyDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 5m, SectionName: "Cheese"),
+                new NewSubRecipeDraft(doughRoleId, [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 50m),
+                new NewSubRecipeDraft(fillingRoleId, [(ubeId, 200m)], UsageAuthoredField.WeightPerPiece, 10m, SectionName: "Ube"),
+                new NewSubRecipeDraft(fillingRoleId, [(cheeseId, 100m)], UsageAuthoredField.WeightPerPiece, 5m, SectionName: "Cheese"),
             ],
             []));
 
@@ -46,8 +46,8 @@ public class ProductsStateTabOrderTests(DatabaseFixture fixture) : PersistenceTe
         return state;
     }
 
-    private static SubAssemblyRecipeTab Tab(ProductForm state, string header) =>
-        state.Recipe.RecipeTabs.OfType<SubAssemblyRecipeTab>().Single(t => t.Header == header);
+    private static SubRecipeRecipeTab Tab(ProductForm state, string header) =>
+        state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().Single(t => t.Header == header);
 
     private static IEnumerable<string> Headers(ProductForm state) => state.Recipe.RecipeTabs.Select(t => t.Header);
 
@@ -67,7 +67,7 @@ public class ProductsStateTabOrderTests(DatabaseFixture fixture) : PersistenceTe
 
         await using (var dbContext = CreateDbContext())
         {
-            (await dbContext.ProductSubAssemblyUsages.Include(u => u.SubAssembly).Where(u => u.SortOrder > 0).OrderBy(u => u.SortOrder).Select(u => u.SubAssembly!.SectionName).ToListAsync(Cancellation))
+            (await dbContext.ProductSubRecipeUsages.Include(u => u.SubRecipe).Where(u => u.SortOrder > 0).OrderBy(u => u.SortOrder).Select(u => u.SubRecipe!.SectionName).ToListAsync(Cancellation))
                 .Should().Equal("Cheese", "Ube");
         }
 

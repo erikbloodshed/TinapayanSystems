@@ -7,7 +7,7 @@ public static class ProductUsageEditComparison
 {
     /// <summary>Whether <paramref name="other"/> shows the same thing: the same role and names, piece size, and lines and add-ins at the same costs, and a linked one's lines kept as the same.</summary>
     public static bool ShowsSameAs(this ProductUsageEdit usage, ProductUsageEdit other) =>
-        usage.SubAssemblyId == other.SubAssemblyId
+        usage.SubRecipeId == other.SubRecipeId
         && usage.IsOwned == other.IsOwned
         && usage.IsReleasing == other.IsReleasing
         && usage.ToMadeIngredient == other.ToMadeIngredient

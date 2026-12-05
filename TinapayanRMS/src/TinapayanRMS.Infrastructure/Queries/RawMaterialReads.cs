@@ -48,23 +48,23 @@ internal static class RawMaterialReads
     /// A packaging set's lines, in the order the user put them in: each with its material's details, and the unit
     /// the line is entered in.
     /// </summary>
-    public static Task<IReadOnlyList<SubAssemblyPackagingLine>> GetSetLinesAsync(
-        TinapayanRMSDbContext dbContext, int subAssemblyId, CancellationToken cancellationToken) =>
-        GetSetLinesAsync(dbContext, "WHERE l.sub_assembly_id = @subAssemblyId", new { subAssemblyId }, cancellationToken);
+    public static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
+        TinapayanRMSDbContext dbContext, int subRecipeId, CancellationToken cancellationToken) =>
+        GetSetLinesAsync(dbContext, "WHERE l.sub_recipe_id = @subRecipeId", new { subRecipeId }, cancellationToken);
 
     /// <summary>Several packaging sets' lines at once, each set's in the order the user put them in, as GetSetLinesAsync reads one set's.</summary>
-    public static Task<IReadOnlyList<SubAssemblyPackagingLine>> GetSetLinesAsync(
-        TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> subAssemblyIds, CancellationToken cancellationToken) =>
+    public static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
+        TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> subRecipeIds, CancellationToken cancellationToken) =>
         GetSetLinesAsync(
-            dbContext, $"WHERE l.sub_assembly_id IN ({DapperReads.IdsTable})", new { ids = DapperReads.IdList(subAssemblyIds) }, cancellationToken);
+            dbContext, $"WHERE l.sub_recipe_id IN ({DapperReads.IdsTable})", new { ids = DapperReads.IdList(subRecipeIds) }, cancellationToken);
 
-    private static Task<IReadOnlyList<SubAssemblyPackagingLine>> GetSetLinesAsync(
+    private static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
         TinapayanRMSDbContext dbContext, string filter, object parameters, CancellationToken cancellationToken) =>
-        ReadLinesAsync<SubAssemblyPackagingLine>(
+        ReadLinesAsync<SubRecipePackagingLine>(
             dbContext,
-            "sub_assembly_packaging_lines",
+            "sub_recipe_packaging_lines",
             filter,
-            "ORDER BY l.sub_assembly_id, l.sort_order, l.id",
+            "ORDER BY l.sub_recipe_id, l.sort_order, l.id",
             parameters,
             (line, material, unit) =>
             {

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Components.Tests.Shared;
 
@@ -13,10 +13,10 @@ namespace TinapayanRMS.Components.Tests.Shared;
 /// </summary>
 public class RecordTabStripTests
 {
-    private static IRenderedComponent<RecordTabStrip<SubAssemblyForm>> Render(BunitContext context, SubAssembliesState view, List<RecordTab<SubAssemblyForm>> closed) =>
-        context.Render<RecordTabStrip<SubAssemblyForm>>(parameters => parameters
+    private static IRenderedComponent<RecordTabStrip<SubRecipeForm>> Render(BunitContext context, SubRecipesState view, List<RecordTab<SubRecipeForm>> closed) =>
+        context.Render<RecordTabStrip<SubRecipeForm>>(parameters => parameters
             .Add(s => s.Tabs, view.Tabs)
-            .Add(s => s.AddressOf, tab => $"sub-assemblies/new/{tab.Number}")
+            .Add(s => s.AddressOf, tab => $"sub-recipes/new/{tab.Number}")
             .Add(s => s.Close, tab =>
             {
                 closed.Add(tab);
@@ -28,21 +28,21 @@ public class RecordTabStripTests
     public async Task The_blank_form_the_view_opens_on_is_its_preview_tab_showing()
     {
         await using var context = AppServices.NewContext();
-        var view = context.Services.GetRequiredService<SubAssembliesState>();
+        var view = context.Services.GetRequiredService<SubRecipesState>();
 
         var strip = Render(context, view, []);
 
         var tab = strip.Find(".record-tab");
         tab.ClassList.Should().Contain(["active", "preview"]);
-        strip.Find(".record-tab-link").TextContent.Should().Be("New sub-assembly");
-        strip.Find(".record-tab-link").GetAttribute("href").Should().Be("sub-assemblies/new/1");
+        strip.Find(".record-tab-link").TextContent.Should().Be("New sub-recipe");
+        strip.Find(".record-tab-link").GetAttribute("href").Should().Be("sub-recipes/new/1");
     }
 
     [Test]
     public async Task A_tab_with_changes_has_its_dot_and_is_no_longer_in_italics_and_another_opens_beside_it()
     {
         await using var context = AppServices.NewContext();
-        var view = context.Services.GetRequiredService<SubAssembliesState>();
+        var view = context.Services.GetRequiredService<SubRecipesState>();
         var strip = Render(context, view, []);
 
         await strip.InvokeAsync(() => view.Form!.EditingName = "Sweet Dough");
@@ -63,8 +63,8 @@ public class RecordTabStripTests
     public async Task The_close_button_closes_its_tab_and_a_double_click_keeps_one()
     {
         await using var context = AppServices.NewContext();
-        var view = context.Services.GetRequiredService<SubAssembliesState>();
-        List<RecordTab<SubAssemblyForm>> closed = [];
+        var view = context.Services.GetRequiredService<SubRecipesState>();
+        List<RecordTab<SubRecipeForm>> closed = [];
         var strip = Render(context, view, closed);
 
         await strip.Find(".record-tab").DoubleClickAsync(new());

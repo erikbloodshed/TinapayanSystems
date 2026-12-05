@@ -1,4 +1,4 @@
-@* A made ingredient's recipe: the sub-assembly it's made from, kept on the Sub-Assemblies
+@* A made ingredient's recipe: the sub-recipe it's made from, kept on the Sub-Recipes
    screen, picked once and then shown as a badge that opens it there, with the pencil that picks another; that recipe's
    lines as they're saved, read-only here; then the ingredient's own add-ins on top, typed like recipe lines and dragged
    into order. The header's Total Weight and Total Cost follow both, less the weight loss. *@
@@ -7,27 +7,27 @@
 
     <div class="made-from">
         <label class="form-label" for="made-from">Made from</label>
-        @if (State.Recipe.IsPickingSubAssembly)
+        @if (State.Recipe.IsPickingSubRecipe)
         {
-            <PickField ID="made-from" TItem="SubAssembly" Items="State.Recipe.SubAssemblyOptions" TextField="Name" AllowEmpty="true"
-                       Value="State.Recipe.SubAssembly" ValueChanged="State.Recipe.PickSubAssembly" Placeholder="Pick a sub-assembly…" CssClass="made-from-picker"
-                       Tooltip="The sub-assembly it's made from. Add-ins and weight loss go on top." />
+            <PickField ID="made-from" TItem="SubRecipe" Items="State.Recipe.SubRecipeOptions" TextField="Name" AllowEmpty="true"
+                       Value="State.Recipe.SubRecipe" ValueChanged="State.Recipe.PickSubRecipe" Placeholder="Pick a sub-recipe…" CssClass="made-from-picker"
+                       Tooltip="The sub-recipe it's made from. Add-ins and weight loss go on top." />
         }
-        @if (State.Recipe.IsShowingSubAssemblyBadge)
+        @if (State.Recipe.IsShowingSubRecipeBadge)
         {
-            <button type="button" class="badge badge-link" @onclick="() => Commands.Run(State.Recipe.OpenSubAssemblyCommand)"
-                    data-title="Open it on Sub-Assemblies to change its lines; everything using it follows.">
-                @State.Recipe.SubAssemblyBadgeText
+            <button type="button" class="badge badge-link" @onclick="() => Commands.Run(State.Recipe.OpenSubRecipeCommand)"
+                    data-title="Open it on Sub-Recipes to change its lines; everything using it follows.">
+                @State.Recipe.SubRecipeBadgeText
             </button>
-            <CommandButton Command="State.Recipe.StartChangingSubAssemblyCommand" Icon="AppIcon.Edit" Flat="true" Tooltip="Make it from another sub-assembly" />
+            <CommandButton Command="State.Recipe.StartChangingSubRecipeCommand" Icon="AppIcon.Edit" Flat="true" Tooltip="Make it from another sub-recipe" />
         }
-        @if (State.Recipe.IsChangingSubAssembly)
+        @if (State.Recipe.IsChangingSubRecipe)
         {
-            <CommandButton Command="State.Recipe.CancelChangingSubAssemblyCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Keep the sub-assembly as it is" />
+            <CommandButton Command="State.Recipe.CancelChangingSubRecipeCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Keep the sub-recipe as it is" />
         }
     </div>
 
-    <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" ReadOnly="true" EmptyText="Pick the sub-assembly it's made from to see its lines.">
+    <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" ReadOnly="true" EmptyText="Pick the sub-recipe it's made from to see its lines.">
         <Header>
             <th>Ingredient</th>
             <th class="col-number">Grams</th>

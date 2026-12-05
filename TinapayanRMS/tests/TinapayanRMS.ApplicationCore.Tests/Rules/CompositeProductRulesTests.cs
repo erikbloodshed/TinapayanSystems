@@ -177,7 +177,7 @@ public class CompositeProductRulesTests
     }
 
     [Test]
-    public void EnsureComponentPackagingOnComposite_refuses_it_for_a_product_of_sub_assemblies_only()
+    public void EnsureComponentPackagingOnComposite_refuses_it_for_a_product_of_sub_recipes_only()
     {
         var single = () => CompositeProductRules.EnsureComponentPackagingOnComposite(isComposite: false, includesComponentPackaging: true);
 

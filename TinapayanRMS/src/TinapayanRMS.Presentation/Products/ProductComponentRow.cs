@@ -82,7 +82,7 @@ public sealed class ProductComponentRow : ObservableRow
 
     private decimal? _recipeCost;
     /// <summary>
-    /// What one of the product brings: its recipe (sub-assemblies, ingredients) cost for one sellable unit, as it's saved,
+    /// What one of the product brings: its recipe (sub-recipes, ingredients) cost for one sellable unit, as it's saved,
     /// its packaging left out. Null until the screen has read it.
     /// </summary>
     public decimal? RecipeCost

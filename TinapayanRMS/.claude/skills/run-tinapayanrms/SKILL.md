@@ -1,6 +1,6 @@
 ---
 name: run-tinapayanrms
-description: Build, launch, run, drive and screenshot the TinapayanRMS app (its .NET MAUI Blazor Hybrid window), click through its screens (Products, Raw Materials, Sub-Assemblies, Reports, Settings) and check a UI change in the real app without saving to the dev database. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check a screen, the title bar or the Vim keys in its window.
+description: Build, launch, run, drive and screenshot the TinapayanRMS app (its .NET MAUI Blazor Hybrid window), click through its screens (Products, Raw Materials, Sub-Recipes, Reports, Settings) and check a UI change in the real app without saving to the dev database. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check a screen, the title bar or the Vim keys in its window.
 ---
 
 # Run TinapayanRMS
@@ -66,7 +66,7 @@ does. To check the build the shop will run, install it into a trial folder (`scr
 -InstallFolder <scratch folder> -NoDesktopShortcut -NoStartMenuShortcut`), start that exe with the debugging port as
 `launch` does (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`), and set `TINAPAYANRMS_EXE` to its path for every `driver.ps1` call.
 
-Addresses: `raw-materials`, `sub-assemblies`, `products` (each a record view: `products/<id>` opens a record in its tab, or
+Addresses: `raw-materials`, `sub-recipes`, `products` (each a record view: `products/<id>` opens a record in its tab, or
 the preview tab, and `products/new/<n>` shows a new record's tab), `reports`, `price-simulator`,
 and `not-found`. Settings has no address: it's a dialog over the screen (`.settings-dialog.e-popup-open`), opened by the
 activity bar's gear (`button.activity-item[aria-label='Settings']`, clicked with `element.click()`), its tabs
@@ -76,7 +76,7 @@ Escape. Print has no address either: it's a dialog over the screen
 `button[aria-label='Close']` (the title bar's buttons are named: Find, Lock, Back, Forward, Minimize, Maximize, Close),
 `.activity-item[aria-label='Reports']` (the activity bar's icons, down the left edge, the only way between screens),
 `.tree-row` (a list's rows; folders carry `aria-expanded`, `.tree-expander` opens one; a record's row is
-`#tree-product-<id>`, `#tree-material-<id>` or `#tree-sub-assembly-<id>`: a click opens the preview tab, a double-click a
+`#tree-product-<id>`, `#tree-material-<id>` or `#tree-sub-recipe-<id>`: a click opens the preview tab, a double-click a
 tab that stays), `.record-tab` (a record view's tabs, classed `active`, `preview` and `dirty`; `.record-tab-link` shows
 one, `.record-tab-close` closes it), `.e-dialog .e-footer-content
 button:has-text('No')` (a dialog's button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).

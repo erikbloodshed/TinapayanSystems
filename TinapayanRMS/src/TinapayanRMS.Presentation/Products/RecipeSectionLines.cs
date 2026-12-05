@@ -30,7 +30,7 @@ internal static class RecipeSectionLines
 
     /// <summary>
     /// The sections <paramref name="usage"/>'s lines can use: the recipe's others in a role that can go into another
-    /// (SubAssemblyRole.CanGoIntoOtherSections, as the screen last loaded the roles), less any that uses it already, even
+    /// (SubRecipeRole.CanGoIntoOtherSections, as the screen last loaded the roles), less any that uses it already, even
     /// through others, which would make a loop (ProductRules.EnsureValidSectionLines). For a section being added, every one
     /// in such a role. One already on its lines, or on a row of <paramref name="onRows"/> (the form's, typed but not yet
     /// applied), stays whatever its role, so the row still shows it, and Save says what's wrong. In recipe order.
@@ -52,7 +52,7 @@ internal static class RecipeSectionLines
     }
 
     /// <summary>
-    /// Refuses to take <paramref name="usage"/> out of the recipe while another section's lines use it (Delete Sub-Assembly):
+    /// Refuses to take <paramref name="usage"/> out of the recipe while another section's lines use it (Delete Sub-Recipe):
     /// that one's batch would change unseen.
     /// </summary>
     public static void EnsureNotUsedElsewhere(ProductRecipeDraft draft, ProductUsageEdit usage)

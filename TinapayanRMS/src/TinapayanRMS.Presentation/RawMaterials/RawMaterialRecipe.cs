@@ -22,18 +22,18 @@ public interface IRawMaterialRecipeHost : IUndoRecorder
 
 /// <summary>
 /// A made ingredient's recipe on the Raw Materials screen (through RawMaterialForm.Recipe; BillOfMaterials draws it):
-/// the sub-assembly it's made from, shown as a badge with Edit once picked, that recipe's lines as it's saved on the
-/// Sub-Assemblies screen, for show, the made ingredient's own add-ins on top, typed straight into their table, and the
+/// the sub-recipe it's made from, shown as a badge with Edit once picked, that recipe's lines as it's saved on the
+/// Sub-Recipes screen, for show, the made ingredient's own add-ins on top, typed straight into their table, and the
 /// batch's totals. The screen keeps the Weight Loss % and says when the recipe's lines are read again.
 /// </summary>
 public sealed class RawMaterialRecipe : ObservableState, IDisposable
 {
     private readonly IRawMaterialRecipeHost _host;
     private readonly IReadOnlyList<RawMaterial> _ingredients;
-    private readonly Subject<int> _subAssemblyOpenRequests = new();
+    private readonly Subject<int> _subRecipeOpenRequests = new();
 
-    /// <summary>Each sub-assembly picked or shown, nothing picked first: what reads the recipe's lines (<see cref="SubAssemblies"/>).</summary>
-    private readonly BehaviorSubject<SubAssembly?> _subAssemblies = new(null);
+    /// <summary>Each sub-recipe picked or shown, nothing picked first: what reads the recipe's lines (<see cref="SubRecipes"/>).</summary>
+    private readonly BehaviorSubject<SubRecipe?> _subRecipes = new(null);
 
     /// <summary>The add-ins as last loaded, so Save only sends them when they were changed.</summary>
     private List<(int IngredientId, decimal Grams)> _savedAddIns = [];
@@ -46,16 +46,16 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
 
     /// <param name="host">The draft, whose Weight Loss % the totals are less, and whose form's header follows them.</param>
     /// <param name="ingredients">The ingredients as the screen last loaded them, which a line prices itself from.</param>
-    /// <param name="subAssemblyOptions">The screen's sub-assemblies a made ingredient can be made from (<see cref="SubAssemblyOptions"/>).</param>
-    public RawMaterialRecipe(IRawMaterialRecipeHost host, IReadOnlyList<RawMaterial> ingredients, ObservableCollection<SubAssembly> subAssemblyOptions)
+    /// <param name="subRecipeOptions">The screen's sub-recipes a made ingredient can be made from (<see cref="SubRecipeOptions"/>).</param>
+    public RawMaterialRecipe(IRawMaterialRecipeHost host, IReadOnlyList<RawMaterial> ingredients, ObservableCollection<SubRecipe> subRecipeOptions)
     {
         _host = host;
         _ingredients = ingredients;
-        SubAssemblyOptions = subAssemblyOptions;
+        SubRecipeOptions = subRecipeOptions;
 
-        StartChangingSubAssemblyCommand = ScreenCommand.Of(() => IsChangingSubAssembly = true, () => IsShowingSubAssemblyBadge);
-        CancelChangingSubAssemblyCommand = ScreenCommand.Of(() => IsChangingSubAssembly = false);
-        OpenSubAssemblyCommand = ScreenCommand.Of(() => _subAssemblyOpenRequests.OnNext(SubAssembly!.Id), () => SubAssembly is not null);
+        StartChangingSubRecipeCommand = ScreenCommand.Of(() => IsChangingSubRecipe = true, () => IsShowingSubRecipeBadge);
+        CancelChangingSubRecipeCommand = ScreenCommand.Of(() => IsChangingSubRecipe = false);
+        OpenSubRecipeCommand = ScreenCommand.Of(() => _subRecipeOpenRequests.OnNext(SubRecipe!.Id), () => SubRecipe is not null);
         RemoveAddInCommand = ScreenCommand.Of(() => host.AsUndoStep(() => AddIns.Remove(SelectedAddIn!)), () => SelectedAddIn is not null);
 
         // The totals follow any change to either table; the screen says when the Weight Loss % or the details change.
@@ -69,96 +69,96 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     }
 
     /// <summary>
-    /// The sub-assemblies a made ingredient can be made from, for the picker: every recipe on the Sub-Assemblies screen, with
+    /// The sub-recipes a made ingredient can be made from, for the picker: every recipe on the Sub-Recipes screen, with
     /// its role, by name. Not a packaging set, and never a product's own, which that screen doesn't list
-    /// (SubAssemblyRules.EnsureLinkableByMadeIngredient). The screen's list, which its load merges, shared by every form, so
-    /// a form made after the load (a tab opened since) shows a made ingredient's sub-assembly too.
+    /// (SubRecipeRules.EnsureLinkableByMadeIngredient). The screen's list, which its load merges, shared by every form, so
+    /// a form made after the load (a tab opened since) shows a made ingredient's sub-recipe too.
     /// </summary>
-    public ObservableCollection<SubAssembly> SubAssemblyOptions { get; }
+    public ObservableCollection<SubRecipe> SubRecipeOptions { get; }
 
-    private SubAssembly? _subAssembly;
+    private SubRecipe? _subRecipe;
     /// <summary>
-    /// The sub-assembly it's made from, the recipe its add-ins go on top of: as the screen loads or puts it back, or as the
-    /// user picks it from <see cref="SubAssemblyOptions"/> (<see cref="PickSubAssembly"/>). Its lines are read again when
+    /// The sub-recipe it's made from, the recipe its add-ins go on top of: as the screen loads or puts it back, or as the
+    /// user picks it from <see cref="SubRecipeOptions"/> (<see cref="PickSubRecipe"/>). Its lines are read again when
     /// it's another.
     /// </summary>
-    public SubAssembly? SubAssembly
+    public SubRecipe? SubRecipe
     {
-        get => _subAssembly;
+        get => _subRecipe;
         internal set
         {
-            if (RaiseAndSetIfChanged(ref _subAssembly, value))
+            if (RaiseAndSetIfChanged(ref _subRecipe, value))
             {
-                _subAssemblies.OnNext(value);
+                _subRecipes.OnNext(value);
             }
         }
     }
 
-    /// <summary>The user picks <paramref name="subAssembly"/> in the Made from picker: one picked after Edit settles it, and the badge comes back.</summary>
-    public void PickSubAssembly(SubAssembly? subAssembly)
+    /// <summary>The user picks <paramref name="subRecipe"/> in the Made from picker: one picked after Edit settles it, and the badge comes back.</summary>
+    public void PickSubRecipe(SubRecipe? subRecipe)
     {
-        if (subAssembly == SubAssembly)
+        if (subRecipe == SubRecipe)
         {
             return;
         }
 
-        SubAssembly = subAssembly;
-        if (subAssembly is not null && IsChangingSubAssembly)
+        SubRecipe = subRecipe;
+        if (subRecipe is not null && IsChangingSubRecipe)
         {
-            IsChangingSubAssembly = false;
+            IsChangingSubRecipe = false;
         }
     }
 
     /// <summary>
-    /// Edit was pressed: the Made from picker shows again in place of the badge, until another sub-assembly is picked or
+    /// Edit was pressed: the Made from picker shows again in place of the badge, until another sub-recipe is picked or
     /// Cancel is pressed, so the recipe it's made from isn't changed by accident.
     /// </summary>
-    public bool IsChangingSubAssembly
+    public bool IsChangingSubRecipe
     {
         get;
         internal set => RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>
-    /// The Made from picker shows: no sub-assembly is picked yet, or Edit was pressed. Otherwise the badge and Edit show, so
-    /// once a sub-assembly is picked the picker only comes back on Edit.
+    /// The Made from picker shows: no sub-recipe is picked yet, or Edit was pressed. Otherwise the badge and Edit show, so
+    /// once a sub-recipe is picked the picker only comes back on Edit.
     /// </summary>
-    public bool IsPickingSubAssembly => SubAssembly is null || IsChangingSubAssembly;
+    public bool IsPickingSubRecipe => SubRecipe is null || IsChangingSubRecipe;
 
-    /// <summary>The picked sub-assembly shows as a badge that opens it, with Edit beside it, so a stray click or scroll can't change it.</summary>
-    public bool IsShowingSubAssemblyBadge => !IsPickingSubAssembly;
+    /// <summary>The picked sub-recipe shows as a badge that opens it, with Edit beside it, so a stray click or scroll can't change it.</summary>
+    public bool IsShowingSubRecipeBadge => !IsPickingSubRecipe;
 
-    /// <summary>"Butter Icing Base, from Sub-Assemblies", as a linked section's badge reads on the Products screen.</summary>
-    public string SubAssemblyBadgeText => SubAssembly is { } subAssembly ? $"{subAssembly.Name}, from Sub-Assemblies" : string.Empty;
+    /// <summary>"Butter Icing Base, from Sub-Recipes", as a linked section's badge reads on the Products screen.</summary>
+    public string SubRecipeBadgeText => SubRecipe is { } subRecipe ? $"{subRecipe.Name}, from Sub-Recipes" : string.Empty;
 
-    /// <summary>The badge's Edit: shows the Made from picker again (<see cref="IsChangingSubAssembly"/>).</summary>
-    public ScreenCommand StartChangingSubAssemblyCommand { get; }
+    /// <summary>The badge's Edit: shows the Made from picker again (<see cref="IsChangingSubRecipe"/>).</summary>
+    public ScreenCommand StartChangingSubRecipeCommand { get; }
 
-    /// <summary>The picker's Cancel: puts the badge back, keeping the sub-assembly as it is.</summary>
-    public ScreenCommand CancelChangingSubAssemblyCommand { get; }
+    /// <summary>The picker's Cancel: puts the badge back, keeping the sub-recipe as it is.</summary>
+    public ScreenCommand CancelChangingSubRecipeCommand { get; }
 
-    /// <summary>The badge: asks for the sub-assembly it's made from to be opened, through <see cref="SubAssemblyOpenRequests"/>.</summary>
-    public ScreenCommand OpenSubAssemblyCommand { get; }
+    /// <summary>The badge: asks for the sub-recipe it's made from to be opened, through <see cref="SubRecipeOpenRequests"/>.</summary>
+    public ScreenCommand OpenSubRecipeCommand { get; }
 
     /// <summary>
-    /// The sub-assembly as each pick or load shows it, nothing picked first: the screen reads the recipe's lines from it
+    /// The sub-recipe as each pick or load shows it, nothing picked first: the screen reads the recipe's lines from it
     /// (LoadLatest), so a newer one cancels a read still under way.
     /// </summary>
-    public IObservable<SubAssembly?> SubAssemblies => _subAssemblies;
+    public IObservable<SubRecipe?> SubRecipes => _subRecipes;
 
     /// <summary>
-    /// The sub-assemblies the badge asks to open, by id. ScreenLinks subscribes and opens each on the Sub-Assemblies screen,
+    /// The sub-recipes the badge asks to open, by id. ScreenLinks subscribes and opens each on the Sub-Recipes screen,
     /// where its lines are edited, as it does for a linked badge on Products.
     /// </summary>
-    public IObservable<int> SubAssemblyOpenRequests => _subAssemblyOpenRequests;
+    public IObservable<int> SubRecipeOpenRequests => _subRecipeOpenRequests;
 
     /// <summary>
-    /// The lines of <see cref="SubAssembly"/>, as it's saved on the Sub-Assemblies screen, for show: read-only here, since that
+    /// The lines of <see cref="SubRecipe"/>, as it's saved on the Sub-Recipes screen, for show: read-only here, since that
     /// screen is the one place the recipe is written. Read again whenever the pick changes or the screen loads.
     /// </summary>
     public ObservableCollection<IngredientLineRow> Lines { get; } = [];
 
-    /// <summary>The made ingredient's own extra ingredients on top of its sub-assembly's recipe, typed straight into their table (IngredientAddInLine).</summary>
+    /// <summary>The made ingredient's own extra ingredients on top of its sub-recipe, typed straight into their table (IngredientAddInLine).</summary>
     public ObservableCollection<IngredientLineRow> AddIns { get; } = [];
 
     /// <summary>The line the Add-Ins table's add row edits: it prices itself as its ingredient is picked, before it's committed.</summary>
@@ -173,8 +173,8 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     public ScreenCommand RemoveAddInCommand { get; }
 
     /// <summary>
-    /// The batch's yield as the form has it, the sub-assembly's grams and the add-ins' less the weight loss, so it follows the
-    /// pick, the Add-Ins table and the Weight Loss % box as they change. 0 with no sub-assembly picked.
+    /// The batch's yield as the form has it, the sub-recipe's grams and the add-ins' less the weight loss, so it follows the
+    /// pick, the Add-Ins table and the Weight Loss % box as they change. 0 with no sub-recipe picked.
     /// </summary>
     public decimal BomTotalWeight => _bomTotals.Value.Weight;
 
@@ -186,10 +186,10 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     public decimal BomTotalCost => _bomTotals.Value.Cost;
 
     /// <summary>
-    /// The recipe's lines: the picked sub-assembly's as it's saved, which the form reads, each priced at the screen's copy of
+    /// The recipe's lines: the picked sub-recipe's as it's saved, which the form reads, each priced at the screen's copy of
     /// its ingredient, as the add-ins are. None for no pick.
     /// </summary>
-    public void ShowLines(IReadOnlyList<SubAssemblyLine> lines)
+    public void ShowLines(IReadOnlyList<SubRecipeLine> lines)
     {
         Lines.Clear();
         Lines.AddRange(lines.Select(l => new IngredientLineRow(_ingredients.FirstOrDefault(m => m.Id == l.IngredientId) ?? l.Ingredient!, l.Grams)));
@@ -205,7 +205,7 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     public void BomInputsChanged() => _bomTotals.Invalidate();
 
     /// <summary>
-    /// The batch's totals, worked out from the FORM: the picked sub-assembly's lines, the Add-Ins rows and the Weight Loss %
+    /// The batch's totals, worked out from the FORM: the picked sub-recipe's lines, the Add-Ins rows and the Weight Loss %
     /// box. The yield comes from IngredientBomRules.CalculateCost, the same formula IngredientCostPropagator saves with, so the
     /// totals and the stored cost can't drift apart, and the cost is the sum of the rows' own Cost — both tables' Cost
     /// columns, at the ingredients' buffered costs. A row with no ingredient picked counts for neither. Held at what they last
@@ -270,7 +270,7 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
 
     public void Dispose()
     {
-        _subAssemblyOpenRequests.Dispose();
-        _subAssemblies.Dispose();
+        _subRecipeOpenRequests.Dispose();
+        _subRecipes.Dispose();
     }
 }

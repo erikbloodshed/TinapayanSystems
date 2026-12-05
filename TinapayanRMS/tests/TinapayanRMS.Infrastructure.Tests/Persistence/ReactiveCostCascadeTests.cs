@@ -13,8 +13,8 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 /// <summary>
 /// End-to-end tests for the reactive costing cascade (PLAN.md), proving the full chain
 /// a price change ripples through: an ingredient's price history -> its stored costs ->
-/// (through the BOM tree) the made ingredients' stored costs -> a sub-assembly's cost and a
-/// product's cost per piece, both worked out from their lines on read (SubAssemblyTotalsAsync).
+/// (through the BOM tree) the made ingredients' stored costs -> a sub-recipe's cost and a
+/// product's cost per piece, both worked out from their lines on read (SubRecipeTotalsAsync).
 /// Also proves the packaging branch (a packaging material's price history -> its CostPerBaseUnit
 /// -> a product's live-read packaging cost) needs no propagation code of its own, since
 /// nothing in it is stored redundantly.
@@ -51,53 +51,53 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         return ingredient.Id;
     }
 
-    /// <summary>A sub-assembly of <paramref name="grams"/> of one ingredient, in a product of its own (a sub-assembly always has an owner).</summary>
-    private async Task<int> SeedSubAssemblyAsync(string name, int roleId, int ingredientId, decimal grams)
+    /// <summary>A sub-recipe of <paramref name="grams"/> of one ingredient, in a product of its own (a sub-recipe always has an owner).</summary>
+    private async Task<int> SeedSubRecipeAsync(string name, int roleId, int ingredientId, decimal grams)
     {
-        var (_, subAssemblyId) = await AddProductWithSubAssemblyAsync($"{name} product", roleId, [(ingredientId, grams)]);
-        return subAssemblyId;
+        var (_, subRecipeId) = await AddProductWithSubRecipeAsync($"{name} product", roleId, [(ingredientId, grams)]);
+        return subRecipeId;
     }
 
     [Test]
-    public async Task A_price_change_on_an_ingredient_used_directly_in_a_sub_assembly_reaches_its_cost()
+    public async Task A_price_change_on_an_ingredient_used_directly_in_a_sub_recipe_reaches_its_cost()
     {
         var categoryId = await SeedCategoryAsync("Fillings");
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
         await SetKilogramPriceAsync(sugarId, 90m); // 0.09/g
-        var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, sugarId, 1000m);
+        var subRecipeId = await SeedSubRecipeAsync("Custard", roleId, sugarId, 1000m);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(90m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(90m);
 
-        // Sugar's price doubles — no direct edit to the sub-assembly.
+        // Sugar's price doubles — no direct edit to the sub-recipe.
         await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(180m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(180m);
     }
 
     [Test]
-    public async Task A_price_change_ripples_through_an_ingredient_BOM_chain_into_a_sub_assembly()
+    public async Task A_price_change_ripples_through_an_ingredient_BOM_chain_into_a_sub_recipe()
     {
-        // sugar -> syrup (made) -> Custard sub-assembly, which uses syrup directly.
+        // sugar -> syrup (made) -> Custard sub-recipe, which uses syrup directly.
         var categoryId = await SeedCategoryAsync("Fillings");
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
         await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]); // syrup: 0.09/g
-        var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
+        var subRecipeId = await SeedSubRecipeAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(45m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(45m);
 
         // Sugar's price doubles: syrup becomes 0.18/g, which should ripple into Custard too.
         await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(90m); // 500g @ 0.18/g
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(90m); // 500g @ 0.18/g
     }
 
     [Test]
-    public async Task A_weight_loss_percent_edit_ripples_into_every_sub_assembly_using_that_ingredient()
+    public async Task A_weight_loss_percent_edit_ripples_into_every_sub_recipe_using_that_ingredient()
     {
         var categoryId = await SeedCategoryAsync("Fillings");
         var madeCategoryId = await MadeCategoryIdAsync();
@@ -106,9 +106,9 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]); // syrup: 1000g -> 0.09/g
-        var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 1000m); // 1000g syrup @ 0.09/g -> 90
+        var subRecipeId = await SeedSubRecipeAsync("Custard", roleId, syrupId, 1000m); // 1000g syrup @ 0.09/g -> 90
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(90m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(90m);
 
         // 10% weight loss: syrup output drops to 900g for the same 90 total cost -> 0.10/g.
         await using (var dbContext = CreateDbContext())
@@ -118,31 +118,31 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
             await dbContext.SaveChangesAsync(Cancellation);
         }
         await CreateIngredientRepository().UpdateAsync(
-            new RawMaterial { Id = syrupId, Name = "Simple Syrup", CategoryId = madeCategoryId, Source = RawMaterialSource.Made, WeightLossPercent = 10m, SubAssemblyId = await RecipeIdOfAsync(syrupId) },
+            new RawMaterial { Id = syrupId, Name = "Simple Syrup", CategoryId = madeCategoryId, Source = RawMaterialSource.Made, WeightLossPercent = 10m, SubRecipeId = await RecipeIdOfAsync(syrupId) },
             Cancellation);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(100m); // 1000g @ 0.10/g
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(100m); // 1000g @ 0.10/g
     }
 
     [Test]
-    public async Task A_line_edit_on_the_sub_assembly_a_made_ingredient_is_made_from_ripples_into_every_sub_assembly_using_it()
+    public async Task A_line_edit_on_the_sub_recipe_a_made_ingredient_is_made_from_ripples_into_every_sub_recipe_using_it()
     {
-        // sugar -> Syrup Base (sub-assembly) -> syrup (made) -> Custard sub-assembly. Syrup Base gains water.
+        // sugar -> Syrup Base (sub-recipe) -> syrup (made) -> Custard sub-recipe. Syrup Base gains water.
         var categoryId = await SeedCategoryAsync("Fillings");
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var waterId = await SeedPurchasedIngredientAsync("Water", categoryId);
         var roleId = await AddRoleAsync("Filling");
         await SetKilogramPriceAsync(sugarId, 90m);
         var syrupId = await AddMadeIngredientAsync("Simple Syrup", [(sugarId, 1000m)]);
-        var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
+        var subRecipeId = await SeedSubRecipeAsync("Custard", roleId, syrupId, 500m); // 500g syrup @ 0.09/g -> 45
 
         await SetRecipeLinesAsync(syrupId, [(sugarId, 1000m), (waterId, 1000m)]); // syrup: ₱90 over 2,000 g -> 0.045/g
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(22.5m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(22.5m);
     }
 
     [Test]
-    public async Task A_price_change_on_a_made_ingredients_add_in_ripples_into_every_sub_assembly_using_it_and_leaves_its_own_sub_assembly_alone()
+    public async Task A_price_change_on_a_made_ingredients_add_in_ripples_into_every_sub_recipe_using_it_and_leaves_its_own_sub_recipe_alone()
     {
         var categoryId = await SeedCategoryAsync("Fillings");
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
@@ -153,37 +153,37 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         var syrupId = await AddMadeIngredientAsync("Vanilla Syrup", [(sugarId, 900m)]);
         var rawMaterials = CreateIngredientRepository();
         await rawMaterials.SaveAsync((await rawMaterials.GetByIdAsync(syrupId, Cancellation))!, brandPrices: null, [(vanillaId, 100m)], Cancellation);
-        var subAssemblyId = await SeedSubAssemblyAsync("Custard", roleId, syrupId, 1000m); // ₱81 + ₱100 over 1,000 g -> 181
+        var subRecipeId = await SeedSubRecipeAsync("Custard", roleId, syrupId, 1000m); // ₱81 + ₱100 over 1,000 g -> 181
         var baseId = await RecipeIdOfAsync(syrupId);
-        var baseCost = (await SubAssemblyTotalsAsync(baseId)).TotalCost;
+        var baseCost = (await SubRecipeTotalsAsync(baseId)).TotalCost;
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(181m);
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(181m);
 
         await SetKilogramPriceAndRecalculateBufferAsync(vanillaId, 2000m);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(281m);
-        (await SubAssemblyTotalsAsync(baseId)).TotalCost.Should().Be(baseCost, "an add-in is the made ingredient's, never its sub-assembly's");
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(281m);
+        (await SubRecipeTotalsAsync(baseId)).TotalCost.Should().Be(baseCost, "an add-in is the made ingredient's, never its sub-recipe's");
     }
 
     [Test]
-    public async Task A_price_change_reaches_every_sub_assembly_that_uses_the_ingredient()
+    public async Task A_price_change_reaches_every_sub_recipe_that_uses_the_ingredient()
     {
         var categoryId = await SeedCategoryAsync("Fillings");
         var sugarId = await SeedPurchasedIngredientAsync("Sugar", categoryId);
         var roleId = await AddRoleAsync("Filling");
 
         await SetKilogramPriceAsync(sugarId, 90m);
-        var custardId = await SeedSubAssemblyAsync("Custard", roleId, sugarId, 500m);
-        var caramelId = await SeedSubAssemblyAsync("Caramel Sauce", roleId, sugarId, 200m);
+        var custardId = await SeedSubRecipeAsync("Custard", roleId, sugarId, 500m);
+        var caramelId = await SeedSubRecipeAsync("Caramel Sauce", roleId, sugarId, 200m);
 
         await SetKilogramPriceAndRecalculateBufferAsync(sugarId, 180m); // 0.18/g
 
-        (await SubAssemblyTotalsAsync(custardId)).TotalCost.Should().Be(90m); // 500 * 0.18
-        (await SubAssemblyTotalsAsync(caramelId)).TotalCost.Should().Be(36m); // 200 * 0.18
+        (await SubRecipeTotalsAsync(custardId)).TotalCost.Should().Be(90m); // 500 * 0.18
+        (await SubRecipeTotalsAsync(caramelId)).TotalCost.Should().Be(36m); // 200 * 0.18
     }
 
     [Test]
-    public async Task A_sub_assembly_with_multiple_ingredients_is_costed_at_every_lines_current_cost_not_just_the_changed_one()
+    public async Task A_sub_recipe_with_multiple_ingredients_is_costed_at_every_lines_current_cost_not_just_the_changed_one()
     {
         var categoryId = await SeedCategoryAsync("Dough");
         var flourId = await SeedPurchasedIngredientAsync("Flour", categoryId);
@@ -192,14 +192,14 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         await SetKilogramPriceAsync(flourId, 50m); // 0.05/g
         await SetKilogramPriceAsync(sugarId, 90m); // 0.09/g
-        var (_, subAssemblyId) = await AddProductWithSubAssemblyAsync("Pandesal", roleId, [(flourId, 800m), (sugarId, 200m)]);
+        var (_, subRecipeId) = await AddProductWithSubRecipeAsync("Pandesal", roleId, [(flourId, 800m), (sugarId, 200m)]);
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(58m); // 800*0.05 + 200*0.09
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(58m); // 800*0.05 + 200*0.09
 
         // Only flour's price changes; sugar's line cost must still use its own current cost.
         await SetKilogramPriceAndRecalculateBufferAsync(flourId, 100m); // 0.10/g
 
-        (await SubAssemblyTotalsAsync(subAssemblyId)).TotalCost.Should().Be(98m); // 800*0.10 + 200*0.09
+        (await SubRecipeTotalsAsync(subRecipeId)).TotalCost.Should().Be(98m); // 800*0.10 + 200*0.09
     }
 
     [Test]
@@ -214,14 +214,14 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         await SetKilogramPriceAsync(sugarId, 90m);
         // 100g @ 0.09/g -> 9, TotalWeight 100g, used at 10g a piece.
-        var (productId, _) = await AddProductWithSubAssemblyAsync("Ensaymada", roleId, [(sugarId, 100m)], weightPerPiece: 10m);
+        var (productId, _) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(sugarId, 100m)], weightPerPiece: 10m);
 
         await using var dbContext = CreateDbContext();
 
         async Task<decimal> ReadUsageCostPerPieceAsync()
         {
-            var usage = await dbContext.ProductSubAssemblyUsages.AsNoTracking().SingleAsync(u => u.ProductId == productId, Cancellation);
-            var (totalWeight, totalCost) = await SubAssemblyTotalsAsync(usage.SubAssemblyId);
+            var usage = await dbContext.ProductSubRecipeUsages.AsNoTracking().SingleAsync(u => u.ProductId == productId, Cancellation);
+            var (totalWeight, totalCost) = await SubRecipeTotalsAsync(usage.SubRecipeId);
             var (weightPerPiece, _) = ProductRules.ResolvePieceSize(usage.AuthoredField, usage.AuthoredValue, totalWeight);
             return ProductRules.CalculateUsageCostPerPiece(totalCost, weightPerPiece, totalWeight);
         }
@@ -237,7 +237,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
     public async Task A_price_change_reaches_a_linked_usages_add_in_with_nothing_stored_to_propagate()
     {
         // Add-ins are the third branch that needs no propagation code. They hang off the usage, and their
-        // cost is read off the ingredient, so nothing derived about them is stored — and the sub-assembly
+        // cost is read off the ingredient, so nothing derived about them is stored — and the sub-recipe
         // they sit on top of keeps its own lines, since it belongs to another product.
         var categoryId = await SeedCategoryAsync("Fillings");
         var flourId = await SeedPurchasedIngredientAsync("Flour", categoryId);
@@ -248,7 +248,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         await SetKilogramPriceAsync(ubeId, 800m);
 
         // Cream Loaf owns a 1,000 g / ₱50 dough; Cream Loaf Ube links it and stirs in 20 g of ube (₱16).
-        var (_, doughId) = await AddProductWithSubAssemblyAsync("Cream Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
+        var (_, doughId) = await AddProductWithSubRecipeAsync("Cream Loaf", roleId, [(flourId, 1000m)], weightPerPiece: 60m);
         var linkerId = await AddProductAsync("Cream Loaf Ube");
         await SaveRecipeAsync(linkerId, new RecipeDraft(
             [],
@@ -258,9 +258,9 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
 
         async Task<decimal> ReadUsageCostPerPieceAsync()
         {
-            var usage = await dbContext.ProductSubAssemblyUsages.AsNoTracking().SingleAsync(u => u.ProductId == linkerId, Cancellation);
+            var usage = await dbContext.ProductSubRecipeUsages.AsNoTracking().SingleAsync(u => u.ProductId == linkerId, Cancellation);
             var addIns = await dbContext.UsageAddInLines.AsNoTracking().Include(l => l.Ingredient).Where(l => l.UsageId == usage.Id).ToListAsync(Cancellation);
-            var (ownWeight, ownCost) = await SubAssemblyTotalsAsync(usage.SubAssemblyId);
+            var (ownWeight, ownCost) = await SubRecipeTotalsAsync(usage.SubRecipeId);
             var (totalWeight, totalCost) = ProductRules.CalculateEffectiveBatch(
                 ownWeight, ownCost, [.. addIns.Select(l => (l.Grams, l.Ingredient!.BufferedCostPerBaseUnit))]);
             var (weightPerPiece, _) = ProductRules.ResolvePieceSize(usage.AuthoredField, usage.AuthoredValue, totalWeight);
@@ -275,7 +275,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         // ₱82 now: the ube doubled to ₱32, with no add-in-level propagation code anywhere.
         (await ReadUsageCostPerPieceAsync()).Should().Be(82m * 30m / 1020m);
 
-        (await SubAssemblyTotalsAsync(doughId)).Should().Be((1000m, 50m), "the ube is the linking product's own; the dough is Cream Loaf's");
+        (await SubRecipeTotalsAsync(doughId)).Should().Be((1000m, 50m), "the ube is the linking product's own; the dough is Cream Loaf's");
     }
 
     [Test]

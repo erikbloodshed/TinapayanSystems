@@ -5,7 +5,7 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 
 /// <summary>
 /// What the Raw Materials screen reads to show its list and fill its forms' pickers, read together: the categories, the
-/// units of measure, every material, Settings' costing defaults, the standalone sub-assemblies a made ingredient can be made
+/// units of measure, every material, Settings' costing defaults, the standalone sub-recipes a made ingredient can be made
 /// from, the suppliers a price can name, and the products using each material whose details show.
 /// </summary>
 public sealed record RawMaterialsCatalog(
@@ -13,7 +13,7 @@ public sealed record RawMaterialsCatalog(
     IReadOnlyList<UnitOfMeasure> UnitsOfMeasure,
     IReadOnlyList<RawMaterial> RawMaterials,
     CostingDefaults CostingDefaults,
-    IReadOnlyList<SubAssembly> SubAssemblies,
+    IReadOnlyList<SubRecipe> SubRecipes,
     IReadOnlyList<Supplier> Suppliers,
     IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> Dependents);
 

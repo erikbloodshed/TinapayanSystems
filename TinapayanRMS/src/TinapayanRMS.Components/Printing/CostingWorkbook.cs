@@ -71,8 +71,8 @@ public static class CostingWorkbook
 
     public static IReadOnlyList<CostingRow> CostingRows(ProductCostSummary costs, string unit)
     {
-        List<CostingRow> rows = [new(costs.PartsTitle, costs.SubAssemblies, costs.SubAssembliesShare)];
-        rows.AddRange(costs.SubAssemblyLines.Select(line => new CostingRow($"   {line.Name}", line.Cost, line.Share)));
+        List<CostingRow> rows = [new(costs.PartsTitle, costs.SubRecipes, costs.SubRecipesShare)];
+        rows.AddRange(costs.SubRecipeLines.Select(line => new CostingRow($"   {line.Name}", line.Cost, line.Share)));
         rows.Add(new($"Wastage ({costs.WastagePercent:0.##}% of {costs.PartsBase})", costs.Wastage, costs.WastageShare));
         rows.Add(new(costs.PackagingTitle, costs.Packaging, costs.PackagingShare));
         rows.Add(new($"Labor ({costs.LaborPercent:0.##}% of {costs.PartsBase})", costs.Labor, costs.LaborShare));

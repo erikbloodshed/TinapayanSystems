@@ -7,7 +7,7 @@
 @* A printout's preview: what to include, and Print and Export to PDF, over the document on sheets of paper, one for each
    part that starts a page. Print opens the computer's print dialog over the window's page, and Export to PDF writes the
    same pages to a file, each printing the document alone (print.css hides the rest), on pages app.js breaks and the web
-   view numbers. Sub-assembly total prints the recipe with its costs and the total sub-assembly cost, in place of the costing.
+   view numbers. Sub-recipe total prints the recipe with its costs and the total sub-recipe cost, in place of the costing.
    Production copy prints the recipe alone for the production floor, in large type with a box to tick
    beside each line. *@
 <div class="print-pane">
@@ -18,9 +18,9 @@
             @* Together, so the bar wraps them as one where the window is narrow. *@
             <span class="print-includes">
                 <span class="form-label">Include</span>
-                <span class="tip-host" data-title="Each sub-assembly's ingredients and piece size, then the packaging."><SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Each sub-recipe's ingredients and piece size, then the packaging."><SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" /></span>
                 <span class="tip-host" data-title="The costing breakdown up to the selling price, with the current price and markup. Without it, no costs show."><SfCheckBox Label="Costing" @bind-Checked="Includes.Costing" Disabled="!Includes.Recipe || Includes.ProductionCopy" /></span>
-                <span class="tip-host" data-title="Instead of the costing: each line's unit price and cost, table totals and the total material cost."><SfCheckBox Label="Sub-assembly total" @bind-Checked="Includes.SubAssemblyTotal" Disabled="Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Instead of the costing: each line's unit price and cost, table totals and the total material cost."><SfCheckBox Label="Sub-recipe total" @bind-Checked="Includes.SubRecipeTotal" Disabled="Includes.ProductionCopy" /></span>
                 <span class="tip-host" data-title="The recipe only, for the production floor: large type, tick boxes and a sign-off line."><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
             </span>
         }
@@ -42,7 +42,7 @@
         {
             <PrintDocument Set="Set" IncludeRecipe="Includes.ProductionCopy || Includes.Recipe"
                            IncludeCosting="!Includes.ProductionCopy && Includes.Costing"
-                           IncludeSubAssemblyTotal="!Includes.ProductionCopy && Includes.SubAssemblyTotal" ProductionCopy="Includes.ProductionCopy" />
+                           IncludeSubRecipeTotal="!Includes.ProductionCopy && Includes.SubRecipeTotal" ProductionCopy="Includes.ProductionCopy" />
         }
         else if (Empty is not null)
         {
@@ -61,7 +61,7 @@
 
     [Parameter] public ProductPrintSet? Set { get; set; }
 
-    /// <summary>Tables to show instead of products (a Reports table, a sub-assembly's recipe), with no Include ticks.</summary>
+    /// <summary>Tables to show instead of products (a Reports table, a sub-recipe), with no Include ticks.</summary>
     [Parameter] public TablePrintout? Tables { get; set; }
 
     private bool HasPages => Set is not null || Tables is not null;

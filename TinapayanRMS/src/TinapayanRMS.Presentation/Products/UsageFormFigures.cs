@@ -1,7 +1,7 @@
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
-using TinapayanRMS.Presentation.SubAssemblies;
+using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Presentation.Products;
 
@@ -29,7 +29,7 @@ internal sealed record UsageFormFigures(
         decimal formulaBase,
         string recipeName)
     {
-        var (totalWeight, totalCost) = SubAssemblyRules.CalculateTotals(batch);
+        var (totalWeight, totalCost) = SubRecipeRules.CalculateTotals(batch);
         var left = Math.Max(totalWeight - used.Grams, 0m);
         var (weightPerPiece, _) = SectionFigures.PieceSizeOfWhatsLeft(authoredField, used.Locked ? 0m : authoredValue, totalWeight, used.Grams);
         var users = string.Join(" and ", used.Users);
@@ -64,7 +64,7 @@ internal sealed record UsageFormFigures(
 
         var baseCaption = formulaBase > 0
             ? $"Base {formulaBase:#,0.##} g · whole formula {totalWeight / formulaBase * 100m:#,0.#}%"
-            : SubAssemblyBatch.NoBaseCaption;
+            : SubRecipeBatch.NoBaseCaption;
 
         // The arithmetic of the two tables, in words: the recipe's grams, this product's on top, the batch.
         var baseWeight = totalWeight - addInWeight;

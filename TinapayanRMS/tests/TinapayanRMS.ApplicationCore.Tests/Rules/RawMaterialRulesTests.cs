@@ -151,9 +151,9 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void EnsureFieldsMatchSource_accepts_a_made_ingredient_with_a_weight_loss_percent_and_a_sub_assembly()
+    public void EnsureFieldsMatchSource_accepts_a_made_ingredient_with_a_weight_loss_percent_and_a_sub_recipe()
     {
-        var ingredient = new RawMaterial { Source = RawMaterialSource.Made, WeightLossPercent = 20m, SubAssemblyId = 7 };
+        var ingredient = new RawMaterial { Source = RawMaterialSource.Made, WeightLossPercent = 20m, SubRecipeId = 7 };
 
         var act = () => RawMaterialRules.EnsureFieldsMatchSource(ingredient);
 
@@ -161,24 +161,24 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void EnsureFieldsMatchSource_rejects_a_made_ingredient_without_a_sub_assembly()
+    public void EnsureFieldsMatchSource_rejects_a_made_ingredient_without_a_sub_recipe()
     {
         var ingredient = new RawMaterial { Source = RawMaterialSource.Made, WeightLossPercent = 20m };
 
         var act = () => RawMaterialRules.EnsureFieldsMatchSource(ingredient);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Pick the sub-assembly it's made from.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Pick the sub-recipe it's made from.");
     }
 
     [Test]
     [Arguments(RawMaterialSource.Purchased)]
     [Arguments(RawMaterialSource.Linked)]
-    public void EnsureFieldsMatchSource_rejects_a_sub_assembly_on_an_ingredient_that_isnt_made(RawMaterialSource source)
+    public void EnsureFieldsMatchSource_rejects_a_sub_recipe_on_an_ingredient_that_isnt_made(RawMaterialSource source)
     {
         var ingredient = new RawMaterial
         {
             Source = source,
-            SubAssemblyId = 7,
+            SubRecipeId = 7,
             LinkedToId = source == RawMaterialSource.Linked ? 1 : null,
             WeightSharePercent = source == RawMaterialSource.Linked ? 50m : null,
             CostSharePercent = source == RawMaterialSource.Linked ? 50m : null,
@@ -186,7 +186,7 @@ public class RawMaterialRulesTests
 
         var act = () => RawMaterialRules.EnsureFieldsMatchSource(ingredient);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Only a made ingredient is made from a sub-assembly.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Only a made ingredient is made from a sub-recipe.");
     }
 
     [Test]

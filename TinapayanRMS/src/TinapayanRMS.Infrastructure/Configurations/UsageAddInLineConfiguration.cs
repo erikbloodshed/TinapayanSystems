@@ -11,9 +11,9 @@ public sealed class UsageAddInLineConfiguration : IEntityTypeConfiguration<Usage
         // Backstop for AddInRules.EnsureValid.
         builder.ToTable(t => t.HasCheckConstraint("CK_UsageAddInLines_Grams", "grams > 0"));
 
-        // Taking the sub-assembly out of the recipe takes this product's add-ins to it with it. The only
-        // cascade path in is Products → ProductSubAssemblyUsages → UsageAddInLines, a chain rather than a
-        // second path: a usage's own sub-assembly FK is Restrict.
+        // Taking the sub-recipe out of the recipe takes this product's add-ins to it with it. The only
+        // cascade path in is Products → ProductSubRecipeUsages → UsageAddInLines, a chain rather than a
+        // second path: a usage's own sub-recipe FK is Restrict.
         builder.HasOne(l => l.Usage)
             .WithMany()
             .HasForeignKey(l => l.UsageId)

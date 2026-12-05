@@ -83,25 +83,25 @@ public class CostingRulesTests
     }
 
     [Test]
-    public void CalculateCostFromSubAssemblyPercent_is_that_percentage_of_the_sub_assembly_cost()
+    public void CalculateCostFromSubRecipePercent_is_that_percentage_of_the_sub_recipe_cost()
     {
-        CostingRules.CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece: 20m, percent: 25m).Should().Be(5m);
+        CostingRules.CalculateCostFromSubRecipePercent(subRecipeCostPerPiece: 20m, percent: 25m).Should().Be(5m);
     }
 
     [Test]
-    public void CalculateCostFromSubAssemblyPercent_is_zero_with_no_sub_assembly_cost()
+    public void CalculateCostFromSubRecipePercent_is_zero_with_no_sub_recipe_cost()
     {
-        CostingRules.CalculateCostFromSubAssemblyPercent(subAssemblyCostPerPiece: 0m, percent: 25m).Should().Be(0m);
+        CostingRules.CalculateCostFromSubRecipePercent(subRecipeCostPerPiece: 0m, percent: 25m).Should().Be(0m);
     }
 
     [Test]
     public void CalculateSellingPrice_applies_cost_plus_markup_then_VAT_on_top()
     {
-        // Sub-assemblies ₱20 + Labor 25% (₱5) + Overhead 15% (₱3) = ₱28 base cost.
+        // Sub-recipes ₱20 + Labor 25% (₱5) + Overhead 15% (₱3) = ₱28 base cost.
         // Margin 40% markup on cost -> ₱39.20 pre-VAT price.
         // VAT 12% added on top -> ₱43.904 final selling price.
         var (baseCost, preVatPrice, sellingPrice) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 20m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 0m, markupPercent: 40m, vatPercent: 12m);
+            subRecipeCostPerPiece: 20m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 0m, markupPercent: 40m, vatPercent: 12m);
 
         baseCost.Should().Be(28m);
         preVatPrice.Should().Be(39.2m);
@@ -111,10 +111,10 @@ public class CostingRulesTests
     [Test]
     public void CalculateSellingPrice_adds_the_administrative_cost_to_the_base_cost_before_the_markup()
     {
-        // Sub-assemblies ₱20 + Labor 25% (₱5) + Overhead 15% (₱3) + Administrative 10% (₱2) = ₱30 base cost.
+        // Sub-recipes ₱20 + Labor 25% (₱5) + Overhead 15% (₱3) + Administrative 10% (₱2) = ₱30 base cost.
         // Margin 40% markup on cost -> ₱42 pre-VAT price; VAT 12% on top -> ₱47.04.
         var (baseCost, preVatPrice, sellingPrice) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 20m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 40m, vatPercent: 12m);
+            subRecipeCostPerPiece: 20m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 40m, vatPercent: 12m);
 
         baseCost.Should().Be(30m);
         preVatPrice.Should().Be(42m);
@@ -124,9 +124,9 @@ public class CostingRulesTests
     [Test]
     public void CalculateSellingPrice_with_zero_margin_and_VAT_equals_base_cost()
     {
-        // Sub-assemblies ₱10 + Labor 20% (₱2) + Overhead 10% (₱1) = ₱13.
+        // Sub-recipes ₱10 + Labor 20% (₱2) + Overhead 10% (₱1) = ₱13.
         var (baseCost, preVatPrice, sellingPrice) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 10m, packagingCostPerPiece: 0m, laborPercent: 20m, overheadPercent: 10m, administrativePercent: 0m, markupPercent: 0m, vatPercent: 0m);
+            subRecipeCostPerPiece: 10m, packagingCostPerPiece: 0m, laborPercent: 20m, overheadPercent: 10m, administrativePercent: 0m, markupPercent: 0m, vatPercent: 0m);
 
         baseCost.Should().Be(13m);
         preVatPrice.Should().Be(13m);
@@ -137,30 +137,30 @@ public class CostingRulesTests
     public void CalculateSellingPrice_with_no_material_cost_has_no_labor_overhead_or_administrative_cost()
     {
         var (baseCost, _, sellingPrice) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 0m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 40m, vatPercent: 12m);
+            subRecipeCostPerPiece: 0m, packagingCostPerPiece: 0m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 40m, vatPercent: 12m);
 
         baseCost.Should().Be(0m);
         sellingPrice.Should().Be(0m);
     }
 
     [Test]
-    public void CalculateSellingPrice_takes_labor_overhead_and_administrative_off_the_sub_assemblies_only()
+    public void CalculateSellingPrice_takes_labor_overhead_and_administrative_off_the_sub_recipes_only()
     {
         // The three percentages pay for making the recipe, so ₱4 of packaging adds ₱4 to the base cost and
         // nothing to labor, overhead or administrative: ₱20 + 25% (₱5) + 15% (₱3) + 10% (₱2) + ₱4 = ₱34.
         var (baseCost, _, _) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 20m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 0m, vatPercent: 0m);
+            subRecipeCostPerPiece: 20m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 0m, vatPercent: 0m);
 
         baseCost.Should().Be(34m);
     }
 
     [Test]
-    public void CalculateSellingPrice_adds_the_wastage_on_the_sub_assemblies_to_the_base_cost()
+    public void CalculateSellingPrice_adds_the_wastage_on_the_sub_recipes_to_the_base_cost()
     {
-        // ₱100 of sub-assemblies at 3% wastage is ₱3 more. Labor 25% stays on the ₱100 (₱25), and the ₱4 of packaging
+        // ₱100 of sub-recipes at 3% wastage is ₱3 more. Labor 25% stays on the ₱100 (₱25), and the ₱4 of packaging
         // takes no wastage: ₱100 + ₱3 + ₱4 + ₱25 = ₱132. A 30% markup and 12% VAT go on that as before.
         var (baseCost, preVatPrice, sellingPrice) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 100m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 0m, administrativePercent: 0m,
+            subRecipeCostPerPiece: 100m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 0m, administrativePercent: 0m,
             markupPercent: 30m, vatPercent: 12m, wastagePercent: 3m);
 
         baseCost.Should().Be(132m);
@@ -172,7 +172,7 @@ public class CostingRulesTests
     public void CalculateSellingPrice_adds_no_wastage_on_packaging_alone()
     {
         var (baseCost, _, _) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 0m, packagingCostPerPiece: 4m, laborPercent: 0m, overheadPercent: 0m, administrativePercent: 0m,
+            subRecipeCostPerPiece: 0m, packagingCostPerPiece: 4m, laborPercent: 0m, overheadPercent: 0m, administrativePercent: 0m,
             markupPercent: 0m, vatPercent: 0m, wastagePercent: 3m);
 
         baseCost.Should().Be(4m);
@@ -204,7 +204,7 @@ public class CostingRulesTests
     public void CalculateSellingPrice_charges_nothing_for_labor_overhead_or_administrative_on_packaging_alone()
     {
         var (baseCost, _, _) = CostingRules.CalculateSellingPrice(
-            subAssemblyCostPerPiece: 0m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 0m, vatPercent: 0m);
+            subRecipeCostPerPiece: 0m, packagingCostPerPiece: 4m, laborPercent: 25m, overheadPercent: 15m, administrativePercent: 10m, markupPercent: 0m, vatPercent: 0m);
 
         baseCost.Should().Be(4m);
     }
@@ -258,14 +258,14 @@ public class CostingRulesTests
     [Test]
     public void A_unit_of_eight_with_no_packaging_of_its_own_prices_at_exactly_eight_times_the_piece_price()
     {
-        // Labor, overhead and administrative are percentages of the sub-assembly cost, and margin and VAT are
-        // multiplicative, so pricing is linear in the sub-assembly cost. That's what lets Quantity Required be a
+        // Labor, overhead and administrative are percentages of the sub-recipe cost, and margin and VAT are
+        // multiplicative, so pricing is linear in the sub-recipe cost. That's what lets Quantity Required be a
         // plain multiplier on the recipe, with no percentages of its own: a boxed product's own packaging is
         // the whole of the difference from a plain multiple of the single.
         var piece = CostingRules.CalculateSellingPrice(4.50m, 0m, 25m, 15m, 10m, 30m, 12m);
-        var boxOfEightSubAssemblies = 4.50m * 8m;
+        var boxOfEightSubRecipes = 4.50m * 8m;
 
-        var boxOfEight = CostingRules.CalculateSellingPrice(boxOfEightSubAssemblies, 0m, 25m, 15m, 10m, 30m, 12m);
+        var boxOfEight = CostingRules.CalculateSellingPrice(boxOfEightSubRecipes, 0m, 25m, 15m, 10m, 30m, 12m);
 
         boxOfEight.SellingPrice.Should().Be(piece.SellingPrice * 8m);
         boxOfEight.BaseCost.Should().Be(piece.BaseCost * 8m);

@@ -34,7 +34,7 @@ public sealed class Product
 
     /// <summary>
     /// Made of other products (<see cref="ProductComponent"/>, at least two different ones) and its own packaging, and
-    /// sub-assemblies only in product-owned roles (a topping, a filling): a Pasalubong Box of 6 Ensaymada and 4 Cheese Rolls. Each product in it brings its recipe cost,
+    /// sub-recipes only in product-owned roles (a topping, a filling): a Pasalubong Box of 6 Ensaymada and 4 Cheese Rolls. Each product in it brings its recipe cost,
     /// and its packaging only with <see cref="IncludesComponentPackaging"/>. Picked when the product is made and fixed once
     /// it's saved; a composite is always one sellable unit (<see cref="QuantityRequired"/> 1).
     /// </summary>

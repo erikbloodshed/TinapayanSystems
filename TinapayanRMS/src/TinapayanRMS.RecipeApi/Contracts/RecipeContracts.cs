@@ -2,7 +2,8 @@ namespace TinapayanRMS.RecipeApi.Contracts;
 
 // What the Recipe API sends and takes, as JSON in camelCase. Other apps keep their own copies of these, so a change here
 // is a change to /api/v1: add to a record rather than rename or remove, or start /api/v2. Grams are always grams, as in
-// every recipe line; an enum goes by its name.
+// every recipe line; an enum goes by its name. A sub-recipe's id is still SubAssemblyId here (and GoesIntoSubAssemblyId),
+// the name it had when these were written: the app calls them sub-recipes since 2026-12-05, but the fields stay.
 
 /// <summary>What /status answers: that this is the Recipe API, and which version of it.</summary>
 public sealed record ApiStatus(string App, int ApiVersion);
@@ -14,7 +15,7 @@ public sealed record ApiError(string Error);
 /// <param name="WeightLossPercent">Made only: the weight lost while making it.</param>
 /// <param name="LinkedToId">Linked only: the ingredient it's cut from (egg white from the egg).</param>
 /// <param name="WeightSharePercent">Linked only: how much of the weight of what it's cut from it is.</param>
-/// <param name="SubAssemblyId">Made only: the sub-assembly whose recipe it's made from.</param>
+/// <param name="SubAssemblyId">Made only: the sub-recipe whose recipe it's made from.</param>
 /// <param name="Allergens">The allergens it carries, by name (Milk, Egg, Wheat, …); empty for none. Added 2026-11-29.</param>
 /// <param name="TolerancePercent">
 /// How far either way, as a percentage, a weighed amount may be off its recipe's grams and pass a check-weigh; null when none
@@ -35,7 +36,7 @@ public sealed record IngredientInfo(
 
 /// <summary>
 /// One line of a made ingredient's bill of materials, for TinapayanBMS's planning. /boms gives each
-/// made ingredient's lines in its BOM's order: the lines of the sub-assembly it's made from, then its own add-ins.
+/// made ingredient's lines in its BOM's order: the lines of the sub-recipe it's made from, then its own add-ins.
 /// </summary>
 public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn);
 
@@ -47,7 +48,7 @@ public sealed record CategoryInfo(int Id, string Name, string Type);
 public sealed record ProductInfo(int Id, string Name, string? Category, string Stage, bool IsComposite, int QuantityRequired);
 
 /// <summary>
-/// A mix: a sub-assembly with ingredients (a dough, a filling, a topping, …), never a packaging set. One a product owns
+/// A mix: a sub-recipe with ingredients (a dough, a filling, a topping, …), never a packaging set. One a product owns
 /// (OwnerProduct set) is that product's own section.
 /// </summary>
 /// <param name="BatchWeight">What one batch weighs: its lines' grams.</param>
@@ -124,11 +125,11 @@ public sealed record MaterialInfo(
 public sealed record ComponentInfo(int ProductId, int Quantity);
 
 /// <summary>
-/// One section of a product's recipe: the sub-assembly it's made from, how big a piece is, its lines and the product's own
+/// One section of a product's recipe: the sub-recipe it's made from, how big a piece is, its lines and the product's own
 /// add-ins on top, in grams per batch, and its lines that are the product's other sections.
 /// </summary>
 /// <param name="SectionName">Its tab's name: its role, with its label when the role comes more than once ("Filling: Ube").</param>
-/// <param name="LinkedName">The linked sub-assembly's name; null for the product's own section.</param>
+/// <param name="LinkedName">The linked sub-recipe's name; null for the product's own section.</param>
 /// <param name="AuthoredField">WeightPerPiece or Yield: which of the two <paramref name="AuthoredValue"/> is.</param>
 /// <param name="GoesIntoSubAssemblyId">
 /// No longer set, always null: from 2026-11-23 to 11-24 a section could go whole into another, which
