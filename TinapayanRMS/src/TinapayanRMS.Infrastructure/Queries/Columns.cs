@@ -34,7 +34,7 @@ internal static class Columns
         [typeof(IngredientAddInLine)] = ["id", "ingredient_id", "add_in_ingredient_id", "grams", "sort_order"],
         [typeof(SubRecipeRole)] = ["id", "name", "sort_order", "is_packaging", "is_product_owned", "can_go_into_other_sections"],
         [typeof(SubRecipe)] = ["id", "name", "role_id", "owner_product_id", "section_name", "updated_at"],
-        [typeof(SubRecipeLine)] = ["id", "sub_recipe_id", "ingredient_id", "grams", "is_formula_base", "authored_bakers_percent", "sort_order"],
+        [typeof(SubRecipeLine)] = ["id", "sub_recipe_id", "ingredient_id", "grams", "is_formula_base", "authored_bakers_percent", "sort_order", "kit_id"],
         [typeof(SubRecipePackagingLine)] = ["id", "sub_recipe_id", "packaging_material_id", "qty_per_set", "sort_order", "unit_of_measure_id"],
         [typeof(ProductCategory)] = ["id", "name", "wastage_percent", "labor_percent", "overhead_percent", "administrative_percent", "markup_percent", "markup_floor_percent"],
         [typeof(Product)] = ["id", "name", "description", "category_id", "quantity_required", "updated_at", "current_price", "stage", "is_composite", "includes_component_packaging", "deleted_at", "bulk_packaging_quantity", "folder_id"],
@@ -42,10 +42,11 @@ internal static class Columns
         [typeof(ProductComponent)] = ["id", "product_id", "component_product_id", "quantity", "sort_order"],
         [typeof(ProductTag)] = ["id", "name"],
         [typeof(Supplier)] = ["id", "name"],
+        [typeof(Kit)] = ["id", "name", "sort_order"],
         [typeof(ProductTagLink)] = ["id", "product_id", "tag_id"],
         [typeof(ProductSubRecipeUsage)] = ["id", "product_id", "sub_recipe_id", "authored_field", "authored_value", "is_unlocked", "sort_order"],
-        [typeof(UsageAddInLine)] = ["id", "usage_id", "ingredient_id", "grams", "sort_order"],
-        [typeof(UsageSectionLine)] = ["id", "usage_id", "section_sub_recipe_id", "grams", "authored_bakers_percent", "position"],
+        [typeof(UsageAddInLine)] = ["id", "usage_id", "ingredient_id", "grams", "sort_order", "kit_id"],
+        [typeof(UsageSectionLine)] = ["id", "usage_id", "section_sub_recipe_id", "grams", "authored_bakers_percent", "position", "kit_id"],
         [typeof(PackagingLine)] =
             ["id", "product_id", "packaging_material_id", "qty_per_unit", "units_per_packaging_unit", "authored_field", "sort_order", "is_bulk", "unit_of_measure_id"],
         [typeof(CostingParameters)] =

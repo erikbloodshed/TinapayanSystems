@@ -23,6 +23,12 @@ public sealed class SubRecipeLineConfiguration : IEntityTypeConfiguration<SubRec
             .HasForeignKey(l => l.IngredientId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // A kit in use can't be deleted (KitRepository.DeleteAsync says where it's used).
+        builder.HasOne<Kit>()
+            .WithMany()
+            .HasForeignKey(l => l.KitId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(l => new { l.SubRecipeId, l.IngredientId }).IsUnique();
     }
 }

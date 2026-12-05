@@ -36,4 +36,10 @@ public sealed class UsageSectionLine
     /// own SortOrder keeps their order between them: it's put back at this place when the two are read together.
     /// </summary>
     public int Position { get; set; }
+
+    /// <summary>
+    /// The kit it's weighed out into (Settings → Kits); null for the batch's own kit, named after its sub-recipe
+    /// (BatchRules). Only how a batch is laid out: no cost and no product version follows it.
+    /// </summary>
+    public int? KitId { get; set; }
 }

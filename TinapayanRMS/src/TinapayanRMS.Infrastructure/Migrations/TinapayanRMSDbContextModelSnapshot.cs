@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205012207_RenameSubAssemblyToSubRecipe";
+    public override string LastMigrationId => "20261205115024_Kits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -247,6 +247,36 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.Kit", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("Id")
+                    .HasName("pk_kits");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_kits_name");
+
+                b.ToTable("kits");
+            });
+
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.PackagingLine", b =>
             {
                 var id = b.Property<int>("Id")
@@ -326,7 +356,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("linked_product_id");
 
-                b.Property<int?>("LinkedSubAssemblyId")
+                b.Property<int?>("LinkedSubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("linked_sub_recipe_id");
 
@@ -340,7 +370,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LinkedProductId")
                     .HasDatabaseName("ix_packaging_links_linked_product_id");
 
-                b.HasIndex("LinkedSubAssemblyId")
+                b.HasIndex("LinkedSubRecipeId")
                     .HasDatabaseName("ix_packaging_links_linked_sub_recipe_id");
 
                 b.HasIndex("ProductId", "IsBulk")
@@ -775,7 +805,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductSubAssemblyUsage", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductSubRecipeUsage", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -805,17 +835,17 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
 
-                b.Property<int>("SubAssemblyId")
+                b.Property<int>("SubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("sub_recipe_id");
 
                 b.HasKey("Id")
                     .HasName("pk_product_sub_recipe_usages");
 
-                b.HasIndex("SubAssemblyId")
+                b.HasIndex("SubRecipeId")
                     .HasDatabaseName("ix_product_sub_recipe_usages_sub_recipe_id");
 
-                b.HasIndex("ProductId", "SubAssemblyId")
+                b.HasIndex("ProductId", "SubRecipeId")
                     .IsUnique()
                     .HasDatabaseName("ix_product_sub_recipe_usages_product_id_sub_recipe_id");
 
@@ -999,7 +1029,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("source");
 
-                b.Property<int?>("SubAssemblyId")
+                b.Property<int?>("SubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("sub_recipe_id");
 
@@ -1052,7 +1082,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PreferredSupplierId")
                     .HasDatabaseName("ix_raw_materials_preferred_supplier_id");
 
-                b.HasIndex("SubAssemblyId")
+                b.HasIndex("SubRecipeId")
                     .HasDatabaseName("ix_raw_materials_sub_recipe_id");
 
                 b.ToTable("raw_materials", t =>
@@ -1253,7 +1283,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssembly", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipe", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1303,7 +1333,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("sub_recipes");
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssemblyLine", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipeLine", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1330,11 +1360,15 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_formula_base");
 
+                b.Property<int?>("KitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("kit_id");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
 
-                b.Property<int>("SubAssemblyId")
+                b.Property<int>("SubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("sub_recipe_id");
 
@@ -1344,7 +1378,10 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IngredientId")
                     .HasDatabaseName("ix_sub_recipe_lines_ingredient_id");
 
-                b.HasIndex("SubAssemblyId", "IngredientId")
+                b.HasIndex("KitId")
+                    .HasDatabaseName("ix_sub_recipe_lines_kit_id");
+
+                b.HasIndex("SubRecipeId", "IngredientId")
                     .IsUnique()
                     .HasDatabaseName("ix_sub_recipe_lines_sub_recipe_id_ingredient_id");
 
@@ -1354,7 +1391,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssemblyPackagingLine", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipePackagingLine", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1376,7 +1413,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
 
-                b.Property<int>("SubAssemblyId")
+                b.Property<int>("SubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("sub_recipe_id");
 
@@ -1393,7 +1430,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UnitOfMeasureId")
                     .HasDatabaseName("ix_sub_recipe_packaging_lines_unit_of_measure_id");
 
-                b.HasIndex("SubAssemblyId", "PackagingMaterialId")
+                b.HasIndex("SubRecipeId", "PackagingMaterialId")
                     .IsUnique()
                     .HasDatabaseName("ix_sub_recipe_packaging_lines_sub_recipe_id_packaging_material");
 
@@ -1403,7 +1440,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssemblyRole", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipeRole", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1582,6 +1619,10 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("ingredient_id");
 
+                b.Property<int?>("KitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("kit_id");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
@@ -1595,6 +1636,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IngredientId")
                     .HasDatabaseName("ix_usage_add_in_lines_ingredient_id");
+
+                b.HasIndex("KitId")
+                    .HasDatabaseName("ix_usage_add_in_lines_kit_id");
 
                 b.HasIndex("UsageId", "IngredientId")
                     .IsUnique()
@@ -1625,11 +1669,15 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("grams");
 
+                b.Property<int?>("KitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("kit_id");
+
                 b.Property<int>("Position")
                     .HasColumnType("integer")
                     .HasColumnName("position");
 
-                b.Property<int>("SectionSubAssemblyId")
+                b.Property<int>("SectionSubRecipeId")
                     .HasColumnType("integer")
                     .HasColumnName("section_sub_recipe_id");
 
@@ -1640,10 +1688,13 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_usage_section_lines");
 
-                b.HasIndex("SectionSubAssemblyId")
+                b.HasIndex("KitId")
+                    .HasDatabaseName("ix_usage_section_lines_kit_id");
+
+                b.HasIndex("SectionSubRecipeId")
                     .HasDatabaseName("ix_usage_section_lines_section_sub_recipe_id");
 
-                b.HasIndex("UsageId", "SectionSubAssemblyId")
+                b.HasIndex("UsageId", "SectionSubRecipeId")
                     .IsUnique()
                     .HasDatabaseName("ix_usage_section_lines_usage_id_section_sub_recipe_id");
 
@@ -1741,9 +1792,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_packaging_links_products_linked_product_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", "LinkedSubAssembly")
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "LinkedSubRecipe")
                     .WithMany()
-                    .HasForeignKey("LinkedSubAssemblyId")
+                    .HasForeignKey("LinkedSubRecipeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_packaging_links_sub_recipes_linked_sub_recipe_id");
 
@@ -1756,7 +1807,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("LinkedProduct");
 
-                b.Navigation("LinkedSubAssembly");
+                b.Navigation("LinkedSubRecipe");
 
                 b.Navigation("Product");
             });
@@ -1829,7 +1880,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_product_folders_product_folders_parent_id");
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductSubAssemblyUsage", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductSubRecipeUsage", b =>
             {
                 b.HasOne("TinapayanRMS.Domain.Entities.Product", "Product")
                     .WithMany()
@@ -1838,16 +1889,16 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_product_sub_recipe_usages_products_product_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", "SubAssembly")
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
                     .WithMany()
-                    .HasForeignKey("SubAssemblyId")
+                    .HasForeignKey("SubRecipeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_product_sub_recipe_usages_sub_recipes_sub_recipe_id");
 
                 b.Navigation("Product");
 
-                b.Navigation("SubAssembly");
+                b.Navigation("SubRecipe");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductTagLink", b =>
@@ -1910,9 +1961,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_raw_materials_suppliers_preferred_supplier_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", "SubAssembly")
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
                     .WithMany()
-                    .HasForeignKey("SubAssemblyId")
+                    .HasForeignKey("SubRecipeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_raw_materials_sub_recipes_sub_recipe_id");
 
@@ -1922,7 +1973,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("LinkedTo");
 
-                b.Navigation("SubAssembly");
+                b.Navigation("SubRecipe");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.RawMaterialBrandPrice", b =>
@@ -1993,7 +2044,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("RawMaterial");
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssembly", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipe", b =>
             {
                 b.HasOne("TinapayanRMS.Domain.Entities.Product", "OwnerProduct")
                     .WithMany()
@@ -2001,7 +2052,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .HasConstraintName("fk_sub_recipes_products_owner_product_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssemblyRole", "Role")
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipeRole", "Role")
                     .WithMany()
                     .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -2013,7 +2064,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Role");
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssemblyLine", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipeLine", b =>
             {
                 b.HasOne("TinapayanRMS.Domain.Entities.RawMaterial", "Ingredient")
                     .WithMany()
@@ -2022,19 +2073,25 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_sub_recipe_lines_raw_materials_ingredient_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", "SubAssembly")
+                b.HasOne("TinapayanRMS.Domain.Entities.Kit", null)
                     .WithMany()
-                    .HasForeignKey("SubAssemblyId")
+                    .HasForeignKey("KitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_sub_recipe_lines_kits_kit_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
+                    .WithMany()
+                    .HasForeignKey("SubRecipeId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_sub_recipe_lines_sub_recipes_sub_recipe_id");
 
                 b.Navigation("Ingredient");
 
-                b.Navigation("SubAssembly");
+                b.Navigation("SubRecipe");
             });
 
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubAssemblyPackagingLine", b =>
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.SubRecipePackagingLine", b =>
             {
                 b.HasOne("TinapayanRMS.Domain.Entities.RawMaterial", "PackagingMaterial")
                     .WithMany()
@@ -2043,9 +2100,9 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_sub_recipe_packaging_lines_raw_materials_packaging_material");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", "SubAssembly")
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
                     .WithMany()
-                    .HasForeignKey("SubAssemblyId")
+                    .HasForeignKey("SubRecipeId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_sub_recipe_packaging_lines_sub_recipes_sub_recipe_id");
@@ -2058,7 +2115,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("PackagingMaterial");
 
-                b.Navigation("SubAssembly");
+                b.Navigation("SubRecipe");
 
                 b.Navigation("UnitOfMeasure");
             });
@@ -2072,7 +2129,13 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_usage_add_in_lines_raw_materials_ingredient_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.ProductSubAssemblyUsage", "Usage")
+                b.HasOne("TinapayanRMS.Domain.Entities.Kit", null)
+                    .WithMany()
+                    .HasForeignKey("KitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_usage_add_in_lines_kits_kit_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.ProductSubRecipeUsage", "Usage")
                     .WithMany()
                     .HasForeignKey("UsageId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -2086,14 +2149,20 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.UsageSectionLine", b =>
             {
-                b.HasOne("TinapayanRMS.Domain.Entities.SubAssembly", null)
+                b.HasOne("TinapayanRMS.Domain.Entities.Kit", null)
                     .WithMany()
-                    .HasForeignKey("SectionSubAssemblyId")
+                    .HasForeignKey("KitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_usage_section_lines_kits_kit_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", null)
+                    .WithMany()
+                    .HasForeignKey("SectionSubRecipeId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_usage_section_lines_sub_recipes_section_sub_recipe_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.ProductSubAssemblyUsage", "Usage")
+                b.HasOne("TinapayanRMS.Domain.Entities.ProductSubRecipeUsage", "Usage")
                     .WithMany()
                     .HasForeignKey("UsageId")
                     .OnDelete(DeleteBehavior.Cascade)

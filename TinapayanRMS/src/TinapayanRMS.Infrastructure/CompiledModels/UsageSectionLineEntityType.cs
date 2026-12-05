@@ -21,10 +21,10 @@ public partial class UsageSectionLineEntityType
             "TinapayanRMS.Domain.Entities.UsageSectionLine",
             typeof(UsageSectionLine),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 7,
             navigationCount: 1,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 2,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -60,6 +60,15 @@ public partial class UsageSectionLineEntityType
         grams.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         grams.AddAnnotation("Relational:ColumnName", "grams");
 
+        var kitId = runtimeEntityType.AddProperty(
+            "KitId",
+            typeof(int?),
+            propertyInfo: typeof(UsageSectionLine).GetProperty("KitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(UsageSectionLine).GetField("<KitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        kitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        kitId.AddAnnotation("Relational:ColumnName", "kit_id");
+
         var position = runtimeEntityType.AddProperty(
             "Position",
             typeof(int),
@@ -93,18 +102,33 @@ public partial class UsageSectionLineEntityType
         key.AddAnnotation("Relational:Name", "pk_usage_section_lines");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { sectionSubRecipeId });
-        index.AddAnnotation("Relational:Name", "ix_usage_section_lines_section_sub_recipe_id");
+            new[] { kitId });
+        index.AddAnnotation("Relational:Name", "ix_usage_section_lines_kit_id");
 
         var index0 = runtimeEntityType.AddIndex(
+            new[] { sectionSubRecipeId });
+        index0.AddAnnotation("Relational:Name", "ix_usage_section_lines_section_sub_recipe_id");
+
+        var index1 = runtimeEntityType.AddIndex(
             new[] { usageId, sectionSubRecipeId },
             unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_usage_section_lines_usage_id_section_sub_recipe_id");
+        index1.AddAnnotation("Relational:Name", "ix_usage_section_lines_usage_id_section_sub_recipe_id");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("KitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_section_lines_kits_kit_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SectionSubRecipeId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -116,7 +140,7 @@ public partial class UsageSectionLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UsageId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

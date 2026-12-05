@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("05ea9120-c8e2-463b-9276-d192dc90791d"), entityTypeCount: 30)
+        : base(skipDetectChanges: false, modelId: new Guid("939d128f-e3f7-453b-84be-e19aad5a1cf8"), entityTypeCount: 31)
     {
     }
 
@@ -22,6 +22,7 @@ public partial class TinapayanRMSDbContextModel
         var costingDefaults = CostingDefaultsEntityType.Create(this);
         var costingParameters = CostingParametersEntityType.Create(this);
         var ingredientAddInLine = IngredientAddInLineEntityType.Create(this);
+        var kit = KitEntityType.Create(this);
         var packagingLine = PackagingLineEntityType.Create(this);
         var packagingLink = PackagingLinkEntityType.Create(this);
         var priceScenario = PriceScenarioEntityType.Create(this);
@@ -86,19 +87,23 @@ public partial class TinapayanRMSDbContextModel
         SubRecipeEntityType.CreateForeignKey1(subRecipe, product);
         SubRecipeEntityType.CreateForeignKey2(subRecipe, subRecipeRole);
         SubRecipeLineEntityType.CreateForeignKey1(subRecipeLine, rawMaterial);
-        SubRecipeLineEntityType.CreateForeignKey2(subRecipeLine, subRecipe);
+        SubRecipeLineEntityType.CreateForeignKey2(subRecipeLine, kit);
+        SubRecipeLineEntityType.CreateForeignKey3(subRecipeLine, subRecipe);
         SubRecipePackagingLineEntityType.CreateForeignKey1(subRecipePackagingLine, rawMaterial);
         SubRecipePackagingLineEntityType.CreateForeignKey2(subRecipePackagingLine, subRecipe);
         SubRecipePackagingLineEntityType.CreateForeignKey3(subRecipePackagingLine, unitOfMeasure);
         UsageAddInLineEntityType.CreateForeignKey1(usageAddInLine, rawMaterial);
-        UsageAddInLineEntityType.CreateForeignKey2(usageAddInLine, productSubRecipeUsage);
-        UsageSectionLineEntityType.CreateForeignKey1(usageSectionLine, subRecipe);
-        UsageSectionLineEntityType.CreateForeignKey2(usageSectionLine, productSubRecipeUsage);
+        UsageAddInLineEntityType.CreateForeignKey2(usageAddInLine, kit);
+        UsageAddInLineEntityType.CreateForeignKey3(usageAddInLine, productSubRecipeUsage);
+        UsageSectionLineEntityType.CreateForeignKey1(usageSectionLine, kit);
+        UsageSectionLineEntityType.CreateForeignKey2(usageSectionLine, subRecipe);
+        UsageSectionLineEntityType.CreateForeignKey3(usageSectionLine, productSubRecipeUsage);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         CostingDefaultsEntityType.CreateAnnotations(costingDefaults);
         CostingParametersEntityType.CreateAnnotations(costingParameters);
         IngredientAddInLineEntityType.CreateAnnotations(ingredientAddInLine);
+        KitEntityType.CreateAnnotations(kit);
         PackagingLineEntityType.CreateAnnotations(packagingLine);
         PackagingLinkEntityType.CreateAnnotations(packagingLink);
         PriceScenarioEntityType.CreateAnnotations(priceScenario);

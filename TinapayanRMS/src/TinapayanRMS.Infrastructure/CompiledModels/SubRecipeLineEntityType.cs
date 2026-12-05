@@ -21,10 +21,10 @@ public partial class SubRecipeLineEntityType
             "TinapayanRMS.Domain.Entities.SubRecipeLine",
             typeof(SubRecipeLine),
             baseEntityType,
-            propertyCount: 7,
+            propertyCount: 8,
             navigationCount: 2,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 2,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -78,6 +78,15 @@ public partial class SubRecipeLineEntityType
         isFormulaBase.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         isFormulaBase.AddAnnotation("Relational:ColumnName", "is_formula_base");
 
+        var kitId = runtimeEntityType.AddProperty(
+            "KitId",
+            typeof(int?),
+            propertyInfo: typeof(SubRecipeLine).GetProperty("KitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SubRecipeLine).GetField("<KitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        kitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        kitId.AddAnnotation("Relational:ColumnName", "kit_id");
+
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",
             typeof(int),
@@ -106,9 +115,13 @@ public partial class SubRecipeLineEntityType
         index.AddAnnotation("Relational:Name", "ix_sub_recipe_lines_ingredient_id");
 
         var index0 = runtimeEntityType.AddIndex(
+            new[] { kitId });
+        index0.AddAnnotation("Relational:Name", "ix_sub_recipe_lines_kit_id");
+
+        var index1 = runtimeEntityType.AddIndex(
             new[] { subRecipeId, ingredientId },
             unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_sub_recipe_lines_sub_recipe_id_ingredient_id");
+        index1.AddAnnotation("Relational:Name", "ix_sub_recipe_lines_sub_recipe_id_ingredient_id");
 
         return runtimeEntityType;
     }
@@ -133,6 +146,17 @@ public partial class SubRecipeLineEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("KitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_sub_recipe_lines_kits_kit_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SubRecipeId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

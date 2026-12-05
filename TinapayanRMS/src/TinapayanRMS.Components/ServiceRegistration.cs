@@ -93,6 +93,7 @@ public static class ServiceRegistration
 
         // The use cases (docs/adr/0002), what the screens do with the records, over the repositories registered above.
         AddUseCases(services);
+        AddKits(services);
 
         // One store for the process, so its lock covers every page the web view loads.
         services.AddSingleton<IViewStateStore>(new JsonViewStateStore(viewStateFile));
@@ -195,6 +196,17 @@ public static class ServiceRegistration
     private static void AddServerAccount(IServiceCollection services, IConfiguration configuration) =>
         services.AddSingleton<IServerAccount>(new ServerAccount(configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")));
+
+    /// <summary>
+    /// The kits a batch's lines are weighed out into: Settings → Kits' table, its editor and its validator. Apart from
+    /// AddTinapayanRMS, which is at what CA1506 allows.
+    /// </summary>
+    private static void AddKits(IServiceCollection services)
+    {
+        services.AddSingleton<IValidator<Kit>, KitValidator>();
+        services.AddSingleton<IKitEditor, KitEditor>();
+        services.AddScoped<KitsState>();
+    }
 
     /// <summary>
     /// The use cases (docs/adr/0002), a screen's at a time as each moves to them: its queries and editors, over the

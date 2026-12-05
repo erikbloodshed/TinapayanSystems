@@ -21,10 +21,10 @@ public partial class UsageAddInLineEntityType
             "TinapayanRMS.Domain.Entities.UsageAddInLine",
             typeof(UsageAddInLine),
             baseEntityType,
-            propertyCount: 5,
+            propertyCount: 6,
             navigationCount: 2,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 2,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -58,6 +58,15 @@ public partial class UsageAddInLineEntityType
         ingredientId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         ingredientId.AddAnnotation("Relational:ColumnName", "ingredient_id");
 
+        var kitId = runtimeEntityType.AddProperty(
+            "KitId",
+            typeof(int?),
+            propertyInfo: typeof(UsageAddInLine).GetProperty("KitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(UsageAddInLine).GetField("<KitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        kitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        kitId.AddAnnotation("Relational:ColumnName", "kit_id");
+
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",
             typeof(int),
@@ -86,9 +95,13 @@ public partial class UsageAddInLineEntityType
         index.AddAnnotation("Relational:Name", "ix_usage_add_in_lines_ingredient_id");
 
         var index0 = runtimeEntityType.AddIndex(
+            new[] { kitId });
+        index0.AddAnnotation("Relational:Name", "ix_usage_add_in_lines_kit_id");
+
+        var index1 = runtimeEntityType.AddIndex(
             new[] { usageId, ingredientId },
             unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_usage_add_in_lines_usage_id_ingredient_id");
+        index1.AddAnnotation("Relational:Name", "ix_usage_add_in_lines_usage_id_ingredient_id");
 
         return runtimeEntityType;
     }
@@ -113,6 +126,17 @@ public partial class UsageAddInLineEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("KitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_usage_add_in_lines_kits_kit_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UsageId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
