@@ -396,10 +396,13 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         (await ErrorOf(response)).Should().Be(RecipeApiHost.UnexpectedText);
     }
 
-    // 42703 a column this version expects, 57014 a statement that ran out of time, XX000 PostgreSQL's own internal error,
-    // whose words Failure would hand on and a caller shouldn't see.
+    // 42703 a column this version expects, 42P01 a table it expects (as sub_recipes was until the app's first open after
+    // the install that renamed it migrated the database, the service having started on the new build at once), 57014 a
+    // statement that ran out of time, XX000 PostgreSQL's own internal error, whose words Failure would hand on and a caller
+    // shouldn't see.
     [Test]
     [Arguments("42703", HttpStatusCode.ServiceUnavailable, Failure.OutOfDateText)]
+    [Arguments("42P01", HttpStatusCode.ServiceUnavailable, Failure.OutOfDateText)]
     [Arguments("57014", HttpStatusCode.ServiceUnavailable, Failure.TimedOutText)]
     [Arguments("XX000", HttpStatusCode.InternalServerError, RecipeApiHost.UnexpectedText)]
     public async Task What_the_server_says_comes_back_in_a_fixed_sentence(string sqlState, HttpStatusCode status, string text)
