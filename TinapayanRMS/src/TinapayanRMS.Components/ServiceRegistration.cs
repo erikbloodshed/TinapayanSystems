@@ -18,6 +18,7 @@ using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Pricing.Versions;
 using TinapayanRMS.UseCases.Access;
+using TinapayanRMS.UseCases.Batches;
 using TinapayanRMS.UseCases.Database;
 using TinapayanRMS.UseCases.PriceSimulator;
 using TinapayanRMS.UseCases.Printing;
@@ -206,6 +207,7 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<Kit>, KitValidator>();
         services.AddSingleton<IKitEditor, KitEditor>();
         services.AddScoped<KitsState>();
+        services.AddSingleton<IBatchQueries, BatchQueries>();
     }
 
     /// <summary>
