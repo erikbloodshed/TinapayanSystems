@@ -312,9 +312,9 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its fourteen tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **Product Categories**, **Product Tags**, **Roles**, **Kits**, **Costing Defaults**, **Optional Fields**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags, Roles and Kits are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its thirteen tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **Product Categories**, **Product Tags**, **Roles**, **Kits**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags, Roles and Kits are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
 
-Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default, an optional field. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a kit, a default. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
 ### Units of Measure
 
@@ -408,13 +408,6 @@ Each product keeps its own stage and percentages, and each raw material its own 
 
 **Stored Costs**, to the right of the defaults, has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-recipes and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
 
-### Optional Fields
-
-Fields a screen shows only when the shop uses them. They're kept in the app's data, so they're the same for everyone using it.
-
-- **Raw Materials**: **Allergens** and **Tolerance %**, the two fields on an ingredient's form that TinapayanBMS uses. Both are off until you tick them. Each box is saved as soon as you tick or clear it, and the Raw Materials screen follows it as soon as you close Settings.
-- Clearing a box only hides the field: what's saved in it is kept, saved again as it is, and TinapayanBMS still reads it. Tick it again to see or change it.
-
 ### Printing
 
 How printouts are laid out and what's on them: [Print](#8-printing-recipes-and-costings), [Export to PDF](#exporting-a-product-to-pdf) and the [Price Simulator's report](#printing-a-price-simulator-report) all use it. It has two cards, and either card's **Save** keeps both.
@@ -455,7 +448,7 @@ The app's password and how soon the window locks itself (see [Signing in and loc
 A database holds a whole set of the app's data: its raw materials, sub-recipes, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
 
 - **Open Now** is the database the app is working in. When it isn't the installed one, the title bar shows its name in amber beside the app's name, so a practice copy is never taken for the shop's own data.
-- **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS from its installer](#install-tinapayanrms-from-its-installer-msi)). The Recipe API, which TinapayanBMS reads the recipes from, always reads this one, whichever the app has open.
+- **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS from its installer](#install-tinapayanrms-from-its-installer-msi)). The Recipe API, which the shop's other apps read the recipes from, always reads this one, whichever the app has open.
 - The list shows every database of the app's on this PC, with its **Size (MB)**, and which is **Installed** and which is **Open now**.
 - **Open** starts the app again on the database picked in the list. It asks first. Anything not saved on the other screens is asked about as closing the window asks, and **Cancel** there leaves the app as it was. The database opened asks for its own password: each one has its own.
 - **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small, and a name starting *tinapayanrms_test_* or *tinapayanrms_bench_* is kept for the app's own tests), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
@@ -573,8 +566,6 @@ Below the figures are the fields you fill in:
 - **Source** (ingredients): Purchased, Made or Linked. Only chosen for a new material.
 - **Base Unit** (packaging): the unit the material is counted in. It can't be changed once the material has prices, or packaging lines that use it.
 - **Weight Loss %** (made ingredients): how much of the batch's weight is lost while making it. A new made ingredient starts at 3%.
-- **Allergens** (ingredients, shown only when ticked in [Settings → Optional Fields](#optional-fields)): the allergens it carries (Milk, Egg, Wheat, Soy, Peanut, Tree nuts, Fish, Shellfish, Sesame), ticked in the list; none ticked shows *None*. Mark a made ingredient with its own allergens: they aren't added up from its recipe. TinapayanBMS weighs a batch without allergens before one with them, and prints them on its Batch Sheets.
-- **Tolerance %** (ingredients, optional, shown only when ticked in [Settings → Optional Fields](#optional-fields)): how far either way a weighed amount may be off the recipe and still pass the check-weigh on TinapayanBMS's Batch Sheets, above 0 and at most 50. Leave it empty for no tolerance.
 
 ### Cost Setup tab
 
@@ -859,7 +850,7 @@ A **Priced below cost** badge in the header means prices have risen past the buf
 
 A **No piece size** badge in the header means a section of the recipe has neither a **Weight per Piece** nor a **Yield**, so it adds nothing to the product's cost. Point at the badge to see which sections. Open each one's tab and type either figure; the badge goes once every section has one and you've moved off its tab, as the header's costs take the section in then.
 
-Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, stage, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and TinapayanBMS's copy leaves it out.
+Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, stage, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and the copy the shop's other apps keep through the Recipe API leaves it out.
 
 - **Restore** (right-click it in the Deleted folder) puts it back in its folder and opens it in the preview tab. If its folder was deleted in the meantime, it comes back where that folder's products went. If its category was deleted, it comes back uncategorized.
 - **Delete Permanently** asks first and can't be undone. The product's own sub-recipes are deleted with it. Its linked sub-recipes stay on the Sub-Recipes screen. Deleting a composite product leaves the products it holds as they are.
@@ -1138,7 +1129,7 @@ Press **Export to PDF** in the Products header, beside **Print**, to save the pr
 
 The PDF has the same pages **Print** shows, on the paper set in [Settings → Printing](#printing) and broken the same way, including changes you haven't saved yet, and always has both the recipe and the costing. On the History tab, it's the version picked there. While the screen shows unbuffered costs, so does the PDF, and with unsaved changes it's marked **Draft**. To leave out the recipe or the costing, to make a production copy, or to put several products in one PDF, use **Export to PDF** on the **Print** tab, which saves what its preview shows.
 
-A production plan prints from TinapayanBMS's **Plan** tab: see [Production Plan](#11-production-plan). A report of what price changes would do prints from the **Price Simulator**: see [Printing a Price Simulator report](#printing-a-price-simulator-report).
+A production plan prints from the shop's planning app: see [Production Plan](#11-production-plan). A report of what price changes would do prints from the **Price Simulator**: see [Printing a Price Simulator report](#printing-a-price-simulator-report).
 
 ---
 
@@ -1225,7 +1216,7 @@ How each product's markup at its **Current Price** has moved since a day you pic
 
 ### Production Results
 
-Production Results moved to TinapayanBMS's **Plan** tab on 2026-10-31, with the saved plans whose results it adds up (see [Production Plan](#11-production-plan)).
+Production Results moved to the shop's planning app on 2026-10-31, with the saved plans whose results it adds up (see [Production Plan](#11-production-plan)).
 
 ### Exporting to Excel
 
@@ -1322,7 +1313,7 @@ The first page lists the **Price Changes** tried, then every product with its **
 
 ## 11. Production Plan
 
-Production planning moved to **TinapayanBMS**, the app that weighs ingredients out ahead of mixing, on 2026-10-31, and this screen was taken out of TinapayanRMS. TinapayanBMS's **Plan** tab does everything it did: the plan of products and units, half batches and the day, the Mixing Sheet with Use the spare, the Purchase Requisition, the plan's sales and profit, saved plans, what was made and left over, Production Results, printing and Export to Excel. It works from a copy of this app's recipes, ingredients, prices and costs, which it brings up to date through the Recipe API (see [Share the recipes with TinapayanBMS](#share-the-recipes-with-tinapayanbms)). Change a recipe or a price here, then press **Sync** in TinapayanBMS.
+Production planning moved to the shop's planning app on 2026-10-31, and this screen was taken out of TinapayanRMS. That app does everything it did: the plan of products and units, half batches and the day, the Mixing Sheet with Use the spare, the Purchase Requisition, the plan's sales and profit, saved plans, what was made and left over, Production Results, printing and Export to Excel. It works from a copy of this app's recipes, ingredients, prices and costs, which it brings up to date through the Recipe API (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps)). Change a recipe or a price here, then sync it in that app.
 
 ## 12. How costs are worked out
 
@@ -1478,7 +1469,7 @@ Right-click it in the Products list and choose **Promote to Production**, or dra
 
 ### Plan a day's baking
 
-Plan it in TinapayanBMS's **Plan** tab: see [Production Plan](#11-production-plan).
+Plan it in the shop's planning app: see [Production Plan](#11-production-plan).
 
 ### See what a price rise would do
 
@@ -1576,10 +1567,10 @@ The installer, a file named like `TinapayanRMS-1.0.414-x64.msi`, puts TinapayanR
 - **PostgreSQL 19**. The installer's Database page says whether it's on the PC. The first time the app opens, it sets itself up there: it asks for the password of PostgreSQL's *postgres* account (see [Signing in and locking](#signing-in-and-locking)), and makes its own database. `Setup-Database.ps1`, which the installer puts in `C:\Program Files\TinapayanRMS\Scripts` with the other scripts this manual names, does the same from PowerShell, and restores a backup as it goes (see [Move TinapayanRMS to a new PC](#move-tinapayanrms-to-a-new-pc)).
 
 1. Close TinapayanRMS if it's open. If it's still open, the installer offers to close it. If it has changes you haven't saved, it stays open and asks about them instead, and the installer can't close it: answer the app, which then closes. If the installer asks to restart Windows at the end, restart before you open the app again.
-2. Open the `.msi` file. Press **Next** on its first page. The **Database** page asks for the name of the database TinapayanRMS keeps its data in, on this PC's PostgreSQL. Keep **tinapayanrms** unless this PC's data is under another name, then press **Next**. A name is letters, digits and underscores (_), and doesn't start with a digit: the installer says so if it isn't, and stays on the page. An update shows the name it was installed with. Under the name, the page says whether PostgreSQL 19 is installed on this PC. If it isn't, the installer still goes ahead, but install PostgreSQL before you open the app. The next page lists what it installs: **TinapayanRMS**, and the **Recipe API**, which is off. Leave it as it is, except on the PC that holds the database if TinapayanBMS reads the recipes from it (see [Share the recipes with TinapayanBMS](#share-the-recipes-with-tinapayanbms)). Press **Next**, then **Install**, and agree when Windows asks to let it make changes: it needs an administrator. Press **Finish** at the end.
+2. Open the `.msi` file. Press **Next** on its first page. The **Database** page asks for the name of the database TinapayanRMS keeps its data in, on this PC's PostgreSQL. Keep **tinapayanrms** unless this PC's data is under another name, then press **Next**. A name is letters, digits and underscores (_), and doesn't start with a digit: the installer says so if it isn't, and stays on the page. An update shows the name it was installed with. Under the name, the page says whether PostgreSQL 19 is installed on this PC. If it isn't, the installer still goes ahead, but install PostgreSQL before you open the app. The next page lists what it installs: **TinapayanRMS**, and the **Recipe API**, which is off. Leave it as it is, except on the PC that holds the database if the shop's other apps read the recipes from it (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps)). Press **Next**, then **Install**, and agree when Windows asks to let it make changes: it needs an administrator. Press **Finish** at the end.
 3. Open the app. On a new PC it first asks for the password of PostgreSQL's *postgres* account, to set itself up there (see [Signing in and locking](#signing-in-and-locking)). If this version changes the data, the first start updates it, after a backup (see [What an update does](#what-an-update-does)).
 
-To update, on this PC or another, open the newer installer the same way: it replaces the version installed, and the Recipe API with it on the PC that has it (see [Share the recipes with TinapayanBMS](#share-the-recipes-with-tinapayanbms)). It won't install over a newer version. Each user's lists, Vim keys setting, backups and the data stay as they are. To remove the app, go to **Settings > Apps > Installed apps**, find **TinapayanRMS**, and choose **Uninstall**. That keeps the data, its backups and the Recipe API's key, so installing again carries on where it left off.
+To update, on this PC or another, open the newer installer the same way: it replaces the version installed, and the Recipe API with it on the PC that has it (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps)). It won't install over a newer version. Each user's lists, Vim keys setting, backups and the data stay as they are. To remove the app, go to **Settings > Apps > Installed apps**, find **TinapayanRMS**, and choose **Uninstall**. That keeps the data, its backups and the Recipe API's key, so installing again carries on where it left off.
 
 To remove TinapayanRMS **and its data**, after a trial install or before a PC leaves the shop, open PowerShell as an administrator and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Remove-TinapayanRMS.ps1" -Database <the database's name>`. It lists what it will delete and asks you to type the database's name: the app, the database, that database's backups, the Recipe API's key and settings, and every Windows user's lists and log. Nothing of it comes back afterwards except from a backup kept elsewhere, such as in the **Also Copy To** folder, which it leaves alone. Another database on the same PostgreSQL, and its backups, stay.
 
@@ -1615,25 +1606,25 @@ Without `-Msi`, the script puts the data back only, and you install the older ve
 
 Each other Windows user of the PC who'll use the app just opens it: the sign-in page asks them for the password of the app's account in PostgreSQL, which is in the first user's `%APPDATA%\postgresql\pgpass.conf` (or they run `Setup-Database.ps1` without `-Backup`, which asks for the same). To start with no data at all, leave out step 4: the first time the app opens, it asks for the *postgres* password, sets itself up, and makes an empty database.
 
-### Share the recipes with TinapayanBMS
+### Share the recipes with the shop's other apps
 
-TinapayanBMS, the app for weighing ingredients out ahead of mixing, keeps a copy of TinapayanRMS's recipes, ingredients (with their allergens and tolerances), prices and costs, and each product's latest version number, which its Production Schedules and Batch Sheets name as the recipe's version; it plans production from them. It copies them through the **Recipe API**, a small program that runs in the background, as a Windows service, on the PC that holds the TinapayanRMS database. It comes with TinapayanRMS's installer, so updating the app updates it too. The Recipe API only reads. It never changes a recipe, a price or anything else.
+The shop's other apps, such as one that plans production or weighs ingredients out ahead of mixing, can keep a copy of TinapayanRMS's recipes, ingredients, prices and costs, and each product's latest version number, and work from them. It copies them through the **Recipe API**, a small program that runs in the background, as a Windows service, on the PC that holds the TinapayanRMS database. It comes with TinapayanRMS's installer, so updating the app updates it too. The Recipe API only reads. It never changes a recipe, a price or anything else.
 
 To set it up, once, on the PC that holds the TinapayanRMS database:
 
 1. Install TinapayanRMS with the Recipe API: open the installer, press **Next** twice (the Database page as usual), and on the page that lists what it installs, click **Recipe API** and choose **Will be installed on local hard drive**. Then press **Next** and **Install**. It's the usual installer: it leaves the Recipe API out unless asked, as only this PC runs it. Each later installer keeps it, showing it already chosen, so you update the app as usual from then on. If TinapayanRMS is already installed, you can add it instead from **Settings > Apps > Installed apps**: find **TinapayanRMS**, choose **Modify**, then **Change**. (From PowerShell as an administrator, `msiexec /i <the installer> ADDLOCAL=ALL` does the same without the pages.) This PC also needs the **ASP.NET Core Runtime 11 (x64)**, from Microsoft's .NET download page: without it the installer stops before changing anything and says so.
-2. In PowerShell as an administrator, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\New-DatabaseReader.ps1"`, then `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Setup-RecipeApi.ps1" -ReadOnlyUser tinapayanrms_reader`. The first makes a database sign-in that can read and never change anything, which the Recipe API then uses. The second gives the Recipe API that sign-in, starts it, and checks it answers. From then on it starts with Windows, whether or not anyone signs in. The first time, it also makes the Recipe API's **key**, a long password for apps, and shows it at the end. Copy it for the next step. If the Recipe API was set up before with the older `Install-RecipeApi.ps1`, it keeps that key instead, removes the older copy, and TinapayanBMS needs no change.
-3. In TinapayanBMS's **Settings**, type the Recipe API's address. Use `http://localhost:5290` when TinapayanBMS runs on the same PC, or `http://` and that PC's name or network address followed by `:5290` when it runs on another PC. Paste the key into **Key**. Then press **Save and Test**.
+2. In PowerShell as an administrator, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\New-DatabaseReader.ps1"`, then `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Setup-RecipeApi.ps1" -ReadOnlyUser tinapayanrms_reader`. The first makes a database sign-in that can read and never change anything, which the Recipe API then uses. The second gives the Recipe API that sign-in, starts it, and checks it answers. From then on it starts with Windows, whether or not anyone signs in. The first time, it also makes the Recipe API's **key**, a long password for apps, and shows it at the end. Copy it for the next step. If the Recipe API was set up before with the older `Install-RecipeApi.ps1`, it keeps that key instead, removes the older copy, and the apps reading it need no change.
+3. In the Settings of each app that reads it, type the Recipe API's address. Use `http://localhost:5290` when the app runs on the same PC, or `http://` and that PC's name or network address followed by `:5290` when it runs on another PC. Paste the key where the app asks for it, then test the connection.
 
-The installer lets the other PCs on the shop's network reach the Recipe API, and nothing outside it. The Recipe API answers only an app that gives it the key, so other programs on the shop's network can't read your recipes, costs and prices. Every copy of TinapayanBMS uses the same key. To copy it again, run this in PowerShell **as an administrator** on the PC with the Recipe API, then paste it where it's needed:
+The installer lets the other PCs on the shop's network reach the Recipe API, and nothing outside it. The Recipe API answers only an app that gives it the key, so other programs on the shop's network can't read your recipes, costs and prices. Every app reading it uses the same key. To copy it again, run this in PowerShell **as an administrator** on the PC with the Recipe API, then paste it where it's needed:
 
 ```powershell
 (Get-Content "$env:ProgramData\TinapayanRMS\RecipeApi\recipeapi.json" -Raw | ConvertFrom-Json).RecipeApi.Key | Set-Clipboard
 ```
 
-Running `Setup-RecipeApi.ps1` again keeps the same key, and the read-only sign-in, so `-ReadOnlyUser` is only needed the first time. Run it again after `New-DatabaseReader.ps1`, which gives the sign-in a new password. Removing the Recipe API removes its key too, so after setting it up again TinapayanBMS needs the new key in its Settings.
+Running `Setup-RecipeApi.ps1` again keeps the same key, and the read-only sign-in, so `-ReadOnlyUser` is only needed the first time. Run it again after `New-DatabaseReader.ps1`, which gives the sign-in a new password. Removing the Recipe API removes its key too, so after setting it up again each app reading it needs the new key in its Settings.
 
-When TinapayanBMS can't get through, what it says points to the reason:
+When an app can't get through, what it says points to the reason:
 
 - **"TinapayanRMS didn't accept the key":** the key in its Settings isn't the Recipe API's. Copy it again as above.
 - **"answered with an error (503)":** the Recipe API is running but can't use the database. Check that PostgreSQL is running on that PC, then try again. If `New-DatabaseReader.ps1` was run again since, run `Setup-RecipeApi.ps1` again too.
@@ -1643,7 +1634,7 @@ When TinapayanBMS can't get through, what it says points to the reason:
 
 The Recipe API's log, in `C:\ProgramData\TinapayanRMS\RecipeApi\logs`, says more about an error.
 
-TinapayanBMS keeps working from its own copy of the recipes while the Recipe API isn't running; it just doesn't see changes made here until it can sync again. To remove the Recipe API, leaving TinapayanRMS installed, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Uninstall-RecipeApi.ps1"` in PowerShell as an administrator. It also deletes its key. Taking the Recipe API out in **Settings > Apps** (**Modify**, **Change**) removes the service but keeps its key and settings, for when it's added again.
+An app that keeps its own copy of the recipes keeps working from it while the Recipe API isn't running; it just doesn't see changes made here until it can sync again. To remove the Recipe API, leaving TinapayanRMS installed, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Uninstall-RecipeApi.ps1"` in PowerShell as an administrator. It also deletes its key. Taking the Recipe API out in **Settings > Apps** (**Modify**, **Change**) removes the service but keeps its key and settings, for when it's added again.
 
 ---
 

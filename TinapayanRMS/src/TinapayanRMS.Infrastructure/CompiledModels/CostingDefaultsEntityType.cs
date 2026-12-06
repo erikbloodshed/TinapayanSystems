@@ -22,7 +22,7 @@ public partial class CostingDefaultsEntityType
             "TinapayanRMS.Domain.Entities.CostingDefaults",
             typeof(CostingDefaults),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 11,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -126,24 +126,6 @@ public partial class CostingDefaultsEntityType
             sentinel: 0m);
         priceRoundingStep.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         priceRoundingStep.AddAnnotation("Relational:ColumnName", "price_rounding_step");
-
-        var showAllergens = runtimeEntityType.AddProperty(
-            "ShowAllergens",
-            typeof(bool),
-            propertyInfo: typeof(CostingDefaults).GetProperty("ShowAllergens", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(CostingDefaults).GetField("<ShowAllergens>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        showAllergens.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        showAllergens.AddAnnotation("Relational:ColumnName", "show_allergens");
-
-        var showTolerance = runtimeEntityType.AddProperty(
-            "ShowTolerance",
-            typeof(bool),
-            propertyInfo: typeof(CostingDefaults).GetProperty("ShowTolerance", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(CostingDefaults).GetField("<ShowTolerance>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        showTolerance.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        showTolerance.AddAnnotation("Relational:ColumnName", "show_tolerance");
 
         var vatPercent = runtimeEntityType.AddProperty(
             "VatPercent",

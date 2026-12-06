@@ -135,7 +135,6 @@ public static class ServiceRegistration
         services.AddScoped<ProductTagsState>();
         services.AddScoped<SubRecipeRolesState>();
         services.AddScoped<CostingDefaultsState>();
-        services.AddScoped<OptionalFieldsState>();
         services.AddScoped<SecurityState>();
         services.AddScoped<PrintingState>();
 

@@ -12,8 +12,8 @@
       TinapayanRMSRecipeApi) can read; every user can open it to reach its logs folder, which they can read.
     - recipeapi.json there, with the key every app that calls the API sends (RecipeApi:Key) and the role it reads as
       (Database:ReadOnlyUser), set on what the file already holds, so any other setting in it stays. A first setup makes
-      the key and shows it, to go into TinapayanBMS's Settings, unless the copy an earlier Install-RecipeApi.ps1 put in
-      this user's profile has one: that copy's settings are kept, its key included, so TinapayanBMS needs no change.
+      the key and shows it, to go into the Settings of each app that reads it, unless the copy an earlier Install-RecipeApi.ps1 put in
+      this user's profile has one: that copy's settings are kept, its key included, so those apps need no change.
       Running it again keeps the key and the role that are there.
     - pgpass.conf there, with the role's line from this Windows user's own %APPDATA%\postgresql\pgpass.conf, as the
       service has no profile of its own. New-DatabaseReader.ps1 put the reader's there; when it gives the role a new
@@ -189,7 +189,7 @@ if ($legacyRunning) {
 Write-Host 'Starting the Recipe API...'
 Restart-Service -Name $serviceName
 
-# Asked as TinapayanBMS asks, with the key read where it is rather than printed, and only once the service's own process
+# Asked as the other apps ask, with the key read where it is rather than printed, and only once the service's own process
 # is the one on the port: another copy listening there could answer too. Only the status code is shown.
 $answer = $null
 $holder = $null
@@ -249,10 +249,10 @@ if (-not $readsAs) {
     Write-Warning 'It reads the database as the app''s own role, in read-only transactions. To make it a role that can only read, run New-DatabaseReader.ps1, then this again with -ReadOnlyUser tinapayanrms_reader.'
 }
 if ($isNewKey) {
-    Write-Host 'The Recipe API has a new key. Paste it under Key in the Settings of each TinapayanBMS that reads from this PC:'
+    Write-Host 'The Recipe API has a new key. Paste it under Key in the Settings of each app that reads from this PC:'
     Write-Host "  $key"
 }
 else {
-    Write-Host 'The Recipe API kept its key, so TinapayanBMS needs no change. To copy the key, in an administrator PowerShell:'
+    Write-Host 'The Recipe API kept its key, so the apps reading it need no change. To copy the key, in an administrator PowerShell:'
     Write-Host "  (Get-Content '$settingsFile' -Raw | ConvertFrom-Json).RecipeApi.Key | Set-Clipboard"
 }

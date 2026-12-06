@@ -900,7 +900,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     /// <summary>
-    /// As another app's database whose tables another role owns, TinapayanBMS's on the developer's server: asked whether it
+    /// As another app's database whose tables another role owns, as on the developer's server: asked whether it
     /// may read the record first, the list passes it over without an error in the server's log.
     /// </summary>
     [Test]

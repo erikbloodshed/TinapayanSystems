@@ -3,7 +3,8 @@ namespace TinapayanRMS.RecipeApi.Contracts;
 // What the Recipe API sends and takes, as JSON in camelCase. Other apps keep their own copies of these, so a change here
 // is a change to /api/v1: add to a record rather than rename or remove, or start /api/v2. Grams are always grams, as in
 // every recipe line; an enum goes by its name. A sub-recipe's id is still SubAssemblyId here (and GoesIntoSubAssemblyId),
-// the name it had when these were written: the app calls them sub-recipes since 2026-12-05, but the fields stay.
+// the name it had when these were written: the app calls them sub-recipes since 2026-12-05, but the fields stay. The one
+// removal: IngredientInfo's allergens and tolerancePercent went on 2026-12-06, with the fields themselves, at the owner's word.
 
 /// <summary>What /status answers: that this is the Recipe API, and which version of it.</summary>
 public sealed record ApiStatus(string App, int ApiVersion);
@@ -16,11 +17,6 @@ public sealed record ApiError(string Error);
 /// <param name="LinkedToId">Linked only: the ingredient it's cut from (egg white from the egg).</param>
 /// <param name="WeightSharePercent">Linked only: how much of the weight of what it's cut from it is.</param>
 /// <param name="SubAssemblyId">Made only: the sub-recipe whose recipe it's made from.</param>
-/// <param name="Allergens">The allergens it carries, by name (Milk, Egg, Wheat, …); empty for none. Added 2026-11-29.</param>
-/// <param name="TolerancePercent">
-/// How far either way, as a percentage, a weighed amount may be off its recipe's grams and pass a check-weigh; null when none
-/// is set. Added 2026-11-29.
-/// </param>
 public sealed record IngredientInfo(
     int Id,
     string Name,
@@ -30,12 +26,10 @@ public sealed record IngredientInfo(
     decimal? WeightLossPercent,
     int? LinkedToId,
     decimal? WeightSharePercent,
-    int? SubAssemblyId,
-    IReadOnlyList<string>? Allergens = null,
-    decimal? TolerancePercent = null);
+    int? SubAssemblyId);
 
 /// <summary>
-/// One line of a made ingredient's bill of materials, for TinapayanBMS's planning. /boms gives each
+/// One line of a made ingredient's bill of materials, for another app's planning. /boms gives each
 /// made ingredient's lines in its BOM's order: the lines of the sub-recipe it's made from, then its own add-ins.
 /// </summary>
 /// <param name="KitId">
@@ -78,12 +72,12 @@ public sealed record MixLine(int IngredientId, string Ingredient, decimal Grams,
 public sealed record KitInfo(int Id, string Name, int SortOrder);
 
 /// <summary>
-/// What a product is made of, as TinapayanBMS plans production from it: a
+/// What a product is made of, as another app plans production from it: a
 /// composite's products, or its sections in the recipe's order.
 /// </summary>
 /// <param name="QuantityRequired">How many pieces make one sellable unit.</param>
 /// <param name="WastagePercent">
-/// The Wastage % it's priced with, its category's or the shop-wide one: what TinapayanBMS's Production Results set
+/// The Wastage % it's priced with, its category's or the shop-wide one: what a planning app's results set
 /// what fell short against.
 /// </param>
 /// <param name="PackagingPerUnit">Its packaging for one sellable unit, in each material's base unit (/materials).</param>
@@ -110,7 +104,7 @@ public sealed record ProductRecipeInfo(
 public sealed record PackagingPerUnitInfo(int MaterialId, decimal BaseQuantity);
 
 /// <summary>
-/// A product's price and cost for one sellable unit, for TinapayanBMS's plan sales and profit.
+/// A product's price and cost for one sellable unit, for another app's planned sales and profit.
 /// </summary>
 /// <param name="CurrentPrice">The price it sells at, with VAT; null when none is set, and its worked-out price stands in.</param>
 /// <param name="SellingPrice">The price its costing works out, with VAT.</param>
@@ -118,7 +112,7 @@ public sealed record PackagingPerUnitInfo(int MaterialId, decimal BaseQuantity);
 public sealed record ProductCostingInfo(decimal? CurrentPrice, decimal SellingPrice, decimal VatPercent, decimal BaseCost);
 
 /// <summary>
-/// A raw material, ingredient or packaging, as TinapayanBMS's purchase requisition needs it: its base
+/// A raw material, ingredient or packaging, as another app's purchase requisition needs it: its base
 /// unit and buffered cost, and what it's bought in at its cost brand's price.
 /// </summary>
 /// <param name="Type">Ingredient or Packaging.</param>

@@ -124,22 +124,6 @@ public class RawMaterialRulesTests
         act.Should().Throw<BusinessRuleException>().WithMessage("*packaging is always purchased*");
     }
 
-
-    [Test]
-    public void EnsureFieldsMatchSource_keeps_allergens_and_a_tolerance_to_ingredients_and_the_tolerance_above_0_and_at_most_50()
-    {
-        var ingredient = new RawMaterial { Source = RawMaterialSource.Purchased, Allergens = Allergens.Milk, TolerancePercent = 2m };
-        var packaging = new RawMaterial { Type = RawMaterialType.Packaging, Source = RawMaterialSource.Purchased, Allergens = Allergens.Milk };
-
-        ((Action)(() => RawMaterialRules.EnsureFieldsMatchSource(ingredient))).Should().NotThrow();
-        ((Action)(() => RawMaterialRules.EnsureFieldsMatchSource(packaging))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Only an ingredient has allergens and a check-weigh tolerance.");
-        ingredient.TolerancePercent = 0m;
-        ((Action)(() => RawMaterialRules.EnsureFieldsMatchSource(ingredient))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Tolerance % must be above 0 and at most 50, or left empty.");
-        ingredient.TolerancePercent = 50.5m;
-        ((Action)(() => RawMaterialRules.EnsureFieldsMatchSource(ingredient))).Should().Throw<BusinessRuleException>();
-    }
     [Test]
     public void EnsureFieldsMatchSource_accepts_a_purchased_material_with_no_weight_loss_percent()
     {

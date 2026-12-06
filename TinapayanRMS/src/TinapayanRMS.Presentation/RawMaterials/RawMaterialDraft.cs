@@ -201,22 +201,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         }
     }
 
-    private Allergens _allergens;
-    /// <summary>Ingredients only: the allergens it carries.</summary>
-    public Allergens Allergens
-    {
-        get => _allergens;
-        set => RaiseAndSetIfChanged(ref _allergens, value);
-    }
-
-    private decimal? _tolerancePercent;
-    /// <summary>Ingredients only, optional: the check-weigh tolerance, as a percentage either way.</summary>
-    public decimal? TolerancePercent
-    {
-        get => _tolerancePercent;
-        set => RaiseAndSetIfChanged(ref _tolerancePercent, value);
-    }
-
     private RawMaterial? _linkedTo;
     /// <summary>Linked only: the ingredient this one is a part of.</summary>
     public RawMaterial? LinkedTo
@@ -308,8 +292,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         Category = _lists.Categories.FirstOrDefault(c => c.Id == material.CategoryId);
         Source = material.Source;
         WeightLossPercent = material.WeightLossPercent;
-        Allergens = material.Allergens;
-        TolerancePercent = material.TolerancePercent;
         Recipe.IsChangingSubRecipe = false;
         Recipe.SubRecipe = Recipe.SubRecipeOptions.FirstOrDefault(s => s.Id == material.SubRecipeId);
         LinkedTo = _lists.Ingredients.FirstOrDefault(m => m.Id == material.LinkedToId);
@@ -334,9 +316,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         Name = string.Empty;
 
         ChangeType(type);
-
-        Allergens = Allergens.None;
-        TolerancePercent = null;
 
         // Emptied before the source is set, which gives a made one its starting weight loss.
         WeightLossPercent = null;
@@ -415,8 +394,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         CanChangeTypeAndSource = CanChangeTypeAndSource,
         BaseUnitId = BaseUnit?.Id,
         WeightLossPercent = WeightLossPercent,
-        Allergens = Allergens,
-        TolerancePercent = TolerancePercent,
         SubRecipeId = Recipe.SubRecipe?.Id,
         LinkedToId = LinkedTo?.Id,
         WeightSharePercent = WeightSharePercent,
@@ -451,8 +428,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             Source = snapshot.Source;
             BaseUnit = snapshot.BaseUnitId is { } baseUnitId ? _lists.UnitsOfMeasure.FirstOrDefault(u => u.Id == baseUnitId) : null;
             WeightLossPercent = snapshot.WeightLossPercent;
-            Allergens = snapshot.Allergens;
-            TolerancePercent = snapshot.TolerancePercent;
             Recipe.IsChangingSubRecipe = false;
             Recipe.SubRecipe = snapshot.SubRecipeId is { } subRecipeId ? Recipe.SubRecipeOptions.FirstOrDefault(s => s.Id == subRecipeId) : null;
             LinkedTo = snapshot.LinkedToId is { } linkedToId ? _lists.Ingredients.FirstOrDefault(m => m.Id == linkedToId) : null;
@@ -505,8 +480,6 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
             Source = source,
             // A cleared box shows 0.00, so it saves as 0%.
             WeightLossPercent = source == RawMaterialSource.Made ? WeightLossPercent ?? 0m : null,
-            Allergens = Type == RawMaterialType.Ingredient ? Allergens : Allergens.None,
-            TolerancePercent = Type == RawMaterialType.Ingredient ? TolerancePercent : null,
             SubRecipeId = source == RawMaterialSource.Made ? Recipe.SubRecipe?.Id : null,
             LinkedToId = source == RawMaterialSource.Linked ? LinkedTo?.Id : null,
             WeightSharePercent = source == RawMaterialSource.Linked ? WeightSharePercent : null,

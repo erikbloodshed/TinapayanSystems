@@ -192,10 +192,10 @@
         <File Id="RecipeApiExe" Source="$(var.RecipeApiPublishDir)TinapayanRMS.RecipeApi.exe" KeyPath="yes">
           <fire:FirewallException Id="RecipeApiFirewall" Name="TinapayanRMS Recipe API" Port="5290" Protocol="tcp"
                                   Scope="localSubnet" Profile="private"
-                                  Description="Lets TinapayanBMS on the shop's other PCs read the recipes from the TinapayanRMS Recipe API." />
+                                  Description="Lets the shop's other apps, on its other PCs, read the recipes from the TinapayanRMS Recipe API." />
         </File>
         <ServiceInstall Id="RecipeApiService" Name="TinapayanRMSRecipeApi" DisplayName="TinapayanRMS Recipe API"
-                        Description="Serves TinapayanRMS's recipes, ingredients, prices and costs, read-only, to TinapayanBMS on port 5290."
+                        Description="Serves TinapayanRMS's recipes, ingredients, prices and costs, read-only, to the shop's other apps on port 5290."
                         Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT SERVICE\TinapayanRMSRecipeApi" Vital="yes">
           <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
                               RestartServiceDelayInSeconds="60" ResetPeriodInDays="1" />
@@ -261,7 +261,7 @@
          on the features page, or msiexec /i <msi> ADDLOCAL=ALL. An update keeps it as it was, as MajorUpgrade migrates the features' states
          (ADDLOCAL naming only this feature would skip that, and leave the app out). -->
     <Feature Id="RecipeApi" Title="Recipe API" Level="2"
-             Description="Only on the PC that holds the database: serves the recipes to TinapayanBMS, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64).">
+             Description="Only on the PC that holds the database: serves the recipes to the shop's other apps, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64).">
       <ComponentGroupRef Id="RecipeApiFiles" />
       <ComponentRef Id="RecipeApiService" />
     </Feature>

@@ -16,7 +16,7 @@ public static class MixEndpoints
         api.MapGet("/mixes", async (ISubRecipeRepository subRecipes, ISubRecipeLineRepository lines, CancellationToken cancellationToken) =>
             (await DetailsAsync(subRecipes, lines, cancellationToken)).Select(d => d.Mix).ToList());
 
-        // Every mix with its lines at once: what TinapayanBMS's sync copies, in a few queries rather than a
+        // Every mix with its lines at once: what another app's sync copies, in a few queries rather than a
         // call per mix.
         api.MapGet("/mixes/details", (ISubRecipeRepository subRecipes, ISubRecipeLineRepository lines, CancellationToken cancellationToken) =>
             DetailsAsync(subRecipes, lines, cancellationToken));

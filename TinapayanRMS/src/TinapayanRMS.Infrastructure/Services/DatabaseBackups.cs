@@ -329,7 +329,7 @@ public sealed class DatabaseBackups(
 
     /// <summary>
     /// Whether <paramref name="database"/> records any of the app's updates: the app's data, whatever version. Another app's
-    /// database (TinapayanBMS's) records its own; one this account can't read isn't listed. Whether there's a record this
+    /// database records its own; one this account can't read isn't listed. Whether there's a record this
     /// account may read is asked first (<see cref="ReadableHistorySql"/>): read blind, every other app's database the list
     /// came to put an error in the server's log, "relation does not exist" or "permission denied", each time it was shown.
     /// </summary>

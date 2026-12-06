@@ -213,7 +213,7 @@ Write-Host "Restored. TinapayanRMS's data is as it was on $($takenAt.ToString('M
 # The Recipe API's feature isn't installed unless asked for, and an uninstall then an install doesn't carry it over as an
 # update does: asked for again where its service was. Its settings in ProgramData outlive both.
 $hasRecipeApi = [bool](Get-Service -Name 'TinapayanRMSRecipeApi' -ErrorAction SilentlyContinue)
-$recipeApiGone = 'The older version has no Recipe API service (it came with the MSI from 2026-11-28), so TinapayanBMS can''t sync from this PC. To run that version''s Recipe API, from a checkout of the older commit run scripts\Install-RecipeApi.ps1 -ReadOnlyUser tinapayanrms_reader, then put the key from %ProgramData%\TinapayanRMS\RecipeApi\recipeapi.json in its recipeapi.json (RecipeApi:Key) and start it again, so TinapayanBMS keeps its key.'
+$recipeApiGone = 'The older version has no Recipe API service (it came with the MSI from 2026-11-28), so the shop's other apps can''t sync from this PC. To run that version''s Recipe API, from a checkout of the older commit run scripts\Install-RecipeApi.ps1 -ReadOnlyUser tinapayanrms_reader, then put the key from %ProgramData%\TinapayanRMS\RecipeApi\recipeapi.json in its recipeapi.json (RecipeApi:Key) and start it again, so the apps reading it keep their key.'
 
 if ($Msi) {
     $features = if ($hasRecipeApi) { 'ADDLOCAL=ALL' } else { $null }

@@ -18,7 +18,7 @@ internal static class Columns
         [
             "id", "name", "type", "category_id", "source", "weight_loss_percent", "linked_to_id", "weight_share_percent",
             "cost_share_percent", "base_unit_id", "cost_per_base_unit", "cost_buffer_percent", "buffered_cost_per_base_unit",
-            "updated_at", "cost_updated_at", "sub_recipe_id", "target_cost_buffer_percent", "preferred_brand", "allergens", "tolerance_percent",
+            "updated_at", "cost_updated_at", "sub_recipe_id", "target_cost_buffer_percent", "preferred_brand",
             "preferred_supplier_id",
         ],
         [typeof(RawMaterialBrandPrice)] =
@@ -51,7 +51,7 @@ internal static class Columns
             ["id", "product_id", "packaging_material_id", "qty_per_unit", "units_per_packaging_unit", "authored_field", "sort_order", "is_bulk", "unit_of_measure_id"],
         [typeof(CostingParameters)] =
             ["id", "product_id", "labor_percent", "overhead_percent", "administrative_percent", "margin_percent"],
-        [typeof(CostingDefaults)] = ["id", "labor_percent", "overhead_percent", "administrative_percent", "margin_percent", "vat_percent", "wastage_percent", "new_product_stage", "cost_buffer_percent", "price_rounding_step", "markup_floor_percent", "show_allergens", "show_tolerance"],
+        [typeof(CostingDefaults)] = ["id", "labor_percent", "overhead_percent", "administrative_percent", "margin_percent", "vat_percent", "wastage_percent", "new_product_stage", "cost_buffer_percent", "price_rounding_step", "markup_floor_percent"],
         [typeof(AccessSettings)] = ["id", "password_hash", "password_salt", "password_iterations", "password_changed_at", "auto_lock_minutes"],
         [typeof(PrintSettings)] =
         [

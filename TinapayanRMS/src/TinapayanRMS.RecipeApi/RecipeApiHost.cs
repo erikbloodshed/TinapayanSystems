@@ -98,7 +98,7 @@ public static class RecipeApiHost
     /// An endpoint's reads as of one moment, however many queries they take: in one read-only transaction
     /// (IUnitOfWork.ReadSnapshotAsync), which every repository the endpoint calls joins. A Save committing between two of its
     /// queries would otherwise be in part of an answer and not the rest, as a product's row from before it beside its recipe
-    /// from after, which TinapayanBMS copies as it comes. The transaction ends as the endpoint returns, before its answer is
+    /// from after, which another app copies as it comes. The transaction ends as the endpoint returns, before its answer is
     /// written, so a client slow to take it holds none open.
     /// </summary>
     private static async ValueTask<object?> ReadAsOfOneMomentAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>

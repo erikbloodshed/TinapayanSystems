@@ -61,7 +61,6 @@ public class ServiceRegistrationTests
     [Arguments(typeof(SubRecipeRolesState))]
     [Arguments(typeof(KitsState))]
     [Arguments(typeof(CostingDefaultsState))]
-    [Arguments(typeof(OptionalFieldsState))]
     [Arguments(typeof(KeyboardState))]
     [Arguments(typeof(DatabaseBackupsState))]
     [Arguments(typeof(DatabasesState))]

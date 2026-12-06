@@ -8,7 +8,7 @@ says how it's used, and the build plan's log when each part came in (2026-12-05)
 The shop mixes a sub-recipe once for every product that uses it the same way, then weighs each batch's ingredients out
 into kits ahead of mixing: Dry, Wet, Main, and a kit of the batch's own for the rest, so a filling or a topping is one
 kit with nothing to set up. The screen shows those batches and lays the one picked out in its kits for as many batches
-as typed, to print as a kit sheet. RMS owns the kits as recipe data; planning how many batches to make is TinapayanBMS's,
+as typed, to print as a kit sheet. RMS owns the kits as recipe data; planning how many batches to make is another app's,
 which can read the kits through the Recipe API (`/kits`, and a `kitId` on each line).
 
 ## The rules (`BatchRules`, ApplicationCore)
@@ -42,4 +42,4 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
 
 ## Not done yet
 
-- Planning: how many batches to make is TinapayanBMS's.
+- Planning: how many batches to make is another app's.

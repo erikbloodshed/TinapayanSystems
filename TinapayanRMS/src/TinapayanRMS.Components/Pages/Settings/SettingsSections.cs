@@ -11,7 +11,6 @@ public enum SettingsSection
     Roles,
     Kits,
     CostingDefaults,
-    OptionalFields,
     Printing,
     Keyboard,
     Security,

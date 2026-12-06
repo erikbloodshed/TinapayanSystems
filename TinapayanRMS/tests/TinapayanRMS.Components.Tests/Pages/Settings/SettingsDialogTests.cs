@@ -43,14 +43,14 @@ public class SettingsDialogTests
 
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-dialog .settings-tab.active").TextContent.Should().Be("Keyboard"));
         dialog.FindAll(".settings-tab").Select(tab => tab.TextContent).Should().Equal(
-            "Units of Measure", "Material Categories", "Suppliers", "Product Categories", "Product Tags", "Roles", "Kits", "Costing Defaults", "Optional Fields",
+            "Units of Measure", "Material Categories", "Suppliers", "Product Categories", "Product Tags", "Roles", "Kits", "Costing Defaults",
             "Printing", "Keyboard", "Security", "Databases", "Backups");
         dialog.Find(".settings-tab-page").TextContent.Should().Contain("Vim keys");
 
-        await dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Optional Fields").ClickAsync(new MouseEventArgs());
+        await dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());
 
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab-page").TextContent.Should().Contain("Allergens"));
-        sections.Showing.Should().Be(SettingsSection.OptionalFields);
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab-page").TextContent.Should().Contain("On Each Printout"));
+        sections.Showing.Should().Be(SettingsSection.Printing);
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class SettingsDialogTests
             onShowWhenTold = vimKeys.Screen;
             return Task.CompletedTask;
         });
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.OptionalFields));
+        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Printing));
         await dialog.WaitForAssertionAsync(() => vimKeys.Screen.Should().NotBeNull("the tab is a screen, shown as it's drawn"));
 
         await dialog.InvokeAsync(() => context.Services.GetRequiredService<NavigationManager>().NavigateTo("reports"));
@@ -148,7 +148,5 @@ public class SettingsDialogTests
         public Task<CostingDefaults> GetAsync(CancellationToken cancellationToken) => Task.FromResult(_defaults);
 
         public Task SetAsync(CostingDefaults value, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

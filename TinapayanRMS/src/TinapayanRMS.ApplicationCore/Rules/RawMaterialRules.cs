@@ -33,9 +33,6 @@ public static class RawMaterialRules
         }
     }
 
-    /// <summary>The widest check-weigh tolerance an ingredient can have, either way.</summary>
-    public const decimal MaxTolerancePercent = 50m;
-
     /// <summary>
     /// The weight loss a made ingredient starts with when it's made on the Raw Materials screen or by Make In-House
     /// Ingredient: a small shrink is the normal case in the shop. Move to In-House starts at 0, so the product's cost doesn't move.
@@ -51,16 +48,6 @@ public static class RawMaterialRules
     /// </summary>
     public static void EnsureFieldsMatchSource(RawMaterial material)
     {
-        if (material.Type == RawMaterialType.Packaging && (material.Allergens != Allergens.None || material.TolerancePercent is not null))
-        {
-            throw new BusinessRuleException("Only an ingredient has allergens and a check-weigh tolerance.");
-        }
-
-        if (material.TolerancePercent is <= 0m or > MaxTolerancePercent)
-        {
-            throw new BusinessRuleException($"Tolerance % must be above 0 and at most {MaxTolerancePercent}, or left empty.");
-        }
-
         if (material.Source != RawMaterialSource.Linked
             && (material.LinkedToId is not null || material.WeightSharePercent is not null || material.CostSharePercent is not null))
         {

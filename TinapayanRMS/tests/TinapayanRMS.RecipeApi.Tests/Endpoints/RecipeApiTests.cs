@@ -22,7 +22,7 @@ namespace TinapayanRMS.RecipeApi.Tests.Endpoints;
 /// <summary>
 /// The Recipe API against a real database, through the host Program builds (DatabaseHost with the API on
 /// top and a read-only connection), served in memory: the mixes and their lines as saved, the ingredients, BOMs,
-/// materials and product recipes TinapayanBMS plans from, who it answers, what it says when something goes wrong, and no
+/// materials and product recipes another app plans from, who it answers, what it says when something goes wrong, and no
 /// writes.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
@@ -141,15 +141,12 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     }
 
     [Test]
-    public async Task An_ingredient_comes_with_its_allergens_and_tolerance_and_a_product_with_its_latest_versions_number()
+    public async Task A_product_comes_with_its_latest_versions_number()
     {
         var bakery = await AddBakeryAsync();
         var savedAt = new DateTime(2026, 11, 28, 9, 30, 0);
         await using (var dbContext = CreateDbContext())
         {
-            var flour = await dbContext.RawMaterials.SingleAsync(m => m.Id == bakery.FlourId, Cancellation);
-            flour.Allergens = Domain.Enums.Allergens.Wheat | Domain.Enums.Allergens.Soy;
-            flour.TolerancePercent = 2m;
             dbContext.ProductVersions.AddRange(
                 new ProductVersion { ProductId = bakery.PandesalId, Number = 1, SavedAt = savedAt.AddDays(-3), Content = "{}" },
                 new ProductVersion { ProductId = bakery.PandesalId, Number = 2, SavedAt = savedAt, Content = "{}" });
@@ -157,13 +154,8 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         }
 
         using var host = await StartAsync();
-        var ingredients = await GetAsync<List<IngredientInfo>>(host, "/api/v1/ingredients");
         var recipes = await GetAsync<List<ProductRecipeInfo>>(host, "/api/v1/products/recipes");
 
-        var flourInfo = ingredients.Single(i => i.Id == bakery.FlourId);
-        flourInfo.Allergens.Should().Equal("Wheat", "Soy");
-        flourInfo.TolerancePercent.Should().Be(2m);
-        ingredients.Single(i => i.Id == bakery.WaterId).Should().Match<IngredientInfo>(i => i.Allergens!.Count == 0 && i.TolerancePercent == null);
         recipes.Single().Should().Match<ProductRecipeInfo>(r => r.RecipeVersion == 2 && r.RecipeVersionSavedAt == savedAt);
     }
 
@@ -514,8 +506,6 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         public Task<CostingDefaults> GetAsync(CancellationToken cancellationToken) => Task.FromException<CostingDefaults>(failure);
 
         public Task SetAsync(CostingDefaults defaults, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task SetOptionalFieldsAsync(bool showAllergens, bool showTolerance, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static async Task<T> GetAsync<T>(IHost host, string path) =>

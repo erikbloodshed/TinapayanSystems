@@ -27,15 +27,6 @@ public sealed class RawMaterial
     /// <summary>Made only: weight lost while making it, at least 0 and less than 100.</summary>
     public decimal? WeightLossPercent { get; set; }
 
-    /// <summary>Ingredients only: the allergens it carries; None for packaging.</summary>
-    public Allergens Allergens { get; set; }
-
-    /// <summary>
-    /// Ingredients only, optional: how far, as a percentage either way, a weighed amount of it may be off its recipe's grams
-    /// and still pass a check-weigh (TinapayanBMS's Batch Sheets). Above 0, at most 50.
-    /// </summary>
-    public decimal? TolerancePercent { get; set; }
-
     /// <summary>
     /// Made only, and required for one: the sub-recipe whose recipe it's made from. The Sub-Recipes screen
     /// is the one place the recipe is written; the made ingredient adds its own add-ins (IngredientAddInLine) and its

@@ -363,7 +363,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     private static readonly HashSet<string> PassedOnFromDraft =
     [
         nameof(EditingName), nameof(EditingType), nameof(EditingCategory), nameof(EditingSource), nameof(EditingWeightLossPercent),
-        nameof(EditingAllergens), nameof(EditingTolerancePercent), nameof(EditingLinkedTo), nameof(EditingWeightSharePercent), nameof(EditingCostSharePercent), nameof(EditingBaseUnit),
+        nameof(EditingLinkedTo), nameof(EditingWeightSharePercent), nameof(EditingCostSharePercent), nameof(EditingBaseUnit),
         nameof(CanChangeTypeAndSource),
     ];
 
@@ -397,23 +397,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     {
         get => Draft.WeightLossPercent;
         set => Draft.WeightLossPercent = value;
-    }
-
-    /// <summary>The allergens an ingredient can be marked with, as the Allergens picker lists them.</summary>
-    public static IReadOnlyList<string> AllergenChoices { get; } = [.. Enum.GetValues<Allergens>().Where(a => a != Allergens.None).Select(a => a.ToString())];
-
-    /// <summary>Ingredients only: the allergens it carries, by name, as the picker ticks them; the draft's.</summary>
-    public string[] EditingAllergens
-    {
-        get => [.. AllergenChoices.Where(name => Draft.Allergens.HasFlag(Enum.Parse<Allergens>(name)))];
-        set => Draft.Allergens = (value ?? []).Aggregate(Allergens.None, (all, name) => all | Enum.Parse<Allergens>(name));
-    }
-
-    /// <summary>Ingredients only: the check-weigh tolerance, as a percentage either way; the draft's.</summary>
-    public decimal? EditingTolerancePercent
-    {
-        get => Draft.TolerancePercent;
-        set => Draft.TolerancePercent = value;
     }
 
     /// <summary>Linked only: the ingredient this one is a part of, the draft's.</summary>
@@ -469,12 +452,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
                 break;
             case nameof(RawMaterialDraft.WeightLossPercent):
                 RaisePropertyChanged(nameof(EditingWeightLossPercent));
-                break;
-            case nameof(RawMaterialDraft.Allergens):
-                RaisePropertyChanged(nameof(EditingAllergens));
-                break;
-            case nameof(RawMaterialDraft.TolerancePercent):
-                RaisePropertyChanged(nameof(EditingTolerancePercent));
                 break;
             case nameof(RawMaterialDraft.LinkedTo):
                 RaisePropertyChanged(nameof(EditingLinkedTo));

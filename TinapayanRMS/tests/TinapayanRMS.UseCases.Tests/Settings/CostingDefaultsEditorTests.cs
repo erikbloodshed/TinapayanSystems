@@ -35,17 +35,6 @@ public class CostingDefaultsEditorTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task The_optional_raw_material_fields_are_saved_and_read_back()
-    {
-        var editor = CreateEditor();
-
-        await editor.SetOptionalFieldsAsync(showAllergens: false, showTolerance: true, Cancellation);
-
-        var saved = await editor.GetAsync(Cancellation);
-        (saved.ShowAllergens, saved.ShowTolerance).Should().Be((false, true));
-    }
-
-    [Test]
     public async Task A_percentage_a_products_costing_refuses_is_refused_with_its_words_and_nothing_is_written()
     {
         var editor = CreateEditor();

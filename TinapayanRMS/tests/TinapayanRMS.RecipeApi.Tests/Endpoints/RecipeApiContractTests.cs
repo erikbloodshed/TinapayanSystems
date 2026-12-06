@@ -16,7 +16,7 @@ namespace TinapayanRMS.RecipeApi.Tests.Endpoints;
 
 /// <summary>
 /// The JSON each endpoint sends, by its fields' names, read as the other apps read it rather than through this repo's own
-/// records, which would follow a rename. TinapayanBMS keeps its own copy of the records, and a field it no longer finds
+/// records, which would follow a rename. Each keeps its own copy of the records, and a field it no longer finds
 /// reads as null or 0 with no error. So a field is added here when it's added to /api/v1, and one that's renamed or
 /// removed belongs in /api/v2.
 /// </summary>
@@ -30,7 +30,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
         ("/api/v1/ingredients",
         [
             "[].id", "[].name", "[].categoryId", "[].category", "[].source", "[].weightLossPercent", "[].linkedToId",
-            "[].weightSharePercent", "[].subAssemblyId", "[].allergens", "[].tolerancePercent",
+            "[].weightSharePercent", "[].subAssemblyId",
         ]),
         ("/api/v1/boms", ["[].ingredientId", "[].componentIngredientId", "[].grams", "[].isAddIn", "[].kitId"]),
         ("/api/v1/categories", ["[].id", "[].name", "[].type"]),

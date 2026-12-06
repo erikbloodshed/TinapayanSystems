@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- A read-only HTTP API over the LAN for the shop's other apps (TinapayanBMS first): the mixes, ingredients, products and
+  <!-- A read-only HTTP API over the LAN for the shop's other apps: the mixes, ingredients, products and
        their recipes (Program). It prices with TinapayanRMS.Pricing, so its figures are the screens', and has nothing of the
        UI: it's on plain net11.0, which can't reference the UI project, so that can't come back by accident. -->
   <PropertyGroup>

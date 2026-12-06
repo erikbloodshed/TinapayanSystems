@@ -291,10 +291,10 @@ public class SharedTransactionDbContextFactoryTests(DatabaseFixture fixture) : P
             connectionString = dbContext.Database.GetConnectionString()!;
         }
 
-        var named = new Npgsql.NpgsqlConnectionStringBuilder(connectionString) { ApplicationName = "TinapayanBMS sync" }.ConnectionString;
+        var named = new Npgsql.NpgsqlConnectionStringBuilder(connectionString) { ApplicationName = "Recipe sync" }.ConnectionString;
         await using (var dbContext = new SharedTransactionDbContextFactory(named).CreateDbContext())
         {
-            (await ApplicationNameAsync(dbContext)).Should().Be("TinapayanBMS sync");
+            (await ApplicationNameAsync(dbContext)).Should().Be("Recipe sync");
         }
     }
 
