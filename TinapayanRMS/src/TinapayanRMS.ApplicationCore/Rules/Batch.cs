@@ -9,7 +9,14 @@ public sealed record BatchSource(int SubRecipeId, string Name, string RoleName, 
 /// on top, its add-ins and its lines that are its other sections, each with the kit it picked.
 /// </summary>
 /// <param name="UsedBy">What uses it, as a list names it: "Ube Pandesal", "Butter Icing (in-house ingredient)".</param>
-public sealed record BatchUse(string UsedBy, int SubRecipeId, IReadOnlyList<BatchLine> Extras);
+public sealed record BatchUse(string UsedBy, int SubRecipeId, IReadOnlyList<BatchLine> Extras)
+{
+    /// <summary>
+    /// What uses it: the product, or the made ingredient, a saved batch names as a member (ProductionBatchRules.LayOut).
+    /// Group doesn't look at it.
+    /// </summary>
+    public RecordRef? Owner { get; init; }
+}
 
 /// <summary>One line of a batch: an ingredient, or another section made apart and put in whole, its grams a batch and its kit.</summary>
 /// <param name="ItemId">The ingredient's id, or the section's sub-recipe's.</param>

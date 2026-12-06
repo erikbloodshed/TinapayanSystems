@@ -33,6 +33,18 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
 - **`KitsOf`** lays lines out by kit, in the kits' order, the batch's own last (a line naming a kit that's gone is the
   batch's own). **`Scaled`** multiplies a batch's lines for N batches, refusing none or fewer; rounding is for display.
 
+## Saved batches (`ProductionBatchRules`, ApplicationCore)
+
+A saved batch (PLAN.md's Domain Model, `ProductionBatch`) is a name, one recipe mixed at a multiple of itself, and the
+products and made ingredients that share it, each in one saved batch of the recipe at most. Batches' worked-out list
+stays beside them, unlinked (the user's, 2026-12-07).
+
+- **`LayOut`** gives a saved batch for N batches: the recipe's lines times the multiplier times N, by kit (`KitsOf`), and
+  each member's share (`MemberShare`), found among the uses by what uses the recipe (`BatchUse.Owner`, the product or the
+  made ingredient), with its extras at the grams its recipe states them, per one of the recipe (`RecipeWeight`): how much
+  of the base each member takes is for the orders to say, once consolidation comes. A member that no longer uses the
+  recipe is stale, and the batch's next Save refuses it until it's unticked.
+
 ## How it's read and drawn
 
 - **`IBatchQueries`** (`UseCases/Batches/`) reads the products' sections (a composite's own included), their add-ins and

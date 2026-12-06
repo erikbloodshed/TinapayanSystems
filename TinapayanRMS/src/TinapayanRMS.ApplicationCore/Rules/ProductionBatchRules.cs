@@ -60,6 +60,41 @@ public static class ProductionBatchRules
         }
     }
 
+    /// <summary>
+    /// A saved batch of <paramref name="recipe"/> at <paramref name="multiplier"/> laid out for <paramref name="count"/>
+    /// batches: the recipe's lines, each times both, by kit; and each of <paramref name="members"/> with its extras, found
+    /// among <paramref name="uses"/> by what uses the recipe (<see cref="BatchUse.Owner"/>), at the grams its recipe states
+    /// them per one of the recipe, as how much of the base a member takes is the orders' to say. A member with no use of the
+    /// recipe is stale. Refused for a count of none or fewer.
+    /// </summary>
+    public static ProductionBatchLayout LayOut(
+        BatchSource recipe,
+        decimal multiplier,
+        IReadOnlyList<BatchMember> members,
+        IEnumerable<BatchUse> uses,
+        IEnumerable<Kit> kits,
+        decimal count)
+    {
+        if (count <= 0m)
+        {
+            throw new BusinessRuleException("Type how many batches, more than 0.");
+        }
+
+        var useOf = uses
+            .Where(u => u.SubRecipeId == recipe.SubRecipeId && u.Owner is not null)
+            .GroupBy(u => u.Owner!)
+            .ToDictionary(g => g.Key, g => g.First());
+        var times = multiplier * count;
+        return new ProductionBatchLayout(
+            BatchRules.KitsOf(recipe.Lines.Select(l => new ScaledBatchLine(l, l.Grams * times)), l => l.Line.KitId, kits),
+            recipe.Lines.Sum(l => l.Grams),
+            [
+                .. members.Select(m => useOf.TryGetValue(m.Owner, out var use)
+                    ? new MemberShare(m.Owner, m.Name, use.Extras, IsStale: false)
+                    : new MemberShare(m.Owner, m.Name, [], IsStale: true)),
+            ]);
+    }
+
     /// <summary>A packaging set refused as what a batch mixes.</summary>
     public static string PackagingSetText(string subRecipeName) =>
         $"{subRecipeName} is a packaging set. A batch mixes a recipe of ingredients.";

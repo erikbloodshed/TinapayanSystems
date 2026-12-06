@@ -110,7 +110,10 @@ public sealed class BatchQueries(
                         {
                             Targets = [new KitTarget(KitTargetKind.ProductSectionLine, u.Id, l.Position, l.SectionSubRecipeId, l.KitId, product)],
                         }),
-                ]);
+                ])
+            {
+                Owner = product[0],
+            };
         });
     }
 
@@ -127,6 +130,9 @@ public sealed class BatchQueries(
                     {
                         Targets = [new KitTarget(KitTargetKind.MadeAddIn, m.Id, l.SortOrder, l.ComponentIngredientId, l.KitId, material)],
                     }),
-                ]);
+                ])
+            {
+                Owner = material[0],
+            };
         });
 }
