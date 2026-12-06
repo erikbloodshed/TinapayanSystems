@@ -253,6 +253,61 @@ public class BatchesStateTests
         LineOf(state, "Yeast").KitId.Should().Be(Wet.Id, "the screen read them again");
     });
 
+    [Test]
+    public Task Lines_ticked_one_by_one_or_by_their_kit_move_together_and_the_ticks_go() => UiThread.RunAsync(async () =>
+    {
+        var (state, _, editor, _) = CreateEditingState(Ube());
+        await state.LoadCommand.ExecuteAsync();
+        List<string> asked = [];
+        using var handler = state.ConfirmDelete.RegisterHandler(question =>
+        {
+            asked.Add(question.Input);
+            question.SetOutput(true);
+        });
+        state.MoveCommand.CanExecute().Should().BeFalse("nothing is ticked");
+
+        var wet = state.ScaledKits.Single(k => k.Kit?.Id == Wet.Id);
+        state.TickKit(wet, true);
+        state.Tick(LineOf(state, "Yeast"), true);
+        state.Tick(LineOf(state, "Yeast"), false);
+        state.Tick(LineOf(state, "Yeast"), true);
+
+        state.TickedCount.Should().Be(3, "Wet's Milk and Ube Flavour, and Yeast");
+        state.IsKitTicked(wet).Should().BeTrue();
+        state.IsKitTicked(state.ScaledKits.Single(k => k.Kit?.Id == Dry.Id)).Should().BeFalse();
+        state.MoveCommand.CanExecute().Should().BeTrue();
+
+        state.MoveTarget = Dry;
+        await state.MoveCommand.ExecuteAsync();
+
+        asked.Should().Equal(["Put Ube Flavour in Dry for Ube Bun, Ube Pandesal and Ube Roll?"], "one question, for the one line the products share");
+        editor.Moves.Should().Equal(["Milk, Yeast, Ube Flavour to 1"], "one save, the lines in the batch's order");
+        state.SuccessMessage.Should().Be("3 lines moved to Dry for Ube Bun, Ube Pandesal and Ube Roll.", "from two kits, so none is named");
+        state.TickedCount.Should().Be(0, "the batch was read again");
+        state.MoveCommand.CanExecute().Should().BeFalse();
+        state.MoveTarget.Should().BeSameAs(Dry, "the kit stays picked, as read again");
+    });
+
+    [Test]
+    public Task Ticks_go_with_another_batch_picked_and_a_kit_s_heading_unticks_its_lines() => UiThread.RunAsync(async () =>
+    {
+        var (state, _) = CreateState(Plain(), Ube());
+        await state.LoadCommand.ExecuteAsync();
+        var dry = state.ScaledKits.Single(k => k.Kit?.Id == Dry.Id);
+
+        state.TickKit(dry, true);
+        state.Tick(LineOf(state, "Milk"), true);
+        state.TickKit(dry, false);
+
+        state.TickedCount.Should().Be(1, "only Dry's Flour went");
+        state.IsTicked(LineOf(state, "Milk")).Should().BeTrue();
+
+        state.SelectedBatch = state.Batches[1];
+
+        state.TickedCount.Should().Be(0, "a tick is the batch's");
+        state.MoveCommand.CanExecute().Should().BeFalse();
+    });
+
     private sealed class InMemoryBatches : IBatchQueries
     {
         public required BatchesRead Read { get; set; }

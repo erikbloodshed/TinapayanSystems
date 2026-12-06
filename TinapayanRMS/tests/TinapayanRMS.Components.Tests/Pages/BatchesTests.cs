@@ -70,6 +70,27 @@ public class BatchesTests
     }
 
     [Test]
+    public async Task A_kit_s_heading_ticks_its_lines_and_Move_counts_them()
+    {
+        await using var context = NewContext();
+        var page = context.Render<Batches>();
+        await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
+        page.Find(".kit-move .caption").TextContent.Should().Be("Tick the lines to move.");
+        page.Find(".kit-move button").HasAttribute("disabled").Should().BeTrue("nothing is ticked");
+
+        await page.FindAll(".kit-heading .kit-tick")[1].ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+        page.FindAll(".kit-lines tbody .cell-check input").Select(i => i.HasAttribute("checked")).Should().Equal(false, true);
+        page.FindAll(".kit-heading .kit-tick").Select(i => i.HasAttribute("checked")).Should().Equal(false, true);
+        page.Find(".kit-move .caption").TextContent.Should().Be("1 ticked");
+        page.Find(".kit-move button").HasAttribute("disabled").Should().BeFalse();
+
+        await page.Find(".kit-lines tbody .cell-check input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+
+        page.Find(".kit-move .caption").TextContent.Should().Be("2 ticked");
+    }
+
+    [Test]
     public async Task A_visit_is_let_go_though_its_state_lives_on()
     {
         await using var context = NewContext();

@@ -147,6 +147,35 @@
     width: 140px;
 }
 
+/* Move to, over the kits: the kit picker as wide as a line's. */
+.kit-move {
+    margin: 8px 0 4px;
+}
+
+.kit-move .move-kit {
+    width: 160px;
+}
+
+.kit-move .caption {
+    margin: 0;
+}
+
+/* A kit's heading ticks its lines, its box lined up over theirs. */
+.kit-heading {
+    display: flex;
+    align-items: center;
+    margin: 16px 0 4px;
+}
+
+.kit-heading:first-child {
+    margin-top: 0;
+}
+
+.kit-heading .kit-tick {
+    /* Centred over the lines' boxes: the tick column is 34px with 8px padding each side, a box 13px wide. */
+    margin: 0 12px 0 19px;
+}
+
 .batch-table tbody tr {
     cursor: pointer;
 }
@@ -164,11 +193,7 @@
 }
 
 .kit-name {
-    margin: 16px 0 4px;
+    margin: 0;
     font-size: 14px;
     font-weight: 600;
-}
-
-.kit-name:first-child {
-    margin-top: 0;
 }

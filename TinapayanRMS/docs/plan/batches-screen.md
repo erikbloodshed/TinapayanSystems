@@ -58,9 +58,15 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
   the batches are read again, and the message says what moved, from where when that's one kit, in how many of the
   sub-recipe's batches for its line, and for which products for an extra. There's no undo: the message names the kit to
   pick to put it back. Refused as saved since, the screen reads again before it says so.
-- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click, and a kit line's Kit picker (a
-  deferred `PickField`, empty for the batch's own kit), are made once and kept with the row (`RowHandlers`), the kit
-  lines keyed by their `BatchLine`. It reads again as Settings closes, so a kit renamed or reordered there shows.
+- **Ticks and Move to**: `BatchesState` keeps the ticked lines by reference (the batch's own instances, so a read
+  clears them, as picking another batch does); `TickKit` is a kit heading's box, ticked when all its lines are.
+  `MoveCommand` runs `MoveAsync` on the ticked lines, in the batch's order, into `MoveTarget` (kept by id across
+  reads): one question, one save, one message ("3 lines moved to Dry.").
+- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click, a kit line's tick box (a plain
+  checkbox, as the Base column's, which the line keys reach) and its Kit picker (a deferred `PickField`, empty for the
+  batch's own kit) are made once and kept with the row (`RowHandlers`), the kit lines keyed by their `BatchLine`. Move
+  to's picker is deferred too: a live combo box from the first drawing calls its script, which bUnit's JS interop
+  keeps, so the leak test (`Visits.ShowAndLeave`) couldn't let the page go. It reads again as Settings closes, so a kit renamed or reordered there shows.
 
 ## Not done yet
 

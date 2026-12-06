@@ -1798,13 +1798,15 @@ Open **Batches** from the activity bar, under Products, or type **:batches** wit
 
 **The list** on the left has every batch, by role in Settings → Roles' order, then by sub-recipe, each sub-recipe's plain batch first, with how many products make it. Click one to lay it out on the right. The screen opens on the first, or on the one you had picked.
 
-**The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's **Per Batch (g)**, its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included), and its **Kit**. The kit of each line is the one picked for it here, or in its **Kit** column on Sub-Recipes, in the product's section form for an add-in or another section's line, or on Raw Materials for a made ingredient's add-in (see [Kits](#kits)).
+**The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's tick box (for **Move to**, below), its **Per Batch (g)**, its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included), and its **Kit**. The kit of each line is the one picked for it here, or in its **Kit** column on Sub-Recipes, in the product's section form for an add-in or another section's line, or on Raw Materials for a made ingredient's add-in (see [Kits](#kits)).
 
 **A line its products put in different kits** goes in the kit most of them picked; on a tie, the one first in Settings → Kits' order, with the batch's own counting as last. A note under the batch's name says so, and what each product picked: "Ube Flavour goes in Wet. Its products picked different kits: Ube Bun and Ube Pandesal Wet, Ube Roll Dry." Pick a kit for that line here to put it in that kit for all of them, which clears the note.
 
 ### Moving a line to another kit
 
 Pick a kit in a line's **Kit** box, or leave it empty (**Own kit**) for the batch's own kit. It's saved at once, the line moves to that kit's table, and a message says what moved: "Flour moved from Wet to Dry." There's no Undo here: to put it back, pick the kit the message names.
+
+**To move several lines at once**, tick them in the column before **Ingredient**; the tick box beside a kit's name ticks (or unticks) all of that kit's lines. Pick the kit in **Move to** above the tables, empty for the batch's own, and click **Move**: one save, at most one question, and one message, "3 lines moved to Dry." Ticks are only for this: picking another batch clears them, and so does a move.
 
 - **A line of the sub-recipe itself** (Sweet Dough's flour) is the sub-recipe's line, so it moves in every batch of that sub-recipe, as it would on Sub-Recipes, and the message says so: "Flour moved from Wet to Dry, in Sweet Dough's 3 batches."
 - **An add-in, or a line that's another section,** belongs to each product the batch is for. The screen asks first, "Put Ube Flavour in Dry for Ube Bun, Ube Pandesal and Ube Roll?", and **Yes** moves it on all of them. A made ingredient's add-in belongs to that one made ingredient, so nothing is asked.

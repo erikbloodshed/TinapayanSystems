@@ -23,6 +23,9 @@ public sealed class BatchesState : ScreenState
     private readonly Derived<IReadOnlyList<KitGroup<ScaledBatchLine>>> _scaled;
     private IReadOnlyList<Kit> _kits = [];
 
+    // The picked batch's lines ticked for Move to, as the batch holds them: a line read again is another, so a read clears them.
+    private readonly HashSet<BatchLine> _ticked = new(ReferenceEqualityComparer.Instance);
+
     /// <param name="views">The record views, whose forms a move mustn't save under while they hold unsaved changes.</param>
     public BatchesState(IBatchQueries queries, IBatchKitEditor editor, IEnumerable<IOpenForms> views, ILogger logger)
         : base(logger)
@@ -35,6 +38,7 @@ public sealed class BatchesState : ScreenState
         PrintCommand = new ScreenCommand(
             () => RunSafelyAsync(async () => await ShowPrint.Handle(KitSheet.Of(SelectedBatch!, _kits, BatchCount!.Value, DateTime.Now))),
             () => SelectedBatch is not null && BatchCount > 0m);
+        MoveCommand = new ScreenCommand(() => MoveAsync(TickedLines(), MoveTarget), () => _ticked.Count > 0);
     }
 
     /// <summary>Every batch, in the order BatchRules.Group gives them: by role, then sub-recipe, its plain batch first.</summary>
@@ -49,6 +53,7 @@ public sealed class BatchesState : ScreenState
         {
             if (RaiseAndSetIfChanged(ref _selectedBatch, value))
             {
+                ClearTicks();
                 _scaled.Invalidate();
                 RaisePropertyChanged(nameof(Warnings));
                 PrintCommand.Refresh();
@@ -94,6 +99,50 @@ public sealed class BatchesState : ScreenState
 
     /// <summary>The kits a line can go in, in their order; none of them is the batch's own.</summary>
     public IReadOnlyList<Kit> Kits => _kits;
+
+    /// <summary>How many of the picked batch's lines are ticked, for Move to.</summary>
+    public int TickedCount => _ticked.Count;
+
+    /// <summary>Whether <paramref name="line"/> is ticked.</summary>
+    public bool IsTicked(BatchLine line) => _ticked.Contains(line);
+
+    /// <summary>Ticks <paramref name="line"/>, or unticks it.</summary>
+    public void Tick(BatchLine line, bool ticked)
+    {
+        if (ticked ? _ticked.Add(line) : _ticked.Remove(line))
+        {
+            TicksChanged();
+        }
+    }
+
+    /// <summary>Whether every line of <paramref name="kit"/> is ticked, as its heading's tick box shows.</summary>
+    public bool IsKitTicked(KitGroup<ScaledBatchLine> kit) => kit.Lines.Count > 0 && kit.Lines.All(l => _ticked.Contains(l.Line));
+
+    /// <summary>Ticks every line of <paramref name="kit"/>, or unticks them all: its heading's tick box.</summary>
+    public void TickKit(KitGroup<ScaledBatchLine> kit, bool ticked)
+    {
+        var changed = false;
+        foreach (var line in kit.Lines)
+        {
+            changed |= ticked ? _ticked.Add(line.Line) : _ticked.Remove(line.Line);
+        }
+
+        if (changed)
+        {
+            TicksChanged();
+        }
+    }
+
+    private Kit? _moveTarget;
+    /// <summary>The kit Move puts the ticked lines in; null for the batch's own.</summary>
+    public Kit? MoveTarget
+    {
+        get => _moveTarget;
+        set => RaiseAndSetIfChanged(ref _moveTarget, value);
+    }
+
+    /// <summary>Move: the ticked lines into <see cref="MoveTarget"/>, as one move (<see cref="MoveAsync"/>); not with none ticked.</summary>
+    public ScreenCommand MoveCommand { get; }
 
     /// <summary>
     /// Puts <paramref name="lines"/> of the batch picked in <paramref name="kit"/>, null for the batch's own, saved at once
@@ -141,9 +190,34 @@ public sealed class BatchesState : ScreenState
 
     private async Task ReadAsync() => TakeLoad(await _queries.ReadAsync(CancellationToken.None));
 
+    // The ticked lines in the batch's order, so a move's message lists them as the batch does.
+    private List<BatchLine> TickedLines() => SelectedBatch is { } batch ? [.. batch.Lines.Where(_ticked.Contains)] : [];
+
+    private void TicksChanged()
+    {
+        RaisePropertyChanged(nameof(TickedCount));
+        MoveCommand.Refresh();
+    }
+
+    private void ClearTicks()
+    {
+        if (_ticked.Count > 0)
+        {
+            _ticked.Clear();
+            TicksChanged();
+        }
+    }
+
     private void TakeLoad(BatchesRead read)
     {
+        ClearTicks();
         _kits = read.Kits;
+        if (_moveTarget is { } target)
+        {
+            // The kit Move puts lines in, as read again (renamed in Settings, say); the batch's own, which the picker shows, when it's gone.
+            MoveTarget = _kits.FirstOrDefault(k => k.Id == target.Id);
+        }
+
         var key = SelectedBatch?.Key;
         Batches.ReplaceWith(read.Batches);
 

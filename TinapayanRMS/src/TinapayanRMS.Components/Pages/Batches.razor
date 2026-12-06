@@ -12,8 +12,8 @@
 @* Batches: every batch the products and made ingredients make, a sub-recipe with what they put in on top (add-ins, and
    lines that are other sections), the products that put in the same sharing one. Picking one lays it out in its kits for
    as many batches as typed: each line goes whole into the kit picked for it, here or on the screen it lives on, the rest
-   into the batch's own, named after its sub-recipe, last. A kit picked here is saved at once. Print Kit Sheet prints the
-   kits, a table for each. *@
+   into the batch's own, named after its sub-recipe, last. A kit picked here is saved at once, for a line or for the lines
+   ticked (Move to). Print Kit Sheet prints the kits, a table for each. *@
 <div class="batches-screen">
     <section class="card batches-list">
         <h2 class="section-header">Batches</h2>
@@ -56,14 +56,28 @@
             {
                 <p class="caption batch-warning">@warning</p>
             }
+            @* Move to's picker waits for the cursor, as a line's does (Deferred): the screen opens with no combo box to set up. *@
+            <div class="button-row kit-move">
+                <span class="field-label">Move to</span>
+                <PickField TItem="Kit" ID="move-kit" Items="State.Kits" TextField="Name" Deferred="true" AllowEmpty="true" Placeholder="Own kit" PopupWidth="200px" CssClass="move-kit"
+                           Tooltip="@($"The kit Move puts the ticked lines in. Left empty, the batch's own kit, {picked.SubRecipe.Name}.")" @bind-Value="State.MoveTarget" />
+                <CommandButton Command="State.MoveCommand" Icon="AppIcon.Move" Label="Move"
+                               Tooltip="Puts the ticked lines in that kit, saved at once for every batch and product they're part of." />
+                <span class="caption">@(State.TickedCount == 0 ? "Tick the lines to move." : $"{State.TickedCount} ticked")</span>
+            </div>
 
             <div class="scroll-box">
                 @foreach (var kit in State.ScaledKits)
                 {
-                    <h3 class="kit-name" @key="kit.Kit?.Id ?? 0">@State.KitNameOf(kit)</h3>
+                    <div class="kit-heading" @key="kit.Kit?.Id ?? 0">
+                        <input type="checkbox" class="kit-tick" checked="@State.IsKitTicked(kit)" data-title="Ticks every line of this kit, to move them with Move to."
+                               @onchange="Rows.Of<Batches, KitGroup<ScaledBatchLine>, ChangeEventArgs>(kit, TickCell, static (page, k, e) => page.State!.TickKit(k, e.Value is true))" />
+                        <h3 class="kit-name">@State.KitNameOf(kit)</h3>
+                    </div>
                     <table class="line-grid kit-lines">
                         <thead>
                             <tr>
+                                <th class="col-check"></th>
                                 <th>Ingredient</th>
                                 <th class="col-number">Per Batch (g)</th>
                                 <th class="col-number">Total (g)</th>
@@ -74,6 +88,10 @@
                             @foreach (var line in kit.Lines)
                             {
                                 <tr @key="line.Line">
+                                    <td class="cell-check">
+                                        <input type="checkbox" checked="@State.IsTicked(line.Line)" data-title="Ticks the line, to move it with Move to."
+                                               @onchange="Rows.Of<Batches, BatchLine, ChangeEventArgs>(line.Line, TickCell, static (page, l, e) => page.State!.Tick(l, e.Value is true))" />
+                                    </td>
                                     <td><span class="cell-text">@line.Line.Name</span></td>
                                     <td class="cell-number">@line.Line.Grams.ToString("N1")</td>
                                     <td class="cell-number">@line.Total.ToString("N1")</td>
@@ -104,6 +122,7 @@
     // Each row's click, made once for it and kept with it (RowHandlers), never a lambda over the row on every drawing.
     private const string PickCell = "pick";
     private const string KitCell = "kit";
+    private const string TickCell = "tick";
     private RowHandlers? _rows;
     private RowHandlers Rows => _rows ??= new(this);
 
