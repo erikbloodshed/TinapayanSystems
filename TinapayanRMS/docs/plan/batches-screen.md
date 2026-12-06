@@ -44,6 +44,13 @@ stays beside them, unlinked (the user's, 2026-12-07).
   made ingredient), with its extras at the grams its recipe states them, per one of the recipe (`RecipeWeight`): how much
   of the base each member takes is for the orders to say, once consolidation comes. A member that no longer uses the
   recipe is stale, and the batch's next Save refuses it until it's unticked.
+- **`IProductionBatchQueries`** (`UseCases/Batches/`) reads the saved batches (each a `SavedBatch`: its recipe's lines and
+  its members, named; a deleted product as "Pandesal (deleted)"), every recipe a product in use or a made ingredient uses
+  (`BatchRecipe`, by role then name) with each use and the saved batch holding it (`RecipeUse`), the uses themselves for
+  `LayOut`, and the kits, in one snapshot. It and `IBatchQueries` read through one `BatchReader`, given the saved batches'
+  recipes besides the ones in use. `Batches.ReadSaved` is its benchmark and budget (two commands more than `Batches.Read`,
+  the batches and their members). **`IProductionBatchEditor`** saves a `ProductionBatchDraft` (refused over a save since
+  the tab opened it) and deletes.
 
 ## How it's read and drawn
 

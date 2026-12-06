@@ -200,14 +200,17 @@ public static class ServiceRegistration
 
     /// <summary>
     /// The kits a batch's lines are weighed out into: Settings → Kits' table, its editor and its validator; and the Batches
-    /// screen, which lays the batches out in them. Apart from AddTinapayanRMS, which is at what CA1506 allows.
+    /// screen, which lays the batches out in them, worked out and saved. Apart from AddTinapayanRMS, which is at what CA1506 allows.
     /// </summary>
     private static void AddKits(IServiceCollection services)
     {
         services.AddSingleton<IValidator<Kit>, KitValidator>();
         services.AddSingleton<IKitEditor, KitEditor>();
         services.AddScoped<KitsState>();
+        services.AddSingleton<BatchReader>();
         services.AddSingleton<IBatchQueries, BatchQueries>();
+        services.AddSingleton<IProductionBatchQueries, ProductionBatchQueries>();
+        services.AddSingleton<IProductionBatchEditor, ProductionBatchEditor>();
         services.AddSingleton<IBatchKitEditor, BatchKitEditor>();
         services.AddScoped<BatchesState>();
     }

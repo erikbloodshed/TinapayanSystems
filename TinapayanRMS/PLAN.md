@@ -96,7 +96,7 @@ TinapayanRMS.slnx
 │   │   ├── Access/                   — the password and the auto-lock: IAccessSettingsEditor, for the sign-in panel and Security
 │   │   ├── QuickFind/                — what Find reads: IQuickFindQueries
 │   │   ├── Reports/                  — what Reports reads: IReportQueries (its Re-apply Target Buffer is IRawMaterialEditor's)
-│   │   ├── Batches/                  — what Batches reads and writes: IBatchQueries (every batch, BatchRules.Group, and the kits; nothing priced), IBatchKitEditor (a line moved to another kit)
+│   │   ├── Batches/                  — what Batches reads and writes: IBatchQueries (every batch, BatchRules.Group, and the kits; nothing priced), IBatchKitEditor (a line moved to another kit), IProductionBatchQueries and IProductionBatchEditor (the saved batches), both lists read through BatchReader
 │   │   ├── PriceSimulator/           — IPriceSimulatorQueries (what its figures are worked out from) and IPriceScenarioEditor
 │   │   ├── Printing/                 — what the Print dialog reads: IPrintQueries (its lists, and a set priced as saved)
 │   │   └── Database/                 — IBackupLibrary (the Backups tab, AutomaticBackups), IDatabaseUpdates (DatabaseReadiness), IDatabaseLibrary (the Databases tab) and IServerSetup (the sign-in panel's first-start setup)

@@ -192,17 +192,15 @@ public class BatchQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             .Should().Equal(("Ube Flavour", (int?)null), ("Vanilla", dry.Id));
     }
 
-    private BatchQueries CreateQueries()
-    {
-        var factory = CreateDbContextFactory();
-        return new BatchQueries(
-            CreateUnitOfWork(),
-            new ProductRepository(factory),
-            new ProductSubRecipeUsageRepository(factory),
-            new SubRecipeRepository(factory),
-            new SubRecipeLineRepository(factory),
-            new RawMaterialRepository(factory),
-            new IngredientBomLineRepository(factory),
-            new KitRepository(factory));
-    }
+    private BatchQueries CreateQueries() => new(CreateUnitOfWork(), CreateReader(CreateDbContextFactory()));
+
+    /// <summary>What both of Batches' lists read through, on real repositories.</summary>
+    internal static BatchReader CreateReader(Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanRMS.Infrastructure.TinapayanRMSDbContext> factory) => new(
+        new ProductRepository(factory),
+        new ProductSubRecipeUsageRepository(factory),
+        new SubRecipeRepository(factory),
+        new SubRecipeLineRepository(factory),
+        new RawMaterialRepository(factory),
+        new IngredientBomLineRepository(factory),
+        new KitRepository(factory));
 }

@@ -95,6 +95,16 @@ public static class ScenarioCatalog
             },
             read => read.Batches.Count == 0 ? "no batch was read" : null),
 
+        // Batches' Saved tab: the shop's copy has no saved batch, so this is what the tab reads to offer one, every recipe in use.
+        ["Batches.ReadSaved"] = () => new ReadScenario<ProductionBatchesRead>(
+            "Batches.ReadSaved",
+            services =>
+            {
+                var queries = services.GetRequiredService<IProductionBatchQueries>();
+                return Task.FromResult<Func<Task<ProductionBatchesRead>>>(() => queries.ReadAsync(CancellationToken.None));
+            },
+            read => read.Recipes.Count == 0 ? "no recipe was read" : null),
+
         ["PriceSimulator.Simulate"] = () => new SimulationScenario(),
         ["Cascade.SaveFlourPrice"] = () => new CascadeScenario(),
         ["Screens.OpenProduct"] = ScreenScenarios.OpenProduct,
