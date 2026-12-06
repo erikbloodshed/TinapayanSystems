@@ -31,4 +31,36 @@ public class KitSheetTests
     [Test]
     public void One_batch_is_named_without_a_count() =>
         KitSheet.Of(Filling, [Dry], 1m, DateTime.Now).Title.Should().Be("Ube Filling");
+
+    private static readonly BatchMember UbeRoll = new(new RecordRef(RecordKind.Products, 1), "Ube Roll");
+    private static readonly BatchMember UbePandesal = new(new RecordRef(RecordKind.Products, 2), "Ube Pandesal");
+    private static readonly BatchMember Ensaymada = new(new RecordRef(RecordKind.Products, 3), "Ensaymada");
+
+    private static ProductionBatchLayout SavedLayout(decimal count) => ProductionBatchRules.LayOut(
+        UbeFilling,
+        2m,
+        [UbeRoll, UbePandesal, Ensaymada],
+        [
+            new BatchUse("Ube Roll", 20, [new("Coconut", 15m, Dry.Id, 6)]) { Owner = UbeRoll.Owner },
+            new BatchUse("Ube Pandesal", 20, []) { Owner = UbePandesal.Owner },
+        ],
+        [Dry],
+        count);
+
+    [Test]
+    public void A_saved_batch_s_sheet_has_the_base_s_kits_for_its_multiplier_then_each_share_s_extras_per_so_much_of_the_base()
+    {
+        var sheet = KitSheet.Of("Morning Filling", UbeFilling, 2m, SavedLayout(3m), [Dry], 3m, DateTime.Now);
+        string N1(decimal grams) => grams.ToString("N1", CultureInfo.CurrentCulture);
+
+        sheet.Title.Should().Be("Morning Filling × 3");
+        sheet.Lines.Should().Equal(
+            "Filling · Batches · 2 × Ube Filling a batch · the kits for 3 batches",
+            "For Ube Roll, Ube Pandesal, Ensaymada",
+            "Ensaymada doesn't use Ube Filling now. Untick it and save.");
+        sheet.Tables.Select(t => t.Heading).Should().Equal("Dry", "Ube Filling", $"Ube Roll: per {N1(600.25m)} g of Ube Filling taken");
+        sheet.Tables[0].Rows.Single().Should().Equal("Sugar", N1(200.5m), N1(601.5m), "");
+        sheet.Tables[2].Columns.Select(c => c.Header).Should().Equal("Ingredient", "Grams", "Kit", "Weighed");
+        sheet.Tables[2].Rows.Single().Should().Equal("Coconut", N1(15m), "Dry", "");
+    }
 }

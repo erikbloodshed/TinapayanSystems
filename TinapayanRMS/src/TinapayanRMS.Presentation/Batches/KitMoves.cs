@@ -109,6 +109,7 @@ public static class KitMoves
     {
         RecordKind.Products => "Products",
         RecordKind.SubRecipes => "Sub-Recipes",
+        RecordKind.ProductionBatches => "Batches",
         _ => "Raw Materials",
     };
 }

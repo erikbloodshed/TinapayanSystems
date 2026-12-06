@@ -36,6 +36,9 @@ public enum RecordKind
     Products,
     SubRecipes,
     RawMaterials,
+
+    /// <summary>A saved batch, on Batches' Saved tab: no kit's move stamps one.</summary>
+    ProductionBatches,
 }
 
 /// <summary>A saved record, by its kind and id.</summary>

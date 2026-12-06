@@ -36,6 +36,51 @@ public static class KitSheet
             printedAt);
     }
 
+    /// <summary>
+    /// The sheet for <paramref name="count"/> of the saved batch <paramref name="name"/>, <paramref name="multiplier"/> times
+    /// <paramref name="recipe"/>, as <paramref name="layout"/> lays it out: a table for each kit of the base, then one for
+    /// each member that puts something in on top, its lines per so much of the base taken.
+    /// </summary>
+    public static TablePrintout Of(string name, BatchSource recipe, decimal multiplier, ProductionBatchLayout layout, IReadOnlyList<Kit> kits, decimal count, DateTime printedAt)
+    {
+        var title = count == 1m ? name : $"{name} × {BatchesState.CountText(count)}";
+        List<string> lines =
+        [
+            $"{recipe.RoleName} · Batches · {BatchesState.CountText(multiplier)} × {recipe.Name} a batch · the kits for {BatchesState.CountText(count)} {(count == 1m ? "batch" : "batches")}",
+            $"For {string.Join(", ", layout.Shares.Select(s => s.Name))}",
+            .. StaleWarningsOf(layout, recipe),
+        ];
+        string KitName(int? kitId) => NameOf(kits.FirstOrDefault(k => k.Id == kitId), recipe);
+        return new TablePrintout(
+            title,
+            lines,
+            [
+                .. layout.Kits.Select(kit => new PrintedTable(
+                    NameOf(kit.Kit, recipe),
+                    [new("Ingredient"), new("Per Batch (g)", true), new("Total (g)", true), new("Weighed")],
+                    [.. kit.Lines.Select(l => (IReadOnlyList<string>)[l.Line.Name, Grams(l.Total / count), Grams(l.Total), ""])])
+                {
+                    Total = ["Total", Grams(kit.Lines.Sum(l => l.Total) / count), Grams(kit.Lines.Sum(l => l.Total)), ""],
+                }),
+                .. layout.Shares.Where(s => s.Extras.Count > 0).Select(share => new PrintedTable(
+                    $"{share.Name}: {ShareCaption(layout, recipe)}",
+                    [new("Ingredient"), new("Grams", true), new("Kit"), new("Weighed")],
+                    [.. share.Extras.Select(e => (IReadOnlyList<string>)[e.Name, Grams(e.Grams), KitName(e.KitId), ""])])),
+            ],
+            printedAt);
+    }
+
+    /// <summary>What a member's extras are stated against: "per 1,700.0 g of Sweet Dough taken".</summary>
+    public static string ShareCaption(ProductionBatchLayout layout, BatchSource recipe) =>
+        $"per {Grams(layout.RecipeWeight)} g of {recipe.Name} taken";
+
+    /// <summary>Each member of a saved batch that no longer uses its recipe: "Pandesal doesn't use Sweet Dough now. Untick it and save."</summary>
+    public static IReadOnlyList<string> StaleWarningsOf(ProductionBatchLayout layout, BatchSource recipe) =>
+        [.. layout.Stale.Select(s => $"{s.Name} doesn't use {recipe.Name} now. Untick it and save.")];
+
+    /// <summary>A kit's name: its own, or for the batch's own kit, the recipe's.</summary>
+    public static string NameOf(Kit? kit, BatchSource recipe) => kit?.Name ?? recipe.Name;
+
     /// <summary>A kit's name: its own, or for the batch's own kit, the batch's sub-recipe's.</summary>
     public static string NameOf(Kit? kit, Batch? batch) => kit?.Name ?? batch?.SubRecipe.Name ?? "Own kit";
 

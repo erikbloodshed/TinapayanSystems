@@ -51,6 +51,19 @@ stays beside them, unlinked (the user's, 2026-12-07).
   recipes besides the ones in use. `Batches.ReadSaved` is its benchmark and budget (two commands more than `Batches.Read`,
   the batches and their members). **`IProductionBatchEditor`** saves a `ProductionBatchDraft` (refused over a save since
   the tab opened it) and deletes.
+- **`SavedBatchesState`** (`Presentation/Batches/`) is the Saved tab: the saved batches (`TableRows`), and one form, the
+  batch picked or a new one: its name (an empty one takes the recipe's as it's picked), its recipe (picked for a new
+  batch, `PickRecipe`, which unticks what was ticked; fixed once saved), its multiplier, and the members ticked
+  (`MemberChoices`: each use of the recipe by name, one another saved batch holds saying which and not tickable, then
+  any member saved that no longer uses the recipe, ticked and stale). Save is offered while the form differs from what
+  it last showed (the members as a set); the batch count is never saved. `Layout` is `LayOut` over the form as it
+  stands (a `Derived`), with its stale members' warnings and the share caption. Another batch or New over unsaved changes
+  asks (`ConfirmUnsavedChanges`'s Yes, No, Cancel); a load keeps a form with changes as typed and shows a saved one as
+  read again; a Save refused as saved since shows the batch as it is now. It's an `IOpenForms` (`RecordKind`
+  `ProductionBatches`), so the window asks about it as it closes, and an `IRecordScreen`, so the Vim keys' `:w`, `:new`,
+  `:delete` and `:e name` run on it. **`KitSheet.Of`** for a saved batch prints the recipe's kits for the multiplier and
+  count, then a table for each member with extras: "Ube Pandesal: per 910.0 g of Sweet Dough taken", each line's grams
+  and kit, with the stale members said under the heading.
 
 ## How it's read and drawn
 
