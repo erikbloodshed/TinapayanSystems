@@ -38,6 +38,12 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
   section lines, the made ingredients and their add-ins (each with its kit, picked on Raw Materials), the sub-recipes and their lines, and the kits, as of one moment,
   off the UI thread, in eight commands, with nothing priced: a kit moves no cost. `Batches.Read` is its benchmark and
   budget.
+- **`IBatchKitEditor`** (`UseCases/Batches/`) puts a batch's lines in another kit through to every stored line they stand
+  for (`IKitRepository.PutInKitAsync`): all or none, in one turn, refused when the kit's been deleted, or when a line isn't
+  at its place with the item and kit it was read with (a `SavedSinceException`: saved since). It writes only the kits, so
+  no cost moves and no product version is recorded, and stamps each record the lines are part of as saved now, as a
+  product's Save relining a sub-recipe stamps that sub-recipe, so a form that opened one before refuses to save over the
+  kit.
 - **`BatchesState`** (`Presentation/Batches/`) holds the batches (`TableRows`), the batch picked (kept across loads by its
   key, picked from the list as it holds its rows; else the first), the number of batches (1, never saved), the scaled
   kits (a `Derived`) and the warnings. Print Kit Sheet hands `KitSheet.Of`'s `TablePrintout` to the Print dialog, a

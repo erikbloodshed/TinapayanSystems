@@ -208,6 +208,7 @@ public static class ServiceRegistration
         services.AddSingleton<IKitEditor, KitEditor>();
         services.AddScoped<KitsState>();
         services.AddSingleton<IBatchQueries, BatchQueries>();
+        services.AddSingleton<IBatchKitEditor, BatchKitEditor>();
         services.AddScoped<BatchesState>();
     }
 

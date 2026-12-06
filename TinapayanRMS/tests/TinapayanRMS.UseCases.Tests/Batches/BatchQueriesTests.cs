@@ -141,6 +141,57 @@ public class BatchQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             .Should().Equal($"MadeAddIn 0 item {vanillaId} kit {dry.Id} of RawMaterials {icingId}");
     }
 
+    [Test]
+    public async Task Lines_read_here_move_to_another_kit_through_to_every_use_and_the_batch_reads_them_there()
+    {
+        var kits = new KitRepository(CreateDbContextFactory());
+        Kit dry = new() { Name = "Dry" }, wet = new() { Name = "Wet" };
+        await kits.AddAsync(dry, Cancellation);
+        await kits.AddAsync(wet, Cancellation);
+        var flourId = await AddIngredientAsync("Flour");
+        var ubeId = await AddIngredientAsync("Ube Flavour");
+        var vanillaId = await AddIngredientAsync("Vanilla");
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "Sweet Dough", RoleId = await AddRoleAsync("Dough") }, [new RecipeLine(flourId, 600m)], Cancellation);
+        foreach (var (name, kitId) in new[] { ("Ube Pandesal", (int?)wet.Id), ("Ube Roll", dry.Id) })
+        {
+            await SaveRecipeAsync(await AddProductAsync(name), new RecipeDraft(
+                [],
+                [new LinkedUsageDraft(doughId, UsageAuthoredField.Yield, 30m) { AddIns = [new AddInLine(ubeId, 20m, kitId)] }]));
+        }
+
+        var spanishBreadId = await AddProductAsync("Spanish Bread");
+        await SaveRecipeAsync(spanishBreadId, new RecipeDraft(
+            [
+                new NewSubRecipeDraft(await AddRoleAsync("Bread Dough", sortOrder: 1, isProductOwned: true), [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
+                {
+                    SectionLines = [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), 300m, null, 1)],
+                },
+                new NewSubRecipeDraft(await AddRoleAsync("Sponge", sortOrder: 2, isProductOwned: true, canGoIntoOtherSections: true), [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
+            ],
+            []));
+        var icingId = await AddMadeIngredientAsync("Butter Icing", [(flourId, 100m)]);
+        var materials = new RawMaterialRepository(CreateDbContextFactory());
+        await materials.SaveAsync((await materials.GetByIdAsync(icingId, Cancellation))!, brandPrices: null, [new AddInLine(ubeId, 2m), new AddInLine(vanillaId, 5m)], Cancellation);
+
+        var read = await CreateQueries().ReadAsync(Cancellation);
+        Batch BatchFor(string usedBy) => read.Batches.Single(b => b.UsedBy.Contains(usedBy) && b.ExtraCount > 0);
+        var ubeDough = BatchFor("Ube Pandesal");
+        ubeDough.Conflicts.Should().ContainSingle("the two products put Ube Flavour in different kits");
+
+        await new BatchKitEditor(kits).PutInKitAsync(
+            [ubeDough.Lines[0], .. ubeDough.Extras, .. BatchFor("Spanish Bread").Extras, BatchFor("Butter Icing" + BatchQueries.MadeIngredientSuffix).Extras.Last()],
+            dry.Id,
+            Cancellation);
+
+        read = await CreateQueries().ReadAsync(Cancellation);
+        BatchFor("Ube Pandesal").Lines.Select(l => (l.Name, l.KitId)).Should().Equal(("Flour", (int?)dry.Id), ("Ube Flavour", dry.Id));
+        BatchFor("Ube Pandesal").Conflicts.Should().BeEmpty("both products' add-ins moved");
+        BatchFor("Spanish Bread").Extras.Single().KitId.Should().Be(dry.Id);
+        BatchFor("Butter Icing" + BatchQueries.MadeIngredientSuffix).Extras.Select(l => (l.Name, l.KitId))
+            .Should().Equal(("Ube Flavour", (int?)null), ("Vanilla", dry.Id));
+    }
+
     private BatchQueries CreateQueries()
     {
         var factory = CreateDbContextFactory();

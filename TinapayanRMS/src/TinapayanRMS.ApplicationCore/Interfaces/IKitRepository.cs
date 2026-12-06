@@ -1,3 +1,4 @@
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.ApplicationCore.Interfaces;
@@ -25,4 +26,13 @@ public interface IKitRepository
     /// it had: Settings' Kits table's order, as its Save writes it.
     /// </summary>
     Task ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts the stored lines <paramref name="targets"/> stand for in the kit <paramref name="kitId"/> (null for the batch's
+    /// own), all or none: refused, writing nothing, when the kit's gone, or when a line isn't as it was read (gone, or with
+    /// another item or kit: saved since), which is a <see cref="SavedSinceException"/>. Each record the lines are part of is
+    /// stamped as saved now, so a form that opened it before refuses to save over the kit (SavedVersionRules). Only the
+    /// kits are written: no cost moves and no product version is recorded.
+    /// </summary>
+    Task PutInKitAsync(IReadOnlyCollection<KitTarget> targets, int? kitId, CancellationToken cancellationToken);
 }
