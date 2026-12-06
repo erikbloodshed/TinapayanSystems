@@ -56,6 +56,20 @@ public class BatchesTests
     }
 
     [Test]
+    public async Task Each_line_has_a_kit_picker_showing_its_kit_or_the_batch_s_own()
+    {
+        await using var context = NewContext();
+        var page = context.Render<Batches>();
+        await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
+
+        var pickers = page.FindAll(".kit-lines tbody .deferred-pick input");
+
+        pickers.Select(p => (p.GetAttribute("value"), p.GetAttribute("placeholder"))).Should().Equal(("Dry", "Own kit"), ("", "Own kit"));
+        page.FindAll(".kit-lines thead th").Select(h => h.TextContent).Should().EndWith("Kit");
+        page.Find(".kit-lines tbody .deferred-pick").GetAttribute("data-title").Should().EndWith("the batch's own kit, Sweet Dough.");
+    }
+
+    [Test]
     public async Task A_visit_is_let_go_though_its_state_lives_on()
     {
         await using var context = NewContext();

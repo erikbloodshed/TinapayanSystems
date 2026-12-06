@@ -8,7 +8,8 @@ says how it's used, and the build plan's log when each part came in (2026-12-05)
 The shop mixes a sub-recipe once for every product that uses it the same way, then weighs each batch's ingredients out
 into kits ahead of mixing: Dry, Wet, Main, and a kit of the batch's own for the rest, so a filling or a topping is one
 kit with nothing to set up. The screen shows those batches and lays the one picked out in its kits for as many batches
-as typed, to print as a kit sheet. RMS owns the kits as recipe data; planning how many batches to make is another app's,
+as typed, to print as a kit sheet; a line's kit can be picked there too, saved at once through to the recipe lines it
+stands for. RMS owns the kits as recipe data; planning how many batches to make is another app's,
 which can read the kits through the Recipe API (`/kits`, and a `kitId` on each line).
 
 ## The rules (`BatchRules`, ApplicationCore)
@@ -48,8 +49,18 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
   key, picked from the list as it holds its rows; else the first), the number of batches (1, never saved), the scaled
   kits (a `Derived`) and the warnings. Print Kit Sheet hands `KitSheet.Of`'s `TablePrintout` to the Print dialog, a
   table per kit with a Weighed column.
-- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click is made once and kept with it
-  (`RowHandlers`). It reads again as Settings closes, so a kit renamed or reordered there shows.
+- **A move** (`BatchesState.MoveAsync`, its words `KitMoves`') leaves out the lines in the kit already (every stored line
+  they stand for is, so picking the kit a conflicting extra goes in still moves the uses that picked another). It's
+  refused while a record view's form (`IOpenForms`, each saying its `RecordKind`) holds a record the lines are part of
+  with unsaved changes, as that form's Save would be refused after the move anyway; it asks first (`ConfirmDelete`, the
+  screens' Yes/No question) when a line stands for more than one stored line, an extra every use of the batch puts in,
+  naming the products; and a sub-recipe's line, one record's, asks nothing, as on Sub-Recipes. Then the editor writes,
+  the batches are read again, and the message says what moved, from where when that's one kit, in how many of the
+  sub-recipe's batches for its line, and for which products for an extra. There's no undo: the message names the kit to
+  pick to put it back. Refused as saved since, the screen reads again before it says so.
+- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click, and a kit line's Kit picker (a
+  deferred `PickField`, empty for the batch's own kit), are made once and kept with the row (`RowHandlers`), the kit
+  lines keyed by their `BatchLine`. It reads again as Settings closes, so a kit renamed or reordered there shows.
 
 ## Not done yet
 

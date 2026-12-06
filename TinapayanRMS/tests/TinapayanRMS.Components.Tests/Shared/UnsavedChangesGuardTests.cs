@@ -58,6 +58,8 @@ public class UnsavedChangesGuardTests
         public List<Form> Forms { get; } = [];
 
         IReadOnlyList<IUnsavedChangesScreen> IOpenForms.OpenForms => Forms;
+
+        TinapayanRMS.ApplicationCore.Rules.RecordKind IOpenForms.Kind => TinapayanRMS.ApplicationCore.Rules.RecordKind.Products;
     }
 
     private static OpenForms AddView(BunitContext context)

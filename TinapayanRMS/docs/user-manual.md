@@ -379,7 +379,7 @@ A role can't be deleted while any sub-recipe uses it.
 
 A kit is one of the lots a batch's ingredients are weighed out into ahead of mixing: **Main**, **Dry** and **Wet** to start with. The kits are a table you type into (see [Settings](#4-settings)), in their order, the order a batch lists its kits in. A new kit goes where its row is, at the bottom unless you move it; drag a row by its left edge to change its place, and **Save** saves the order with the rest.
 
-Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included, and in a made ingredient's **Add-Ins** on Raw Materials. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up. The **Batches** screen lays each batch out in its kits and prints a kit sheet (see [Batches and kit sheets](#15-batches-and-kit-sheets)).
+Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included, and in a made ingredient's **Add-Ins** on Raw Materials, or on the **Batches** screen, where a line's kit is saved at once. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up. The **Batches** screen lays each batch out in its kits and prints a kit sheet (see [Batches and kit sheets](#15-batches-and-kit-sheets)).
 
 A kit only lays a batch out: it changes no cost, and a Save that changes only kits records no new version in a product's History. Going back to a version there keeps the kits the lines have now.
 
@@ -1792,15 +1792,27 @@ In the **logs** folder of the app's data folder, *%LocalAppData%\TinapayanRMS\Ma
 
 ## 15. Batches and kit sheets
 
-Open **Batches** from the activity bar, under Products, or type **:batches** with the Vim keys on. It only shows what's saved: nothing on it changes a recipe, a kit or a cost.
+Open **Batches** from the activity bar, under Products, or type **:batches** with the Vim keys on. It shows what's saved, and the one thing it changes is which kit a line goes in (see [Moving a line to another kit](#moving-a-line-to-another-kit) below): never a recipe's ingredients, grams or costs.
 
 **A batch** is a sub-recipe as the products make it: the sub-recipe, with what a product puts in on top of it, its add-ins and the lines that are its other sections. The products that put in the same, at the same grams, share a batch. So *Plain Pandesal* and *Ensaymada*, linking *Sweet Dough* as it is, share **Sweet Dough**, and *Ube Pandesal*, which adds 20 g of Ube Flavour, makes **Sweet Dough + Ube Flavour**. Two batches with the same add-ins at other grams have the grams in their names. A made ingredient's sub-recipe is a batch too, listed for it as *Butter Icing (in-house ingredient)*, each of its add-ins in the kit picked for it on Raw Materials. A sub-recipe nothing uses, and a packaging set, isn't one.
 
 **The list** on the left has every batch, by role in Settings → Roles' order, then by sub-recipe, each sub-recipe's plain batch first, with how many products make it. Click one to lay it out on the right. The screen opens on the first, or on the one you had picked.
 
-**The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's **Per Batch (g)** and its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included). The kit of each line is the one picked in its **Kit** column on Sub-Recipes, or for an add-in or another section's line, in the product's section form (see [Kits](#kits)).
+**The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's **Per Batch (g)**, its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included), and its **Kit**. The kit of each line is the one picked for it here, or in its **Kit** column on Sub-Recipes, in the product's section form for an add-in or another section's line, or on Raw Materials for a made ingredient's add-in (see [Kits](#kits)).
 
-**A line its products put in different kits** goes in the kit most of them picked; on a tie, the one first in Settings → Kits' order, with the batch's own counting as last. A note under the batch's name says so, and what each product picked: "Ube Flavour goes in Wet. Its products picked different kits: Ube Bun and Ube Pandesal Wet, Ube Roll Dry." Pick the same kit for that add-in on each of those products to clear it.
+**A line its products put in different kits** goes in the kit most of them picked; on a tie, the one first in Settings → Kits' order, with the batch's own counting as last. A note under the batch's name says so, and what each product picked: "Ube Flavour goes in Wet. Its products picked different kits: Ube Bun and Ube Pandesal Wet, Ube Roll Dry." Pick a kit for that line here to put it in that kit for all of them, which clears the note.
+
+### Moving a line to another kit
+
+Pick a kit in a line's **Kit** box, or leave it empty (**Own kit**) for the batch's own kit. It's saved at once, the line moves to that kit's table, and a message says what moved: "Flour moved from Wet to Dry." There's no Undo here: to put it back, pick the kit the message names.
+
+- **A line of the sub-recipe itself** (Sweet Dough's flour) is the sub-recipe's line, so it moves in every batch of that sub-recipe, as it would on Sub-Recipes, and the message says so: "Flour moved from Wet to Dry, in Sweet Dough's 3 batches."
+- **An add-in, or a line that's another section,** belongs to each product the batch is for. The screen asks first, "Put Ube Flavour in Dry for Ube Bun, Ube Pandesal and Ube Roll?", and **Yes** moves it on all of them. A made ingredient's add-in belongs to that one made ingredient, so nothing is asked.
+- **A record open with unsaved changes** stops the move: "Ube Pandesal has changes you haven't saved on Products. Save or undo them there, then move the kit." Nothing is saved. A product, sub-recipe or raw material open with nothing unsaved just shows the new kit.
+- **A form opened before the move**, on this computer or another, can't save over it afterwards: its Save says the record was saved since, as when someone else saves it.
+- **Lines changed since Batches read them** (saved on another screen or computer meanwhile) stop the move too: "These lines were changed after Batches read them, so nothing was moved." Batches then shows them as they are; pick again.
+
+A kit moves no cost and records no version in a product's History.
 
 **Print Kit Sheet** opens the Print window with the batch's kits for that many batches: its name (with "× 3" for three), the products it's for, any such note, and a table for each kit, with a **Weighed** column to tick each line off on paper. It prints on Settings → Printing's page, as a recipe does (see [Printing recipes and costings](#8-printing-recipes-and-costings)).
 

@@ -143,6 +143,10 @@
     width: 130px;
 }
 
+.kit-lines th.col-kit {
+    width: 140px;
+}
+
 .batch-table tbody tr {
     cursor: pointer;
 }

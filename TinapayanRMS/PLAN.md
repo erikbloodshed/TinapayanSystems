@@ -96,7 +96,7 @@ TinapayanRMS.slnx
 │   │   ├── Access/                   — the password and the auto-lock: IAccessSettingsEditor, for the sign-in panel and Security
 │   │   ├── QuickFind/                — what Find reads: IQuickFindQueries
 │   │   ├── Reports/                  — what Reports reads: IReportQueries (its Re-apply Target Buffer is IRawMaterialEditor's)
-│   │   ├── Batches/                  — what Batches reads: IBatchQueries (every batch, BatchRules.Group, and the kits; nothing priced)
+│   │   ├── Batches/                  — what Batches reads and writes: IBatchQueries (every batch, BatchRules.Group, and the kits; nothing priced), IBatchKitEditor (a line moved to another kit)
 │   │   ├── PriceSimulator/           — IPriceSimulatorQueries (what its figures are worked out from) and IPriceScenarioEditor
 │   │   ├── Printing/                 — what the Print dialog reads: IPrintQueries (its lists, and a set priced as saved)
 │   │   └── Database/                 — IBackupLibrary (the Backups tab, AutomaticBackups), IDatabaseUpdates (DatabaseReadiness), IDatabaseLibrary (the Databases tab) and IServerSetup (the sign-in panel's first-start setup)
@@ -106,7 +106,7 @@ TinapayanRMS.slnx
 │   │   ├── Products/                 — the Products screen, the same way
 │   │   ├── Settings/                 — one screen state per Settings tab; the four list tabs are tables typed into, over LookupTableState and LookupTableRow
 │   │   ├── Reports/, PriceSimulator/ — those screens' states and what they work out
-│   │   ├── Batches/                  — the Batches screen's state (BatchesState) and its printout (KitSheet)
+│   │   ├── Batches/                  — the Batches screen's state (BatchesState), its printout (KitSheet) and what a kit move says (KitMoves)
 │   │   ├── Printing/                 — the Print dialog's state, and ProductPrintout: what's printed, for Products and the
 │   │   │                               Price Simulator too; TablePrintout for tables (Reports, a sub-recipe); PrintPage
 │   │   │                               and PrintIncludes

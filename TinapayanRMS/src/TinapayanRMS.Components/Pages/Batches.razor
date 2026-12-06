@@ -11,8 +11,9 @@
 
 @* Batches: every batch the products and made ingredients make, a sub-recipe with what they put in on top (add-ins, and
    lines that are other sections), the products that put in the same sharing one. Picking one lays it out in its kits for
-   as many batches as typed: each line goes whole into the kit picked for it on Sub-Recipes or Products, the rest into
-   the batch's own, named after its sub-recipe, last. Print Kit Sheet prints that, a table for each kit. It only reads. *@
+   as many batches as typed: each line goes whole into the kit picked for it, here or on the screen it lives on, the rest
+   into the batch's own, named after its sub-recipe, last. A kit picked here is saved at once. Print Kit Sheet prints the
+   kits, a table for each. *@
 <div class="batches-screen">
     <section class="card batches-list">
         <h2 class="section-header">Batches</h2>
@@ -66,15 +67,21 @@
                                 <th>Ingredient</th>
                                 <th class="col-number">Per Batch (g)</th>
                                 <th class="col-number">Total (g)</th>
+                                <th class="col-kit">Kit</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var line in kit.Lines)
                             {
-                                <tr>
+                                <tr @key="line.Line">
                                     <td><span class="cell-text">@line.Line.Name</span></td>
                                     <td class="cell-number">@line.Line.Grams.ToString("N1")</td>
                                     <td class="cell-number">@line.Total.ToString("N1")</td>
+                                    <td>
+                                        <PickField TItem="Kit" Items="State.Kits" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" Placeholder="Own kit" PopupWidth="200px"
+                                                   Tooltip="@KitTooltip(picked)" Value="kit.Kit"
+                                                   ValueChanged="@(Rows.Of<Batches, BatchLine, Kit?>(line.Line, KitCell, static (page, l, k) => page.Move(l, k)))" />
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -96,8 +103,15 @@
 @code {
     // Each row's click, made once for it and kept with it (RowHandlers), never a lambda over the row on every drawing.
     private const string PickCell = "pick";
+    private const string KitCell = "kit";
     private RowHandlers? _rows;
     private RowHandlers Rows => _rows ??= new(this);
+
+    private static string KitTooltip(Batch batch) =>
+        $"The kit the line is weighed out into, saved at once for every batch and product it's part of. Left empty, it's in the batch's own kit, {batch.SubRecipe.Name}.";
+
+    // A line's kit picked: saved at once, which says how it went (a task the state runs safely).
+    private void Move(BatchLine line, Kit? kit) => _ = State!.MoveAsync([line], kit);
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
