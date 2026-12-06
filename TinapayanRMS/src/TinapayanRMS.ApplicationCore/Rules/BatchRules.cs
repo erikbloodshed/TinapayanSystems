@@ -33,12 +33,11 @@ public static class BatchRules
             var first = group.First();
             List<BatchLine> extras = [];
             List<KitConflict> conflicts = [];
-            foreach (var extra in first.Extras)
+            for (var index = 0; index < first.Extras.Count; index++)
             {
-                List<(string UsedBy, int? KitId)> picks =
-                [
-                    .. group.Select(u => (u.UsedBy, u.Extras.First(e => e.IsSection == extra.IsSection && e.ItemId == extra.ItemId).KitId)),
-                ];
+                var extra = first.Extras[index];
+                List<(string UsedBy, BatchLine Line)> matches = [.. group.Select(u => (u.UsedBy, MatchOf(first.Extras, index, u.Extras)))];
+                List<(string UsedBy, int? KitId)> picks = [.. matches.Select(m => (m.UsedBy, m.Line.KitId))];
                 var kitId = picks.GroupBy(p => OrderOf(p.KitId) == int.MaxValue ? null : p.KitId)
                     .OrderByDescending(g => g.Count())
                     .ThenBy(g => OrderOf(g.Key))
@@ -48,7 +47,7 @@ public static class BatchRules
                     conflicts.Add(new KitConflict(extra.Name, kitId, picks));
                 }
 
-                extras.Add(extra with { KitId = kitId });
+                extras.Add(extra with { KitId = kitId, Targets = [.. matches.SelectMany(m => m.Line.Targets)] });
             }
 
             batches.Add(new Batch(
@@ -99,6 +98,19 @@ public static class BatchRules
         }
 
         return KitsOf(batch.Lines.Select(l => new ScaledBatchLine(l, l.Grams * batches)), l => l.Line.KitId, kits);
+    }
+
+    /// <summary>
+    /// The extra of <paramref name="extras"/> that is <paramref name="model"/>'s line at <paramref name="index"/>: the same
+    /// section or ingredient at the same grams, and of several such, the same one counting from the first, whatever order
+    /// either use put them in. Two uses of one batch have the same extras (KeyOf), so there is always one.
+    /// </summary>
+    private static BatchLine MatchOf(IReadOnlyList<BatchLine> model, int index, IReadOnlyList<BatchLine> extras)
+    {
+        var line = model[index];
+        bool Same(BatchLine other) => other.IsSection == line.IsSection && other.ItemId == line.ItemId && other.Grams == line.Grams;
+        var nth = model.Take(index).Count(Same);
+        return extras.Where(Same).Skip(nth).First();
     }
 
     /// <summary>

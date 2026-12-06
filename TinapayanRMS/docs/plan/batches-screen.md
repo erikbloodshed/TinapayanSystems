@@ -22,6 +22,11 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
 - **Its lines** are the sub-recipe's, then the extras, each with its kit. An extra its uses put in different kits goes
   in the kit most picked; a tie goes to the kit first in Settings' order, the batch's own counting as last; and the
   batch lists it as a `KitConflict`, which the screen and the sheet say in a line.
+- **Each line knows the stored lines it stands for** (`BatchLine.Targets`, each a `KitTarget`): a sub-recipe's line is one,
+  and an extra is every use's own line, matched by item and grams (of two alike, the same one counting from the first).
+  A target names its line by its owner (the sub-recipe, the usage or the made ingredient) and place, with the item and
+  kit it held as read, and the records it's part of (`RecordRef`): the sub-recipe and any product owning it, the product,
+  or the made ingredient. By place rather than id, as a made ingredient's add-ins are read without theirs.
 - **The order** is by role (Settings → Roles), then sub-recipe, its plain batch first. A sub-recipe nothing uses, and a
   packaging set, makes none.
 - **`KitsOf`** lays lines out by kit, in the kits' order, the batch's own last (a line naming a kit that's gone is the

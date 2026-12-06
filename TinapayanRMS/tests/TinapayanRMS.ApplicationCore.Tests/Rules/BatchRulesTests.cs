@@ -115,6 +115,35 @@ public class BatchRulesTests
             .Single().Conflicts.Should().BeEmpty("a kit that isn't there is the batch's own");
     }
 
+    /// <summary>A product's add-in as read for <paramref name="productId"/>'s usage of the same id, at <paramref name="position"/>.</summary>
+    private static BatchLine AddIn(BatchLine line, int productId, int position = 0) => line with
+    {
+        Targets = [new KitTarget(KitTargetKind.ProductAddIn, productId, position, line.ItemId, line.KitId, [new RecordRef(RecordKind.Products, productId)])],
+    };
+
+    [Test]
+    public void A_sub_recipe_s_line_stands_for_its_own_stored_line()
+    {
+        KitTarget flour = new(KitTargetKind.SubRecipeLine, 40, 0, 1, 2, [new RecordRef(RecordKind.SubRecipes, 40)]);
+        BatchSource rye = new(40, "Rye Dough", "Dough", 1, [new BatchLine("Flour", 500m, 2, 1) { Targets = [flour] }]);
+
+        var batch = BatchRules.Group([rye], [new BatchUse("Rye Bread", 40, []), new BatchUse("Rye Roll", 40, [])], [Dry]).Single();
+
+        batch.Lines.Single().Targets.Should().Equal(flour);
+    }
+
+    [Test]
+    public void An_extra_stands_for_each_use_s_line_however_each_put_its_extras_in()
+    {
+        var batch = Group(
+            new BatchUse("Ube Pandesal", 10, [AddIn(Ube(10m, kitId: 3), 101, 0), AddIn(Cheese(), 101, 1), AddIn(Ube(10m), 101, 2)]),
+            new BatchUse("Ube Roll", 10, [AddIn(Cheese(), 102, 0), AddIn(Ube(10m, kitId: 2), 102, 1), AddIn(Ube(10m, kitId: 3), 102, 2)])).Single();
+
+        batch.Extras.Select(e => $"{e.Name}: {string.Join(", ", e.Targets.Select(t => $"{t.OwnerId}@{t.Position}"))}")
+            .Should().Equal("Ube Flavour: 101@0, 102@1", "Cheese: 101@1, 102@0", "Ube Flavour: 101@2, 102@2");
+        batch.Extras.First().Targets.SelectMany(t => t.Records).Should().Equal(new RecordRef(RecordKind.Products, 101), new RecordRef(RecordKind.Products, 102));
+    }
+
     [Test]
     public void Scaled_multiplies_each_line_and_lays_them_out_by_kit()
     {

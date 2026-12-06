@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -76,6 +77,68 @@ public class BatchQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             .Should().Equal("Butter Icing" + BatchQueries.MadeIngredientSuffix, "Pasalubong Box");
         read.Batches[0].Name.Should().Be("Butter Icing Base + Vanilla");
         read.Batches[0].Lines.Select(l => (l.Name, l.KitId)).Should().Equal(("Sugar", (int?)null), ("Butter", null), ("Vanilla", wet.Id));
+    }
+
+    [Test]
+    public async Task Each_line_knows_the_stored_lines_it_stands_for_and_the_records_they_re_part_of()
+    {
+        Kit dry = new() { Name = "Dry" };
+        await new KitRepository(CreateDbContextFactory()).AddAsync(dry, Cancellation);
+        var flourId = await AddIngredientAsync("Flour");
+        var ubeId = await AddIngredientAsync("Ube Flavour");
+        var vanillaId = await AddIngredientAsync("Vanilla");
+
+        // A sub-recipe on Sub-Recipes, which two products link with the same add-in.
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "Sweet Dough", RoleId = await AddRoleAsync("Dough") }, [new RecipeLine(flourId, 600m, KitId: dry.Id)], Cancellation);
+        var ubePandesalId = await AddProductAsync("Ube Pandesal");
+        var ubeRollId = await AddProductAsync("Ube Roll");
+        foreach (var productId in new[] { ubePandesalId, ubeRollId })
+        {
+            await SaveRecipeAsync(productId, new RecipeDraft(
+                [],
+                [new LinkedUsageDraft(doughId, UsageAuthoredField.Yield, 30m) { AddIns = [new AddInLine(ubeId, 20m, productId == ubeRollId ? dry.Id : null)] }]));
+        }
+
+        // A product's own sections, one a line of the other.
+        var spanishBreadId = await AddProductAsync("Spanish Bread");
+        await SaveRecipeAsync(spanishBreadId, new RecipeDraft(
+            [
+                new NewSubRecipeDraft(await AddRoleAsync("Bread Dough", sortOrder: 1, isProductOwned: true), [(flourId, 1000m)], UsageAuthoredField.WeightPerPiece, 60m)
+                {
+                    SectionLines = [new SectionLineDraft(RecipeDraft.SectionIdOf(0, 1), 300m, null, 1)],
+                },
+                new NewSubRecipeDraft(await AddRoleAsync("Sponge", sortOrder: 2, isProductOwned: true, canGoIntoOtherSections: true), [(flourId, 400m)], UsageAuthoredField.WeightPerPiece, 0m),
+            ],
+            []));
+
+        // A made ingredient with an add-in.
+        var icingId = await AddMadeIngredientAsync("Butter Icing", [(flourId, 100m)]);
+        var materials = new RawMaterialRepository(CreateDbContextFactory());
+        await materials.SaveAsync((await materials.GetByIdAsync(icingId, Cancellation))!, brandPrices: null, [new AddInLine(vanillaId, 5m, dry.Id)], Cancellation);
+
+        var read = await CreateQueries().ReadAsync(Cancellation);
+
+        static string Shown(KitTarget t) =>
+            $"{t.Kind} {t.Position} item {t.ItemId} kit {(t.KitIdAsRead is { } kitId ? $"{kitId}" : "own")} of {string.Join(" and ", t.Records.Select(r => $"{r.Kind} {r.Id}"))}";
+        Batch BatchFor(string usedBy) => read.Batches.Single(b => b.UsedBy.Contains(usedBy) && b.ExtraCount > 0);
+
+        var ube = BatchFor("Ube Pandesal");
+        ube.Lines[0].Targets.Select(Shown).Should().Equal($"SubRecipeLine 0 item {flourId} kit {dry.Id} of SubRecipes {doughId}");
+        ube.Lines[0].Targets.Single().OwnerId.Should().Be(doughId);
+        ube.Extras.Single().Targets.Select(Shown).Should().BeEquivalentTo(
+            [$"ProductAddIn 0 item {ubeId} kit own of Products {ubePandesalId}", $"ProductAddIn 0 item {ubeId} kit {dry.Id} of Products {ubeRollId}"],
+            "the add-in stands for each product's, as each put it in");
+
+        var spanishBread = BatchFor("Spanish Bread");
+        var ownSectionId = spanishBread.SubRecipe.SubRecipeId;
+        spanishBread.Lines[0].Targets.Select(Shown).Should().Equal(
+            [$"SubRecipeLine 0 item {flourId} kit own of SubRecipes {ownSectionId} and Products {spanishBreadId}"], "a product's own section is part of it");
+        var spongeId = spanishBread.Extras.Single().ItemId;
+        spanishBread.Extras.Single().Targets.Select(Shown).Should().Equal($"ProductSectionLine 1 item {spongeId} kit own of Products {spanishBreadId}");
+
+        BatchFor("Butter Icing" + BatchQueries.MadeIngredientSuffix).Extras.Single().Targets.Select(Shown)
+            .Should().Equal($"MadeAddIn 0 item {vanillaId} kit {dry.Id} of RawMaterials {icingId}");
     }
 
     private BatchQueries CreateQueries()
