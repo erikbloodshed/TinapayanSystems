@@ -243,6 +243,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 - **j** and **k**: down and up. In a list or table that's a row. In a form, it's the next or previous field, like Tab and Shift+Tab.
 - **h** and **l**: left and right. In a table that's a cell. In the Raw Materials, Sub-Recipes and Products lists, **h** closes a folder and **l** opens it. In a field, they move the cursor.
 - **gg** and **G**: the first and last row.
+- On **Batches**, **j** and **k** run on from one kit's table into the next, keeping the column, and **gg** and **G** go to the first and last line of all the kits. In the list of batches, **j** and **k** move down and up the names, and **Enter** or **Space** lays the one under the cursor out. **Space** ticks a line's box, or a kit's. After a move, the cursor stays on the line that moved, in its new kit.
 - **0** and **$**: the first and last column of a table, or the start and end of a field.
 - **J** and **K**: leave the list or table, for the control after it or before it.
 - **gt** and **gT**: the next and previous screen down the activity bar, round from the last to the first. With Settings open, they move through its tabs instead.
@@ -282,8 +283,9 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 - **:delete** deletes the one open, asking first.
 - **:e** and a name opens the one whose name matches. For example, **:e pandesal** opens Pandesal on the Products screen.
 - **:revert** throws away a product's changes since the last Save.
+- **:move** and a kit moves the lines ticked on **Batches** into it, as **Move to** does: **:move dry**, or **:move own** for the batch's own kit. The start of a kit's name will do when only one starts so.
 - **:raw**, **:sub**, **:products**, **:batches**, **:reports** and **:simulator** switch screens. **:print** opens the Print window on the product of the Products tab showing, as its **Print** button does.
-- **:settings** opens Settings. While it's open, **:w**, **:new**, **:delete**, **:e** and **:revert** do nothing to the screen under it, and **:print** asks you to close Settings first.
+- **:settings** opens Settings. While it's open, **:w**, **:new**, **:delete**, **:e**, **:revert** and **:move** do nothing to the screen under it, and **:print** asks you to close Settings first.
 - **:help** lists every key.
 
 A command can be shortened as long as it stays clear, as in **:del**, **:pro** and **:rep**.

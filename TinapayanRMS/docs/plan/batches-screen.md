@@ -66,7 +66,15 @@ which can read the kits through the Recipe API (`/kits`, and a `kitId` on each l
   checkbox, as the Base column's, which the line keys reach) and its Kit picker (a deferred `PickField`, empty for the
   batch's own kit) are made once and kept with the row (`RowHandlers`), the kit lines keyed by their `BatchLine`. Move
   to's picker is deferred too: a live combo box from the first drawing calls its script, which bUnit's JS interop
-  keeps, so the leak test (`Visits.ShowAndLeave`) couldn't let the page go. It reads again as Settings closes, so a kit renamed or reordered there shows.
+  keeps, so the leak test (`Visits.ShowAndLeave`) couldn't let the page go.
+- **The Vim keys**: the kit tables share `data-line-group="batch-kits"`, so `j`, `k`, `gg` and `G` run on through all of
+  them, and each batch's name in the list is a `button.row-pick`, which `vim.js` takes as a row's control (Enter or
+  Space picks, its click reaching the row's). `:move kit` reaches `BatchesState` as an `IKitMoveScreen`: the kit is
+  found by `KitMoves.Named` (a whole name, case aside; "own" or the sub-recipe's name; else the only one starting so),
+  then Move runs as its button does. A moved line is drawn afresh in another kit's table, and the cursor in its old row
+  goes with it: the page puts it back on the first moved line's tick box (`LastMoved`, then `tinapayan.regainLine` by the
+  row's `data-line`, its first stored line), only when the cursor is on the page itself, and not for a move made on an
+  earlier visit. It reads again as Settings closes, so a kit renamed or reordered there shows.
 
 ## Not done yet
 

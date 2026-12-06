@@ -15,7 +15,7 @@ namespace TinapayanRMS.Presentation.Batches;
 /// lives on (<see cref="MoveAsync"/>), saved at once through to every stored line it stands for; the kits themselves are kept
 /// in Settings → Kits.
 /// </summary>
-public sealed class BatchesState : ScreenState
+public sealed class BatchesState : ScreenState, IKitMoveScreen
 {
     private readonly IBatchQueries _queries;
     private readonly IBatchKitEditor _editor;
@@ -144,6 +144,23 @@ public sealed class BatchesState : ScreenState
     /// <summary>Move: the ticked lines into <see cref="MoveTarget"/>, as one move (<see cref="MoveAsync"/>); not with none ticked.</summary>
     public ScreenCommand MoveCommand { get; }
 
+    /// <inheritdoc/>
+    public string? PickMoveTarget(string name)
+    {
+        if (SelectedBatch is not { } batch)
+        {
+            return "Pick a batch first.";
+        }
+
+        var kit = KitMoves.Named(name, _kits, batch, out var error);
+        if (error is null)
+        {
+            MoveTarget = kit;
+        }
+
+        return error;
+    }
+
     /// <summary>
     /// Puts <paramref name="lines"/> of the batch picked in <paramref name="kit"/>, null for the batch's own, saved at once
     /// (IBatchKitEditor), then reads the batches again and says what moved. Lines in it already are left out. Refused while a
@@ -171,8 +188,20 @@ public sealed class BatchesState : ScreenState
         await _editor.PutInKitAsync(moving, kit?.Id, CancellationToken.None);
         var said = KitMoves.Said(moving, kit, batch, Batches, _kits);
         await ReadAsync();
+        LastMoved = moving;
         SuccessMessage = said;
     });
+
+    private IReadOnlyList<BatchLine> _lastMoved = [];
+    /// <summary>
+    /// The lines the last move moved, as read before it (their stored lines are the same read again): the page puts the
+    /// cursor back on the first in its new kit, as the line it was on went from under it.
+    /// </summary>
+    public IReadOnlyList<BatchLine> LastMoved
+    {
+        get => _lastMoved;
+        private set => RaiseAndSetIfChanged(ref _lastMoved, value);
+    }
 
     /// <summary>A number of batches as the screen and the sheet write it: "3", "1.5".</summary>
     public static string CountText(decimal count) => count.ToString("#,0.##", CultureInfo.CurrentCulture);

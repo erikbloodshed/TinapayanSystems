@@ -6,6 +6,7 @@
 @inject PrintPreviews Previews
 @inject PrintPage PageSetup
 @inject SettingsSections Settings
+@inject IJSRuntime JS
 
 <PageTitle>Batches · TinapayanRMS</PageTitle>
 
@@ -25,7 +26,7 @@
                     @foreach (var batch in State!.Batches)
                     {
                         <tr @key="batch.Key" class="@(ReferenceEquals(batch, State.SelectedBatch) ? "selected" : null)" @onclick="Rows.Of<Batches, Batch, MouseEventArgs>(batch, PickCell, static (page, b, _) => page.State!.SelectedBatch = b)">
-                            <td><span class="cell-text">@batch.Name</span></td>
+                            <td><button type="button" class="row-pick cell-text">@batch.Name</button></td>
                             <td class="cell-number">@batch.UsedBy.Count</td>
                         </tr>
                     }
@@ -74,7 +75,7 @@
                                @onchange="Rows.Of<Batches, KitGroup<ScaledBatchLine>, ChangeEventArgs>(kit, TickCell, static (page, k, e) => page.State!.TickKit(k, e.Value is true))" />
                         <h3 class="kit-name">@State.KitNameOf(kit)</h3>
                     </div>
-                    <table class="line-grid kit-lines">
+                    <table class="line-grid kit-lines" data-line-group="batch-kits">
                         <thead>
                             <tr>
                                 <th class="col-check"></th>
@@ -87,7 +88,7 @@
                         <tbody>
                             @foreach (var line in kit.Lines)
                             {
-                                <tr @key="line.Line">
+                                <tr @key="line.Line" data-line="@LineKey(line.Line)">
                                     <td class="cell-check">
                                         <input type="checkbox" checked="@State.IsTicked(line.Line)" data-title="Ticks the line, to move it with Move to."
                                                @onchange="Rows.Of<Batches, BatchLine, ChangeEventArgs>(line.Line, TickCell, static (page, l, e) => page.State!.Tick(l, e.Value is true))" />
@@ -119,7 +120,8 @@
 </div>
 
 @code {
-    // Each row's click, made once for it and kept with it (RowHandlers), never a lambda over the row on every drawing.
+    // Each row's click, made once for it and kept with it (RowHandlers), never a lambda over the row on every drawing. A batch's
+    // name is a button, so the keys reach it (j and k, f) and Enter or Space picks it: its click reaches the row's.
     private const string PickCell = "pick";
     private const string KitCell = "kit";
     private const string TickCell = "tick";
@@ -134,10 +136,41 @@
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
+    // What tells a kit line from the others, kept as it's read again after a move: its first stored line.
+    private static string LineKey(BatchLine line) => line.Targets is [var first, ..] ? $"{first.Kind}-{first.OwnerId}-{first.Position}" : $"item-{line.ItemId}";
+
+    // The move the cursor was last put back after.
+    private IReadOnlyList<BatchLine>? _regained;
+
+    // A moved line is drawn afresh in its new kit's table, and the cursor on it went with the old row: it goes on the line
+    // again (tinapayan.regainLine), unless it's on something else by now.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (State!.LastMoved is [var moved, ..] && !ReferenceEquals(State.LastMoved, _regained))
+        {
+            _regained = State.LastMoved;
+            try
+            {
+                await JS.InvokeVoidAsync("tinapayan.regainLine", $"tr[data-line='{LineKey(moved)}']");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page has gone, a reload taking it away.
+            }
+            catch (InvalidOperationException)
+            {
+                // A page drawn without a browser to call (a test's).
+            }
+        }
+    }
     protected override void OnInitialized()
     {
         base.OnInitialized();
         var state = State!;
+
+        // A move made on an earlier visit has had its cursor: this one doesn't take it.
+        _regained = state.LastMoved;
 
         // A kit renamed, reordered or deleted in Settings reaches the kits as Settings closes over them.
         AddSubscription(Settings.OnClosed(() => state.LoadCommand.ExecuteAsync()));

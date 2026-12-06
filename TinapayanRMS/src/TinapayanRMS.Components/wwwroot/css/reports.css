@@ -180,6 +180,23 @@
     cursor: pointer;
 }
 
+/* A batch's name: a button, so the keys reach it, drawn as the cell's text. */
+.batch-table button.row-pick {
+    width: 100%;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.batch-table button.row-pick:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: 2px;
+}
+
 .batch-table tbody tr.selected {
     background: var(--accent-soft);
 }

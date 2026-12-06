@@ -59,6 +59,15 @@ public class VimCommandLineTests
     }
 
     [Test]
+    [Arguments("mo dry", "dry")]
+    [Arguments("move  Dough Kit ", "Dough Kit")]
+    public void Move_takes_the_rest_of_the_line_as_the_kit(string line, string kit)
+    {
+        VimCommandLine.Parse(line, out var error).Should().Be(new VimCommand(VimCommandKind.Move, kit));
+        error.Should().BeEmpty();
+    }
+
+    [Test]
     [Arguments("", "Type a command")]
     [Arguments(":", "Type a command")]
     [Arguments("xyz", "Not a command: xyz")]

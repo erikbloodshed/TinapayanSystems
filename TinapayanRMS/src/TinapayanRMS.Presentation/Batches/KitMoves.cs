@@ -45,6 +45,36 @@ public static class KitMoves
     public static string Question(IReadOnlyList<BatchLine> shared, Kit? kit, Batch batch) =>
         $"Put {Listed(shared.Select(l => l.Name))} in {KitName(kit, batch)} for {Listed(batch.UsedBy)}?";
 
+    /// <summary>
+    /// The kit <paramref name="typed"/> names, as <c>:move</c> takes it: a kit's whole name, case aside, or the only one
+    /// starting so; "own" or the sub-recipe's name for the batch's own (null). <paramref name="error"/> says why none is.
+    /// </summary>
+    public static Kit? Named(string typed, IReadOnlyList<Kit> kits, Batch batch, out string? error)
+    {
+        error = null;
+        var name = typed.Trim();
+        if (kits.FirstOrDefault(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase)) is { } kit)
+        {
+            return kit;
+        }
+
+        if (string.Equals(name, "own", StringComparison.OrdinalIgnoreCase) || string.Equals(name, batch.SubRecipe.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        List<Kit> starting = [.. kits.Where(k => k.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase))];
+        if (starting.Count == 1)
+        {
+            return starting[0];
+        }
+
+        error = starting.Count == 0
+            ? $"No kit is named “{name}”. Type “own” for {KitName(null, batch)}."
+            : $"“{name}” could be {Listed(starting.Select(k => k.Name), "or")}.";
+        return null;
+    }
+
     /// <summary>A kit as a move names it: "Dry", or the batch's own as "Sweet Dough's own kit".</summary>
     public static string KitName(Kit? kit, Batch batch) => kit?.Name ?? $"{batch.SubRecipe.Name}'s own kit";
 
@@ -68,11 +98,11 @@ public static class KitMoves
         return $"{what} moved{fromKit} to {to}{inEveryBatch}{forEveryUse}.";
     }
 
-    /// <summary>"Ube Pandesal", "Ube Pandesal and Ube Roll", "Ube Bun, Ube Pandesal and Ube Roll".</summary>
-    private static string Listed(IEnumerable<string> names)
+    /// <summary>"Ube Pandesal", "Ube Pandesal and Ube Roll", "Ube Bun, Ube Pandesal and Ube Roll" (or "… or …").</summary>
+    private static string Listed(IEnumerable<string> names, string conjunction = "and")
     {
         List<string> all = [.. names];
-        return all.Count <= 1 ? string.Concat(all) : $"{string.Join(", ", all[..^1])} and {all[^1]}";
+        return all.Count <= 1 ? string.Concat(all) : $"{string.Join(", ", all[..^1])} {conjunction} {all[^1]}";
     }
 
     private static string ScreenOf(RecordKind kind) => kind switch

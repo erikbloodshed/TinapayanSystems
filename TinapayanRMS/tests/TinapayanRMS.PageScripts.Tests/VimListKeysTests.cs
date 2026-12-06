@@ -134,6 +134,105 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         (await page.EvaluateAsync<string[]>("window.pressed")).Should().Equal("ArrowDown", "ArrowUp", "ArrowRight", "Home", "End", "Enter", "Delete", "F2");
     }
 
+    // Batches' kit tables, one line group: a tick box and the Kit picker's look-alike on each line, and another table after.
+    private const string KitTables =
+        """
+        <span id="vim-mode" hidden></span>
+        <div class="app-page">
+            <table class="line-grid" data-line-group="kits"><tbody>
+                <tr><td><input type="checkbox" id="d0t"></td><td><input id="d0k" value="Dry"></td></tr>
+                <tr><td><input type="checkbox" id="d1t"></td><td><input id="d1k" value="Dry"></td></tr>
+            </tbody></table>
+            <table class="line-grid" data-line-group="kits"><tbody>
+                <tr><td><input type="checkbox" id="w0t"></td><td><input id="w0k" value="Wet"></td></tr>
+            </tbody></table>
+            <table class="line-grid" data-line-group="kits"><tbody>
+                <tr><td><input type="checkbox" id="o0t"></td><td><input id="o0k"></td></tr>
+                <tr><td><input type="checkbox" id="o1t"></td><td><input id="o1k"></td></tr>
+            </tbody></table>
+            <table class="line-grid"><tbody><tr><td><input id="other"></td></tr></tbody></table>
+        </div>
+        """;
+
+    [Test]
+    [Arguments("#d1k", "j", "w0k")]
+    [Arguments("#d1k", "jj", "o0k")]
+    [Arguments("#w0k", "k", "d1k")]
+    [Arguments("#o0k", "kk", "d1k")]
+    [Arguments("#w0k", "G", "o1k")]
+    [Arguments("#o1k", "gg", "d0k")]
+    [Arguments("#o1k", "j", "o1k")]
+    public async Task In_a_line_group_j_and_k_run_on_from_table_to_table_keeping_the_column(string from, string keys, string landsOn)
+    {
+        await using var page = await OpenAsync(KitTables);
+        await StopTypingInAsync(page, from);
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn, "the group's last line is as far as j goes: the table after isn't in it");
+    }
+
+    [Test]
+    public async Task A_line_drawn_afresh_in_another_table_gets_back_a_cursor_the_page_was_left_with()
+    {
+        await using var page = await OpenAsync(KitTables);
+        await StopTypingInAsync(page, "#d1k");
+        // As a move takes the line's row away, the cursor in it with it.
+        await page.EvaluateAsync("() => document.activeElement.blur()");
+
+        await page.EvaluateAsync("() => tinapayan.regainLine('tr:has(#w0t)')");
+
+        (await page.FocusedIdAsync()).Should().Be("w0t", "the line's first control");
+        (await ModeAsync(page)).Should().Be("NORMAL");
+        await page.Keyboard.TypeAsync("j");
+        (await page.FocusedIdAsync()).Should().Be("o0t", "j goes on from there");
+    }
+
+    [Test]
+    public async Task A_cursor_the_user_put_elsewhere_stays()
+    {
+        await using var page = await OpenAsync(KitTables);
+        await StopTypingInAsync(page, "#d0k");
+
+        await page.EvaluateAsync("() => tinapayan.regainLine('tr:has(#w0t)')");
+
+        (await page.FocusedIdAsync()).Should().Be("d0k");
+    }
+    [Test]
+    public async Task Space_ticks_a_lines_box()
+    {
+        await using var page = await OpenAsync(KitTables);
+        await StopTypingInAsync(page, "#d0k");
+        await page.Keyboard.TypeAsync("h");
+        (await page.FocusedIdAsync()).Should().Be("d0t");
+
+        await page.Keyboard.PressAsync(" ");
+
+        (await page.EvaluateAsync<bool>("document.getElementById('d0t').checked")).Should().BeTrue();
+        (await ModeAsync(page)).Should().Be("NORMAL");
+    }
+
+    [Test]
+    public async Task In_a_list_of_rows_to_pick_j_goes_down_its_pick_buttons_and_Enter_picks()
+    {
+        await using var page = await OpenAsync(
+            """
+            <span id="vim-mode" hidden></span>
+            <table class="line-grid"><tbody>
+                <tr data-name="Sweet Dough"><td><button type="button" class="row-pick" id="b0">Sweet Dough</button></td><td>8</td></tr>
+                <tr data-name="Ube Dough"><td><button type="button" class="row-pick" id="b1">Ube Dough</button></td><td>3</td></tr>
+            </tbody></table>
+            """);
+        // As Batches' rows pick their batch when clicked, the button's click reaching them.
+        await page.EvaluateAsync("() => document.querySelectorAll('tr').forEach(row => row.addEventListener('click', () => window.picked = row.dataset.name))");
+        await page.Page.FocusAsync("#b0");
+
+        await page.Keyboard.TypeAsync("j");
+        await page.Keyboard.PressAsync("Enter");
+
+        (await page.FocusedIdAsync()).Should().Be("b1");
+        (await page.EvaluateAsync<string>("window.picked")).Should().Be("Ube Dough");
+    }
     private async Task<ScriptPage> OpenAsync(string markup)
     {
         var page = await ScriptPage.OpenAsync(edge, markup);

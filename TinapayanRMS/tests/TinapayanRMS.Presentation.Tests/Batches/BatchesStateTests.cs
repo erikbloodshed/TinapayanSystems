@@ -169,6 +169,7 @@ public class BatchesStateTests
         state.ErrorMessage.Should().BeNull("a sub-recipe's line asks nothing: it's one record's, as on Sub-Recipes");
         editor.Moves.Should().Equal("Yeast to 1");
         state.SuccessMessage.Should().Be("Yeast moved from Sweet Dough's own kit to Dry, in Sweet Dough's 2 batches.");
+        state.LastMoved.Select(l => l.Name).Should().Equal(["Yeast"], "the page puts the cursor back on it");
         state.SelectedBatch.Should().BeSameAs(state.Batches[1], "the batch picked stays, read again");
     });
 
@@ -249,6 +250,7 @@ public class BatchesStateTests
         await state.MoveAsync([LineOf(state, "Yeast")], Dry);
 
         state.ErrorMessage.Should().Be("These lines were changed after Batches read them.");
+        state.LastMoved.Should().BeEmpty("nothing moved");
         state.SuccessMessage.Should().BeNull();
         LineOf(state, "Yeast").KitId.Should().Be(Wet.Id, "the screen read them again");
     });
