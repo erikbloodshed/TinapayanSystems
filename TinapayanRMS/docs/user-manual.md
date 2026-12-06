@@ -166,8 +166,8 @@ The column heading changes to show which one you're looking at. Only the grams a
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the record tabs you've shown, like a web browser. With Settings open, **Back** closes it and goes back a step on the screen under it. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
 - **Find** (the magnifier at the top right, before Back, or **Ctrl+K** from anywhere) looks up any raw material, sub-recipe or product by name and opens it on its own screen: in its tab if it's open already, otherwise in the preview tab. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Recipe or Product) and its category or role. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-recipe that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either. Changes you haven't saved on the screen you leave stay in their tab.
 - Changes made on one screen show up on another the next time you open it. What you change in Settings shows up on the screen under it as soon as you close Settings.
-- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-recipe or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each tab with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
-- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-recipe or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
+- **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-recipe or product open in a tab, or the batch on **Batches → Saved**, has changes you **haven't** saved, the app asks whether to save them first, for each with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
+- **Windows closing the app** (when you sign out, shut down or restart, or an installer updates or removes the app) works the same way. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-recipe, raw material or saved batch has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
 
 ### Signing in and locking
 
@@ -243,7 +243,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 - **j** and **k**: down and up. In a list or table that's a row. In a form, it's the next or previous field, like Tab and Shift+Tab.
 - **h** and **l**: left and right. In a table that's a cell. In the Raw Materials, Sub-Recipes and Products lists, **h** closes a folder and **l** opens it. In a field, they move the cursor.
 - **gg** and **G**: the first and last row.
-- On **Batches**, **j** and **k** run on from one kit's table into the next, keeping the column, and **gg** and **G** go to the first and last line of all the kits. In the list of batches, **j** and **k** move down and up the names, and **Enter** or **Space** lays the one under the cursor out. **Space** ticks a line's box, or a kit's. After a move, the cursor stays on the line that moved, in its new kit.
+- On **Batches**' Worked Out tab, **j** and **k** run on from one kit's table into the next, keeping the column, and **gg** and **G** go to the first and last line of all the kits. In the list of batches, **j** and **k** move down and up the names, and **Enter** or **Space** lays the one under the cursor out. **Space** ticks a line's box, or a kit's. After a move, the cursor stays on the line that moved, in its new kit.
 - **0** and **$**: the first and last column of a table, or the start and end of a field.
 - **J** and **K**: leave the list or table, for the control after it or before it.
 - **gt** and **gT**: the next and previous screen down the activity bar, round from the last to the first. With Settings open, they move through its tabs instead.
@@ -283,7 +283,7 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 - **:delete** deletes the one open, asking first.
 - **:e** and a name opens the one whose name matches. For example, **:e pandesal** opens Pandesal on the Products screen.
 - **:revert** throws away a product's changes since the last Save.
-- **:move** and a kit moves the lines ticked on **Batches** into it, as **Move to** does: **:move dry**, or **:move own** for the batch's own kit. The start of a kit's name will do when only one starts so.
+- **:move** and a kit moves the lines ticked on **Batches**' Worked Out tab into it, as **Move to** does: **:move dry**, or **:move own** for the batch's own kit. The start of a kit's name will do when only one starts so.
 - **:raw**, **:sub**, **:products**, **:batches**, **:reports** and **:simulator** switch screens. **:print** opens the Print window on the product of the Products tab showing, as its **Print** button does.
 - **:settings** opens Settings. While it's open, **:w**, **:new**, **:delete**, **:e**, **:revert** and **:move** do nothing to the screen under it, and **:print** asks you to close Settings first.
 - **:help** lists every key.
@@ -1794,11 +1794,11 @@ In the **logs** folder of the app's data folder, *%LocalAppData%\TinapayanRMS\Ma
 
 ## 15. Batches and kit sheets
 
-Open **Batches** from the activity bar, under Products, or type **:batches** with the Vim keys on. It shows what's saved, and the one thing it changes is which kit a line goes in (see [Moving a line to another kit](#moving-a-line-to-another-kit) below): never a recipe's ingredients, grams or costs.
+Open **Batches** from the activity bar, under Products, or type **:batches** with the Vim keys on. It has two tabs along the top. **Worked Out** shows every batch the products make, worked out from the recipes each time it's shown; the one thing it changes is which kit a line goes in (see [Moving a line to another kit](#moving-a-line-to-another-kit) below). **Saved** keeps batches you name yourself (see [Saved batches](#saved-batches) below). Neither changes a recipe's ingredients, grams or costs.
 
 **A batch** is a sub-recipe as the products make it: the sub-recipe, with what a product puts in on top of it, its add-ins and the lines that are its other sections. The products that put in the same, at the same grams, share a batch. So *Plain Pandesal* and *Ensaymada*, linking *Sweet Dough* as it is, share **Sweet Dough**, and *Ube Pandesal*, which adds 20 g of Ube Flavour, makes **Sweet Dough + Ube Flavour**. Two batches with the same add-ins at other grams have the grams in their names. A made ingredient's sub-recipe is a batch too, listed for it as *Butter Icing (in-house ingredient)*, each of its add-ins in the kit picked for it on Raw Materials. A sub-recipe nothing uses, and a packaging set, isn't one.
 
-**The list** on the left has every batch, by role in Settings → Roles' order, then by sub-recipe, each sub-recipe's plain batch first, with how many products make it. Click one to lay it out on the right. The screen opens on the first, or on the one you had picked.
+**The list** on Worked Out's left has every batch, by role in Settings → Roles' order, then by sub-recipe, each sub-recipe's plain batch first, with how many products make it. Click one to lay it out on the right. The screen opens on the first, or on the one you had picked.
 
 **The kits** on the right are a table for each kit the batch's lines go in, in Settings → Kits' order, then the batch's own kit, named after its sub-recipe, last: each line's tick box (for **Move to**, below), its **Per Batch (g)**, its **Total (g)** for the number in **Batches** (1 to start with; it's never saved, and anything above 0 works, 2.5 included), and its **Kit**. The kit of each line is the one picked for it here, or in its **Kit** column on Sub-Recipes, in the product's section form for an add-in or another section's line, or on Raw Materials for a made ingredient's add-in (see [Kits](#kits)).
 
@@ -1822,3 +1822,23 @@ A kit moves no cost and records no version in a product's History.
 
 A kit renamed, reordered or deleted in Settings shows here as Settings closes.
 
+### Saved batches
+
+A saved batch is a mix you make the same way every time, with a name of your own: one recipe, how many times over you mix it, and the products (or made ingredients) that share the dough. You mix it once and divide it; each product then puts its own add-ins into its share. So **Morning Sweet Dough** might be 2.5 × *Sweet Dough*, shared by *Pandesal* and *Ube Pandesal*. Saved batches are what working out the batches from sales orders will use, once that comes. They don't change what **Worked Out** shows, and Worked Out doesn't change them.
+
+**The list** on the left has the saved batches by name, with the recipe and how many products share each. Click one to show it in the form on the right; **New** starts a blank one.
+
+**The form**:
+
+- **Name**: what the batch is called. No two saved batches can share a name. Left empty, picking the recipe fills in its name.
+- **Recipe**: the sub-recipe the batch mixes, picked from those a product or made ingredient uses. It's fixed once the batch is saved: for another recipe, start a new batch.
+- **Size**: how many times the recipe one batch is. 2.5 mixes each of the recipe's lines 2.5 times over.
+- **Shares**: everything that uses the recipe, each with a tick box. Tick the products that share this batch. A product shares one saved batch of a recipe at most, so one already in another shows its name (*in Morning Sweet Dough*) and can't be ticked here. One the batch was saved with that no longer uses the recipe (it was linked to another since) shows *doesn't use it now*: untick it and save, as the batch can't be saved with it.
+
+**Save** saves the form; it's offered only while there's something to save. **Delete** asks, then deletes the saved batch, never its recipe or products. Clicking another batch or **New** with changes not saved asks first: **Yes** saves them, **No** throws them away, **Cancel** stays. Closing the window asks too. If the batch was saved on another computer after you opened it, Save says so and shows it as it is now; make your changes again.
+
+**Under the form**, the batch is laid out as it stands, saved or not: a table for each kit of the recipe's lines, for the size and the number in **Batches** (1 to start with, never saved), then a table for each product that puts something in on top, with its add-ins and their kits, *per so much of the recipe taken*: "Ube Pandesal: per 1,700.0 g of Sweet Dough taken, Ube Flavour 20.0 g". How much each product takes is for its orders to say. The kits are moved on **Worked Out**, not here.
+
+**Print Kit Sheet** prints the same: the recipe's kits with a **Weighed** column, then each product's add-ins.
+
+With the Vim keys on, **:w** saves the saved batch, **:new** starts one, **:delete** deletes it, and **:e** *name* shows the one whose name matches.

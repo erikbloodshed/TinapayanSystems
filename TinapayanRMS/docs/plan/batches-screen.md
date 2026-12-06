@@ -9,8 +9,9 @@ The shop mixes a sub-recipe once for every product that uses it the same way, th
 into kits ahead of mixing: Dry, Wet, Main, and a kit of the batch's own for the rest, so a filling or a topping is one
 kit with nothing to set up. The screen shows those batches and lays the one picked out in its kits for as many batches
 as typed, to print as a kit sheet; a line's kit can be picked there too, saved at once through to the recipe lines it
-stands for. RMS owns the kits as recipe data; planning how many batches to make is another app's,
-which can read the kits through the Recipe API (`/kits`, and a `kitId` on each line).
+stands for. RMS owns the kits as recipe data, and the batches saved by name (its Saved tab), which Sales Order consolidation will
+work out how many of to make, in RMS too (the user's, 2026-12-07); the shop's other apps can read the kits through the
+Recipe API (`/kits`, and a `kitId` on each line).
 
 ## The rules (`BatchRules`, ApplicationCore)
 
@@ -94,7 +95,7 @@ stays beside them, unlinked (the user's, 2026-12-07).
   clears them, as picking another batch does); `TickKit` is a kit heading's box, ticked when all its lines are.
   `MoveCommand` runs `MoveAsync` on the ticked lines, in the batch's order, into `MoveTarget` (kept by id across
   reads): one question, one save, one message ("3 lines moved to Dry.").
-- **`Batches.razor`** draws the list beside the picked batch's kits; a row's click, a kit line's tick box (a plain
+- **`Batches/Batches.razor`** is two tabs in an `SfTab`, Worked Out and Saved, each content drawn afresh as its tab is picked (`ContentLoad.Dynamic`), so each reads again as a screen does on each visit, and the one showing is the one the Vim keys run on (each tab a `ScreenBase` of its own). **`SavedBatches.razor`** draws `SavedBatchesState`: the list beside the form (a `TextField`, a `PickField` of the recipes for a new batch, its name shown for a saved one, a `NumberField` for the size), the shares as plain tick boxes (one held elsewhere disabled), then the kits read-only (no Kit column: kits are moved on Worked Out) and a table per share with extras. Its rows' handlers are made once and kept with the row (`RowHandlers`, a share's by its `BatchMember`). **`WorkedOutBatches.razor`** draws the list beside the picked batch's kits; a row's click, a kit line's tick box (a plain
   checkbox, as the Base column's, which the line keys reach) and its Kit picker (a deferred `PickField`, empty for the
   batch's own kit) are made once and kept with the row (`RowHandlers`), the kit lines keyed by their `BatchLine`. Move
   to's picker is deferred too: a live combo box from the first drawing calls its script, which bUnit's JS interop
@@ -110,4 +111,5 @@ stays beside them, unlinked (the user's, 2026-12-07).
 
 ## Not done yet
 
-- Planning: how many batches to make is another app's.
+- **Sales Order consolidation**, in RMS (the user's, 2026-12-07, reversing 2026-10-31's planning in another app): the
+  products ordered, consolidated, give how many of each saved batch to make, and each share's size. Not designed yet.

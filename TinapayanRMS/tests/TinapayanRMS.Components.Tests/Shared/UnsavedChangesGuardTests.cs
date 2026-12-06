@@ -120,7 +120,7 @@ public class UnsavedChangesGuardTests
         app.KeepsWindowOpen.Should().BeNull("the form has nothing unsaved");
 
         form.HasUnsavedChanges = true;
-        app.KeepsWindowOpen.Should().Be("A product, sub-recipe or raw material has changes you haven't saved.");
+        app.KeepsWindowOpen.Should().Be("A product, sub-recipe, raw material or saved batch has changes you haven't saved.");
 
         busy.KeepsWindowOpen = "A restore is running, and closing now would cut it short.";
         app.KeepsWindowOpen.Should().Be("A restore is running, and closing now would cut it short.");

@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanRMS.ApplicationCore.Rules;
-using TinapayanRMS.Components.Pages;
+using TinapayanRMS.Components.Pages.Batches;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.UseCases.Batches;
@@ -34,7 +34,7 @@ public class BatchesTests
     {
         await using var context = NewContext();
 
-        var page = context.Render<Batches>();
+        var page = context.Render<WorkedOutBatches>();
 
         await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
         page.FindAll(".batch-table tbody tr td:first-child").Select(c => c.TextContent).Should().Equal("Sweet Dough", "Sweet Dough + Ube Flavour");
@@ -46,7 +46,7 @@ public class BatchesTests
     public async Task A_batch_picked_shows_its_kits_with_its_add_in_in_the_batch_s_own()
     {
         await using var context = NewContext();
-        var page = context.Render<Batches>();
+        var page = context.Render<WorkedOutBatches>();
         await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
 
         await page.FindAll(".batch-table tbody tr")[1].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
@@ -59,7 +59,7 @@ public class BatchesTests
     public async Task Each_line_has_a_kit_picker_showing_its_kit_or_the_batch_s_own()
     {
         await using var context = NewContext();
-        var page = context.Render<Batches>();
+        var page = context.Render<WorkedOutBatches>();
         await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
 
         var pickers = page.FindAll(".kit-lines tbody .deferred-pick input");
@@ -73,7 +73,7 @@ public class BatchesTests
     public async Task A_kit_s_heading_ticks_its_lines_and_Move_counts_them()
     {
         await using var context = NewContext();
-        var page = context.Render<Batches>();
+        var page = context.Render<WorkedOutBatches>();
         await page.WaitForAssertionAsync(() => page.FindAll(".batch-table tbody tr").Should().HaveCount(2));
         page.Find(".kit-move .caption").TextContent.Should().Be("Tick the lines to move.");
         page.Find(".kit-move button").HasAttribute("disabled").Should().BeTrue("nothing is ticked");
@@ -95,7 +95,7 @@ public class BatchesTests
     {
         await using var context = NewContext();
 
-        var left = context.ShowAndLeave<Batches>();
+        var left = context.ShowAndLeave<WorkedOutBatches>();
 
         left.IsCollected().Should().BeTrue("the screen state outlives every visit to its screen, and must hold on to none of them");
     }

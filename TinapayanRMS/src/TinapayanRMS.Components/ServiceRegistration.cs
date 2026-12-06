@@ -213,6 +213,10 @@ public static class ServiceRegistration
         services.AddSingleton<IProductionBatchEditor, ProductionBatchEditor>();
         services.AddSingleton<IBatchKitEditor, BatchKitEditor>();
         services.AddScoped<BatchesState>();
+
+        // The Saved tab's form, which the window asks about as it closes, as it does a record view's tabs.
+        services.AddScoped<SavedBatchesState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SavedBatchesState>());
     }
 
     /// <summary>

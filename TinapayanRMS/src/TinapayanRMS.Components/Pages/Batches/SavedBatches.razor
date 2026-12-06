@@ -1,0 +1,191 @@
+@using TinapayanRMS.ApplicationCore.Rules
+@using TinapayanRMS.Components.Pages.Settings
+@using TinapayanRMS.Components.Printing
+@using TinapayanRMS.UseCases.Batches
+@inherits ScreenBase<SavedBatchesState>
+@inject PrintPreviews Previews
+@inject PrintPage PageSetup
+@inject SettingsSections Settings
+
+@* Batches' Saved tab: the batches saved by name, and a form for the one picked or a new one. A batch is a recipe mixed so
+   many times over and divided among the products and made ingredients ticked, each putting its own add-ins into its
+   share. Under the form it's laid out as it stands: the recipe's lines in their kits for as many batches as typed, then
+   what each member puts in on top, per so much of the recipe taken. The kits are moved on Worked Out, not here.
+   Print Kit Sheet prints it. *@
+<div class="batches-screen saved-batches">
+    <section class="batches-pane batches-list">
+        <div class="report-heading">
+            <h2 class="section-header">Saved Batches</h2>
+            <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" Tooltip="Starts a new saved batch." />
+        </div>
+        <p class="caption">Batches saved by name: a recipe and the products that share it.</p>
+        <div class="scroll-box">
+            <table class="line-grid batch-table saved-batch-table">
+                <thead><tr><th>Batch</th><th>Recipe</th><th class="col-number">Shares</th></tr></thead>
+                <tbody>
+                    @foreach (var batch in State.Batches)
+                    {
+                        <tr @key="batch.Id" class="@(batch.Id == State.SelectedBatch?.Id ? "selected" : null)" @onclick="Rows.Of<SavedBatches, SavedBatch, MouseEventArgs>(batch, PickCell, static (page, b, e) => page.Pick(b))">
+                            <td><button type="button" class="row-pick cell-text">@batch.Name</button></td>
+                            <td><span class="cell-text">@batch.Recipe.Name</span></td>
+                            <td class="cell-number">@batch.Members.Count</td>
+                        </tr>
+                    }
+                    @if (State.Batches.Count == 0)
+                    {
+                        <tr><td colspan="3"><span class="cell-text muted">No batch is saved yet. New starts one.</span></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="batches-pane batch-kits">
+        <div class="report-heading">
+            <h2 class="section-header">@(State.IsNew ? "New Batch" : State.SelectedBatch!.Name)</h2>
+            <div class="button-row">
+                <CommandButton Command="State.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" Tooltip="Saves the batch: its name, recipe, size and shares." />
+                <CommandButton Command="State.DeleteCommand" Icon="AppIcon.Delete" Label="Delete" Tooltip="Deletes the saved batch. Its recipe and products stay as they are." />
+            </div>
+        </div>
+        <div class="scroll-box">
+            <div class="saved-batch-form">
+                <label class="field-label" for="saved-batch-name">Name</label>
+                <TextField ID="saved-batch-name" Value="@State.Name" ValueChanged="SetName" Placeholder="@State.RecipeName" Tooltip="What the batch is called. No two saved batches share a name." />
+
+                <label class="field-label" for="saved-batch-recipe">Recipe</label>
+                @if (State.IsNew)
+                {
+                    <PickField TItem="BatchRecipe" ID="saved-batch-recipe" Items="State.Recipes" TextOf="RecipeText" Value="State.PickedRecipe" ValueChanged="PickRecipe"
+                               Placeholder="Pick the recipe" PopupWidth="260px" Tooltip="The sub-recipe the batch mixes once and divides. Fixed once the batch is saved." />
+                }
+                else
+                {
+                    <span class="field-value" data-title="Fixed once the batch is saved. For another recipe, start a new batch.">@State.RecipeName</span>
+                }
+
+                <label class="field-label" for="saved-batch-multiplier">Size</label>
+                <NumberField ID="saved-batch-multiplier" TValue="decimal?" Value="State.Multiplier" ValueChanged="SetMultiplier" Format="#,0.####" Min="0" Suffix="×" CssClass="batch-count"
+                             Tooltip="How many times the recipe one batch is: 2.5 mixes each of its lines 2.5 times over." />
+            </div>
+
+            <h3 class="kit-name">Shares</h3>
+            @{ var choices = State.MemberChoices; }
+            <table class="line-grid member-choices">
+                <tbody>
+                    @foreach (var choice in choices)
+                    {
+                        <tr @key="choice.Member.Owner" class="@(choice.IsStale ? "stale" : null)">
+                            <td class="cell-check">
+                                <input type="checkbox" checked="@choice.IsTicked" disabled="@(choice.HeldBy is not null)"
+                                       data-title="@(choice.HeldBy is { } heldBy ? $"In {heldBy}. A product or ingredient shares one saved batch of a recipe." : "Ticks it to share the batch.")"
+                                       @onchange="Rows.Of<SavedBatches, BatchMember, ChangeEventArgs>(choice.Member, TickCell, static (page, m, e) => page.State!.Tick(m.Owner, e.Value is true))" />
+                            </td>
+                            <td><span class="cell-text">@choice.Member.Name</span></td>
+                            <td><span class="cell-text muted">@(choice.HeldBy is { } held ? $"in {held}" : choice.IsStale ? "doesn't use it now" : null)</span></td>
+                        </tr>
+                    }
+                    @if (choices.Count == 0)
+                    {
+                        <tr><td colspan="3"><span class="cell-text muted">@(State.PickedRecipe is null && State.IsNew ? "Pick the recipe to see what uses it." : "Nothing uses this recipe now.")</span></td></tr>
+                    }
+                </tbody>
+            </table>
+
+            @if (State.Layout is { } layout)
+            {
+                <div class="report-heading kits-heading">
+                    <h3 class="kit-name">Kits</h3>
+                    <div class="button-row">
+                        <span class="field-label">Batches</span>
+                        <NumberField ID="saved-batch-count" TValue="decimal?" @bind-Value="State.BatchCount" Format="#,0.##" Min="0" CssClass="batch-count"
+                                     Tooltip="How many batches to weigh out for. The kits' totals follow; nothing is saved." />
+                        <CommandButton Command="State.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
+                                       Tooltip="Prints the recipe's kits for this many batches, then what each share puts in on top." />
+                    </div>
+                </div>
+                @foreach (var warning in State.Warnings)
+                {
+                    <p class="caption batch-warning">@warning</p>
+                }
+                @foreach (var kit in layout.Kits)
+                {
+                    <h4 class="kit-name kit-heading" @key="kit.Kit?.Id ?? 0">@State.KitNameOf(kit.Kit)</h4>
+                    <table class="line-grid kit-lines">
+                        <thead><tr><th>Ingredient</th><th class="col-number">Per Batch (g)</th><th class="col-number">Total (g)</th></tr></thead>
+                        <tbody>
+                            @foreach (var line in kit.Lines)
+                            {
+                                <tr @key="line.Line">
+                                    <td><span class="cell-text">@line.Line.Name</span></td>
+                                    <td class="cell-number">@((line.Total / State.BatchCount!.Value).ToString("N1"))</td>
+                                    <td class="cell-number">@line.Total.ToString("N1")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                @foreach (var share in layout.Shares.Where(s => s.Extras.Count > 0))
+                {
+                    <h4 class="kit-name kit-heading share-heading" @key="share.Owner">@share.Name <span class="caption">@State.ShareCaption</span></h4>
+                    <table class="line-grid kit-lines share-lines">
+                        <thead><tr><th>Ingredient</th><th class="col-number">Grams</th><th class="col-kit">Kit</th></tr></thead>
+                        <tbody>
+                            @foreach (var extra in share.Extras)
+                            {
+                                <tr @key="extra">
+                                    <td><span class="cell-text">@extra.Name</span></td>
+                                    <td class="cell-number">@extra.Grams.ToString("N1")</td>
+                                    <td><span class="cell-text">@State.KitNameOf(State.Kits.FirstOrDefault(k => k.Id == extra.KitId))</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+            else
+            {
+                <p class="caption muted">@(State.PickedRecipe is null && State.IsNew ? "Pick the recipe to lay the batch out." : "Type the size and how many batches, more than 0.")</p>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    // Each row's handlers, made once for it and kept with it (RowHandlers). A batch's name is a button, so the keys reach
+    // it and Enter or Space picks it: its click reaches the row's.
+    private const string PickCell = "pick";
+    private const string TickCell = "tick";
+    private RowHandlers? _rows;
+    private RowHandlers Rows => _rows ??= new(this);
+
+    private static string RecipeText(BatchRecipe recipe) => $"{recipe.Recipe.Name} ({recipe.Recipe.RoleName})";
+
+    // A row's click: the batch into the form, once its changes have been asked about (a task the state runs safely).
+    private void Pick(SavedBatch batch) => _ = State!.PickAsync(batch);
+
+    private void SetName(string name) => State!.Name = name;
+
+    private void PickRecipe(BatchRecipe? recipe) => State!.PickRecipe(recipe);
+
+    private void SetMultiplier(decimal? multiplier) => State!.Multiplier = multiplier;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var state = State!;
+
+        // A kit renamed, reordered or deleted in Settings reaches the kits as Settings closes over them.
+        AddSubscription(Settings.OnClosed(() => state.LoadCommand.ExecuteAsync()));
+
+        // Print Kit Sheet: the Print dialog over the screen, on Settings → Printing's page as it's saved now.
+        AddSubscription(state.ShowPrint.RegisterHandler(async interaction =>
+        {
+            await PageSetup.RefreshAsync(CancellationToken.None);
+            Previews.ShowTables(interaction.Input);
+            interaction.SetOutput(System.Reactive.Unit.Default);
+        }));
+    }
+}

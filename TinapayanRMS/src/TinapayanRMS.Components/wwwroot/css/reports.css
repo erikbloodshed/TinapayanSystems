@@ -100,12 +100,30 @@
     overflow: auto;
 }
 
-/* Batches: the list at the left, the picked batch's kits beside it. */
-.batches-screen {
+/* Batches: two tabs, Worked Out and Saved, in a card; in each the list at the left, the picked batch beside it. */
+.batches-card {
     flex: 1;
+    min-height: 0;
+}
+
+.batches-tabs.e-tab > .e-tab-header {
+    order: -1;
+}
+
+.batches-screen {
+    height: 100%;
     min-height: 0;
     display: flex;
     gap: 4px;
+}
+
+.batches-pane {
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.batches-list {
+    border-right: 1px solid var(--card-border);
 }
 
 .batches-list {
@@ -214,3 +232,43 @@
     font-size: 14px;
     font-weight: 600;
 }
+
+/* The Saved tab's form: a label beside each field. */
+.saved-batch-form {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 360px);
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 16px;
+}
+
+.saved-batch-form .field-value {
+    padding: 0 8px;
+}
+
+.member-choices {
+    max-width: 640px;
+    margin: 4px 0 16px;
+}
+
+.member-choices tr.stale .cell-text {
+    color: #a86a0f; /* as a warning: it no longer uses the recipe */
+}
+
+.kits-heading {
+    margin-top: 8px;
+}
+
+.share-heading {
+    align-items: baseline;
+}
+
+.share-heading .caption {
+    margin: 0 0 0 8px;
+    font-weight: normal;
+}
+
+.share-lines th.col-kit {
+    width: 240px;
+}
+

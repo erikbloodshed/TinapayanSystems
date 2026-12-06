@@ -1,4 +1,3 @@
-@page "/batches"
 @using TinapayanRMS.ApplicationCore.Rules
 @using TinapayanRMS.Components.Pages.Settings
 @using TinapayanRMS.Components.Printing
@@ -8,15 +7,13 @@
 @inject SettingsSections Settings
 @inject IJSRuntime JS
 
-<PageTitle>Batches · TinapayanRMS</PageTitle>
-
-@* Batches: every batch the products and made ingredients make, a sub-recipe with what they put in on top (add-ins, and
+@* Batches' Worked Out tab: every batch the products and made ingredients make, a sub-recipe with what they put in on top (add-ins, and
    lines that are other sections), the products that put in the same sharing one. Picking one lays it out in its kits for
    as many batches as typed: each line goes whole into the kit picked for it, here or on the screen it lives on, the rest
    into the batch's own, named after its sub-recipe, last. A kit picked here is saved at once, for a line or for the lines
    ticked (Move to). Print Kit Sheet prints the kits, a table for each. *@
 <div class="batches-screen">
-    <section class="card batches-list">
+    <section class="batches-pane batches-list">
         <h2 class="section-header">Batches</h2>
         <p class="caption">Each sub-recipe the products use, and each mix of it with add-ins or other sections, with how many products make it.</p>
         <div class="scroll-box">
@@ -25,7 +22,7 @@
                 <tbody>
                     @foreach (var batch in State!.Batches)
                     {
-                        <tr @key="batch.Key" class="@(ReferenceEquals(batch, State.SelectedBatch) ? "selected" : null)" @onclick="Rows.Of<Batches, Batch, MouseEventArgs>(batch, PickCell, static (page, b, _) => page.State!.SelectedBatch = b)">
+                        <tr @key="batch.Key" class="@(ReferenceEquals(batch, State.SelectedBatch) ? "selected" : null)" @onclick="Rows.Of<WorkedOutBatches, Batch, MouseEventArgs>(batch, PickCell, static (page, b, _) => page.State!.SelectedBatch = b)">
                             <td><button type="button" class="row-pick cell-text">@batch.Name</button></td>
                             <td class="cell-number">@batch.UsedBy.Count</td>
                         </tr>
@@ -39,7 +36,7 @@
         </div>
     </section>
 
-    <section class="card batch-kits">
+    <section class="batches-pane batch-kits">
         @if (State.SelectedBatch is { } picked)
         {
             <div class="report-heading">
@@ -72,7 +69,7 @@
                 {
                     <div class="kit-heading" @key="kit.Kit?.Id ?? 0">
                         <input type="checkbox" class="kit-tick" checked="@State.IsKitTicked(kit)" data-title="Ticks every line of this kit, to move them with Move to."
-                               @onchange="Rows.Of<Batches, KitGroup<ScaledBatchLine>, ChangeEventArgs>(kit, TickCell, static (page, k, e) => page.State!.TickKit(k, e.Value is true))" />
+                               @onchange="Rows.Of<WorkedOutBatches, KitGroup<ScaledBatchLine>, ChangeEventArgs>(kit, TickCell, static (page, k, e) => page.State!.TickKit(k, e.Value is true))" />
                         <h3 class="kit-name">@State.KitNameOf(kit)</h3>
                     </div>
                     <table class="line-grid kit-lines" data-line-group="batch-kits">
@@ -91,7 +88,7 @@
                                 <tr @key="line.Line" data-line="@LineKey(line.Line)">
                                     <td class="cell-check">
                                         <input type="checkbox" checked="@State.IsTicked(line.Line)" data-title="Ticks the line, to move it with Move to."
-                                               @onchange="Rows.Of<Batches, BatchLine, ChangeEventArgs>(line.Line, TickCell, static (page, l, e) => page.State!.Tick(l, e.Value is true))" />
+                                               @onchange="Rows.Of<WorkedOutBatches, BatchLine, ChangeEventArgs>(line.Line, TickCell, static (page, l, e) => page.State!.Tick(l, e.Value is true))" />
                                     </td>
                                     <td><span class="cell-text">@line.Line.Name</span></td>
                                     <td class="cell-number">@line.Line.Grams.ToString("N1")</td>
@@ -99,7 +96,7 @@
                                     <td>
                                         <PickField TItem="Kit" Items="State.Kits" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" Placeholder="Own kit" PopupWidth="200px"
                                                    Tooltip="@KitTooltip(picked)" Value="kit.Kit"
-                                                   ValueChanged="@(Rows.Of<Batches, BatchLine, Kit?>(line.Line, KitCell, static (page, l, k) => page.Move(l, k)))" />
+                                                   ValueChanged="@(Rows.Of<WorkedOutBatches, BatchLine, Kit?>(line.Line, KitCell, static (page, l, k) => page.Move(l, k)))" />
                                     </td>
                                 </tr>
                             }
