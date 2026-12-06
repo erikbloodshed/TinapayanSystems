@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("4d3667cb-ce14-403b-93f1-5844a5bf9c93"), entityTypeCount: 31)
+        : base(skipDetectChanges: false, modelId: new Guid("70a72193-3b99-48fe-91b5-6961ba3e0192"), entityTypeCount: 33)
     {
     }
 
@@ -36,6 +36,8 @@ public partial class TinapayanRMSDbContextModel
         var productTag = ProductTagEntityType.Create(this);
         var productTagLink = ProductTagLinkEntityType.Create(this);
         var productVersion = ProductVersionEntityType.Create(this);
+        var productionBatch = ProductionBatchEntityType.Create(this);
+        var productionBatchMember = ProductionBatchMemberEntityType.Create(this);
         var rawMaterial = RawMaterialEntityType.Create(this);
         var rawMaterialBrandPrice = RawMaterialBrandPriceEntityType.Create(this);
         var rawMaterialCategory = RawMaterialCategoryEntityType.Create(this);
@@ -72,6 +74,10 @@ public partial class TinapayanRMSDbContextModel
         ProductTagLinkEntityType.CreateForeignKey1(productTagLink, product);
         ProductTagLinkEntityType.CreateForeignKey2(productTagLink, productTag);
         ProductVersionEntityType.CreateForeignKey1(productVersion, product);
+        ProductionBatchEntityType.CreateForeignKey1(productionBatch, subRecipe);
+        ProductionBatchMemberEntityType.CreateForeignKey1(productionBatchMember, rawMaterial);
+        ProductionBatchMemberEntityType.CreateForeignKey2(productionBatchMember, product);
+        ProductionBatchMemberEntityType.CreateForeignKey3(productionBatchMember, productionBatch);
         RawMaterialEntityType.CreateForeignKey1(rawMaterial, unitOfMeasure);
         RawMaterialEntityType.CreateForeignKey2(rawMaterial, rawMaterialCategory);
         RawMaterialEntityType.CreateForeignKey3(rawMaterial, rawMaterial);
@@ -118,6 +124,8 @@ public partial class TinapayanRMSDbContextModel
         ProductTagEntityType.CreateAnnotations(productTag);
         ProductTagLinkEntityType.CreateAnnotations(productTagLink);
         ProductVersionEntityType.CreateAnnotations(productVersion);
+        ProductionBatchEntityType.CreateAnnotations(productionBatch);
+        ProductionBatchMemberEntityType.CreateAnnotations(productionBatchMember);
         RawMaterialEntityType.CreateAnnotations(rawMaterial);
         RawMaterialBrandPriceEntityType.CreateAnnotations(rawMaterialBrandPrice);
         RawMaterialCategoryEntityType.CreateAnnotations(rawMaterialCategory);

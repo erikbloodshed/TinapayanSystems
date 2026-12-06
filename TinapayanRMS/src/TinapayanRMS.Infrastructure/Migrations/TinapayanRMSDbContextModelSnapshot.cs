@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206013845_DropAllergensAndTolerance";
+    public override string LastMigrationId => "20261206215615_ProductionBatches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -953,6 +953,109 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("product_versions", t =>
                     {
                         t.HasCheckConstraint("CK_ProductVersions_Number", "number >= 1");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductionBatch", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Multiplier")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("multiplier");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SubRecipeId")
+                    .HasColumnType("integer")
+                    .HasColumnName("sub_recipe_id");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_production_batches");
+
+                b.HasAlternateKey("Id", "SubRecipeId")
+                    .HasName("ak_production_batches_id_sub_recipe_id");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_batches_name");
+
+                b.HasIndex("SubRecipeId")
+                    .HasDatabaseName("ix_production_batches_sub_recipe_id");
+
+                b.ToTable("production_batches", t =>
+                    {
+                        t.HasCheckConstraint("CK_ProductionBatches_Multiplier", "multiplier > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductionBatchMember", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int?>("MadeIngredientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("made_ingredient_id");
+
+                b.Property<int?>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<int>("ProductionBatchId")
+                    .HasColumnType("integer")
+                    .HasColumnName("production_batch_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<int>("SubRecipeId")
+                    .HasColumnType("integer")
+                    .HasColumnName("sub_recipe_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_production_batch_members");
+
+                b.HasIndex("MadeIngredientId")
+                    .HasDatabaseName("ix_production_batch_members_made_ingredient_id");
+
+                b.HasIndex("ProductId")
+                    .HasDatabaseName("ix_production_batch_members_product_id");
+
+                b.HasIndex("ProductionBatchId", "SubRecipeId")
+                    .HasDatabaseName("ix_production_batch_members_production_batch_id_sub_recipe_id");
+
+                b.HasIndex("SubRecipeId", "MadeIngredientId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_batch_members_sub_recipe_id_made_ingredient_id");
+
+                b.HasIndex("SubRecipeId", "ProductId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_batch_members_sub_recipe_id_product_id");
+
+                b.ToTable("production_batch_members", t =>
+                    {
+                        t.HasCheckConstraint("CK_ProductionBatchMembers_OneKind", "(product_id IS NULL) <> (made_ingredient_id IS NULL)");
                     });
             });
 
@@ -1928,6 +2031,43 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Product");
             });
 
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductionBatch", b =>
+            {
+                b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
+                    .WithMany()
+                    .HasForeignKey("SubRecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_production_batches_sub_recipes_sub_recipe_id");
+
+                b.Navigation("SubRecipe");
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductionBatchMember", b =>
+            {
+                b.HasOne("TinapayanRMS.Domain.Entities.RawMaterial", null)
+                    .WithMany()
+                    .HasForeignKey("MadeIngredientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_production_batch_members_raw_materials_made_ingredient_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_production_batch_members_products_product_id");
+
+                b.HasOne("TinapayanRMS.Domain.Entities.ProductionBatch", "ProductionBatch")
+                    .WithMany("Members")
+                    .HasForeignKey("ProductionBatchId", "SubRecipeId")
+                    .HasPrincipalKey("Id", "SubRecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_production_batch_members_production_batches_production_batc");
+
+                b.Navigation("ProductionBatch");
+            });
+
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.RawMaterial", b =>
             {
                 b.HasOne("TinapayanRMS.Domain.Entities.UnitOfMeasure", "BaseUnit")
@@ -2169,6 +2309,11 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.PriceScenario", b =>
             {
                 b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.ProductionBatch", b =>
+            {
+                b.Navigation("Members");
             });
 #pragma warning restore 612, 618
     }

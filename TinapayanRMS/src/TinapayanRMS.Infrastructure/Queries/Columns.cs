@@ -62,6 +62,8 @@ internal static class Columns
         [typeof(ProductVersion)] = ["id", "product_id", "number", "saved_at", "note", "content"],
         [typeof(PriceScenario)] = ["id", "name", "saved_at"],
         [typeof(PriceScenarioLine)] = ["id", "price_scenario_id", "raw_material_id", "change_percent", "new_price", "sort_order"],
+        [typeof(ProductionBatch)] = ["id", "name", "sub_recipe_id", "multiplier", "updated_at"],
+        [typeof(ProductionBatchMember)] = ["id", "production_batch_id", "sub_recipe_id", "product_id", "made_ingredient_id", "sort_order"],
         [typeof(Upgrades.DataUpgrade)] = ["id", "applied_at"],
     };
 

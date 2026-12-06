@@ -308,6 +308,10 @@ public sealed class SubRecipeRepository(IDbContextFactory<TinapayanRMSDbContext>
         SubRecipeRules.EnsureNoMadeIngredientMadeFrom(
             name, await dbContext.RawMaterials.Where(m => m.SubRecipeId == id).OrderBy(m => m.Name).Select(m => m.Name).ToListAsync(cancellationToken));
 
+        // A saved batch of it would go with it (Cascade, for a product's own taken out of its recipe): refused here by name.
+        ProductionBatchRules.EnsureNoneMadeOf(
+            name, await dbContext.ProductionBatches.Where(b => b.SubRecipeId == id).OrderBy(b => b.Name).Select(b => b.Name).ToListAsync(cancellationToken));
+
         // Every product using a sub-recipe links it: a recipe through a usage, a set through a packaging link, its
         // packaging per piece's or its bulk packaging's (once for a product linking it for both).
         await EnsureNoneLinkedElsewhereAsync(dbContext, u => u.SubRecipeId == id, cancellationToken);
