@@ -154,7 +154,11 @@ html, body {
     overflow: hidden;
 }
 
+/* Where the screen shows, and the Settings dialog over it (Pages/Settings/SettingsDialog). Its stacking is its own, so the
+   sign-in panel covers the dialog with the screen, whatever layer Syncfusion gives it. */
 .app-screen {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -201,6 +205,10 @@ html, body {
     justify-content: center;
     flex: none;
     height: 32px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
     color: #7c7f93; /* Latte Overlay 2: light enough that hovering, to the heading colour, plainly darkens it */
     text-decoration: none;
 }
@@ -295,33 +303,69 @@ html, body {
     margin-right: 4px;
 }
 
-/* The Settings tabs, a strip of links over the tab's content. */
+/* The Settings dialog (Pages/Settings/SettingsDialog): its tabs listed down the left, the one picked beside them, each
+   scrolling on its own. Syncfusion fixes a dialog's tallest height as it opens, which a window made larger would outgrow.
+   As TinapayanRMS's. */
+
+.settings-dialog.e-dialog {
+    max-height: none !important;
+}
+
+.settings-dialog.e-dialog .e-dlg-content {
+    display: flex;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+}
 
 .settings-tabs {
     display: flex;
+    flex: none;
+    flex-direction: column;
     gap: 2px;
+    width: 168px;
+    box-sizing: border-box;
     padding: 4px;
     background: var(--card-background);
     border: 1px solid var(--card-border);
     border-radius: 8px;
-    flex: none;
+    overflow: auto;
 }
 
 .settings-tab {
-    padding: 6px 14px;
+    flex: none;
+    margin: 0;
+    padding: 6px 10px;
+    border: none;
     border-radius: 6px;
+    background: none;
     color: var(--heading-foreground);
-    text-decoration: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .settings-tab:hover {
     background: var(--card-border);
 }
 
+.settings-tab:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
 .settings-tab.active {
     background: var(--accent-soft);
     color: var(--accent-foreground);
     font-weight: 600;
+}
+
+.settings-tab-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: auto;
 }
 
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */

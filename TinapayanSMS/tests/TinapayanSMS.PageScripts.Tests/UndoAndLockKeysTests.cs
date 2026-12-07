@@ -111,6 +111,27 @@ public sealed class UndoAndLockKeysTests(EdgeBrowser edge)
         (await page.ValueOfAsync("#name")).Should().Be("abc");
     }
 
+    // Settings over a record: a step back in the form under it would go unseen, and a box of the dialog's has the browser's undo.
+    [Test]
+    public async Task With_a_dialog_open_the_undo_keys_leave_the_screen_under_it_alone()
+    {
+        await using var page = await OpenUndoAsync();
+        await page.EvaluateAsync(
+            """
+            () => {
+                document.body.insertAdjacentHTML("beforeend", '<div class="e-dialog e-popup e-popup-open"><input id="setting" type="text"></div>');
+                window.addEventListener("keydown", e => window.prevented = e.defaultPrevented);
+            }
+            """);
+        await page.Page.ClickAsync("#setting");
+
+        await page.Keyboard.PressAsync("Control+z");
+        await page.Page.WaitForTimeoutAsync(100);
+
+        (await page.CallsOfAsync("Undo")).Should().BeEmpty();
+        (await page.EvaluateAsync<bool>("window.prevented")).Should().BeFalse("the box's own undo goes on");
+    }
+
     private async Task<ScriptPage> OpenUndoAsync()
     {
         var page = await ScriptPage.OpenAsync(edge, Markup);

@@ -7,7 +7,7 @@ using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.Settings;
 
-/// <summary>A row of the Database tab's backups: when it was taken, what took it, and how big it is.</summary>
+/// <summary>A row of the Backups tab's backups: when it was taken, what took it, and how big it is.</summary>
 public sealed class DatabaseBackupRow(DatabaseBackup backup)
 {
     public DatabaseBackup Backup => backup;
@@ -28,7 +28,7 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
 }
 
 /// <summary>
-/// Settings' Database tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
+/// Settings' Backups tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
 /// shows the folder in File Explorer; Back Up Now takes one; Copy to… puts one elsewhere, such as a USB stick; Restore and Restore from File…
 /// put one back over the database, after a confirmation, and restart the app, whose screens all hold what was there before.
 /// </summary>
@@ -69,7 +69,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
         : _restoring ? "A restore is running, and closing now would cut it short. TinapayanSMS restarts by itself once it's done."
-        : $"Settings → Database is still at work ({BusyText.TrimEnd('…')}). Close TinapayanSMS once it's done.";
+        : $"Settings → Backups is still at work ({BusyText.TrimEnd('…')}). Close TinapayanSMS once it's done.";
 
     /// <summary>Input: the backup's file name, to suggest. Output: where to copy it, or null when cancelled. The page shows the Save dialog (IFileDialogs).</summary>
     public Interaction<string, string?> ChooseCopyDestination { get; } = new();

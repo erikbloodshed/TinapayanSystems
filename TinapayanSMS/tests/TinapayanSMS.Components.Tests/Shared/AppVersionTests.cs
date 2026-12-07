@@ -3,7 +3,7 @@ using TinapayanSMS.Components.Shared;
 
 namespace TinapayanSMS.Components.Tests.Shared;
 
-/// <summary>How a build names itself on Settings' Database tab and in the log.</summary>
+/// <summary>How a build names itself on Settings' Backups tab and in the log.</summary>
 public class AppVersionTests
 {
     [Test]

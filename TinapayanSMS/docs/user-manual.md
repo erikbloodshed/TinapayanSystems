@@ -32,7 +32,7 @@ TinapayanSMS is Tinapayan Festival Bakeshoppe's sales order app. It keeps the sh
 
 - **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanSMS opens on the PC at a time: opening it again brings the window that's open to the front.
 - **The title bar**, along the top, has the shop's name on the left. On the right are **Find**, **Lock**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag it by any empty part to move the window, and double-click it to make the window fill the screen.
-- **The activity bar**, the strip of icons down the left edge, opens the screens: **Sales Orders**, **Customers**, **Products** and **Reports**, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. TinapayanSMS opens on **Sales Orders**.
+- **The activity bar**, the strip of icons down the left edge, opens the screens: **Sales Orders**, **Customers**, **Products** and **Reports**, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name. TinapayanSMS opens on **Sales Orders**.
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and records you've shown, like a web browser.
 - **Find** (the magnifier, or **Ctrl+K** from anywhere) looks up a customer or product by name or code, or a sales order by its number or customer, and opens it on its screen. Every word you type has to be in the name, in any order. **Up** and **Down** pick one, **Enter** opens it, **Esc** closes Find.
 - **Closing the window** closes the app, asking first about any tab with changes you haven't saved.
@@ -59,7 +59,7 @@ The app has one password, for whoever uses it.
 
 ### What an update does
 
-The first time a new version opens, it takes a backup (listed in **Settings → Database** as **Before update**), then brings the data up to the new version, in a few seconds. If several PCs share the data, update them all: a PC still on the older version won't open on data a newer one updated, and says so.
+The first time a new version opens, it takes a backup (listed in **Settings → Backups** as **Before update**), then brings the data up to the new version, in a few seconds. If several PCs share the data, update them all: a PC still on the older version won't open on data a newer one updated, and says so.
 
 ## 3. First-time setup
 
@@ -73,7 +73,9 @@ The first time a new version opens, it takes a backup (listed in **Settings → 
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar opens **Settings**, with a tab for each part: **Sales**, **Keyboard**, **Printing**, **Security** and **Database**. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its five tabs are listed down its left: **Sales**, **Printing**, **Keyboard**, **Security** and **Backups**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed. What's typed but not saved in a tab is gone the next time you open it, as each tab shows what's saved. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
 ### Sales
 
@@ -82,25 +84,25 @@ The gear at the bottom of the activity bar opens **Settings**, with a tab for ea
 
 A new sales order starts with these. An order keeps the rates it was made with, so changing them here changes no order already saved. Press **Save**.
 
-### Keyboard
-
-Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)).
-
 ### Printing
 
 The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each. Printing a sales order is still to come.
+
+### Keyboard
+
+Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)).
 
 ### Security
 
 - **Password**: type the **Current Password**, then the new one twice, and press **Change Password**.
 - **Auto-Lock**: **Lock After (Minutes)**, 1 to 240, or **0** to lock only when you press **Lock**.
 
-### Database
+### Backups
 
 Backups of all of the app's data: the customers, the products, every sales order, the settings and the password.
 
 - The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it.
-- **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only.
+- **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only, and its **Choose a Folder** opens this tab.
 - Once a week the app proves the newest backup by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
 - **Back Up Now** takes one at once. **Copy To…** saves a copy of the one picked where you choose. **Restore** puts the one picked back in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
 
@@ -229,7 +231,7 @@ From then on, each TinapayanBMS sync (at the start, every 30 minutes, and its **
 
 ## 11. Vim keys
 
-With **Vim keys** ticked in Settings → Keyboard, the keyboard moves round the app: **j**/**k** down and up, **h**/**l** left and right, **gg**/**G** the first and last row, **gt**/**gT** the next and previous screen, **H**/**L** Back and Forward, **/** the list's search, **f** labels to click by, **i** to type, **Esc** to stop, **u** undo, **Ctrl+R** redo. **?** shows every key.
+With **Vim keys** ticked in Settings → Keyboard, the keyboard moves round the app: **j**/**k** down and up, **h**/**l** left and right, **gg**/**G** the first and last row, **gt**/**gT** the next and previous screen (with Settings open, its tabs), **H**/**L** Back and Forward, **/** the list's search, **f** labels to click by, **i** to type, **Esc** to stop, **u** undo, **Ctrl+R** redo. **?** shows every key.
 
 Type **:** and a command, then **Enter**:
 
@@ -240,7 +242,7 @@ Type **:** and a command, then **Enter**:
 | **:delete** | Deletes the one open, asking first |
 | **:e** and a name | Opens the one with that name from the screen's list |
 | **:orders**, **:customers**, **:products**, **:reports** | Shows that screen |
-| **:settings** | Opens Settings |
+| **:settings** | Opens Settings. While it's open, **:w**, **:new**, **:delete** and **:e** do nothing to the screen under it |
 | **:help** | Lists every key and command |
 
 ## 12. Troubleshooting

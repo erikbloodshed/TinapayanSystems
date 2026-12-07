@@ -914,12 +914,13 @@ window.tinapayan = {
     // Cmd is a Mac's shortcut key: the field with the cursor is left first, so what's half-typed lands before the screen
     // steps back, and so the field shows what the step put in it (a field never has its text rewritten while it holds the
     // cursor). The cursor goes back once the screen has been drawn again, which it has by the time the call returns.
-    // Returns an object whose dispose() unregisters it.
+    // Not while a dialog is open over the screen (Settings, say): a step back in a form nobody can see would go unnoticed,
+    // and a box of the dialog's own has the browser's undo. Returns an object whose dispose() unregisters it.
     registerUndoKeys(dotNet) {
         const isMac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "");
         const handler = e => {
             const shortcut = e.ctrlKey !== e.metaKey && (e.ctrlKey || isMac);
-            if (!shortcut || e.altKey) {
+            if (!shortcut || e.altKey || document.querySelector(".e-dialog.e-popup-open")) {
                 return;
             }
             const key = e.key.toLowerCase();

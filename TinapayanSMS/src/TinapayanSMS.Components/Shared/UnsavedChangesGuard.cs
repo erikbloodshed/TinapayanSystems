@@ -6,7 +6,7 @@ namespace TinapayanSMS.Components.Shared;
 /// What the window asks before it closes. Closing a window isn't a move to another address, and no move asks anything
 /// anyway: every form that can hold unsaved changes is a record view's tab, which stays as it is while another screen
 /// shows. Two things keep it open: work that closing would cut short (<see cref="IBusyWork"/>: a backup or restore running
-/// in Settings → Database), which the window waits for, saying why; and a form's unsaved changes, asked about as closing
+/// in Settings → Backups), which the window waits for, saying why; and a form's unsaved changes, asked about as closing
 /// its tab asks. The forms are the record views' (<see cref="IOpenForms"/>), every tab's, whether a page shows the view or
 /// not: a screen that failed and gave way to its error panel (ScreenErrorBoundary) still has its view, and the view its
 /// forms. One per page the window loads: the newest page's is the one <see cref="AppStatus.KeepsWindowOpen"/> asks, for

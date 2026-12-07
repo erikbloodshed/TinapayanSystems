@@ -191,7 +191,7 @@ public static partial class WindowsWindow
     }
 
     // The question is the screen's own dialog, in the web view, so it's asked on the web view's dispatcher. A backup or
-    // restore running in Settings → Database keeps the window open (UnsavedChangesGuard): it ends the process as it closes.
+    // restore running in Settings → Backups keeps the window open (UnsavedChangesGuard): it ends the process as it closes.
     private static async Task<bool> FormMayBeLeftAsync()
     {
         try

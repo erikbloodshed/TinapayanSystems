@@ -16,10 +16,10 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         """
         <span id="vim-mode" hidden></span>
         <nav>
-            <a class="activity-item active" href="prepare" id="screen-prepare">Prepare</a>
-            <a class="activity-item" href="mixes" id="screen-mixes">Mixes</a>
-            <a class="activity-item" href="groups" id="screen-groups">Groups</a>
-            <a class="activity-item" href="settings" id="screen-settings">Settings</a>
+            <a class="activity-item active" href="sales-orders" id="screen-orders">Sales Orders</a>
+            <a class="activity-item" href="customers" id="screen-customers">Customers</a>
+            <a class="activity-item" href="reports" id="screen-reports">Reports</a>
+            <button class="activity-item" id="screen-settings">Settings</button>
         </nav>
         <div class="app-page">
             <span class="list-search"><input id="search" type="text"></span>
@@ -149,8 +149,8 @@ public sealed class VimCommandTests(EdgeBrowser edge)
     }
 
     [Test]
-    [Arguments("gt", "screen-mixes")]
-    [Arguments("gT", "screen-groups")]
+    [Arguments("gt", "screen-customers")]
+    [Arguments("gT", "screen-reports")]
     public async Task gt_and_gT_go_to_the_next_screen_and_the_one_before_passing_Settings_over(string keys, string opened)
     {
         await using var page = await OpenAsync();
@@ -160,6 +160,57 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         await page.Keyboard.TypeAsync(keys);
 
         (await page.EvaluateAsync<string[]>("window.opened")).Should().Equal(opened);
+    }
+
+    // Settings' tabs as SettingsDialog draws them, over the screen.
+    private const string SettingsDialog =
+        """
+        <div class="e-dialog e-popup e-popup-open settings-dialog">
+            <nav class="settings-tabs">
+                <button type="button" class="settings-tab active" id="tab-sales">Sales</button>
+                <button type="button" class="settings-tab" id="tab-printing">Printing</button>
+                <button type="button" class="settings-tab" id="tab-backups">Backups</button>
+            </nav>
+            <input id="vat-rate" type="text">
+        </div>
+        """;
+
+    [Test]
+    [Arguments("gt", "tab-printing")]
+    [Arguments("gT", "tab-backups")]
+    public async Task While_Settings_is_open_gt_and_gT_step_through_its_tabs(string keys, string opened)
+    {
+        await using var page = await OpenAsync();
+        await page.EvaluateAsync($"html => {{ document.body.insertAdjacentHTML('beforeend', html); window.opened = []; document.querySelectorAll('.activity-item, .settings-tab').forEach(item => item.addEventListener('click', event => {{ event.preventDefault(); window.opened.push(item.id); }})); }}", SettingsDialog);
+        await StopTypingInAsync(page, "#vat-rate");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.EvaluateAsync<string[]>("window.opened")).Should().Equal(opened);
+    }
+
+    [Test]
+    public async Task Under_a_question_over_Settings_gt_steps_nowhere()
+    {
+        await using var page = await OpenAsync();
+        await page.EvaluateAsync("html => { document.body.insertAdjacentHTML('beforeend', html + '<div class=\"e-dialog e-popup e-popup-open\"><input id=\"answer\" type=\"text\"></div>'); window.opened = []; document.querySelectorAll('.activity-item, .settings-tab').forEach(item => item.addEventListener('click', event => { event.preventDefault(); window.opened.push(item.id); })); }", SettingsDialog);
+        await StopTypingInAsync(page, "#answer");
+
+        await page.Keyboard.TypeAsync("gt");
+
+        (await page.EvaluateAsync<string[]>("window.opened")).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Slash_doesnt_reach_the_search_box_behind_a_dialog()
+    {
+        await using var page = await OpenAsync();
+        await page.EvaluateAsync("html => document.body.insertAdjacentHTML('beforeend', html)", SettingsDialog);
+        await StopTypingInAsync(page, "#vat-rate");
+
+        await page.Keyboard.TypeAsync("/");
+
+        (await page.FocusedIdAsync()).Should().NotBe("search", "the list behind the dialog is out of reach");
     }
 
     [Test]

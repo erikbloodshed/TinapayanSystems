@@ -1,5 +1,7 @@
 using System.Windows.Input;
 using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.Components.Pages.Settings;
+using TinapayanSMS.Components.Printing;
 using TinapayanSMS.Presentation.Settings;
 using TinapayanSMS.Presentation.Shared;
 
@@ -12,11 +14,12 @@ public sealed record VimCommandResult(string? Message = null, string? Url = null
 /// The Vim keys for one page the window loads: whether they're on (the Windows user's choice, kept with the view state
 /// and changed in Settings → Keyboard), and the screen on show, which the command line's <c>:w</c>, <c>:new</c>, <c>:delete</c>,
 /// <c>:e name</c> and <c>:print</c> run on: each screen says it's showing (ScreenBase) and that it's gone. A
-/// screen state shown over another is on show until it goes, and then the one under it is again. As TinapayanRMS's, with
+/// screen state shown over another is on show until it goes, and then the one under it is again. While Settings is open
+/// none is: its tabs have nothing these commands run on, and the record under it can't be seen. As TinapayanRMS's, with
 /// TinapayanSMS's screens, its <c>:print</c> on whichever screen prints (IPrintScreen), and without RMS's
 /// <c>:revert</c>, which only its Products form had.
 /// </summary>
-public sealed class VimKeysState(IViewStateStore viewState)
+public sealed class VimKeysState(IViewStateStore viewState, PrintPreviews printDialog, SettingsSections settings)
 {
     private readonly List<object> _shown = [];
     private bool? _isOn;
@@ -54,12 +57,14 @@ public sealed class VimKeysState(IViewStateStore viewState)
             return new VimCommandResult(error);
         }
 
-        var screen = Screen as IRecordScreen;
+        var shown = settings.Showing is null ? Screen : null;
+        var screen = shown as IRecordScreen;
         return command.Kind switch
         {
-            VimCommandKind.Print => Execute((Screen as IPrintScreen)?.PrintCommand, "There's nothing to print on this screen.", "There's nothing to print yet."),
+            VimCommandKind.Print when settings.Showing is not null => new VimCommandResult("Close Settings first."),
+            VimCommandKind.Print => Execute((shown as IPrintScreen)?.PrintCommand, "There's nothing to print on this screen.", "There's nothing to print yet."),
             VimCommandKind.Screen => new VimCommandResult(Url: UrlOf(command.Screen)),
-            VimCommandKind.Settings => new VimCommandResult(Url: UrlOf(AppScreen.Settings)),
+            VimCommandKind.Settings => OpenSettings(),
             VimCommandKind.Help => new VimCommandResult(Help: true),
             VimCommandKind.Save => Execute(screen?.SaveCommand, "There's nothing to save on this screen.", "There's nothing to save."),
             VimCommandKind.New => Execute(screen?.NewCommand, "There's nothing to start here.", "A new one can't be started now."),
@@ -77,8 +82,21 @@ public sealed class VimKeysState(IViewStateStore viewState)
         AppScreen.Customers => "customers",
         AppScreen.Products => "products",
         AppScreen.Reports => "reports",
-        _ => "settings",
+        _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
+
+    // One of the two dialogs can't open over the other: closing the first to make way would have Syncfusion put the cursor
+    // back where that one found it, out of the one just opened.
+    private VimCommandResult OpenSettings()
+    {
+        if (printDialog.IsShowing)
+        {
+            return new VimCommandResult("Close Print first.");
+        }
+
+        settings.Open();
+        return new VimCommandResult();
+    }
 
     /// <summary>Runs <paramref name="command"/> as its button does, errors and all going where they always go.</summary>
     private static VimCommandResult Execute(ICommand? command, string missing, string unavailable)

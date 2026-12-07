@@ -17,13 +17,13 @@
                             first screen, shot "launch"
     shot <name>             the page
     window <name>           the whole window, frame included (PrintWindow)
-    go <address> [name]     open an address: prepare, plan, packs, mixes, groups, settings/recipe-api
+    go <address> [name]     open an address: sales-orders, customers, products, reports
     click <selector> [name] click what a Playwright selector finds: "text=Packs", "button[aria-label='Sync']"
     type <text> [name]      type into what has the cursor
     press <key> [name]      press a key: Enter, Escape, Control+k
     eval <javascript>       run it in the page and print what it returns
     hit <x> <y> [<x> <y>…]  what Windows' hit test says at points of the window (2 caption, 1 client, 12 top edge)
-    smoke                   every screen and Settings page: fails on the error bar, a screen's error panel, a red toast
+    smoke                   every screen and Settings' tabs: fails on the error bar, a screen's error panel, a red toast
                             or a page error
     close                   the title bar's Close, which asks about unsaved changes; says so if the window stays, and
                             puts the user's view state back once it's gone

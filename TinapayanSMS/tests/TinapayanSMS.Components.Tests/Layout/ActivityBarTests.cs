@@ -1,12 +1,14 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Components.Web;
 using TinapayanSMS.Components.Layout;
+using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Tests.Fixtures;
 
 namespace TinapayanSMS.Components.Tests.Layout;
 
-/// <summary>ActivityBar: the screens' icons down the window's left edge, Settings at the foot, the one showing marked.</summary>
+/// <summary>ActivityBar: the screens' icons down the window's left edge, the one showing marked, and Settings' gear at the foot.</summary>
 public class ActivityBarTests
 {
     private static string?[] Marked(IRenderedComponent<ActivityBar> bar) =>
@@ -25,12 +27,26 @@ public class ActivityBarTests
             ["Sales Orders", "Customers", "Products", "Reports", "Settings"],
             "the tooltip shows each icon's name from its data-title");
         bar.FindAll(".activity-item[title]").Should().BeEmpty("a title would bring up the browser's own tooltip as well");
-        bar.Find(".activity-fill + .activity-item").GetAttribute("href").Should().Be("settings",
-            "Settings is on its own at the foot, under the space that pushes it down");
+        bar.Find(".activity-fill + .activity-item").TagName.Should().Be("BUTTON",
+            "Settings is on its own at the foot, under the space that pushes it down, and is no screen but a dialog's button");
     }
 
     [Test]
-    public async Task The_screen_in_the_address_is_marked_a_records_and_Settings_pages_included()
+    public async Task The_gear_opens_Settings_over_the_screen_showing_which_stays_marked()
+    {
+        await using var context = AppServices.NewContext();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("customers/42");
+        var bar = context.Render<ActivityBar>();
+
+        await bar.Find("button.activity-item[aria-label='Settings']").ClickAsync(new MouseEventArgs());
+
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.Sales);
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/customers/42", "the screen under it stays as it was");
+        Marked(bar).Should().Equal("Customers");
+    }
+
+    [Test]
+    public async Task The_screen_in_the_address_is_marked_a_records_included()
     {
         await using var context = AppServices.NewContext();
         var navigation = context.Services.GetRequiredService<NavigationManager>();
@@ -40,9 +56,9 @@ public class ActivityBarTests
 
         Marked(bar).Should().Equal("Customers");
 
-        await bar.InvokeAsync(() => navigation.NavigateTo("settings/keyboard"));
+        await bar.InvokeAsync(() => navigation.NavigateTo("reports"));
 
-        await bar.WaitForAssertionAsync(() => Marked(bar).Should().Equal("Settings"));
+        await bar.WaitForAssertionAsync(() => Marked(bar).Should().Equal("Reports"));
     }
 
     [Test]

@@ -10,5 +10,4 @@ public enum AppScreen
     Customers,
     Products,
     Reports,
-    Settings,
 }

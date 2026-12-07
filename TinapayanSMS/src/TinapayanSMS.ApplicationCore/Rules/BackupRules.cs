@@ -26,7 +26,7 @@ public static class BackupRules
 
     /// <summary>
     /// How long the database can go without a backup before an automatic backup that fails is worth interrupting someone
-    /// for. A failure sooner than this may well put itself right at the next check, and shows on the Database tab anyway.
+    /// for. A failure sooner than this may well put itself right at the next check, and shows on the Backups tab anyway.
     /// </summary>
     public static readonly TimeSpan OverdueAfter = TimeSpan.FromDays(3);
 

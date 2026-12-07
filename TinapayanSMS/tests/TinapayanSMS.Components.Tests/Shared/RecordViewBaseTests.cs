@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanSMS.Presentation.Shared;
+using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Components.Tests.Fixtures;
 using ILogger = Serilog.ILogger;
@@ -54,7 +55,9 @@ public class RecordViewBaseTests
 
         public override bool IsOpeningRecord => false;
 
-        public override ScreenCommand LoadCommand { get; } = ScreenCommand.Of(() => { });
+        public int Loads { get; private set; }
+
+        public override ScreenCommand LoadCommand => field ??= ScreenCommand.Of(() => Loads++);
 
         public override ScreenCommand NewCommand { get; } = ScreenCommand.Of(() => { });
 
@@ -98,6 +101,36 @@ public class RecordViewBaseTests
 
         things.OpenedOnLoad.Should().Equal(13);
         things.Tabs.All.Should().ContainSingle().Which.Form.RecordId.Should().Be(0, "the load opens it, not the address itself");
+    }
+
+    // What Settings changed (the rates, the printing) reaches the view and its tabs, which it was open over.
+    [Test]
+    public async Task Settings_closing_over_the_view_loads_it_again_once()
+    {
+        await using var context = AppServices.NewContext();
+        var (_, things, _) = Render(context, null);
+        var settings = context.Services.GetRequiredService<SettingsSections>();
+        settings.Open();
+
+        settings.Close();
+        await settings.TellClosedAsync();
+
+        things.Loads.Should().Be(1);
+    }
+
+    [Test]
+    public async Task A_view_left_is_not_loaded_when_Settings_closes()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, things, _) = Render(context, null);
+        var settings = context.Services.GetRequiredService<SettingsSections>();
+        await page.InvokeAsync(page.Instance.Dispose);
+
+        settings.Open();
+        settings.Close();
+        await settings.TellClosedAsync();
+
+        things.Loads.Should().Be(0);
     }
 
     [Test]

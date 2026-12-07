@@ -1,0 +1,122 @@
+@implements IDisposable
+@inject SettingsSections Sections
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+
+@* Settings, a dialog over the screen it was opened from, which stays as it was, unsaved edits and all: its tabs listed down
+   the left, the one picked beside them. Its ✕ closes it, and so does a move to another address (the activity bar, Find, Back,
+   Forward); Esc doesn't, as a stray one while typing would lose what Sales, Printing and Security hold half typed. While
+   Backups is at work nothing closes it: what it asks next needs its tab there to answer.
+
+   It opens in the screen's own area (Target), not over the window as the Print dialog does: the title bar and the activity
+   bar stay usable, the sign-in panel covers it as it covers the screen, so a lock keeps it as it was, and print.css puts it
+   away with the screen. So it needs no tooltips of its own either. The tab is drawn only while it's open, so each loads
+   afresh; Content reads the service itself, as DialogTemplates takes its content once, on the first drawing. As
+   TinapayanRMS's, with TinapayanSMS's tabs. *@
+<SfDialog Visible="Sections.Showing is not null" IsModal="true" Target=".app-screen" Width="min(1400px, calc(100% - 48px))"
+          Height="calc(100% - 48px)" ShowCloseIcon="true" CloseOnEscape="false" CssClass="settings-dialog">
+    <DialogEvents OnClose="OnClose" />
+    <DialogTemplates>
+        <Header>Settings</Header>
+        <Content>
+            @if (Sections.Showing is { } showing)
+            {
+                <nav class="settings-tabs" aria-label="Settings">
+                    @foreach (var tab in _tabs)
+                    {
+                        <button @key="tab" type="button" class="settings-tab @(tab.Section == showing ? "active" : null)"
+                                aria-current="@(tab.Section == showing ? "page" : null)" autofocus="@(tab.Section == showing)"
+                                @onclick="tab.Show">@tab.Label</button>
+                    }
+                </nav>
+                <div class="settings-tab-page">
+                    @* A tab that fails gives way to a panel saying so, the list and the other tabs still working. *@
+                    <ScreenErrorBoundary @key="showing">
+                        <DynamicComponent Type="PageOf(showing)" />
+                    </ScreenErrorBoundary>
+                </div>
+            }
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private const string AtWorkText = "Settings is still at work, and may have something to ask. Close it once that's done.";
+
+    // The list's buttons, each with its handler made once.
+    private IReadOnlyList<Tab> _tabs = [];
+
+    // Whether it was open when last drawn: the screens are told once it's drawn closed, when its tab has gone.
+    private bool _drawnOpen;
+
+    private sealed record Tab(SettingsSection Section, string Label, Action Show);
+
+    /// <summary>The tabs' names, in the list's order.</summary>
+    private static readonly (SettingsSection Section, string Label, Type Page)[] Pages =
+    [
+        (SettingsSection.Sales, "Sales", typeof(Sales)),
+        (SettingsSection.Printing, "Printing", typeof(Printing)),
+        (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard)),
+        (SettingsSection.Security, "Security", typeof(Security)),
+        (SettingsSection.Backups, "Backups", typeof(DatabaseBackups)),
+    ];
+
+    private static Type PageOf(SettingsSection section) => Pages.First(page => page.Section == section).Page;
+
+    protected override void OnInitialized()
+    {
+        _tabs = [.. Pages.Select(page => new Tab(page.Section, page.Label, () => Sections.Open(page.Section)))];
+        Sections.Changed += OnSectionsChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var open = Sections.Showing is not null;
+        if (_drawnOpen && !open)
+        {
+            Sections.TellClosedAsync().Forget(Logger);
+        }
+
+        _drawnOpen = open;
+    }
+
+    private bool IsAtWork => Services.GetServices<IBusyWork>().Any(work => work.KeepsWindowOpen is not null);
+
+    // Its ✕. The dialog raises it too as it follows Showing closed, when there's nothing left to close.
+    private void OnClose(BeforeCloseEventArgs args)
+    {
+        if (Sections.Showing is null)
+        {
+            return;
+        }
+
+        if (IsAtWork)
+        {
+            args.Cancel = true;
+            Notices.ShowError(AtWorkText);
+            return;
+        }
+
+        Sections.Close();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        if (!IsAtWork)
+        {
+            Sections.Close(movedOn: true);
+        }
+    }).Forget(Logger);
+
+    // Whoever opened it, on the UI thread: the gear, the banner, the Vim keys.
+    private void OnSectionsChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
+
+    public void Dispose()
+    {
+        Sections.Changed -= OnSectionsChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

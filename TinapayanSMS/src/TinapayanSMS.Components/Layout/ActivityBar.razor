@@ -1,7 +1,11 @@
+@using TinapayanSMS.Components.Pages.Settings
+@inject SettingsSections Settings
+
 @* The activity bar, down the window's left edge beside the screens, as Visual Studio Code's: an icon for each screen, its
    name in a tooltip to its right, the one showing marked (NavLink's active, by the address's start, so a record's address
-   marks its screen), and Settings on its own at the bottom. Locked (AppLock), it takes no click or focus, as the screens
-   beside it don't, under the sign-in panel. As TinapayanRMS's, with TinapayanSMS's screens.
+   marks its screen), and Settings on its own at the bottom, which is no screen: a button that opens its dialog over the one
+   showing (SettingsDialog). Locked (AppLock), it takes no click or focus, as the screens beside it don't, under the sign-in
+   panel. As TinapayanRMS's, with TinapayanSMS's screens.
 
    One SfTooltip serves every icon (Target): Syncfusion's script reads the name from the icon's data-title, the way its
    own multi-target tooltips do. A title attribute would also bring up the browser's own tooltip. WindowCollision: with
@@ -19,9 +23,9 @@
             }
 
             <span class="activity-fill"></span>
-            <NavLink class="activity-item" href="settings" Match="NavLinkMatch.Prefix" data-title="Settings" aria-label="Settings">
+            <button type="button" class="activity-item" data-title="Settings" aria-label="Settings" aria-haspopup="dialog" @onclick="() => Settings.Open()">
                 <Icon Of="AppIcon.Settings" />
-            </NavLink>
+            </button>
         </nav>
     </SfTooltip>
 </div>

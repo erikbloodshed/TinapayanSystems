@@ -128,7 +128,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         var automatic = CreateFailing(newestTakenAt: Today.AddDays(-daysOld));
         await automatic.RunAsync(Today, Cancellation);
 
-        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().BeNull("the next check may well put it right, and the Database tab says so meanwhile");
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().BeNull("the next check may well put it right, and the Backups tab says so meanwhile");
     });
 
     [Test]

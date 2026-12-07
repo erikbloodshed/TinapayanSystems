@@ -13,7 +13,7 @@ using TinapayanSMS.Presentation.Settings;
 namespace TinapayanSMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Database tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
+/// Settings' Backups tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
 /// a restore never touches the database the other UI tests share.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

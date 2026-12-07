@@ -14,10 +14,10 @@ TinapayanRMS's Test-Window does:
    run-tinapayansms skill moves it, and its web view's debugging port open, with none of the throttling a web view nobody
    watches would get. With -Exe, that copy instead (a trial install of the commit to install, say), signed in through its
    sign-in panel with a password the script sets on the copy.
-3. The run-tinapayansms driver's smoke run: every screen and Settings page, then a record of each record screen; a step
+3. The run-tinapayansms driver's smoke run: every screen and Settings' tabs, then a record of each record screen; a step
    fails on the page's error bar, a screen's error panel, a red toast or a page error.
 4. The soak run (-Rounds, 4 by default; 0 leaves it out): the smoke run's walk again and again, quietly. After two
-   rounds to warm up, the app's live heap is counted by dotnet-dump on Settings → Keyboard, a page with no grid, then
+   rounds to warm up, the app's live heap is counted by dotnet-dump on the Not found page, which has no grid, then
    again halfway through the rounds and after the last. A type of the app's own (a screen state, a page, a component, a
    row) or a Syncfusion grid with more live instances in both halves fails: something that outlives a screen keeps
    hold of one more each visit. A count that rises once and holds isn't a leak: a screen keeps a second copy of what it
@@ -301,7 +301,7 @@ try {
     if ($Rounds -gt 0) {
         # Counted on a page with no grid, so a grid still alive is one something kept.
         function Get-LiveCounts([string]$Name) {
-            [void](Invoke-Driver @('go', 'settings/keyboard') -Quiet)
+            [void](Invoke-Driver @('go', 'not-found') -Quiet)
             Start-Sleep -Seconds 3
             $file = Join-Path $work "$Name.dmp"
             Remove-Item -LiteralPath $file -ErrorAction Ignore

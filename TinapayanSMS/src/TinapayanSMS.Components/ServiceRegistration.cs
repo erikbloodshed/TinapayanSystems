@@ -66,6 +66,7 @@ public static class ServiceRegistration
         services.AddScoped<PrintingState>();
         services.AddScoped<SalesSettingsState>();
         services.AddScoped<PrintPreviews>();
+        services.AddScoped<Pages.Settings.SettingsSections>();
         services.AddScoped<ScreenLinks>();
 
         // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the

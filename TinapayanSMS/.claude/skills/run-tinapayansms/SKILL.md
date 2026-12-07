@@ -54,17 +54,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape             
 powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"        # run JavaScript in the page, print the result
 powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
 powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings page (--quiet: failures only)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings' tabs (--quiet: failures only)
 powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close, then the view state put back
 ```
 
-**`smoke` visits every address** and fails (exit 1) on the page's error bar, a screen's error panel, a red toast or an
+**`smoke` visits every screen, then opens Settings and shows each of its tabs,** and fails (exit 1) on the page's error bar, a screen's error panel, a red toast or an
 error in the page's console (the favicon request aside). It saves nothing. It opens the first record of each record
 view in `recordScreens` too.
 
 Addresses: `sales-orders` (a record view: `sales-orders/<id>` an order, `sales-orders/new/<n>` a new one's tab),
-`customers` and `products` (record views the same), `reports`, `settings` (`settings/sales`, `settings/keyboard`,
-`settings/printing`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, the title bar's named
+`customers` and `products` (record views the same), `reports` and `not-found`. Settings has no address: it's a dialog over the
+screen (`.settings-dialog.e-popup-open`), opened by the activity bar's gear (`button.activity-item[aria-label='Settings']`,
+clicked with `element.click()`), its tabs `.settings-dialog .settings-tab` (the one shown `.active`), closed by its ✕
+(`.settings-dialog .e-dlg-closeicon-btn`), not Escape. Useful selectors: `text=<label>`, the title bar's named
 buttons (`button[aria-label='Find']`, Lock, Back, Forward, Minimize, Maximize, Close), `.activity-item[aria-label='Customers']`
 (the activity bar's icons, down the left edge), `#tree-record-<id>` (a record's row in a list: a click opens the preview
 tab, a double-click a tab that stays) and `#tree-folder-<key>` (a folder), `.record-tab` (a record view's tabs, classed

@@ -11,10 +11,10 @@ namespace TinapayanSMS.Presentation.App;
 /// folder when one is set (a USB stick, a synced cloud folder), which keeps the newest automatic ones as the backups folder
 /// does. The second folder is kept for the Windows user on this computer (IViewStateStore), and so is what last went wrong,
 /// so backups can't stop for weeks with a failure only in the log, or a copy's problem forgotten at the next start. The
-/// Database tab shows both problems, and an
+/// Backups tab shows both problems, and an
 /// automatic backup failing with the newest one getting old also says so once a run (<see cref="OverdueWarningAsync"/>).
 /// Once a week the newest backup is proved, restored into a scratch database and dropped again (<see cref="ProveIfDueAsync"/>):
-/// the Database tab says when it last went through, and a backup that won't restore is said over every screen
+/// the Backups tab says when it last went through, and a backup that won't restore is said over every screen
 /// (<see cref="ProofWarning"/>) until one does.
 /// </summary>
 public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore viewState, ILogger logger)
@@ -31,7 +31,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
     /// <summary>The view state key when the newest backup was last proved is kept under (round-trip format).</summary>
     public const string ProvedAtKey = "backup-proved-at";
 
-    /// <summary>The view state key what the last proof found is kept under, as the Database tab says it.</summary>
+    /// <summary>The view state key what the last proof found is kept under, as the Backups tab says it.</summary>
     public const string ProofKey = "backup-proof";
 
     /// <summary>The view state key when a proof was last tried, whether it went through or not, is kept under.</summary>
@@ -63,7 +63,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
     /// <summary>Raised on whichever thread set <see cref="CopyFolder"/>: the window's reminder to set one goes or comes back.</summary>
     public event Action? CopyFolderChanged;
 
-    /// <summary>What the last proof found, as the Database tab says it; null before the first went through.</summary>
+    /// <summary>What the last proof found, as the Backups tab says it; null before the first went through.</summary>
     public string? LastProof
     {
         get => Read(ProofKey);
@@ -139,7 +139,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
     /// <summary>
     /// Proves the newest backup, when a week has gone since the last that went through (BackupRules.IsProofDue): restored
     /// into a scratch database and dropped again, the database untouched. What it found, or why it failed, is kept for the
-    /// Database tab and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
+    /// Backups tab and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
     /// there was no backup to prove, or it failed.
     /// </summary>
     public async Task<BackupProof?> ProveIfDueAsync(DateTime now, CancellationToken cancellationToken)
@@ -194,7 +194,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
             + Environment.NewLine + Environment.NewLine
             + problem
             + Environment.NewLine + Environment.NewLine
-            + "Ask whoever set up the app to look into it. The Database tab in Settings lists the backups, and its Back Up Now tries again.";
+            + "Ask whoever set up the app to look into it. The Backups tab in Settings lists the backups, and its Back Up Now tries again.";
     }
 
     /// <summary>

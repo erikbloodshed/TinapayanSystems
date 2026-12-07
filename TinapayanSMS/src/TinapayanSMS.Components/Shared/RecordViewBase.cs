@@ -1,5 +1,6 @@
 using System.Reactive.Disposables;
 using Microsoft.AspNetCore.Components;
+using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Shared;
@@ -30,6 +31,8 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
 
     [Inject] private NavigationManager Navigation { get; set; } = null!;
 
+    [Inject] private SettingsSections Settings { get; set; } = null!;
+
     /// <summary>The view's address, "sub-assemblies".</summary>
     protected abstract string AddressRoot { get; }
 
@@ -51,6 +54,9 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         var view = State!;
         view.Tabs.Changed += OnTabsChanged;
         AddSubscription(Disposable.Create(() => view.Tabs.Changed -= OnTabsChanged));
+
+        // What Settings changed (the rates, the printing) reaches the view and every tab as Settings closes over it.
+        AddSubscription(Settings.OnClosed(() => view.LoadCommand.ExecuteAsync()));
 
         _addressOpened = (Id, Number);
         if (Id is { } id)
