@@ -147,7 +147,7 @@ As RMS's: a screen state acts through `RunSafelyAsync` and loads through `LoadSa
 
 ## 7. Data access
 
-- **`TinapayanSMSDbContext.Configure`** sets PostgreSQL on Npgsql, snake_case names, the ICU `case_insensitive` collation on every string, `numeric(18,4)` for every decimal, and `timestamp without time zone` (the shop's local time).
+- **`TinapayanSMSDbContext.Configure`** sets PostgreSQL 19 on Npgsql, snake_case names, the ICU `case_insensitive` collation on every string, `numeric(18,4)` for every decimal, and `timestamp without time zone` (the shop's local time).
 - **Configurations** hold the lengths, the enums stored by name, the unique codes and names (`customers` and `products`, each by code and by name; `sales_orders.number`), one price per customer and product, the checks (quantities, prices and percents in range), and `Version` as `xmin`. `sales_settings` has no row until Settings → Sales is saved: `SalesSettingsRepository.GetAsync` gives the defaults meanwhile (12% and 20%).
 - **Repositories** make a context per call (`IDbContextFactory`), read `AsNoTracking`, and write in one `SaveChanges`, or in a transaction where a number is taken (`SalesOrderRepository.SaveAsync`). A version check makes the form's `Version` the row's original value. A customer or product with orders can't be deleted (`BusinessRuleException`, saying to untick Active). `UniqueViolations` turns a duplicate code into words.
 - **Migrations** come only from `dotnet ef migrations add`; the compiled model only from `dotnet ef dbcontext optimize`. `CompiledModelTests` fail while it's stale.

@@ -129,7 +129,7 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
 
         if (OperatingSystem.IsWindows())
         {
-            // EDB's installer: C:\Program Files\PostgreSQL\18\bin.
+            // EDB's installer: C:\Program Files\PostgreSQL\19\bin.
             foreach (var folder in VersionedFolders(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL"), "bin"))
             {
                 yield return folder;
@@ -150,7 +150,7 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
             yield return "/opt/homebrew/bin";
             yield return "/usr/local/bin";
 
-            // Debian and Ubuntu: /usr/lib/postgresql/18/bin.
+            // Debian and Ubuntu: /usr/lib/postgresql/19/bin.
             foreach (var folder in VersionedFolders("/usr/lib/postgresql", "bin"))
             {
                 yield return folder;
@@ -180,7 +180,7 @@ internal sealed class PostgresTools(string? configuredFolder, TimeSpan? timeout 
             .OrderByDescending(candidate => candidate.Version)
             .Select(candidate => Path.Combine(candidate.Folder, child));
 
-        // "18" isn't a Version on its own; "18.0" is.
+        // "19" isn't a Version on its own; "19.0" is.
         static string VersionText(string name) => name.Contains('.', StringComparison.Ordinal) ? name : name + ".0";
     }
 }

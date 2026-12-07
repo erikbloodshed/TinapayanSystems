@@ -64,12 +64,13 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 - **2026-12-07: the core.** The solution made from TinapayanBMS's shell, its BMS screens taken out; the domain model, migration and compiled model; `SalesOrderRules` with its tests; Customers, Products, Sales Orders, Reports and Settings → Sales; the shop's test data (`AddShopAsync`).
 - **2026-12-07: the link to TinapayanBMS.** The Sales Order API (status, sales orders changed since, one by number, products), read-only, with the key, and its tests; in TinapayanBMS, `SmsOrderClient`, `SmsOrderImport` run by its sync, and Settings → Sales Order API, with their tests.
 - **2026-12-07: the Sales Order API in the MSI**, as TinapayanRMS's Recipe API is: an optional feature installing it as the Windows service `TinapayanSMSSalesOrderApi` with its firewall rule; `Setup-SalesOrderApi.ps1`, `New-DatabaseReader.ps1` and `Uninstall-SalesOrderApi.ps1`; the administrator's scripts in `Program Files\TinapayanSMS\Scripts`. Also fixed: `Undo-Update.ps1` named TinapayanBMS's upgrade code, so its `-Msi` would have uninstalled TinapayanBMS; and the MSI's description and shortcuts carried BMS's.
+- **2026-12-07: the app and CI on PostgreSQL 19**, as TinapayanBMS's commit 50223ae did: `TinapayanSMSDbContext.Configure` sets `SetPostgresVersion(19, 0)`, so Npgsql writes its SQL for 19; `.github/workflows/build.yml` installs EDB's 19.0-3 binaries into `C:\Program Files\PostgreSQL\19` in 18.7's place; `PostgresTools`' comments and the developer manual say 19. No migration.
 
 ### Open items
 
 - **Printing a sales order** (and an invoice): the print settings and the page printer are in place; the printout isn't.
 - **An install of the MSI on a PC, end to end**: built and its tables checked, but not yet installed with the Sales Order API ticked and set up by `Setup-SalesOrderApi.ps1`.
-- **CI**: `.github/` came from BMS; the repository has no commit yet.
+- **CI**: on GitHub since the first push (a private repository, so its runs spend the account's minutes); Dependabot's first four pull requests passed it and wait to be merged or closed.
 - **The Vim keys' `:print`**, once there's something to print.
 - **Payments and balances**: what a customer has paid against their orders, and a credit limit checked against what's owed rather than one order.
 - **The reports as Syncfusion grids**, and BMS's leftover styles pruned from `app.css`.
