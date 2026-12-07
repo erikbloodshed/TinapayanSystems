@@ -519,7 +519,7 @@ If another PC changed a pack after your list was read, your change is refused: *
 
 ## 14. Batches
 
-The **Batches** screen shows the batches the products make, and lays one out in its kits for as many batches as you need, to print as a kit sheet. It reads them again each time you open the screen, so a sync, or a mix divided on the Mixes screen, shows.
+The **Batches** screen shows the batches the products make (**Worked Out**) and the batches you keep by name (**Saved**), and lays one out in its kits for as many batches as you need, to print as a kit sheet. It reads them again each time you open the screen, so a sync, or a mix divided on the Mixes screen, shows.
 
 ### Worked Out
 
@@ -528,6 +528,20 @@ The **Batches** screen shows the batches the products make, and lays one out in 
 - **Click a batch** to lay it out on the right: its role, its grams a batch and its products, then a table for each kit, a kit being a component group (Main, Dry, Wet, …), with each ingredient's grams. Type how many **Batches** to lay out: whole ones, or a half on top, such as 2.5. The number isn't kept.
 - **Which kit a line goes in** is how the mix is divided on the [Mixes](#15-mixes) screen, add-ins included. **Change the kits on Mixes** opens the mix there.
 - **Print Kit Sheet** opens the Print dialog on the kits, a table for each with a **Weighed** column to tick as each is weighed. A yellow note on the screen, and on the sheet, names any ingredient split into more grams than its recipe now has.
+
+### Saved
+
+The **Saved** tab keeps batches by name: a mix mixed at a multiple of itself, and the products that share it. *Sweet Dough for the rolls* might be the Sweet Dough twice over, shared by the plain, ube and cheese rolls. How much of it each product takes is for the day's orders to say.
+
+- **The list on the left** has the saved batches by name, each with its mix and how many of the mix it is (*Sweet Dough × 2*). Click one to open it in the preview tab, double-click to keep its tab open, as on the [Mixes](#15-mixes) screen; press **Del**, or right-click it, to delete it, after it asks. **New Saved Batch** (the **+** above the list) starts one.
+- **Mix**: pick the mix a new batch is made of. Picking it names the batch after the mix, until you type a name of your own, and unticks any products you'd ticked for another mix. Once the batch is saved, its mix stays the one it was made with: start a new batch for another.
+- **Mixes the Recipe**: how many of the mix's batches one of this batch is. 2 mixes the recipe twice over.
+- **Products**: tick the products that share the batch. Only products in production that use the mix are listed. A product is in one saved batch of a mix at most: one another batch holds says *in* that batch's name, and can't be ticked here.
+- **A product that no longer uses the mix**, because its recipe changed in TinapayanRMS, stays ticked and says *no longer uses it*, and a yellow note names it. **Save** is refused until you untick it.
+- **Batches** lays the batch out for how many of it you're making, whole ones or a half on top; the number isn't kept. Under it are the mix's kits, as on Worked Out, then each product that puts something on top, with what it adds *per 1,000 g of Sweet Dough taken*, that is per one batch of the mix the product's share uses, and the kit each add-in is weighed into. Products that add nothing are named in the line above the kits, as taking it as it is.
+- **Print Kit Sheet** opens the Print dialog on the kits and the products' shares, each with a **Weighed** column to tick.
+
+**Save** keeps the name, the mix, the multiplier and the products ticked; **Undo** and **Redo** take a change back and put it back, as on any record screen. If someone on another PC saved the same batch after you opened it, your Save is refused and says so: close the tab without saving, open the batch again, and make your changes again.
 
 ## 15. Mixes
 
@@ -658,11 +672,11 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 
 | Command | What it does |
 |---|---|
-| **:w** | Saves the plan, mix or group in the tab showing (Plan, Mixes, Groups) |
-| **:new** | Starts a new plan (Plan) or a new group (Groups) |
-| **:delete** | Deletes the saved plan or group in the tab showing, after asking |
-| **:e** and a name | Opens the saved plan (Plan), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
-| **:print** | Opens the Print Preview: the order in the tab showing (Orders), the plan in the tab showing (Plan), the kit sheet of the batch picked (Batches), or the packs Prepare recorded last |
+| **:w** | Saves the plan, saved batch, mix or group in the tab showing (Plan, Batches' Saved tab, Mixes, Groups) |
+| **:new** | Starts a new plan (Plan), saved batch (Batches' Saved tab) or group (Groups) |
+| **:delete** | Deletes the saved plan, saved batch or group in the tab showing, after asking |
+| **:e** and a name | Opens the saved plan (Plan), saved batch (Batches' Saved tab), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
+| **:print** | Opens the Print Preview: the order in the tab showing (Orders), the plan in the tab showing (Plan), the kit sheet of the batch picked or open (Batches, its Worked Out and Saved tabs), or the packs Prepare recorded last |
 | **:sync** | Syncs from TinapayanRMS |
 | **:orders**, **:standing**, **:prepare**, **:sheets**, **:checks**, **:stock**, **:plan**, **:packs**, **:batches**, **:mixes**, **:groups**, **:products** | Shows that screen |
 | **:settings** | Opens Settings |

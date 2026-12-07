@@ -37,6 +37,7 @@ public static class DatabaseHost
         services.AddSingleton<IProductRuleRepository, ProductRuleRepository>();
         services.AddSingleton<IProductionOrderRepository, ProductionOrderRepository>();
         services.AddSingleton<IStandingOrderRepository, StandingOrderRepository>();
+        services.AddSingleton<ISavedBatchRepository, SavedBatchRepository>();
         services.AddSingleton<IOrderSettingsRepository, OrderSettingsRepository>();
         services.AddSingleton<IMixLinePartRepository, MixLinePartRepository>();
         services.AddSingleton<IPackRepository, PackRepository>();

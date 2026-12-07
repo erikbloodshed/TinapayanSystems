@@ -1052,6 +1052,19 @@ input.e-input {
     margin-top: 8px;
 }
 
+/* A saved batch's products to tick: in columns, each with what holds it or that it's stale. */
+.saved-batch-members {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 6px 24px;
+}
+
+.saved-batch-member {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 /* Plan's Orders part: a person's picker, wide enough for a name. */
 .plan-person {
     width: 220px;

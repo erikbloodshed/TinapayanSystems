@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129163615_AddRequisitionsAndUsage";
+    public override string LastMigrationId => "20261207031355_AddSavedBatches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2211,6 +2211,98 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedBatch", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("MixName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("mix_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Multiplier")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("multiplier");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsSubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_sub_assembly_id");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_saved_batches");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_saved_batches_name");
+
+                b.ToTable("saved_batches", t =>
+                    {
+                        t.HasCheckConstraint("ck_saved_batches_multiplier", "multiplier > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedBatchMember", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ProductName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("product_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("RmsProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_product_id");
+
+                b.Property<int>("RmsSubAssemblyId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_sub_assembly_id");
+
+                b.Property<int>("SavedBatchId")
+                    .HasColumnType("integer")
+                    .HasColumnName("saved_batch_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_saved_batch_members");
+
+                b.HasIndex("SavedBatchId")
+                    .HasDatabaseName("ix_saved_batch_members_saved_batch_id");
+
+                b.HasIndex("RmsSubAssemblyId", "RmsProductId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_saved_batch_members_rms_sub_assembly_id_rms_product_id");
+
+                b.ToTable("saved_batch_members");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlan", b =>
             {
                 var id = b.Property<int>("Id")
@@ -3239,6 +3331,16 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_recipe_section_lines_recipe_sections_section_id");
             });
 
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedBatchMember", b =>
+            {
+                b.HasOne("TinapayanBMS.Domain.Entities.SavedBatch", null)
+                    .WithMany("Members")
+                    .HasForeignKey("SavedBatchId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_saved_batch_members_saved_batches_saved_batch_id");
+            });
+
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlanLine", b =>
             {
                 b.HasOne("TinapayanBMS.Domain.Entities.SavedPlan", null)
@@ -3395,6 +3497,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.RecipeSection", b =>
             {
                 b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedBatch", b =>
+            {
+                b.Navigation("Members");
             });
 
         modelBuilder.Entity("TinapayanBMS.Domain.Entities.SavedPlan", b =>

@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("f6ac2e7d-d752-46f9-8e5d-b3fcfc399300"), entityTypeCount: 47)
+        : base(skipDetectChanges: false, modelId: new Guid("0a45adc2-a0b1-4c77-8805-f69a824c22f1"), entityTypeCount: 49)
     {
     }
 
@@ -53,6 +53,8 @@ public partial class TinapayanBMSDbContextModel
         var recipeSection = RecipeSectionEntityType.Create(this);
         var recipeSectionLine = RecipeSectionLineEntityType.Create(this);
         var recipeSync = RecipeSyncEntityType.Create(this);
+        var savedBatch = SavedBatchEntityType.Create(this);
+        var savedBatchMember = SavedBatchMemberEntityType.Create(this);
         var savedPlan = SavedPlanEntityType.Create(this);
         var savedPlanLine = SavedPlanLineEntityType.Create(this);
         var savedPlanOrder = SavedPlanOrderEntityType.Create(this);
@@ -89,6 +91,7 @@ public partial class TinapayanBMSDbContextModel
         RecipeProductPackagingEntityType.CreateForeignKey1(recipeProductPackaging, recipeProduct);
         RecipeSectionEntityType.CreateForeignKey1(recipeSection, recipeProduct);
         RecipeSectionLineEntityType.CreateForeignKey1(recipeSectionLine, recipeSection);
+        SavedBatchMemberEntityType.CreateForeignKey1(savedBatchMember, savedBatch);
         SavedPlanLineEntityType.CreateForeignKey1(savedPlanLine, savedPlan);
         SavedPlanOrderEntityType.CreateForeignKey1(savedPlanOrder, productionOrder);
         SavedPlanOrderEntityType.CreateForeignKey2(savedPlanOrder, savedPlan);
@@ -137,6 +140,8 @@ public partial class TinapayanBMSDbContextModel
         RecipeSectionEntityType.CreateAnnotations(recipeSection);
         RecipeSectionLineEntityType.CreateAnnotations(recipeSectionLine);
         RecipeSyncEntityType.CreateAnnotations(recipeSync);
+        SavedBatchEntityType.CreateAnnotations(savedBatch);
+        SavedBatchMemberEntityType.CreateAnnotations(savedBatchMember);
         SavedPlanEntityType.CreateAnnotations(savedPlan);
         SavedPlanLineEntityType.CreateAnnotations(savedPlanLine);
         SavedPlanOrderEntityType.CreateAnnotations(savedPlanOrder);

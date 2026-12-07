@@ -97,6 +97,8 @@ public static class ServiceRegistration
         services.AddScoped<PacksState>();
         services.AddScoped<BatchSheetsState>();
         services.AddScoped<BatchesState>();
+        services.AddScoped<SavedBatchesState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SavedBatchesState>());
         services.AddScoped<DailyChecksState>();
         services.AddScoped<StockState>();
         services.AddScoped<ReceivingState>();

@@ -76,6 +76,11 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
 
+    /// <summary>The batches saved by name on the Batches screen.</summary>
+    public DbSet<SavedBatch> SavedBatches => Set<SavedBatch>();
+
+    public DbSet<SavedBatchMember> SavedBatchMembers => Set<SavedBatchMember>();
+
     /// <summary>The staff who sign for the order procedure's steps.</summary>
     public DbSet<StaffMember> Staff => Set<StaffMember>();
 

@@ -44,6 +44,17 @@ public sealed class MixDivider
         subAssemblyId is { } mix && _parts.TryGetValue((mix, ingredientId), out var parts) ? parts : [];
 
     /// <summary>
+    /// The group an add-in of a mix is weighed into, whole: its line's rest group, as <see cref="Divide"/> puts it; the first
+    /// of <paramref name="groups"/> (by SortOrder, then name) when it has none there; null with no groups at all.
+    /// </summary>
+    public ComponentGroup? GroupOfWhole(int? subAssemblyId, int ingredientId, IReadOnlyCollection<ComponentGroup> groups) =>
+        PartsOf(subAssemblyId, ingredientId)
+            .Where(p => p.Grams is null)
+            .Select(p => groups.FirstOrDefault(g => g.Id == p.GroupId))
+            .FirstOrDefault(g => g is not null)
+        ?? groups.OrderBy(g => g.SortOrder).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).FirstOrDefault();
+
+    /// <summary>
     /// <paramref name="lines"/> divided into <paramref name="groups"/>: the groups in their order (SortOrder, then name),
     /// each with its part of every line that has one, in the mix's order. A part's grams are per batch of the mix, times
     /// <paramref name="partScale"/> where the lines weigh something else (a made ingredient, prepared in all). A part in a

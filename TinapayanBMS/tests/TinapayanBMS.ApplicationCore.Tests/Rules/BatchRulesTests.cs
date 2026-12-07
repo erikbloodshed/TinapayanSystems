@@ -12,17 +12,17 @@ namespace TinapayanBMS.ApplicationCore.Tests.Rules;
 /// </summary>
 public class BatchRulesTests
 {
-    private const int Flour = 1, Water = 2, Ube = 3, Cheese = 4, Custard = 5, Sugar = 6;
-    private const int SweetDough = 10, TartFilling = 20;
-    private const int UbeRoll = 100, CheeseRoll = 101, PlainRoll = 102, EggTart = 103, UbeBun = 104, BigUbeRoll = 105, Box = 106, TestRoll = 107;
+    internal const int Flour = 1, Water = 2, Ube = 3, Cheese = 4, Custard = 5, Sugar = 6;
+    internal const int SweetDough = 10, TartFilling = 20;
+    internal const int UbeRoll = 100, CheeseRoll = 101, PlainRoll = 102, EggTart = 103, UbeBun = 104, BigUbeRoll = 105, Box = 106, TestRoll = 107;
 
-    private static readonly ComponentGroup Main = new() { Id = 1, Name = "Main", SortOrder = 1 };
-    private static readonly ComponentGroup Dry = new() { Id = 2, Name = "Dry", SortOrder = 2 };
-    private static readonly ComponentGroup Wet = new() { Id = 3, Name = "Wet", SortOrder = 3 };
+    internal static readonly ComponentGroup Main = new() { Id = 1, Name = "Main", SortOrder = 1 };
+    internal static readonly ComponentGroup Dry = new() { Id = 2, Name = "Dry", SortOrder = 2 };
+    internal static readonly ComponentGroup Wet = new() { Id = 3, Name = "Wet", SortOrder = 3 };
 
     private static readonly RmsPlanLine[] SweetDoughLines = [new(Flour, "Flour", 600m), new(Water, "Water", 400m)];
 
-    private static readonly RmsMix[] Mixes =
+    internal static readonly RmsMix[] Mixes =
     [
         new(SweetDough, "Sweet Dough", 1, "Dough", 1, 1000m, null),
         new(TartFilling, "Egg Tart Filling", 2, "Filling", 0, 1000m, "Egg Tart"),
@@ -32,7 +32,7 @@ public class BatchRulesTests
     /// Rolls on the Sweet Dough: plain, with ube (two products alike), with 150 g of ube, with cheese; a tart's own filling;
     /// a box of rolls; and a roll whose dough has no lines yet.
     /// </summary>
-    private static PlanningData Shop() => PlanningData.From(
+    internal static PlanningData Shop() => PlanningData.From(
         [
             new(UbeRoll, "Ube Roll", "Bread", "Production", false, 1),
             new(UbeBun, "Ube Bun", "Bread", "Production", false, 1),
@@ -66,7 +66,7 @@ public class BatchRulesTests
     private static RmsProductRecipe Roll(int id, RmsPlanLine[] addIns) =>
         new(id, 1, [], [new(SweetDough, "Dough", "Sweet Dough", "Dough", "WeightPerPiece", 25m, SweetDoughLines, addIns)]);
 
-    private static readonly HashSet<int> Everyone = [UbeRoll, UbeBun, BigUbeRoll, CheeseRoll, PlainRoll, EggTart, Box, TestRoll];
+    internal static readonly HashSet<int> Everyone = [UbeRoll, UbeBun, BigUbeRoll, CheeseRoll, PlainRoll, EggTart, Box, TestRoll];
 
     [Test]
     public void Products_putting_in_the_same_at_the_same_grams_share_a_batch_in_the_roles_order_each_mixs_plain_batch_first()

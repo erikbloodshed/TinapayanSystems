@@ -1,0 +1,127 @@
+@using TinapayanBMS.ApplicationCore.Rules
+@inherits FormBase<SavedBatchForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Saved tab: a batch saved by name, its mix and multiplier, the products sharing it, and its kits and each
+   product's share for as many batches as typed. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the batch." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this saved batch, after asking." />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
+                               Tooltip="The batch's kits and each product's share for these batches on paper, with a Weighed column to tick." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="order-fields">
+            <FormRow Label="Name" For="saved-batch-name">
+                <TextField ID="saved-batch-name" @bind-Value="State!.Name" Placeholder="Sweet Dough for the rolls" />
+            </FormRow>
+            <FormRow Label="Mix" For="saved-batch-mix">
+                @if (State!.CanPickRecipe)
+                {
+                    <PickField ID="saved-batch-mix" TItem="BatchRecipe" Items="State!.View.Recipes" TextOf="r => r.Name" Placeholder="Pick the mix"
+                               Value="State!.Recipe" ValueChanged="State!.PickRecipe" />
+                }
+                else
+                {
+                    <span id="saved-batch-mix" class="cell-text" data-title="A saved batch stays on the mix it was made with.">@State!.MixName</span>
+                }
+            </FormRow>
+            <FormRow Label="Mixes the Recipe" For="saved-batch-multiplier">
+                <NumberField ID="saved-batch-multiplier" TValue="decimal" @bind-Value="State!.Multiplier" Format="0.##" Min="0.01m" Max="SavedBatchRules.MaxMultiplier"
+                             Tooltip="How many of the mix's batches one of this batch is: 2 mixes the recipe twice over." />
+            </FormRow>
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Products</h3>
+        @if (State!.MemberChoices.Count == 0)
+        {
+            <p class="muted">@(State!.RecipeId is null ? "Pick the mix first: its products are listed here to tick." : "No product in production uses the mix now.")</p>
+        }
+        else
+        {
+            <div class="saved-batch-members">
+                @foreach (var choice in State!.MemberChoices)
+                {
+                    <div @key="choice.ProductId" class="saved-batch-member">
+                        <SfCheckBox Label="@choice.Product" Checked="choice.IsTicked" Disabled="!choice.CanTick"
+                                    CheckedChanged="(bool on) => State!.Tick(choice, on)" />
+                        @if (choice.Note.Length > 0)
+                        {
+                            <span class="@(choice.IsStale ? "warning-text" : "muted")">@choice.Note</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <div class="move-strip">
+            <label class="form-label" for="saved-batch-count">Batches</label>
+            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                <NumberField ID="saved-batch-count" TValue="decimal" @bind-Value="State!.BatchCount" Format="N1" Min="0.5m" Max="999m"
+                             Tooltip="How many of this batch to lay the kits out for: whole ones, or a half on top. Not saved." />
+            </CascadingValue>
+            @if (State!.RecipeId is { } mixId)
+            {
+                <a class="e-btn e-flat" href="@($"mixes/{mixId}")"
+                   data-title="Which group each line goes in is set on the Mixes screen, for the mix and what's put on top of it.">Change the kits on Mixes</a>
+            }
+        </div>
+        @if (State!.Caption.Length > 0)
+        {
+            <p class="caption">@State!.Caption</p>
+        }
+
+        @if (State!.LayoutNote is { } note)
+        {
+            <p id="saved-batch-note" class="warning-text" role="alert">@note</p>
+        }
+
+        @foreach (var kit in State!.Kits)
+        {
+            <h3 @key="kit.Title" class="section-header">@kit.Title</h3>
+            <table class="sheet-table">
+                <thead><tr><th>Ingredient</th><th class="col-number">Grams</th></tr></thead>
+                <tbody>
+                    @foreach (var line in kit.Lines)
+                    {
+                        <tr>
+                            <td class="cell-text">@line.Ingredient</td>
+                            <td class="cell-number">@line.Grams.ToString("#,0.#")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @foreach (var share in State!.Shares)
+        {
+            <h3 @key="share.Title" class="section-header">@share.Title</h3>
+            <table class="sheet-table">
+                <thead><tr><th>Ingredient</th><th class="col-number">Grams</th><th>Kit</th></tr></thead>
+                <tbody>
+                    @foreach (var line in share.Lines)
+                    {
+                        <tr>
+                            <td class="cell-text">@line.Line.Ingredient</td>
+                            <td class="cell-number">@line.Line.Grams.ToString("#,0.#")</td>
+                            <td class="cell-text muted">@line.Kit</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</CascadingValue>

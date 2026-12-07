@@ -1,0 +1,33 @@
+@inherits ListCardBase
+@* The saved batches list: New, then the batches by name, each with its mix and how many of it. A click opens one in the
+   preview tab; a double-click, in a tab that stays; Del deletes, after asking. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Saved Batches</h2>
+    </div>
+
+    <div class="list-toolbar">
+        <CommandButton Command="State.List.NewCommand" Icon="AppIcon.Add" Tooltip="New Saved Batch" Flat="true" />
+    </div>
+
+    <FolderTree TNode="SavedBatchNode"
+                Roots="State.List.Nodes"
+                ChildrenOf="_ => null"
+                IsExpanded="_ => false"
+                SetExpanded="(_, _) => { }"
+                Selected="State.List.SelectedTreeNodes"
+                KeyOf="n => n.Batch.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                IsEditing="_ => false"
+                RenamesOnSecondClick="_ => false"
+                MenuFor="State.List.TreeMenuFor"
+                Shortcut="State.List.TreeShortcut"
+                DoubleClick="State.List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, State.List, MixOf(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SavedBatchesState State { get; set; } = null!;
+
+    private static RenderFragment MixOf(SavedBatchNode node) => @<span class="tree-note">@node.MixText</span>;
+}

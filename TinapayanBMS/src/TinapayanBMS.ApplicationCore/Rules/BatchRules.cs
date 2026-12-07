@@ -35,6 +35,19 @@ public sealed record Batch(
     public decimal BatchWeight => Lines.Sum(l => l.Grams);
 }
 
+/// <summary>A mix the products use, as a saved batch is made of it: its lines, and each product using it with what it adds.</summary>
+/// <param name="Name">The mix's name, as a batch of it is named before its add-ins.</param>
+/// <param name="Lines">The mix's own lines, grams a batch.</param>
+/// <param name="Uses">The products using it, by name.</param>
+public sealed record BatchRecipe(int SubAssemblyId, string Name, string Role, int RoleSortOrder, IReadOnlyList<WeighLine> Lines, IReadOnlyList<RecipeUse> Uses)
+{
+    /// <summary>What one batch of the mix weighs, its add-ins left out: what a product's add-ins are stated against.</summary>
+    public decimal RecipeWeight => Lines.Sum(l => l.Grams);
+}
+
+/// <summary>A product using a mix, and what it puts on top of a batch of it (none for most).</summary>
+public sealed record RecipeUse(int ProductId, string Product, IReadOnlyList<WeighLine> AddIns);
+
 /// <summary>A batch laid out in its kits for some batches: each group with its lines, and the lines split into more than the recipe has.</summary>
 /// <param name="OverSplitNote">What keeps it from being weighed as divided (WorksheetRules.OverSplitNote); null when nothing does.</param>
 public sealed record BatchKits(IReadOnlyList<GroupedLines> Kits, string? OverSplitNote);
@@ -55,29 +68,10 @@ public static class BatchRules
     public static IReadOnlyList<Batch> Of(PlanningData data, IReadOnlyList<RmsMix> mixes, IReadOnlySet<int> productIds)
     {
         var mixById = mixes.ToDictionary(m => m.Id);
-        var uses = new List<(string Key, int ProductId, PlanSection Section, PlanSectionName Names)>();
-        foreach (var (productId, recipe) in data.Recipes)
-        {
-            if (!productIds.Contains(productId) || !data.Products.TryGetValue(productId, out var product))
-            {
-                continue;
-            }
-
-            for (var index = 0; index < recipe.Sections.Count; index++)
-            {
-                var section = recipe.Sections[index];
-                if (section.Lines.Count > 0 && index < product.Sections.Count)
-                {
-                    uses.Add((ProductionPlanRules.MixKey(section.SubAssemblyId, section.AddIns), productId, section, product.Sections[index]));
-                }
-            }
-        }
-
-        List<WeighLine> LinesOf(IEnumerable<(int IngredientId, decimal Grams)> lines) =>
-            [.. lines.Select(l => new WeighLine(l.IngredientId, data.NameOf(l.IngredientId), l.Grams))];
+        var uses = UsesOf(data, productIds);
 
         var batches = uses
-            .GroupBy(u => u.Key)
+            .GroupBy(u => ProductionPlanRules.MixKey(u.Section.SubAssemblyId, u.Section.AddIns))
             .Select(g =>
             {
                 var first = g.First();
@@ -91,8 +85,8 @@ public static class BatchRules
                     mixName,
                     mix?.Role ?? names.RoleName,
                     mix?.RoleSortOrder ?? int.MaxValue,
-                    LinesOf(first.Section.Lines),
-                    LinesOf(first.Section.AddIns),
+                    LinesOf(data, first.Section.Lines),
+                    LinesOf(data, first.Section.AddIns),
                     [.. g.Select(u => data.Products[u.ProductId].Name).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)]);
             })
             .ToList();
@@ -127,6 +121,66 @@ public static class BatchRules
             [.. division.Groups.Select(g => new GroupedLines(g.Group, [.. g.Lines.Select(l => l with { Grams = l.Grams * batches })]))],
             WorksheetRules.OverSplitNote([(batch.Name, division)]));
     }
+
+    /// <summary>
+    /// Every mix <paramref name="productIds"/> use, with the products using it and what each puts on top, its lines the
+    /// first use's (a section's lines are its mix's, whoever uses it): what a saved batch is made of. By role, then name.
+    /// </summary>
+    public static IReadOnlyList<BatchRecipe> RecipesOf(PlanningData data, IReadOnlyList<RmsMix> mixes, IReadOnlySet<int> productIds)
+    {
+        var mixById = mixes.ToDictionary(m => m.Id);
+        return
+        [
+            .. UsesOf(data, productIds)
+                .GroupBy(u => u.Section.SubAssemblyId)
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var mix = mixById.GetValueOrDefault(g.Key);
+                    return new BatchRecipe(
+                        g.Key,
+                        first.Names.LinkedName ?? $"{data.Products[first.ProductId].Name} {first.Names.SectionName}",
+                        mix?.Role ?? first.Names.RoleName,
+                        mix?.RoleSortOrder ?? int.MaxValue,
+                        LinesOf(data, first.Section.Lines),
+                        [
+                            .. g.DistinctBy(u => u.ProductId)
+                                .Select(u => new RecipeUse(u.ProductId, data.Products[u.ProductId].Name, LinesOf(data, u.Section.AddIns)))
+                                .OrderBy(u => u.Product, StringComparer.CurrentCultureIgnoreCase),
+                        ]);
+                })
+                .OrderBy(r => r.RoleSortOrder)
+                .ThenBy(r => r.Role, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase),
+        ];
+    }
+
+    /// <summary>Each section of <paramref name="productIds"/>' recipes that has lines: a product's use of a mix.</summary>
+    private static List<(int ProductId, PlanSection Section, PlanSectionName Names)> UsesOf(PlanningData data, IReadOnlySet<int> productIds)
+    {
+        var uses = new List<(int ProductId, PlanSection Section, PlanSectionName Names)>();
+        foreach (var (productId, recipe) in data.Recipes)
+        {
+            if (!productIds.Contains(productId) || !data.Products.TryGetValue(productId, out var product))
+            {
+                continue;
+            }
+
+            for (var index = 0; index < recipe.Sections.Count; index++)
+            {
+                var section = recipe.Sections[index];
+                if (section.Lines.Count > 0 && index < product.Sections.Count)
+                {
+                    uses.Add((productId, section, product.Sections[index]));
+                }
+            }
+        }
+
+        return uses;
+    }
+
+    private static List<WeighLine> LinesOf(PlanningData data, IEnumerable<(int IngredientId, decimal Grams)> lines) =>
+        [.. lines.Select(l => new WeighLine(l.IngredientId, data.NameOf(l.IngredientId), l.Grams))];
 
     private static string NameOf(Batch batch, bool withGrams) =>
         batch.AddIns.Count == 0
