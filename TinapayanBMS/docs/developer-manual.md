@@ -156,7 +156,7 @@ A failure never escapes a screen, as in RMS:
 
 ### The sync
 
-- **`SyncState`** (Presentation, one for the app) runs `RmsSync`, one sync at a time: a sync asked for while one runs is the one running. It keeps the last sync (`Last`, read with `LoadAsync`) and says what each one came to through `Finished`: what an announced one copied, or why any one failed. A failure no page heard of, such as the start's, before the window has drawn, it keeps for the first page that asks (`TakeUnshownFailure`).
+- **`SyncState`** (Presentation, one for the app) runs `RmsSync`, then TinapayanSMS's sales orders (`SmsOrderImport`, below in "Taking sales orders from TinapayanSMS"), one sync at a time: a sync asked for while one runs is the one running. It keeps the last sync (`Last`, read with `LoadAsync`) and says what each one came to through `Finished`: what an announced one copied, or why any one failed. A failure no page heard of, such as the start's, before the window has drawn, it keeps for the first page that asks (`TakeUnshownFailure`).
 - **When**: once the database is ready (`DatabaseReadiness`), `StartupTasks` reads when the copy was last made and syncs quietly, then every 30 minutes (`SyncEvery`), asking each time whether the database is ready, so nothing is synced into one a newer copy updated, and a Try Again on the sign-in panel that makes it ready lets the syncs start; the title bar's **Sync** and the Vim keys' `:sync` sync and say what they copied (`SyncCommand`); Settings → Recipe API's **Save and Test** syncs quietly after saving, as the address may be new.
 - **After each sync**, `MainLayout` shows its message as a toast, then asks `ScreenReloads` to reload the screen showing (`ScreenBase` runs its `LoadCommand`), so a recipe changed in RMS shows. A failure that comes while the window is locked is held, and shown once it's signed in to.
 
@@ -264,6 +264,24 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
   - Its reads give the `Rms*` records, so the screens and `WorksheetRules.FromMix` read the copy as they read the API.
   - Only Settings → Recipe API's Save and Test (`/status`) and the sync talk to RMS.
 - **Snapshots.** What a pack was weighed with, `Pack` and `PackLine` keep for good, whatever later syncs bring.
+
+### Taking sales orders from TinapayanSMS
+
+TinapayanSMS (`../TinapayanSMS`, 2026-12-07) is the shop's sales order app. Its confirmed orders come into the Order Register through its read-only **Sales Order API** (port 5291), pulled as the recipes are, never pushed:
+
+- **The contract**: `ApplicationCore/Sms/SmsContracts.cs` copies what BMS reads of SMS's `SalesOrderApi/Contracts/SalesOrderContracts.cs`. SMS adds fields rather than rename or remove them within `/api/v1`.
+- **The client** (`Infrastructure/Sms/SmsOrderClient`, `ISmsOrderSource`) is `RmsRecipeClient`'s twin: the address and key from the view state (`SmsSettings`, key `sales-order-api`) at each call, `X-Api-Key`, 20 seconds, and `SmsUnavailableException` (worded by `Failure`) or SMS's own 400 as a `BusinessRuleException`. It asks `/status`, refusing an answer whose `app` isn't TinapayanSMS (TinapayanRMS's Recipe API, on the next port, answers `/status` too), `/sales-orders?since=&limit=`, and `/sales-orders/{number}`, whose 404 is null.
+- **The settings**: Settings → Sales Order API (`SalesOrderApiState`, `settings/sales-order-api`). With no address, the import does nothing at all; a new address clears where the last import got to, and its lists of orders to try again and of what it has told.
+- **The import** (`ApplicationCore/Sms/SmsOrderImport`, a singleton) runs in `SyncState` after the recipes, whatever they did, and is told on its own (`OrdersFailureContext`). It:
+  - asks from 5 minutes (`Overlap`) before the last page's `nextSince`, kept per PC in the view state (`sales-order-api-since`), page by page of 200, since orders saved at once on two PCs can commit out of order. That place never moves back: SMS answers a quiet ask with the `since` it was given, which is already 5 minutes early;
+  - asks for each page after the first from a tick before the last one's `nextSince`, as SMS gives the orders changed *after* a time and another saved in the same microsecond would fall between the pages (from `nextSince` itself only when a whole page changed at that one time, so it never asks for the same page forever). An order that comes twice in one import is taken once;
+  - matches orders by SO number within the store **TinapayanSMS** (`StoreName`, added through `IStoreRepository` the first time);
+  - adds a **Confirmed** order as a `ProductionOrder` of kind SalesOrder, status Received, its lines those with an RMS product summed by product (`OrderOf`), the rest named in its notes; one with none isn't taken;
+  - follows a later change while `OrderStatusRules.CanEdit`, and marks a **Cancelled** one NotAccepted with "Cancelled in TinapayanSMS: <reason>"; once answered, a change or cancellation is only reported (`SmsImport.NeedsAttention`), as a red toast;
+  - ignores **Completed**, and an order it already holds unchanged;
+  - on a refusal (`BusinessRuleException`, a `SavedSinceException` among them) names the order, keeps its number (`sales-order-api-retry`) and moves on past it; each later import asks for it by its number (`GetOrderAsync`) until it's taken, or SMS cancels or completes it, or has none by that number. Anything else ends the import with its place unchanged;
+  - says what needs a person once for each change of an order in SMS, keeping what it has said (`sales-order-api-told`, the order's number and `changedAt`) for as long as the order can still come again, so the overlap and the retries don't repeat it at every sync.
+- **Tests**: `Infrastructure.Tests/Sms/` (`SmsOrderClientTests` over a handler answering as SMS writes its JSON, `SmsOrderImportTests` over the test database with `FakeSmsOrderSource`), and `SyncStateTests`. SMS's `SalesOrderApiTests` check its side.
 
 ## 6. Data access
 

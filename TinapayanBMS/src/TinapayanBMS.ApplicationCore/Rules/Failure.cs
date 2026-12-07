@@ -1,5 +1,6 @@
 using System.Data.Common;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Sms;
 
 namespace TinapayanBMS.ApplicationCore.Rules;
 
@@ -16,7 +17,7 @@ namespace TinapayanBMS.ApplicationCore.Rules;
 /// MessageText). EF Core's update exceptions it knows by their type's name. So the layers below the screens can say what
 /// failed without knowing Npgsql or EF Core (TinapayanRMS's docs/adr/0002); FailureTests (Infrastructure.Tests) checks every case
 /// against the real exceptions.
-/// <para>TinapayanRMS's, with TinapayanBMS's own: TinapayanRMS's Recipe API out of reach (<see cref="RmsUnavailableException"/>), in
+/// <para>TinapayanRMS's, with TinapayanBMS's own: TinapayanRMS's Recipe API or TinapayanSMS's Sales Order API out of reach (<see cref="RmsUnavailableException"/>, <see cref="SmsUnavailableException"/>), in
 /// its own words, and a change refused for one made in the meantime, which here is as likely another PC's.</para>
 /// </remarks>
 /// <param name="Text">What the screen's error notice says.</param>
@@ -62,6 +63,9 @@ public readonly record struct Failure(string Text, bool IsRejection)
 
         // TinapayanRMS's Recipe API out of reach, too slow, or refusing the key: its message says what to check.
         RmsUnavailableException rms => new(rms.Message, IsRejection: false),
+
+        // TinapayanSMS's Sales Order API the same.
+        SmsUnavailableException sms => new(sms.Message, IsRejection: false),
 
         // Since Npgsql 11 a deadlock or serialization failure in SaveChanges comes as a concurrency exception, even
         // inside our own transaction (only one raised by CommitAsync doesn't), with the server's error inside it.

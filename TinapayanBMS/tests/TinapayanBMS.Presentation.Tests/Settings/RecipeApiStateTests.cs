@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
@@ -25,9 +26,11 @@ public class RecipeApiStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         new RmsSettings("http://office-pc:5290", "s3cret").WriteTo(_viewState);
         var logger = new LoggerConfiguration().CreateLogger();
-        var copy = new RecipeCopyRepository(CreateDbContextFactory());
+        var factory = CreateDbContextFactory();
+        var copy = new RecipeCopyRepository(factory);
         var clock = new TestClock(new DateTime(2026, 10, 31, 7, 42, 0));
-        _sync = new SyncState(new RmsSync(_rms, copy, clock), copy, clock, logger);
+        var orders = new SmsOrderImport(new FakeSmsOrderSource(), new ProductionOrderRepository(factory), new StoreRepository(factory), _viewState);
+        _sync = new SyncState(new RmsSync(_rms, copy, clock), orders, copy, clock, logger);
         return new RecipeApiState(_viewState, _rms, _sync, logger);
     }
 

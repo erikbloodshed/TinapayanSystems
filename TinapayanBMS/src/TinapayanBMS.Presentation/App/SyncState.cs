@@ -2,6 +2,7 @@ using System.Globalization;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
@@ -20,16 +21,20 @@ public sealed class SyncState : ObservableState
 {
     public const string FailureContext = "Couldn't sync from TinapayanRMS";
 
+    public const string OrdersFailureContext = "Couldn't take sales orders from TinapayanSMS";
+
     private readonly RmsSync _sync;
+    private readonly SmsOrderImport _orders;
     private readonly IRecipeCopyRepository _recipes;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
     private readonly Lock _gate = new();
     private string? _unshownFailure;
 
-    public SyncState(RmsSync sync, IRecipeCopyRepository recipes, TimeProvider clock, ILogger logger)
+    public SyncState(RmsSync sync, SmsOrderImport orders, IRecipeCopyRepository recipes, TimeProvider clock, ILogger logger)
     {
         _sync = sync;
+        _orders = orders;
         _recipes = recipes;
         _clock = clock;
         _logger = logger.ForContext<SyncState>();
@@ -124,6 +129,20 @@ public sealed class SyncState : ObservableState
             IsSyncing = true;
         }
 
+        // The recipes, then TinapayanSMS's sales orders: each says on its own how it went, so one failing doesn't keep
+        // the other from coming.
+        var recipesTold = await SyncRecipesAsync(announce);
+        var ordersTold = await ImportOrdersAsync(announce);
+        IsSyncing = false;
+        Tell(recipesTold);
+        if (ordersTold is not null)
+        {
+            Tell(ordersTold);
+        }
+    }
+
+    private async Task<SyncFinished> SyncRecipesAsync(bool announce)
+    {
         RecipeSync synced;
         try
         {
@@ -131,29 +150,61 @@ public sealed class SyncState : ObservableState
         }
         catch (Exception ex)
         {
-            var failure = Failure.Of(ex);
-            var text = $"{FailureContext}: {failure.Text}";
-            if (failure.IsRejection)
-            {
-                _logger.Warning(ex, "Refused: {Reason}", failure.Text);
-            }
-            else
-            {
-                _logger.Error(ex, "Failed: {Reason}", failure.Text);
-            }
-
-            IsSyncing = false;
-            Tell(new SyncFinished(Succeeded: false, text));
-            return;
+            return new SyncFinished(Succeeded: false, $"{FailureContext}: {Logged(ex)}");
         }
 
-        IsSyncing = false;
         Last = synced;
-        Tell(new SyncFinished(
+        return new SyncFinished(
             Succeeded: true,
             announce
                 ? $"Synced from TinapayanRMS: {Count(synced.MixCount, "mix", "mixes")}, {Count(synced.IngredientCount, "ingredient", "ingredients")} and {Count(synced.ProductCount, "product", "products")}."
-                : null));
+                : null);
+    }
+
+    /// <summary>
+    /// What taking SMS's sales orders comes to: null when there's nothing to say (the link is off, or a quiet sync took
+    /// nothing new), what it took, or what needs a person.
+    /// </summary>
+    private async Task<SyncFinished?> ImportOrdersAsync(bool announce)
+    {
+        SmsImport imported;
+        try
+        {
+            imported = await _orders.ImportAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            return new SyncFinished(Succeeded: false, $"{OrdersFailureContext}: {Logged(ex)}");
+        }
+
+        if (imported.NeedsAttention.Count > 0)
+        {
+            _logger.Warning("Sales orders from TinapayanSMS need a look: {Orders}", imported.NeedsAttention);
+            return new SyncFinished(Succeeded: false, $"Sales orders from TinapayanSMS need a look: {string.Join(" ", imported.NeedsAttention)}");
+        }
+
+        return imported.ChangedAny && (announce || imported.Added > 0)
+            ? new SyncFinished(
+                Succeeded: true,
+                string.Create(
+                    CultureInfo.CurrentCulture,
+                    $"From TinapayanSMS: {Count(imported.Added, "new sales order", "new sales orders")}, {imported.Updated:#,0} updated and {imported.Cancelled:#,0} cancelled."))
+            : null;
+    }
+
+    private string Logged(Exception ex)
+    {
+        var failure = Failure.Of(ex);
+        if (failure.IsRejection)
+        {
+            _logger.Warning(ex, "Refused: {Reason}", failure.Text);
+        }
+        else
+        {
+            _logger.Error(ex, "Failed: {Reason}", failure.Text);
+        }
+
+        return failure.Text;
     }
 
     private void Tell(SyncFinished finished)

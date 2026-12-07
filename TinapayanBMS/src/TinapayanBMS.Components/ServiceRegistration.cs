@@ -80,6 +80,7 @@ public static class ServiceRegistration
 
         services.AddScoped<MainWindowState>();
         services.AddScoped<RecipeApiState>();
+        services.AddScoped<SalesOrderApiState>();
         services.AddScoped<SecurityState>();
         services.AddScoped<QuickFindState>();
 

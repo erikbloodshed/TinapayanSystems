@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Tests.Fixtures;
@@ -19,12 +20,16 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private static readonly DateTime Now = new(2026, 10, 31, 7, 42, 0);
 
     private readonly FakeRmsRecipeSource _rms = new();
+    private readonly FakeSmsOrderSource _sms = new();
+    private readonly InMemoryViewStateStore _viewState = new();
 
     private SyncState CreateState()
     {
-        var copy = new RecipeCopyRepository(CreateDbContextFactory());
+        var factory = CreateDbContextFactory();
+        var copy = new RecipeCopyRepository(factory);
         var clock = new TestClock(Now);
-        return new SyncState(new RmsSync(_rms, copy, clock), copy, clock, new LoggerConfiguration().CreateLogger());
+        var orders = new SmsOrderImport(_sms, new ProductionOrderRepository(factory), new StoreRepository(factory), _viewState);
+        return new SyncState(new RmsSync(_rms, copy, clock), orders, copy, clock, new LoggerConfiguration().CreateLogger());
     }
 
     private void AddShop()
@@ -102,5 +107,42 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         state.TakeUnshownFailure().Should().Be("Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://localhost:5290.");
         state.TakeUnshownFailure().Should().BeNull("it's shown once, by the page that took it");
+    }
+
+    [Test]
+    public async Task Sync_takes_SMS_sales_orders_and_says_how_many()
+    {
+        AddShop();
+        new SmsSettings("http://sms-pc:5291", null).WriteTo(_viewState);
+        _sms.Orders.Add(new SmsOrder(
+            "SO-2026-0001", "Confirmed", new DateOnly(2026, 11, 2), null, "Pickup", "Nena Cruz", null, null, Now, null, Now,
+            [new SmsOrderLine("PAN-001", "Plain Roll", 100, 24m)]));
+        var state = CreateState();
+        var told = new List<SyncFinished>();
+        state.Finished += told.Add;
+
+        await state.SyncCommand.ExecuteAsync();
+
+        told.Should().Equal(
+            new SyncFinished(true, "Synced from TinapayanRMS: 1 mix, 1 ingredient and 1 product."),
+            new SyncFinished(true, "From TinapayanSMS: 1 new sales order, 0 updated and 0 cancelled."));
+    }
+
+    [Test]
+    public async Task SMS_out_of_reach_is_said_on_its_own_and_the_recipes_still_come()
+    {
+        AddShop();
+        new SmsSettings("http://sms-pc:5291", null).WriteTo(_viewState);
+        _sms.Unavailable = new SmsUnavailableException("Couldn't reach TinapayanSMS at http://sms-pc:5291.");
+        var state = CreateState();
+        var told = new List<SyncFinished>();
+        state.Finished += told.Add;
+
+        await state.SyncQuietlyAsync();
+
+        told.Should().Equal(
+            new SyncFinished(true, null),
+            new SyncFinished(false, "Couldn't take sales orders from TinapayanSMS: Couldn't reach TinapayanSMS at http://sms-pc:5291."));
+        state.Last.Should().NotBeNull();
     }
 }

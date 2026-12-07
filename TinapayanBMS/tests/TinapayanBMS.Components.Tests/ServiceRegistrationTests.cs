@@ -43,6 +43,7 @@ public class ServiceRegistrationTests
     [Arguments(typeof(MainWindowState))]
     [Arguments(typeof(SyncState))]
     [Arguments(typeof(RecipeApiState))]
+    [Arguments(typeof(SalesOrderApiState))]
     [Arguments(typeof(KeyboardState))]
     [Arguments(typeof(SecurityState))]
     [Arguments(typeof(DatabaseBackupsState))]

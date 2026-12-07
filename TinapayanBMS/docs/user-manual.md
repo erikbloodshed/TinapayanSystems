@@ -92,7 +92,7 @@ If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the dat
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API, the Sales Order API and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -108,6 +108,15 @@ Press **Save and Test**. The settings are saved, and TinapayanBMS asks Tinapayan
 - *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#19-troubleshooting).
 
 Then TinapayanBMS syncs from the address it now has. If that fails too, it says so in a red notice at the bottom right.
+
+### Sales Order API
+
+Where TinapayanSMS, the shop's sales order app, is, for taking its confirmed sales orders into the Order Register (see [Sales orders from TinapayanSMS](#sales-orders-from-tinapayansms)). Leave the address empty if the shop doesn't use it: then nothing is taken.
+
+- **Address**: `http://localhost:5291` on the PC that holds TinapayanSMS's data; on another PC, that PC's name or address, such as `http://sales-pc:5291`.
+- **Key**: the key TinapayanSMS's `Setup-SalesOrderApi.ps1` showed on that PC (run it there again to copy it). Without one, TinapayanSMS answers only its own PC.
+
+Press **Save and Test**. TinapayanBMS asks TinapayanSMS whether it answers (*"Saved. TinapayanSMS answered at …"*), then takes its orders at once. If another app answers at that address, such as TinapayanRMS's Recipe API on port 5290, it says so (*"What answered at … is TinapayanRMS, not TinapayanSMS's Sales Order API"*): TinapayanSMS's is on port 5291. Like the Recipe API, it's kept for each Windows user on each PC.
 
 ### Keyboard
 
@@ -243,6 +252,17 @@ Press **+** (New Order). A new order is received now, from the Main Store, for t
 - **Products**: pick a product, type how many (pieces, the unit of the recipe's yield) and press **Add**. A product added twice adds up. Change a quantity in its cell; **Remove** takes the picked line off. Only the products on the current product list are offered: TinapayanRMS's production-stage products.
 
 **Save** keeps it as received. **Undo** and **Redo** work as everywhere else.
+
+### Sales orders from TinapayanSMS
+
+When the shop takes its sales orders in **TinapayanSMS** and its address is set in [Settings → Sales Order API](#sales-order-api), each sync (as the app opens, every half hour, and **Sync**) takes the orders confirmed or cancelled there since the last one:
+
+- **A confirmed order** comes as a **Sales Order** from the store **TinapayanSMS** (added the first time one comes), with its SO number, customer, needed date and time, pickup or delivery, and its products. It's **being checked**, as an order logged by hand is: check it, then accept it or say why not. Only the products Production makes come, those with a TinapayanRMS product; the others are named in its notes (*Not made here: Coffee.*), with the customer's reference.
+- **While it's still being checked**, a change in TinapayanSMS changes it here too.
+- **An order cancelled in TinapayanSMS** while it's still being checked is marked **not accepted**, with *Cancelled in TinapayanSMS:* and the reason.
+- **Once Production has answered it**, nothing TinapayanSMS does changes it. If it's changed or cancelled there after that, the sync says so in a red notice (*Sales orders from TinapayanSMS need a look: …*), naming the order: put it right by hand. Each change is said once, not at every sync.
+- **An order the Order Register can't take** (one with no customer's name, for example) is named in the same red notice, once. The other orders still come, and each sync tries that one again, quietly, until it comes or is cancelled in TinapayanSMS.
+- The sync says how many came, for example *"From TinapayanSMS: 2 new sales orders, 0 updated and 0 cancelled."* If TinapayanSMS can't be reached, it says so on its own, and the recipes still sync.
 
 ### The checks
 
@@ -691,6 +711,9 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | What you see | What to do |
 |---|---|
 | "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at …" | The screens keep working from the copy, as old as the time at the top right. To bring it up to date, check that the TinapayanRMS PC is on and someone is signed in to Windows on it, since the Recipe API runs only while someone is signed in. Then check the address in Settings, and press **Sync**. From another PC, check that the Recipe API was installed by an administrator, which lets the network in. |
+| "Couldn't take sales orders from TinapayanSMS: Couldn't reach TinapayanSMS at …" | Check that the PC holding TinapayanSMS's data is on and its Sales Order API is running there, then the address in [Settings → Sales Order API](#sales-order-api). The orders already taken stay; the next sync takes what was missed. |
+| "TinapayanSMS didn't accept this PC" | Type the key TinapayanSMS's `Setup-SalesOrderApi.ps1` shows, on the PC holding its data, in Settings → Sales Order API. If it has no key yet, TinapayanSMS answers only its own PC: run that script there. |
+| "Sales orders from TinapayanSMS need a look: …" | An order Production already answered was changed or cancelled in TinapayanSMS. Compare the two and put the order right here by hand (with **Change**, or by not accepting the replacement). |
 | "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |
 | "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |

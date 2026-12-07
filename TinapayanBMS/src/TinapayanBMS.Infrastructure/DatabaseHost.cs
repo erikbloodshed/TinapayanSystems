@@ -2,8 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Infrastructure.Rms;
+using TinapayanBMS.Infrastructure.Sms;
 
 namespace TinapayanBMS.Infrastructure;
 
@@ -54,6 +56,8 @@ public static class DatabaseHost
         });
         services.AddSingleton<IRmsRecipeSource, RmsRecipeClient>();
         services.AddSingleton<RmsSync>();
+        services.AddSingleton<ISmsOrderSource, SmsOrderClient>();
+        services.AddSingleton<SmsOrderImport>();
         services.AddSingleton(TimeProvider.System);
 
         return services;
