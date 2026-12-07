@@ -6,7 +6,7 @@
 @inject Serilog.ILogger Logger
 
 @* The Print dialog, over the window and the screen it was opened from, which stays as it was: a printout picked from those
-   offered (a session's weighing sheet and labels), with Print and Export to PDF. Its ✕ or Esc closes it, and so does a
+   offered, with Print and Export to PDF. Its ✕ or Esc closes it, and so does a
    move to another address (Back, Forward, a link) or the window locking (MainLayout). On paper, print.css prints the
    dialog's document alone. Its content is drawn only while it's open. As TinapayanRMS's. *@
 <SfDialog Visible="Previews.IsShowing" IsModal="true" Width="calc(100% - 48px)" Height="calc(100% - 48px)"
@@ -19,7 +19,7 @@
             <Tooltips>
                 @if (_choice is { } choice)
                 {
-                    @* Built afresh for each set of printouts (Record Packs again while it's open), rather than its picker given a
+                    @* Built afresh for each set of printouts (a second Print while it's open), rather than its picker given a
                        new list and a new value at once. *@
                     <PrintPane @key="Previews.Choices" Document="choice.Document" FileName="@choice.FileName">
                         <Options>

@@ -18,7 +18,7 @@
     /// <summary>The printout's parts: print-sheets.</summary>
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
 
-    /// <summary>A class of the printout's own, for its print.css rules: print-labels.</summary>
+    /// <summary>A class of the printout's own, for its print.css rules.</summary>
     [Parameter] public string? CssClass { get; set; }
 
     // The pages, as printing will break them, each time the document is drawn (app.js). A page going away as it's drawn

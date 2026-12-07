@@ -3,12 +3,12 @@
 
 @* How printouts are laid out, kept in the database for every computer the shop prints from (PrintSettings): the paper,
    which way up and the margins; then what's on each printout: the shop's heading and the note at each page's foot, the
-   type's size. Print and Export to PDF use it (the weighing sheet, the labels, the plan); one Save keeps both
-   cards. *@
+   type's size. Print and Export to PDF will use it for a sales order and an invoice, still to come (PLAN.md's open
+   items); one Save keeps both cards. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Paper</h2>
-        <p class="caption">The paper printouts are laid out for: the weighing sheet, the labels and the plan, printed or exported to PDF. The pages break for it, and the labels fill the printed area 3 across and 7 down, so the margins line them up with a label sheet's labels. Choose the same paper in the print window.</p>
+        <p class="caption">The paper printouts are laid out for: a sales order and an invoice, printed or exported to PDF, once printing them comes. The pages break for it. Choose the same paper in the print window.</p>
 
         <FormRow Label="Paper" For="paper-size">
             <PickField ID="paper-size" TItem="KeyValuePair<PaperSize, string>" Items="State!.PaperSizes" TextOf="p => p.Value"

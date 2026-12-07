@@ -5,7 +5,7 @@ namespace TinapayanSMS.Domain.Entities;
 /// <summary>
 /// How the bakeshop's printouts are laid out, set in Settings → Printing: the paper, which way up and the margins; the
 /// shop's heading (name, address, logo) at the top of each part and a note at the foot of each page; and the type's size. Print and
-/// Export to PDF use it: the weighing sheet, the labels and the plan. One row at most (Id 1); no row means A4, portrait,
+/// Export to PDF will use it for a sales order and an invoice, still to come. One row at most (Id 1); no row means A4, portrait,
 /// normal margins, normal type, no heading or note. TinapayanRMS's own, less its four costing columns.
 /// </summary>
 public sealed class PrintSettings
