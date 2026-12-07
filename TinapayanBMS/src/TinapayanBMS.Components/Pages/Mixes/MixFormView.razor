@@ -66,6 +66,45 @@
     </section>
 }
 
+@if (State!.AddIns.Count > 0)
+{
+    <section class="card mix-add-ins">
+        <h3 class="section-header">Add-ins</h3>
+        <p class="caption">What the products put on top of the mix, each weighed whole into its group, whatever grams a product puts in.</p>
+        <table class="line-grid">
+            <thead>
+                <tr>
+                    <th class="col-group">Group</th>
+                    <th>Ingredient</th>
+                    <th>Category</th>
+                    <th>Put in by</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in State!.AddIns)
+                {
+                    <tr @key="row.IngredientId">
+                        <td>
+                            @if (row.WithLine)
+                            {
+                                <span class="cell-text" data-title="It's one of the mix's own ingredients too: it goes with that line, into the group holding its rest.">@row.Group.Name, with the line</span>
+                            }
+                            else
+                            {
+                                <PickField TItem="ComponentGroup" Items="State!.Groups" TextField="Name" CssClass="cell-field"
+                                           Value="row.Group" ValueChanged="g => State!.PickAddInGroupAsync(row, g)" />
+                            }
+                        </td>
+                        <td class="cell-text">@row.Ingredient</td>
+                        <td class="cell-text">@row.Category</td>
+                        <td class="cell-text">@row.UsedBy</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
 @code {
     private ComponentGroup? MoveTo => State!.Groups.FirstOrDefault(g => g.Id == State!.MoveToGroupId);
 

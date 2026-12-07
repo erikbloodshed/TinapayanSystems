@@ -46,6 +46,37 @@ public sealed class RecipeCopyRepository(IDbContextFactory<TinapayanBMSDbContext
         return new RmsMixDetail(MixOf(mix), [.. mix.Lines.Select(l => new RmsMixLine(l.IngredientId, l.IngredientName, l.Grams, l.IsFormulaBase))]);
     }
 
+    public async Task<IReadOnlyList<MixAddIn>> GetMixAddInsAsync(int subAssemblyId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var fromProducts = await (
+                from section in dbContext.RecipeSections
+                where section.SubAssemblyId == subAssemblyId
+                join product in dbContext.RecipeProducts on section.ProductId equals product.Id
+                from line in section.Lines
+                where line.IsAddIn
+                orderby product.Name, line.SortOrder
+                select new { By = product.Name, line.IngredientId, Ingredient = line.IngredientName, line.Grams })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var fromMade = await (
+                from made in dbContext.RecipeIngredients
+                where made.SubAssemblyId == subAssemblyId
+                join line in dbContext.RecipeBomLines on made.Id equals line.IngredientId
+                where line.IsAddIn
+                join component in dbContext.RecipeIngredients on line.ComponentIngredientId equals component.Id
+                orderby made.Name, line.SortOrder
+                select new { By = made.Name, IngredientId = line.ComponentIngredientId, Ingredient = component.Name, line.Grams })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. fromProducts.Concat(fromMade)
+                .GroupBy(a => a.IngredientId)
+                .Select(g => new MixAddIn(g.Key, g.First().Ingredient, [.. g.Select(a => new AddInUse(a.By, a.Grams))])),
+        ];
+    }
+
     public async Task<IReadOnlyList<RmsProduct>> GetProductsAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

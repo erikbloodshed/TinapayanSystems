@@ -21,8 +21,8 @@ namespace TinapayanBMS.Presentation.Tests.Mixes;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private const int FlourCategory = 1, LiquidsCategory = 2, SugarsCategory = 3, SeasoningsCategory = 4;
-    private const int BreadFlour = 101, Water = 102, Sugar = 103, Salt = 104;
+    private const int FlourCategory = 1, LiquidsCategory = 2, SugarsCategory = 3, SeasoningsCategory = 4, FlavoursCategory = 5;
+    private const int BreadFlour = 101, Water = 102, Sugar = 103, Salt = 104, UbeFlavour = 105;
     private const int PandesalDough = 10, BriocheDough = 11, UbeFilling = 20;
 
     private readonly FakeRmsRecipeSource _rms = new();
@@ -245,6 +245,46 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
+    public Task The_add_ins_products_put_on_the_mix_are_listed_and_one_put_in_a_group_is_saved_whole() => UiThread.RunAsync(async () =>
+    {
+        var view = await AddInShopViewAsync();
+        var form = await OpenAsync(view, PandesalDough);
+
+        form.AddIns.Select(a => (a.Ingredient, a.Category, a.UsedBy, a.Group.Name, a.WithLine)).Should().Equal(
+            ("Ube Flavour", "Flavours", "Ube Pandesal 30 g, Ube Roll 45 g", "Main", false),
+            ("Sugar", "Sugars", "Ube Pandesal 50 g", "Main", true));
+
+        await form.PickAddInGroupAsync(form.AddIns[0], _wet);
+
+        form.ErrorMessage.Should().BeNull();
+        form.AddIns[0].Group.Name.Should().Be("Wet");
+        form.HasUnsavedChanges.Should().BeTrue();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (await SavedPartsAsync()).Should().Equal((PandesalDough, UbeFlavour, _wet.Id, (decimal?)null));
+        Line(await OpenAsync(view, BriocheDough), Sugar, _main).Grams.Should().Be(80m);
+        (await OpenAsync(view, BriocheDough)).AddIns.Should().BeEmpty("no product puts anything on top of Brioche Dough");
+    });
+
+    [Test]
+    public Task An_add_in_of_one_of_the_mixs_own_ingredients_goes_with_its_line_and_Undo_takes_a_pick_back() => UiThread.RunAsync(async () =>
+    {
+        var view = await AddInShopViewAsync();
+        var form = await OpenAsync(view, PandesalDough);
+
+        await form.PickGroupAsync(Line(form, Sugar, _main), _dry);
+        form.AddIns[1].Group.Name.Should().Be("Dry", "the sugar a product adds goes where the mix's sugar does");
+        await form.PickAddInGroupAsync(form.AddIns[1], _wet);
+        form.AddIns[1].Group.Name.Should().Be("Dry", "it has no group of its own to pick");
+
+        await form.PickAddInGroupAsync(form.AddIns[0], _dry);
+        await form.UndoCommand.ExecuteAsync();
+        form.AddIns[0].Group.Name.Should().Be("Main");
+        await form.UndoCommand.ExecuteAsync();
+        (form.AddIns[1].Group.Name, form.HasUnsavedChanges).Should().Be(("Main", false));
+    });
+
+    [Test]
     public Task A_move_and_its_move_back_leave_nothing_to_save() => UiThread.RunAsync(async () =>
     {
         var view = await ShopViewAsync();
@@ -366,6 +406,21 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         AddMix(BriocheDough, "Brioche Dough", "Dough", 1, [(BreadFlour, "Bread Flour", 500m), (Sugar, "Sugar", 80m)]);
         AddMix(UbeFilling, "Ube Filling", "Filling", 2, [(Sugar, "Sugar", 300m), (Water, "Water", 100m)]);
         await SyncAsync(_rms);
+    }
+
+    /// <summary>
+    /// The shop, with Ube Pandesal and Ube Roll putting Ube Flavour on Pandesal Dough at their own grams, Ube Pandesal some
+    /// more Sugar too, which the dough has of its own.
+    /// </summary>
+    private async Task<MixesState> AddInShopViewAsync()
+    {
+        await AddShopAsync();
+        _rms.Ingredients.Add(new(UbeFlavour, "Ube Flavour", FlavoursCategory, "Flavours", "Purchased"));
+        _rms.AddProduct(1, "Ube Pandesal", PandesalDough, 40m, addIns: [new RmsPlanLine(UbeFlavour, "Ube Flavour", 30m), new RmsPlanLine(Sugar, "Sugar", 50m)]);
+        _rms.AddProduct(2, "Ube Roll", PandesalDough, 40m, addIns: [new RmsPlanLine(UbeFlavour, "Ube Flavour", 45m)]);
+        _rms.AddProduct(3, "Brioche Bun", BriocheDough, 40m);
+        await SyncAsync(_rms);
+        return await LoadedViewAsync();
     }
 
     private void AddMix(int id, string name, string role, int roleOrder, IReadOnlyList<(int Id, string Name, decimal Grams)> lines) =>

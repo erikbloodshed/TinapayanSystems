@@ -117,6 +117,27 @@ public class MixDividerTests
     }
 
     [Test]
+    public void An_add_in_in_a_group_of_its_own_goes_whole_there_whatever_its_grams()
+    {
+        var divider = new MixDivider([Part(Dough, Water, Wet, null)]);
+
+        var division = divider.Divide(Dough, [FlourLine, new WeighLine(Water, "Water", 75m)], 1m, Groups);
+
+        Flatten(division).Should().Equal(("Main", "Flour", 1000m), ("Wet", "Water", 75m));
+    }
+
+    [Test]
+    public void An_add_in_of_one_of_the_mixs_own_ingredients_goes_whole_into_its_lines_rest_group()
+    {
+        var divider = new MixDivider([Part(Dough, Sugar, Wet, null), Part(Dough, Sugar, Dry, 300m)]);
+
+        var division = divider.Divide(Dough, [SugarLine, new WeighLine(Sugar, "Sugar", 50m)], 1m, Groups);
+
+        Flatten(division).Should().Equal(("Dry", "Sugar", 300m), ("Wet", "Sugar", 900m), ("Wet", "Sugar", 50m));
+        division.OverSplit.Should().BeEmpty("the line's parts with grams are taken from its first line only");
+    }
+
+    [Test]
     public void With_no_groups_nothing_is_divided()
     {
         new MixDivider([]).Divide(Dough, [FlourLine], 1m, []).Groups.Should().BeEmpty();

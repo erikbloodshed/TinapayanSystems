@@ -21,6 +21,13 @@ public interface IRecipeCopyRepository
     /// <summary>A mix and its lines in the recipe's order; refused when the copy no longer has it.</summary>
     Task<RmsMixDetail> GetMixAsync(int id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What the products and made ingredients put on top of a mix, its add-ins: each ingredient once, in the order they
+    /// first come (the products by name, then the made ingredients), with who puts it in and at what grams a batch. What
+    /// the Mixes screen puts in a group as a whole.
+    /// </summary>
+    Task<IReadOnlyList<MixAddIn>> GetMixAddInsAsync(int subAssemblyId, CancellationToken cancellationToken);
+
     /// <summary>The products by name.</summary>
     Task<IReadOnlyList<RmsProduct>> GetProductsAsync(CancellationToken cancellationToken);
 
@@ -42,3 +49,10 @@ public interface IRecipeCopyRepository
     /// </summary>
     Task<RecipeSync> ReplaceAsync(RmsRecipeCopy copy, DateTime syncedAt, CancellationToken cancellationToken);
 }
+
+/// <summary>An ingredient put on top of a mix: an add-in of the products whose section is the mix, or of a made ingredient's BOM.</summary>
+/// <param name="Uses">Who puts it in, by name, and at what grams a batch of the mix.</param>
+public sealed record MixAddIn(int IngredientId, string Ingredient, IReadOnlyList<AddInUse> Uses);
+
+/// <summary>A product or made ingredient putting an add-in on a mix, and its grams a batch.</summary>
+public sealed record AddInUse(string By, decimal Grams);

@@ -40,6 +40,9 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     /// <summary>The picked mix as the copy of RMS has it: its lines.</summary>
     private RmsMixDetail? _detail;
 
+    /// <summary>What the products and made ingredients put on top of the picked mix, read with its lines.</summary>
+    private IReadOnlyList<MixAddIn> _addIns = [];
+
     /// <summary>The division as the form holds it, saved or not: each divided ingredient's parts, none for one whole in the first group.</summary>
     private ImmutableDictionary<int, IReadOnlyList<LinePart>> _division = ImmutableDictionary<int, IReadOnlyList<LinePart>>.Empty;
 
@@ -154,6 +157,15 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     /// <summary>Every group's parts, one after another, as <see cref="Sections"/> lists them.</summary>
     public IReadOnlyList<MixLineRow> Lines => [.. Sections.SelectMany(s => s.Lines)];
 
+    private IReadOnlyList<MixAddInRow> _addInRows = [];
+
+    /// <summary>What the products and made ingredients put on top of the mix, each in its group, whole.</summary>
+    public IReadOnlyList<MixAddInRow> AddIns
+    {
+        get => _addInRows;
+        private set => RaiseAndSetIfChanged(ref _addInRows, value);
+    }
+
     private string? _overSplitNote;
 
     /// <summary>The lines split into more grams than RMS's recipe now has, which keeps the mix from being weighed; null when none.</summary>
@@ -238,6 +250,23 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     public Task PickGroupAsync(MixLineRow line, ComponentGroup? group) =>
         group is null || group.Id == line.GroupId ? Task.CompletedTask : RunSafelyAsync(() => MovePart(line, group.Id, null));
 
+    /// <summary>
+    /// An add-in's Group picker: all of it goes into <paramref name="group"/>, whatever grams a product puts in, one undo
+    /// step. An add-in that goes with one of the mix's own lines moves with that line instead.
+    /// </summary>
+    public Task PickAddInGroupAsync(MixAddInRow addIn, ComponentGroup? group) =>
+        group is null || group.Id == addIn.GroupId || addIn.WithLine ? Task.CompletedTask : RunSafelyAsync(() =>
+        {
+            var groups = _view.Groups;
+            if (groups.All(g => g.Id != group.Id))
+            {
+                throw new BusinessRuleException("Pick one of the groups in the list.");
+            }
+
+            AsUndoStep(() => SetParts(addIn.IngredientId, group.Id == groups[0].Id ? [] : [new LinePart(group.Id, null)]));
+            ShowMix();
+        });
+
     /// <summary>What the form was showing as the view's load set out, and what the load found.</summary>
     internal sealed class Load
     {
@@ -276,6 +305,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         else if (SelectedRow is { } showing && showing.Id == EditingId)
         {
             _detail = await _recipes.GetMixAsync(showing.Id, CancellationToken.None);
+            _addIns = await _recipes.GetMixAddInsAsync(showing.Id, CancellationToken.None);
             HeaderTitle = showing.Name;
             ShowMix();
         }
@@ -313,11 +343,15 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     private void SetParts(int ingredientId, IReadOnlyList<LinePart> parts) =>
         _division = parts.Count == 0 ? _division.Remove(ingredientId) : _division.SetItem(ingredientId, parts);
 
-    /// <summary>Save: the division of every line in the recipe, as the form holds it, refused over a Save since the form opened it.</summary>
+    /// <summary>
+    /// Save: the division of every line in the recipe, and the group of every add-in, as the form holds them, refused over a
+    /// Save since the form opened it.
+    /// </summary>
     private async Task SaveAsync()
     {
         var mix = _detail!.Mix;
-        var lines = _detail.Lines
+        var lines = _detail.Lines.Select(l => (l.IngredientId, l.Ingredient))
+            .Concat(_addIns.Select(a => (a.IngredientId, a.Ingredient)))
             .DistinctBy(l => l.IngredientId)
             .Select(l => new LineDivision(l.IngredientId, l.Ingredient, PartsOf(l.IngredientId)))
             .ToList();
@@ -345,10 +379,12 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
 
         var version = ++_formLoadVersion;
         RmsMixDetail detail;
+        IReadOnlyList<MixAddIn> addIns;
         SavedMixDivision saved;
         try
         {
             detail = await _recipes.GetMixAsync(mix.Id, CancellationToken.None);
+            addIns = await _recipes.GetMixAddInsAsync(mix.Id, CancellationToken.None);
             saved = await _parts.GetMixAsync(mix.Id, CancellationToken.None);
         }
         catch (Exception) when (version == _formLoadVersion)
@@ -374,6 +410,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         SavedVersion = saved.Version;
         HeaderTitle = mix.Name;
         _detail = detail;
+        _addIns = addIns;
         _division = DivisionOf(saved.Parts);
         ShowMix();
         History.MarkClean();
@@ -388,6 +425,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         SavedVersion = null;
         HeaderTitle = "Mixes";
         _detail = null;
+        _addIns = [];
         _division = ImmutableDictionary<int, IReadOnlyList<LinePart>>.Empty;
         ShowMix();
         History.MarkClean();
@@ -408,6 +446,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         {
             Caption = string.Empty;
             Sections = [];
+            AddIns = [];
             OverSplitNote = null;
             SelectedLine = null;
             return;
@@ -433,10 +472,26 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
                 g.Group)))),
         ];
         RaisePropertyChanged(nameof(Lines));
+        AddIns = _view.Groups.Count == 0 ? [] : [.. _addIns.Select(a => AddInRow(a, divider, lineGrams.ContainsKey(a.IngredientId)))];
         OverSplitNote = WorksheetRules.OverSplitNote([(mix.Name, division)]);
         var rows = Lines;
         SelectedLine = rows.FirstOrDefault(l => (l.IngredientId, l.GroupId) == selected)
             ?? rows.FirstOrDefault(l => l.IngredientId == selected?.IngredientId);
+    }
+
+    /// <summary>
+    /// An add-in as the form's division puts it: in the group holding its line's rest, as MixDivider weighs it, the first
+    /// group when it has none.
+    /// </summary>
+    private MixAddInRow AddInRow(MixAddIn addIn, MixDivider divider, bool withLine)
+    {
+        var groups = _view.Groups;
+        var group = divider.PartsOf(_detail!.Mix.Id, addIn.IngredientId)
+            .Where(p => p.Grams is null)
+            .Select(p => groups.FirstOrDefault(g => g.Id == p.GroupId))
+            .FirstOrDefault(g => g is not null) ?? groups[0];
+        var usedBy = string.Join(", ", addIn.Uses.Select(u => string.Create(CultureInfo.CurrentCulture, $"{u.By} {u.Grams:#,0.####} g")));
+        return new MixAddInRow(addIn.IngredientId, addIn.Ingredient, _view.CategoryOf(addIn.IngredientId), usedBy, group, withLine);
     }
 
     /// <summary>What Move moves from: the picked part, and a group to move it to other than its own.</summary>

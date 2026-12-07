@@ -61,14 +61,15 @@ public sealed class MixDivider
         var placed = new List<(ComponentGroup Group, int Index, WeighLine Line)>();
         var overSplit = new List<OverSplitLine>();
 
-        // An ingredient's parts are its one line's; should RMS list it twice, the second goes whole into its rest group.
+        // An ingredient's parts with grams are its first line's; should it come twice (RMS listing it twice, or a product's
+        // add-in of one of the mix's own ingredients), the second goes whole into its rest group.
         var divided = new HashSet<int>();
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
-            var parts = divided.Add(line.IngredientId) ? PartsOf(subAssemblyId, line.IngredientId) : [];
+            var parts = PartsOf(subAssemblyId, line.IngredientId);
             var rest = parts.FirstOrDefault(p => p.Grams is null && byId.ContainsKey(p.GroupId)) is { } restPart ? byId[restPart.GroupId] : ordered[0];
-            var fixedParts = parts
+            var fixedParts = (divided.Add(line.IngredientId) ? parts : [])
                 .Where(p => p is { Grams: not null } && byId.ContainsKey(p.GroupId))
                 .Select(p => (Group: byId[p.GroupId], Grams: p.Grams!.Value * partScale))
                 .ToList();

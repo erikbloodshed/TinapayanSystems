@@ -533,6 +533,15 @@ What you change here is for **this mix only**. Sugar can go in Wet in a syrup an
 - **Split an ingredient**: click its row, type the grams a batch to move in the **Move** box at the top, pick the group after **g to**, and press **Move**. For example, with 1,200 g of sugar in Main, move 300 g to Wet: Main keeps 900 g and Wet gets 300 g. Leave the box empty to move all of it.
 - **Put it back**: click any of an ingredient's rows and press **Put Back Together**. All of it goes back in the first group.
 
+### Add-ins
+
+A product can put something on top of a mix: Ube Pandesal adds ube flavour to Pandesal Dough, at its own grams. So can a made ingredient's recipe in TinapayanRMS. Under the groups, the **Add-ins** card lists what the products put on this mix, with who puts it in and how much a batch (*Ube Pandesal 30 g, Ube Roll 45 g*).
+
+- **Pick its group** in the add-in's **Group** box. An add-in is always weighed whole into its group, whatever grams a product puts in, so it can't be split. Until you pick one, it goes in the first group.
+- **An add-in that's also one of the mix's own ingredients**, such as more sugar on a dough that has sugar already, goes with that ingredient: into the group holding its rest. Its row says *with the line*, and moving the mix's own ingredient moves it too.
+
+Picking an add-in's group is a change like any other, with its Undo, and **Save** keeps it with the rest of the mix's division. Prepare and the Batch Sheets weigh it into that group.
+
 Each change shows at once, and **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take it back and put it back. Nothing is kept until you press **Save**, which saves the whole mix's division at once. If someone on another PC saved the same mix after you opened it, your Save is refused and says so, and your changes stay on the screen: note them, close the tab without saving, open the mix again to see what was saved, then make your changes again. Closing a tab, or the window, with changes you haven't saved asks whether to save them.
 
 When an ingredient is split, the grams you moved stay as you typed them, and the group holding the rest keeps whatever is left. If TinapayanRMS changes the recipe's 1,200 g of sugar to 1,300 g, Main gets 1,000 g and Wet still gets 300 g. If the recipe is cut below what you moved, a yellow note names the ingredient, and the mix can't be weighed until you move grams back.

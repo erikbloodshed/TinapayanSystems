@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;
@@ -53,6 +54,25 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var dough = await repository.GetMixAsync(PandesalDough, Cancellation);
         dough.Lines.Should().Equal(new RmsMixLine(Flour, "Bread Flour", 1000m, true), new RmsMixLine(Water, "Water", 600m, false));
         (await repository.GetProductsAsync(Cancellation)).Select(p => p.Name).Should().Equal("Egg Tart", "Pandesal");
+    }
+
+    [Test]
+    public async Task A_mixs_add_ins_are_what_its_products_and_made_ingredients_put_on_top_of_it()
+    {
+        var rms = Shop();
+        rms.Boms.Add(new(Custard, Flour, 20m, true));
+        rms.AddProduct(102, "Big Egg Tart", TartFilling, 90m, addIns: [new(Water, "Water", 15m), new(Flour, "Bread Flour", 5m)]);
+        await SyncAsync(rms);
+        var repository = CreateRepository();
+
+        (await repository.GetMixAddInsAsync(TartFilling, Cancellation)).Should().BeEquivalentTo(
+            [
+                new MixAddIn(Water, "Water", [new("Big Egg Tart", 15m), new("Egg Tart", 10m)]),
+                new MixAddIn(Flour, "Bread Flour", [new("Big Egg Tart", 5m)]),
+            ],
+            o => o.WithStrictOrdering());
+        (await repository.GetMixAddInsAsync(77, Cancellation)).Should().BeEquivalentTo([new MixAddIn(Flour, "Bread Flour", [new("Custard", 20m)])]);
+        (await repository.GetMixAddInsAsync(PandesalDough, Cancellation)).Should().BeEmpty();
     }
 
     [Test]
