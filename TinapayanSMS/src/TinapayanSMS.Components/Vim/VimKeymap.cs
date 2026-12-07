@@ -119,7 +119,7 @@ public static class VimKeymap
         new("A", VimAction.AppendAtEnd, VimContexts.Table, "Type in the row's last column"),
         new("cc", VimAction.Change, VimContexts.Table, "Type over the cell"),
         new("o", VimAction.Open, VimContexts.Table, "Type a new line, in the empty row at the bottom"),
-        new("O", VimAction.OpenAbove, VimContexts.Table, "Type a new line, put in above this one (ingredient lines)"),
+        new("O", VimAction.OpenAbove, VimContexts.Table, "Type a new line, put in above this one, in a table that puts lines in"),
         new("dd", VimAction.Delete, VimContexts.Table, "Delete the line"),
         new("o", VimAction.Open, VimContexts.Tree, "Open or close the folder"),
         new("dd", VimAction.Delete, VimContexts.Tree, "Delete the row, as its menu's Delete does"),

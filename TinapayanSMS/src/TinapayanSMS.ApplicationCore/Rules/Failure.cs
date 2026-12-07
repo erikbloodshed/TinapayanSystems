@@ -59,8 +59,6 @@ public readonly record struct Failure(string Text, bool IsRejection)
     {
         BusinessRuleException rule => new(rule.Message, IsRejection: true),
 
-        // TinapayanRMS's Recipe API out of reach, too slow, or refusing the key: its message says what to check.
-
         // Since Npgsql 11 a deadlock or serialization failure in SaveChanges comes as a concurrency exception, even
         // inside our own transaction (only one raised by CommitAsync doesn't), with the server's error inside it.
         { InnerException: DbException { SqlState: not null } server } when Is(exception, ConcurrencyException) => Of(server),

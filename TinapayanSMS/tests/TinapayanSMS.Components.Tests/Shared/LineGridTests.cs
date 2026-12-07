@@ -260,7 +260,7 @@ public class LineGridTests
 
         var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true).Add(g => g.EmptyText, "No lines yet."));
 
-        grid.Find("tr.empty-row").TextContent.Should().Be("No lines yet.");
+        grid.Find("caption.empty-row").TextContent.Should().Be("No lines yet.");
     }
 
     [Test]

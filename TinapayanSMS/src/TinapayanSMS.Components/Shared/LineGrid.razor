@@ -12,6 +12,13 @@
    Insert key while the table has the cursor, puts a blank line in above the one picked, or at the bottom with none,
    and its first cell takes the cursor. *@
 <table @ref="_table" id="@_id" class="line-grid @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
+    @* The empty table's words are its caption, drawn under it (caption-side): a row's cell spanning the columns (colspan
+       99) made 99 columns, and the fixed table layout shared what the headings' widths left among all of them, leaving a
+       column with no width of its own (an order's Product) a pixel wide. *@
+    @if (Items.Count == 0 && (_draft is null || ReadOnly) && EmptyText is not null)
+    {
+        <caption class="empty-row">@EmptyText</caption>
+    }
     <thead>
         <tr>
             <th class="row-header"></th>
@@ -44,10 +51,6 @@
                 </td>
                 @Row(row)
             </tr>
-        }
-        @if (Items.Count == 0 && (_draft is null || ReadOnly) && EmptyText is not null)
-        {
-            <tr class="empty-row"><td colspan="99">@EmptyText</td></tr>
         }
     </tbody>
 </table>

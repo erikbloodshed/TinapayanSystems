@@ -72,6 +72,13 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
   - **Export** named the workbook for the dates in the boxes, not the period its tables were run for.
 
   New tests: `SalesReportsTests`, `RecordRulesTests`, `ProductPersistenceTests` and `ReportsStateTests`; the four backup and updater tests that waited for a second migration now run.
+- **2026-12-08: a second round** (the user: "commit and push it, then continue"). Fixed:
+  - **The blank customer the Customers screen opens on offered C-0001** whatever customers there were, being made before the list was read, so saving a new customer typed into it was refused as another's code. Untouched, it takes the next code once the list is read (`CustomerForm.EndLoad`).
+  - **An empty LineGrid's words** were a row whose cell spanned 99 columns, so the fixed table layout made 99 and left a column with no set width (an order's Product) a pixel wide. They're the table's caption now. A note in BMS's PLAN.md and RMS's build plan says their LineGrid has the same.
+  - **A sales order's lines** cut their headings short and, in a window narrower than the screen, squashed the product's name under the quantity; its discounts and taxes card left its fields a few pixels wide. The lines' columns are sized (the product's name takes the rest) and scroll sideways where there isn't room, and the two cards under them wrap.
+  - **BMS's words** in the Find button's tooltip ("a group, a mix or a plan"), the reason a closing Windows was given for the unsaved changes, and the Vim cheat sheet's `O`.
+
+  Removed, unused: `MenuButton` (and with it `SfDropDownButton`'s script and the `Syncfusion.Blazor.SplitButtons` package), `ScreenReloads` (BMS's reload after a sync from RMS, which nothing here raises), and 220 rules of BMS's styles from `app.css`, `screens.css` and `print.css` (its packs, mixes, plans, receipts and labels). New tests: `CustomersStateTests` and `ProductsStateTests`.
 
 ### Open items
 
@@ -80,7 +87,7 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 - **CI**: on GitHub since the first push (a private repository, so its runs spend the account's minutes); Dependabot's first four pull requests passed it and wait to be merged or closed.
 - **The Vim keys' `:print`**, once there's something to print.
 - **Payments and balances**: what a customer has paid against their orders, and a credit limit checked against what's owed rather than one order.
-- **The reports as Syncfusion grids**, and BMS's leftover styles pruned from `app.css`.
+- **The reports as Syncfusion grids.**
 - **Several prices per customer**, by date or quantity, if the shop needs them.
 
 ## Conventions

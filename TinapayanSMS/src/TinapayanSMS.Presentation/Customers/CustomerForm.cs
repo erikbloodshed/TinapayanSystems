@@ -165,6 +165,12 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         {
             _picks.OnNext(load.SelectedId);
         }
+        else if (EditingId == 0 && !History.IsDirty)
+        {
+            // A blank form made before the list was read (the one the view opens on) offered C-0001, which a save of it
+            // would find taken: untouched, it offers the code after the highest now.
+            ClearForm();
+        }
 
         OpenRecordAskedFor();
     }

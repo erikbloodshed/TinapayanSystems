@@ -101,13 +101,13 @@
             <LineGrid TRow="SalesOrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit"
                       EmptyText="Add the products ordered, and how many of each.">
                 <Header>
-                    <th>Code</th>
+                    <th class="col-code">Code</th>
                     <th>Product</th>
                     <th class="col-number">Quantity</th>
-                    <th>Unit</th>
+                    <th class="col-unit">Unit</th>
                     <th class="col-number">Unit Price</th>
                     <th class="col-number">Discount %</th>
-                    <th data-title="Sold to the Senior Citizen or PWD on the card: VAT-exempt, and their discount off the price without VAT.">SC/PWD</th>
+                    <th class="col-check" data-title="Sold to the Senior Citizen or PWD on the card: VAT-exempt, and their discount off the price without VAT.">SC/PWD</th>
                     <th class="col-number">Amount</th>
                 </Header>
                 <Row Context="line">

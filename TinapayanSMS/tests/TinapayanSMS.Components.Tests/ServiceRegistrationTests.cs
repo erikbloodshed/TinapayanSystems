@@ -68,7 +68,6 @@ public class ServiceRegistrationTests
     [Arguments(typeof(Notices))]
     [Arguments(typeof(Confirmations))]
     [Arguments(typeof(Prompts))]
-    [Arguments(typeof(ScreenReloads))]
     [Arguments(typeof(UnsavedChangesGuard))]
     [Arguments(typeof(IPagePrinter))]
     [Arguments(typeof(VimKeysState))]

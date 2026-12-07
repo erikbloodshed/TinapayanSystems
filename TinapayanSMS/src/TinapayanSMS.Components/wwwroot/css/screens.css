@@ -182,27 +182,6 @@
     margin-bottom: 8px;
 }
 
-/* Products' category filter, on a row of its own under the toolbar, as wide as the list. */
-.list-filter-row {
-    margin-bottom: 8px;
-}
-
-.list-filter-row .list-filter {
-    width: 100%;
-}
-
-.drop-down-items {
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    min-width: 220px;
-}
-
-.drop-down-items .e-btn {
-    justify-content: flex-start;
-    text-align: left;
-}
-
 /* ---- The folder tree. ---- */
 
 .folder-tree {
@@ -405,21 +384,6 @@
     margin-left: 24px;
 }
 
-.move-notice {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    padding: 4px 4px 4px 10px;
-    border-radius: 6px;
-    background: var(--info-background);
-}
-
-.move-notice-text {
-    flex: 1;
-    color: var(--info-foreground);
-}
-
 /* ---- A record's header card: its title and commands, its figure tiles, then its fields row. ---- */
 
 .header-card {
@@ -449,124 +413,7 @@
     background: var(--card-border);
 }
 
-.figure-tiles {
-    display: flex;
-    gap: 8px;
-}
-
-.figure-tile {
-    flex: 1;
-    min-width: 0;
-    border-radius: 6px;
-    text-align: center;
-    padding: 8px 6px;
-}
-
-.figure-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.figure-value {
-    margin-top: 4px;
-    font-size: 16px;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.tile-rosewater { background: var(--tile-rosewater); }
-.tile-flamingo { background: var(--tile-flamingo); }
-.tile-pink { background: var(--tile-pink); }
-.tile-mauve { background: var(--tile-mauve); }
-.tile-peach { background: var(--tile-peach); }
-.tile-yellow { background: var(--tile-yellow); }
-.tile-green { background: var(--tile-green); }
-.tile-teal { background: var(--tile-teal); }
-.tile-sky { background: var(--tile-sky); }
-
-.header-fields {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-}
-
-.header-fields .form-label {
-    margin-left: 8px;
-    white-space: nowrap;
-}
-
-.header-fields .form-label:first-child {
-    margin-left: 0;
-}
-
-.header-fields > .field,
-.header-fields > .e-control-wrapper {
-    flex: 1;
-    min-width: 0;
-}
-
-.header-fields > .field-wide {
-    flex: 1.5;
-}
-
-.header-fields > .field-roomy {
-    flex: 1.25;
-}
-
-.header-fields > .field-narrow {
-    flex: 0 0 90px;
-}
-
 /* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */
-
-.tabs-card {
-    flex: 1;
-    min-height: 0;
-    padding: 4px;
-    display: flex;
-}
-
-.tabs-card .details-tabs {
-    flex: 1;
-    min-width: 0;
-}
-
-.details-tabs .e-content {
-    overflow: auto;
-}
-
-.details-pending {
-    pointer-events: none;
-}
-
-.details-pending .e-content {
-    opacity: 0.6;
-}
-
-.tab-card {
-    padding: 12px;
-}
-
-.tab-card-fill {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-}
-
-.narrow-card {
-    max-width: 640px;
-}
-
-.tab-columns {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 4px;
-}
 
 /* ---- Fields: inputs that fill their place, numbers right-aligned. ---- */
 
@@ -599,57 +446,8 @@
     align-self: center;
 }
 
-.field-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.field-label {
-    color: var(--muted-foreground);
-}
-
-.field-stack-button {
-    justify-content: flex-end;
-}
-
-.buffer-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 160px));
-    gap: 12px;
-    margin-top: 12px;
-    align-items: end;
-}
-
-.align-right {
-    justify-content: flex-end;
-}
-
-.info-text {
-    margin-top: 12px;
-    color: var(--info-foreground);
-}
-
 .warning-text {
     color: var(--warning-foreground);
-}
-
-.empty-state {
-    color: var(--muted-foreground);
-    text-align: center;
-    padding: 24px;
-}
-
-.pick-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 12px;
-    width: 100%;
-}
-
-.pick-columns .number {
-    text-align: right;
 }
 
 /* ---- Line tables: cells typed straight into, grid lines both ways. ---- */
@@ -686,14 +484,8 @@
     text-align: right;
 }
 
-.line-grid th.col-number,
-.line-grid th.col-unit {
+.line-grid th.col-number {
     width: 124px;
-}
-
-/* A heading too long for a number column's width. */
-.line-grid th.col-wide {
-    width: 176px;
 }
 
 .line-grid .row-header {
@@ -769,105 +561,17 @@
     padding: 0 8px;
 }
 
-.line-grid .empty-row td {
+.line-grid .empty-row {
+    caption-side: bottom;
     padding: 12px;
     text-align: center;
     color: var(--muted-foreground);
+    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-top: none;
 }
 
 /* ---- Unit Conversion Overview, Usage Example and Dependents. ---- */
-
-.conversions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.conversion {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: var(--list-background);
-}
-
-.glyph.conversion-arrow {
-    color: var(--muted-foreground);
-    font-size: 12px;
-}
-
-.conversion-base-row {
-    background: var(--accent-soft);
-}
-
-.example-result {
-    margin-top: 16px;
-    padding: 12px;
-    border-radius: 8px;
-    background: var(--tile-yellow);
-    text-align: center;
-}
-
-.example-title {
-    font-weight: 600;
-}
-
-.example-total {
-    font-size: 24px;
-    font-weight: 600;
-    margin: 4px 0;
-}
-
-.example-breakdown {
-    margin-top: 12px;
-}
-
-.breakdown-heading {
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-.breakdown-line {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 0;
-    border-bottom: 1px solid var(--card-border);
-}
-
-.breakdown-total span:last-child {
-    font-weight: 600;
-}
-
-.dependent-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 124px);
-    gap: 8px;
-}
-
-.dependent-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
-    border: 1px solid var(--card-border);
-    border-radius: 8px;
-    background: var(--list-background);
-    color: var(--heading-foreground);
-    font: inherit;
-    cursor: pointer;
-}
-
-.dependent-tile:hover {
-    border-color: var(--color-sf-primary);
-    background: var(--accent-soft);
-}
-
-.dependent-name {
-    text-align: center;
-    overflow-wrap: anywhere;
-}
 
 .prompt-message {
     margin-top: 0;
@@ -889,151 +593,11 @@
     color: transparent;
 }
 
-.dependent-tiles + .caption {
-    margin-top: 8px;
-}
-.buffer-row + .caption { margin-top: 6px; }
-
 /* ---- Recipe and packaging line tables. ---- */
 
-.line-grid th.col-check,
 .line-grid td.cell-check {
     width: 34px;
     text-align: center;
-}
-
-/* A recipe's number columns are as wide as their numbers (99,999.99 grams, 999.9999 a gram, a cost of 99,999.99) and
-   the percentage's as its longer heading, Absolute %, so the ingredient's name has the rest: in Products the table
-   shares its row with the piece's size, and at the old widths a narrow window left the name no room at all. */
-.line-grid th.col-grams {
-    width: 68px;
-}
-
-.line-grid th.col-percent {
-    width: 76px;
-}
-
-.line-grid th.col-cost-per-gram {
-    width: 60px;
-}
-
-.line-grid th.col-line-cost {
-    width: 64px;
-}
-
-.line-grid th.col-qty {
-    width: 110px;
-}
-
-.line-grid th.col-pack-unit {
-    width: 90px;
-}
-
-.pick-columns-4 {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-}
-
-.lines-footer {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 8px;
-}
-
-.lines-footer .caption {
-    margin: 0;
-}
-
-/* The tabs fill their card, and each tab's content scrolls inside it, so the strip stays put. This is all that sizes
-   them: an SfTab given a Height of its own can fail as it starts (docs/plan/maui-app.md, "How it's built"). */
-.details-tabs.e-tab {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
-
-.details-tabs.e-tab > .e-content {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-}
-
-.details-tabs.e-tab > .e-content > .e-item.e-active {
-    height: 100%;
-}
-
-.details-tabs.e-tab > .e-tab-header {
-    flex: none;
-}
-
-/* Purchase Cost Setup: Basis beside Remove, under the brand table; and the target buffer under the buffer, while
-   prices have moved it away. Basis keeps one width, enough for a brand's name, as the card widens or narrows: the
-   picker sets its own width in its style attribute (100%), which would stretch it across the row. */
-.cost-from-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.cost-from-row .cost-from-picker {
-    width: 240px !important;
-    flex: none;
-}
-
-.cost-from-row .remove-line {
-    margin-left: auto;
-}
-
-.target-buffer-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 6px;
-}
-
-/* A made ingredient's Made from, as a picker or a badge with its pencil. */
-.made-from {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
-.made-from .made-from-picker {
-    width: 320px;
-}
-
-.add-ins-header {
-    margin-top: 16px;
-}
-
-/* Sub-Assemblies' Scale, under the lines: the batch or its base, to a weight in grams. */
-.scale-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.scale-row .scale-basis {
-    width: 220px;
-}
-
-.scale-row .scale-to {
-    width: 110px;
-}
-
-/* What a material makes up of a product's material cost, under the product's name on a Dependents tile. */
-.dependent-share {
-    font-size: 12px;
-    color: var(--muted-foreground);
-}
-
-/* Mixes: the mix's role and batch where a form's name would be, the Move strip, and a card for each group's parts. */
-.mix-caption {
-    margin: 0;
-    align-self: center;
 }
 
 .move-strip {
@@ -1048,238 +612,14 @@
     width: 120px;
 }
 
-.move-strip > .move-to {
-    flex: none;
-    width: 180px;
-}
-
 .move-strip .form-label {
     white-space: nowrap;
-}
-
-.mix-group .section-header {
-    margin: 0 0 8px;
 }
 
 .line-grid th.col-group {
     width: 180px;
 }
 
-/* Packs: the packs by mix beside the picked pack's details. Red past a pack's use-by, yellow in its last two hours. */
-.packs-screen {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    gap: 4px;
-}
-
-.packs-list {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.packs-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
-.packs-show {
-    width: 160px;
-}
-
-.packs-sections {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-}
-
-.pack-section + .pack-section {
-    margin-top: 16px;
-}
-
-.pack-section .section-header {
-    margin: 0 0 6px;
-    font-size: 15px;
-}
-
-.line-grid th.col-pack { width: 70px; }
-.line-grid th.col-batch { width: 90px; }
-.line-grid th.col-when { width: 160px; }
-.line-grid th.col-use-by { width: 230px; }
-
-.urgency-expired {
-    color: #d20f39; /* Latte Red */
-}
-
-.urgency-due-soon {
-    color: var(--warning-foreground);
-}
-
-.urgency-badge {
-    font-weight: 600;
-    margin-right: 6px;
-}
-
-.pack-details {
-    width: 380px;
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    overflow: auto;
-}
-
-.pack-details .caption {
-    margin: 0;
-}
-
-.pack-mix {
-    font-weight: normal;
-    margin-left: 6px;
-}
-
-.pack-discard {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-/* Prepare: where the worksheet comes from beside the worksheet, a card for each mix, a table for each of its groups. */
-.prepare-screen {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    gap: 4px;
-}
-
-.prepare-sources {
-    width: 340px;
-    flex: none;
-    overflow: auto;
-}
-
-.prepare-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.prepare-fields .e-btn {
-    align-self: flex-start;
-    margin-top: 6px;
-}
-
-.prepare-worksheet {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.prepare-worksheet .header-title-row .caption {
-    margin: 2px 0 0;
-}
-
-.worksheet-mixes {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    margin-top: 8px;
-}
-
-.worksheet-mix + .worksheet-mix {
-    margin-top: 16px;
-}
-
-.worksheet-mix .section-header {
-    margin: 0 0 4px;
-    font-size: 15px;
-}
-
-.worksheet-group {
-    margin: 8px 0 4px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-/* Plan: its parts, one showing at a time, under the form's heading; the mixing sheet's mixes opening on their ingredients. */
-.plan-day {
-    width: 190px;
-    flex: none;
-}
-
 .plan-product {
     width: 280px;
-}
-
-.plan-parts {
-    display: flex;
-    gap: 4px;
-    margin: 4px 0;
-}
-
-.plan-part {
-    border: 1px solid var(--card-border);
-    background: var(--list-background);
-    border-radius: 4px;
-    padding: 4px 12px;
-    cursor: pointer;
-    font: inherit;
-}
-
-.plan-part.active {
-    background: var(--tile-sky);
-    font-weight: 600;
-}
-
-.plan-part-card {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-}
-
-.plan-part-card .move-strip {
-    margin-bottom: 8px;
-}
-
-.spare-uses {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.sheet-mix {
-    border-bottom: 1px solid var(--card-border);
-    padding: 4px 0;
-}
-
-.sheet-mix summary {
-    display: flex;
-    gap: 12px;
-    align-items: baseline;
-    cursor: pointer;
-}
-
-.sheet-mix-name {
-    font-weight: 600;
-}
-
-.sheet-mix-figures {
-    margin-left: auto;
-}
-
-.sheet-ingredients {
-    margin: 6px 0 6px 24px;
-    width: calc(100% - 24px);
-}
-
-.plan-lines .line-grid th.col-number {
-    width: 110px;
 }

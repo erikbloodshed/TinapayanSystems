@@ -101,7 +101,6 @@ public static class ServiceRegistration
         services.AddScoped<Notices>();
         services.AddScoped<Confirmations>();
         services.AddScoped<Prompts>();
-        services.AddScoped<ScreenReloads>();
         services.AddScoped<UnsavedChangesGuard>();
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
         return services;

@@ -17,7 +17,6 @@ const components = [
     "sfdatepicker",
     "sfcombobox",
     "sfdialog",
-    "sfdropdownbutton",
     "sfdropdownlist",
     "sfgrid",
     "sftoast",

@@ -32,7 +32,6 @@
     <PackageReference Include="Syncfusion.Blazor.Navigations" />
     <PackageReference Include="Syncfusion.Blazor.Notifications" />
     <PackageReference Include="Syncfusion.Blazor.Popups" />
-    <PackageReference Include="Syncfusion.Blazor.SplitButtons" />
     <PackageReference Include="Syncfusion.Blazor.Themes" />
     <PackageReference Include="Syncfusion.XlsIO.Net.Core" />
   </ItemGroup>

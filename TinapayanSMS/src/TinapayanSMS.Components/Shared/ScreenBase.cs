@@ -61,8 +61,6 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
 
     [Inject] private Serilog.ILogger Logger { get; set; } = null!;
 
-    [Inject] private ScreenReloads Reloads { get; set; } = null!;
-
     /// <summary>The command that loads the screen, run each time it's opened; null for a screen with nothing to load.</summary>
     protected abstract ScreenCommand? LoadCommand { get; }
 
@@ -86,10 +84,6 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
         state.PropertyChanged += OnStatePropertyChanged;
         _subscriptions.Add(new Unsubscriber(() => state.PropertyChanged -= OnStatePropertyChanged));
         WatchListsAndCommands(state);
-
-        // After a sync from TinapayanRMS, the screen reads the copy again, as it does when it opens (ScreenReloads).
-        Reloads.Requested += OnReloadRequested;
-        _subscriptions.Add(new Unsubscriber(() => Reloads.Requested -= OnReloadRequested));
 
         // Its parts: the screen states it holds for good (get-only), whose own changes the screen shows too.
         foreach (var property in WatchedOf(typeof(TState)).Parts)
@@ -117,14 +111,6 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     {
         await base.OnAfterRenderAsync(firstRender);
         await SetLeaveWarningAsync(ClosingGuard.HasUnsavedChanges);
-    }
-
-    private void OnReloadRequested()
-    {
-        if (LoadCommand is { } load)
-        {
-            load.ExecuteAsync().Forget(Logger);
-        }
     }
 
     /// <summary>Keeps <paramref name="subscription"/> (an Interaction handler, say) until the screen goes.</summary>

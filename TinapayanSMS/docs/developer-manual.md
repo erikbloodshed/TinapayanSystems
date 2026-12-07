@@ -163,7 +163,7 @@ TUnit with AwesomeAssertions on Microsoft.Testing.Platform, against real databas
 | `ApplicationCore.Tests` | `SalesOrderRulesTests` (VAT, discounts, SC/PWD, EWT, rounding, status moves, validation), `SalesReportsTests` (the four tables and the period), `RecordRulesTests` (customers, products, Settings → Sales), the password and backup rules | Nothing |
 | `Infrastructure.Tests` | `SalesOrderPersistenceTests` (numbers, snapshots, status moves, versions, BMS's reads), `CustomerPersistenceTests`, `ProductPersistenceTests`, `CompiledModelTests`, the backups, the updater, `FailureTests` | PostgreSQL |
 | `SalesOrderApi.Tests` | `SalesOrderApiTests`: the host as `Program` builds it, served in memory: paging, no drafts, a cancellation coming again, by number, products, the key, this PC only without one, no writes | PostgreSQL |
-| `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), `ReportsStateTests` (the periods, a refusal, the export), sign-in, backups, Find | PostgreSQL |
+| `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), `CustomersStateTests` (the next code, their prices, a refusal), `ProductsStateTests` (a save, a delete), `ReportsStateTests` (the periods, a refusal, the export), sign-in, backups, Find | PostgreSQL |
 | `Components.Tests` | The layout, the record tabs, the Vim keys, the DI wiring, `SyncfusionScriptsTests`, `Architecture/` | Nothing |
 | `PageScripts.Tests` | `app.js`, `vim.js` | Microsoft Edge |
 

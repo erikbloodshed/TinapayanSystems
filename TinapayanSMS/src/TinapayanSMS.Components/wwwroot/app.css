@@ -117,14 +117,6 @@ html, body {
     outline-offset: -2px;
 }
 
-/* When the copy of TinapayanRMS's recipes was made, before Sync: the title bar's muted caption, on one line. */
-.titlebar-sync {
-    color: var(--muted-foreground);
-    font-size: 12px;
-    white-space: nowrap;
-    padding: 0 6px;
-}
-
 /* Find, Back and Forward, at 12px. */
 .titlebar-small-glyph .glyph {
     font-size: 12px;
@@ -180,12 +172,6 @@ html, body {
 .app-tooltip-host {
     all: inherit;
     display: contents;
-}
-
-/* A tooltip for a component that puts its attributes where the pointer never is (SfCheckBox's hidden input): a span
-   around it carries the data-title. It needs a box of its own (not display: contents), as the tooltip is placed by it. */
-.tip-host {
-    display: inline-flex;
 }
 
 .e-tooltip-wrap.app-tooltip {
@@ -275,16 +261,6 @@ html, body {
 
 /* A list beside a 320px form, as the Settings tabs lay out. */
 
-.list-and-form {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 16px;
-    align-items: start;
-    height: 100%;
-}
-
 .list-card {
     height: 100%;
     display: flex;
@@ -346,16 +322,6 @@ html, body {
     background: var(--accent-soft);
     color: var(--accent-foreground);
     font-weight: 600;
-}
-
-.settings-tab-pending {
-    color: var(--muted-foreground);
-    opacity: 0.55;
-    cursor: default;
-}
-
-.settings-tab-pending:hover {
-    background: none;
 }
 
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */
@@ -563,13 +529,6 @@ html, body {
     color: var(--muted-foreground);
     font-size: 13px;
     line-height: 1.45;
-}
-
-.card-header-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
 }
 
 .form-field {
@@ -965,22 +924,6 @@ input.e-input {
     grid-template-columns: 180px minmax(0, 1fr);
 }
 
-/* A settings card's table (Settings → Orders' stores): headings over their columns, rows a little apart. */
-.settings-table {
-    border-collapse: collapse;
-    margin-bottom: 12px;
-}
-
-.settings-table th {
-    text-align: left;
-    font-weight: 600;
-    padding: 0 8px 4px 0;
-}
-
-.settings-table td {
-    padding: 0 8px 6px 0;
-}
-
 /* An order's form (Orders): its fields in two columns of label and field. */
 .order-fields {
     display: grid;
@@ -1013,7 +956,6 @@ input.e-input {
     color: var(--color-danger, #d20f39);
 }
 
-.order-check.needs-qa .order-check-outcome,
 .order-check.warning .order-check-outcome {
     color: var(--color-warning, #df8e1d);
 }
@@ -1030,105 +972,6 @@ input.e-input {
 .list-show {
     margin-left: auto;
     width: 150px;
-}
-
-/* Standing Orders: Generate's days above the list, and a standing order's days of the week in a row. */
-.generate-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-}
-
-.generate-strip .e-input-group {
-    width: 120px;
-}
-
-.standing-days {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 8px;
-}
-
-/* A saved batch's products to tick: in columns, each with what holds it or that it's stale. */
-.saved-batch-members {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 6px 24px;
-}
-
-.saved-batch-member {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-/* What holds a product, or that it's stale: under its name, in line with the label. */
-.saved-batch-note {
-    margin-left: 30px;
-    font-size: 0.9em;
-}
-
-/* A saved batch laid out: its kits' and shares' tables across the card, as Worked Out's. */
-.saved-batch-layout .sheet-table {
-    width: 100%;
-}
-
-.saved-batch-layout .caption {
-    margin: 8px 0;
-}
-
-/* Plan's Orders part: a person's picker, wide enough for a name. */
-.plan-person {
-    width: 220px;
-}
-
-/* Settings → Staff: a column for each role, its box in the middle. */
-.staff-table th:not(:first-child),
-.staff-table td:not(:first-child) {
-    text-align: center;
-}
-
-/* Batch Sheets: the list's rows picked by a click; a kit's table under its title. */
-.sheets-table tbody tr {
-    cursor: pointer;
-}
-
-.sheets-table tbody tr.selected {
-    background: var(--color-selected, #dce8f5);
-}
-
-.sheet-kit {
-    margin-top: 12px;
-}
-
-/* Daily Checks: the entry strip wraps on a narrow window. */
-.daily-check-strip {
-    flex-wrap: wrap;
-}
-
-/* Batch Sheets: the list narrower than Packs', as the picked sheet's kits are tables to type into. */
-.sheets-screen .packs-list {
-    flex: 2;
-}
-
-.sheets-screen .pack-details {
-    flex: 3;
-    width: auto;
-    max-width: none;
-}
-
-.sheets-table th,
-.sheets-table td,
-.sheet-kit td.muted,
-.sheet-kit td.warning-text {
-    white-space: nowrap;
-}
-
-.sheets-screen .packs-list {
-    overflow-x: auto;
 }
 
 /* A read-only table on a card (Plan's orders, Batch Sheets, Daily Checks): headings left, cells apart, a rule between rows. */
@@ -1153,79 +996,53 @@ input.e-input {
     text-align: right;
 }
 
-.check-time {
-    width: 130px;
-}
-
-/* Stock: a stock card's note wraps; Receiving's lines are wide enough to read a material, a lot and an expiry. */
-.stock-screen td.stock-note {
-    white-space: normal;
-    min-width: 140px;
-}
-
-.stock-lot-pick {
-    min-width: 320px;
-}
-
-.receipt-lines {
-    width: 100%;
-}
-
-.receipt-lines .receipt-material {
-    min-width: 180px;
-}
-
-.receipt-lines .receipt-lot {
-    min-width: 100px;
-}
-
-.receipt-lines .receipt-expiry {
-    min-width: 140px;
-}
-
-.receipt-lines td.receipt-buy,
-.receipt-records th,
-.receipt-records td:first-child {
-    white-space: nowrap;
-}
-
-.receipt-lines .receipt-grams {
-    min-width: 90px;
-}
-
-.receipt-lines .receipt-temp {
-    min-width: 56px;
-}
-
-.receipt-lines .receipt-reason {
-    min-width: 110px;
-}
-
-/* Receiving: the delivery's form takes most of the width, its lines being a table to type into. */
-.stock-screen .receiving-form {
-    flex: 5;
-}
-
-/* Requirements: a count that differs from its cards, in orange, the box's text and border both. */
-.requirement-lines td.warning-text .e-input-group input.e-input {
-    color: var(--warning-foreground);
-}
-
-.requirement-lines td.warning-text .e-input-group {
-    border-color: var(--warning-foreground);
-}
-
 /* A sales order (Sales Orders): its lines wide enough for their eight columns, then its discounts and taxes beside its
-   totals, the totals' sums in bold. */
+   totals, the totals' sums in bold. The two cards wrap, the totals under the discounts, where the form is too narrow for
+   both: side by side in a grid, a narrow window left the discounts' fields a few pixels wide beside their labels. */
 .so-lines {
     max-width: 1100px;
+    overflow-x: auto;
+}
+
+/* Its lines: every column but the product's a set width (each a heading's text, to which its padding and grid line add
+   17px), the figures narrower than a LineGrid's usual 124px, so the product's name has the rest. A LineGrid's columns are fixed (table-layout), so where the card is narrower than they
+   need, the table scrolls sideways rather than leaving the product's column none: Product and Unit lost their headings,
+   and the name ran under the quantity. */
+.so-lines .line-grid {
+    min-width: 840px;
+}
+
+.so-lines .line-grid th.col-code {
+    width: 72px;
+}
+
+.so-lines .line-grid th.col-unit {
+    width: 40px;
+}
+
+.so-lines .line-grid th.col-check {
+    width: 56px;
+}
+
+.so-lines .line-grid th.col-number {
+    width: 88px;
 }
 
 .so-bottom {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    display: flex;
+    flex-wrap: wrap;
     gap: 12px;
-    align-items: start;
+    align-items: flex-start;
+}
+
+.so-bottom > .card {
+    flex: 1 1 340px;
+    min-width: 0;
+}
+
+.so-bottom > .so-totals {
+    flex: 0 1 380px;
+    min-width: 280px;
 }
 
 .so-totals .sheet-table {

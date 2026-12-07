@@ -46,7 +46,6 @@
     <PackageVersion Include="Syncfusion.Blazor.Navigations" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.Notifications" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.Popups" Version="$(SyncfusionVersion)" />
-    <PackageVersion Include="Syncfusion.Blazor.SplitButtons" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.Themes" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.XlsIO.Net.Core" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Licensing" Version="$(SyncfusionVersion)" />
