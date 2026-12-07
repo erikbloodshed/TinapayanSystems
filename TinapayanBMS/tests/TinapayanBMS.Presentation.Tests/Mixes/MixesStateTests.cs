@@ -251,8 +251,8 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var form = await OpenAsync(view, PandesalDough);
 
         form.AddIns.Select(a => (a.Ingredient, a.Category, a.UsedBy, a.Group.Name, a.WithLine)).Should().Equal(
-            ("Ube Flavour", "Flavours", "Ube Pandesal 30 g, Ube Roll 45 g", "Main", false),
-            ("Sugar", "Sugars", "Ube Pandesal 50 g", "Main", true));
+            ("Ube Flavour", "Flavours", "Ube Pandesal 30 g, Ube Roll 45 g", "Main", false),
+            ("Sugar", "Sugars", "Ube Pandesal 50 g", "Main", true));
 
         await form.PickAddInGroupAsync(form.AddIns[0], _wet);
 

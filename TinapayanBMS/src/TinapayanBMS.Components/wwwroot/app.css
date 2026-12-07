@@ -1061,8 +1061,23 @@ input.e-input {
 
 .saved-batch-member {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* What holds a product, or that it's stale: under its name, in line with the label. */
+.saved-batch-note {
+    margin-left: 30px;
+    font-size: 0.9em;
+}
+
+/* A saved batch laid out: its kits' and shares' tables across the card, as Worked Out's. */
+.saved-batch-layout .sheet-table {
+    width: 100%;
+}
+
+.saved-batch-layout .caption {
+    margin: 8px 0;
 }
 
 /* Plan's Orders part: a person's picker, wide enough for a name. */

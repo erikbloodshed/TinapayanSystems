@@ -69,7 +69,7 @@ error in the page's console (the favicon request aside). With the Recipe API sto
 toast is one. It saves nothing. As each record view comes with the port, it's added to `smoke`'s `recordScreens`, whose
 first record it then opens too.
 
-Addresses: `orders` (a record view: `orders/<id>` an order, `orders/new/<n>` a new one's tab), `standing-orders` (a record view too), `batch-sheets` (`batch-sheets/<id>` picks a sheet), `daily-checks`, `prepare`, `plan` (a record view: `plan/<id>` a saved plan, `plan/new/<n>` a new plan's tab), `packs` (`packs/<id>` picks a pack, by its number), `groups` (a record
+Addresses: `orders` (a record view: `orders/<id>` an order, `orders/new/<n>` a new one's tab), `standing-orders` (a record view too), `batch-sheets` (`batch-sheets/<id>` picks a sheet), `daily-checks`, `prepare`, `plan` (a record view: `plan/<id>` a saved plan, `plan/new/<n>` a new plan's tab), `packs` (`packs/<id>` picks a pack, by its number), `batches` (the Worked Out tab) and `batches/saved` (a record view: `batches/saved/<id>` a saved batch), `groups` (a record
 view: `groups/<id>` opens a group in its tab or the preview tab, and `groups/new/<n>` shows a new group's tab), `mixes`
 (a record view too: `mixes/<id>` opens a mix, by RMS's id),
 `products` (a record view: `products/<id>` opens a product, by RMS's id), `settings` (`settings/recipe-api`, `settings/keyboard`, `settings/orders`, `settings/staff`, `settings/printing`, `settings/security`, `settings/database`). Useful selectors: `text=<label>`, `button[aria-label='Sync']`

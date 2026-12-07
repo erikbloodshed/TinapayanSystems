@@ -486,7 +486,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     private MixAddInRow AddInRow(MixAddIn addIn, MixDivider divider, bool withLine)
     {
         var group = divider.GroupOfWhole(_detail!.Mix.Id, addIn.IngredientId, _view.Groups)!;
-        var usedBy = string.Join(", ", addIn.Uses.Select(u => string.Create(CultureInfo.CurrentCulture, $"{u.By} {u.Grams:#,0.####} g")));
+        var usedBy = string.Join(", ", addIn.Uses.Select(u => string.Create(CultureInfo.CurrentCulture, $"{u.By} {u.Grams:#,0.####} g")));
         return new MixAddInRow(addIn.IngredientId, addIn.Ingredient, _view.CategoryOf(addIn.IngredientId), usedBy, group, withLine);
     }
 
