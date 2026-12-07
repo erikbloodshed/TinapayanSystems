@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Subjects;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
@@ -88,8 +87,6 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
 
     /// <summary>Reads the roles, the materials and the sub-recipes again, and merges them into the list and every open form.</summary>
     public override ScreenCommand LoadCommand { get; }
-
-    public override RecordKind Kind => RecordKind.SubRecipes;
 
     /// <summary>
     /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new sub-recipe in the preview tab, so a

@@ -40,19 +40,6 @@ public interface IRevertScreen
     ScreenCommand RevertCommand { get; }
 }
 
-/// <summary>A screen that moves the lines ticked on it to another kit (Batches): <c>:move kit</c>.</summary>
-public interface IKitMoveScreen
-{
-    /// <summary>Move: the ticked lines into the kit picked; not with none ticked.</summary>
-    ScreenCommand MoveCommand { get; }
-
-    /// <summary>
-    /// Picks the kit named <paramref name="name"/> for <see cref="MoveCommand"/>, by its name or the start of it; null when
-    /// it's picked, else what's wrong: no such kit, or more than one starting so.
-    /// </summary>
-    string? PickMoveTarget(string name);
-}
-
 /// <summary>
 /// What a typed name means, ignoring case: the record named exactly that, else one whose name starts with it, else one
 /// with a word in its name starting with it ("salt" finds Sea Salt before Unsalted Butter), else one whose name holds it.

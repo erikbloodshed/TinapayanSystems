@@ -5,7 +5,6 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
@@ -168,8 +167,6 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     /// <summary>Reads everything the list and the forms show again, and merges it into the list and every open form.</summary>
     public override ScreenCommand LoadCommand { get; }
-
-    public override RecordKind Kind => RecordKind.Products;
 
     /// <summary>
     /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new product in the preview tab, so a tab

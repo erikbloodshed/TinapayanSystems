@@ -49,7 +49,6 @@ public static class AppIcons
         AppIcon.Products => IconName.GridView,
         AppIcon.Reports => IconName.Chart,
         AppIcon.PriceSimulator => IconName.CalculatedMember,
-        AppIcon.Batches => IconName.GroupIcon,
         AppIcon.Section => IconName.ListUnordered,
         AppIcon.Packaging => IconName.Box,
         AppIcon.Expanded => IconName.ChevronDown,

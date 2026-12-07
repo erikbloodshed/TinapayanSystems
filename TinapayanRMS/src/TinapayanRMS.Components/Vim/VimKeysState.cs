@@ -14,7 +14,7 @@ public sealed record VimCommandResult(string? Message = null, string? Url = null
 /// <summary>
 /// The Vim keys for one page the window loads: whether they're on (the Windows user's choice, kept with the view state
 /// and changed in Settings → Keyboard), and the screen on show, which the command line's <c>:w</c>, <c>:new</c>, <c>:delete</c>,
-/// <c>:e name</c>, <c>:revert</c> and <c>:move kit</c> run on: each screen says it's
+/// <c>:e name</c> and <c>:revert</c> run on: each screen says it's
 /// showing (ScreenBase) and that it's gone. A screen state shown over another (the Print dialog's products, over Products)
 /// is on show until it goes, and then the one under it is again. While Settings is open none is: its tabs have nothing these
 /// commands run on, and the record under it can't be seen.
@@ -66,7 +66,6 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
             VimCommandKind.Settings => OpenSettings(),
             VimCommandKind.Help => new VimCommandResult(Help: true),
             VimCommandKind.Revert => Execute((shown as IRevertScreen)?.RevertCommand, "Revert isn't on this screen.", "There's nothing to revert."),
-            VimCommandKind.Move => Move(shown as IKitMoveScreen, command.Text),
             VimCommandKind.Save => Execute(screen?.SaveCommand, "There's nothing to save on this screen.", "There's nothing to save."),
             VimCommandKind.New => Execute(screen?.NewCommand, "There's nothing to start here.", "A new one can't be started now."),
             VimCommandKind.Delete => Execute(screen?.DeleteCommand, "There's nothing to delete on this screen.", "There's nothing to delete."),
@@ -84,7 +83,6 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
         AppScreen.Products => "products",
         AppScreen.Reports => "reports",
         AppScreen.PriceSimulator => "price-simulator",
-        AppScreen.Batches => "batches",
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
 
@@ -120,22 +118,6 @@ public sealed class VimKeysState(IViewStateStore viewState, ProductsState produc
         }
 
         return new VimCommandResult();
-    }
-
-    // :move kit: the kit picked in Move to, then Move, as its button does; nothing picked when nothing's ticked.
-    private static VimCommandResult Move(IKitMoveScreen? screen, string kit)
-    {
-        if (screen is null)
-        {
-            return new VimCommandResult("There's nothing to move on this screen.");
-        }
-
-        if (!screen.MoveCommand.CanExecute())
-        {
-            return new VimCommandResult("Tick the lines to move first.");
-        }
-
-        return screen.PickMoveTarget(kit) is { } error ? new VimCommandResult(error) : Execute(screen.MoveCommand, string.Empty, string.Empty);
     }
 
     /// <summary>Runs <paramref name="command"/> as its button does, errors and all going where they always go.</summary>

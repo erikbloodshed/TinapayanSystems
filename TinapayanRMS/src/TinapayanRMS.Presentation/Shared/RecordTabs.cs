@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using TinapayanRMS.ApplicationCore.Rules;
 
 namespace TinapayanRMS.Presentation.Shared;
 
@@ -25,15 +24,11 @@ public interface ITabForm : IUnsavedChangesScreen, INotifyPropertyChanged
 
 /// <summary>
 /// A view's open forms, whichever of them shows, and whether or not the view does: what the window asks about as it
-/// closes (UnsavedChangesGuard), what its leave warning follows, and what Batches asks before it moves a record's lines
-/// to another kit.
+/// closes (UnsavedChangesGuard), and what its leave warning follows.
 /// </summary>
 public interface IOpenForms
 {
     IReadOnlyList<IUnsavedChangesScreen> OpenForms { get; }
-
-    /// <summary>The kind of record the view's forms hold, each by its ITabForm.RecordId.</summary>
-    RecordKind Kind { get; }
 }
 
 /// <summary>

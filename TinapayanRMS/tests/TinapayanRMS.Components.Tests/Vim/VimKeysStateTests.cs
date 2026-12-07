@@ -18,7 +18,6 @@ public class VimKeysStateTests
     [Arguments("raw", "raw-materials")]
     [Arguments("sub", "sub-recipes")]
     [Arguments("pro", "products")]
-    [Arguments("bat", "batches")]
     [Arguments("rep", "reports")]
     [Arguments("si", "price-simulator")]
     public async Task A_screens_command_gives_its_address(string line, string url)
@@ -46,7 +45,6 @@ public class VimKeysStateTests
     [Arguments("delete", "There's nothing to delete on this screen.")]
     [Arguments("e pandesal", "There's no list to open from on this screen.")]
     [Arguments("revert", "Revert isn't on this screen.")]
-    [Arguments("move dry", "There's nothing to move on this screen.")]
     public async Task While_Settings_is_open_a_record_command_doesnt_reach_the_screen_under_it(string line, string message)
     {
         await using var context = AppServices.NewContext();
@@ -102,7 +100,6 @@ public class VimKeysStateTests
     [Arguments("delete", "There's nothing to delete on this screen.")]
     [Arguments("e pandesal", "There's no list to open from on this screen.")]
     [Arguments("revert", "Revert isn't on this screen.")]
-    [Arguments("move dry", "There's nothing to move on this screen.")]
     public async Task A_record_command_needs_a_screen_of_records(string line, string message)
     {
         await using var context = AppServices.NewContext();
@@ -177,47 +174,5 @@ public class VimKeysStateTests
         keys.Run("print").Should().Be(new VimCommandResult());
 
         dialog.Showing.Should().Be(PrintPreviewKind.Products);
-    }
-
-    [Test]
-    public async Task Move_picks_the_kit_then_moves_the_ticked_lines_as_its_button_does()
-    {
-        await using var context = AppServices.NewContext();
-        var keys = context.Services.GetRequiredService<VimKeysState>();
-        var batches = new KitMoveScreen();
-        keys.Show(batches);
-
-        keys.Run("move").Message.Should().Be("Say which one: :move kit");
-        keys.Run("mo dry").Message.Should().Be("Tick the lines to move first.");
-        batches.Picked.Should().BeEmpty("nothing is ticked, so no kit was picked");
-
-        batches.Ticked = true;
-        keys.Run("mo xyz").Message.Should().Be("No kit xyz.");
-        batches.Moves.Should().Be(0);
-
-        keys.Run("move dry").Should().Be(new VimCommandResult());
-
-        batches.Picked.Should().Equal("xyz", "dry");
-        batches.Moves.Should().Be(1);
-    }
-
-    /// <summary>A screen that moves ticked lines (Batches), as the keys reach it: what it was asked to pick, and how often it moved.</summary>
-    private sealed class KitMoveScreen : TinapayanRMS.Presentation.Shared.IKitMoveScreen
-    {
-        public KitMoveScreen() => MoveCommand = new TinapayanRMS.Presentation.Shared.ScreenCommand(() => { Moves++; return Task.CompletedTask; }, () => Ticked);
-
-        public bool Ticked { get; set; }
-
-        public int Moves { get; private set; }
-
-        public List<string> Picked { get; } = [];
-
-        public TinapayanRMS.Presentation.Shared.ScreenCommand MoveCommand { get; }
-
-        public string? PickMoveTarget(string name)
-        {
-            Picked.Add(name);
-            return name == "dry" ? null : $"No kit {name}.";
-        }
     }
 }

@@ -7,7 +7,6 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Presentation.App;
-using TinapayanRMS.Presentation.Batches;
 using TinapayanRMS.Presentation.PriceSimulator;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
@@ -19,7 +18,6 @@ using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Pricing.Versions;
 using TinapayanRMS.UseCases.Access;
-using TinapayanRMS.UseCases.Batches;
 using TinapayanRMS.UseCases.Database;
 using TinapayanRMS.UseCases.PriceSimulator;
 using TinapayanRMS.UseCases.Printing;
@@ -199,24 +197,14 @@ public static class ServiceRegistration
             ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")));
 
     /// <summary>
-    /// The kits a batch's lines are weighed out into: Settings → Kits' table, its editor and its validator; and the Batches
-    /// screen, which lays the batches out in them, worked out and saved. Apart from AddTinapayanRMS, which is at what CA1506 allows.
+    /// The kits a recipe's lines are weighed out into: Settings → Kits' table, its editor and its validator. Apart from
+    /// AddTinapayanRMS, which is at what CA1506 allows.
     /// </summary>
     private static void AddKits(IServiceCollection services)
     {
         services.AddSingleton<IValidator<Kit>, KitValidator>();
         services.AddSingleton<IKitEditor, KitEditor>();
         services.AddScoped<KitsState>();
-        services.AddSingleton<BatchReader>();
-        services.AddSingleton<IBatchQueries, BatchQueries>();
-        services.AddSingleton<IProductionBatchQueries, ProductionBatchQueries>();
-        services.AddSingleton<IProductionBatchEditor, ProductionBatchEditor>();
-        services.AddSingleton<IBatchKitEditor, BatchKitEditor>();
-        services.AddScoped<BatchesState>();
-
-        // The Saved tab's form, which the window asks about as it closes, as it does a record view's tabs.
-        services.AddScoped<SavedBatchesState>();
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SavedBatchesState>());
     }
 
     /// <summary>

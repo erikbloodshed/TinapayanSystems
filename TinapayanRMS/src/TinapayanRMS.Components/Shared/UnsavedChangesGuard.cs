@@ -4,10 +4,10 @@ namespace TinapayanRMS.Components.Shared;
 
 /// <summary>
 /// What the window asks before it closes. Closing a window isn't a move to another address, and no move asks anything
-/// anyway: every form that can hold unsaved changes is a record view's tab, or Batches' Saved form, which stay as they are
-/// while another screen shows. Two things keep it open: work that closing would cut short (<see cref="IBusyWork"/>: a backup or restore running
+/// anyway: every form that can hold unsaved changes is a record view's tab, which stays as it is while another screen
+/// shows. Two things keep it open: work that closing would cut short (<see cref="IBusyWork"/>: a backup or restore running
 /// in Settings → Backups), which the window waits for, saying why; and a form's unsaved changes, asked about as closing
-/// its tab asks. The forms are the record views' and the Saved form's (<see cref="IOpenForms"/>), every tab's, whether a page shows the view or
+/// its tab asks. The forms are the record views' (<see cref="IOpenForms"/>), every tab's, whether a page shows the view or
 /// not: a screen that failed and gave way to its error panel (ScreenErrorBoundary) still has its view, and the view its
 /// forms. One per page the window loads: the newest page's is the one <see cref="AppStatus.KeepsWindowOpen"/> asks, for
 /// Windows.
@@ -15,7 +15,7 @@ namespace TinapayanRMS.Components.Shared;
 public sealed class UnsavedChangesGuard : IDisposable
 {
     /// <summary>What Windows shows beside the app while it keeps a sign-out, a shutdown or an install waiting for it.</summary>
-    public const string UnsavedChangesReason = "A product, sub-recipe, raw material or saved batch has changes you haven't saved.";
+    public const string UnsavedChangesReason = "A product, sub-recipe or raw material has changes you haven't saved.";
 
     private readonly IServiceProvider _services;
     private readonly Notices _notices;

@@ -223,31 +223,13 @@ window.tinapayanVim = (() => {
 
     // ---- A table typed straight into (LineGrid). ----
 
-    // A cell's controls: what's typed into or ticked, and a row's pick button (a list whose rows are picked, as Batches').
     function cellControls(row) {
-        return [...row.querySelectorAll("td input, td textarea, td select, td button.row-pick")].filter(element =>
+        return [...row.querySelectorAll("td input, td textarea, td select")].filter(element =>
             !element.disabled && element.type !== "hidden" && isVisible(element));
     }
 
     function lineRows(grid) {
         return [...grid.tBodies[0].rows].filter(row => !row.classList.contains("empty-row") && cellControls(row).length > 0);
-    }
-
-    // The tables j and k run on through from `grid`: those of its line group (data-line-group, as Batches' kit tables),
-    // in the page's order, each with a line; or just itself.
-    function groupOf(grid) {
-        const group = grid.dataset.lineGroup;
-        return group
-            ? [...document.querySelectorAll(".line-grid")].filter(table => table.dataset.lineGroup === group && lineRows(table).length > 0)
-            : [grid];
-    }
-
-    // The first line of the group's table after `grid` (step 1), or the last line of the one before it (step -1).
-    function lineAcross(grid, step) {
-        const tables = groupOf(grid);
-        const table = tables[tables.indexOf(grid) + step];
-        const rows = table ? lineRows(table) : [];
-        return step > 0 ? rows[0] : rows[rows.length - 1];
     }
 
     // The control in `row` under the column the cursor is in, or the nearest it has.
@@ -267,15 +249,10 @@ window.tinapayanVim = (() => {
 
         let target = null;
         switch (action) {
-            case "Down": target = inRow(rows[rowIndex + 1] || lineAcross(grid, 1)); break;
-            case "Up": target = inRow(rows[rowIndex - 1] || lineAcross(grid, -1)); break;
-            case "First": target = inRow(lineRows(groupOf(grid)[0])[0]); break;
-            case "Last": {
-                const last = groupOf(grid).at(-1);
-                const lastRows = lineRows(last);
-                target = inRow(lastRows[lastRows.length - 1]);
-                break;
-            }
+            case "Down": target = inRow(rows[rowIndex + 1]); break;
+            case "Up": target = inRow(rows[rowIndex - 1]); break;
+            case "First": target = inRow(rows[0]); break;
+            case "Last": target = inRow(rows[rows.length - 1]); break;
             case "Left": target = controls[index - 1]; break;
             case "Right": target = controls[index + 1]; break;
             case "LineStart": target = controls[0]; break;

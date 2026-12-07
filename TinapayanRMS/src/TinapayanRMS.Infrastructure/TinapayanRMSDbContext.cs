@@ -124,10 +124,6 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<PriceScenarioLine> PriceScenarioLines => Set<PriceScenarioLine>();
 
-    public DbSet<ProductionBatch> ProductionBatches => Set<ProductionBatch>();
-
-    public DbSet<ProductionBatchMember> ProductionBatchMembers => Set<ProductionBatchMember>();
-
     /// <summary>The data upgrades this database has had (DataUpgrades).</summary>
     public DbSet<DataUpgrade> DataUpgrades => Set<DataUpgrade>();
 

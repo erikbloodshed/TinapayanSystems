@@ -52,8 +52,6 @@ public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordS
     /// <summary>Reads the view's lists again and merges them into the list and every open form: as the view shows, and after a save.</summary>
     public abstract ScreenCommand LoadCommand { get; }
 
-    /// <summary>The kind of record the view's tabs hold (IOpenForms).</summary>
-    public abstract RecordKind Kind { get; }
 
     /// <summary>New, from a form's header, the list or the Vim keys' <c>:new</c>: a new record in the preview tab.</summary>
     public abstract ScreenCommand NewCommand { get; }

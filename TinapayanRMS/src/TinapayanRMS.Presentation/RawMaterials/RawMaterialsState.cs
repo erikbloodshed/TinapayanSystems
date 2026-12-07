@@ -4,7 +4,6 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
@@ -126,8 +125,6 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     /// <summary>Reads the materials, categories, units of measure and Settings' cost buffer again, and merges them into the list and every open form.</summary>
     public override ScreenCommand LoadCommand { get; }
-
-    public override RecordKind Kind => RecordKind.RawMaterials;
 
     /// <summary>
     /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new material in the preview tab, so a tab

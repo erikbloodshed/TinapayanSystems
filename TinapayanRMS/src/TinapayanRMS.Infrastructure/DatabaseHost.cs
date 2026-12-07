@@ -69,7 +69,6 @@ public static class DatabaseHost
         services.AddSingleton<IPackagingLinkRepository, PackagingLinkRepository>();
         services.AddSingleton<IProductVersionRepository, ProductVersionRepository>();
         services.AddSingleton<IPriceScenarioRepository, PriceScenarioRepository>();
-        services.AddSingleton<IProductionBatchRepository, ProductionBatchRepository>();
 
         return services;
     }

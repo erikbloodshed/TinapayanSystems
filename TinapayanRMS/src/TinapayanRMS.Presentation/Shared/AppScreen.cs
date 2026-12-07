@@ -11,5 +11,4 @@ public enum AppScreen
     Products,
     Reports,
     PriceSimulator,
-    Batches,
 }

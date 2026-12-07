@@ -61,8 +61,6 @@ public class RecordViewBaseTests
 
         public override ScreenCommand NewCommand { get; } = ScreenCommand.Of(() => { });
 
-        public override TinapayanRMS.ApplicationCore.Rules.RecordKind Kind => TinapayanRMS.ApplicationCore.Rules.RecordKind.Products;
-
         protected override Thing NewForm() => new(_logger);
 
         public override bool OpenByName(string text) => false;

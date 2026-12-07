@@ -482,23 +482,6 @@ window.tinapayan = {
         }
     },
 
-    // The cursor back on a line drawn afresh in another table (a line moved to another kit on Batches), when the cursor went
-    // with its old row and the page has it: never from where the user went on to. On the line's first control, the Vim
-    // keys' mode kept, so j and k go on from there.
-    regainLine(selector) {
-        if (document.activeElement && document.activeElement !== document.body) {
-            return;
-        }
-        const control = document.querySelector(selector)?.querySelector("td input, td button");
-        if (!control) {
-            return;
-        }
-        if (window.tinapayanVim) {
-            window.tinapayanVim.focusKeepingMode(control);
-        } else {
-            control.focus();
-        }
-    },
     // The first field of a table's row (LineGrid's Insert Line): its line's first cell, ready to type.
     focusLineCell(tableId, row) {
         const line = document.getElementById(tableId)?.tBodies[0]?.rows[row];
