@@ -23,7 +23,4 @@ public sealed class IngredientBomLine
 
     /// <summary>One of the made ingredient's own add-ins, rather than a line of its sub-recipe.</summary>
     public bool IsAddIn { get; set; }
-
-    /// <summary>The kit the line is weighed out into, its sub-recipe line's or its add-in's; null for the batch's own.</summary>
-    public int? KitId { get; set; }
 }

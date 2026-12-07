@@ -103,7 +103,7 @@ public sealed class ProductQueries(
     private async Task<ProductsLoad> ReadLoadInOneSnapshotAsync(
         IReadOnlyCollection<int> detailProductIds, IReadOnlyCollection<int> linkedIds, IReadOnlyCollection<int> componentIds, CancellationToken cancellationToken)
     {
-        var (roles, kits) = await subRecipeRoleRepository.GetRolesAndKitsAsync(cancellationToken);
+        var roles = await subRecipeRoleRepository.GetAllAsync(cancellationToken);
         var categories = await categoryRepository.GetAllAsync(cancellationToken);
         var folders = await folderRepository.GetAllAsync(cancellationToken);
         var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
@@ -145,7 +145,6 @@ public sealed class ProductQueries(
             Tags = tags,
             TagLinks = tagLinks,
             UnitsOfMeasure = unitsOfMeasure,
-            Kits = kits,
         };
     }
 

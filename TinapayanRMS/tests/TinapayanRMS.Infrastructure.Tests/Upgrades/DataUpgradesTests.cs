@@ -29,7 +29,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await dbContext.Database.MigrateAsync(Cancellation);
 
         (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain(
-            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers", "2026-12-04 packaging line units", "2026-12-05 kits"]);
+            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers", "2026-12-04 packaging line units"]);
     }
 
     // The upgrades of 2026-12-03 and 2026-12-04 went with their columns, so one that has had upgrades but not them is from
@@ -106,45 +106,6 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         }
 
         (await TickedRolesAsync()).Should().Equal("Filling");
-    }
-
-    [Test]
-    public async Task The_kits_upgrade_adds_Main_Dry_and_Wet_to_a_database_with_no_kits_once()
-    {
-        await using (var dbContext = CreateDbContext())
-        {
-            await DataUpgrades.RunAsync(dbContext, Cancellation);
-        }
-
-        (await KitsAsync()).Should().Equal(("Main", 1), ("Dry", 2), ("Wet", 3));
-
-        // Made once: kits deleted or added since stay as they are.
-        await using (var dbContext = CreateDbContext())
-        {
-            await dbContext.Kits.Where(k => k.Name != "Dry").ExecuteDeleteAsync(Cancellation);
-            await DataUpgrades.RunAsync(dbContext, Cancellation);
-        }
-
-        (await KitsAsync()).Should().Equal(("Dry", 2));
-    }
-
-    [Test]
-    public async Task The_kits_upgrade_leaves_a_database_that_has_kits_as_it_is()
-    {
-        await using (var dbContext = CreateDbContext())
-        {
-            dbContext.Kits.Add(new Kit { Name = "Mixing bowl", SortOrder = 1 });
-            await dbContext.SaveChangesAsync(Cancellation);
-            await DataUpgrades.RunAsync(dbContext, Cancellation);
-        }
-
-        (await KitsAsync()).Should().Equal(("Mixing bowl", 1));
-    }
-
-    private async Task<List<(string Name, int SortOrder)>> KitsAsync()
-    {
-        await using var dbContext = CreateDbContext();
-        return [.. (await dbContext.Kits.OrderBy(k => k.SortOrder).ToListAsync(Cancellation)).Select(k => (k.Name, k.SortOrder))];
     }
 
     private async Task<List<string>> TickedRolesAsync()

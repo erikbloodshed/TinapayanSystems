@@ -96,8 +96,6 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
-    public DbSet<Kit> Kits => Set<Kit>();
-
     public DbSet<ProductTagLink> ProductTagLinks => Set<ProductTagLink>();
 
     public DbSet<ProductSubRecipeUsage> ProductSubRecipeUsages => Set<ProductSubRecipeUsage>();

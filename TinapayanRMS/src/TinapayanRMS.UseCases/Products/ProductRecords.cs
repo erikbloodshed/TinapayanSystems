@@ -42,9 +42,6 @@ public sealed record ProductsLoad(
 
     /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
-
-    /// <summary>The kits, in their order, which a recipe line's Kit column offers.</summary>
-    public IReadOnlyList<Kit> Kits { get; init; } = [];
 }
 
 /// <summary>

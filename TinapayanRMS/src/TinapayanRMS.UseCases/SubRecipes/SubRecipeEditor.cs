@@ -36,7 +36,7 @@ public sealed class SubRecipeEditor(
             .. request.Lines.Select((l, i) => new SubRecipeLine
             {
                 SubRecipeId = request.Id, IngredientId = l.Ingredient.Id, Ingredient = l.Ingredient, Grams = l.Grams,
-                IsFormulaBase = l.IsFormulaBase, AuthoredBakersPercent = l.AuthoredBakersPercent, SortOrder = i, KitId = l.KitId,
+                IsFormulaBase = l.IsFormulaBase, AuthoredBakersPercent = l.AuthoredBakersPercent, SortOrder = i,
             }),
         ];
         return await recipeImpact.ReadAsync(request.Id, newLines, cancellationToken);
@@ -53,7 +53,7 @@ public sealed class SubRecipeEditor(
             ? token => subRecipeRepository.SaveStandalonePackagingAsync(
                 subRecipe, [.. request.PackagingLines.Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet))], token)
             : token => subRecipeRepository.SaveStandaloneAsync(
-                subRecipe, [.. request.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))], token);
+                subRecipe, [.. request.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], token);
 
         return await versionedSaves.SaveSubRecipeAsync(request.Id, request.Name, save, savedAt, cancellationToken);
     }

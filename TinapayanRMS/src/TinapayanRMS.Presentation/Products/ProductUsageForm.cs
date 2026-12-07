@@ -648,14 +648,14 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     internal void ShowLines(IEnumerable<SectionLine> lines, IEnumerable<(int Position, IngredientLineRow Row)>? sectionRows = null)
     {
         FormLines.Clear();
-        FormLines.AddRange(IngredientLineRow.Merged(lines.Select(l => new IngredientLineRow(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId)), sectionRows ?? []));
+        FormLines.AddRange(IngredientLineRow.Merged(lines.Select(l => new IngredientLineRow(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)), sectionRows ?? []));
     }
 
     /// <summary>The same for the add-ins table under it.</summary>
     internal void ShowAddIns(IEnumerable<SectionLine> addIns, IEnumerable<(int Position, IngredientLineRow Row)>? sectionRows = null)
     {
         FormAddIns.Clear();
-        FormAddIns.AddRange(IngredientLineRow.Merged(addIns.Select(a => new IngredientLineRow(a.Ingredient, a.Grams, kitId: a.KitId)), sectionRows ?? []));
+        FormAddIns.AddRange(IngredientLineRow.Merged(addIns.Select(a => new IngredientLineRow(a.Ingredient, a.Grams)), sectionRows ?? []));
     }
 
     /// <summary>Whether the lines table still shows <paramref name="lines"/>, with nothing typed into it since.</summary>

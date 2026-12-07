@@ -577,8 +577,8 @@ public sealed class SubRecipeRepository(IDbContextFactory<TinapayanRMSDbContext>
                     dbContext,
                     subRecipe,
                     [
-                        .. lines.Select(l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId)),
-                        .. addIns[usage.Id].Select(l => new RecipeLine(l.IngredientId, l.Grams, KitId: l.KitId)),
+                        .. lines.Select(l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)),
+                        .. addIns[usage.Id].Select(l => new RecipeLine(l.IngredientId, l.Grams)),
                     ],
                     cancellationToken);
                 await dbContext.UsageAddInLines.Where(l => l.UsageId == usage.Id).ExecuteDeleteAsync(cancellationToken);

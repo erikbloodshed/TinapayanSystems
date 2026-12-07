@@ -28,10 +28,4 @@ public sealed class IngredientAddInLine
     /// every save writes each one's position. Lines are read in this order, then by Id.
     /// </summary>
     public int SortOrder { get; set; }
-
-    /// <summary>
-    /// The kit it's weighed out into (Settings → Kits); null for the batch's own kit, named after the sub-recipe it's made
-    /// from (BatchRules). Only how a batch is laid out: no cost follows it.
-    /// </summary>
-    public int? KitId { get; set; }
 }

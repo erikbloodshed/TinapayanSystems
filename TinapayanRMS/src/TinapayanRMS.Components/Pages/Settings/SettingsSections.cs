@@ -9,7 +9,6 @@ public enum SettingsSection
     ProductCategories,
     ProductTags,
     Roles,
-    Kits,
     CostingDefaults,
     Printing,
     Keyboard,

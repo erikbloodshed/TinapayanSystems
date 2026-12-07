@@ -79,14 +79,14 @@ public interface IRawMaterialRepository
     /// unit, and a new cost is logged in price history, dated today (RawMaterialBrandPriceRepository).
     /// </param>
     /// <param name="addIns">
-    /// A made ingredient's new add-ins, in grams, each with its kit, replacing the old ones, or null to leave them as they are. The recipe
+    /// A made ingredient's new add-ins, in grams, replacing the old ones, or null to leave them as they are. The recipe
     /// they go on top of is the sub-recipe it's made from (RawMaterial.SubRecipeId), which is edited on the
     /// Sub-Recipes screen, never here.
     /// </param>
     Task<int> SaveAsync(
         RawMaterial material,
         IReadOnlyList<BrandPriceEntry>? brandPrices,
-        IReadOnlyList<AddInLine>? addIns,
+        IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken);
 
     /// <summary>

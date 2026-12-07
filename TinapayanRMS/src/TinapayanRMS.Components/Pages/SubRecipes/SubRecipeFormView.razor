@@ -79,8 +79,7 @@
                             else
                             {
                                 <IngredientLinesGrid @ref="_lines" Items="State!.Batch.Lines" NewItem="State!.Batch.NewLine" Ingredients="State!.Ingredients"
-                                                     @bind-SelectedItem="State!.Batch.SelectedLine" PercentHeader="@State!.Batch.PercentHeader"
-                                                     Kits="State!.Kits" OwnKitName="@OwnKitName" />
+                                                     @bind-SelectedItem="State!.Batch.SelectedLine" PercentHeader="@State!.Batch.PercentHeader" />
                             }
                             <div class="lines-footer">
                                 <p class="caption">
@@ -107,32 +106,6 @@
                                     <CommandButton Command="State!.Batch.ScaleCommand" Icon="AppIcon.Calculate" Label="Scale"
                                                    Tooltip="Scales every line so the batch, or its base, weighs this much. Undo takes it back." />
                                 </div>
-                                @if (State!.KitTotals.HasKits)
-                                {
-                                    @* What each kit holds of a batch: the lines picked into it, and the rest in the batch's own. *@
-                                    <h2 class="section-header kits-header">Kits</h2>
-                                    <table class="line-grid kit-totals">
-                                        <thead>
-                                            <tr>
-                                                <th>Kit</th>
-                                                <th class="col-number col-grams">Lines</th>
-                                                <th class="col-number col-grams">Grams</th>
-                                                <th class="col-number col-percent">Share</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach (var kit in State!.KitTotals.Kits)
-                                            {
-                                                <tr @key="kit.Kit?.Id ?? 0">
-                                                    <td><span class="cell-text">@(kit.Kit?.Name ?? OwnKitName)</span></td>
-                                                    <td class="cell-number">@kit.LineCount</td>
-                                                    <td class="cell-number">@kit.Grams.ToString("#,0.0###")</td>
-                                                    <td class="cell-number">@kit.Percent.ToString("N1")%</td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                }
                             }
                         </div>
                     </ContentTemplate>
@@ -155,9 +128,6 @@
 @code {
     private IngredientLinesGrid? _lines;
     private PackagingLinesGrid? _packagingLines;
-
-    // The batch's own kit, which a line with no kit goes in: the sub-recipe's.
-    private string OwnKitName => string.IsNullOrWhiteSpace(State?.EditingName) ? "Own kit" : State.EditingName;
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
     [Inject] private PrintPage PageSetup { get; set; } = null!;

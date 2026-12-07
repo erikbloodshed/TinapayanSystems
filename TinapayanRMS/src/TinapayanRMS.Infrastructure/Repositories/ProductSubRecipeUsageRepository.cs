@@ -154,7 +154,7 @@ public sealed class ProductSubRecipeUsageRepository(IDbContextFactory<TinapayanR
                 .OrderBy(l => l.SortOrder)
                 .ThenBy(l => l.Id)
                 .ToListAsync(cancellationToken))
-            .ToLookup(l => l.SubRecipeId, l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId));
+            .ToLookup(l => l.SubRecipeId, l => new RecipeLine(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent));
 
         // One deleted since is SetRecipeAsync's to refuse.
         foreach (var link in changed)
@@ -514,7 +514,6 @@ public sealed class ProductSubRecipeUsageRepository(IDbContextFactory<TinapayanR
                     Grams = l.Grams,
                     AuthoredBakersPercent = l.AuthoredBakersPercent,
                     Position = l.Position,
-                    KitId = l.KitId,
                 })));
 
         // This product's own extra ingredients on top of a linked recipe. They belong to the usage, not to

@@ -19,19 +19,14 @@ public sealed class SubRecipeQueries(
     // UI thread.
     public Task<SubRecipesCatalog> ReadCatalogAsync(CancellationToken cancellationToken) =>
         unitOfWork.ReadSnapshotAsync(
-            async () =>
+            async () => new SubRecipesCatalog(
+                await roleRepository.GetAllAsync(cancellationToken),
+                await rawMaterialRepository.GetAllAsync(cancellationToken),
+                await subRecipeRepository.GetStandaloneAsync(cancellationToken),
+                await subRecipeRepository.GetStandaloneLinkedByAsync(cancellationToken),
+                await subRecipeRepository.GetMadeIngredientsBySubRecipeAsync(cancellationToken))
             {
-                var lookups = await roleRepository.GetRolesAndKitsAsync(cancellationToken);
-                return new SubRecipesCatalog(
-                    lookups.Roles,
-                    await rawMaterialRepository.GetAllAsync(cancellationToken),
-                    await subRecipeRepository.GetStandaloneAsync(cancellationToken),
-                    await subRecipeRepository.GetStandaloneLinkedByAsync(cancellationToken),
-                    await subRecipeRepository.GetMadeIngredientsBySubRecipeAsync(cancellationToken))
-                {
-                    UnitsOfMeasure = await unitOfMeasureRepository.GetAllAsync(cancellationToken),
-                    Kits = lookups.Kits,
-                };
+                UnitsOfMeasure = await unitOfMeasureRepository.GetAllAsync(cancellationToken),
             },
             cancellationToken);
 

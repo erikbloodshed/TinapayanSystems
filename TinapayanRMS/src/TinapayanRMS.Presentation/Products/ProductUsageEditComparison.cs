@@ -27,8 +27,7 @@ public static class ProductUsageEditComparison
             pair.First.Grams == pair.Second.Grams
             && pair.First.IsFormulaBase == pair.Second.IsFormulaBase
             && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent
-            && pair.First.KitId == pair.Second.KitId
             && CollectionMerge.HasSameValues(pair.First.Ingredient, pair.Second.Ingredient))
         && usage.AddIns.Count == other.AddIns.Count
-        && usage.AddIns.Zip(other.AddIns).All(pair => pair.First.Grams == pair.Second.Grams && pair.First.KitId == pair.Second.KitId && CollectionMerge.HasSameValues(pair.First.Ingredient, pair.Second.Ingredient));
+        && usage.AddIns.Zip(other.AddIns).All(pair => pair.First.Grams == pair.Second.Grams && CollectionMerge.HasSameValues(pair.First.Ingredient, pair.Second.Ingredient));
 }

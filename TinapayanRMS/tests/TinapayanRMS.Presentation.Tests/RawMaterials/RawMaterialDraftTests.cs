@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using AwesomeAssertions;
-using TinapayanRMS.ApplicationCore.Interfaces;
 using CsCheck;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -108,24 +107,6 @@ public class RawMaterialDraftTests
         (material.Id, material.Name, material.Source, material.CategoryId).Should().Be((7, "Sugar", RawMaterialSource.Purchased, 11));
         material.WeightLossPercent.Should().BeNull("only a made ingredient keeps a weight loss");
         world.Draft.ToSaveRequest(material).AddIns.Should().BeNull("only a made ingredient's add-ins are written");
-    }
-
-    [Test]
-    public void A_made_ingredients_add_ins_come_with_their_kits_and_a_kit_changed_alone_is_written()
-    {
-        var world = new World();
-        world.Apply(new PickSource(1));
-        world.Apply(new PickSubRecipe(0));
-        var flour = world.Ingredients.Single(m => m.Id == 21);
-
-        world.Draft.Recipe.ShowAddIns([new IngredientBomLine { ComponentIngredientId = 21, ComponentIngredient = flour, Grams = 20m, IsAddIn = true, KitId = 1 }]);
-
-        world.Draft.Recipe.AddIns.Single().KitId.Should().Be(1, "an add-in shows the kit it was saved in");
-        world.Draft.Recipe.ChangedAddIns().Should().BeNull("nothing has changed since they were loaded");
-        world.Apply(new PickAddInKit(0, 2));
-        world.Draft.Recipe.ChangedAddIns().Should().Equal([new AddInLine(21, 20m, 2)], "a kit changed alone is a change to write");
-        world.Apply(new PickAddInKit(0, null));
-        world.Draft.Recipe.ChangedAddIns().Should().Equal([new AddInLine(21, 20m)], "none is the batch's own kit");
     }
 
     [Test]
@@ -260,9 +241,6 @@ public class RawMaterialDraftTests
 
     private sealed record RemoveAddIn(int Row) : Step;
 
-    /// <summary>The Kit column of an add-in: one of the kits, or none, the batch's own.</summary>
-    private sealed record PickAddInKit(int Row, int? Kit) : Step;
-
     private sealed record Undo : Step;
 
     private sealed record Redo : Step;
@@ -311,8 +289,7 @@ public class RawMaterialDraftTests
             Gen.Int[0, 1].Select(index => (Step)new PickSubRecipe(index)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[0, 500], (ingredient, grams) => (Step)new AddAddIn(ingredient, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 500], (row, grams) => (Step)new TypeAddInGrams(row, grams)),
-            Gen.Int[0, 9].Select(row => (Step)new RemoveAddIn(row)),
-            Gen.Select(Gen.Int[0, 9], Gen.Int[0, 2], (row, kit) => (Step)new PickAddInKit(row, kit == 0 ? null : kit)))),
+            Gen.Int[0, 9].Select(row => (Step)new RemoveAddIn(row)))),
         (3, Gen.Const<Step>(new Undo())),
         (2, Gen.Const<Step>(new Redo())),
         (1, Gen.Const<Step>(new Save())),
@@ -511,13 +488,7 @@ public class RawMaterialDraftTests
 
             try
             {
-                // A made ingredient's add-ins are written each with the kit its row shows.
-                if (Draft.ToSaveRequest(Draft.ToMaterial(1, savedVersion: null)).AddIns is { } written)
-                {
-                    written.Select(a => (a.IngredientId, a.KitId)).Should().Equal(
-                        Draft.Recipe.AddIns.Where(l => l.IngredientId is not null).Select(l => (l.IngredientId!.Value, l.KitId)),
-                        "each add-in is written with its kit");
-                }
+                Draft.ToSaveRequest(Draft.ToMaterial(1, savedVersion: null));
             }
             catch (BusinessRuleException)
             {
@@ -658,9 +629,6 @@ public class RawMaterialDraftTests
                     break;
                 case RemoveAddIn(var at) when addIns.Count > 0:
                     addIns.RemoveAt(at % addIns.Count);
-                    break;
-                case PickAddInKit(var at, var kit) when addIns.Count > 0:
-                    addIns[at % addIns.Count].KitId = kit;
                     break;
             }
         }

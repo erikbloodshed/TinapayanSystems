@@ -655,7 +655,7 @@ public sealed class ProductRecipe : ObservableState
 
         var ingredientsById = _ingredients.ToDictionary(m => m.Id);
         IReadOnlyList<SectionLine> lines =
-            [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))];
+            [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
         var role = _roles.FirstOrDefault(r => r.Id == subRecipe.RoleId) ?? subRecipe.Role;
         try
         {
@@ -675,7 +675,7 @@ public sealed class ProductRecipe : ObservableState
                 _usageForm.AuthoredField,
                 _usageForm.AuthoredValue,
                 subRecipe.Name,
-                [.. addIns.Where(a => !lineIngredientIds.Contains(a.Ingredient.Id)).Select(a => new SectionLine(a.Ingredient, a.Grams, kitId: a.KitId))],
+                [.. addIns.Where(a => !lineIngredientIds.Contains(a.Ingredient.Id)).Select(a => new SectionLine(a.Ingredient, a.Grams))],
                 Draft.SectionLabelOf(subRecipe.Name, role))
             {
                 Key = linked.Key,
@@ -708,7 +708,7 @@ public sealed class ProductRecipe : ObservableState
         {
             var saved = await _queries.ReadSubRecipeLinesAsync(subRecipe.Id, cancellationToken);
             var ingredientsById = _ingredients.ToDictionary(m => m.Id);
-            lines = [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))];
+            lines = [.. saved.Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -813,7 +813,7 @@ public sealed class ProductRecipe : ObservableState
                 throw new BusinessRuleException($"Add the ingredients that go into {linked.DisplayName}, in grams.");
             }
 
-            IReadOnlyList<SectionLine> lineEdits = [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))];
+            IReadOnlyList<SectionLine> lineEdits = [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
             usage = linked.WithLinkedForm(
                 lineEdits, _usageForm.AuthoredField, authoredValue, CompleteAddIns(linked.DisplayName, lineEdits), SectionFormCapture.SectionLinesOf(_usageForm.FormAddIns, linked.DisplayName), _usageForm.Sections.IsUnlocked);
         }
@@ -831,7 +831,7 @@ public sealed class ProductRecipe : ObservableState
             // One of the product's own keeps its id, so Save rewrites it in place; a new one has none yet. One unlinked
             // and not saved yet stays the product's own, and one on its way to the Sub-Recipes screen stays so.
             usage = new ProductUsageEdit(
-                _usageForm.EditingUsage is { IsOwned: true } own ? own.SubRecipeId : 0, role, [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))], _usageForm.AuthoredField, authoredValue, linkedName: null, name: _usageForm.EditingUsageName, isOwn: _usageForm.EditingUsage?.IsOwned == true, isReleasing: _usageForm.EditingUsage?.IsReleasing == true, toMadeIngredient: _usageForm.EditingUsage?.ToMadeIngredient)
+                _usageForm.EditingUsage is { IsOwned: true } own ? own.SubRecipeId : 0, role, [.. lines.Select(l => new SectionLine(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], _usageForm.AuthoredField, authoredValue, linkedName: null, name: _usageForm.EditingUsageName, isOwn: _usageForm.EditingUsage?.IsOwned == true, isReleasing: _usageForm.EditingUsage?.IsReleasing == true, toMadeIngredient: _usageForm.EditingUsage?.ToMadeIngredient)
             {
                 Key = _usageForm.EditingUsage?.Key ?? ProductUsageEdit.NewKey(),
                 SectionLines = SectionFormCapture.SectionLinesOf(_usageForm.FormLines, role.Name),
@@ -853,7 +853,7 @@ public sealed class ProductRecipe : ObservableState
             }
 
             IReadOnlyList<SectionLine> sourceLines =
-                [.. _usageForm.FormLines.Where(l => l.Ingredient is not null).Select(l => new SectionLine(l.Ingredient!, l.Grams ?? 0m, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))];
+                [.. _usageForm.FormLines.Where(l => l.Ingredient is not null).Select(l => new SectionLine(l.Ingredient!, l.Grams ?? 0m, l.IsFormulaBase, l.AuthoredBakersPercent))];
 
             var role = _roles.FirstOrDefault(r => r.Id == source.RoleId) ?? source.Role;
             usage = new ProductUsageEdit(
@@ -992,7 +992,7 @@ public sealed class ProductRecipe : ObservableState
             subRecipeName,
             [.. baseLines.Select(l => l.Ingredient.Id)]);
 
-        return [.. addIns.Select(a => new SectionLine(a.Ingredient, a.Grams, kitId: a.KitId))];
+        return [.. addIns.Select(a => new SectionLine(a.Ingredient, a.Grams))];
     }
 
     /// <summary>

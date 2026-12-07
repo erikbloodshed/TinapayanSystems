@@ -39,10 +39,4 @@ public sealed class SubRecipeLine
     /// writes each one's position. Lines are read in this order, then by Id.
     /// </summary>
     public int SortOrder { get; set; }
-
-    /// <summary>
-    /// The kit it's weighed out into (Settings → Kits); null for the batch's own kit, named after its sub-recipe
-    /// (BatchRules). Only how a batch is laid out: no cost and no product version follows it.
-    /// </summary>
-    public int? KitId { get; set; }
 }

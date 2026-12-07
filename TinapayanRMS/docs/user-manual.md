@@ -312,9 +312,9 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its thirteen tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **Product Categories**, **Product Tags**, **Roles**, **Kits**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags, Roles and Kits are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its twelve tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **Product Categories**, **Product Tags**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags and Roles are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
 
-Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a kit, a default. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
 ### Units of Measure
 
@@ -374,16 +374,6 @@ The roles are a table you type into (see [Settings](#4-settings)), in their orde
 The **Packaging** role is special. Sub-recipes in it are packaging sets. It can be renamed but not deleted, and it can't be product-owned or go into another section.
 
 A role can't be deleted while any sub-recipe uses it.
-
-### Kits
-
-A kit is one of the lots a batch's ingredients are weighed out into ahead of mixing: **Main**, **Dry** and **Wet** to start with. The kits are a table you type into (see [Settings](#4-settings)), in their order, the order a batch lists its kits in. A new kit goes where its row is, at the bottom unless you move it; drag a row by its left edge to change its place, and **Save** saves the order with the rest.
-
-Each recipe line goes into one kit, picked in its **Kit** column, on Sub-Recipes and in a product's section form, an add-in or a line that's another section included, and in a made ingredient's **Add-Ins** on Raw Materials. A line with no kit goes into a kit of the batch's own, named after its sub-recipe, so a filling or a topping is one kit by itself with nothing to set up.
-
-A kit only lays a batch out: it changes no cost, and a Save that changes only kits records no new version in a product's History. Going back to a version there keeps the kits the lines have now.
-
-Main, Dry and Wet were added once, when kits came in (December 2026). Each can be renamed or deleted. A kit can't be deleted while any recipe line, add-in or section line still goes in it; the message says how many. Rename it instead, or put those lines in another kit first.
 
 ### Costing Defaults
 
@@ -616,7 +606,7 @@ A made ingredient is made from a sub-recipe, the recipe kept on the Sub-Recipes 
 - Once it's picked, it shows as a badge, such as **Butter Icing Base, from Sub-Recipes**, so it can't be changed by accident. Click the badge to open that sub-recipe on the Sub-Recipes screen. That's where its lines are changed. When you save it there, the made ingredient's cost follows, and so does every product that uses it.
 - To make it from another sub-recipe, click the **Edit** button (the pencil) beside the badge. The picker comes back. Pick the other sub-recipe, or click the **✕** beside the picker to keep the one you had. Save as usual, or Undo to put the old one back.
 - The table under the picker shows the recipe's lines as they're saved: **Ingredient**, **Grams**, **Cost/g** (its buffered cost per gram) and **Cost**. You can't type into it here.
-- **Add-Ins** are this made ingredient's own extra ingredients on top of the recipe, such as a colouring or a flavouring. Type them like any recipe lines, in grams. An add-in can't be an ingredient the recipe already has, and can't be the made ingredient itself. Add-ins go into the made ingredient only: the sub-recipe itself stays as it is, and so do the products that link it. Each add-in's **Kit** is the kit it's weighed out into for a batch; left empty (**Own kit**), it goes in the batch's own kit, named after the sub-recipe (see [Kits](#kits)). A kit only lays the batch out: it changes no cost. **Remove Add-In** removes the selected one.
+- **Add-Ins** are this made ingredient's own extra ingredients on top of the recipe, such as a colouring or a flavouring. Type them like any recipe lines, in grams. An add-in can't be an ingredient the recipe already has, and can't be the made ingredient itself. Add-ins go into the made ingredient only: the sub-recipe itself stays as it is, and so do the products that link it. **Remove Add-In** removes the selected one.
 
 Several made ingredients can be made from the same sub-recipe, each with its own add-ins and weight loss.
 
@@ -727,14 +717,14 @@ Each tab holds the sub-recipe's form, which has two cards. The header at the top
 
 The card under it has two tabs along its bottom. Each scrolls while the header stays put:
 
-- **Recipe**: the **Lines**, with **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost**, **Kit** and **Base** (tick it for baker's percentages). Once any line has a kit, a **Kits** table under Scale shows each kit's lines, grams and share of the batch, the lines with no kit in the batch's own kit, named after the sub-recipe (see [Settings → Kits](#kits)).
+- **Recipe**: the **Lines**, with **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base** (tick it for baker's percentages).
 - **Dependents**: a tile for each product that links this sub-recipe. Click one to open it.
 
 Each sub-recipe's tab stays on the card tab you left it on (Recipe or Dependents), when you show another sub-recipe's and when you go to another screen and come back.
 
 **Scale**, under the lines, resizes the recipe. Pick **the whole batch** or **the base (ticked lines)**, type the grams it should weigh, and press **Scale**: every line is multiplied by the same amount, so each keeps its percentage. For example, a 1,200 g batch scaled to 2,400 g doubles every line, and a dough whose ticked flour is 1,000 g, scaled on the base to 500 g, halves. It's one step for **Undo**, and **Save** keeps it. Scaling the base needs at least one line's **Base** ticked. It isn't offered for a packaging set.
 
-**Print** shows the sub-recipe on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost (and its kit, once any line has one), and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-recipe as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
+**Print** shows the sub-recipe on its own in the Print window, as the form shows it: its name and role, the base and whole formula, each line's grams, percentage, cost per gram and cost, and the batch's total. A packaging set prints its materials, each set's quantity and cost. Changes you haven't saved are in it, marked **Draft**. **Print** there prints it, **Export to PDF** saves it as a PDF file, and its **✕** or **Esc** closes it, leaving the sub-recipe as it was, unsaved changes and all. It's laid out on the paper in [Settings → Printing](#printing), with the shop's heading.
 
 **Copy** turns the tab into a new, unsaved sub-recipe with the same role and lines, named "… Copy". Rename it if you like, then press Save. The original stays as it was last saved.
 
@@ -878,7 +868,7 @@ Each section's tab shows its form:
 
 - **Role**, and an optional **Name**. The name tells apart two sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, here and wherever the saved product shows: Reports, printouts and the Price Simulator.
 - **Existing Sub-Recipe** picker, when you're linking or copying.
-- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost**, **Kit** and **Base**. The Kit column is the kit each line is weighed out into; left empty (**Own kit**), the line goes in the batch's own kit, named after the section's sub-recipe. Add-ins have a Kit column too. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
+- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base**. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
 - **Batch parameters**:
   - **Weight/piece (g)** and **Yield (pcs)**: type either one.
   - **Total weight**: the batch, including add-ins and any section on its lines, which the pieces share out, less what other sections use of it
@@ -1792,4 +1782,4 @@ In the **logs** folder of the app's data folder, *%LocalAppData%\TinapayanRMS\Ma
 
 ## 15. Batches and kit sheets
 
-Batches and kit sheets left TinapayanRMS on 2026-12-07, with the Batches screen and the batches saved on it: working batches out from the products, laying them out in kits and printing their kit sheets are for TinapayanBMS, the shop's bakery app, which reads this app's recipes through the Recipe API (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps)).
+Batches and kit sheets left TinapayanRMS on 2026-12-07, with the Batches screen, the batches saved on it, and the kits (Settings → Kits, and the **Kit** column of every recipe line, add-in and section line): working batches out from the products, laying them out in kits and printing their kit sheets are for TinapayanBMS, the shop's bakery app, which reads this app's recipes through the Recipe API (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps)).

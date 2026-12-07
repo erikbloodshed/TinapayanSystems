@@ -19,8 +19,7 @@ public sealed record KeptLines(IReadOnlyList<SectionLine> Now, IReadOnlyList<Sec
 /// (ProductUsageEdit.Key), in grams, at its place among the section's lines, or a linked one's add-ins.
 /// </summary>
 /// <param name="AuthoredBakersPercent">The percentage typed for it, or null when its grams were.</param>
-/// <param name="KitId">The kit it's weighed out into, null for the batch's own.</param>
-public sealed record UsedSectionEdit(long Key, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId = null);
+public sealed record UsedSectionEdit(long Key, decimal Grams, decimal? AuthoredBakersPercent, int Position);
 
 /// <summary>
 /// One sub-recipe in the product's recipe, saved or not: a section of the Recipe Structure, called by its
@@ -68,7 +67,7 @@ public sealed class ProductUsageEdit : ObservableRow
         {
             // A saved section is known by its sub-recipe, so a line that is one is too.
             Key = saved.SubRecipeId,
-            SectionLines = [.. saved.SectionLines.Select(l => new UsedSectionEdit(l.SubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId))],
+            SectionLines = [.. saved.SectionLines.Select(l => new UsedSectionEdit(l.SubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = usage.IsUnlocked,
             SortOrder = usage.SortOrder,
         };
@@ -213,7 +212,7 @@ public sealed class ProductUsageEdit : ObservableRow
     public PricedSection ToPriced() =>
         new(SubRecipeId, Role, Label, SectionName, LinkedName, LinkedOwner, AuthoredField, AuthoredValue, Lines, AddIns, Figures)
         {
-            SectionLines = [.. SectionLines.Select(l => new SectionUse(l.Key > 0 ? (int)l.Key : 0, l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId))],
+            SectionLines = [.. SectionLines.Select(l => new SectionUse(l.Key > 0 ? (int)l.Key : 0, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = IsUnlocked,
             SortOrder = SortOrder,
         };
@@ -485,7 +484,7 @@ public sealed class ProductUsageEdit : ObservableRow
             SortOrder = SortOrder,
         };
 
-    /// <summary>Whether two sets of lines would save the same: the same ingredients, grams, base ticks and kits, in the same order, whatever they cost.</summary>
+    /// <summary>Whether two sets of lines would save the same: the same ingredients, grams and base ticks, in the same order, whatever they cost.</summary>
     private static bool HaveSameRecipe(IReadOnlyList<SectionLine> a, IReadOnlyList<SectionLine> b) =>
         ReferenceEquals(a, b)
         || (a.Count == b.Count
@@ -493,6 +492,5 @@ public sealed class ProductUsageEdit : ObservableRow
                 pair.First.Ingredient.Id == pair.Second.Ingredient.Id
                 && pair.First.Grams == pair.Second.Grams
                 && pair.First.IsFormulaBase == pair.Second.IsFormulaBase
-                && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent
-                && pair.First.KitId == pair.Second.KitId));
+                && pair.First.AuthoredBakersPercent == pair.Second.AuthoredBakersPercent));
 }

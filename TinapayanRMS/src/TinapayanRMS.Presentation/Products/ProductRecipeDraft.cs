@@ -238,7 +238,7 @@ public sealed class ProductRecipeDraft : ObservableState
         new(
             saved.Id,
             _roles.FirstOrDefault(r => r.Id == saved.RoleId) ?? saved.Role,
-            [.. linkedLinesById[saved.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))],
+            [.. linkedLinesById[saved.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
             edit.AuthoredField,
             edit.AuthoredValue,
             linkedName: null,
@@ -283,7 +283,7 @@ public sealed class ProductRecipeDraft : ObservableState
             subRecipe.Name,
             SectionLabelOf(subRecipe.Name, role),
             role,
-            [.. linkedLinesById[subRecipe.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))],
+            [.. linkedLinesById[subRecipe.Id].Select(l => new SectionLine(ingredientsById.GetValueOrDefault(l.IngredientId) ?? l.Ingredient!, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
             edit.AreLinkedLinesEdited ? Repriced(edit.Lines, ingredientsById) : null,
             Repriced(edit.AddIns, ingredientsById),
             PricedSection.LinkedOwnerOf(subRecipe),
@@ -362,9 +362,9 @@ public sealed class ProductRecipeDraft : ObservableState
         SectionFormSnapshot form, ProductUsageEdit fresh, bool isOwnNow, decimal usedElsewhere, IReadOnlyList<ProductUsageEdit> sections)
     {
         IReadOnlyList<IngredientLineSnapshot> lines = IngredientLineRow.Merged(
-            fresh.Lines.Select(l => new IngredientLineSnapshot(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, KitId: l.KitId)),
+            fresh.Lines.Select(l => new IngredientLineSnapshot(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)),
             isOwnNow
-                ? fresh.SectionLines.Select(l => (l.Position, new IngredientLineSnapshot(null, l.Grams, false, l.AuthoredBakersPercent, SectionFormSnapshot.IndexOfKey(sections, l.Key), l.KitId)))
+                ? fresh.SectionLines.Select(l => (l.Position, new IngredientLineSnapshot(null, l.Grams, false, l.AuthoredBakersPercent, SectionFormSnapshot.IndexOfKey(sections, l.Key))))
                 : []);
         var addIns = isOwnNow ? [] : form.AddIns;
         var batchWeight = lines.Sum(l => l.Grams ?? 0m) + addIns.Sum(l => l.Grams ?? 0m);
@@ -413,7 +413,7 @@ public sealed class ProductRecipeDraft : ObservableState
     /// <summary><paramref name="lines"/> with each ingredient swapped for its refreshed copy when that differs; unchanged lines are kept as they are.</summary>
     internal static IReadOnlyList<SectionLine> Repriced(IReadOnlyList<SectionLine> lines, Dictionary<int, RawMaterial> ingredientsById) =>
         [.. lines.Select(l => ingredientsById.TryGetValue(l.Ingredient.Id, out var fresh) && !CollectionMerge.HasSameValues(fresh, l.Ingredient)
-            ? new SectionLine(fresh, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId)
+            ? new SectionLine(fresh, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent)
             : l)];
 
     /// <summary>
@@ -506,13 +506,12 @@ public sealed class ProductRecipeDraft : ObservableState
     /// order: each known by the sub-recipe it had there, so its lines that were other sections still are, in recipe order,
     /// each at its place there among its role's (VersionSection.SortOrder) while it's still in that role.
     /// </summary>
-    /// <param name="kitOf">The kit a line that's a section goes in, by the section it's in and the one it is: a version keeps none.</param>
-    internal static List<ProductUsageEdit> KeyedAsIn(IReadOnlyList<ProductUsageEdit> sections, IReadOnlyList<VersionSection> version, Func<int, int, int?> kitOf) =>
+    internal static List<ProductUsageEdit> KeyedAsIn(IReadOnlyList<ProductUsageEdit> sections, IReadOnlyList<VersionSection> version) =>
     [
         .. sections
             .Select((s, i) => s.Keyed(
                 version[i].SubRecipeId,
-                [.. (version[i].SectionLines ?? []).Select(l => new UsedSectionEdit(l.SubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position, kitOf(version[i].SubRecipeId, l.SubRecipeId)))],
+                [.. (version[i].SectionLines ?? []).Select(l => new UsedSectionEdit(l.SubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
                 version[i].IsUnlocked == true,
                 s.Role?.Id == version[i].Role.Id ? version[i].SortOrder ?? 0 : 0))
             .Order(ProductUsageEdit.RecipeOrder),
@@ -578,14 +577,14 @@ public sealed class ProductRecipeDraft : ObservableState
     /// drop it unseen (ProductRules.EnsureValidSectionLines).
     /// </summary>
     private static IReadOnlyList<SectionLineDraft> SectionLinesOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf) =>
-        [.. u.SectionLines.Select(l => new SectionLineDraft(sectionIdOf.GetValueOrDefault(l.Key), l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId))];
+        [.. u.SectionLines.Select(l => new SectionLineDraft(sectionIdOf.GetValueOrDefault(l.Key), l.Grams, l.AuthoredBakersPercent, l.Position))];
 
     /// <summary>The keys of the sections another's lines use: an unlock is kept only for these, so a section used again starts locked.</summary>
     private HashSet<long> UsedKeys() => [.. UsageEdits.SelectMany(u => u.SectionLines.Select(l => l.Key))];
 
     /// <summary>A section whose lines the form edits, the product's own or a new one, as Save writes it.</summary>
     private static NewSubRecipeDraft OwnDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
-        new(u.RoleId, [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))], u.AuthoredField, u.AuthoredValue, u.Name)
+        new(u.RoleId, [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))], u.AuthoredField, u.AuthoredValue, u.Name)
         {
             // The product's own keeps its id, so Save rewrites it in place; a new section's is 0.
             Id = u.SubRecipeId,
@@ -602,7 +601,7 @@ public sealed class ProductRecipeDraft : ObservableState
     private static LinkedUsageDraft LinkedDraftOf(ProductUsageEdit u, Dictionary<long, int> sectionIdOf, HashSet<long> used) =>
         new(u.SubRecipeId, u.AuthoredField, u.AuthoredValue)
         {
-            AddIns = [.. u.AddIns.Select(a => new AddInLine(a.Ingredient.Id, a.Grams, a.KitId))],
+            AddIns = [.. u.AddIns.Select(a => new AddInLine(a.Ingredient.Id, a.Grams))],
             SectionLines = SectionLinesOf(u, sectionIdOf),
             IsUnlocked = u.IsUnlocked && used.Contains(u.Key),
             SortOrder = u.SortOrder,
@@ -610,10 +609,10 @@ public sealed class ProductRecipeDraft : ObservableState
             // Only lines changed here are written, so a product's Save doesn't put back lines the Sub-Recipes
             // screen has changed since; and with those, the lines they were changed from, so it's refused over others.
             Lines = u.AreLinkedLinesEdited
-                ? [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))]
+                ? [.. u.Lines.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))]
                 : null,
             LinesTaken = u.AreLinkedLinesEdited
-                ? [.. u.LinesTaken.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))]
+                ? [.. u.LinesTaken.Select(l => new RecipeLine(l.Ingredient.Id, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))]
                 : null,
         };
 

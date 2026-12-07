@@ -31,7 +31,7 @@ public static class CatalogEndpoints
         // Each made ingredient's lines in its BOM's order, which is how another app's planning opens them.
         api.MapGet("/boms", async (IIngredientBomLineRepository bomLines, CancellationToken cancellationToken) =>
             (await bomLines.GetAllAsync(cancellationToken))
-                .Select(l => new BomLineInfo(l.IngredientId, l.ComponentIngredientId, l.Grams, l.IsAddIn, l.KitId))
+                .Select(l => new BomLineInfo(l.IngredientId, l.ComponentIngredientId, l.Grams, l.IsAddIn))
                 .ToList());
 
         api.MapGet("/categories", async (IRawMaterialCategoryRepository categories, CancellationToken cancellationToken) =>

@@ -32,11 +32,7 @@ public sealed record IngredientInfo(
 /// One line of a made ingredient's bill of materials, for another app's planning. /boms gives each
 /// made ingredient's lines in its BOM's order: the lines of the sub-recipe it's made from, then its own add-ins.
 /// </summary>
-/// <param name="KitId">
-/// The kit it's weighed out into (/kits), the sub-recipe line's or the add-in's; null for the batch's own. Added
-/// 2026-12-05.
-/// </param>
-public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn, int? KitId = null);
+public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, decimal Grams, bool IsAddIn);
 
 /// <summary>An ingredient category (Type Ingredient) or a made ingredients' one (Type Made).</summary>
 public sealed record CategoryInfo(int Id, string Name, string Type);
@@ -57,19 +53,7 @@ public sealed record MixDetail(MixInfo Mix, IReadOnlyList<MixLine> Lines);
 
 /// <summary>One line of a mix: grams per batch.</summary>
 /// <param name="IsFormulaBase">Part of the 100% of the baker's percentage, usually the flour.</param>
-/// <param name="KitId">
-/// The kit it's weighed out into ahead of mixing (/kits); null for the batch's own kit, named after the mix. Added
-/// 2026-12-05.
-/// </param>
-public sealed record MixLine(int IngredientId, string Ingredient, decimal Grams, bool IsFormulaBase, int? KitId = null);
-
-/// <summary>
-/// One of the lots a batch's ingredients are weighed out into ahead of mixing (Settings → Kits): Main, Dry, Wet, … A line
-/// names one by <see cref="Id"/>, or none for the batch's own kit, named after its sub-recipe, which comes after the
-/// others. Added 2026-12-05.
-/// </summary>
-/// <param name="SortOrder">Its place: a batch lists its kits in this order.</param>
-public sealed record KitInfo(int Id, string Name, int SortOrder);
+public sealed record MixLine(int IngredientId, string Ingredient, decimal Grams, bool IsFormulaBase);
 
 /// <summary>
 /// What a product is made of, as another app plans production from it: a
@@ -168,9 +152,7 @@ public sealed record SectionInfo(
     bool IsLocked = false);
 
 /// <summary>A line of a section that is another of the product's sections, by its <see cref="SectionInfo.SubAssemblyId"/>, and its grams.</summary>
-/// <param name="KitId">The kit it's weighed out into (/kits); null for the batch's own. Added 2026-12-05.</param>
-public sealed record SectionLineInfo(int SubAssemblyId, string SectionName, decimal Grams, int? KitId = null);
+public sealed record SectionLineInfo(int SubAssemblyId, string SectionName, decimal Grams);
 
 /// <summary>An ingredient and its grams: a line of a section of a product's recipe, or one of its add-ins.</summary>
-/// <param name="KitId">The kit it's weighed out into (/kits); null for the batch's own. Added 2026-12-05.</param>
-public sealed record PlanLine(int IngredientId, string Ingredient, decimal Grams, int? KitId = null);
+public sealed record PlanLine(int IngredientId, string Ingredient, decimal Grams);

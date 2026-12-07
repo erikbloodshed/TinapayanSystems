@@ -161,7 +161,7 @@ public sealed class SubRecipeDraft : ObservableState
             ? new SubRecipeSaveRequest(id, name, Role!.Id, true, savedVersion, [], [.. PackagingSet.CurrentLines().Select(l => new PackagingLineDraft(l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerUnit))])
             : new SubRecipeSaveRequest(
                 id, name, Role?.Id ?? 0, false, savedVersion,
-                [.. IngredientLineRow.CompleteLines(Batch.Lines, name).Select(l => new IngredientLineDraft(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))],
+                [.. IngredientLineRow.CompleteLines(Batch.Lines, name).Select(l => new IngredientLineDraft(l.Ingredient, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))],
                 []);
     }
 

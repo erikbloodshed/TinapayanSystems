@@ -296,9 +296,6 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>The packaging materials only, the view's: ingredients never go on a packaging line.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials => _view.Materials.PackagingMaterials;
 
-    /// <summary>The kits a recipe line's Kit column offers, the view's.</summary>
-    public ObservableCollection<Kit> Kits => _view.Materials.Kits;
-
     /// <summary>The view read the folders again: a new product's place follows a folder moved to the other stage, and the header's tag its path.</summary>
     internal void TakeFolders(IReadOnlyList<ProductFolder> folders)
     {
@@ -1712,7 +1709,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     CostBasis IProductVersionHistoryHost.CostBasis => Costing.CostBasis;
 
-    ProductRecipeDraft IProductVersionHistoryHost.RecipeDraft => Recipe.Draft;
+    IReadOnlySet<int> IProductVersionHistoryHost.OwnedSectionIds => Recipe.Draft.SavedOwnSectionIds;
 
     string? IProductVersionHistoryHost.SectionLabelOf(string subRecipeName, SubRecipeRole? role) => Recipe.Draft.SectionLabelOf(subRecipeName, role);
 

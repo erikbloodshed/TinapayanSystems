@@ -277,7 +277,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     public async Task<int> SaveAsync(
         RawMaterial material,
         IReadOnlyList<BrandPriceEntry>? brandPrices,
-        IReadOnlyList<AddInLine>? addIns,
+        IReadOnlyList<(int IngredientId, decimal Grams)>? addIns,
         CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -479,7 +479,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
     /// to cascade, in its transaction.
     /// </summary>
     private static async Task SetAddInsAsync(
-        TinapayanRMSDbContext dbContext, int ingredientId, IReadOnlyList<AddInLine> addIns, CancellationToken cancellationToken)
+        TinapayanRMSDbContext dbContext, int ingredientId, IReadOnlyList<(int IngredientId, decimal Grams)> addIns, CancellationToken cancellationToken)
     {
         var made = await MadeIngredientRecipeAsync(dbContext, ingredientId, cancellationToken);
 
@@ -494,7 +494,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             AddInIngredientId = a.IngredientId,
             Grams = a.Grams,
             SortOrder = index,
-            KitId = a.KitId,
         }));
         await dbContext.SaveChangesAsync(cancellationToken);
     }

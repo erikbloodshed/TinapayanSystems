@@ -76,9 +76,6 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
     /// <summary>The ingredients only: packaging never goes in a recipe.</summary>
     public ObservableCollection<RawMaterial> Ingredients { get; } = [];
 
-    /// <summary>The kits, in their order, which a recipe line's Kit column offers.</summary>
-    public ObservableCollection<Kit> Kits { get; } = [];
-
     /// <summary>The packaging materials, for a packaging set's lines.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials { get; } = [];
 
@@ -133,7 +130,6 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
                 Ingredients.MergeFrom([.. rawMaterials.Where(m => m.Type == RawMaterialType.Ingredient).OrderBy(m => m.Name)], m => m.Id);
                 PackagingMaterials.MergeFrom([.. rawMaterials.Where(m => m.Type == RawMaterialType.Packaging).OrderBy(m => m.Name)], m => m.Id);
                 UnitsOfMeasure.MergeFrom([.. catalog.UnitsOfMeasure.OrderBy(u => u.Name)], u => u.Id);
-                Kits.MergeFrom(catalog.Kits, k => k.Id);
                 List.TakeRows(subRecipes.Select(s => new StandaloneSubRecipeRow(s, linkedBy.GetValueOrDefault(s.Id) ?? [], madeFrom.GetValueOrDefault(s.Id))));
             });
 

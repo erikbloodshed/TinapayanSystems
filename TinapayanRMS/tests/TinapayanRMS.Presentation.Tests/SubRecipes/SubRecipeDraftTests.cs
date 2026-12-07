@@ -13,8 +13,7 @@ namespace TinapayanRMS.Presentation.Tests.SubRecipes;
 
 /// <summary>
 /// The Sub-Recipes draft on its own, with no database and no screen (docs/adr/0006): random sequences of what a user
-/// does to it (a name, a role, lines added, typed into, ticked as the base, put in a kit and taken out, a packaging set's
-/// lines), each an
+/// does to it (a name, a role, lines added, typed into, ticked as the base and taken out, a packaging set's lines), each an
 /// undo step, with undos, redos and Saves among them, and loads that bring fresh copies of what it refers to, renamed or
 /// repriced or not. After every step the draft is where its history says it is, the dirty check says whether it differs from
 /// what was last saved, and its figures are what its lines give as they stand (docs/adr/0012). CsCheck shrinks a failure
@@ -122,9 +121,6 @@ public class SubRecipeDraftTests
 
     private sealed record TickBase(int Line) : Step;
 
-    /// <summary>A kit picked in a line's Kit column, 0 for none (the batch's own).</summary>
-    private sealed record PickKit(int Line, int Kit) : Step;
-
     private sealed record RemoveLine(int Line) : Step;
 
     private sealed record AddPackaging(int Material, int Quantity) : Step;
@@ -156,7 +152,6 @@ public class SubRecipeDraftTests
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 1500], (line, grams) => (Step)new TypeGrams(line, grams)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 150], (line, percent) => (Step)new TypePercent(line, percent)),
             Gen.Int[0, 9].Select(line => (Step)new TickBase(line)),
-            Gen.Select(Gen.Int[0, 9], Gen.Int[0, 3], (line, kit) => (Step)new PickKit(line, kit)),
             Gen.Int[0, 9].Select(line => (Step)new RemoveLine(line)),
             Gen.Select(Gen.Int[0, 1], Gen.Int[1, 12], (material, quantity) => (Step)new AddPackaging(material, quantity)),
             Gen.Select(Gen.Int[0, 9], Gen.Int[0, 12], (line, quantity) => (Step)new TypeQuantity(line, quantity)),
@@ -289,7 +284,7 @@ public class SubRecipeDraftTests
                 [.. request.Lines.Select((l, i) => new SubRecipeLine
                 {
                     IngredientId = l.Ingredient.Id, Ingredient = l.Ingredient, Grams = l.Grams, IsFormulaBase = l.IsFormulaBase,
-                    AuthoredBakersPercent = l.AuthoredBakersPercent, SortOrder = i, KitId = l.KitId,
+                    AuthoredBakersPercent = l.AuthoredBakersPercent, SortOrder = i,
                 })],
                 [.. request.PackagingLines.Select((l, i) => new SubRecipePackagingLine
                 {
@@ -305,7 +300,7 @@ public class SubRecipeDraftTests
         /// <summary>A Save's request as text, so two compare by what they'd write.</summary>
         private static string Written(SubRecipeSaveRequest request) =>
             $"{request.Name}|{request.RoleId}|{request.IsPackagingSet}|"
-            + string.Join(";", request.Lines.Select(l => $"{l.Ingredient.Id}:{l.Grams}:{l.IsFormulaBase}:{l.AuthoredBakersPercent}:{l.KitId}"))
+            + string.Join(";", request.Lines.Select(l => $"{l.Ingredient.Id}:{l.Grams}:{l.IsFormulaBase}:{l.AuthoredBakersPercent}"))
             + "|" + string.Join(";", request.PackagingLines.Select(l => $"{l.PackagingMaterialId}:{l.UnitOfMeasureId}:{l.QtyPerSet}"));
 
         /// <summary>After a load, the role and every line refer to the load's copies, so their names and costs are the ones saved now.</summary>
@@ -356,9 +351,6 @@ public class SubRecipeDraftTests
                     break;
                 case TickBase(var at) when isRecipe && lines.Count > 0:
                     lines[at % lines.Count].IsFormulaBase = !lines[at % lines.Count].IsFormulaBase;
-                    break;
-                case PickKit(var at, var kit) when isRecipe && lines.Count > 0:
-                    lines[at % lines.Count].KitId = kit == 0 ? null : kit;
                     break;
                 case RemoveLine(var at) when isRecipe && lines.Count > 0:
                     lines.RemoveAt(at % lines.Count);

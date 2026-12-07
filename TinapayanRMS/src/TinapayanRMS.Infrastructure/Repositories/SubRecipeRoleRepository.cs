@@ -1,4 +1,3 @@
-using Dapper;
 using Microsoft.EntityFrameworkCore;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
@@ -13,21 +12,6 @@ public sealed class SubRecipeRoleRepository(IDbContextFactory<TinapayanRMSDbCont
     public Task<IReadOnlyList<SubRecipeRole>> GetAllAsync(CancellationToken cancellationToken) =>
         dbContextFactory.QueryAsync<SubRecipeRole>(
             $"SELECT {Columns.Of<SubRecipeRole>("r")} FROM sub_recipe_roles r ORDER BY r.sort_order, r.name", null, cancellationToken);
-
-    // One command of two reads, in the order KitRepository.GetAllAsync and GetAllAsync read them.
-    public async Task<RecipeLookups> GetRolesAndKitsAsync(CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var reads = await dbContext.Connection().QueryMultipleAsync(
-            dbContext.Command(
-                $"""
-                SELECT {Columns.Of<SubRecipeRole>("r")} FROM sub_recipe_roles r ORDER BY r.sort_order, r.name;
-                SELECT {Columns.Of<Kit>("k")} FROM kits k ORDER BY k.sort_order, k.name
-                """,
-                null,
-                cancellationToken));
-        return new RecipeLookups((await reads.ReadAsync<SubRecipeRole>()).AsList(), (await reads.ReadAsync<Kit>()).AsList());
-    }
 
     public async Task AddAsync(SubRecipeRole role, CancellationToken cancellationToken)
     {

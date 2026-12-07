@@ -5,7 +5,7 @@ using TinapayanRMS.Domain.Enums;
 namespace TinapayanRMS.Pricing;
 
 /// <summary>One ingredient line of a sub-recipe, saved or not: grams of an ingredient, costed at its buffered (or true) cost per gram.</summary>
-public sealed class SectionLine(RawMaterial ingredient, decimal grams, bool isFormulaBase = false, decimal? authoredBakersPercent = null, int? kitId = null)
+public sealed class SectionLine(RawMaterial ingredient, decimal grams, bool isFormulaBase = false, decimal? authoredBakersPercent = null)
 {
     public RawMaterial Ingredient { get; } = ingredient;
 
@@ -16,9 +16,6 @@ public sealed class SectionLine(RawMaterial ingredient, decimal grams, bool isFo
 
     /// <summary>The percentage typed for the line, or null when its grams were: whichever was typed is what stays put.</summary>
     public decimal? AuthoredBakersPercent { get; } = authoredBakersPercent;
-
-    /// <summary>The kit the line is weighed out into, null for the batch's own: no figure reads it.</summary>
-    public int? KitId { get; } = kitId;
 
     /// <summary>What a gram of the ingredient costs at <paramref name="basis"/>.</summary>
     public decimal CostPerGramAt(CostBasis basis) => RawMaterialRules.CostPerBaseUnitAt(Ingredient, basis);

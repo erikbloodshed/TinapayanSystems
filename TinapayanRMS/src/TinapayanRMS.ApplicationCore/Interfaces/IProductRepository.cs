@@ -130,8 +130,7 @@ public sealed record LinkedUsageDraft(int SubRecipeId, UsageAuthoredField Author
 /// <param name="SectionId">The section it uses (<see cref="RecipeDraft.SectionIdOf"/>): a saved sub-recipe's id, or a new section's stand-in.</param>
 /// <param name="AuthoredBakersPercent">The percentage typed for it, or null when its grams were.</param>
 /// <param name="Position">Its place in its section's table, among the ingredient lines (or a linked one's add-ins).</param>
-/// <param name="KitId">The kit it's weighed out into (UsageSectionLine.KitId), null for the batch's own.</param>
-public sealed record SectionLineDraft(int SectionId, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId = null);
+public sealed record SectionLineDraft(int SectionId, decimal Grams, decimal? AuthoredBakersPercent, int Position);
 
 /// <summary>
 /// A product's whole recipe of sub-recipes: the sections whose lines it edits (its own, and new ones), and the ones

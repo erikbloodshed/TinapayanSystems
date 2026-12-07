@@ -27,12 +27,6 @@ public sealed class UsageSectionLineConfiguration : IEntityTypeConfiguration<Usa
             .HasForeignKey(l => l.SectionSubRecipeId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // A kit in use can't be deleted (KitRepository.DeleteAsync says where it's used).
-        builder.HasOne<Kit>()
-            .WithMany()
-            .HasForeignKey(l => l.KitId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasIndex(l => new { l.UsageId, l.SectionSubRecipeId }).IsUnique();
     }
 }

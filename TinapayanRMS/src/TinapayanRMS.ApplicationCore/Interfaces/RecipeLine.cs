@@ -8,11 +8,10 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 /// The implicit conversion from a plain <c>(IngredientId, Grams)</c> tuple is what lets the many callers
 /// that don't care about the base keep writing <c>[(flourId, 1000m)]</c>. It cuts both ways: a projection
 /// that rebuilds lines as tuples compiles happily and silently drops the flag, so anything carrying lines
-/// from one place to another has to name <see cref="IsFormulaBase"/>, <see cref="AuthoredBakersPercent"/> and <see cref="KitId"/> itself.
+/// from one place to another has to name <see cref="IsFormulaBase"/> and <see cref="AuthoredBakersPercent"/> itself.
 /// </para>
-/// <para><see cref="KitId"/> is the kit the line is weighed out into (SubRecipeLine.KitId), null for the batch's own.</para>
 /// </summary>
-public readonly record struct RecipeLine(int IngredientId, decimal Grams, bool IsFormulaBase = false, decimal? AuthoredBakersPercent = null, int? KitId = null)
+public readonly record struct RecipeLine(int IngredientId, decimal Grams, bool IsFormulaBase = false, decimal? AuthoredBakersPercent = null)
 {
     public static implicit operator RecipeLine((int IngredientId, decimal Grams) line) =>
         new(line.IngredientId, line.Grams);

@@ -138,9 +138,9 @@ public sealed record PricedSection(
         var isOwn = subRecipe.OwnerProductId == usage.ProductId;
         RawMaterial IngredientOf(int id, RawMaterial? read) => ingredientsById?.GetValueOrDefault(id) ?? read!;
         IReadOnlyList<SectionLine> sectionLines =
-            [.. lines.Select(l => new SectionLine(IngredientOf(l.IngredientId, l.Ingredient), l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, l.KitId))];
+            [.. lines.Select(l => new SectionLine(IngredientOf(l.IngredientId, l.Ingredient), l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
         IReadOnlyList<SectionLine> sectionAddIns =
-            [.. addIns.Select(a => new SectionLine(IngredientOf(a.IngredientId, a.Ingredient), a.Grams, kitId: a.KitId))];
+            [.. addIns.Select(a => new SectionLine(IngredientOf(a.IngredientId, a.Ingredient), a.Grams))];
         var roleName = role?.Name ?? string.Empty;
         var label = SubRecipeRules.NormalizeName(SubRecipeRules.LabelIn(subRecipe, usage.ProductId, productName, roleName));
         return new PricedSection(
@@ -156,7 +156,7 @@ public sealed record PricedSection(
             sectionAddIns,
             SectionFigures.Of(sectionLines, sectionAddIns, usage.AuthoredField, usage.AuthoredValue))
         {
-            SectionLines = [.. sectionUses.Select(l => new SectionUse(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position, l.KitId))],
+            SectionLines = [.. sectionUses.Select(l => new SectionUse(l.SectionSubRecipeId, l.Grams, l.AuthoredBakersPercent, l.Position))],
             IsUnlocked = usage.IsUnlocked,
             SortOrder = usage.SortOrder,
         };
@@ -178,8 +178,7 @@ public sealed record PricedSection(
 /// </summary>
 /// <param name="AuthoredBakersPercent">The percentage typed for it, or null when its grams were.</param>
 /// <param name="Position">Its place in its section's table, among the ingredient lines, or a linked one's add-ins.</param>
-/// <param name="KitId">The kit it's weighed out into, null for the batch's own: no figure reads it.</param>
-public sealed record SectionUse(int SubRecipeId, decimal Grams, decimal? AuthoredBakersPercent, int Position, int? KitId = null)
+public sealed record SectionUse(int SubRecipeId, decimal Grams, decimal? AuthoredBakersPercent, int Position)
 {
     /// <summary>What the recipe calls the section it uses, "Sponge".</summary>
     public string SectionName { get; init; } = string.Empty;

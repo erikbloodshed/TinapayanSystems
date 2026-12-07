@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Reactive.Subjects;
 using DynamicData;
-using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Presentation.Shared;
@@ -37,7 +36,7 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     private readonly BehaviorSubject<SubRecipe?> _subRecipes = new(null);
 
     /// <summary>The add-ins as last loaded, so Save only sends them when they were changed.</summary>
-    private List<AddInLine> _savedAddIns = [];
+    private List<(int IngredientId, decimal Grams)> _savedAddIns = [];
 
     /// <summary>The batch's totals, worked out from the form when read (<see cref="BomTotals"/>).</summary>
     private readonly Derived<(decimal Weight, decimal Cost)> _bomTotals;
@@ -234,13 +233,13 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
     public void ShowAddIns(IEnumerable<IngredientBomLine> bomLines)
     {
         AddIns.Clear();
-        AddIns.AddRange(bomLines.Where(l => l.IsAddIn).Select(l => new IngredientLineRow(l.ComponentIngredient!, l.Grams, kitId: l.KitId)));
+        AddIns.AddRange(bomLines.Where(l => l.IsAddIn).Select(l => new IngredientLineRow(l.ComponentIngredient!, l.Grams)));
         _savedAddIns = CurrentAddIns();
     }
 
     /// <summary>The add-ins as an undo step keeps them: each ingredient by id, so a refresh's fresh copies aren't an edit.</summary>
     public IReadOnlyList<IngredientLineSnapshot> CaptureAddIns() =>
-        [.. AddIns.Select(l => new IngredientLineSnapshot(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent, KitId: l.KitId))];
+        [.. AddIns.Select(l => new IngredientLineSnapshot(l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))];
 
     /// <summary>The add-ins an undo step kept, in place of the table's: rebuilt, since IngredientLineRow's setters drop a typed percentage.</summary>
     public void RestoreAddIns(IEnumerable<IngredientLineSnapshot> lines)
@@ -254,21 +253,20 @@ public sealed class RawMaterialRecipe : ObservableState, IDisposable
                 line.IngredientId,
                 line.Grams,
                 line.IsFormulaBase,
-                line.AuthoredBakersPercent,
-                kitId: line.KitId));
+                line.AuthoredBakersPercent));
         }
     }
 
     /// <summary>The Add-Ins table's lines when they differ from those last loaded, or null to leave the saved add-ins as they are.</summary>
-    public List<AddInLine>? ChangedAddIns()
+    public List<(int IngredientId, decimal Grams)>? ChangedAddIns()
     {
         var lines = CurrentAddIns();
         return lines.SequenceEqual(_savedAddIns) ? null : lines;
     }
 
     /// <summary>The Add-Ins table's lines; a half-filled or repeated one is refused, naming the ingredient being made.</summary>
-    private List<AddInLine> CurrentAddIns() =>
-        [.. IngredientLineRow.CompleteLines(AddIns, _host.EditingName.Trim()).Select(l => new AddInLine(l.Ingredient.Id, l.Grams, l.KitId))];
+    private List<(int IngredientId, decimal Grams)> CurrentAddIns() =>
+        [.. IngredientLineRow.CompleteLines(AddIns, _host.EditingName.Trim()).Select(l => (l.Ingredient.Id, l.Grams))];
 
     public void Dispose()
     {

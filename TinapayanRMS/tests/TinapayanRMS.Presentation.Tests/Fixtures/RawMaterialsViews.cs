@@ -32,7 +32,6 @@ internal static class RawMaterialsViews
                 new UnitOfMeasureRepository(factory),
                 new CostingDefaultsRepository(factory),
                 new SupplierRepository(factory),
-                new KitRepository(factory),
                 costShares)),
             new RawMaterialEditor(
                 new RawMaterialRepository(factory),

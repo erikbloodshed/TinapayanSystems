@@ -6,7 +6,7 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 /// <summary>
 /// What the Raw Materials screen reads to show its list and fill its forms' pickers, read together: the categories, the
 /// units of measure, every material, Settings' costing defaults, the standalone sub-recipes a made ingredient can be made
-/// from, the suppliers a price can name, the products using each material whose details show, and the kits.
+/// from, the suppliers a price can name, and the products using each material whose details show.
 /// </summary>
 public sealed record RawMaterialsCatalog(
     IReadOnlyList<RawMaterialCategory> Categories,
@@ -15,11 +15,7 @@ public sealed record RawMaterialsCatalog(
     CostingDefaults CostingDefaults,
     IReadOnlyList<SubRecipe> SubRecipes,
     IReadOnlyList<Supplier> Suppliers,
-    IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> Dependents)
-{
-    /// <summary>The kits, in their order, which a made ingredient's add-ins can go in.</summary>
-    public IReadOnlyList<Kit> Kits { get; init; } = [];
-}
+    IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> Dependents);
 
 /// <summary>
 /// What a material shows beyond the list's copy of it: a purchased one's price history and brand prices, a made one's BOM
@@ -43,4 +39,4 @@ public sealed record RawMaterialDetail(
 public sealed record RawMaterialSaveRequest(
     RawMaterial Material,
     IReadOnlyList<BrandPriceEntry>? BrandPrices,
-    IReadOnlyList<AddInLine>? AddIns);
+    IReadOnlyList<(int IngredientId, decimal Grams)>? AddIns);
