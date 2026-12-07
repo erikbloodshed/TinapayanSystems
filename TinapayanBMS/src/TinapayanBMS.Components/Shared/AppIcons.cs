@@ -48,6 +48,7 @@ public static class AppIcons
         AppIcon.BatchSheets => IconName.FormField,
         AppIcon.DailyChecks => IconName.TimelineDay,
         AppIcon.Stock => IconName.GridView,
+        AppIcon.Batches => IconName.SplitVertical,
         AppIcon.Sync => IconName.Repeat,
         AppIcon.Refresh => IconName.Refresh,
         AppIcon.Expanded => IconName.ChevronDown,

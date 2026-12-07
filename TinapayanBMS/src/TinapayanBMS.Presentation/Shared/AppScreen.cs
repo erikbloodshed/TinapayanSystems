@@ -14,6 +14,7 @@ public enum AppScreen
     Stock,
     Plan,
     Packs,
+    Batches,
     Mixes,
     Groups,
     Products,

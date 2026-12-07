@@ -1,0 +1,91 @@
+@page "/batches"
+@using TinapayanBMS.ApplicationCore.Rules
+@inherits ScreenBase<BatchesState>
+
+<PageTitle>@(State!.Selected?.Name ?? "Batches") · Batches · TinapayanBMS</PageTitle>
+
+@* The Batches screen's Worked Out tab: every batch the products make, a mix with what a product puts on top of it, beside
+   the picked one laid out in its kits for as many batches as typed, to print as a kit sheet. Its kits are the groups the
+   Mixes screen divides the mix into, so a line's kit is changed there. TinapayanRMS's Batches screen, brought here. *@
+<BatchesTabs />
+
+<div class="packs-screen sheets-screen batches-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Batches</h2>
+        </div>
+        <div class="packs-toolbar">
+            <TextField ID="batches-search" @bind-Value="State!.Search" Placeholder="Find a batch, role or product" />
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Batch</th><th>Role</th><th>Made For</th></tr></thead>
+                <tbody>
+                    @foreach (var row in State!.Rows)
+                    {
+                        <tr @key="row.Key" class="@(row.Key == State!.Selected?.Key ? "selected" : null)" @onclick="() => State!.Pick(row)">
+                            <td class="cell-text">@row.Name</td>
+                            <td class="cell-text muted">@row.Role</td>
+                            <td class="cell-text muted">@string.Join(", ", row.Products)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Rows.Count == 0)
+            {
+                <p class="muted form-extra">@(State!.Search.Length > 0 ? "No batch matches that." : "No product makes a batch yet: sync with TinapayanRMS.")</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } batch)
+        {
+            <p class="muted">Pick a batch to see its kits.</p>
+        }
+        else
+        {
+            <div class="header-title-row">
+                <h2 class="section-header">@batch.Name</h2>
+                <div class="button-row">
+                    <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
+                                   Tooltip="The batch's kits for these batches on paper, a table for each kit with a Weighed column to tick." />
+                </div>
+            </div>
+            <p class="caption">@State!.Caption</p>
+            <div class="move-strip">
+                <label class="form-label" for="batches-count">Batches</label>
+                <NumberField ID="batches-count" TValue="decimal" @bind-Value="State!.BatchCount" Format="N1" Min="0.5m" Max="999m"
+                             Tooltip="How many batches to lay the kits out for: whole ones, or a half on top." />
+                <a class="e-btn e-flat" href="@($"mixes/{batch.SubAssemblyId}")"
+                   data-title="Which group each line goes in is set on the Mixes screen, for the mix and what's put on top of it.">Change the kits on Mixes</a>
+            </div>
+
+            @if (State!.KitsNote is { } note)
+            {
+                <p id="batches-note" class="warning-text" role="alert">@note</p>
+            }
+
+            @foreach (var kit in State!.Kits)
+            {
+                <h3 @key="kit.Title" class="section-header">@kit.Title</h3>
+                <table class="sheet-table">
+                    <thead><tr><th>Ingredient</th><th class="col-number">Grams</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in kit.Lines)
+                        {
+                            <tr>
+                                <td class="cell-text">@line.Ingredient</td>
+                                <td class="cell-number">@line.Grams.ToString("#,0.#")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

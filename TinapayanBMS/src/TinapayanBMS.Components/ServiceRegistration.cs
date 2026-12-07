@@ -4,6 +4,7 @@ using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Presentation.App;
+using TinapayanBMS.Presentation.Batches;
 using TinapayanBMS.Presentation.BatchSheets;
 using TinapayanBMS.Presentation.DailyChecks;
 using TinapayanBMS.Presentation.Stock;
@@ -95,6 +96,7 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
         services.AddScoped<PacksState>();
         services.AddScoped<BatchSheetsState>();
+        services.AddScoped<BatchesState>();
         services.AddScoped<DailyChecksState>();
         services.AddScoped<StockState>();
         services.AddScoped<ReceivingState>();

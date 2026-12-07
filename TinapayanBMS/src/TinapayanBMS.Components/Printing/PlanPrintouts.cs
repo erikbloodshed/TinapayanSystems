@@ -1,3 +1,4 @@
+using TinapayanBMS.Presentation.Batches;
 using TinapayanBMS.Presentation.Plan;
 using TinapayanBMS.Presentation.Prepare;
 
@@ -41,6 +42,20 @@ public static class BatchSheetPrintouts
         {
             builder.OpenComponent<BatchSheetPrintout>(0);
             builder.AddComponentParameter(1, nameof(BatchSheetPrintout.Sheets), sheets);
+            builder.CloseComponent();
+        });
+}
+
+/// <summary>A kit sheet from the Batches screens, as the Print dialog's one choice.</summary>
+public static class KitSheetPrintouts
+{
+    public static PrintChoice For(KitSheet sheet) => new(
+        "Kit Sheet",
+        $"{sheet.Title} {sheet.PrintedAt:yyyy-MM-dd}",
+        builder =>
+        {
+            builder.OpenComponent<KitSheetPrintout>(0);
+            builder.AddComponentParameter(1, nameof(KitSheetPrintout.Sheet), sheet);
             builder.CloseComponent();
         });
 }

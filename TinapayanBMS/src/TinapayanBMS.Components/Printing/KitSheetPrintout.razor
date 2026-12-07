@@ -1,0 +1,56 @@
+@using System.Globalization
+
+@* A kit sheet on paper, from the Batches screen: the batch, what it's for and for how many batches, then a table for each
+   kit (a component group) with a Weighed column to tick, and for a saved batch a table for each product's share, its
+   lines naming their kits. As TinapayanRMS's kit sheet (2026-12-05). *@
+<PrintDocument>
+    <section class="print-sheet">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>Kit Sheet: @Sheet.Title</h1>
+            <p class="print-muted">@Sheet.Caption · Printed @Sheet.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture)</p>
+            @foreach (var note in Sheet.Notes)
+            {
+                <p class="print-small">@note</p>
+            }
+        </header>
+
+        @foreach (var table in Sheet.Tables)
+        {
+            <section class="print-block">
+                <h2 class="print-section">@table.Heading</h2>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Ingredient</th>
+                            <th class="n">Grams</th>
+                            @if (table.ShowsKit)
+                            {
+                                <th>Kit</th>
+                            }
+                            <th>Weighed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in table.Lines)
+                        {
+                            <tr>
+                                <td>@line.Ingredient</td>
+                                <td class="n">@line.Grams.ToString("#,0.#", CultureInfo.CurrentCulture)</td>
+                                @if (table.ShowsKit)
+                                {
+                                    <td>@line.Kit</td>
+                                }
+                                <td></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    </section>
+</PrintDocument>
+
+@code {
+    [Parameter, EditorRequired] public KitSheet Sheet { get; set; } = null!;
+}

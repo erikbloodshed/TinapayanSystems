@@ -382,7 +382,7 @@ public static class ProductionPlanRules
     /// <summary>A sub-assembly and its add-ins, in a fixed order: the uses that can share batches.</summary>
     private static string MixKey(PlanSection section) => MixKey(section.SubAssemblyId, section.AddIns);
 
-    private static string MixKey(int subAssemblyId, IReadOnlyList<(int IngredientId, decimal Grams)> addIns) =>
+    internal static string MixKey(int subAssemblyId, IReadOnlyList<(int IngredientId, decimal Grams)> addIns) =>
         $"{subAssemblyId}|{string.Join(';', addIns.OrderBy(a => a.IngredientId).ThenBy(a => a.Grams).Select(a => string.Create(CultureInfo.InvariantCulture, $"{a.IngredientId}:{a.Grams}")))}";
 
     private static void Add(Dictionary<int, decimal> totals, int id, decimal amount) => totals[id] = totals.GetValueOrDefault(id) + amount;

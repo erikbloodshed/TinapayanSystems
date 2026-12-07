@@ -1,0 +1,15 @@
+@* The Batches tabs, a page each with its own address, as Stock's are: the batches worked out from the products, and the
+   batches saved by name. *@
+<nav class="settings-tabs" aria-label="Batches">
+    @foreach (var (label, href) in Tabs)
+    {
+        <NavLink class="settings-tab" href="@href" Match="NavLinkMatch.All">@label</NavLink>
+    }
+</nav>
+
+@code {
+    private static readonly (string Label, string Href)[] Tabs =
+    [
+        ("Worked Out", "batches"),
+    ];
+}
