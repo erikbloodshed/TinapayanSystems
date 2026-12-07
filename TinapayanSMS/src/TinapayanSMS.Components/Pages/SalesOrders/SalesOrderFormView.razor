@@ -1,0 +1,235 @@
+@using Syncfusion.Blazor.Calendars
+@using TinapayanSMS.Domain.Enums
+@inherits FormBase<SalesOrderForm>
+@inject Prompts Prompts
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Sales Orders view: the order's buttons and where it is; its customer and dates; its products, each line
+   priced at the customer's own price and with its own discount or a Senior Citizen's or PWD's; the order's discount and
+   taxes; and its totals as they're typed. Only a draft's customer, dates, products and figures can change. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the order as it stands. Ctrl+S." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy to New: a new draft with this order's customer and products, taken today." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft, after asking. A confirmed order is cancelled instead, and stays on record." />
+            </div>
+            <div class="button-row">
+                <CommandButton Command="State!.ConfirmCommand" Icon="AppIcon.Apply" Label="Confirm" Tooltip="Saves it as confirmed: fixed from then on, and offered to TinapayanBMS for Production." />
+                <CommandButton Command="State!.CompleteCommand" Label="Complete" Tooltip="It's been picked up or delivered." />
+                <CommandButton Command="State!.CancelOrderCommand" Label="Cancel Order" Tooltip="Asks the reason, and cancels it. It stays on record with its reason." />
+            </div>
+        </div>
+        <p class="caption">@State!.StatusText</p>
+
+        @if (State!.Warnings.Count > 0)
+        {
+            <ul class="order-checks so-warnings">
+                @foreach (var warning in State!.Warnings)
+                {
+                    <li class="order-check warning"><span class="order-check-outcome">Check</span> @warning</li>
+                }
+            </ul>
+        }
+
+        <div class="section-divider"></div>
+
+        <div class="order-fields">
+            <FormRow Label="Customer" For="so-customer">
+                <PickField ID="so-customer" TItem="Customer" Items="State!.CustomerChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Pick the customer"
+                           Value="State!.CustomerChoices.FirstOrDefault(c => c.Id == State!.CustomerId)" ValueChanged="c => State!.PickCustomer(c)"
+                           Tooltip="Brings the customer's VAT, withholding, terms, address and card, and prices every line at their prices." />
+            </FormRow>
+            <FormRow Label="Their Reference" For="so-reference">
+                <TextField ID="so-reference" @bind-Value="State!.CustomerReference" ReadOnly="!State!.CanEdit" Placeholder="Their purchase order's number" />
+            </FormRow>
+            <FormRow Label="Order Date" For="so-date">
+                <SfDatePicker ID="so-date" TValue="DateTime?" Value="State!.OrderDate.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => PickDay(d, day => State!.OrderDate = day)"
+                              Format="ddd d MMM yyyy" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Needed On" For="so-needed-on">
+                <SfDatePicker ID="so-needed-on" TValue="DateTime?" Value="State!.NeededOn.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => PickDay(d, day => State!.NeededOn = day)"
+                              Format="ddd d MMM yyyy" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Needed At" For="so-needed-at">
+                <SfTimePicker ID="so-needed-at" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"
+                              Format="h:mm tt" Step="30" Placeholder="Any time" ShowClearButton="true" Enabled="State!.CanEdit" />
+            </FormRow>
+            <FormRow Label="Pickup or Delivery" For="so-fulfillment">
+                <PickField ID="so-fulfillment" TItem="Choice<Fulfillment>" Items="SalesOrderText.Fulfillments" TextOf="f => f.Text" Disabled="!State!.CanEdit"
+                           Value="SalesOrderText.Fulfillments.FirstOrDefault(f => f.Value == State!.Fulfillment)" ValueChanged="f => { if (f is not null) State!.Fulfillment = f.Value; }" />
+            </FormRow>
+            @if (State!.Fulfillment == Fulfillment.Delivery)
+            {
+                <FormRow Label="Deliver To" For="so-address">
+                    <TextField ID="so-address" @bind-Value="State!.DeliveryAddress" ReadOnly="!State!.CanEdit" />
+                </FormRow>
+            }
+            <FormRow Label="Payment Terms (Days)" For="so-terms">
+                <NumberField ID="so-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" ReadOnly="!State!.CanEdit" Tooltip="0 for cash on delivery." />
+            </FormRow>
+            <FormRow Label="Notes" For="so-notes">
+                <TextField ID="so-notes" @bind-Value="State!.Notes" Tooltip="Notes can still be changed once the order is confirmed." />
+            </FormRow>
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Products</h3>
+        @if (State!.CanEdit)
+        {
+            <div class="move-strip">
+                <label class="form-label" for="so-product">Product</label>
+                <div class="plan-product">
+                    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                        <PickField ID="so-product" TItem="Product" Items="State!.View.ActiveProducts" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                    </CascadingValue>
+                </div>
+                <label class="form-label" for="so-quantity">Quantity</label>
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <NumberField ID="so-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N2" Min="0" Max="1000000" />
+                </CascadingValue>
+                <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" Tooltip="Adds the product at the customer's price, or adds to its line." />
+                <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked line off the order." />
+            </div>
+        }
+        <div class="so-lines">
+            <LineGrid TRow="SalesOrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit"
+                      EmptyText="Add the products ordered, and how many of each.">
+                <Header>
+                    <th>Code</th>
+                    <th>Product</th>
+                    <th class="col-number">Quantity</th>
+                    <th>Unit</th>
+                    <th class="col-number">Unit Price</th>
+                    <th class="col-number">Discount %</th>
+                    <th data-title="Sold to the Senior Citizen or PWD on the card: VAT-exempt, and their discount off the price without VAT.">SC/PWD</th>
+                    <th class="col-number">Amount</th>
+                </Header>
+                <Row Context="line">
+                    <td class="cell-text">@line.ProductCode</td>
+                    <td class="cell-text">@line.ProductName@(line.IsVatable ? "" : " (VAT-exempt)")</td>
+                    @if (State!.CanEdit)
+                    {
+                        <td><NumberField TValue="decimal" Value="line.Quantity" ValueChanged="v => line.Quantity = v" Format="N2" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-text">@line.Unit</td>
+                        <td><NumberField TValue="decimal" Value="line.UnitPrice" ValueChanged="v => line.UnitPrice = v" Format="N2" Min="0" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal" Value="line.DiscountPercent" ValueChanged="v => line.DiscountPercent = v" Format="N2" Min="0" Max="100" CssClass="cell-field" /></td>
+                        <td class="cell-check"><SfCheckBox Checked="line.IsScPwd" CheckedChanged="(bool on) => Record(() => line.IsScPwd = on)" /></td>
+                    }
+                    else
+                    {
+                        <td class="cell-number">@Quantity(line.Quantity)</td>
+                        <td class="cell-text">@line.Unit</td>
+                        <td class="cell-number">@SalesOrderText.Money(line.UnitPrice)</td>
+                        <td class="cell-number">@(line.DiscountPercent == 0m ? "" : Quantity(line.DiscountPercent))</td>
+                        <td class="cell-text">@(line.IsScPwd ? "Yes" : "")</td>
+                    }
+                    <td class="cell-number">@SalesOrderText.Money(line.Amount)</td>
+                </Row>
+            </LineGrid>
+        </div>
+    </section>
+
+    <div class="so-bottom">
+        <section class="card">
+            <h3 class="section-header">Discounts and Taxes</h3>
+            <div class="rule-fields">
+                <FormRow Label="VAT" For="so-vat">
+                    <PickField ID="so-vat" TItem="Choice<VatTreatment>" Items="CustomerText.VatTreatments" TextOf="t => t.Text" Disabled="!State!.CanEdit"
+                               Value="CustomerText.VatTreatments.FirstOrDefault(t => t.Value == State!.VatTreatment)" ValueChanged="t => { if (t is not null) State!.VatTreatment = t.Value; }" />
+                </FormRow>
+                <FormRow Label="VAT Rate %" For="so-vat-rate">
+                    <NumberField ID="so-vat-rate" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
+                                 Tooltip="From Settings → Sales as the order was started." />
+                </FormRow>
+                <FormRow Label="Order Discount %" For="so-discount">
+                    <NumberField ID="so-discount" TValue="decimal" @bind-Value="State!.OrderDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
+                                 Tooltip="Off every line but the Senior Citizen's or PWD's, after each line's own discount." />
+                </FormRow>
+                <FormRow Label="Withholding Tax %" For="so-ewt">
+                    <NumberField ID="so-ewt" TValue="decimal" @bind-Value="State!.WithholdingTaxPercent" Format="N2" Min="0" Max="15" ReadOnly="!State!.CanEdit"
+                                 Tooltip="The customer's expanded withholding tax, on the sale net of VAT, deducted from the amount due. The Senior Citizen's or PWD's lines have none." />
+                </FormRow>
+            </div>
+
+            @if (State!.HasScPwdLines || State!.ScPwdKind is not null)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Senior Citizen or PWD</h3>
+                <div class="rule-fields">
+                    <FormRow Label="Card" For="so-scpwd-kind">
+                        <PickField ID="so-scpwd-kind" TItem="Choice<ScPwdKind?>" Items="CustomerText.ScPwdKinds" TextOf="k => k.Text" Disabled="!State!.CanEdit"
+                                   Value="CustomerText.ScPwdKinds.FirstOrDefault(k => k.Value == State!.ScPwdKind)" ValueChanged="k => { if (k is not null) State!.ScPwdKind = k.Value; }" />
+                    </FormRow>
+                    <FormRow Label="Name" For="so-scpwd-name">
+                        <TextField ID="so-scpwd-name" @bind-Value="State!.ScPwdName" ReadOnly="!State!.CanEdit" Tooltip="As on the card." />
+                    </FormRow>
+                    <FormRow Label="ID Number" For="so-scpwd-id">
+                        <TextField ID="so-scpwd-id" @bind-Value="State!.ScPwdIdNumber" ReadOnly="!State!.CanEdit" />
+                    </FormRow>
+                    <FormRow Label="Discount %" For="so-scpwd-rate">
+                        <NumberField ID="so-scpwd-rate" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
+                                     Tooltip="Off the price without VAT, on the lines marked SC/PWD. From Settings → Sales as the order was started." />
+                    </FormRow>
+                </div>
+            }
+        </section>
+
+        <section class="card so-totals">
+            <h3 class="section-header">Totals</h3>
+            <table class="sheet-table">
+                <tbody>
+                    @Line("Gross", State!.Totals.GrossAmount)
+                    @Line("Less discounts", -State!.Totals.DiscountAmount, State!.Totals.DiscountAmount != 0m)
+                    @Line("Less VAT (SC/PWD)", -State!.Totals.LessVatAmount, State!.Totals.LessVatAmount != 0m)
+                    @Line("Less SC/PWD discount", -State!.Totals.ScPwdDiscountAmount, State!.Totals.ScPwdDiscountAmount != 0m)
+                    <tr class="so-total"><td>Total</td><td class="cell-number">@SalesOrderText.Money(State!.Totals.TotalAmount)</td></tr>
+                    @Line("Less withholding tax", -State!.Totals.WithholdingTaxAmount, State!.Totals.WithholdingTaxAmount != 0m)
+                    <tr class="so-total"><td>Amount Due</td><td class="cell-number">@SalesOrderText.Money(State!.Totals.AmountDue)</td></tr>
+                </tbody>
+            </table>
+            <table class="sheet-table so-vat-table">
+                <tbody>
+                    @Line("VATable sales", State!.Totals.VatableSales)
+                    @Line("VAT", State!.Totals.VatAmount)
+                    @Line("VAT-exempt sales", State!.Totals.VatExemptSales)
+                    @Line("Zero-rated sales", State!.Totals.ZeroRatedSales)
+                </tbody>
+            </table>
+        </section>
+    </div>
+</CascadingValue>
+
+@code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+    }
+
+    // A day picked is one undo step, as a box's typing is.
+    private void PickDay(DateTime? day, Action<DateOnly> set)
+    {
+        if (day is { } picked)
+        {
+            Record(() => set(DateOnly.FromDateTime(picked)));
+        }
+    }
+
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+
+    private static string Quantity(decimal value) => value.ToString("#,0.##", System.Globalization.CultureInfo.CurrentCulture);
+
+    private static RenderFragment Line(string label, decimal amount, bool shows = true) => __builder =>
+    {
+        @if (shows)
+        {
+            <tr><td>@label</td><td class="cell-number">@SalesOrderText.Money(amount)</td></tr>
+        }
+    };
+}

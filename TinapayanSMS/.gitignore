@@ -1,0 +1,36 @@
+# Build results
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Test results
+TestResults/
+*.trx
+
+# NuGet
+*.nupkg
+.nuget/
+
+# Rider/ReSharper caches
+_ReSharper*/
+*.DotSettings.user
+
+# C# Dev Kit language-server caches
+*.lscache
+
+
+# APM dependencies
+apm_modules/
+
+# Syncfusion's Blazor skills, which `apm install` puts in .claude/skills from apm.yml: installed per PC, as TinapayanRMS
+# keeps them, not committed.
+.claude/skills/syncfusion-blazor-*/
+
+# The MSI and the publishes it is built from (scripts/Build-Installer.ps1)
+artifacts/

@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using TinapayanSMS.Domain.Entities;
+
+namespace TinapayanSMS.Infrastructure;
+
+public sealed class TinapayanSMSDbContext : DbContext
+{
+    public TinapayanSMSDbContext(DbContextOptions<TinapayanSMSDbContext> options)
+        : base(options)
+    {
+    }
+
+    /// <summary>A decimal's places unless its column says otherwise: prices to 4, as TinapayanRMS keeps its own; money to 2.</summary>
+    public const int DecimalScale = 4;
+
+    /// <summary>
+    /// Every string column's collation: case-insensitive but accent-sensitive, as TinapayanRMS's. The unique codes and names
+    /// rely on it ("bakery" is a duplicate of "Bakery"). PostgreSQL's own collations are case-sensitive, hence this ICU one.
+    /// </summary>
+    public const string CaseInsensitiveCollation = "case_insensitive";
+
+    /// <summary>
+    /// Points <paramref name="options"/> at PostgreSQL 18 or later with snake_case table and column names. The app, `dotnet
+    /// ef`, the Sales Order API and the tests all come through here.
+    /// </summary>
+    public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string connectionString) =>
+        options.UseNpgsql(connectionString, npgsql => npgsql.SetPostgresVersion(18, 0)).UseSnakeCaseNamingConvention();
+
+    /// <summary>The options <see cref="Configure"/> builds, for a context made by hand rather than by the factory.</summary>
+    public static DbContextOptions<TinapayanSMSDbContext> CreateOptions(string connectionString) =>
+        (DbContextOptions<TinapayanSMSDbContext>)Configure(new DbContextOptionsBuilder<TinapayanSMSDbContext>(), connectionString).Options;
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerPrice> CustomerPrices => Set<CustomerPrice>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+
+    /// <summary>The next number of each numbered form, a year at a time.</summary>
+    public DbSet<FormSeries> FormSeries => Set<FormSeries>();
+
+    /// <summary>Settings → Sales: one row at most (SalesSettings.SingletonId).</summary>
+    public DbSet<SalesSettings> SalesSettings => Set<SalesSettings>();
+
+    public DbSet<PrintSettings> PrintSettings => Set<PrintSettings>();
+
+    /// <summary>The app's password and auto-lock: one row at most (AccessSettings.SingletonId).</summary>
+    public DbSet<AccessSettings> AccessSettings => Set<AccessSettings>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasCollation(CaseInsensitiveCollation, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(TinapayanSMSDbContext).Assembly);
+    }
+
+    /// <summary>
+    /// Decimals to 4 places unless a column says otherwise; every string case-insensitive; every time the shop's local
+    /// time, as TinapayanRMS keeps its times, so an order's times read as the clock on the wall said.
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<decimal>().HavePrecision(18, DecimalScale);
+        configurationBuilder.Properties<string>().UseCollation(CaseInsensitiveCollation);
+        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+    }
+}

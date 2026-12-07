@@ -1,0 +1,183 @@
+# TinapayanSMS — Developer Manual
+
+How the code is put together and how to work on it. The design decisions and their reasons are in [PLAN.md](../PLAN.md); the app as users see it is in the [user manual](user-manual.md). TinapayanSMS is built as [TinapayanRMS](../../TinapayanRMS) and [TinapayanBMS](../../TinapayanBMS) are, and its window, sign-in, backups, record views and Vim keys are theirs: RMS's developer manual explains those shared parts at length, its "The UI layer" above all.
+
+## Contents
+
+1. [Prerequisites](#1-prerequisites)
+2. [Getting started](#2-getting-started)
+3. [The solution](#3-the-solution)
+4. [Architecture](#4-architecture)
+5. [Sales orders, taxes and discounts](#5-sales-orders-taxes-and-discounts)
+6. [The Sales Order API and TinapayanBMS](#6-the-sales-order-api-and-tinapayanbms)
+7. [Data access](#7-data-access)
+8. [Testing](#8-testing)
+9. [Common changes](#9-common-changes)
+10. [Releasing](#10-releasing)
+
+---
+
+## 1. Prerequisites
+
+- **Knowledge**: C#, Blazor components and Razor, EF Core, ASP.NET Core minimal APIs (the Sales Order API), PostgreSQL basics, and the BIR's rules for VAT, the Senior Citizen and PWD discount and expanded withholding tax as far as `SalesOrderRules` uses them.
+- **Software**:
+  - the .NET 11 SDK pinned in `global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
+  - PostgreSQL 19 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
+  - the `dotnet-ef` tool;
+  - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
+  - Microsoft Edge, which `PageScripts.Tests` drives, and Node.js, which the `run-tinapayansms` skill drives the window with;
+  - for the link to Production, a checkout of `../TinapayanBMS`.
+
+## 2. Getting started
+
+1. **The database**: `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1` creates the `tinapayansms` role (`LOGIN CREATEDB`, a random password) and puts its password in your pgpass.conf. The app makes the `tinapayansms` database and applies the migrations itself the first time it opens (`DatabaseUpdater`).
+2. **Build, test, run**:
+
+| Task | Command |
+|---|---|
+| Build | `dotnet build TinapayanSMS.slnx` |
+| Run the app | `dotnet run --project src/TinapayanSMS.Maui` |
+| Run the Sales Order API | `dotnet run --project src/TinapayanSMS.SalesOrderApi`, then `curl http://localhost:5291/api/v1/status` |
+| All tests | `dotnet test --solution TinapayanSMS.slnx` |
+| The tests a change reaches | `powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
+| One test class | `dotnet test --project tests/TinapayanSMS.ApplicationCore.Tests --treenode-filter "/*/*/SalesOrderRulesTests/*"` |
+| Add a migration | `dotnet ef migrations add <Name>` (from `src/TinapayanSMS.Infrastructure`, or with `--project`) |
+| Apply migrations | `dotnet ef database update` |
+| Regenerate the compiled model | `dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanSMS.Infrastructure.CompiledModels` |
+| Query the database | `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayansms -d tinapayansms` |
+
+**A change is done** when the solution builds with no warnings; every test passes; a new migration applies cleanly and the compiled model is regenerated; a screen it changed was checked in the app's window (the `run-tinapayansms` skill); and the user manual and this manual follow it.
+
+## 3. The solution
+
+| Project | Target | References | Contents |
+|---|---|---|---|
+| `src/TinapayanSMS.Domain` | `net11.0` | Nothing | `Entities/` (`Customer` with `CustomerPrice`, `Product`, `SalesOrder` with `SalesOrderLine`, `SalesSettings`, `FormSeries`, `AccessSettings`, `PrintSettings`), `Enums/` |
+| `src/TinapayanSMS.ApplicationCore` | `net11.0` | Domain | `Interfaces/` (the repositories, `IViewStateStore`, the backups), `Rules/` (`SalesOrderRules`, `SalesOrderStatusRules`, `CustomerRules`, `ProductRules`, `SalesSettingsRules`, `FormNumbers`, RMS's `Failure`, `PasswordRules`, `BackupRules`, `SavedVersionRules`, `PrintRules`) |
+| `src/TinapayanSMS.Infrastructure` | `net11.0` | ApplicationCore; EF Core on Npgsql | The DbContext pair, `DatabaseHost`, `ReadOnlyConnection` and `InstallationSettings` at the root; `Configurations/`, `Migrations/`, `CompiledModels/`, `Repositories/`, `Services/` |
+| `src/TinapayanSMS.SalesOrderApi` | `net11.0`, an executable | Infrastructure; ASP.NET Core | The read-only Sales Order API on port 5291: `Program`, `SalesOrderApiHost`, `SalesOrderApiService`, `Contracts/`, `Endpoints/`, `salesorderapi.json` |
+| `src/TinapayanSMS.Presentation` | `net11.0` | ApplicationCore; DynamicData, System.Reactive | The screens' states: `SalesOrders/`, `Customers/`, `Products/`, `Reports/`, `Settings/` (`SalesSettingsState`, `KeyboardState`, `PrintSettingsState`, `SecurityState`, `DatabaseBackupsState`), `App/` (`MainWindowState`, sign-in, backups, `QuickFindState`), `Trees/`, `Shared/` (RMS's `ScreenState`, `RecordViewState`, `RecordScreenState`, `ScreenCommand`, `TableRows`, `UndoHistory`, `RecordTabs` and the rest) |
+| `src/TinapayanSMS.Components` | `net11.0`, a Razor class library | Presentation, Infrastructure; Syncfusion Blazor | The screens: `Pages/` (`SalesOrders/`, `Customers/`, `Products/`, `Reports/` with `SalesWorkbook`, `Settings/`), `Layout/`, `Shared/` (`RecordListCard`, `FolderTree`, `LineGrid`, the fields), `Vim/`, `Printing/`, `wwwroot/`; `ServiceRegistration` and `StartupTasks` at the root |
+| `src/TinapayanSMS.Maui` | `net11.0-windows10.0.19041.0` | Components; .NET MAUI | The window, `appsettings.json` (linked by the API and Tests.Common) |
+| `tests/TinapayanSMS.ApplicationCore.Tests` | `net11.0` | ApplicationCore | The rules, no database |
+| `tests/TinapayanSMS.Infrastructure.Tests` | `net11.0` | Infrastructure, Tests.Common | `Persistence/`, `CompiledModels/`, `Services/` |
+| `tests/TinapayanSMS.SalesOrderApi.Tests` | `net11.0` | SalesOrderApi, Tests.Common; TestHost | The API served in memory over its own database |
+| `tests/TinapayanSMS.Presentation.Tests` | `net11.0` | Presentation, Tests.Common | The screen states, on their own database |
+| `tests/TinapayanSMS.Components.Tests` | `net11.0` | Components, Tests.Common; bUnit | The components, the DI wiring and the architecture's rules, no database |
+| `tests/TinapayanSMS.PageScripts.Tests` | `net11.0` | Components; Playwright | `app.js` and `vim.js` in headless Edge |
+| `tests/TinapayanSMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase` (with `AddShopAsync`), `InMemoryViewStateStore`, `TestClock` |
+
+**Folders are namespaces**, grouped by kind. **Build settings** are in `Directory.Build.props`, `tests/Directory.Build.props` and `Directory.Packages.props` (every version, on TinapayanRMS's).
+
+**Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.github/` (CI and Dependabot), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
+
+## 4. Architecture
+
+### Layers
+
+As TinapayanBMS's, without its Recipe API client: **Domain** (the entities), **ApplicationCore** (pure rules throwing `BusinessRuleException`, and the repository interfaces), **Infrastructure** (EF Core, the repositories, the view-state file), **Presentation** (the screens' states, no UI framework), **Components** (the Blazor pages and `ServiceRegistration`, the composition root), **Maui** (the window). **SalesOrderApi** sits on Infrastructure beside them, with nothing of the UI. `LayerTests` holds the references.
+
+### The window, sign-in, backups
+
+TinapayanRMS's and TinapayanBMS's, unchanged in how they work (RMS's developer manual: "Startup", "Signing in", "The app updates its own database", "Backups"):
+
+- `MauiProgram` starts the log in `%LocalAppData%\TinapayanSMS\Maui\logs`, reads `appsettings.json`, `installation.ini` and the environment, registers the services (`ServiceRegistration.AddTinapayanSMS`) and starts `StartupTasks`, which makes the database ready (`DatabaseReadiness`: a Before-update backup, then the migrations) and takes the day's backup, hourly after.
+- One password (`AccessSettings`, PBKDF2), `AppLock`, the auto-lock.
+- `DatabaseBackups` with pg_dump and pg_restore into `%ProgramData%\TinapayanSMS\Backups`; `AutomaticBackups` proves the newest weekly by restoring it into `<database>_proving` and counting its customers, products and sales orders (`BackupProof`).
+- **The activity bar**: Sales Orders (`sales-orders`, which `/` opens), Customers, Products, Reports, and Settings (`settings/sales`, `keyboard`, `printing`, `security`, `database`).
+
+### Screen states and record views
+
+RMS's rules (CLAUDE.md, "UI work"). Customers, Products and Sales Orders are record views: a `RecordViewState<TForm>` (`CustomersState`, `ProductsState`, `SalesOrdersState`) with its list (a `FolderedRecordList`, drawn by `RecordListCard`) and a tab strip of forms (`CustomerForm`, `ProductForm`, `SalesOrderForm`, each a `RecordScreenState<TSnapshot>` with its own undo). A form keeps the `xmin` of the record it opened, and its Save is refused over a newer one (`SavedSinceException`). Each view is registered as `IOpenForms` too, so closing the window asks about every tab.
+
+- **`SalesOrderForm`** is split in two files (`SalesOrderForm.Fields.cs` holds the bound fields) to stay under 700 lines. Every edit calls `WorkOut()`, which runs `SalesOrderRules` over the form as an order (`Build`) and sets `Totals`, each line's `Amount` and `Warnings`. `PickCustomer` brings the customer's VAT, withholding, terms, address and card, and reprices the lines (`ProductRules.PriceFor`: their price, else the list price). Its commands save the order as a status: `Confirm`, `Complete`, `CancelOrder` (asks the reason through `AskText`, answered by the page's `Prompts`).
+- **`ReportsState`** reads `GetMadeBetweenAsync` and builds the four tables; `SalesWorkbook` writes them to Excel (`ExportToExcel`).
+- **`SalesSettingsState`** edits the one `SalesSettings` row, which a new order's rates start from.
+
+### Failures
+
+As RMS's: a screen state acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest`; `Failure.Of` words what went wrong, a rule's refusal as written and the database's errors by SQLSTATE. The API words them the same way (below).
+
+## 5. Sales orders, taxes and discounts
+
+**`SalesOrderRules`** (ApplicationCore/Rules) is the arithmetic, and the one place it lives: the form, the repository (which works the figures out again as it saves, never trusting the form's), the reports and the tests all call it.
+
+- **`FiguresOf(line, order)`**, each figure to the centavo, `MidpointRounding.AwayFromZero`:
+  - `Gross` = quantity × price (prices include VAT when the product is VATable);
+  - `Discount` = gross × `CombinedDiscount(line %, order %)` (one after the other: 10% then 5% is 0.145); none on an SC/PWD line;
+  - an **SC/PWD line** (RA 9994, RA 10754): `LessVat` = gross − gross ÷ (1 + VAT), then `ScPwdDiscount` = the order's SC/PWD % of what's left;
+  - `Amount` = gross − discount − less VAT − SC/PWD discount, split into `Vatable` + `Vat` (a Regular buyer's VATable product), `Exempt` (an Exempt buyer, a product that isn't VATable, an SC/PWD line) or `ZeroRated` (a zero-rated buyer), the last two without VAT;
+  - `NetOfVat` is what withholding is taken on.
+- **`TotalsOf(order)`**: the lines' sums, so they add up exactly; `WithholdingTaxAmount` = the order's EWT % × the non-SC/PWD lines' net of VAT; `AmountDue` = total − withholding.
+- **`Apply(order)`** writes each line's amount and the totals into the order, as a save stores them. **`EnsureValid`** refuses what can't be saved: no customer, a needed date before the order's, a delivery with no address, rates, quantities and prices out of range, an SC/PWD line without the card's kind, name and ID number, a confirmed order with no lines, a cancellation with no reason.
+- **`SalesOrderStatusRules`**: Draft → Confirmed or Cancelled; Confirmed → Completed or Cancelled. Only a draft's fields and lines change (`CanEdit`); a confirmed order's notes still do.
+
+**Stored, not recomputed**: an order keeps its rates (VAT %, SC/PWD %, EWT %, order discount %), each line's price, VATable flag and amount, the totals, and a snapshot of the customer (name, TIN, address) and of each product (code, name, unit, RMS id). A later change to a customer, product or the settings changes no saved order. The repository takes the customer's snapshot itself (`TakeCustomerAsync`) while the order is a draft.
+
+**Numbers**: a draft has none. Confirming takes the next `SO-YYYY-####` from `form_series` under `SELECT … FOR UPDATE` in the save's transaction (`FormNumbers`), so they run without gaps across PCs. Every save stamps `ChangedAt`, and confirming, completing and cancelling stamp their own times.
+
+## 6. The Sales Order API and TinapayanBMS
+
+**The API** (`src/TinapayanSMS.SalesOrderApi`) is TinapayanRMS's Recipe API's twin, for TinapayanBMS to pull from: BMS asks, SMS never calls out.
+
+- **Host**: `DatabaseHost.CreateBuilder().AddSalesOrderApi()` with `ReadOnlyConnection.Apply`, so every transaction is read-only (`default_transaction_read_only`) and PostgreSQL refuses a write whatever runs. Kestrel listens where `salesorderapi.json` says, `http://*:5291`. Installed, it runs as the Windows service `TinapayanSMSSalesOrderApi` (`SalesOrderApiService`), its settings, password file and logs in `%ProgramData%\TinapayanSMS\SalesOrderApi`; run from source, it logs beside itself.
+- **Installed** as TinapayanRMS's Recipe API is: the MSI's **Sales Order API** feature (off unless ticked, or `msiexec /i <msi> ADDLOCAL=ALL`), on the PC that holds the database only. It puts the published API in `Program Files\TinapayanSMS\SalesOrderApi` with its own `installation.ini` (the Database page's name and server) and the .exe as the service's key path (`installer/SalesOrderApiFiles.xslt` keeps it out of the harvest), runs it as the virtual account `NT SERVICE\TinapayanSMSSalesOrderApi`, restarted a minute after a failure, and opens TCP 5291 to the local subnet on private networks. The MSI checks for the ASP.NET Core Runtime 11 only when the feature is ticked, and an update stops the service, replaces it and starts it again, keeping the feature. Then, once, in an administrator PowerShell, `Scripts\New-DatabaseReader.ps1` makes `tinapayansms_reader` (a member of `pg_read_all_data` and nothing else) and `Scripts\Setup-SalesOrderApi.ps1 -ReadOnlyUser tinapayansms_reader` fills the service's data folder (its key, made and shown the first time, the role, and that role's `pgpass.conf` line), locks it to the administrators and the service, restarts the service and checks it answers with the key. `Uninstall-SalesOrderApi.ps1` takes the feature and the data folder away.
+- **Who it answers**: with `SalesOrderApi:Key` set, every request must send it as `X-Api-Key` (compared in fixed time); with none, only this PC (a loopback address). A refusal is 401 or 403 with `{ error }`.
+- **What goes wrong** comes back as `{ error }`: a `BusinessRuleException` or a bad query as 400 in its own words, a database that can't be used as 503 in `Failure`'s sentence, anything else as 500 with the details only in the log.
+- **Endpoints**, under `/api/v1`:
+
+| Endpoint | Answer |
+|---|---|
+| `GET /status` | `{ app: "TinapayanSMS", version: 1 }`, after reading the database |
+| `GET /sales-orders?since=&limit=` | `SalesOrderPage`: the orders changed after `since` (all when none), never a draft, oldest change first, at most `limit` (1–500, 200 by default); `nextSince` to ask from next, and `hasMore` |
+| `GET /sales-orders/{number}` | One `SalesOrderInfo`, or 404 for a draft or none |
+| `GET /products` | Every product with its `rmsProductId` |
+
+- **The contract** is `Contracts/SalesOrderContracts.cs`. TinapayanBMS copies what it reads into its `ApplicationCore/Sms/SmsContracts.cs`. Add fields; never rename or remove one within `/api/v1`.
+- **Paging and order**: `GetChangedSinceAsync` orders by `ChangedAt` then id and reads orders with their lines in one query. Two PCs saving in the same instant can commit out of order, so a client asks again from a little before its last `nextSince` and upserts by `number`: an order coming twice is harmless.
+
+**TinapayanBMS's side** (in `../TinapayanBMS`, its developer manual has the details):
+
+- `Infrastructure/Sms/SmsOrderClient` (`ISmsOrderSource`) at the address and key in the user's view state (`SmsSettings`, key `sales-order-api`), set in its Settings → Sales Order API (`SalesOrderApiState`). No address, no import.
+- `ApplicationCore/Sms/SmsOrderImport`, run by its `SyncState` after each recipe sync: asks from 5 minutes before its last `nextSince` (kept in the view state, `sales-order-api-since`), and for each order:
+  - Confirmed, new → a `ProductionOrder` of kind SalesOrder, status Received, from the store **TinapayanSMS** (made the first time), numbered as SMS's, with only the lines that have an RMS product, summed by product (the others named in its notes); none → not taken;
+  - Confirmed, already there → updated while BMS still checks it (`OrderStatusRules.CanEdit`), else reported for a person;
+  - Cancelled → NotAccepted with "Cancelled in TinapayanSMS: <reason>" while BMS still checks it, else reported;
+  - Completed → nothing.
+
+## 7. Data access
+
+- **`TinapayanSMSDbContext.Configure`** sets PostgreSQL on Npgsql, snake_case names, the ICU `case_insensitive` collation on every string, `numeric(18,4)` for every decimal, and `timestamp without time zone` (the shop's local time).
+- **Configurations** hold the lengths, the enums stored by name, the unique codes and names (`customers` and `products`, each by code and by name; `sales_orders.number`), one price per customer and product, the checks (quantities, prices and percents in range), and `Version` as `xmin`. `sales_settings` has no row until Settings → Sales is saved: `SalesSettingsRepository.GetAsync` gives the defaults meanwhile (12% and 20%).
+- **Repositories** make a context per call (`IDbContextFactory`), read `AsNoTracking`, and write in one `SaveChanges`, or in a transaction where a number is taken (`SalesOrderRepository.SaveAsync`). A version check makes the form's `Version` the row's original value. A customer or product with orders can't be deleted (`BusinessRuleException`, saying to untick Active). `UniqueViolations` turns a duplicate code into words.
+- **Migrations** come only from `dotnet ef migrations add`; the compiled model only from `dotnet ef dbcontext optimize`. `CompiledModelTests` fail while it's stale.
+
+## 8. Testing
+
+TUnit with AwesomeAssertions on Microsoft.Testing.Platform, against real databases reset by Respawn (`tests/CLAUDE.md` has the rules: the two attributes, parallelism, decimals in test data).
+
+| Project | What it tests | Needs |
+|---|---|---|
+| `ApplicationCore.Tests` | `SalesOrderRulesTests` (VAT, discounts, SC/PWD, EWT, rounding, status moves, validation), `CustomerRules`, `ProductRules`, the password and backup rules | Nothing |
+| `Infrastructure.Tests` | `SalesOrderPersistenceTests` (numbers, snapshots, status moves, versions, BMS's reads), `CustomerPersistenceTests`, `CompiledModelTests`, the backups, the updater, `FailureTests` | PostgreSQL |
+| `SalesOrderApi.Tests` | `SalesOrderApiTests`: the host as `Program` builds it, served in memory: paging, no drafts, a cancellation coming again, by number, products, the key, this PC only without one, no writes | PostgreSQL |
+| `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), sign-in, backups, Find | PostgreSQL |
+| `Components.Tests` | The layout, the record tabs, the Vim keys, the DI wiring, `SyncfusionScriptsTests`, `Architecture/` | Nothing |
+| `PageScripts.Tests` | `app.js`, `vim.js` | Microsoft Edge |
+
+`PersistenceTestBase.AddShopAsync` gives a test the shop's own data: Pandesal and Ensaymada, a business at 1% EWT with its own Pandesal price, and a Senior Citizen.
+
+## 9. Common changes
+
+- **Add a field to an entity**: the property, its configuration, `dotnet ef migrations add`, the compiled model, PLAN.md's domain model.
+- **Change how an order is worked out**: in `SalesOrderRules` only, with a test in `SalesOrderRulesTests` naming the rule it follows; the user manual's "How an order is worked out".
+- **Give TinapayanBMS a new field**: add it to `SalesOrderInfo` and `InfoOf` with a test in `SalesOrderApiTests`, then copy it into BMS's `SmsContracts.cs`.
+- **Add a screen**: its state in Presentation, its page in `Components/Pages/` (`@inherits ScreenBase<TState>`), registered in `ServiceRegistration` and `ServiceRegistrationTests`; an `AppScreen`, `AppIcon`, `ActivityBar` item, a Vim command and `VimKeysState.UrlOf`; its address in the run skill's `smoke` (`driver.js`); a Syncfusion component new to the screens in `wwwroot/syncfusion.js`.
+
+## 10. Releasing
+
+As TinapayanRMS and TinapayanBMS release:
+
+1. `scripts\Test-Window.ps1`: the smoke run, the soak run, the close question (over a product's name) and the log, on a scratch copy of the database.
+2. `scripts\Build-Installer.ps1`: publishes the app and the Sales Order API and builds the MSI over both into `artifacts\installer` (`installer/TinapayanSMS.Installer.wixproj`, WiX 5 with its Firewall, Netfx, UI and Util extensions). The version is the app's `ApplicationDisplayVersion` and the commit count; pass `-Version` before the first commit. The MSI carries the administrator's scripts into `Program Files\TinapayanSMS\Scripts`: `Setup-Database`, `Setup-Network`, `Setup-SalesOrderApi`, `New-DatabaseReader`, `Reset-Password`, `Undo-Update` and `Uninstall-SalesOrderApi`.
+3. `scripts\Undo-Update.ps1` goes back to the Before-update backup and an older MSI, asking for the Sales Order API feature again where this PC had the service.

@@ -1,0 +1,217 @@
+<!-- TinapayanSMS for every Windows user on the PC: the published app in Program Files\TinapayanSMS, with Start menu and
+     Desktop shortcuts for everyone. Each user's own data stays theirs, in %LocalAppData%\TinapayanSMS\Maui (the view
+     state, the log and the web view's folder), and the MSI never touches it, nor the database: the app brings the
+     database up to its version the first time it opens after an install, after a backup (IDatabaseUpdater).
+     On the PC that holds the database, its Sales Order API feature, ticked on its features page, also installs the Sales
+     Order API as a Windows service, so an update brings the app and the API to the same version in one step. As
+     TinapayanRMS's with its Recipe API, and with the database's server on its Database page, as the shop's PCs share one
+     database (Setup-Network.ps1). -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!-- The UpgradeCode is the app's for good: a new MSI with it replaces the copy installed. -->
+  <Package Name="TinapayanSMS"
+           Manufacturer="Tinapayan Festival Bakeshoppe"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="F00AE85E-8060-4834-A07F-23268D9E17E4"
+           Scope="perMachine"
+           Language="1033">
+
+    <!-- The same version replaces too, so an MSI rebuilt from one commit still installs over its last build. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of TinapayanSMS is already installed. Uninstall it first to go back to this one." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AppIconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Sales orders for Tinapayan Festival Bakeshoppe." />
+    <!-- Its screens: WiX's feature-tree set, with the Sales Order API unticked unless this PC has it, but for its licence
+         page, which has no licence of the shop's to show, with a Database page of its own in its place: Welcome, Database,
+         the features, Install. An update shows them again, with the database's name and server and the features as they
+         were installed (MigrateFeatureStates), and Settings > Apps > Modify opens the features to add or take away the
+         Sales Order API. -->
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="DatabaseDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="DatabaseDlg" Order="3" Condition="NOT Installed" />
+
+      <Dialog Id="DatabaseDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Database" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="The PostgreSQL database TinapayanSMS keeps its customers, products and sales orders in." />
+        <Control Id="Explanation" Type="Text" X="20" Y="52" Width="330" Height="30" NoPrefix="yes"
+                 Text="Every PC of the shop uses the one database, as does the Sales Order API. On the PC that holds it, keep localhost; on the others, type that PC's name or address." />
+        <Control Id="ServerLabel" Type="Text" X="20" Y="86" Width="330" Height="15" Text="Database &amp;server:" />
+        <Control Id="ServerEdit" Type="Edit" X="20" Y="102" Width="320" Height="18" Property="DATABASESERVER" Text="{63}" />
+        <Control Id="NameLabel" Type="Text" X="20" Y="130" Width="330" Height="15" Text="Database &amp;name:" />
+        <Control Id="NameEdit" Type="Edit" X="20" Y="146" Width="320" Height="18" Property="DATABASENAME" Text="{63}" />
+        <Control Id="NameHint" Type="Text" X="20" Y="172" Width="330" Height="45" NoPrefix="yes"
+                 Text="Keep tinapayansms unless the shop's data is under another name: letters, digits and underscores. Left blank, they're localhost and tinapayansms. If the database isn't there yet, the app makes it the first time it opens." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="WelcomeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="DATABASENAME" Value="tinapayansms" Order="1" Condition="NOT DATABASENAME" />
+          <Publish Property="DATABASESERVER" Value="localhost" Order="2" Condition="NOT DATABASESERVER" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="3" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+    </UI>
+
+    <!-- The database's name and server (DATABASENAME, DATABASESERVER, also msiexec /i <msi> DATABASESERVER=<pc>): the ones
+         given, or else those installed before, kept in HKLM, or else tinapayansms on localhost. They go into an
+         installation.ini beside the app and beside the Sales Order API, which they read over their appsettings.json
+         (InstallationSettings), and the scripts read them from HKLM. -->
+    <Property Id="DATABASENAME" Secure="yes" />
+    <Property Id="DATABASESERVER" Secure="yes" />
+    <Property Id="REMEMBERED_DATABASENAME" Secure="yes">
+      <RegistrySearch Id="RememberedDatabaseName" Root="HKLM" Key="Software\TinapayanSMS" Name="DatabaseName" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="REMEMBERED_DATABASESERVER" Secure="yes">
+      <RegistrySearch Id="RememberedDatabaseServer" Root="HKLM" Key="Software\TinapayanSMS" Name="DatabaseServer" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="DATABASENAME" Action="RememberDatabaseName" Value="[REMEMBERED_DATABASENAME]" After="AppSearch" Sequence="first"
+                 Condition="NOT DATABASENAME AND REMEMBERED_DATABASENAME" />
+    <SetProperty Id="DATABASENAME" Action="DefaultDatabaseName" Value="tinapayansms" After="RememberDatabaseName" Sequence="first"
+                 Condition="NOT DATABASENAME" />
+    <SetProperty Id="DATABASESERVER" Action="RememberDatabaseServer" Value="[REMEMBERED_DATABASESERVER]" After="DefaultDatabaseName" Sequence="first"
+                 Condition="NOT DATABASESERVER AND REMEMBERED_DATABASESERVER" />
+    <SetProperty Id="DATABASESERVER" Action="DefaultDatabaseServer" Value="localhost" After="RememberDatabaseServer" Sequence="first"
+                 Condition="NOT DATABASESERVER" />
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallationSettings">
+        <IniFile Id="AppDatabaseName" Name="installation.ini" Directory="INSTALLFOLDER" Section="Database" Key="Name" Value="[DATABASENAME]" Action="addLine" />
+        <IniFile Id="AppDatabaseServer" Name="installation.ini" Directory="INSTALLFOLDER" Section="Database" Key="Server" Value="[DATABASESERVER]" Action="addLine" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanSMS" Name="DatabaseName" Type="string" Value="[DATABASENAME]" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanSMS" Name="DatabaseServer" Type="string" Value="[DATABASESERVER]" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- The app is framework-dependent: it runs on the PC's .NET 11 (Microsoft.NETCore.App 11.x, x64), which the MSI
+         can't install. Not there, and the install stops before changing anything, saying where to get it. -->
+    <netfx:DotNetCompatibilityCheck Property="DOTNET_RUNTIME_CHECK" RuntimeType="core" Platform="x64" Version="11.0.0" RollForward="minor" />
+    <Launch Condition="Installed OR DOTNET_RUNTIME_CHECK=&quot;0&quot;"
+            Message="TinapayanSMS needs the .NET 11 Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/11.0, then run this installer again." />
+
+    <!-- The Sales Order API runs on ASP.NET Core's runtime as well, which only the PC that installs it needs: its feature's
+         state is known only once costing is done, so this is an error action then, not a launch condition. -->
+    <netfx:DotNetCompatibilityCheck Property="ASPNETCORE_RUNTIME_CHECK" RuntimeType="aspnet" Platform="x64" Version="11.0.0" RollForward="minor" />
+    <CustomAction Id="SalesOrderApiNeedsAspNetCore"
+                  Error="The Sales Order API needs the ASP.NET Core Runtime 11 (x64). Install it from https://dotnet.microsoft.com/download/dotnet/11.0, then run this installer again." />
+    <InstallExecuteSequence>
+      <Custom Action="SalesOrderApiNeedsAspNetCore" After="CostFinalize"
+              Condition="(&amp;SalesOrderApi = 3) AND ASPNETCORE_RUNTIME_CHECK &lt;&gt; &quot;0&quot;" />
+    </InstallExecuteSequence>
+
+    <!-- A copy that's open holds its files: Windows Installer's Restart Manager asks it to close (InstallValidate), and
+         the app answers as its Close would: with a form's unsaved changes it stays open and asks about them. -->
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TinapayanSMS">
+        <Directory Id="SALESORDERAPIFOLDER" Name="SalesOrderApi" />
+        <Directory Id="SCRIPTSFOLDER" Name="Scripts" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- The Sales Order API's service, as TinapayanRMS's Recipe API's: its .exe (left out of the harvest,
+         SalesOrderApiFiles.xslt) is this component's key path, which is the file a service runs. It runs as its own
+         virtual account, NT SERVICE\TinapayanSMSSalesOrderApi, which scripts\Setup-SalesOrderApi.ps1 gives its data
+         folder, %ProgramData%\TinapayanSMS\SalesOrderApi, to read: its key, the role it reads as and that role's password.
+         It starts at boot, with nobody signed in, and again a minute after it stops on a failure (Util's ServiceConfig:
+         WiX warns that Windows Installer's own doesn't work as expected). An update stops it before its files are replaced
+         (Stop="both"), so Restart Manager has nothing of it to ask about, and starts the new one. It's started without
+         waiting for it: one that stops at once, before its setup has given it a password, doesn't fail the install. The
+         firewall rule lets the local subnet reach its port, on private networks only. Its installation.ini names the same
+         database as the app's. -->
+    <DirectoryRef Id="SALESORDERAPIFOLDER">
+      <Component Id="SalesOrderApiService">
+        <IniFile Id="SalesOrderApiDatabaseName" Name="installation.ini" Directory="SALESORDERAPIFOLDER" Section="Database" Key="Name" Value="[DATABASENAME]" Action="addLine" />
+        <IniFile Id="SalesOrderApiDatabaseServer" Name="installation.ini" Directory="SALESORDERAPIFOLDER" Section="Database" Key="Server" Value="[DATABASESERVER]" Action="addLine" />
+        <File Id="SalesOrderApiExe" Source="$(var.SalesOrderApiPublishDir)TinapayanSMS.SalesOrderApi.exe" KeyPath="yes">
+          <fire:FirewallException Id="SalesOrderApiFirewall" Name="TinapayanSMS Sales Order API" Port="5291" Protocol="tcp"
+                                  Scope="localSubnet" Profile="private"
+                                  Description="Lets TinapayanBMS, on the shop's other PCs, read the sales orders from the TinapayanSMS Sales Order API." />
+        </File>
+        <ServiceInstall Id="SalesOrderApiService" Name="TinapayanSMSSalesOrderApi" DisplayName="TinapayanSMS Sales Order API"
+                        Description="Serves TinapayanSMS's confirmed sales orders and its products, read-only, to TinapayanBMS on port 5291."
+                        Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT SERVICE\TinapayanSMSSalesOrderApi" Vital="yes">
+          <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                              RestartServiceDelayInSeconds="60" ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl Id="StopSalesOrderApi" Name="TinapayanSMSSalesOrderApi" Stop="both" Remove="uninstall" Wait="yes" />
+        <ServiceControl Id="StartSalesOrderApi" Name="TinapayanSMSSalesOrderApi" Start="install" Wait="no" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- The administrator's scripts the manuals name, so a PC with only the MSI has them, in Program Files\TinapayanSMS\
+         Scripts: run as powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\<script>.ps1".
+         The ones that build from source (Install-TinapayanSMS.ps1, Build-Installer.ps1) and the developer's stay out. -->
+    <ComponentGroup Id="Scripts" Directory="SCRIPTSFOLDER">
+      <Component Id="Script.Setup_Database">
+        <File Id="Script.Setup_Database" Source="$(var.ScriptsDir)Setup-Database.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Setup_Network">
+        <File Id="Script.Setup_Network" Source="$(var.ScriptsDir)Setup-Network.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Setup_SalesOrderApi">
+        <File Id="Script.Setup_SalesOrderApi" Source="$(var.ScriptsDir)Setup-SalesOrderApi.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.New_DatabaseReader">
+        <File Id="Script.New_DatabaseReader" Source="$(var.ScriptsDir)New-DatabaseReader.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Reset_Password">
+        <File Id="Script.Reset_Password" Source="$(var.ScriptsDir)Reset-Password.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Undo_Update">
+        <File Id="Script.Undo_Update" Source="$(var.ScriptsDir)Undo-Update.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Uninstall_SalesOrderApi">
+        <File Id="Script.Uninstall_SalesOrderApi" Source="$(var.ScriptsDir)Uninstall-SalesOrderApi.ps1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Each shortcut is kept by a value of its own under HKLM, as a per-machine shortcut has no file to be kept by. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="TinapayanSMS" Description="Sales orders for Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanSMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanSMS" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut" Name="TinapayanSMS" Description="Sales orders for Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanSMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanSMS" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="TinapayanSMS" AllowAbsent="no" Display="expand"
+             Description="The app, for every Windows user of this PC, with its Start menu and Desktop shortcuts.">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="InstallationSettings" />
+      <ComponentGroupRef Id="Scripts" />
+    </Feature>
+
+    <!-- Only on the PC that holds the database, so off unless asked for (Level 2, over the default INSTALLLEVEL of 1):
+         ticked on the features page, or msiexec /i <msi> ADDLOCAL=ALL. An update keeps it as it was, as MajorUpgrade
+         migrates the features' states (ADDLOCAL naming only this feature would skip that, and leave the app out). -->
+    <Feature Id="SalesOrderApi" Title="Sales Order API" Level="2"
+             Description="Only on the PC that holds the database: serves the confirmed sales orders to TinapayanBMS, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64).">
+      <ComponentGroupRef Id="SalesOrderApiFiles" />
+      <ComponentRef Id="SalesOrderApiService" />
+    </Feature>
+
+  </Package>
+</Wix>

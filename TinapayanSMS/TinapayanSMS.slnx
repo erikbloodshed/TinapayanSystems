@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TinapayanSMS.ApplicationCore/TinapayanSMS.ApplicationCore.csproj" />
+    <Project Path="src/TinapayanSMS.Components/TinapayanSMS.Components.csproj" />
+    <Project Path="src/TinapayanSMS.Domain/TinapayanSMS.Domain.csproj" />
+    <Project Path="src/TinapayanSMS.Infrastructure/TinapayanSMS.Infrastructure.csproj" />
+    <Project Path="src/TinapayanSMS.Maui/TinapayanSMS.Maui.csproj" />
+    <Project Path="src/TinapayanSMS.Presentation/TinapayanSMS.Presentation.csproj" />
+    <Project Path="src/TinapayanSMS.SalesOrderApi/TinapayanSMS.SalesOrderApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TinapayanSMS.ApplicationCore.Tests/TinapayanSMS.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.Components.Tests/TinapayanSMS.Components.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.Infrastructure.Tests/TinapayanSMS.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.PageScripts.Tests/TinapayanSMS.PageScripts.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.Presentation.Tests/TinapayanSMS.Presentation.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.SalesOrderApi.Tests/TinapayanSMS.SalesOrderApi.Tests.csproj" />
+    <Project Path="tests/TinapayanSMS.Tests.Common/TinapayanSMS.Tests.Common.csproj" />
+  </Folder>
+</Solution>

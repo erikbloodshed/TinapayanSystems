@@ -1,0 +1,53 @@
+@inherits FormBase<ProductForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Products view: a product the shop sells, its list price (VAT included) and unit, whether it's vatable,
+   and the TinapayanRMS product it's made as, which TinapayanBMS plans a confirmed order's lines by. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the product. Ctrl+S." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the product, after asking. One on a sales order can't be: untick Active instead." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="rule-fields">
+            <FormRow Label="Code" For="product-code">
+                <TextField ID="product-code" @bind-Value="State!.Code" Tooltip="A short code of your own, unique: PAN-001." />
+            </FormRow>
+            <FormRow Label="Name" For="product-name">
+                <TextField ID="product-name" @bind-Value="State!.Name" />
+            </FormRow>
+            <FormRow Label="Category" For="product-category">
+                <TextField ID="product-category" @bind-Value="State!.Category" Placeholder="Breads, Cakes, Pastries" Tooltip="The folder it's listed in. Empty: Uncategorized." />
+            </FormRow>
+            <FormRow Label="Unit" For="product-unit">
+                <TextField ID="product-unit" @bind-Value="State!.Unit" Placeholder="pc, box, tray" />
+            </FormRow>
+            <FormRow Label="List Price" For="product-price">
+                <NumberField ID="product-price" TValue="decimal" @bind-Value="State!.Price" Format="N2" Min="0"
+                             Tooltip="The price of one unit, VAT included where it's vatable. A customer with a price of their own pays that instead." />
+            </FormRow>
+            <FormRow Label="TinapayanRMS Product" For="product-rms">
+                <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1" Placeholder="None"
+                             Tooltip="The product's number in TinapayanRMS, which TinapayanBMS makes it by. Empty: not made by Production, and TinapayanBMS leaves it off." />
+            </FormRow>
+            <FormRow Label="Notes" For="product-notes">
+                <TextField ID="product-notes" @bind-Value="State!.Notes" />
+            </FormRow>
+        </div>
+        <SfCheckBox Label="Vatable: its price includes VAT" Checked="State!.IsVatable" CheckedChanged="(bool on) => Record(() => State!.IsVatable = on)" />
+        <SfCheckBox Label="Active: offered on a new sales order" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" CssClass="form-extra" />
+    </section>
+</CascadingValue>
+
+@code {
+    // A tick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+}

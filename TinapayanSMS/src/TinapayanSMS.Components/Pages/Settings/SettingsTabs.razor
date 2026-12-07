@@ -1,0 +1,19 @@
+@* The Settings tabs. Each tab is a page of its own, so it has its own address and Back goes to the tab before. As
+   TinapayanRMS's. *@
+<nav class="settings-tabs" aria-label="Settings">
+    @foreach (var (label, href) in Tabs)
+    {
+        <NavLink class="settings-tab" href="@href">@label</NavLink>
+    }
+</nav>
+
+@code {
+    private static readonly (string Label, string Href)[] Tabs =
+    [
+        ("Sales", "settings/sales"),
+        ("Keyboard", "settings/keyboard"),
+        ("Printing", "settings/printing"),
+        ("Security", "settings/security"),
+        ("Database", "settings/database"),
+    ];
+}

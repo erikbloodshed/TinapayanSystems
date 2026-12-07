@@ -1,0 +1,71 @@
+@inject IPagePrinter Printer
+@inject IFileDialogs Dialogs
+@inject IAppWindow Window
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+
+@* A printout's preview: the screen's choice of what to print, and Print and Export to PDF, over the document on sheets of
+   paper. Print opens the computer's print dialog over the window's page, and Export to PDF writes the same pages to a
+   file, each printing the document alone (print.css hides the rest), on pages app.js breaks and the web view numbers. As
+   TinapayanRMS's. *@
+<div class="print-pane">
+    <div class="print-bar no-print">
+        @Options
+        <span class="print-bar-space"></span>
+        <ActionButton Icon="AppIcon.ExportToPdf" Label="Export to PDF" Disabled="_exporting" OnClick="ExportPdfAsync" />
+        <ActionButton Icon="AppIcon.Print" Label="Print" Primary="true" OnClick="PrintAsync" />
+    </div>
+
+    <div class="print-stage">
+        @Document
+    </div>
+</div>
+
+@code {
+    private const string Kind = "PDF document";
+
+    private bool _exporting;
+
+    /// <summary>What the bar starts with: the choice of what to print.</summary>
+    [Parameter] public RenderFragment? Options { get; set; }
+
+    /// <summary>The printout, a PrintDocument.</summary>
+    [Parameter, EditorRequired] public RenderFragment Document { get; set; } = null!;
+
+    /// <summary>The file name Export to PDF suggests, without its extension.</summary>
+    [Parameter, EditorRequired] public string FileName { get; set; } = null!;
+
+    private Task PrintAsync() => Printer.PrintAsync();
+
+    /// <summary>A name the Save dialog can offer: the characters a file name can't hold taken out, and ".pdf" added.</summary>
+    public static string PdfFileNameOf(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string([.. name.Select(c => invalid.Contains(c) ? ' ' : c)]).Trim();
+        return (cleaned.Length == 0 ? "Printout" : cleaned) + ".pdf";
+    }
+
+    // The pages as the preview shows them, to a file the Save dialog names: the window prints its page to it, as Print
+    // does (Page.printToPDF, which keeps print.css's paper). A failure says so in a toast, as a screen's would.
+    private async Task ExportPdfAsync()
+    {
+        _exporting = true;
+        try
+        {
+            if (await Dialogs.ChooseSaveFileAsync(PdfFileNameOf(FileName), Kind) is { } path)
+            {
+                await Window.SavePageAsPdfAsync(path);
+                Notices.ShowSuccess($"Saved {Path.GetFileName(path)} in {Path.GetDirectoryName(path)}.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.Warning(exception, "The print preview's Export to PDF failed");
+            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+}

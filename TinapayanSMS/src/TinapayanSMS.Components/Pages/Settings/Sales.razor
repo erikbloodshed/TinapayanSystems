@@ -1,0 +1,34 @@
+@page "/settings/sales"
+@inherits ScreenBase<SalesSettingsState>
+
+<PageTitle>Sales · TinapayanSMS</PageTitle>
+
+<SettingsTabs />
+
+@* The rates a new sales order starts with (SalesSettings). An order keeps its own, so a change reaches only orders
+   started after it. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Sales Orders</h2>
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <div class="rule-fields">
+                <FormRow Label="VAT Rate %" For="sales-vat">
+                    <NumberField ID="sales-vat" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100"
+                                 Tooltip="The VAT a vatable price includes: 12% under the Tax Code." />
+                </FormRow>
+                <FormRow Label="SC/PWD Discount %" For="sales-scpwd">
+                    <NumberField ID="sales-scpwd" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100"
+                                 Tooltip="The Senior Citizen's or PWD's discount off the price without VAT: 20% under RA 9994 and RA 10754." />
+                </FormRow>
+            </div>
+        </CascadingValue>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+        </div>
+        <p class="caption form-extra">A sales order keeps the rates it was started with, so a change here reaches only orders started after it.</p>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

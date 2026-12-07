@@ -1,0 +1,155 @@
+@page "/reports"
+@using Syncfusion.Blazor.Calendars
+@using TinapayanSMS.ApplicationCore.Reports
+@inherits ScreenBase<ReportsState>
+@inject IFileDialogs Dialogs
+
+<PageTitle>Reports · TinapayanSMS</PageTitle>
+
+@* The Reports screen: the period, then the sales confirmed or completed in it, by the day each order was taken: by day
+   with their VAT breakdown, by customer, by product, or the Senior Citizen and PWD sales book. Export writes all four
+   into a workbook. *@
+<div class="card-wrap">
+    <section class="card report-card">
+        <h2 class="section-header">Sales</h2>
+        <div class="report-strip">
+            <label class="form-label" for="report-from">From</label>
+            <div class="report-date">
+                <SfDatePicker ID="report-from" TValue="DateTime?" Value="State!.From.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.From = DateOnly.FromDateTime(day); }" Format="ddd d MMM yyyy" />
+            </div>
+            <label class="form-label" for="report-to">To</label>
+            <div class="report-date">
+                <SfDatePicker ID="report-to" TValue="DateTime?" Value="State!.To.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.To = DateOnly.FromDateTime(day); }" Format="ddd d MMM yyyy" />
+            </div>
+            <CommandButton Command="State!.RunCommand" Icon="AppIcon.Refresh" Label="Run" Primary="true" Tooltip="Reads the period's sales again." />
+            <CommandButton Command="State!.TodayCommand" Label="Today" />
+            <CommandButton Command="State!.ThisMonthCommand" Label="This Month" />
+            <CommandButton Command="State!.LastMonthCommand" Label="Last Month" />
+            <div class="report-kind">
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <PickField ID="report-kind" TItem="Choice<ReportKind>" Items="ReportsState.Kinds" TextOf="k => k.Text"
+                               Value="ReportsState.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
+                </CascadingValue>
+            </div>
+            <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel: the four tables, a sheet each." />
+        </div>
+
+        <div class="report-table">
+            @switch (State!.Kind)
+            {
+                case ReportKind.Daily:
+                    <table class="sheet-table">
+                        <thead>
+                            <tr>
+                                <th>Day</th><th class="col-number">Orders</th><th class="col-number">Gross</th><th class="col-number">Discounts</th>
+                                <th class="col-number">SC/PWD</th><th class="col-number">VATable Sales</th><th class="col-number">VAT</th>
+                                <th class="col-number">VAT-Exempt</th><th class="col-number">Zero-Rated</th><th class="col-number">Total</th>
+                                <th class="col-number">Withholding</th><th class="col-number">Amount Due</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var day in State!.Report.Days)
+                            {
+                                <tr @key="day.Day">@DayCells(SalesOrderText.DayText(day.Day), day)</tr>
+                            }
+                        </tbody>
+                        @if (State!.Report.Days.Count > 0)
+                        {
+                            <tfoot><tr>@DayCells("Total", State!.Report.Total)</tr></tfoot>
+                        }
+                    </table>
+                    break;
+                case ReportKind.Customers:
+                    <table class="sheet-table">
+                        <thead>
+                            <tr><th>Customer</th><th class="col-number">Orders</th><th class="col-number">Total</th><th class="col-number">Withholding</th><th class="col-number">Amount Due</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var customer in State!.Report.Customers)
+                            {
+                                <tr @key="customer.CustomerId">
+                                    <td>@customer.Customer</td><td class="cell-number">@customer.Orders</td><td class="cell-number">@Money(customer.Total)</td>
+                                    <td class="cell-number">@Money(customer.WithholdingTax)</td><td class="cell-number">@Money(customer.AmountDue)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    break;
+                case ReportKind.Products:
+                    <table class="sheet-table">
+                        <thead>
+                            <tr><th>Code</th><th>Product</th><th class="col-number">Quantity</th><th>Unit</th><th class="col-number">Gross</th><th class="col-number">Discounts</th><th class="col-number">Amount</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in State!.Report.Products)
+                            {
+                                <tr @key="product.ProductId">
+                                    <td>@product.Code</td><td>@product.Product</td>
+                                    <td class="cell-number">@product.Quantity.ToString("#,0.##", System.Globalization.CultureInfo.CurrentCulture)</td><td>@product.Unit</td>
+                                    <td class="cell-number">@Money(product.Gross)</td><td class="cell-number">@Money(product.Discounts)</td><td class="cell-number">@Money(product.Amount)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    break;
+                default:
+                    <table class="sheet-table">
+                        <thead>
+                            <tr><th>Day</th><th>Order</th><th>Card</th><th>Name</th><th>ID Number</th><th class="col-number">Gross</th><th class="col-number">Less VAT</th><th class="col-number">Discount</th><th class="col-number">Net</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in State!.Report.ScPwdSales)
+                            {
+                                <tr @key="sale.OrderNumber">
+                                    <td>@SalesOrderText.DayText(sale.Day)</td><td>@sale.OrderNumber</td><td>@sale.Kind</td><td>@sale.Name</td><td>@sale.IdNumber</td>
+                                    <td class="cell-number">@Money(sale.Gross)</td><td class="cell-number">@Money(sale.LessVat)</td><td class="cell-number">@Money(sale.Discount)</td><td class="cell-number">@Money(sale.Net)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    break;
+            }
+            @if (IsEmpty)
+            {
+                <p class="caption">No sales confirmed or completed from @SalesOrderText.DayText(State!.Report.From) to @SalesOrderText.DayText(State!.Report.To).</p>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input}.xlsx", ExcelWorkbook.Kind, SalesWorkbook.Of(State!.Report)))));
+    }
+
+    private bool IsEmpty => State!.Kind switch
+    {
+        ReportKind.Daily => State!.Report.Days.Count == 0,
+        ReportKind.Customers => State!.Report.Customers.Count == 0,
+        ReportKind.Products => State!.Report.Products.Count == 0,
+        _ => State!.Report.ScPwdSales.Count == 0,
+    };
+
+    private static string Money(decimal amount) => SalesOrderText.Money(amount);
+
+    private static RenderFragment DayCells(string day, DailySalesRow row) => __builder =>
+    {
+        <td>@day</td>
+        <td class="cell-number">@row.Orders</td>
+        <td class="cell-number">@Money(row.Gross)</td>
+        <td class="cell-number">@Money(row.Discounts)</td>
+        <td class="cell-number">@Money(row.ScPwd)</td>
+        <td class="cell-number">@Money(row.VatableSales)</td>
+        <td class="cell-number">@Money(row.Vat)</td>
+        <td class="cell-number">@Money(row.VatExemptSales)</td>
+        <td class="cell-number">@Money(row.ZeroRatedSales)</td>
+        <td class="cell-number">@Money(row.Total)</td>
+        <td class="cell-number">@Money(row.WithholdingTax)</td>
+        <td class="cell-number">@Money(row.AmountDue)</td>
+    };
+}

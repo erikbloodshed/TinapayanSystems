@@ -1,0 +1,257 @@
+# TinapayanSMS — User Manual
+
+TinapayanSMS is Tinapayan Festival Bakeshoppe's sales order app. It keeps the shop's **customers**, with the prices each one pays, its **products**, and the **sales orders** taken for them, with VAT, discounts, the Senior Citizen and PWD discount and the withholding tax worked out as Philippine rules have them. Its **reports** total the sales by day, customer and product. A confirmed order goes on to Production in **TinapayanBMS**, which takes it into its Order Register over the shop's network.
+
+## Contents
+
+1. [Key ideas](#1-key-ideas)
+2. [Getting around the app](#2-getting-around-the-app)
+3. [First-time setup](#3-first-time-setup)
+4. [Settings](#4-settings)
+5. [Customers](#5-customers)
+6. [Products](#6-products)
+7. [Sales Orders](#7-sales-orders)
+8. [How an order is worked out](#8-how-an-order-is-worked-out)
+9. [Reports](#9-reports)
+10. [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms)
+11. [Vim keys](#11-vim-keys)
+12. [Troubleshooting](#12-troubleshooting)
+
+---
+
+## 1. Key ideas
+
+- **Customer**: a business or a person the shop sells to. A customer carries what every order of theirs starts with: how VAT applies to them, the withholding tax they deduct, their payment terms, their address, and, for a Senior Citizen or a person with a disability, their card. A customer can have **their own prices** for some products.
+- **Product**: something the shop sells, with its list price **including VAT** (12%) when it's VATable. A product Production makes names its **TinapayanRMS product**, so TinapayanBMS knows what to make.
+- **Sales order (SO)**: what a customer ordered, for a day. It's a **draft** until it's **confirmed**; confirming gives it its number, *SO-2026-0001*, fixes it, and sends it on to Production. A confirmed order is later **completed** (picked up or delivered) or **cancelled** (with the reason, and kept on record).
+- **Every figure is to the centavo**, each line worked out on its own and the order's totals their sums, so the lines always add up to the totals.
+
+## 2. Getting around the app
+
+### The main window
+
+- **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanSMS opens on the PC at a time: opening it again brings the window that's open to the front.
+- **The title bar**, along the top, has the shop's name on the left. On the right are **Find**, **Lock**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag it by any empty part to move the window, and double-click it to make the window fill the screen.
+- **The activity bar**, the strip of icons down the left edge, opens the screens: **Sales Orders**, **Customers**, **Products** and **Reports**, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. TinapayanSMS opens on **Sales Orders**.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and records you've shown, like a web browser.
+- **Find** (the magnifier, or **Ctrl+K** from anywhere) looks up a customer or product by name or code, or a sales order by its number or customer, and opens it on its screen. Every word you type has to be in the name, in any order. **Up** and **Down** pick one, **Enter** opens it, **Esc** closes Find.
+- **Closing the window** closes the app, asking first about any tab with changes you haven't saved.
+
+### Lists and tabs
+
+Customers, Products and Sales Orders each show a **list** on the left, in folders, and the record you pick in a **tab** on the right.
+
+- **Click** a record to show it in the *preview* tab, which the next click reuses. **Double-click** it, or change something in it, to keep its tab open.
+- **New** (the + over the list) opens a new record in a tab of its own.
+- **Save** (**Ctrl+S**) saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
+- A tab with changes not yet saved shows a dot. Closing it asks first.
+- **Search**, over the list, narrows it to the records whose name has every word typed.
+- If someone saved the same record on another PC after you opened it, your Save is refused and says so: your changes stay on the screen. Note them, close the tab, open it again, and make them again.
+
+### Signing in and locking
+
+The app has one password, for whoever uses it.
+
+- **When the app opens** it asks for the password before it shows anything else. The very first time it asks you to **set** one: type it in both boxes, at least 6 characters.
+- **Lock** (the padlock at the top right) covers the window with the password box at once. Everything stays as you left it underneath, unsaved changes included.
+- **The window locks itself** after 15 minutes without a key press, click or mouse movement. Change the time, or turn it off, in [Settings → Security](#security).
+- After five wrong passwords in a row, the next try has to wait 30 seconds.
+
+### What an update does
+
+The first time a new version opens, it takes a backup (listed in **Settings → Database** as **Before update**), then brings the data up to the new version, in a few seconds. If several PCs share the data, update them all: a PC still on the older version won't open on data a newer one updated, and says so.
+
+## 3. First-time setup
+
+1. **Install TinapayanSMS** on each PC from its installer, `TinapayanSMS-<version>-x64.msi`. Its **Database** page asks for the **Database server** (keep **localhost** on the PC that holds the data; on the others, type its name) and the **Database name** (keep **tinapayansms**). On the PC that holds the data, also tick **Sales Order API** on its features page if TinapayanBMS is to take the orders. The installer puts the scripts named below in `C:\Program Files\TinapayanSMS\Scripts`, each run as `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\<script>"`.
+2. **Set up PostgreSQL for TinapayanSMS once**, on the PC that holds the data: whoever looks after the shop's computers runs `Setup-Database.ps1`, as the Windows user who'll use the app.
+3. **Open TinapayanSMS** and set the app's password.
+4. **Check the rates** in **Settings → Sales**: VAT 12% and the Senior Citizen and PWD discount 20%, unless the law changes.
+5. **Add the products** on the **Products** screen, then **the customers** on the **Customers** screen, with the prices that differ from the list.
+6. **More than one PC?** All of them share one database. On the PC that holds it, in an administrator PowerShell: `Setup-Network.ps1 -Server`. On each other PC: `Setup-Network.ps1 -Client -ServerHost` and that PC's name.
+7. **Sending the orders to Production**: see [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms).
+
+## 4. Settings
+
+The gear at the bottom of the activity bar opens **Settings**, with a tab for each part: **Sales**, **Keyboard**, **Printing**, **Security** and **Database**. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+
+### Sales
+
+- **VAT Rate %**: the VAT in the price of a VATable product, 12% by default.
+- **SC/PWD Discount %**: a Senior Citizen's or PWD's discount, 20% by default.
+
+A new sales order starts with these. An order keeps the rates it was made with, so changing them here changes no order already saved. Press **Save**.
+
+### Keyboard
+
+Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)).
+
+### Printing
+
+The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each. Printing a sales order is still to come.
+
+### Security
+
+- **Password**: type the **Current Password**, then the new one twice, and press **Change Password**.
+- **Auto-Lock**: **Lock After (Minutes)**, 1 to 240, or **0** to lock only when you press **Lock**.
+
+### Database
+
+Backups of all of the app's data: the customers, the products, every sales order, the settings and the password.
+
+- The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it.
+- **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only.
+- Once a week the app proves the newest backup by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
+- **Back Up Now** takes one at once. **Copy To…** saves a copy of the one picked where you choose. **Restore** puts the one picked back in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
+
+## 5. Customers
+
+The list shows the customers in folders by kind (**Business**, **Individual**), with their code.
+
+- **Code** and **Name**: each unique. The code is your own short one, such as *C-0001*.
+- **Kind**: **Business** or **Individual**.
+- **TIN**, **Business Style**, **Address**, **Contact Person**, **Phone**, **Email**: printed on their orders and invoices. The address is where a delivery goes unless the order says otherwise.
+- **VAT**: **Regular** (prices include VAT), **Zero-rated** (an exporter or PEZA-registered buyer: sales without VAT, recorded as zero-rated) or **Exempt** (a VAT-exempt buyer: sales without VAT, recorded as VAT-exempt).
+- **Withholding Tax %**: the expanded withholding tax they deduct as a withholding agent, usually **1** for goods, 0 if they deduct none. At most 15.
+- **Payment Terms (Days)**: 0 for cash on delivery, 30 for 30 days.
+- **Credit Limit**: when set, an order whose amount due is over it is flagged, not refused.
+- **Senior Citizen or PWD card**: for an individual who has one, the **Card** (Senior Citizen or PWD) and its **ID Number**. Their orders mark their lines for the discount at once.
+- **Their prices**: pick a product and its price (with VAT, as the list price is), and press **Add**. Their orders price that product at this, instead of the list price. **Remove** takes it away.
+- **Active**: only active customers are offered on a new order. A customer with orders can't be deleted: clear **Active** instead.
+
+## 6. Products
+
+The list shows the products in folders by their **Category**.
+
+- **Code** and **Name**: each unique. The code is your own short one, such as *PAN-001*.
+- **Category**: the folder it's listed in, such as *Breads* or *Pastries*.
+- **Unit**: how it's sold, such as *pc*, *box* or *dozen*.
+- **List Price**: the price for anyone without a price of their own, **including VAT** when it's VATable.
+- **Vatable**: ticked for a product sold with VAT. Clear it for one that isn't (it's then VAT-exempt sales to anyone).
+- **TinapayanRMS Product**: the product's number in TinapayanRMS, for one Production makes. TinapayanBMS makes the order's lines that have one; a product without one (a drink bought in, say) is noted on the order for Production but not made.
+- **Active**: only active products are offered on a new order. A product on an order can't be deleted: clear **Active** instead.
+
+## 7. Sales Orders
+
+The list shows the orders in a folder for each day they were taken, newest first, each with its number, customer, total and where it is. **Show**, over the list, picks which: **Open** (drafts and confirmed, as it starts), **Drafts**, **Confirmed**, **Completed**, **Cancelled** or **All**.
+
+### Taking an order
+
+1. Press **New** (+). The order is dated today, needed tomorrow.
+2. Pick the **Customer**. Their VAT, withholding tax, terms, address and card come with them, and any lines already on the order are priced at their prices.
+3. Set **Needed On** and, if it matters, **Needed At**; **Pickup or Delivery**, and for a delivery, **Deliver To**; **Their Reference** (their PO number, say).
+4. Add the products: pick one, type the quantity, and press **Add**. It comes at the customer's price; adding a product already on the order adds to its line. Change a line's quantity, price or **Discount %** in the table, or remove it.
+5. **Save** keeps it as a **draft**, which can still be changed or deleted.
+6. **Confirm** saves it as confirmed: it takes its number, *SO-2026-0001*, and it's fixed from then on (only its **Notes** can change). A confirmed order is what TinapayanBMS takes for Production.
+
+### Discounts and taxes
+
+- **Discount %** on a line takes that off the line's price. **Order Discount %** takes that off every line, after the line's own: 10% then 5% is 14.5% in all.
+- **Senior Citizen or PWD**: tick **SC/PWD** on each line that's for their own use. The order needs the **Card**, the **Name** on it and its **ID Number** (they come from the customer when the customer has one). Those lines are VAT-exempt, then the SC/PWD discount (20%) is taken off the price without VAT. Such a line takes no other discount: the law gives the higher of the two, not both, and the order warns if one has.
+- **VAT Rate %** and **Withholding Tax %** come from Settings and the customer, and can be changed on the order: for a customer who deducts withholding on this order only, say.
+
+### The totals
+
+The card under the lines shows what the order comes to, as an invoice shows it:
+
+| Line | What it is |
+|---|---|
+| **Gross** | Every line's quantity times its price, with VAT |
+| **Less discounts** | The lines' and the order's discounts |
+| **Less VAT (SC/PWD)** | The VAT the Senior Citizen's or PWD's lines don't pay |
+| **Less SC/PWD discount** | Their 20% |
+| **Total** | What the order sells for |
+| **Less withholding tax** | The customer's withholding, on the sale net of VAT |
+| **Amount Due** | What they pay |
+
+Beside it, the total split as the BIR asks for it: **VATable sales**, **VAT**, **VAT-exempt sales** and **Zero-rated sales**.
+
+### Warnings
+
+Over the fields, in amber, the order says what's worth a second look without refusing it: a customer no longer active, an order whose amount due is over the customer's credit limit, a Senior Citizen's or PWD's line with a discount of its own.
+
+### After it's confirmed
+
+- **Complete** when it's been picked up or delivered.
+- **Cancel Order** asks the reason, and cancels it. It stays on record with its reason. If TinapayanBMS took it already, it hears of the cancellation at its next sync.
+- **Delete** deletes a draft, after asking. A confirmed order can't be deleted, only cancelled.
+- **Copy to New** starts a new draft with this order's customer and products, dated today: for a customer who orders the same again.
+
+## 8. How an order is worked out
+
+For each line, to the centavo, rounding half away from zero:
+
+1. **Gross** = quantity × price (with VAT).
+2. **Discount** = gross × (line's discount, then the order's).
+3. For a **Senior Citizen's or PWD's** line instead: no discount; **less VAT** = gross − gross ÷ 1.12, and the **SC/PWD discount** = 20% of the gross without VAT.
+4. **Amount** = gross − discount − less VAT − SC/PWD discount.
+5. The amount is split: for a VATable product and a Regular buyer, **VATable** = amount ÷ 1.12 and **VAT** = the rest; for an Exempt buyer, a product that isn't VATable or an SC/PWD line, **VAT-exempt** = the amount (without VAT); for a Zero-rated buyer, **zero-rated** = the amount without VAT.
+
+For the order: the totals are the lines' sums; **withholding tax** = the order's rate × the sale net of VAT, the SC/PWD lines aside; **amount due** = total − withholding.
+
+Take 100 pieces of Pandesal at ₱5.00 for a business at 1% withholding: gross ₱500.00; VATable ₱446.43 and VAT ₱53.57; withholding ₱4.46; amount due ₱495.54.
+
+## 9. Reports
+
+Pick the dates, **From** and **To** (or **Today**, **This Month**, **Last Month**), and the report, then press **Run**. Only confirmed and completed orders count; drafts and cancelled orders don't.
+
+- **By Day**: each day's orders, gross, discounts, VAT, total, withholding and amount due.
+- **By Customer**: the same, by customer, most first.
+- **By Product**: each product's quantity and sales.
+- **Senior Citizen & PWD**: each SC/PWD sale with the card's name and ID number, the VAT it didn't pay and its discount, as the BIR's sales book for them asks.
+
+**Export to Excel** saves all four for the dates, each on a sheet of its own.
+
+## 10. Sending orders to TinapayanBMS
+
+TinapayanBMS takes the confirmed sales orders into its Order Register itself, through TinapayanSMS's **Sales Order API**, a small program on the PC that holds TinapayanSMS's data. Nothing is sent by hand.
+
+1. **On the PC that holds the data**, whoever looks after the shop's computers sets the Sales Order API up, once:
+   1. Install TinapayanSMS's MSI with **Sales Order API** ticked on its features page. If TinapayanSMS is already installed, open **Settings → Apps → TinapayanSMS → Modify** and tick it there. It needs the ASP.NET Core Runtime 11 (x64), which the installer says where to get if it's missing. It runs as a Windows service, *TinapayanSMS Sales Order API*, which starts with the PC.
+   2. In an administrator PowerShell, make the database account it reads with, one that can only read:
+      `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\New-DatabaseReader.ps1"`
+   3. Then give the service its key and that account:
+      `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Setup-SalesOrderApi.ps1" -ReadOnlyUser tinapayansms_reader`
+      It shows the address and a new key for TinapayanBMS. Run it again any time: it keeps the key.
+2. **In TinapayanBMS**, on each PC that should take the orders, open **Settings → Sales Order API**, type the address, `http://` and that PC's name and `:5291`, and the key, then press **Save and Test**.
+
+Later versions of the MSI update the Sales Order API with the app, and keep its key. To take it off the PC, run `Uninstall-SalesOrderApi.ps1` from the same folder.
+
+From then on, each TinapayanBMS sync (at the start, every 30 minutes, and its **Sync** button) takes the orders confirmed or cancelled since the last one:
+
+- A **confirmed** order comes as a Sales Order from the store **TinapayanSMS**, by its number, for Production to check and accept as usual. Only its lines with a TinapayanRMS product come; the others are named in its notes.
+- An order **cancelled** before Production accepted it is marked not accepted, with your reason.
+- An order cancelled **after** Production accepted it is left alone, and TinapayanBMS says so for someone to deal with by hand.
+- Drafts never go; a completed order needs nothing more from Production.
+
+## 11. Vim keys
+
+With **Vim keys** ticked in Settings → Keyboard, the keyboard moves round the app: **j**/**k** down and up, **h**/**l** left and right, **gg**/**G** the first and last row, **gt**/**gT** the next and previous screen, **H**/**L** Back and Forward, **/** the list's search, **f** labels to click by, **i** to type, **Esc** to stop, **u** undo, **Ctrl+R** redo. **?** shows every key.
+
+Type **:** and a command, then **Enter**:
+
+| Command | What it does |
+|---|---|
+| **:w** | Saves the tab showing |
+| **:new** | Starts a new one on the screen showing |
+| **:delete** | Deletes the one open, asking first |
+| **:e** and a name | Opens the one with that name from the screen's list |
+| **:orders**, **:customers**, **:products**, **:reports** | Shows that screen |
+| **:settings** | Opens Settings |
+| **:help** | Lists every key and command |
+
+## 12. Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| "Pick the customer the order is for." | Pick one in **Customer** before saving. |
+| "That customer is no longer there" | Someone deleted the customer on another PC. Pick another. |
+| A customer or product isn't offered on a new order | It isn't **Active**. Tick it on its screen. |
+| "… has an order, so they stay" | Clear **Active** instead, so they're no longer offered. |
+| "Someone else saved … after you opened it" | See [Lists and tabs](#lists-and-tabs). |
+| A confirmed order can't be changed | It's fixed once confirmed. Cancel it with the reason, then **Copy to New** and confirm the copy. |
+| TinapayanBMS says it couldn't reach TinapayanSMS | Check that the PC holding TinapayanSMS's data is on and the Sales Order API service is running there, then the address and key in TinapayanBMS's Settings → Sales Order API. |
+| TinapayanBMS says "TinapayanSMS didn't accept this PC" | The key in TinapayanBMS differs from the Sales Order API's, or it has none yet. Run `Setup-SalesOrderApi.ps1` again on the PC holding the data: it shows how to copy the key. |
+| `Setup-SalesOrderApi.ps1` says the service isn't working | Its log is in `C:\ProgramData\TinapayanSMS\SalesOrderApi\logs`. If it says the password failed, run `New-DatabaseReader.ps1`, then `Setup-SalesOrderApi.ps1` again. |
+| "Couldn't reach the database" | Check that PostgreSQL is running on the PC that holds the data. On another PC, run `Setup-Network.ps1 -Client` again, from `C:\Program Files\TinapayanSMS\Scripts`. |
+| The password is forgotten | On the PC that holds the database, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Reset-Password.ps1"`. The app then asks for a new one. |

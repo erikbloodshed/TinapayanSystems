@@ -1,0 +1,130 @@
+@using TinapayanSMS.Domain.Enums
+@inherits FormBase<CustomerForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Customers view: who the customer is, how they're taxed and paid, a Senior Citizen's or PWD's card, and
+   their own prices, which a sales order for them starts with in place of the products' list prices. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the customer. Ctrl+S." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the customer, after asking. One with sales orders can't be: untick Active instead." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="order-fields">
+            <FormRow Label="Code" For="customer-code">
+                <TextField ID="customer-code" @bind-Value="State!.Code" Tooltip="A short code of your own, unique: C-0001." />
+            </FormRow>
+            <FormRow Label="Name" For="customer-name">
+                <TextField ID="customer-name" @bind-Value="State!.Name" Placeholder="As it goes on the invoice" />
+            </FormRow>
+            <FormRow Label="Kind" For="customer-kind">
+                <PickField ID="customer-kind" TItem="Choice<CustomerKind>" Items="CustomerText.Kinds" TextOf="k => k.Text"
+                           Value="CustomerText.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
+            </FormRow>
+            <FormRow Label="TIN" For="customer-tin">
+                <TextField ID="customer-tin" @bind-Value="State!.Tin" Placeholder="000-000-000-00000" />
+            </FormRow>
+            <FormRow Label="Business Style" For="customer-style">
+                <TextField ID="customer-style" @bind-Value="State!.BusinessStyle" Placeholder="The trade name, if not the name" />
+            </FormRow>
+            <FormRow Label="Address" For="customer-address">
+                <TextField ID="customer-address" @bind-Value="State!.Address" Tooltip="Where an order is delivered, unless the order says otherwise." />
+            </FormRow>
+            <FormRow Label="Contact Person" For="customer-contact">
+                <TextField ID="customer-contact" @bind-Value="State!.ContactPerson" />
+            </FormRow>
+            <FormRow Label="Phone" For="customer-phone">
+                <TextField ID="customer-phone" @bind-Value="State!.Phone" />
+            </FormRow>
+            <FormRow Label="Email" For="customer-email">
+                <TextField ID="customer-email" @bind-Value="State!.Email" />
+            </FormRow>
+            <FormRow Label="Notes" For="customer-notes">
+                <TextField ID="customer-notes" @bind-Value="State!.Notes" />
+            </FormRow>
+        </div>
+        <SfCheckBox Label="Active: offered on a new sales order" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Taxes and Terms</h3>
+        <div class="order-fields">
+            <FormRow Label="VAT" For="customer-vat">
+                <PickField ID="customer-vat" TItem="Choice<VatTreatment>" Items="CustomerText.VatTreatments" TextOf="t => t.Text"
+                           Value="CustomerText.VatTreatments.FirstOrDefault(t => t.Value == State!.VatTreatment)" ValueChanged="t => { if (t is not null) State!.VatTreatment = t.Value; }"
+                           Tooltip="Regular: VAT on what's vatable. Zero-rated: a PEZA or other zero-rated buyer. VAT-exempt: an exempt buyer." />
+            </FormRow>
+            <FormRow Label="Withholding Tax %" For="customer-ewt">
+                <NumberField ID="customer-ewt" TValue="decimal" @bind-Value="State!.WithholdingTaxPercent" Format="N2" Min="0" Max="15"
+                             Tooltip="The expanded withholding tax the customer deducts, on the sale net of VAT: 1% for goods from a top withholding agent. 0 for none." />
+            </FormRow>
+            <FormRow Label="Payment Terms (Days)" For="customer-terms">
+                <NumberField ID="customer-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" Tooltip="0 for cash on delivery." />
+            </FormRow>
+            <FormRow Label="Credit Limit" For="customer-credit">
+                <NumberField ID="customer-credit" TValue="decimal?" @bind-Value="State!.CreditLimit" Format="N2" Min="0" Placeholder="None"
+                             Tooltip="A sales order whose amount due is over it says so before it's confirmed." />
+            </FormRow>
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Senior Citizen or PWD</h3>
+        <div class="order-fields">
+            <FormRow Label="Card" For="customer-scpwd">
+                <PickField ID="customer-scpwd" TItem="Choice<ScPwdKind?>" Items="CustomerText.ScPwdKinds" TextOf="k => k.Text"
+                           Value="CustomerText.ScPwdKinds.FirstOrDefault(k => k.Value == State!.ScPwdKind)" ValueChanged="k => { if (k is not null) State!.ScPwdKind = k.Value; }"
+                           Tooltip="A customer who buys for themselves with a Senior Citizen's or PWD's card: their orders take its discount on the lines marked for it." />
+            </FormRow>
+            @if (State!.ScPwdKind is not null)
+            {
+                <FormRow Label="ID Number" For="customer-scpwd-id">
+                    <TextField ID="customer-scpwd-id" @bind-Value="State!.ScPwdIdNumber" Tooltip="The card's number, recorded on each sale it's used for." />
+                </FormRow>
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <h3 class="section-header">Their Prices</h3>
+        <div class="move-strip">
+            <label class="form-label" for="customer-price-product">Product</label>
+            <div class="plan-product">
+                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                    <PickField ID="customer-price-product" TItem="Product" Items="State!.View.ActiveProducts" TextField="Name" @bind-Value="State!.ProductToPrice" Placeholder="Pick a product" />
+                </CascadingValue>
+            </div>
+            <CommandButton Command="State!.AddPriceCommand" Icon="AppIcon.Add" Label="Add" Tooltip="Gives the customer a price of their own for the product, starting at its list price." />
+            <CommandButton Command="State!.RemovePriceCommand" Label="Remove" Tooltip="Takes the picked price off: the customer pays the list price again." />
+        </div>
+        <div class="order-lines">
+            <LineGrid TRow="CustomerPriceRow" Items="State!.Prices" @bind-SelectedItem="State!.SelectedPrice" EmptyText="None: the customer pays the products' list prices.">
+                <Header>
+                    <th>Product</th>
+                    <th class="col-number">List Price</th>
+                    <th class="col-number">Their Price</th>
+                    <th class="col-number">Difference</th>
+                </Header>
+                <Row Context="price">
+                    <td class="cell-text">@price.ProductName</td>
+                    <td class="cell-number">@SalesOrderText.Money(price.ListPrice)</td>
+                    <td><NumberField TValue="decimal" Value="price.Price" ValueChanged="v => price.Price = v" Format="N2" Min="0" CssClass="cell-field" /></td>
+                    <td class="cell-number">@(price.Difference is { } d ? $"{d:+0.0;-0.0;0}%" : "")</td>
+                </Row>
+            </LineGrid>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    // A tick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+}

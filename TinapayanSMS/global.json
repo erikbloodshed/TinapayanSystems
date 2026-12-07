@@ -1,0 +1,13 @@
+{
+  "sdk": {
+    "version": "11.0.100",
+    "allowPrerelease": false,
+    "rollForward": "latestFeature"
+  },
+  "msbuild-sdks": {
+    "WixToolset.Sdk": "5.0.2"
+  },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}

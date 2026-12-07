@@ -1,0 +1,40 @@
+@page "/customers"
+@page "/customers/{Id:int}"
+@page "/customers/new/{Number:int}"
+@inherits RecordViewBase<CustomersState, CustomerForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Customers") · TinapayanSMS</PageTitle>
+
+@* The Customers view: the customers in a folder for businesses and one for individuals, beside a strip of tabs, a
+   customer open in each; under it, the form of the tab showing (CustomerFormView). *@
+<div class="record-screen">
+    <RecordListCard TRecord="Customer" List="State!.List" Title="Customers" SearchPlaceholder="Search names, codes, TINs" NewTooltip="New Customer">
+        <Toolbar>
+            <PickField ID="customers-show" TItem="Choice<bool>" Items="CustomersList.ShowChoices" TextOf="c => c.Text"
+                       Value="CustomersList.ShowChoices.FirstOrDefault(c => c.Value == State!.List.ShowInactive)"
+                       ValueChanged="c => { if (c is not null) State!.List.ShowInactive = c.Value; }"
+                       Tooltip="Which customers show: the active ones, or all of them." />
+        </Toolbar>
+    </RecordListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="CustomerForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Customers open" />
+
+        @if (State!.Form is { } form)
+        {
+            <CustomerFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No customer is open. Pick one in the list, or press New Customer.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "customers";
+}

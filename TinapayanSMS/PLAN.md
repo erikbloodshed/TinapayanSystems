@@ -1,0 +1,80 @@
+# TinapayanSMS — Project Guide & Build Plan
+
+The Sales Order Management System for Tinapayan Festival Bakeshoppe: customers with their own prices, products, sales orders with Philippine VAT, discounts, the Senior Citizen and PWD discount and expanded withholding tax, and reports. Confirmed orders go on to Production in TinapayanBMS over the shop's LAN.
+
+## At a glance
+
+- **What it is**: a Windows desktop app on .NET 11 over PostgreSQL through EF Core, started on 2026-12-07 at the user's request, in a folder of its own beside `../TinapayanRMS` and `../TinapayanBMS`. Its window is a .NET MAUI Blazor Hybrid one with Syncfusion Blazor, built as TinapayanRMS's is; its plumbing (the window, sign-in, the database updating itself, backups, record views with undo, Find, the Vim keys, the MSI and its scripts) was taken from TinapayanBMS, which took it from RMS.
+- **What it keeps**: its own database, `tinapayansms`, shared by every PC running it: the customers and their prices, the products, the sales orders, the sales settings, the print settings and the password.
+- **How BMS gets the orders**: TinapayanBMS **pulls** them from TinapayanSMS's **Sales Order API** (`src/TinapayanSMS.SalesOrderApi`), a read-only HTTP API on port 5291, as TinapayanBMS already pulls recipes from TinapayanRMS's Recipe API on 5290. SMS never calls BMS.
+- **Status**: the core and the link to BMS are done (2026-12-07). What comes next is in Open items.
+
+## Decisions
+
+The user's request (2026-12-07): "Using TinapayanRMS as project reference, let's create a Sales Order Management System, this project will supplement the project TinapayanBMS and will be able to communicate with it via LAN. Some preliminary features are Customer Management, Product Management, Reports. Additional features such as prices applied by customer, entering of SO with corresponding taxes and discounts such as senior and/or withholding taxes."
+
+Their choices, over the alternatives offered:
+
+- **The link: an SMS API that BMS pulls from**, over SMS pushing orders into BMS, or the two apps sharing a database. As RMS's Recipe API: read-only, a key over the LAN, this PC only without one. BMS takes each confirmed order into its Order Register as a Sales Order, from a store named TinapayanSMS.
+- **Products: SMS's own catalog**, with an optional TinapayanRMS product id per product (what Production makes it as), over reading RMS's products. A product with no RMS id is sold but not made (a drink bought in).
+- **Taxes, the defaults offered**:
+  - prices include 12% VAT (a product can be non-VATable);
+  - a Senior Citizen's or PWD's line is VAT-exempt, then 20% off the price without VAT, on the lines marked only, with the card's kind, name and ID number on the order; it takes no other discount;
+  - expanded withholding tax is the customer's rate (1% for goods, at most 15%) on the sale net of VAT, deducted from the amount due, not from the sale, and editable on the order;
+  - a % discount per line, and one for the order, taken one after the other;
+  - a customer's VAT treatment: Regular, Zero-rated or Exempt.
+- **Scope: the core with RMS's shell**: the MAUI Blazor Hybrid window, sign-in, the database migrating itself and backups; Customers, Products, Sales Orders, Reports and the LAN API. The MSI, CI, the Vim keys and printing came with the shell and build, but were left for later to finish for SMS.
+
+Decisions made in the build:
+
+- **An order is fixed once confirmed** (but its notes); a mistake is a cancellation with its reason and a copy. So what BMS took never changes under it but by a cancellation.
+- **Numbers on confirming**, `SO-YYYY-####` from `form_series` under `SELECT … FOR UPDATE`, so drafts take none and the numbers run without gaps.
+- **Every figure to the centavo per line**, half away from zero, the order's totals their sums: the lines add up exactly, as an invoice must.
+- **An order keeps its own copy** of its rates, prices and figures, and of its customer's name, TIN and address and each product's code, name and RMS id, so a later change elsewhere changes no saved order.
+- **BMS keeps where it got to per PC** (its view state), and asks again from 5 minutes before, upserting by SO number, since two PCs can commit out of order. An order BMS has answered is never changed by a later change in SMS; BMS names it for a person instead.
+
+## Tech stack
+
+- .NET 11 (SDK 11.0.100 in `global.json`), C#, MAUI Blazor Hybrid (Windows), Syncfusion Blazor 35.2.12 (Fluent 2, recoloured to Catppuccin Latte Sky).
+- EF Core 11 with Npgsql, snake_case names, a compiled model; PostgreSQL 19 locally.
+- ASP.NET Core minimal APIs for the Sales Order API, as a Windows service.
+- Serilog, TUnit, AwesomeAssertions, Respawn, bUnit, Playwright (headless Edge).
+
+## Solution structure
+
+See the developer manual's "The solution", whose References column `LayerTests` holds the projects to. In short: `Domain`, `ApplicationCore`, `Infrastructure`, `SalesOrderApi` (on Infrastructure only, nothing of the screens), `Presentation`, `Components`, `Maui`; a test project for each but Domain and Maui, `SalesOrderApi.Tests` and `PageScripts.Tests` among them, and `Tests.Common`.
+
+## Domain model
+
+- **Customer**: code and name (each unique), kind (Business, Individual), TIN, business style, address, contact person, phone, email, VAT treatment (Regular, ZeroRated, Exempt), withholding tax % (0–15), payment terms (days), credit limit, SC/PWD card (kind and ID number), active, notes; **CustomerPrice**: one price per product, with VAT as the list price is.
+- **Product**: code and name (each unique), category (its folder), unit, list price (with VAT when VATable), VATable, active, TinapayanRMS product id, notes.
+- **SalesOrder**: number (null while a draft), status (Draft, Confirmed, Completed, Cancelled), order date, needed on and at, fulfillment (Pickup, Delivery) and delivery address, the customer (id and a snapshot of name, TIN, address), their reference, the VAT treatment and rates (VAT %, SC/PWD %, EWT %, order discount %), the SC/PWD card (kind, name, ID number), payment terms, notes, the stamps (created, changed, confirmed, completed, cancelled with its reason), the totals (gross, discount, less VAT, SC/PWD discount, total, VATable, VAT, exempt, zero-rated, withholding, amount due), version (`xmin`); **SalesOrderLine**: sort order, the product (id and a snapshot of code, name, unit, VATable, RMS id), quantity, unit price, discount %, SC/PWD, amount.
+- **SalesSettings** (one row): VAT % (12) and SC/PWD discount % (20), which a new order starts from.
+- **FormSeries**: the next number of each series and year (`SO`).
+- **AccessSettings**, **PrintSettings**: TinapayanBMS's.
+
+## Application architecture
+
+As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` classes in ApplicationCore, a repository per aggregate making its own short-lived context, screen states in Presentation as RMS has them, and `ServiceRegistration` the composition root. `SalesOrderRules` is the only place an order is worked out; the repository works it out again as it saves.
+
+## Build plan
+
+### Log
+
+- **2026-12-07: the core.** The solution made from TinapayanBMS's shell, its BMS screens taken out; the domain model, migration and compiled model; `SalesOrderRules` with its tests; Customers, Products, Sales Orders, Reports and Settings → Sales; the shop's test data (`AddShopAsync`).
+- **2026-12-07: the link to TinapayanBMS.** The Sales Order API (status, sales orders changed since, one by number, products), read-only, with the key, and its tests; in TinapayanBMS, `SmsOrderClient`, `SmsOrderImport` run by its sync, and Settings → Sales Order API, with their tests.
+- **2026-12-07: the Sales Order API in the MSI**, as TinapayanRMS's Recipe API is: an optional feature installing it as the Windows service `TinapayanSMSSalesOrderApi` with its firewall rule; `Setup-SalesOrderApi.ps1`, `New-DatabaseReader.ps1` and `Uninstall-SalesOrderApi.ps1`; the administrator's scripts in `Program Files\TinapayanSMS\Scripts`. Also fixed: `Undo-Update.ps1` named TinapayanBMS's upgrade code, so its `-Msi` would have uninstalled TinapayanBMS; and the MSI's description and shortcuts carried BMS's.
+
+### Open items
+
+- **Printing a sales order** (and an invoice): the print settings and the page printer are in place; the printout isn't.
+- **An install of the MSI on a PC, end to end**: built and its tables checked, but not yet installed with the Sales Order API ticked and set up by `Setup-SalesOrderApi.ps1`.
+- **CI**: `.github/` came from BMS; the repository has no commit yet.
+- **The Vim keys' `:print`**, once there's something to print.
+- **Payments and balances**: what a customer has paid against their orders, and a credit limit checked against what's owed rather than one order.
+- **The reports as Syncfusion grids**, and BMS's leftover styles pruned from `app.css`.
+- **Several prices per customer**, by date or quantity, if the shop needs them.
+
+## Conventions
+
+As TinapayanRMS's and TinapayanBMS's (CLAUDE.md has them): migrations only from `dotnet ef migrations add`; the compiled model regenerated after a model change; decimals never from a double, and every rounding naming its `MidpointRounding`; a screen state at most 6 constructor dependencies and a Presentation file at most 700 lines; a change users can see updates the user manual, and one to what the developer manual describes updates it.

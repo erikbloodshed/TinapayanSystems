@@ -1,0 +1,114 @@
+using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.Domain.Entities;
+using TinapayanSMS.Presentation.Shared;
+using TinapayanSMS.Presentation.Trees;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanSMS.Presentation.Products;
+
+/// <summary>
+/// The Products view: the products in folders by category (<see cref="List"/>), beside a strip of tabs, each a product's
+/// form (<see cref="ProductForm"/>). As TinapayanRMS's record views.
+/// </summary>
+public sealed class ProductsState : RecordViewState<ProductForm>, IFolderedListHost<Product>
+{
+    private readonly IProductRepository _products;
+    private readonly ILogger _logger;
+
+    public ProductsState(IProductRepository products, ILogger logger)
+        : base(logger)
+    {
+        _products = products;
+        _logger = logger;
+        List = new ProductsList(this);
+        LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
+        NewCommand = ScreenCommand.Of(() => OpenDraft(form => form.StartNew()));
+
+        // The view opens on a blank form in its preview tab, as TinapayanRMS's record views do.
+        Show(AddTab(isPreview: true));
+    }
+
+    public ProductsList List { get; }
+
+    public override ScreenCommand LoadCommand { get; }
+
+    public override ScreenCommand NewCommand { get; }
+
+    private IReadOnlyList<string> _categories = [];
+
+    /// <summary>The categories the products are in, by name: offered as a product's category is typed.</summary>
+    public IReadOnlyList<string> Categories
+    {
+        get => _categories;
+        private set => RaiseAndSetIfChanged(ref _categories, value);
+    }
+
+    protected override RecordList ViewList => List;
+
+    protected override ProductForm NewForm() => new(this, _products, _logger);
+
+    private async Task LoadAsync()
+    {
+        var products = await _products.GetAllAsync(CancellationToken.None);
+        var forms = Tabs.All.Select(tab => tab.Form).ToList();
+        var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
+        RefreshingEach(forms, () =>
+        {
+            ApplyRefresh(() =>
+            {
+                Categories =
+                [
+                    .. products.Select(p => p.Category).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase)
+                        .Order(StringComparer.CurrentCultureIgnoreCase),
+                ];
+                List.TakeRows(products);
+            });
+            foreach (var (form, load) in loads)
+            {
+                form.TakeLoad(load);
+            }
+        });
+        foreach (var (form, load) in loads)
+        {
+            form.EndLoad(load);
+        }
+
+        OpenRecordWaiting();
+    }
+
+    private void OpenFromList(Product product, bool keep = false) => OpenInTab(product.Id, keep, form => form.Pick(product));
+
+    public override void OpenRecord(int id)
+    {
+        RecordToOpen = null;
+        if (!List.Reveal(id))
+        {
+            RecordToOpen = id;
+            return;
+        }
+
+        OpenFromList(List.Rows.First(p => p.Id == id));
+    }
+
+    public override bool OpenByName(string text)
+    {
+        if ((RecordNameMatch.Best(List.Rows, p => p.Name, text) ?? RecordNameMatch.Best(List.Rows, p => p.Code, text)) is not { } product)
+        {
+            return false;
+        }
+
+        OpenRecord(product.Id);
+        return true;
+    }
+
+    internal Task DeleteAsync(int id, string name, ProductForm? asker) =>
+        DeleteRecordAsync(id, asker, $"Delete {name}, with the customers' prices for it? A product on an order can't be deleted: untick Active instead.", () => _products.DeleteAsync(id, CancellationToken.None));
+
+    int? IFolderedListHost<Product>.ShowingRecordId => Form?.EditingId is > 0 and var id ? id : null;
+
+    void IFolderedListHost<Product>.Pick(Product record) => OpenFromList(record);
+
+    void IFolderedListHost<Product>.KeepOpen(Product record) => OpenFromList(record, keep: true);
+
+    void IFolderedListHost<Product>.StartNew() => OpenDraft(form => form.StartNew());
+}

@@ -1,0 +1,66 @@
+@using System.Globalization
+@inject PrintPage PageSetup
+@inject IJSRuntime JS
+
+@* A printout as a document the browser prints: its parts (ChildContent), each a print-sheet that starts a page on paper
+   and that the preview draws as a sheet of paper of its own. Within one, app.js works out the pages each time it's drawn
+   and as it's printed (a heading kept with its table, the part's name and a split table's column headings at the top of
+   each page after its first, "Continued on page n" under a table that goes on), and the browser numbers the pages. The
+   page is Settings → Printing's (PrintPage): the paper's size and margins and the note at each page's foot, for @page;
+   each sheet's size on the screen and the type's; and the height app.js fills each page to. As TinapayanRMS's, its
+   parts BMS's own printouts. *@
+<style>@PageRule</style>
+<div class="print-document @CssClass" style="@SheetStyle" data-page-height="@PageSetup.PrintedArea.Height.ToString("0.##", CultureInfo.InvariantCulture)">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The printout's parts: print-sheets.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>A class of the printout's own, for its print.css rules: print-labels.</summary>
+    [Parameter] public string? CssClass { get; set; }
+
+    // The pages, as printing will break them, each time the document is drawn (app.js). A page going away as it's drawn
+    // has nothing to do.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tinapayan.layOutPrintoutPages");
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+        }
+    }
+
+    private static string Mm(decimal millimetres) => millimetres.ToString("0.##", CultureInfo.InvariantCulture) + "mm";
+
+    // Each sheet on the screen as the paper is, with what's printed at the page's width, and the type's size (print.css).
+    private string SheetStyle =>
+        $"--paper-width: {Mm(PageSetup.Paper.Width)}; --paper-height: {Mm(PageSetup.Paper.Height)}; " +
+        $"--margin-top: {Mm(PageSetup.Margins.Top)}; --margin-side: {Mm(PageSetup.Margins.Side)}; --margin-bottom: {Mm(PageSetup.Margins.Bottom)}; " +
+        $"--printed-height: {Mm(PageSetup.PrintedArea.Height)}; " +
+        $"--type-scale: {PageSetup.TypeScale.ToString("0.##", CultureInfo.InvariantCulture)}";
+
+    // The paper and margins, and the note at the foot of each page, opposite its number (print.css's @bottom-right). It
+    // comes after print.css's @page, so it wins.
+    private string PageRule
+    {
+        get
+        {
+            var rule = $"@page {{ size: {Mm(PageSetup.Paper.Width)} {Mm(PageSetup.Paper.Height)}; " +
+                       $"margin: {Mm(PageSetup.Margins.Top)} {Mm(PageSetup.Margins.Side)} {Mm(PageSetup.Margins.Bottom)}; ";
+            if (PageSetup.Settings.FooterNote is { } note)
+            {
+                rule += $"@bottom-left {{ content: {CssString(note)}; font-family: \"Segoe UI\", sans-serif; font-size: 8.5pt; color: #5c5f77; }} ";
+            }
+
+            return rule + "}";
+        }
+    }
+
+    /// <summary>Text as a quoted CSS string: its quotes and backslashes escaped, and a line break as one.</summary>
+    public static string CssString(string text) =>
+        "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\A ") + "\"";
+}

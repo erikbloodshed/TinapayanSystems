@@ -1,0 +1,109 @@
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.Infrastructure;
+using TinapayanSMS.Infrastructure.Services;
+using TinapayanSMS.Presentation.App;
+using TinapayanSMS.Presentation.Customers;
+using TinapayanSMS.Presentation.Products;
+using TinapayanSMS.Presentation.Reports;
+using TinapayanSMS.Presentation.SalesOrders;
+using TinapayanSMS.Components.Printing;
+using TinapayanSMS.Presentation.Printing;
+using TinapayanSMS.Presentation.Settings;
+using TinapayanSMS.Presentation.Shared;
+using TinapayanSMS.Components.Shared;
+using TinapayanSMS.Components.Vim;
+
+namespace TinapayanSMS.Components;
+
+/// <summary>
+/// The app's services. The screen states are scoped: in Blazor Hybrid a scope is a page the window's web view loads, so a
+/// reload builds every screen afresh. The repositories and services hold nothing but the context factory, so they're
+/// singletons. What only the window can do (its file dialogs, its
+/// title bar's buttons) the MAUI app adds: IFileDialogs and IAppWindow. As TinapayanRMS's.
+/// </summary>
+public static class ServiceRegistration
+{
+    /// <summary>
+    /// The installation.ini the MSI writes beside the app, with the database's name and server its Database page asked
+    /// for, over appsettings.json (InstallationSettings). Here because the app reaches Infrastructure only through this
+    /// project.
+    /// </summary>
+    public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder configuration) =>
+        InstallationSettings.AddInstallationSettings(configuration, AppContext.BaseDirectory);
+
+    /// <param name="viewStateFile">The file the screens' conveniences are kept in for the Windows user (the Vim keys, the backups' second folder).</param>
+    public static IServiceCollection AddTinapayanSMS(this IServiceCollection services, IConfiguration configuration, string viewStateFile)
+    {
+        services.AddTinapayanSMSDatabase(configuration);
+
+        // Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for. The
+        // backups' own folder is one every Windows user on the PC shares (DatabaseBackups.DefaultFolder).
+        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+            provider.GetRequiredService<IDbContextFactory<TinapayanSMSDbContext>>(), DatabaseBackups.DefaultFolder, configuration["Backups:ToolsFolder"]));
+        // The database made ready for this version as the app opens, once, before the sign-in panel reads it and before the
+        // first screen reads it: a backup, and the updates it lacks.
+        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        services.AddSingleton<DatabaseReadiness>();
+
+        services.AddSingleton<IViewStateStore>(_ => new JsonViewStateStore(viewStateFile));
+        services.AddSingleton(Log.Logger);
+
+        services.AddScoped<MainWindowState>();
+        services.AddScoped<SecurityState>();
+        services.AddScoped<QuickFindState>();
+
+        // The record views, and their open forms, every tab's, which the window asks about as it closes (UnsavedChangesGuard).
+        services.AddScoped<SalesOrdersState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SalesOrdersState>());
+        services.AddScoped<CustomersState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<CustomersState>());
+        services.AddScoped<ProductsState>();
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
+        services.AddScoped<ReportsState>();
+        services.AddScoped<PrintPage>();
+        services.AddScoped<PrintingState>();
+        services.AddScoped<SalesSettingsState>();
+        services.AddScoped<PrintPreviews>();
+        services.AddScoped<ScreenLinks>();
+
+        // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
+        // sign-in panel's state is the page's.
+        services.AddSingleton(new AppLock(TimeProvider.System));
+        services.AddScoped<SignInState>();
+
+        // The Vim keys, one for each page: their on or off, the screen on show, and what the command line runs on it.
+        // Ticking Settings → Keyboard's box turns them on in the running app as well as keeping the choice.
+        services.AddScoped<VimKeysState>();
+        services.AddScoped(provider => new KeyboardState(
+            provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
+
+        // What the whole app is told (the banners, a restore), whichever page shows it. A restore replaces everything every
+        // screen holds, so the window starts again (AppStatus.Restored): a forced load of its page builds every screen afresh.
+        services.AddSingleton<AppStatus>();
+
+        // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
+        // and the last problems are kept in the view state.
+        services.AddSingleton<AutomaticBackups>();
+        services.AddScoped(provider => new DatabaseBackupsState(
+            provider.GetRequiredService<IDatabaseBackups>(),
+            message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
+            provider.GetRequiredService<Serilog.ILogger>(),
+            provider.GetRequiredService<AutomaticBackups>()));
+        // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
+        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
+
+        // Started by the MAUI app once it's built, as a web host starts its hosted services.
+        services.AddHostedService<StartupTasks>();
+
+        // The page's hosts: its toasts, its questions, its screens' reloads and the window's close question.
+        services.AddScoped<Notices>();
+        services.AddScoped<Confirmations>();
+        services.AddScoped<Prompts>();
+        services.AddScoped<ScreenReloads>();
+        services.AddScoped<UnsavedChangesGuard>();
+        services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+        return services;
+    }
+}
