@@ -1,5 +1,5 @@
 # What "done" means (CLAUDE.md), checked on GitHub on every push to main and every pull request, as TinapayanRMS's is
-# (its docs/adr/0013): the solution builds with no warnings, every test passes on PostgreSQL 18 (the version the app runs
+# (its docs/adr/0013): the solution builds with no warnings, every test passes on PostgreSQL 19 (the version the app runs
 # on), and the model has no change a migration is missing. A run that fails is fixed before anything else is pushed.
 #
 # GitHub's runners cost nothing for a public repository; a private one spends the account's minutes. Only a push of
@@ -34,7 +34,7 @@ jobs:
       DOTNET_NOLOGO: 'true'
       DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
       # The PostgreSQL the developer's PC runs (EDB's Windows build).
-      POSTGRES_VERSION: '18.7-1'
+      POSTGRES_VERSION: '19.0-3'
 
     # The actions on Node.js 24, the runtime GitHub runs JavaScript actions on: their Node.js 20 majors (v4) are deprecated.
     steps:
@@ -65,16 +65,16 @@ jobs:
         run: dotnet tool install --global dotnet-ef --version 11.0.0
 
       # A server of the job's own, set up as a developer's: the tinapayanbms role, which can create the test databases,
-      # its password in pgpass.conf, and the tools in Program Files\PostgreSQL\18, where the backups look for pg_dump and
+      # its password in pgpass.conf, and the tools in Program Files\PostgreSQL\19, where the backups look for pg_dump and
       # pg_restore, newest version first (the runner has an older PostgreSQL of its own there, its service off).
-      - name: PostgreSQL 18
+      - name: PostgreSQL 19
         run: |
           $ErrorActionPreference = 'Stop'
           $zip = Join-Path $env:RUNNER_TEMP 'pgsql.zip'
           Invoke-WebRequest "https://get.enterprisedb.com/postgresql/postgresql-$env:POSTGRES_VERSION-windows-x64-binaries.zip" -OutFile $zip
           tar -xf $zip -C $env:RUNNER_TEMP
           if ($LASTEXITCODE) { throw "Couldn't unpack PostgreSQL ($LASTEXITCODE)" }
-          $root = 'C:\Program Files\PostgreSQL\18'
+          $root = 'C:\Program Files\PostgreSQL\19'
           if (Test-Path $root) { Remove-Item $root -Recurse -Force }
           Move-Item (Join-Path $env:RUNNER_TEMP 'pgsql') $root
           $bin = Join-Path $root 'bin'

@@ -85,7 +85,7 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 - `scripts/Setup-Database.ps1` (the role and its pgpass line; with `-Backup`, a new PC's data from a backup) and `scripts/Reset-Password.ps1` (clears a forgotten password): TinapayanRMS's.
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
 - `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): TinapayanRMS's.
-- `.github/workflows/build.yml` (GitHub CI on every push to `main` and every pull request: the build with warnings as errors, the missing-migration check and the whole suite, on a runner with its own PostgreSQL 18) and `.github/dependabot.yml` (the weekly updates, grouped as the packages must move): TinapayanRMS's.
+- `.github/workflows/build.yml` (GitHub CI on every push to `main` and every pull request: the build with warnings as errors, the missing-migration check and the whole suite, on a runner with its own PostgreSQL 19) and `.github/dependabot.yml` (the weekly updates, grouped as the packages must move): TinapayanRMS's.
 - `.claude/skills/` (`run-tinapayanbms` for driving the window: TinapayanRMS's driver, on port 9223, with the window on the secondary monitor and the user's view state put back after; Syncfusion's Blazor skills, installed by `apm install` from `apm.yml` and kept out of git) and `.mcp.json` (Syncfusion's Blazor documentation server, `syncfusion-blazor`).
 
 ## 4. Architecture
@@ -268,7 +268,7 @@ TinapayanRMS's, whole (its developer manual, "Vim keys"), off unless each Window
 ## 6. Data access
 
 - **The DbContext** is `TinapayanBMSDbContext`. Every caller, from the app and `dotnet ef` to the tests, goes through `Configure`, which sets up:
-  - PostgreSQL 18 on Npgsql;
+  - PostgreSQL 19 on Npgsql;
   - snake_case names;
   - the ICU `case_insensitive` collation on every string;
   - `numeric(18,4)` for every decimal;
