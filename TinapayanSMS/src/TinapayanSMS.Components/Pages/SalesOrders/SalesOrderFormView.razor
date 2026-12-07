@@ -80,29 +80,17 @@
 
     <section class="card">
         <h3 class="section-header">Products</h3>
-        @if (State!.CanEdit)
-        {
-            <div class="move-strip">
-                <label class="form-label" for="so-product">Product</label>
-                <div class="plan-product">
-                    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                        <PickField ID="so-product" TItem="Product" Items="State!.View.ActiveProducts" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
-                    </CascadingValue>
-                </div>
-                <label class="form-label" for="so-quantity">Quantity</label>
-                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                    <NumberField ID="so-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N2" Min="0" Max="1000000" />
-                </CascadingValue>
-                <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" Tooltip="Adds the product at the customer's price, or adds to its line." />
-                <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked line off the order." />
-            </div>
-        }
+        @* The lines typed straight into, as a sub-recipe's ingredients are in TinapayanRMS: a product picked in the first
+           cell, at the customer's price, then its quantity, price, discount and SC/PWD tick; the add row at the foot joins
+           the lines as it's typed into. Lines are dragged into order by their row header; Insert Line (or the Insert key)
+           puts a blank one in above the one picked. *@
         <div class="so-lines">
-            <LineGrid TRow="SalesOrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit"
-                      EmptyText="Add the products ordered, and how many of each.">
+            <LineGrid @ref="_lines" TRow="SalesOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEdit ? State!.NewLine : null)"
+                      @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit" Reorderable="State!.CanEdit" InsertKey="true"
+                      EmptyText="No products on the order.">
                 <Header>
-                    <th class="col-code">Code</th>
                     <th>Product</th>
+                    <th class="col-code">Code</th>
                     <th class="col-number">Quantity</th>
                     <th class="col-unit">Unit</th>
                     <th class="col-number">Unit Price</th>
@@ -111,18 +99,30 @@
                     <th class="col-number">Amount</th>
                 </Header>
                 <Row Context="line">
-                    <td class="cell-text">@line.ProductCode</td>
-                    <td class="cell-text">@line.ProductName@(line.IsVatable ? "" : " (VAT-exempt)")</td>
                     @if (State!.CanEdit)
                     {
-                        <td><NumberField TValue="decimal" Value="line.Quantity" ValueChanged="v => line.Quantity = v" Format="N2" Min="0" CssClass="cell-field" /></td>
+                        <td data-title="@(line.HasProduct && !line.IsVatable ? "Not VATable: VAT-exempt sales to anyone." : null)">
+                            <PickField TItem="Product" Items="State!.ProductChoices" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
+                                       Placeholder="Pick a product" Value="line.Product"
+                                       ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.Product), static (SalesOrderLineRow r, Product? p) => r.Pick(p)))" />
+                        </td>
+                        <td class="cell-text">@line.ProductCode</td>
+                        <td><NumberField TValue="decimal" Value="line.Quantity" ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.Quantity), static (SalesOrderLineRow r, decimal v) => r.Quantity = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
                         <td class="cell-text">@line.Unit</td>
-                        <td><NumberField TValue="decimal" Value="line.UnitPrice" ValueChanged="v => line.UnitPrice = v" Format="N2" Min="0" CssClass="cell-field" /></td>
-                        <td><NumberField TValue="decimal" Value="line.DiscountPercent" ValueChanged="v => line.DiscountPercent = v" Format="N2" Min="0" Max="100" CssClass="cell-field" /></td>
-                        <td class="cell-check"><SfCheckBox Checked="line.IsScPwd" CheckedChanged="(bool on) => Record(() => line.IsScPwd = on)" /></td>
+                        <td><NumberField TValue="decimal" Value="line.UnitPrice" ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.UnitPrice), static (SalesOrderLineRow r, decimal v) => r.UnitPrice = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal" Value="line.DiscountPercent" ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.DiscountPercent), static (SalesOrderLineRow r, decimal v) => r.DiscountPercent = v))" Format="N2" Min="0" Max="100" CssClass="cell-field" /></td>
+                        <td class="cell-check">
+                            @* The add row has no tick until it's a line, as RMS's Base. *@
+                            @if (State!.Lines.Contains(line))
+                            {
+                                <SfCheckBox Checked="line.IsScPwd" CheckedChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.IsScPwd), static (SalesOrderFormView view, SalesOrderLineRow r, bool on) => view.Record(() => r.IsScPwd = on)))" />
+                            }
+                        </td>
                     }
                     else
                     {
+                        <td class="cell-text">@line.ProductName@(line.IsVatable ? "" : " (VAT-exempt)")</td>
+                        <td class="cell-text">@line.ProductCode</td>
                         <td class="cell-number">@Quantity(line.Quantity)</td>
                         <td class="cell-text">@line.Unit</td>
                         <td class="cell-number">@SalesOrderText.Money(line.UnitPrice)</td>
@@ -133,6 +133,14 @@
                 </Row>
             </LineGrid>
         </div>
+        @if (State!.CanEdit)
+        {
+            <div class="button-row so-line-buttons">
+                <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="() => _lines?.InsertLineAsync() ?? Task.CompletedTask"
+                              Tooltip="Puts a blank line in above the picked one, or at the end, ready to pick its product. Insert." />
+                <CommandButton Command="State!.RemoveLineCommand" Icon="AppIcon.Remove" Label="Remove Line" Tooltip="Takes the picked line off the order." />
+            </div>
+        }
     </section>
 
     <div class="so-bottom">
@@ -206,6 +214,12 @@
 </CascadingValue>
 
 @code {
+    // Each line's cell handlers, made once and kept with the line (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    private LineGrid<SalesOrderLineRow>? _lines;
+
     protected override void OnInitialized()
     {
         base.OnInitialized();

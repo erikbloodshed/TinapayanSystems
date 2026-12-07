@@ -68,7 +68,7 @@ Addresses: `sales-orders` (a record view: `sales-orders/<id>` an order, `sales-o
 buttons (`button[aria-label='Find']`, Lock, Back, Forward, Minimize, Maximize, Close), `.activity-item[aria-label='Customers']`
 (the activity bar's icons, down the left edge), `#tree-record-<id>` (a record's row in a list: a click opens the preview
 tab, a double-click a tab that stays) and `#tree-folder-<key>` (a folder), `.record-tab` (a record view's tabs, classed
-`active`, `preview` and `dirty`; `.record-tab-close` closes one), `.so-totals` (an order's totals), `.so-warnings`,
+`active`, `preview` and `dirty`; `.record-tab-close` closes one), `.so-lines tr.add-row td:nth-child(2) input` (an order's add row: click, type a few letters of a product, pause for the list to filter, Enter, then Tab to its quantity), `.so-totals` (an order's totals), `.so-warnings`,
 `.e-toast-danger .e-toast-content` (a red toast's text), `.e-dialog .e-footer-content button:has-text('No')` (a dialog's
 button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')].map(i => i.id)"`).
 

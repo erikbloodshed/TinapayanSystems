@@ -61,11 +61,20 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
     public IReadOnlyList<Product> Products
     {
         get => _productList;
-        private set => RaiseAndSetIfChanged(ref _productList, value);
+        private set
+        {
+            if (RaiseAndSetIfChanged(ref _productList, value))
+            {
+                ActiveProducts = [.. value.Where(p => p.IsActive)];
+            }
+        }
     }
 
-    /// <summary>The products a line can be added for: the active ones, by name.</summary>
-    public IReadOnlyList<Product> ActiveProducts => [.. Products.Where(p => p.IsActive)];
+    /// <summary>
+    /// The products a line can be picked for: the active ones, by name. Kept as the products are read, so every line's
+    /// picker is given the same list until they're read again.
+    /// </summary>
+    public IReadOnlyList<Product> ActiveProducts { get; private set; } = [];
 
     private ILookup<int, CustomerPrice> _prices = Array.Empty<CustomerPrice>().ToLookup(p => p.CustomerId);
 

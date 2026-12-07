@@ -108,15 +108,15 @@ Backups of all of the app's data: the customers, the products, every sales order
 
 The list shows the customers in folders by kind (**Business**, **Individual**), with their code.
 
-- **Code** and **Name**: each unique. The code is your own short one, such as *C-0001*.
+- **Code** and **Name**: each unique. The code is your own short one: a new customer starts with the next after the highest, *C-0002* after *C-0001*.
 - **Kind**: **Business** or **Individual**.
-- **TIN**, **Business Style**, **Address**, **Contact Person**, **Phone**, **Email**: printed on their orders and invoices. The address is where a delivery goes unless the order says otherwise.
+- **TIN**, **Business Style**, **Address**, **Contact Person**, **Phone**, **Email**: how to reach and bill them. Each order keeps the name, TIN and address it was taken with, so a change here doesn't change an order already confirmed. The address is where a delivery goes unless the order says otherwise.
 - **VAT**: **Regular** (prices include VAT), **Zero-rated** (an exporter or PEZA-registered buyer: sales without VAT, recorded as zero-rated) or **Exempt** (a VAT-exempt buyer: sales without VAT, recorded as VAT-exempt).
 - **Withholding Tax %**: the expanded withholding tax they deduct as a withholding agent, usually **1** for goods, 0 if they deduct none. At most 15.
 - **Payment Terms (Days)**: 0 for cash on delivery, 30 for 30 days.
 - **Credit Limit**: when set, an order whose amount due is over it is flagged, not refused.
-- **Senior Citizen or PWD card**: for an individual who has one, the **Card** (Senior Citizen or PWD) and its **ID Number**. Their orders mark their lines for the discount at once.
-- **Their prices**: pick a product and its price (with VAT, as the list price is), and press **Add**. Their orders price that product at this, instead of the list price. **Remove** takes it away.
+- **Senior Citizen or PWD card**: for an individual who has one, the **Card** (Senior Citizen or PWD) and its **ID Number**. Their orders take the card, with their name, as the customer is picked; tick **SC/PWD** on each line that is for their own use.
+- **Their prices**: pick a product and press **Add**: its line starts at the list price, and you type their price over it (with VAT, as the list price is). Their orders price that product at this instead of the list price. **Remove** takes it away.
 - **Active**: only active customers are offered on a new order. A customer with orders can't be deleted: clear **Active** instead.
 
 ## 6. Products
@@ -140,7 +140,9 @@ The list shows the orders in a folder for each day they were taken, newest first
 1. Press **New** (+). The order is dated today, needed tomorrow.
 2. Pick the **Customer**. Their VAT, withholding tax, terms, address and card come with them, and any lines already on the order are priced at their prices.
 3. Set **Needed On** and, if it matters, **Needed At**; **Pickup or Delivery**, and for a delivery, **Deliver To**; **Their Reference** (their PO number, say).
-4. Add the products: pick one, type the quantity, and press **Add**. It comes at the customer's price; adding a product already on the order adds to its line. Change a line's quantity, price or **Discount %** in the table, or remove it.
+4. Type the products straight into the **Products** table, as a sub-recipe's ingredients are typed in TinapayanRMS. In the empty row at the foot, pick the **Product** (type a few letters of its name): the line takes its code, unit and the customer's price, and a quantity of 1. Then **Tab** to the **Quantity**, and on to the **Unit Price** and **Discount %** if they differ. A new empty row comes under it for the next product. Picking another product for a line prices it afresh and keeps its quantity.
+   - **Insert Line** (or the **Insert** key) puts an empty line in above the one picked; **Remove Line** takes the picked line off. Drag a line by its left edge to move it.
+   - A line with no product picked isn't saved: the order says so over its fields until you pick one or remove the line.
 5. **Save** keeps it as a **draft**, which can still be changed or deleted. A draft has no number yet: its tab reads *Draft for* and the customer.
 6. **Confirm** saves it as confirmed: it takes its number, *SO-2026-0001*, and it's fixed from then on (only its **Notes** can change). A confirmed order is what TinapayanBMS takes for Production.
 
@@ -168,7 +170,7 @@ Beside it, the total split as the BIR asks for it: **VATable sales**, **VAT**, *
 
 ### Warnings
 
-Over the fields, in amber, the order says what's worth a second look without refusing it: a customer no longer active, an order whose amount due is over the customer's credit limit, a Senior Citizen's or PWD's line with a discount of its own.
+Over the fields, in amber, the order says what's worth a second look without refusing it: a line with no product yet, a customer no longer active, an order whose amount due is over the customer's credit limit, a Senior Citizen's or PWD's line with a discount of its own.
 
 ### After it's confirmed
 

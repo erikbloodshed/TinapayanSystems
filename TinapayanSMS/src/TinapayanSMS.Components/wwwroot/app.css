@@ -1028,6 +1028,12 @@ input.e-input {
     width: 88px;
 }
 
+/* Insert Line and Remove Line, under the lines, as RMS's Sub-Recipes have them. */
+.so-line-buttons {
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
 .so-bottom {
     display: flex;
     flex-wrap: wrap;

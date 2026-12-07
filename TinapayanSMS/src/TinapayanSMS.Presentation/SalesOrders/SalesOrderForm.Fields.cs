@@ -147,31 +147,27 @@ public sealed partial class SalesOrderForm
         set => RaiseAndSetIfChanged(ref _notes, value ?? string.Empty);
     }
 
-    /// <summary>The order's products, in order.</summary>
+    /// <summary>
+    /// The order's lines, in order: typed straight into the table, whose add row (<see cref="NewLine"/>) joins them as it's
+    /// typed into, and dragged into order there.
+    /// </summary>
     public ObservableCollection<SalesOrderLineRow> Lines { get; } = [];
 
     private SalesOrderLineRow? _selectedLine;
 
+    /// <summary>The line picked in the table: the one Remove Line takes, and Insert Line puts a line in above.</summary>
     public SalesOrderLineRow? SelectedLine
     {
         get => _selectedLine;
         set => RaiseAndSetIfChanged(ref _selectedLine, value);
     }
 
-    private Product? _productToAdd;
+    private IReadOnlyList<Product> _productChoices = [];
 
-    /// <summary>The add strip's product, from the active products.</summary>
-    public Product? ProductToAdd
+    /// <summary>What a line's product can be picked from: the active products, and any no longer active a line has.</summary>
+    public IReadOnlyList<Product> ProductChoices
     {
-        get => _productToAdd;
-        set => RaiseAndSetIfChanged(ref _productToAdd, value);
-    }
-
-    private decimal _quantityToAdd = 1m;
-
-    public decimal QuantityToAdd
-    {
-        get => _quantityToAdd;
-        set => RaiseAndSetIfChanged(ref _quantityToAdd, value);
+        get => _productChoices;
+        private set => RaiseAndSetIfChanged(ref _productChoices, value);
     }
 }

@@ -83,7 +83,8 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         (form.Status, form.CanEdit, form.HasUnsavedChanges).Should().Be((SalesOrderStatus.Confirmed, false, false));
         form.SuccessMessage.Should().Be("Order SO-2026-0001 was confirmed. TinapayanBMS can take it now.");
         form.StatusText.Should().StartWith("Confirmed Mon 7 Dec 2026");
-        form.AddLineCommand.CanExecute().Should().BeFalse();
+        form.SelectedLine = form.Lines.Single();
+        form.RemoveLineCommand.CanExecute().Should().BeFalse("a confirmed order's lines are fixed");
 
         using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput("The customer called it off"));
         await form.CancelOrderCommand.ExecuteAsync();
@@ -108,6 +109,62 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         copy.Lines.Select(l => (l.ProductName, l.Quantity, l.UnitPrice)).Should().Equal(("Pandesal", 100m, 4.5m));
     });
 
+    [Test]
+    public Task A_line_typed_into_the_table_takes_the_customers_price_and_one_with_no_product_isnt_saved() => UiThread.RunAsync(async () =>
+    {
+        var (view, shop) = await ShopAsync();
+        var form = view.Form!;
+        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+
+        // The add row, its product picked first: the customer's price, and a quantity of 1 to start.
+        var pandesal = await TypeLineAsync(form, line => line.Pick(form.ProductChoices.Single(p => p.Id == shop.Pandesal.Id)));
+        var picked = (pandesal.ProductCode, pandesal.Unit, pandesal.UnitPrice, pandesal.Quantity, pandesal.Amount);
+        // Another, a quantity typed before any product.
+        await TypeLineAsync(form, line => line.Quantity = 3m);
+        var warned = form.Warnings.ToList();
+        await form.SaveCommand.ExecuteAsync();
+
+        picked.Should().Be(("PAN-001", "pc", 4.5m, 1m, 4.5m));
+        warned.Should().Contain(w => w.StartsWith("A line has no product yet", StringComparison.Ordinal));
+        form.ErrorMessage.Should().BeNull();
+        form.Lines.Select(l => (l.ProductName, l.Quantity)).Should().Equal(("Pandesal", 1m));
+        form.Totals.TotalAmount.Should().Be(4.5m);
+    });
+
+    [Test]
+    public Task Picking_another_product_for_a_line_prices_it_afresh_and_keeps_its_quantity() => UiThread.RunAsync(async () =>
+    {
+        var (view, shop) = await ShopAsync();
+        var form = view.Form!;
+        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        var line = await AddAsync(form, shop.Pandesal, 12m);
+        line.UnitPrice = 4m;
+
+        line.Pick(form.ProductChoices.Single(p => p.Id == shop.Pandesal.Id));
+        var samePicked = line.UnitPrice;
+        line.Pick(form.ProductChoices.Single(p => p.Id == shop.Ensaymada.Id));
+
+        samePicked.Should().Be(4m, "the same product again leaves the price typed over it");
+        (line.ProductName, line.ProductCode, line.Quantity, line.UnitPrice).Should().Be(("Ensaymada", "PAS-001", 12m, 35m));
+        form.Totals.GrossAmount.Should().Be(420m);
+    });
+
+    [Test]
+    public Task Lines_dragged_into_another_order_are_saved_in_it() => UiThread.RunAsync(async () =>
+    {
+        var (view, shop) = await ShopAsync();
+        var form = view.Form!;
+        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        await AddAsync(form, shop.Pandesal, 10m);
+        await AddAsync(form, shop.Ensaymada, 2m);
+
+        form.Lines.Move(1, 0);
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.Lines.Select(l => l.ProductName).Should().Equal("Ensaymada", "Pandesal");
+    });
+
     private async Task<(SalesOrdersState View, (Product Pandesal, Product Ensaymada, Customer Business, Customer Senior) Shop)> ShopAsync()
     {
         var shop = await AddShopAsync();
@@ -121,11 +178,33 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         return (view, shop);
     }
 
-    private static async Task AddAsync(SalesOrderForm form, Product product, decimal quantity)
+    /// <summary>A line typed into the table's add row: <paramref name="product"/> picked in its first cell, then its quantity.</summary>
+    private static Task<SalesOrderLineRow> AddAsync(SalesOrderForm form, Product product, decimal quantity) =>
+        TypeLineAsync(form, line =>
+        {
+            line.Pick(form.ProductChoices.Single(p => p.Id == product.Id));
+            line.Quantity = quantity;
+        });
+
+    /// <summary>
+    /// The table's add row typed into as <paramref name="type"/> says, as LineGrid has it: the add row is a blank line
+    /// (NewLine), which joins the lines the moment anything is typed into it.
+    /// </summary>
+    private static async Task<SalesOrderLineRow> TypeLineAsync(SalesOrderForm form, Action<SalesOrderLineRow> type)
     {
-        form.ProductToAdd = form.View.ActiveProducts.Single(p => p.Id == product.Id);
-        form.QuantityToAdd = quantity;
-        await form.AddLineCommand.ExecuteAsync();
+        var line = form.NewLine();
+        var joined = false;
+        line.PropertyChanged += (_, _) =>
+        {
+            if (!joined)
+            {
+                joined = true;
+                form.Lines.Add(line);
+            }
+        };
+        type(line);
+        await form.WhenIdleAsync();
         form.ErrorMessage.Should().BeNull();
+        return line;
     }
 }

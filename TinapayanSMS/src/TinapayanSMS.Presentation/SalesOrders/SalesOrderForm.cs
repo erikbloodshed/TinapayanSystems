@@ -38,12 +38,14 @@ public sealed record SalesOrderFormSnapshot(
 /// <summary>
 /// One tab of the Sales Orders view: an order's customer, dates and products, its discounts and taxes, and its totals as
 /// they're typed (SalesOrderRules). Picking the customer brings their VAT treatment, withholding, terms, address and a
-/// Senior Citizen's or PWD's card, and prices every line at their own prices. A draft is edited with undo and saved, then
+/// Senior Citizen's or PWD's card, and prices every line at their own prices. The lines are typed straight into their
+/// table, a product picked in a line's first cell, as a sub-recipe's ingredients are in TinapayanRMS (SalesOrderLineRow,
+/// <see cref="NewLine"/>). A draft is edited with undo and saved, then
 /// confirmed, which fixes it and offers it to TinapayanBMS; a confirmed order is completed once it's handed over, or
 /// cancelled with the reason. A change to a confirmed order is a new one (Copy to New). A Save is refused over a save
 /// made since the form opened the order (its xmin).
 /// </summary>
-public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSnapshot>, IDisposable, IRecordScreen, ITabForm
+public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSnapshot>, IDisposable, IRecordScreen, ITabForm, SalesOrderLineRow.IForm
 {
     public const string NewTitle = "New sales order";
 
@@ -52,6 +54,9 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     private readonly TimeProvider _clock;
     private readonly Subject<int?> _picks = new();
     private SalesOrder? _saved;
+
+    // While the lines are put back all at once (a load, an undo), each one going in isn't a change of its own.
+    private bool _replacingLines;
 
     internal SalesOrderForm(SalesOrdersState view, ISalesOrderRepository orders, TimeProvider clock, ILogger logger)
         : base(logger)
@@ -78,17 +83,26 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         };
         LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
 
+        // A line the table adds (its add row typed into, Insert Line), one dragged into another place, or one taken off.
+        Lines.CollectionChanged += (_, _) =>
+        {
+            if (!_replacingLines)
+            {
+                LineChanged();
+            }
+        };
+        NewLine = () => new SalesOrderLineRow(SalesOrderLineSnapshot.Blank, this);
+
         SaveCommand = new ScreenCommand(() => RunSaveAsync(() => SaveAsAsync(Status)), () => History.IsDirty);
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, SalesOrderText.NameOf(_saved?.Number, _saved?.CustomerName), this), () => EditingId != 0 && Status == SalesOrderStatus.Draft);
-        AddLineCommand = new ScreenCommand(() => RunSafelyAsync(AddLine), () => CanEdit && ProductToAdd is not null && QuantityToAdd > 0m);
         RemoveLineCommand = new ScreenCommand(() => RunSafelyAsync(() => AsUndoStep(() => Lines.Remove(SelectedLine!))), () => CanEdit && SelectedLine is not null);
         ConfirmCommand = new ScreenCommand(
             () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Confirmed, "confirmed. TinapayanBMS can take it now.")),
-            () => Status == SalesOrderStatus.Draft && Lines.Count > 0);
+            () => Status == SalesOrderStatus.Draft && Lines.Any(l => l.HasProduct));
         CompleteCommand = new ScreenCommand(
             () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Completed, "completed.")), () => Status == SalesOrderStatus.Confirmed);
         CancelOrderCommand = new ScreenCommand(() => RunSaveAsync(CancelAsync), () => EditingId != 0 && Status is SalesOrderStatus.Draft or SalesOrderStatus.Confirmed);
-        CopyCommand = ScreenCommand.Of(() => _view.StartCopy(Build(SalesOrderStatus.Draft)), () => Lines.Count > 0 && !History.IsDirty);
+        CopyCommand = ScreenCommand.Of(() => _view.StartCopy(Build(SalesOrderStatus.Draft)), () => Lines.Any(l => l.HasProduct) && !History.IsDirty);
         ClearForm();
     }
 
@@ -187,8 +201,10 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
     public ScreenCommand DeleteCommand { get; }
 
-    public ScreenCommand AddLineCommand { get; }
+    /// <summary>The table's add row as it starts: a blank line, which joins the lines the moment anything is typed into it.</summary>
+    public Func<SalesOrderLineRow> NewLine { get; }
 
+    /// <summary>Remove Line: takes the picked line off the order.</summary>
     public ScreenCommand RemoveLineCommand { get; }
 
     /// <summary>Confirm: saves it as confirmed, fixed from then on, and offered to TinapayanBMS.</summary>
@@ -280,6 +296,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         }
 
         RaisePropertyChanged(nameof(CustomerChoices));
+        ProductChoices = ProductChoicesNow();
     }
 
     internal void EndLoad(Load load)
@@ -379,10 +396,18 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
     private void ReplaceLines(IEnumerable<SalesOrderLineSnapshot> lines)
     {
-        Lines.Clear();
-        foreach (var line in lines)
+        _replacingLines = true;
+        try
         {
-            Lines.Add(new SalesOrderLineRow(line, LineChanged));
+            Lines.Clear();
+            foreach (var line in lines)
+            {
+                Lines.Add(new SalesOrderLineRow(line, this));
+            }
+        }
+        finally
+        {
+            _replacingLines = false;
         }
 
         SelectedLine = null;
@@ -394,39 +419,25 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         History.RefreshDirty();
         WorkOut();
         RaisePropertyChanged(nameof(HasScPwdLines));
+        ProductChoices = ProductChoicesNow();
         ConfirmCommand.Refresh();
         CopyCommand.Refresh();
     }
 
-    private void AddLine()
+    /// <summary>The active products, and any no longer active that a line has, so its picker still shows it.</summary>
+    private IReadOnlyList<Product> ProductChoicesNow()
     {
-        if (ProductToAdd is not { } product || QuantityToAdd <= 0m)
-        {
-            return;
-        }
-
-        var quantity = QuantityToAdd;
-        var price = CustomerId is { } customerId ? ProductRules.PriceFor(product, _view.PricesOf(customerId)) : product.Price;
-        AsUndoStep(() =>
-        {
-            if (Lines.FirstOrDefault(l => l.ProductId == product.Id && !l.IsScPwd) is { } line)
-            {
-                line.Quantity += quantity;
-                SelectedLine = line;
-            }
-            else
-            {
-                var added = new SalesOrderLineRow(
-                    new SalesOrderLineSnapshot(product.Id, product.Code, product.Name, product.Unit, product.RmsProductId, product.IsVatable, quantity, price, 0m, false),
-                    LineChanged);
-                Lines.Add(added);
-                SelectedLine = added;
-            }
-        });
-        LineChanged();
-        ProductToAdd = null;
-        QuantityToAdd = 1m;
+        var active = _view.ActiveProducts;
+        var inactive = Lines.Where(l => l.HasProduct).Select(l => l.Product).OfType<Product>().Where(p => !p.IsActive).Distinct().ToList();
+        return inactive.Count == 0 ? active : [.. _view.Products.Where(p => p.IsActive || inactive.Contains(p))];
     }
+
+    Product? SalesOrderLineRow.IForm.ProductOf(int productId) => _view.ProductOf(productId);
+
+    decimal SalesOrderLineRow.IForm.PriceOf(Product product) =>
+        CustomerId is { } customerId ? ProductRules.PriceFor(product, _view.PricesOf(customerId)) : product.Price;
+
+    void SalesOrderLineRow.IForm.LineChanged() => LineChanged();
 
     /// <summary>The order as the form holds it, at <paramref name="status"/>.</summary>
     private SalesOrder Build(SalesOrderStatus status)
@@ -459,9 +470,10 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
             PaymentTermsDays = PaymentTermsDays,
             Notes = Notes,
             CancelReason = _saved?.CancelReason,
+            // A line with no product yet isn't the order's: it's left out until one is picked (Warnings says so).
             Lines =
             [
-                .. Lines.Select((l, i) => new SalesOrderLine
+                .. Lines.Where(l => l.HasProduct).Select((l, i) => new SalesOrderLine
                 {
                     SortOrder = i + 1,
                     ProductId = l.ProductId,
@@ -484,14 +496,24 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     private void WorkOut()
     {
         var order = Build(Status);
-        foreach (var (row, line) in Lines.Zip(order.Lines))
+        foreach (var (row, line) in Lines.Where(l => l.HasProduct).Zip(order.Lines))
         {
             row.Amount = SalesOrderRules.FiguresOf(line, order).Amount;
+        }
+
+        foreach (var row in Lines.Where(l => !l.HasProduct))
+        {
+            row.Amount = 0m;
         }
 
         Totals = SalesOrderRules.TotalsOf(order);
         var customer = CustomerId is { } id ? _view.CustomerOf(id) : null;
         List<string> warnings = [];
+        if (Lines.Any(l => !l.HasProduct) && CanEdit)
+        {
+            warnings.Add("A line has no product yet: pick one in its first cell, or remove the line. It isn't saved without one.");
+        }
+
         if (customer is { IsActive: false } && CanEdit)
         {
             warnings.Add($"{customer.Name} is no longer active.");
