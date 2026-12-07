@@ -4,13 +4,18 @@ using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.ApplicationCore.Reports;
 
-/// <summary>A day's sales, as the order's totals break them down.</summary>
+/// <summary>
+/// A day's sales, as the orders' totals break them down: <see cref="Gross"/> less <see cref="Discounts"/>, less
+/// <see cref="LessVat"/> (the VAT a Senior Citizen's or PWD's lines, and a VAT-exempt or zero-rated buyer's, don't pay),
+/// less <see cref="ScPwdDiscount"/>, is <see cref="Total"/>.
+/// </summary>
 public sealed record DailySalesRow(
     DateOnly Day,
     int Orders,
     decimal Gross,
     decimal Discounts,
-    decimal ScPwd,
+    decimal LessVat,
+    decimal ScPwdDiscount,
     decimal VatableSales,
     decimal Vat,
     decimal VatExemptSales,
@@ -22,8 +27,21 @@ public sealed record DailySalesRow(
 /// <summary>A customer's sales over the period.</summary>
 public sealed record CustomerSalesRow(int CustomerId, string Customer, int Orders, decimal Total, decimal WithholdingTax, decimal AmountDue);
 
-/// <summary>A product's sales over the period: how many, and what they came to after discounts.</summary>
-public sealed record ProductSalesRow(int ProductId, string Code, string Product, string Unit, decimal Quantity, decimal Gross, decimal Discounts, decimal Amount);
+/// <summary>
+/// A product's sales over the period: how many, and what they came to: <see cref="Gross"/> less <see cref="Discounts"/>
+/// (its lines' and orders' discounts, and the Senior Citizen or PWD discount), less <see cref="LessVat"/>, is
+/// <see cref="Amount"/>.
+/// </summary>
+public sealed record ProductSalesRow(
+    int ProductId,
+    string Code,
+    string Product,
+    string Unit,
+    decimal Quantity,
+    decimal Gross,
+    decimal Discounts,
+    decimal LessVat,
+    decimal Amount);
 
 /// <summary>
 /// A line of the Senior Citizen and PWD sales book (as Revenue Regulations 7-2010 and 5-2017 ask it be kept): the order, the
@@ -55,7 +73,8 @@ public sealed record SalesReport(
         Days.Sum(d => d.Orders),
         Days.Sum(d => d.Gross),
         Days.Sum(d => d.Discounts),
-        Days.Sum(d => d.ScPwd),
+        Days.Sum(d => d.LessVat),
+        Days.Sum(d => d.ScPwdDiscount),
         Days.Sum(d => d.VatableSales),
         Days.Sum(d => d.Vat),
         Days.Sum(d => d.VatExemptSales),
@@ -105,7 +124,8 @@ public static class SalesReports
             day.Count(),
             day.Sum(o => o.Totals.GrossAmount),
             day.Sum(o => o.Totals.DiscountAmount),
-            day.Sum(o => o.Totals.LessVatAmount + o.Totals.ScPwdDiscountAmount),
+            day.Sum(o => o.Totals.LessVatAmount),
+            day.Sum(o => o.Totals.ScPwdDiscountAmount),
             day.Sum(o => o.Totals.VatableSales),
             day.Sum(o => o.Totals.VatAmount),
             day.Sum(o => o.Totals.VatExemptSales),
@@ -142,7 +162,8 @@ public static class SalesReports
                     last.Unit,
                     p.Sum(l => l.Line.Quantity),
                     p.Sum(l => l.Figures.Gross),
-                    p.Sum(l => l.Figures.Discount + l.Figures.LessVat + l.Figures.ScPwdDiscount),
+                    p.Sum(l => l.Figures.Discount + l.Figures.ScPwdDiscount),
+                    p.Sum(l => l.Figures.LessVat),
                     p.Sum(l => l.Figures.Amount));
             })
             .OrderByDescending(p => p.Amount).ThenBy(p => p.Product, StringComparer.CurrentCultureIgnoreCase),
@@ -155,7 +176,7 @@ public static class SalesReports
             var figures = o.Lines.Where(l => l.IsScPwd).Select(l => SalesOrderRules.FiguresOf(l, o)).ToList();
             return new ScPwdSalesRow(
                 o.OrderDate,
-                o.Number,
+                o.Number ?? string.Empty,
                 o.ScPwdKind == ScPwdKind.Pwd ? "PWD" : "Senior Citizen",
                 o.ScPwdName ?? string.Empty,
                 o.ScPwdIdNumber ?? string.Empty,

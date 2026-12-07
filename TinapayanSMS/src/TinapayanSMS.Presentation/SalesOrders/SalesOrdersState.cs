@@ -153,8 +153,8 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
     }
 
     /// <summary>Deletes a draft once it's confirmed; its tab closes.</summary>
-    internal Task DeleteAsync(int id, string number, SalesOrderForm? asker) =>
-        DeleteRecordAsync(id, asker, $"Delete the draft {number}? Its number isn't used again.", () => _orders.DeleteAsync(id, CancellationToken.None));
+    internal Task DeleteAsync(int id, string name, SalesOrderForm? asker) =>
+        DeleteRecordAsync(id, asker, $"Delete {name}?", () => _orders.DeleteAsync(id, CancellationToken.None));
 
     int? IFolderedListHost<SalesOrderSummary>.ShowingRecordId => Form?.EditingId is > 0 and var id ? id : null;
 

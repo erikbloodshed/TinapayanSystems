@@ -98,6 +98,8 @@ RMS's rules (CLAUDE.md, "UI work"). Customers, Products and Sales Orders are rec
 
 As RMS's: a screen state acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest`; `Failure.Of` words what went wrong, a rule's refusal as written and the database's errors by SQLSTATE. The API words them the same way (below).
 
+A command whose body returns a task is `new ScreenCommand(body)`, so whoever runs it waits for its work: `ScreenCommand.Of` is for a body that's done when it returns, and one given a task-returning lambda doesn't build (an `Of(Func<Task>)` marked obsolete as an error), as it once dropped the Reports screen's Today and Last Month runs.
+
 ## 5. Sales orders, taxes and discounts
 
 **`SalesOrderRules`** (ApplicationCore/Rules) is the arithmetic, and the one place it lives: the form, the repository (which works the figures out again as it saves, never trusting the form's), the reports and the tests all call it.
@@ -114,7 +116,7 @@ As RMS's: a screen state acts through `RunSafelyAsync` and loads through `LoadSa
 
 **Stored, not recomputed**: an order keeps its rates (VAT %, SC/PWD %, EWT %, order discount %), each line's price, VATable flag and amount, the totals, and a snapshot of the customer (name, TIN, address) and of each product (code, name, unit, RMS id). A later change to a customer, product or the settings changes no saved order. The repository takes the customer's snapshot itself (`TakeCustomerAsync`) while the order is a draft.
 
-**Numbers**: a draft has none. Confirming takes the next `SO-YYYY-####` from `form_series` under `SELECT … FOR UPDATE` in the save's transaction (`FormNumbers`), so they run without gaps across PCs. Every save stamps `ChangedAt`, and confirming, completing and cancelling stamp their own times.
+**Numbers**: a draft has none (`number` is null, and `ck_sales_orders_number` holds every other order to having one); the screens call it "Draft for *customer*" (`SalesOrderText.TitleOf`). The save that takes an order out of Draft takes the next `SO-YYYY-####` of its order date's year from `form_series` under `SELECT … FOR UPDATE` in the save's transaction (`FormNumbers`), so they run in the order confirmed, without gaps across PCs, and a draft deleted takes none with it. Every save stamps `ChangedAt`, and confirming, completing and cancelling stamp their own times.
 
 ## 6. The Sales Order API and TinapayanBMS
 
@@ -158,10 +160,10 @@ TUnit with AwesomeAssertions on Microsoft.Testing.Platform, against real databas
 
 | Project | What it tests | Needs |
 |---|---|---|
-| `ApplicationCore.Tests` | `SalesOrderRulesTests` (VAT, discounts, SC/PWD, EWT, rounding, status moves, validation), `CustomerRules`, `ProductRules`, the password and backup rules | Nothing |
-| `Infrastructure.Tests` | `SalesOrderPersistenceTests` (numbers, snapshots, status moves, versions, BMS's reads), `CustomerPersistenceTests`, `CompiledModelTests`, the backups, the updater, `FailureTests` | PostgreSQL |
+| `ApplicationCore.Tests` | `SalesOrderRulesTests` (VAT, discounts, SC/PWD, EWT, rounding, status moves, validation), `SalesReportsTests` (the four tables and the period), `RecordRulesTests` (customers, products, Settings → Sales), the password and backup rules | Nothing |
+| `Infrastructure.Tests` | `SalesOrderPersistenceTests` (numbers, snapshots, status moves, versions, BMS's reads), `CustomerPersistenceTests`, `ProductPersistenceTests`, `CompiledModelTests`, the backups, the updater, `FailureTests` | PostgreSQL |
 | `SalesOrderApi.Tests` | `SalesOrderApiTests`: the host as `Program` builds it, served in memory: paging, no drafts, a cancellation coming again, by number, products, the key, this PC only without one, no writes | PostgreSQL |
-| `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), sign-in, backups, Find | PostgreSQL |
+| `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), `ReportsStateTests` (the periods, a refusal, the export), sign-in, backups, Find | PostgreSQL |
 | `Components.Tests` | The layout, the record tabs, the Vim keys, the DI wiring, `SyncfusionScriptsTests`, `Architecture/` | Nothing |
 | `PageScripts.Tests` | `app.js`, `vim.js` | Microsoft Edge |
 

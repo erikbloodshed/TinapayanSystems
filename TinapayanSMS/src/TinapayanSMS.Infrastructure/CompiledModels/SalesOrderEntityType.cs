@@ -202,6 +202,7 @@ public partial class SalesOrderEntityType
             typeof(string),
             propertyInfo: typeof(SalesOrder).GetProperty("Number", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(SalesOrder).GetField("<Number>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
             maxLength: 20);
         number.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         number.AddAnnotation("Relational:ColumnName", "number");

@@ -133,7 +133,7 @@ The list shows the products in folders by their **Category**.
 
 ## 7. Sales Orders
 
-The list shows the orders in a folder for each day they were taken, newest first, each with its number, customer, total and where it is. **Show**, over the list, picks which: **Open** (drafts and confirmed, as it starts), **Drafts**, **Confirmed**, **Completed**, **Cancelled** or **All**.
+The list shows the orders in a folder for each day they were taken, newest first, each with its number (a draft, which has none yet, shows as **Draft**), customer, total and where it is. **Show**, over the list, picks which: **Open** (drafts and confirmed, as it starts), **Drafts**, **Confirmed**, **Completed**, **Cancelled** or **All**.
 
 ### Taking an order
 
@@ -141,7 +141,7 @@ The list shows the orders in a folder for each day they were taken, newest first
 2. Pick the **Customer**. Their VAT, withholding tax, terms, address and card come with them, and any lines already on the order are priced at their prices.
 3. Set **Needed On** and, if it matters, **Needed At**; **Pickup or Delivery**, and for a delivery, **Deliver To**; **Their Reference** (their PO number, say).
 4. Add the products: pick one, type the quantity, and press **Add**. It comes at the customer's price; adding a product already on the order adds to its line. Change a line's quantity, price or **Discount %** in the table, or remove it.
-5. **Save** keeps it as a **draft**, which can still be changed or deleted.
+5. **Save** keeps it as a **draft**, which can still be changed or deleted. A draft has no number yet: its tab reads *Draft for* and the customer.
 6. **Confirm** saves it as confirmed: it takes its number, *SO-2026-0001*, and it's fixed from then on (only its **Notes** can change). A confirmed order is what TinapayanBMS takes for Production.
 
 ### Discounts and taxes
@@ -158,7 +158,7 @@ The card under the lines shows what the order comes to, as an invoice shows it:
 |---|---|
 | **Gross** | Every line's quantity times its price, with VAT |
 | **Less discounts** | The lines' and the order's discounts |
-| **Less VAT (SC/PWD)** | The VAT the Senior Citizen's or PWD's lines don't pay |
+| **Less VAT** | The VAT taken off the lines that don't pay it: a Senior Citizen's or PWD's, and every VATable line of an Exempt or Zero-rated buyer |
 | **Less SC/PWD discount** | Their 20% |
 | **Total** | What the order sells for |
 | **Less withholding tax** | The customer's withholding, on the sale net of VAT |
@@ -184,8 +184,9 @@ For each line, to the centavo, rounding half away from zero:
 1. **Gross** = quantity × price (with VAT).
 2. **Discount** = gross × (line's discount, then the order's).
 3. For a **Senior Citizen's or PWD's** line instead: no discount; **less VAT** = gross − gross ÷ 1.12, and the **SC/PWD discount** = 20% of the gross without VAT.
-4. **Amount** = gross − discount − less VAT − SC/PWD discount.
-5. The amount is split: for a VATable product and a Regular buyer, **VATable** = amount ÷ 1.12 and **VAT** = the rest; for an Exempt buyer, a product that isn't VATable or an SC/PWD line, **VAT-exempt** = the amount (without VAT); for a Zero-rated buyer, **zero-rated** = the amount without VAT.
+4. For a VATable line of an **Exempt** or **Zero-rated** buyer: **less VAT** = (gross − discount) − (gross − discount) ÷ 1.12.
+5. **Amount** = gross − discount − less VAT − SC/PWD discount.
+6. The amount is split: for a VATable product and a Regular buyer, **VATable** = amount ÷ 1.12 and **VAT** = the rest; for an Exempt buyer, a product that isn't VATable or an SC/PWD line, **VAT-exempt** = the amount (without VAT); for a Zero-rated buyer, **zero-rated** = the amount without VAT.
 
 For the order: the totals are the lines' sums; **withholding tax** = the order's rate × the sale net of VAT, the SC/PWD lines aside; **amount due** = total − withholding.
 
@@ -195,12 +196,12 @@ Take 100 pieces of Pandesal at ₱5.00 for a business at 1% withholding: gross �
 
 Pick the dates, **From** and **To** (or **Today**, **This Month**, **Last Month**), and the report, then press **Run**. Only confirmed and completed orders count; drafts and cancelled orders don't.
 
-- **By Day**: each day's orders, gross, discounts, VAT, total, withholding and amount due.
-- **By Customer**: the same, by customer, most first.
-- **By Product**: each product's quantity and sales.
+- **By Day**: each day's orders, as the order's totals have them: gross, discounts, less VAT, the SC/PWD discount, the VAT split (VATable sales, VAT, VAT-exempt and zero-rated sales), total, withholding and amount due.
+- **By Customer**: each customer's orders, total, withholding and amount due, most first.
+- **By Product**: each product's quantity, gross, discounts (the SC/PWD discount among them), less VAT and amount, most first.
 - **Senior Citizen & PWD**: each SC/PWD sale with the card's name and ID number, the VAT it didn't pay and its discount, as the BIR's sales book for them asks.
 
-**Export to Excel** saves all four for the dates, each on a sheet of its own.
+**Export to Excel** saves all four for the dates last run, each on a sheet of its own, in a workbook named for them (*Sales 2026-12-01 to 2026-12-07*). Changed the dates since? Press **Run** first.
 
 ## 10. Sending orders to TinapayanBMS
 

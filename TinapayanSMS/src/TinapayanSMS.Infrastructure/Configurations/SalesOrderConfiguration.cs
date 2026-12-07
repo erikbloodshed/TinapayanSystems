@@ -5,14 +5,15 @@ using TinapayanSMS.Domain.Entities;
 namespace TinapayanSMS.Infrastructure.Configurations;
 
 /// <summary>
-/// The sales orders: the number unique; enums by name; money to the centavo, rates to two places; the totals in the
+/// The sales orders: the number unique, and there on every order but a draft (PostgreSQL lets any number of drafts
+/// share the unique index with none); enums by name; money to the centavo, rates to two places; the totals in the
 /// order's own row (columns totals_*). A customer or product on an order can't be deleted (Restrict): it's made inactive.
 /// </summary>
 public sealed class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
 {
     public void Configure(EntityTypeBuilder<SalesOrder> builder)
     {
-        builder.Property(o => o.Number).HasMaxLength(SalesOrder.NumberMaxLength).IsRequired();
+        builder.Property(o => o.Number).HasMaxLength(SalesOrder.NumberMaxLength);
         builder.Property(o => o.Fulfillment).HasConversion<string>().HasMaxLength(20);
         builder.Property(o => o.DeliveryAddress).HasMaxLength(SalesOrder.TextMaxLength);
         builder.Property(o => o.CustomerName).HasMaxLength(Customer.NameMaxLength).IsRequired();
@@ -57,6 +58,7 @@ public sealed class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrde
         {
             t.HasCheckConstraint("ck_sales_orders_rates", "vat_percent BETWEEN 0 AND 100 AND sc_pwd_discount_percent BETWEEN 0 AND 100 AND withholding_tax_percent BETWEEN 0 AND 15 AND order_discount_percent BETWEEN 0 AND 100");
             t.HasCheckConstraint("ck_sales_orders_cancelled", "(status = 'Cancelled') = (cancelled_at IS NOT NULL)");
+            t.HasCheckConstraint("ck_sales_orders_number", "status = 'Draft' OR number IS NOT NULL");
         });
     }
 }

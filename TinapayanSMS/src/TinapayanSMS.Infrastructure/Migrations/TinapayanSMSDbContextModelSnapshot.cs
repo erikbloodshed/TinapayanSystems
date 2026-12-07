@@ -17,7 +17,7 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207082804_InitialCreate";
+    public override string LastMigrationId => "20261207144910_DraftsTakeNoNumber";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -525,7 +525,6 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
                     .UseCollation("case_insensitive");
 
                 b.Property<string>("Number")
-                    .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("number")
@@ -673,6 +672,8 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("sales_orders", t =>
                     {
                         t.HasCheckConstraint("ck_sales_orders_cancelled", "(status = 'Cancelled') = (cancelled_at IS NOT NULL)");
+
+                        t.HasCheckConstraint("ck_sales_orders_number", "status = 'Draft' OR number IS NOT NULL");
 
                         t.HasCheckConstraint("ck_sales_orders_rates", "vat_percent BETWEEN 0 AND 100 AND sc_pwd_discount_percent BETWEEN 0 AND 100 AND withholding_tax_percent BETWEEN 0 AND 15 AND order_discount_percent BETWEEN 0 AND 100");
                     });

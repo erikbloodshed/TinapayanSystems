@@ -19,7 +19,8 @@ public static class SalesWorkbook
                 new("Orders", d => d.Row.Orders, ExcelWorkbook.Whole),
                 new("Gross", d => d.Row.Gross, money),
                 new("Discounts", d => d.Row.Discounts, money),
-                new("SC/PWD", d => d.Row.ScPwd, money),
+                new("Less VAT", d => d.Row.LessVat, money),
+                new("SC/PWD Discount", d => d.Row.ScPwdDiscount, money),
                 new("VATable Sales", d => d.Row.VatableSales, money),
                 new("VAT", d => d.Row.Vat, money),
                 new("VAT-Exempt Sales", d => d.Row.VatExemptSales, money),
@@ -44,6 +45,7 @@ public static class SalesWorkbook
                 new("Unit", p => p.Unit),
                 new("Gross", p => p.Gross, money),
                 new("Discounts", p => p.Discounts, money),
+                new("Less VAT", p => p.LessVat, money),
                 new("Amount", p => p.Amount, money)),
             ExcelSheet.Of(
                 "Senior Citizen & PWD",

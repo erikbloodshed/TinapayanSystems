@@ -65,7 +65,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         (form.ScPwdKind, form.ScPwdName, form.ScPwdIdNumber).Should().Be((ScPwdKind.SeniorCitizen, "Nena Cruz", "SC-12345"));
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
-        form.TabTitle.Should().Be("SO-2026-0001");
+        (form.TabTitle, form.SuccessMessage).Should().Be(("Draft for Nena Cruz", "The draft for Nena Cruz was saved."), "a draft takes its number only as it's confirmed");
         form.Totals.VatExemptSales.Should().Be(50m);
     });
 

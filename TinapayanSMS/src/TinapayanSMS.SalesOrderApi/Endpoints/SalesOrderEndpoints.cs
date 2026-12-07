@@ -59,7 +59,7 @@ public static class SalesOrderEndpoints
 
     private static SalesOrderInfo InfoOf(SalesOrder order) => new(
         order.Id,
-        order.Number,
+        order.Number ?? string.Empty, // never a draft, the one kind with no number
         order.Status.ToString(),
         order.OrderDate,
         order.NeededOn,

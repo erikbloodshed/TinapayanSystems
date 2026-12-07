@@ -85,11 +85,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
             }
 
             was = SalesOrderStatus.Draft;
-            saved = new SalesOrder
-            {
-                Number = await TakeNumberAsync(dbContext, FormNumbers.SalesOrders, order.OrderDate.Year, cancellationToken),
-                CreatedAt = now,
-            };
+            saved = new SalesOrder { CreatedAt = now };
             dbContext.SalesOrders.Add(saved);
             await TakeCustomerAsync(dbContext, order, cancellationToken);
             CopyEditable(order, saved);
@@ -117,6 +113,12 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
         }
 
         saved.Status = order.Status;
+        if (saved.Number is null && saved.Status != SalesOrderStatus.Draft)
+        {
+            // Taken as the order leaves Draft, in this transaction, so a draft deleted takes no number with it.
+            saved.Number = await TakeNumberAsync(dbContext, FormNumbers.SalesOrders, saved.OrderDate.Year, cancellationToken);
+        }
+
         saved.Notes = order.Notes;
         saved.ChangedAt = ChangeStamp();
         if (order.Status != was)
@@ -130,7 +132,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw SavedVersionRules.SavedSince($"order {saved.Number}", ex);
+            throw SavedVersionRules.SavedSince(saved.Number is { } number ? $"order {number}" : $"the draft for {saved.CustomerName}", ex);
         }
 
         await transaction.CommitAsync(cancellationToken);

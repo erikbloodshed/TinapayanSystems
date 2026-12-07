@@ -22,7 +22,7 @@ public enum SalesOrderShow
 /// and by a search over their numbers and customers.
 /// </summary>
 public sealed class SalesOrdersList(IFolderedListHost<SalesOrderSummary> host)
-    : FolderedRecordList<SalesOrderSummary>(host, o => o.Id, o => o.Number, NoteOf, "New Sales Order")
+    : FolderedRecordList<SalesOrderSummary>(host, o => o.Id, o => o.Number ?? SalesOrderText.Draft, NoteOf, "New Sales Order")
 {
     public static IReadOnlyList<Choice<SalesOrderShow>> ShowChoices { get; } =
     [

@@ -17,8 +17,11 @@ public sealed class SalesOrder
 
     public int Id { get; set; }
 
-    /// <summary>SO-2026-0001: set as the order is first saved, and never again.</summary>
-    public string Number { get; set; } = string.Empty;
+    /// <summary>
+    /// SO-2026-0001: null while a draft, taken as the order is confirmed and never again, so a deleted draft leaves no gap in
+    /// the numbers.
+    /// </summary>
+    public string? Number { get; set; }
 
     public DateOnly OrderDate { get; set; }
 

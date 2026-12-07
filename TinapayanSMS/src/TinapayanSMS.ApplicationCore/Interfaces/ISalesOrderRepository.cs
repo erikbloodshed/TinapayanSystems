@@ -6,7 +6,7 @@ namespace TinapayanSMS.ApplicationCore.Interfaces;
 /// <summary>A sales order as the Sales Orders list shows it.</summary>
 public sealed record SalesOrderSummary(
     int Id,
-    string Number,
+    string? Number,
     DateOnly OrderDate,
     DateOnly NeededOn,
     TimeOnly? NeededAt,

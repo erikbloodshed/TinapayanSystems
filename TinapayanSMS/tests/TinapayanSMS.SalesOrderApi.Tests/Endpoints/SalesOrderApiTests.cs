@@ -49,7 +49,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
         var page = await GetAsync<SalesOrderPage>(host, "/api/v1/sales-orders");
 
-        page.Orders.Select(o => (o.Number, o.Status)).Should().Equal(("SO-2026-0001", "Confirmed"), ("SO-2026-0003", "Confirmed"));
+        page.Orders.Select(o => (o.Number, o.Status)).Should().Equal(("SO-2026-0001", "Confirmed"), ("SO-2026-0002", "Confirmed")); // the draft between them takes no number
         page.Orders[0].Lines.Should().Equal(new SalesOrderLineInfo(pandesal.Id, "PAN-001", "Pandesal", "pc", 1, 100m));
         page.Orders[0].CustomerName.Should().Be("Kainan sa Kanto");
         page.Orders[0].TotalAmount.Should().Be(450m);

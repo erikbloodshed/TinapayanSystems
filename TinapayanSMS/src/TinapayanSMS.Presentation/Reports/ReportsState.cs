@@ -35,14 +35,14 @@ public sealed class ReportsState : ScreenState
         _report = new SalesReport(_from, _to, [], [], [], []);
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         RunCommand = new ScreenCommand(() => RunSafelyAsync(LoadAsync));
-        ExportCommand = new ScreenCommand(() => ExportToExcelAsync($"Sales {From:yyyy-MM-dd} to {To:yyyy-MM-dd}"), () => Report.Days.Count > 0);
-        ThisMonthCommand = ScreenCommand.Of(() => SetPeriod(new DateOnly(Today.Year, Today.Month, 1), Today));
-        LastMonthCommand = ScreenCommand.Of(() =>
+        ExportCommand = new ScreenCommand(() => ExportToExcelAsync($"Sales {Report.From:yyyy-MM-dd} to {Report.To:yyyy-MM-dd}"), () => Report.Days.Count > 0);
+        ThisMonthCommand = new ScreenCommand(() => SetPeriod(new DateOnly(Today.Year, Today.Month, 1), Today));
+        LastMonthCommand = new ScreenCommand(() =>
         {
             var first = new DateOnly(Today.Year, Today.Month, 1).AddMonths(-1);
-            SetPeriod(first, first.AddMonths(1).AddDays(-1));
+            return SetPeriod(first, first.AddMonths(1).AddDays(-1));
         });
-        TodayCommand = ScreenCommand.Of(() => SetPeriod(Today, Today));
+        TodayCommand = new ScreenCommand(() => SetPeriod(Today, Today));
     }
 
     public static IReadOnlyList<Trees.Choice<ReportKind>> Kinds { get; } =

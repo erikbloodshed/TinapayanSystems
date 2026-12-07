@@ -99,6 +99,14 @@ public sealed class ScreenCommand : ScreenCommandBase
         return Task.CompletedTask;
     }, canRun);
 
+    /// <summary>
+    /// Refused as the build compiles it: a body that returns a task is <c>new ScreenCommand(body)</c>. Given to
+    /// <see cref="Of(Action, Func{bool}?)"/>, its task was dropped, the command done before its work was, and nothing awaited
+    /// what it went on to do (the Reports screen's Today and Last Month did so).
+    /// </summary>
+    [Obsolete("A body that returns a task is new ScreenCommand(body): Of would drop its task.", error: true)]
+    public static ScreenCommand Of(Func<Task> body, Func<bool>? canRun = null) => throw new NotSupportedException();
+
     /// <summary>One that takes a <typeparamref name="T"/>, whose body is done when it returns.</summary>
     public static ScreenCommand<T> Of<T>(Action<T> body, Func<T, bool>? canRun = null) => new(parameter =>
     {

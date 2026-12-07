@@ -117,7 +117,18 @@ public static class SalesOrderText
         new(Fulfillment.Delivery, "Delivery"),
     ];
 
+    /// <summary>What a draft is called where an order's number would be: it takes one only as it's confirmed.</summary>
+    public const string Draft = "Draft";
+
     public static string StatusOf(SalesOrderStatus status) => status.ToString();
+
+    /// <summary>An order's title: its number, or "Draft for Nena Cruz" while it has none.</summary>
+    public static string TitleOf(string? number, string? customerName) =>
+        number ?? (string.IsNullOrWhiteSpace(customerName) ? Draft : $"Draft for {customerName}");
+
+    /// <summary>An order as a sentence names it: "order SO-2026-0001", or "the draft for Nena Cruz" while it has no number.</summary>
+    public static string NameOf(string? number, string? customerName) =>
+        number is not null ? $"order {number}" : string.IsNullOrWhiteSpace(customerName) ? "the draft" : $"the draft for {customerName}";
 
     /// <summary>"Sat 5 Dec 2026, 8:00 AM", or the day alone with no time.</summary>
     public static string DayText(DateOnly on, TimeOnly? at = null) =>

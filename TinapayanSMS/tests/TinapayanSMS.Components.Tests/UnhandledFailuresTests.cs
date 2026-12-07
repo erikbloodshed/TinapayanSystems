@@ -63,7 +63,7 @@ public class UnhandledFailuresTests
         UnhandledFailures.Reported += Tell;
         try
         {
-            var command = ScreenCommand.Of(() => throw new InvalidOperationException("Broken command"));
+            var command = ScreenCommand.Of(new Action(() => throw new InvalidOperationException("Broken command")));
 
             var click = () => ((ICommand)command).Execute(null);
 

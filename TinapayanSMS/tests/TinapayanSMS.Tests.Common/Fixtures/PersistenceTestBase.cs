@@ -64,9 +64,9 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// The shop's catalog and two customers: Pandesal (₱5, Breads, RMS product 1) and Ensaymada (₱35, Pastries); Jollibee
-    /// Store 1 (a business with 1% withholding, paying ₱4.50 for Pandesal) and Lola Nena (an individual with a Senior
-    /// Citizen's card).
+    /// The shop's catalog and two customers: Pandesal (₱5, Breads, RMS product 1) and Ensaymada (₱35, Pastries); Kainan sa
+    /// Kanto C-0001 (a business with 1% withholding, paying ₱4.50 for Pandesal) and Nena Cruz C-0002 (an individual with a
+    /// Senior Citizen's card, SC-12345).
     /// </summary>
     protected async Task<(Product Pandesal, Product Ensaymada, Customer Business, Customer Senior)> AddShopAsync()
     {

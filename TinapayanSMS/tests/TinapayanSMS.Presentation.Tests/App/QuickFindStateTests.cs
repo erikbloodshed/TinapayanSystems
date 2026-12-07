@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using TinapayanSMS.Domain.Entities;
+using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Shared;
@@ -42,20 +43,23 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         var (pandesal, _, business, _) = await AddShopAsync();
         var orders = new SalesOrderRepository(CreateDbContextFactory(), _clock);
-        var id = await orders.SaveAsync(
-            new SalesOrder
-            {
-                CustomerId = business.Id, OrderDate = new DateOnly(2026, 12, 7), NeededOn = new DateOnly(2026, 12, 8), VatPercent = 12m, ScPwdDiscountPercent = 20m,
-                Lines = [new SalesOrderLine { SortOrder = 1, ProductId = pandesal.Id, ProductCode = pandesal.Code, ProductName = pandesal.Name, Unit = "pc", IsVatable = true, Quantity = 100m, UnitPrice = 4.5m }],
-            },
-            Cancellation);
+        SalesOrder Order(SalesOrderStatus status) => new()
+        {
+            CustomerId = business.Id, Status = status, OrderDate = new DateOnly(2026, 12, 7), NeededOn = new DateOnly(2026, 12, 8), VatPercent = 12m, ScPwdDiscountPercent = 20m,
+            Lines = [new SalesOrderLine { SortOrder = 1, ProductId = pandesal.Id, ProductCode = pandesal.Code, ProductName = pandesal.Name, Unit = "pc", IsVatable = true, Quantity = 100m, UnitPrice = 4.5m }],
+        };
+        var confirmed = await orders.SaveAsync(Order(SalesOrderStatus.Confirmed), Cancellation);
+        var draft = await orders.SaveAsync(Order(SalesOrderStatus.Draft), Cancellation);
         var find = Create();
         await find.LoadCommand.ExecuteAsync();
 
         find.Query = "SO-2026-0001";
+        var byNumber = find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind, r.Group)).ToList();
+        find.Query = "draft kainan";
+        var byCustomer = find.Results.Select(r => (r.Id, r.Name, r.Group)).ToList();
 
-        find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind, r.Group)).Should().Equal(
-            (AppScreen.SalesOrders, id, "SO-2026-0001 Kainan sa Kanto", "Sales Order", "Draft · Mon 7 Dec 2026"));
+        byNumber.Should().Equal((AppScreen.SalesOrders, confirmed, "SO-2026-0001 Kainan sa Kanto", "Sales Order", "Confirmed · Mon 7 Dec 2026"));
+        byCustomer.Should().Equal((draft, "Draft Kainan sa Kanto", "Draft · Mon 7 Dec 2026"));
     });
 
     [Test]

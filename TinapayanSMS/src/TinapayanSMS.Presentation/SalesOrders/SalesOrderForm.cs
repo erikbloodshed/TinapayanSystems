@@ -79,7 +79,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
 
         SaveCommand = new ScreenCommand(() => RunSaveAsync(() => SaveAsAsync(Status)), () => History.IsDirty);
-        DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, HeaderTitle, this), () => EditingId != 0 && Status == SalesOrderStatus.Draft);
+        DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, SalesOrderText.NameOf(_saved?.Number, _saved?.CustomerName), this), () => EditingId != 0 && Status == SalesOrderStatus.Draft);
         AddLineCommand = new ScreenCommand(() => RunSafelyAsync(AddLine), () => CanEdit && ProductToAdd is not null && QuantityToAdd > 0m);
         RemoveLineCommand = new ScreenCommand(() => RunSafelyAsync(() => AsUndoStep(() => Lines.Remove(SelectedLine!))), () => CanEdit && SelectedLine is not null);
         ConfirmCommand = new ScreenCommand(
@@ -323,7 +323,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         EditingId = order.Id;
         SavedVersion = order.Version;
         Status = order.Status;
-        HeaderTitle = order.Number;
+        HeaderTitle = SalesOrderText.TitleOf(order.Number, order.CustomerName);
         Fill(order);
         RaisePropertyChanged(nameof(StatusText));
         _view.FormShowsAnother(this, true);
@@ -436,7 +436,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         return new SalesOrder
         {
             Id = EditingId,
-            Number = _saved?.Number ?? string.Empty,
+            Number = _saved?.Number,
             OrderDate = OrderDate,
             NeededOn = NeededOn,
             NeededAt = NeededAt,
@@ -519,7 +519,8 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         if (await _orders.GetAsync(id, CancellationToken.None) is { } saved)
         {
             LoadIntoForm(saved);
-            SuccessMessage = done is null ? $"Order {saved.Number} was saved." : $"Order {saved.Number} was {done}";
+            SuccessMessage = done is not null ? $"Order {saved.Number} was {done}"
+                : saved.Number is { } number ? $"Order {number} was saved." : $"The draft for {saved.CustomerName} was saved.";
         }
     }
 
@@ -563,7 +564,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         ReplaceLines(snapshot.Lines);
     }
 
-    protected override string UnsavedChangesName => EditingId == 0 ? "the new sales order" : $"order {HeaderTitle}";
+    protected override string UnsavedChangesName => EditingId == 0 ? "the new sales order" : SalesOrderText.NameOf(_saved?.Number, _saved?.CustomerName);
 
     protected override Task SaveFormAsync() => SaveCommand.ExecuteAsync();
 

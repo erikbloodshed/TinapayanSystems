@@ -186,7 +186,7 @@
                 <tbody>
                     @Line("Gross", State!.Totals.GrossAmount)
                     @Line("Less discounts", -State!.Totals.DiscountAmount, State!.Totals.DiscountAmount != 0m)
-                    @Line("Less VAT (SC/PWD)", -State!.Totals.LessVatAmount, State!.Totals.LessVatAmount != 0m)
+                    @Line("Less VAT", -State!.Totals.LessVatAmount, State!.Totals.LessVatAmount != 0m)
                     @Line("Less SC/PWD discount", -State!.Totals.ScPwdDiscountAmount, State!.Totals.ScPwdDiscountAmount != 0m)
                     <tr class="so-total"><td>Total</td><td class="cell-number">@SalesOrderText.Money(State!.Totals.TotalAmount)</td></tr>
                     @Line("Less withholding tax", -State!.Totals.WithholdingTaxAmount, State!.Totals.WithholdingTaxAmount != 0m)

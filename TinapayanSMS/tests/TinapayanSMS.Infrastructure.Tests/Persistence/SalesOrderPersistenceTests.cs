@@ -22,23 +22,48 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     private SalesOrderRepository CreateRepository() => new(CreateDbContextFactory(), _clock);
 
     [Test]
-    public async Task A_new_order_takes_the_years_next_number_and_keeps_the_customer_and_its_figures()
+    public async Task A_draft_takes_no_number_and_keeps_the_customer_and_its_figures()
     {
         var (pandesal, _, business, _) = await AddShopAsync();
         var orders = CreateRepository();
 
         var first = await orders.SaveAsync(Draft(business, Line(pandesal, 100m, 4.5m)), Cancellation);
-        var second = await orders.SaveAsync(Draft(business, Line(pandesal, 10m, 4.5m)), Cancellation);
 
         var saved = (await orders.GetAsync(first, Cancellation))!;
-        saved.Number.Should().Be("SO-2026-0001");
-        (await orders.GetAsync(second, Cancellation))!.Number.Should().Be("SO-2026-0002");
+        saved.Number.Should().BeNull();
         saved.CustomerName.Should().Be("Kainan sa Kanto", "taken from the customer, whatever the form sent");
         saved.Status.Should().Be(SalesOrderStatus.Draft);
         saved.Lines.Single().Amount.Should().Be(450m);
         saved.Totals.TotalAmount.Should().Be(450m);
         saved.Totals.WithholdingTaxAmount.Should().Be(4.02m, "1% of 450.00 / 1.12 = 401.79");
         saved.CreatedAt.Should().Be(_clock.Now);
+    }
+
+    [Test]
+    public async Task Confirming_takes_the_years_next_number_in_the_order_confirmed_and_a_deleted_draft_leaves_no_gap()
+    {
+        var (pandesal, _, business, _) = await AddShopAsync();
+        var orders = CreateRepository();
+        var older = await orders.SaveAsync(Draft(business, Line(pandesal, 100m, 4.5m)), Cancellation);
+        var deleted = await orders.SaveAsync(Draft(business, Line(pandesal, 5m, 4.5m)), Cancellation);
+        var newer = await orders.SaveAsync(Draft(business, Line(pandesal, 10m, 4.5m)), Cancellation);
+        await orders.DeleteAsync(deleted, Cancellation);
+
+        var straightOff = await orders.SaveAsync(Confirmed(business, Line(pandesal, 20m, 4.5m)), Cancellation);
+        foreach (var id in new[] { newer, older })
+        {
+            var draft = (await orders.GetAsync(id, Cancellation))!;
+            draft.Status = SalesOrderStatus.Confirmed;
+            await orders.SaveAsync(draft, Cancellation);
+        }
+
+        var numbers = new List<string?>();
+        foreach (var id in new[] { straightOff, newer, older })
+        {
+            numbers.Add((await orders.GetAsync(id, Cancellation))!.Number);
+        }
+
+        numbers.Should().Equal("SO-2026-0001", "SO-2026-0002", "SO-2026-0003");
     }
 
     [Test]
