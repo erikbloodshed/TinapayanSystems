@@ -146,23 +146,27 @@ public sealed partial class CustomerForm
         set => RaiseAndSetIfChanged(ref _notes, value ?? string.Empty);
     }
 
-    /// <summary>The customer's own prices, a product's each, by product name.</summary>
+    /// <summary>
+    /// The customer's own prices, a product's each, by product name as they're read: typed straight into the table, whose
+    /// add row (<see cref="NewPrice"/>) joins them once its product is picked.
+    /// </summary>
     public ObservableCollection<CustomerPriceRow> Prices { get; } = [];
 
     private CustomerPriceRow? _selectedPrice;
 
+    /// <summary>The price picked in the table: the one Remove Price takes.</summary>
     public CustomerPriceRow? SelectedPrice
     {
         get => _selectedPrice;
         set => RaiseAndSetIfChanged(ref _selectedPrice, value);
     }
 
-    private Product? _productToPrice;
+    private IReadOnlyList<Product> _productChoices = [];
 
-    /// <summary>The add strip's product: its price starts at the product's own.</summary>
-    public Product? ProductToPrice
+    /// <summary>What a price's product can be picked from: the active products, and any no longer active a price has.</summary>
+    public IReadOnlyList<Product> ProductChoices
     {
-        get => _productToPrice;
-        set => RaiseAndSetIfChanged(ref _productToPrice, value);
+        get => _productChoices;
+        private set => RaiseAndSetIfChanged(ref _productChoices, value);
     }
 }

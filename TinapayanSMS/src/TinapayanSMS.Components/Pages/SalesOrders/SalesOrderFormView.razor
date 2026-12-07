@@ -135,7 +135,7 @@
         </div>
         @if (State!.CanEdit)
         {
-            <div class="button-row so-line-buttons">
+            <div class="button-row line-buttons">
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="() => _lines?.InsertLineAsync() ?? Task.CompletedTask"
                               Tooltip="Puts a blank line in above the picked one, or at the end, ready to pick its product. Insert." />
                 <CommandButton Command="State!.RemoveLineCommand" Icon="AppIcon.Remove" Label="Remove Line" Tooltip="Takes the picked line off the order." />

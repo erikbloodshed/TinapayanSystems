@@ -600,26 +600,12 @@
     text-align: center;
 }
 
-.move-strip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.move-strip > .field {
-    flex: none;
-    width: 120px;
-}
-
-.move-strip .form-label {
-    white-space: nowrap;
-}
-
 .line-grid th.col-group {
     width: 180px;
 }
 
-.plan-product {
-    width: 280px;
+/* Insert Line and Remove Line under a table of lines, at its right, as RMS's Sub-Recipes have them. */
+.line-buttons {
+    justify-content: flex-end;
+    margin-top: 8px;
 }

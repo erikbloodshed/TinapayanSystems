@@ -116,7 +116,7 @@ The list shows the customers in folders by kind (**Business**, **Individual**), 
 - **Payment Terms (Days)**: 0 for cash on delivery, 30 for 30 days.
 - **Credit Limit**: when set, an order whose amount due is over it is flagged, not refused.
 - **Senior Citizen or PWD card**: for an individual who has one, the **Card** (Senior Citizen or PWD) and its **ID Number**. Their orders take the card, with their name, as the customer is picked; tick **SC/PWD** on each line that is for their own use.
-- **Their prices**: pick a product and press **Add**: its line starts at the list price, and you type their price over it (with VAT, as the list price is). Their orders price that product at this instead of the list price. **Remove** takes it away.
+- **Their prices**: typed straight into the table, as an order's products are. In the empty row at the foot, pick the **Product**: its line starts at the list price, and you type their price over it in **Their Price** (with VAT, as the list price is); **Difference** shows how far it is from the list price. Their orders price that product at this instead of the list price. A product has one price a customer: picking one they have a price for already picks its line. **Remove Price** takes the picked one off.
 - **Active**: only active customers are offered on a new order. A customer with orders can't be deleted: clear **Active** instead.
 
 ## 6. Products

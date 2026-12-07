@@ -37,9 +37,10 @@ public sealed record CustomerFormSnapshot(
 /// <summary>
 /// One tab of the Customers view: a customer's details (who they are, how VAT applies to them, the withholding tax they
 /// withhold, their terms, a regular Senior Citizen's or PWD's card) and their own prices, a product's each, over the
-/// product's own on their orders. Edited with undo; a Save is refused over a save since the form opened the customer.
+/// product's own on their orders, typed straight into their table as an order's lines are (CustomerPriceRow,
+/// <see cref="NewPrice"/>). Edited with undo; a Save is refused over a save since the form opened the customer.
 /// </summary>
-public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapshot>, IDisposable, IRecordScreen, ITabForm
+public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapshot>, IDisposable, IRecordScreen, ITabForm, CustomerPriceRow.IForm
 {
     public const string NewTitle = "New customer";
 
@@ -47,6 +48,9 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
     private readonly ICustomerRepository _customers;
     private readonly Subject<int?> _picks = new();
     private Customer? _saved;
+
+    // While the prices are put back all at once (a load, an undo), each one going in isn't a change of its own.
+    private bool _replacingPrices;
 
     internal CustomerForm(CustomersState view, ICustomerRepository customers, ILogger logger)
         : base(logger)
@@ -69,9 +73,18 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         };
         LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
 
+        // A price the table adds (its add row given a product), or one taken off.
+        Prices.CollectionChanged += (_, _) =>
+        {
+            if (!_replacingPrices)
+            {
+                PriceChanged();
+            }
+        };
+        NewPrice = () => new CustomerPriceRow(CustomerPriceSnapshot.Blank, this);
+
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty);
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, HeaderTitle, this), () => EditingId != 0);
-        AddPriceCommand = new ScreenCommand(() => RunSafelyAsync(AddPrice), () => ProductToPrice is not null);
         RemovePriceCommand = new ScreenCommand(() => RunSafelyAsync(() => AsUndoStep(() => Prices.Remove(SelectedPrice!))), () => SelectedPrice is not null);
         ClearForm();
     }
@@ -120,10 +133,10 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
 
     public ScreenCommand DeleteCommand { get; }
 
-    /// <summary>Adds a price for the add strip's product, at the product's own to start with.</summary>
-    public ScreenCommand AddPriceCommand { get; }
+    /// <summary>The prices table's add row as it starts: a blank price, which joins the prices once its product is picked.</summary>
+    public Func<CustomerPriceRow> NewPrice { get; }
 
-    /// <summary>Takes the picked price off: the product's own applies again.</summary>
+    /// <summary>Remove Price: takes the picked price off, and the product's own applies again.</summary>
     public ScreenCommand RemovePriceCommand { get; }
 
     /// <summary>The user picks the customer <paramref name="customerId"/> in the list (or an address): it's read into the form.</summary>
@@ -157,6 +170,8 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         {
             load.SavedSince = FollowSavedVersion(row.Version);
         }
+
+        ProductChoices = ProductChoicesNow();
     }
 
     internal void EndLoad(Load load)
@@ -256,42 +271,54 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
 
     private void ReplacePrices(IEnumerable<CustomerPriceSnapshot> prices)
     {
-        Prices.Clear();
-        foreach (var price in prices)
+        _replacingPrices = true;
+        try
         {
-            Prices.Add(new CustomerPriceRow(price.ProductId, price.ProductCode, price.ProductName, price.ListPrice, price.Price, PriceChanged));
+            Prices.Clear();
+            foreach (var price in prices)
+            {
+                Prices.Add(new CustomerPriceRow(price, this));
+            }
+        }
+        finally
+        {
+            _replacingPrices = false;
         }
 
         SelectedPrice = null;
         PriceChanged();
     }
 
-    private void PriceChanged() => History.RefreshDirty();
-
-    private void AddPrice()
+    private void PriceChanged()
     {
-        if (ProductToPrice is not { } product)
-        {
-            return;
-        }
-
-        if (Prices.FirstOrDefault(p => p.ProductId == product.Id) is { } existing)
-        {
-            SelectedPrice = existing;
-            ProductToPrice = null;
-            return;
-        }
-
-        AsUndoStep(() =>
-        {
-            var row = new CustomerPriceRow(product.Id, product.Code, product.Name, product.Price, product.Price, PriceChanged);
-            var at = Prices.TakeWhile(p => StringComparer.CurrentCultureIgnoreCase.Compare(p.ProductName, product.Name) < 0).Count();
-            Prices.Insert(at, row);
-            SelectedPrice = row;
-        });
-        PriceChanged();
-        ProductToPrice = null;
+        History.RefreshDirty();
+        ProductChoices = ProductChoicesNow();
     }
+
+    /// <summary>The active products, and any no longer active that a price has, so its picker still shows it.</summary>
+    private IReadOnlyList<Product> ProductChoicesNow()
+    {
+        var active = _view.ActiveProducts;
+        var inactive = Prices.Where(p => p.HasProduct).Select(p => p.Product).OfType<Product>().Where(p => !p.IsActive).Distinct().ToList();
+        return inactive.Count == 0 ? active : [.. _view.Products.Where(p => p.IsActive || inactive.Contains(p))];
+    }
+
+    Product? CustomerPriceRow.IForm.ProductOf(int productId) => _view.Products.FirstOrDefault(p => p.Id == productId);
+
+    // A customer has one price a product: picking one another line prices picks that line, and says so.
+    bool CustomerPriceRow.IForm.MayPrice(CustomerPriceRow row, Product product)
+    {
+        if (Prices.FirstOrDefault(p => !ReferenceEquals(p, row) && p.ProductId == product.Id) is not { } other)
+        {
+            return true;
+        }
+
+        SelectedPrice = other;
+        ErrorMessage = $"{product.Name} has a price of theirs already: it's the line picked. Change it there.";
+        return false;
+    }
+
+    void CustomerPriceRow.IForm.PriceChanged() => PriceChanged();
 
     private Customer Build() => new()
     {
@@ -313,7 +340,7 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         ScPwdIdNumber = ScPwdIdNumber,
         IsActive = IsActive,
         Notes = Notes,
-        Prices = [.. Prices.Select(p => new CustomerPrice { ProductId = p.ProductId, Price = p.Price })],
+        Prices = [.. Prices.Where(p => p.HasProduct).Select(p => new CustomerPrice { ProductId = p.ProductId, Price = p.Price })],
         Version = SavedVersionToSend ?? 0,
     };
 

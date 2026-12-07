@@ -59,7 +59,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private static async Task<string?> DeleteAsync(ProductsState view, int id)
     {
         view.OpenRecord(id);
-        await Settle.UntilAsync(view, () => view.Form?.EditingId == id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == id);
         var form = view.Form!;
         using var yes = form.ConfirmDelete.RegisterHandler(ask => ask.SetOutput(true));
         await form.DeleteCommand.ExecuteAsync();

@@ -95,18 +95,13 @@
 
     <section class="card">
         <h3 class="section-header">Their Prices</h3>
-        <div class="move-strip">
-            <label class="form-label" for="customer-price-product">Product</label>
-            <div class="plan-product">
-                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                    <PickField ID="customer-price-product" TItem="Product" Items="State!.View.ActiveProducts" TextField="Name" @bind-Value="State!.ProductToPrice" Placeholder="Pick a product" />
-                </CascadingValue>
-            </div>
-            <CommandButton Command="State!.AddPriceCommand" Icon="AppIcon.Add" Label="Add" Tooltip="Gives the customer a price of their own for the product, starting at its list price." />
-            <CommandButton Command="State!.RemovePriceCommand" Label="Remove" Tooltip="Takes the picked price off: the customer pays the list price again." />
-        </div>
+        @* Typed straight into the table, as an order's lines are: a product picked in the add row's first cell gives the
+           customer a price of their own for it, starting at its list price, then typed over. A price is the product's, so
+           there's none to type until it's picked; and a product has one price a customer, so picking one priced already
+           picks its line. *@
         <div class="order-lines">
-            <LineGrid TRow="CustomerPriceRow" Items="State!.Prices" @bind-SelectedItem="State!.SelectedPrice" EmptyText="None: the customer pays the products' list prices.">
+            <LineGrid TRow="CustomerPriceRow" Items="State!.Prices" NewItem="State!.NewPrice" @bind-SelectedItem="State!.SelectedPrice"
+                      EmptyText="None: the customer pays the products' list prices.">
                 <Header>
                     <th>Product</th>
                     <th class="col-number">List Price</th>
@@ -114,17 +109,28 @@
                     <th class="col-number">Difference</th>
                 </Header>
                 <Row Context="price">
-                    <td class="cell-text">@price.ProductName</td>
-                    <td class="cell-number">@SalesOrderText.Money(price.ListPrice)</td>
-                    <td><NumberField TValue="decimal" Value="price.Price" ValueChanged="v => price.Price = v" Format="N2" Min="0" CssClass="cell-field" /></td>
-                    <td class="cell-number">@(price.Difference is { } d ? $"{d:+0.0;-0.0;0}%" : "")</td>
+                    <td>
+                        <PickField TItem="Product" Items="State!.ProductChoices" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
+                                   Placeholder="Pick a product" Value="price.Product"
+                                   ValueChanged="@(Cells.Of(price, nameof(CustomerPriceRow.Product), static (CustomerPriceRow r, Product? p) => r.Pick(p)))" />
+                    </td>
+                    <td class="cell-number">@(price.HasProduct ? SalesOrderText.Money(price.ListPrice) : "")</td>
+                    <td><NumberField TValue="decimal" Value="price.Price" ValueChanged="@(Cells.Of(price, nameof(CustomerPriceRow.Price), static (CustomerPriceRow r, decimal v) => r.Price = v))" Format="N2" Min="0" ReadOnly="!price.HasProduct" CssClass="cell-field" /></td>
+                    <td class="cell-number">@(price.HasProduct && price.Difference is { } d ? $"{d:+0.0;-0.0;0}%" : "")</td>
                 </Row>
             </LineGrid>
+            <div class="button-row line-buttons">
+                <CommandButton Command="State!.RemovePriceCommand" Icon="AppIcon.Remove" Label="Remove Price" Tooltip="Takes the picked price off: the customer pays the list price again." />
+            </div>
         </div>
     </section>
 </CascadingValue>
 
 @code {
+    // Each price's cell handlers, made once and kept with the price (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     // A tick is one undo step, as a box's typing is.
     private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
 }

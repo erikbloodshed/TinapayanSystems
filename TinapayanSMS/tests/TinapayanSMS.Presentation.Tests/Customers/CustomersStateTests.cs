@@ -39,21 +39,32 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         form.Kind = CustomerKind.Business;
         form.WithholdingTaxPercent = 1m;
 
-        form.ProductToPrice = view.ActiveProducts.Single(p => p.Id == ensaymada.Id);
-        await form.AddPriceCommand.ExecuteAsync();
-        var added = form.Prices.Single();
-        var listPrice = added.Price;
+        // The add row, its product picked in its first cell: it joins the prices at the list price, typed over then.
+        var added = TypePrice(form, ensaymada.Id);
+        var listPrice = (added.ListPrice, added.Price);
         added.Price = 32m;
-        form.ProductToPrice = view.ActiveProducts.Single(p => p.Id == ensaymada.Id);
-        await form.AddPriceCommand.ExecuteAsync();
         await form.SaveCommand.ExecuteAsync();
 
-        listPrice.Should().Be(35m);
-        form.Prices.Should().ContainSingle("adding a product priced already picks its line");
+        listPrice.Should().Be((35m, 35m));
         (form.ErrorMessage, form.SuccessMessage, form.TabTitle, form.HasUnsavedChanges).Should().Be(
             ((string?)null, "Panaderia de Manila was saved.", "Panaderia de Manila", false));
         (await new CustomerRepository(CreateDbContextFactory()).GetPricesAsync(form.EditingId, Cancellation))
             .Select(p => (p.ProductId, p.Price)).Should().Equal((ensaymada.Id, 32m));
+    });
+
+    [Test]
+    public Task Picking_a_product_they_have_a_price_for_picks_that_line_and_the_add_row_stays_blank() => UiThread.RunAsync(async () =>
+    {
+        var (pandesal, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        view.OpenRecord(business.Id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
+        var form = view.Form!;
+
+        var again = TypePrice(form, pandesal.Id);
+
+        (again.HasProduct, form.Prices.Count, form.SelectedPrice?.ProductName, form.HasUnsavedChanges).Should().Be((false, 1, "Pandesal", false));
+        form.ErrorMessage.Should().StartWith("Pandesal has a price of theirs already");
     });
 
     [Test]
@@ -69,6 +80,26 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         form.ErrorMessage.Should().StartWith("There's a customer named Kainan sa Kanto");
         (form.EditingId, form.Name, form.HasUnsavedChanges).Should().Be((0, "Kainan sa Kanto", true));
     });
+
+    /// <summary>
+    /// The prices table's add row given product <paramref name="productId"/> in its first cell, as LineGrid has it: the add
+    /// row is a blank price (NewPrice), which joins the prices the moment it changes.
+    /// </summary>
+    private static CustomerPriceRow TypePrice(CustomerForm form, int productId)
+    {
+        var price = form.NewPrice();
+        var joined = false;
+        price.PropertyChanged += (_, _) =>
+        {
+            if (!joined)
+            {
+                joined = true;
+                form.Prices.Add(price);
+            }
+        };
+        price.Pick(form.ProductChoices.Single(p => p.Id == productId));
+        return price;
+    }
 
     private async Task<CustomersState> OpenAsync()
     {
