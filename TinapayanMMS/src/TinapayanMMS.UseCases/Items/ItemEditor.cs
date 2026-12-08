@@ -1,0 +1,166 @@
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Wire;
+
+namespace TinapayanMMS.UseCases.Items;
+
+/// <summary>The Items screen's reads, with Items' View right (the catalog, Suppliers').</summary>
+public interface IItemQueries
+{
+    Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken);
+
+    Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken);
+
+    Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken);
+
+    /// <summary>The code a new item in the category would take; empty when the category has no code format.</summary>
+    Task<TextResult> NextCodeAsync(int categoryId, CancellationToken cancellationToken);
+
+    /// <summary>What a supplier sells, with Suppliers' View right.</summary>
+    Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken);
+}
+
+/// <summary>An item's Save, with Items' Edit right.</summary>
+public interface IItemEditor
+{
+    /// <summary>Adds or saves an item and its catalog; its id.</summary>
+    Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IItemQueries"/>
+internal sealed class ItemQueries(
+    IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
+    ICurrentUser current) : IItemQueries
+{
+    public const string GoneText = "That item isn't there any more.";
+
+    public async Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Items);
+        return [.. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(i.Id, i.Code, i.Name, i.CategoryId, i.IsActive, i.RmsMaterialId))];
+    }
+
+    public async Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Items);
+        var item = await items.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
+        return ItemMapping.Detail(item);
+    }
+
+    public async Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Items);
+        return new(
+            [.. (await categories.GetAllAsync(cancellationToken)).Select(c => new Choice(c.Id, c.Name, true))],
+            [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
+            [.. (await locations.GetAllAsync(cancellationToken)).Select(l => new LocationDetail(l.Id, l.Name, l.IsActive, [.. l.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)]))],
+            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))]);
+    }
+
+    public async Task<TextResult> NextCodeAsync(int categoryId, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Items);
+        var format = (await categories.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == categoryId)?.CodeFormat;
+        return new(CategoryRules.NextCode(format, await items.CodesInAsync(categoryId, cancellationToken)) ?? string.Empty);
+    }
+
+    public async Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
+        return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(row.Item.Id, row.Item.Code, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice))];
+    }
+}
+
+/// <inheritdoc cref="IItemEditor"/>
+internal sealed class ItemEditor(IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, ICurrentUser current, IChangeFeed changes) : IItemEditor
+{
+    public async Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
+        var item = ItemMapping.Entity(request.Item);
+        var id = await unitOfWork.RunAsync(
+            async () =>
+            {
+                if (item.Id != 0)
+                {
+                    var stored = await items.FindAsync(item.Id, cancellationToken) ?? throw new BusinessRuleException(ItemQueries.GoneText);
+                    SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, request.OpenedSavedAt);
+
+                    // Set by the app itself, never by the form.
+                    item.LastSupplierId = stored.LastSupplierId;
+                    item.RmsMaterialId = stored.RmsMaterialId;
+                }
+
+                if (string.IsNullOrWhiteSpace(item.Code) && item.CategoryId is { } categoryId)
+                {
+                    var format = (await categories.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == categoryId)?.CodeFormat;
+                    item.Code = CategoryRules.NextCode(format, await items.CodesInAsync(categoryId, cancellationToken)) ?? string.Empty;
+                }
+
+                ItemRules.Normalize(item);
+                await ItemMapping.EnsureApartAsync(items, item, cancellationToken);
+                return await items.SaveAsync(item, cancellationToken);
+            },
+            cancellationToken);
+        changes.Published(ChangeArea.Items, id);
+        return id;
+    }
+}
+
+/// <summary>An item to and from what crosses the wire.</summary>
+internal static class ItemMapping
+{
+    public static ItemDetail Detail(Item i) => new(
+        i.Id, i.Code, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
+        i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation, i.TracksExpiry,
+        i.ShelfLifeDays, i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
+        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
+
+    public static Item Entity(ItemDetail d) => new()
+    {
+        Id = d.Id,
+        Code = d.Code,
+        Name = d.Name,
+        Description = d.Description,
+        CategoryId = d.CategoryId,
+        StandardUnitId = d.StandardUnitId,
+        PurchasingUnitId = d.PurchasingUnitId,
+        PurchasingFactor = d.PurchasingFactor,
+        IssuingUnitId = d.IssuingUnitId,
+        IssuingFactor = d.IssuingFactor,
+        ReorderPoint = d.ReorderPoint,
+        ReorderQuantity = d.ReorderQuantity,
+        PreferredSupplierId = d.PreferredSupplierId,
+        DefaultLocationId = d.DefaultLocationId,
+        DefaultSublocation = d.DefaultSublocation,
+        TracksExpiry = d.TracksExpiry,
+        ShelfLifeDays = d.ShelfLifeDays,
+        Remarks = d.Remarks,
+        IsActive = d.IsActive,
+        Suppliers = [.. d.Suppliers.Select(s => new SupplierItem
+        {
+            SupplierId = s.SupplierId,
+            SupplierCode = s.SupplierCode,
+            PackUnitId = s.PackUnitId,
+            PackFactor = s.PackFactor,
+            LastPrice = s.LastPrice,
+            LeadTimeDays = s.LeadTimeDays,
+        })],
+    };
+
+    /// <summary>Refuses an item whose code or name another has, ignoring case.</summary>
+    public static async Task EnsureApartAsync(IItemRepository items, Item item, CancellationToken cancellationToken)
+    {
+        if (await items.FindClashAsync(item.Id, item.Code, item.Name, cancellationToken) is { } clash)
+        {
+            throw new BusinessRuleException(string.Equals(clash.Code, item.Code, StringComparison.OrdinalIgnoreCase)
+                ? $"{clash.Name} already has the code {clash.Code}. Each item needs a code of its own."
+                : $"There's already an item named {clash.Name}. Each item needs a name of its own.");
+        }
+    }
+}

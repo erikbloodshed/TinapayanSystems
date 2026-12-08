@@ -6,6 +6,7 @@ using TinapayanMMS.Client.ViewState;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Settings;
 using TinapayanMMS.Presentation.Suppliers;
 
@@ -41,6 +42,9 @@ public static class ServiceRegistration
         services.AddScoped<LocationsState>();
         services.AddScoped<StoresState>();
         services.AddScoped<SuppliersState>();
+        services.AddScoped<ItemsState>();
+        services.AddScoped<RmsImportState>();
+        services.AddScoped<RmsSettingsState>();
 
         services.AddScoped<MainWindowState>();
 

@@ -1,0 +1,58 @@
+@inherits ScreenBase<RmsImportState>
+
+@* Items → Import from TinapayanRMS (docs/adr/0020): RMS's raw materials, ticked to make an item each. An ingredient RMS
+   keeps in grams comes in kilograms; its buy unit becomes the purchasing unit. One already brought in is passed over. *@
+<section class="card fixed-card rms-import">
+    <div class="button-row">
+        <h2 class="section-header">Import from TinapayanRMS</h2>
+        <span class="titlebar-fill"></span>
+        <button type="button" class="e-btn e-flat" @onclick="OnClose">Close</button>
+    </div>
+    <p class="caption">
+        Tick the raw materials to bring in. Each becomes an item linked to TinapayanRMS: an ingredient kept in grams there comes
+        in kilograms, bought in its buy unit. Pick a category to file them in, and their codes follow its code format.
+    </p>
+    <FormRow Label="Category" For="import-category">
+        <PickField TItem="Choice" ID="import-category" Items="Categories" Value="State!.Category" ValueChanged="v => State!.Category = v" TextOf="c => c.Name" AllowEmpty="true" />
+    </FormRow>
+    <div class="button-row">
+        <SfCheckBox @bind-Checked="State!.ShowBroughtIn" Label="Show those brought in" />
+        <span class="titlebar-fill"></span>
+        <CommandButton Command="State!.PickAllCommand" Icon="AppIcon.Apply" Label="Tick All" />
+        <CommandButton Command="State!.ImportCommand" Icon="AppIcon.Download" Label="Import" Primary="true" />
+    </div>
+    @if (State!.Skipped.Count > 0)
+    {
+        <ul class="caption">
+            @foreach (var line in State.Skipped)
+            {
+                <li>@line</li>
+            }
+        </ul>
+    }
+    <table class="sheet-table">
+        <thead>
+            <tr><th></th><th>Raw Material</th><th>Type</th><th>Unit</th><th>Bought In</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in State!.Listed)
+            {
+                <tr @key="row.Material.Id">
+                    <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="row.Material.ItemId is not null" /></td>
+                    <td>@row.Material.Name@(row.Material.ItemId is null ? null : " · brought in")</td>
+                    <td>@row.Material.Type</td>
+                    <td>@row.Material.Unit</td>
+                    <td>@(row.Material.BuyUnit is { } buy ? $"{buy} ({row.Material.BaseUnitsPerBuyUnit:#,0.####} {row.Material.Unit})" : null)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<Choice> Categories { get; set; } = [];
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+}

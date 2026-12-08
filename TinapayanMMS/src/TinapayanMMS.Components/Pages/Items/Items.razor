@@ -1,8 +1,83 @@
 @page "/items"
 @page "/items/{Id:int}"
+@inherits ScreenBase<ItemsState>
+@inject CurrentUserState CurrentUser
+@inject NavigationManager Navigation
 
-<NotHereYet Title="Items" Phase="5" />
+@* The Items screen (docs/adr/0021): the items down the left by category, filtered as it's typed into, the one picked in a
+   form beside them. Import from TinapayanRMS shows its panel in the form's place (docs/adr/0020). *@
+<div class="card-wrap">
+    <section class="card list-card items-list">
+        <div class="button-row">
+            <h2 class="section-header">Items</h2>
+            <span class="titlebar-fill"></span>
+            @if (_canEdit)
+            {
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Item" />
+            }
+        </div>
+        <TextField Value="@State!.Filter" ValueChanged="v => State!.Filter = v" Placeholder="Find by code or name" />
+        <SfCheckBox @bind-Checked="State!.ShowInactive" Label="Show inactive" />
+        @if (_canEdit)
+        {
+            <button type="button" class="e-btn e-flat import-button" @onclick="() => _importing = true">Import from TinapayanRMS</button>
+        }
+        @foreach (var group in State!.Groups)
+        {
+            <h3 class="list-group-header" @key="group.Category">@group.Category</h3>
+            <ul class="plain-list">
+                @foreach (var item in group.Items)
+                {
+                    <li @key="item.Id">
+                        <button type="button" class="list-pick @(!_importing && State.Picked?.Id == item.Id ? "active" : null)" @onclick="() => Open(item.Id)">
+                            <span>@item.Name</span>
+                            <span class="caption">@item.Code@(item.IsActive ? null : " · inactive")@(item.RmsMaterialId is null ? null : " · from RMS")</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (_importing)
+    {
+        <RmsImport OnClose="() => _importing = false" Categories="State!.Choices.Categories" />
+    }
+    else if (State!.IsOpen)
+    {
+        <ItemForm State="State!" CanEdit="_canEdit" />
+    }
+</div>
 
 @code {
+    private bool _canEdit;
+
+    private bool _importing;
+
     [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _canEdit = CurrentUser.CanEdit(AccessArea.Items);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (Id is { } id && State!.Picked?.Id != id)
+        {
+            await State.PickAsync(id);
+        }
+    }
+
+    private void Open(int id)
+    {
+        _importing = false;
+        Navigation.NavigateTo($"items/{id}");
+    }
 }

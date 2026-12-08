@@ -1,0 +1,29 @@
+using TinapayanMMS.UseCases.Settings;
+
+namespace TinapayanMMS.UseCases.Items;
+
+/// <summary>An item as the Items screen lists it.</summary>
+public sealed record ItemSummary(int Id, string Code, string Name, int? CategoryId, bool IsActive, int? RmsMaterialId);
+
+/// <summary>A supplier's catalog entry for an item: their code, their own pack (a unit and how many standard units), their last price.</summary>
+public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays);
+
+/// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
+public sealed record ItemDetail(
+    int Id, string Code, string Name, string? Description, int? CategoryId,
+    int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
+    decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
+    int? DefaultLocationId, string DefaultSublocation, bool TracksExpiry, int? ShelfLifeDays, string? Remarks, bool IsActive,
+    int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers);
+
+/// <summary>An item's Save: a new one has Id 0, and an empty code takes its category's next; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
+public sealed record ItemSaveRequest(ItemDetail Item, DateTime? OpenedSavedAt);
+
+/// <summary>One of what an item's form picks from.</summary>
+public sealed record Choice(int Id, string Name, bool IsActive);
+
+/// <summary>What an item's form picks from: categories, units, locations with their sublocations, suppliers.</summary>
+public sealed record ItemChoices(IReadOnlyList<Choice> Categories, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers);
+
+/// <summary>An item a supplier sells, as the Suppliers screen's catalog shows it.</summary>
+public sealed record SupplierCatalogLine(int ItemId, string ItemCode, string ItemName, string? SupplierCode, decimal? LastPrice);

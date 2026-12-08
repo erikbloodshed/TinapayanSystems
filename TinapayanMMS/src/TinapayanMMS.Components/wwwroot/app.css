@@ -1439,3 +1439,47 @@ input.e-input {
     text-align: center;
     width: 72px;
 }
+
+/* The Items screen: the list by category, the form's sections, and a unit beside how much it's worth. */
+.items-list {
+    min-width: 280px;
+    max-width: 340px;
+    overflow-y: auto;
+}
+
+.import-button {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+.list-group-header {
+    margin: 12px 0 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+}
+
+.item-form,
+.rms-import {
+    width: auto;
+    flex: 1;
+    max-width: 960px;
+    overflow-y: auto;
+}
+
+.form-subheader {
+    margin: 16px 0 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.unit-pair {
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    gap: 8px;
+}
+
+.number-column {
+    text-align: right;
+}

@@ -4,6 +4,7 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Presentation.Tests.Suppliers;
@@ -16,8 +17,8 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_new_supplier_is_saved_and_shown_as_picked() => UiThread.RunAsync(async () =>
     {
-        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true)]));
-        var state = new SuppliersState(UseCase<ISupplierEditor>(services), Logger);
+        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items)]));
+        var state = new SuppliersState(UseCase<ISupplierEditor>(services), UseCase<IItemQueries>(services), Logger);
         await state.LoadCommand.ExecuteAsync();
 
         await state.NewCommand.ExecuteAsync();
@@ -34,11 +35,11 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task An_inactive_supplier_is_listed_only_when_asked_for() => UiThread.RunAsync(async () =>
     {
-        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true)]));
+        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items)]));
         var editor = UseCase<ISupplierEditor>(services);
         await editor.SaveAsync(new SupplierSaveRequest(new(0, "Old Mills", null, null, null, null, null, null, null, null, false, null), null), Cancellation);
         await editor.SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        var state = new SuppliersState(editor, Logger);
+        var state = new SuppliersState(editor, UseCase<IItemQueries>(services), Logger);
         await state.LoadCommand.ExecuteAsync();
 
         var shown = state.Listed.Select(s => s.Name).ToList();
@@ -51,10 +52,10 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_form_being_typed_into_keeps_its_text_when_another_pc_saves_and_its_save_is_refused() => UiThread.RunAsync(async () =>
     {
-        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true)]));
+        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items)]));
         var editor = UseCase<ISupplierEditor>(services);
         await editor.SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        var state = new SuppliersState(editor, Logger);
+        var state = new SuppliersState(editor, UseCase<IItemQueries>(services), Logger);
         await state.LoadCommand.ExecuteAsync();
         state.Pick(state.Suppliers.Single());
         state.Terms = "COD";

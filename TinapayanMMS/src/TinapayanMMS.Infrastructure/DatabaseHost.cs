@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rms;
 using TinapayanMMS.Infrastructure.Repositories;
+using TinapayanMMS.Infrastructure.Rms;
 using TinapayanMMS.Infrastructure.Services;
 
 namespace TinapayanMMS.Infrastructure;
@@ -32,6 +34,9 @@ public static class DatabaseHost
         services.AddSingleton<ILocationRepository, LocationRepository>();
         services.AddSingleton<IStoresSettingsRepository, StoresSettingsRepository>();
         services.AddSingleton<ISupplierRepository, SupplierRepository>();
+        services.AddSingleton<IItemRepository, ItemRepository>();
+        services.AddSingleton<IRmsSettingsRepository, RmsSettingsRepository>();
+        services.AddSingleton<IRmsRecipeSource>(provider => new RmsRecipeClient(new HttpClient(), provider.GetRequiredService<IRmsSettingsRepository>()));
         return services;
     }
 }

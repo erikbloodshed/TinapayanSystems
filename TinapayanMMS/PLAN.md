@@ -150,8 +150,9 @@ scripts of only the components listed in `syncfusion.js`.
 
 - **A screen is a Blazor page over its state.** The page inherits `ScreenBase<TState>`, which runs the state's load
   each time the page opens, shows its messages as toasts, answers its confirmations with a dialog, and redraws when it
-  changes. Record screens have an address per record (`/items/42`); each record view opens each record in a tab of its
-  own.
+  changes. Record screens have an address per record (`/items/42`): the records down the left (by category for
+  items), the one picked in a form beside them, as Settings → Users is. TinapayanRMS's record view, each record in a tab
+  of its own with undo, is an open item.
 - **A screen's state is a plain class, with no MVVM library** (ADR 0011): `ObservableState`, `ScreenCommand`,
   `Interaction`, `Derived<T>`; Rx for `LoadLatest`, the live changes and the cross-screen requests.
 - **Each record screen is a draft, a form and a view** (ADR 0010). The form edits the draft; the use case saves it.

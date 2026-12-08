@@ -12,35 +12,51 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("4cbb4659-bbd4-4cfb-9450-4eb7fa0dc239"), entityTypeCount: 11)
+        : base(skipDetectChanges: false, modelId: new Guid("bb777097-1cf9-4fde-b9e4-2c1bb60d6c18"), entityTypeCount: 14)
     {
     }
 
     partial void Initialize()
     {
         var formSeries = FormSeriesEntityType.Create(this);
+        var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
         var location = LocationEntityType.Create(this);
+        var rmsSettings = RmsSettingsEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
         var storesSettings = StoresSettingsEntityType.Create(this);
         var sublocation = SublocationEntityType.Create(this);
         var supplier = SupplierEntityType.Create(this);
+        var supplierItem = SupplierItemEntityType.Create(this);
         var unitOfMeasure = UnitOfMeasureEntityType.Create(this);
         var user = UserEntityType.Create(this);
         var userAccessRight = UserAccessRightEntityType.Create(this);
         var userSession = UserSessionEntityType.Create(this);
 
+        ItemEntityType.CreateForeignKey1(item, itemCategory);
+        ItemEntityType.CreateForeignKey2(item, location);
+        ItemEntityType.CreateForeignKey3(item, unitOfMeasure);
+        ItemEntityType.CreateForeignKey4(item, supplier);
+        ItemEntityType.CreateForeignKey5(item, supplier);
+        ItemEntityType.CreateForeignKey6(item, unitOfMeasure);
+        ItemEntityType.CreateForeignKey7(item, unitOfMeasure);
         SublocationEntityType.CreateForeignKey1(sublocation, location);
+        SupplierItemEntityType.CreateForeignKey1(supplierItem, item);
+        SupplierItemEntityType.CreateForeignKey2(supplierItem, unitOfMeasure);
+        SupplierItemEntityType.CreateForeignKey3(supplierItem, supplier);
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);
 
         FormSeriesEntityType.CreateAnnotations(formSeries);
+        ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
         LocationEntityType.CreateAnnotations(location);
+        RmsSettingsEntityType.CreateAnnotations(rmsSettings);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
         StoresSettingsEntityType.CreateAnnotations(storesSettings);
         SublocationEntityType.CreateAnnotations(sublocation);
         SupplierEntityType.CreateAnnotations(supplier);
+        SupplierItemEntityType.CreateAnnotations(supplierItem);
         UnitOfMeasureEntityType.CreateAnnotations(unitOfMeasure);
         UserEntityType.CreateAnnotations(user);
         UserAccessRightEntityType.CreateAnnotations(userAccessRight);

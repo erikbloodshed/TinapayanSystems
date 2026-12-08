@@ -64,6 +64,7 @@
         (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard), false),
         (SettingsSection.Users, "Users", typeof(Users), true),
         (SettingsSection.Server, "Server", typeof(Server), true),
+        (SettingsSection.TinapayanRms, "TinapayanRMS", typeof(Rms), true),
     ];
 
     private static Type PageOf(SettingsSection section) => Pages.First(page => page.Section == section).Page;

@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208164332_AddReferenceData";
+    public override string LastMigrationId => "20261208165104_AddItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -50,6 +50,162 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("form_series", t =>
                     {
                         t.HasCheckConstraint("CK_FormSeries_Next", "next >= 1");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Item", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int?>("CategoryId")
+                    .HasColumnType("integer")
+                    .HasColumnName("category_id");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("code")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("DefaultLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("default_location_id");
+
+                b.Property<string>("DefaultSublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("default_sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("description")
+                    .UseCollation("case_insensitive");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<decimal?>("IssuingFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("issuing_factor");
+
+                b.Property<int?>("IssuingUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("issuing_unit_id");
+
+                b.Property<int?>("LastSupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("last_supplier_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("PreferredSupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("preferred_supplier_id");
+
+                b.Property<decimal?>("PurchasingFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("purchasing_factor");
+
+                b.Property<int?>("PurchasingUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("purchasing_unit_id");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("ReorderPoint")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("reorder_point");
+
+                b.Property<decimal?>("ReorderQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("reorder_quantity");
+
+                b.Property<int?>("RmsMaterialId")
+                    .HasColumnType("integer")
+                    .HasColumnName("rms_material_id");
+
+                b.Property<int?>("ShelfLifeDays")
+                    .HasColumnType("integer")
+                    .HasColumnName("shelf_life_days");
+
+                b.Property<int>("StandardUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("standard_unit_id");
+
+                b.Property<bool>("TracksExpiry")
+                    .HasColumnType("boolean")
+                    .HasColumnName("tracks_expiry");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_items");
+
+                b.HasIndex("CategoryId")
+                    .HasDatabaseName("ix_items_category_id");
+
+                b.HasIndex("Code")
+                    .IsUnique()
+                    .HasDatabaseName("ix_items_code");
+
+                b.HasIndex("DefaultLocationId")
+                    .HasDatabaseName("ix_items_default_location_id");
+
+                b.HasIndex("IssuingUnitId")
+                    .HasDatabaseName("ix_items_issuing_unit_id");
+
+                b.HasIndex("LastSupplierId")
+                    .HasDatabaseName("ix_items_last_supplier_id");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_items_name");
+
+                b.HasIndex("PreferredSupplierId")
+                    .HasDatabaseName("ix_items_preferred_supplier_id");
+
+                b.HasIndex("PurchasingUnitId")
+                    .HasDatabaseName("ix_items_purchasing_unit_id");
+
+                b.HasIndex("RmsMaterialId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_items_rms_material_id");
+
+                b.HasIndex("StandardUnitId")
+                    .HasDatabaseName("ix_items_standard_unit_id");
+
+                b.ToTable("items", t =>
+                    {
+                        t.HasCheckConstraint("CK_Items_IssuingFactor", "(issuing_unit_id IS NULL) = (issuing_factor IS NULL) AND (issuing_factor IS NULL OR issuing_factor > 0)");
+
+                        t.HasCheckConstraint("CK_Items_PurchasingFactor", "(purchasing_unit_id IS NULL) = (purchasing_factor IS NULL) AND (purchasing_factor IS NULL OR purchasing_factor > 0)");
+
+                        t.HasCheckConstraint("CK_Items_Reorder", "(reorder_point IS NULL OR reorder_point >= 0) AND (reorder_quantity IS NULL OR reorder_quantity >= 0)");
                     });
             });
 
@@ -121,6 +277,31 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                         IsActive = true,
                         Name = "Warehouse"
                     });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.RmsSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("address")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("ApiKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("api_key")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_rms_settings");
+
+                b.ToTable("rms_settings");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SecuritySettings", b =>
@@ -277,6 +458,66 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("suppliers", t =>
                     {
                         t.HasCheckConstraint("CK_Suppliers_LeadTimeDays", "lead_time_days IS NULL OR lead_time_days BETWEEN 0 AND 365");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.SupplierItem", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<decimal?>("LastPrice")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("last_price");
+
+                b.Property<int?>("LeadTimeDays")
+                    .HasColumnType("integer")
+                    .HasColumnName("lead_time_days");
+
+                b.Property<decimal?>("PackFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("pack_factor");
+
+                b.Property<int?>("PackUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("pack_unit_id");
+
+                b.Property<string>("SupplierCode")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("supplier_code")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("supplier_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_supplier_items");
+
+                b.HasIndex("ItemId")
+                    .HasDatabaseName("ix_supplier_items_item_id");
+
+                b.HasIndex("PackUnitId")
+                    .HasDatabaseName("ix_supplier_items_pack_unit_id");
+
+                b.HasIndex("SupplierId", "ItemId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_supplier_items_supplier_id_item_id");
+
+                b.ToTable("supplier_items", t =>
+                    {
+                        t.HasCheckConstraint("CK_SupplierItems_Pack", "(pack_unit_id IS NULL) = (pack_factor IS NULL) AND (pack_factor IS NULL OR pack_factor > 0)");
                     });
             });
 
@@ -478,6 +719,52 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("user_sessions");
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Item", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.ItemCategory", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_item_categories_category_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_locations_default_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("IssuingUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_units_of_measure_issuing_unit_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("LastSupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_suppliers_last_supplier_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("PreferredSupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_suppliers_preferred_supplier_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("PurchasingUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_items_units_of_measure_purchasing_unit_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("StandardUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_items_units_of_measure_standard_unit_id");
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Sublocation", b =>
             {
                 b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
@@ -486,6 +773,29 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_sublocations_locations_location_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.SupplierItem", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany("Suppliers")
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_supplier_items_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("PackUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_supplier_items_units_of_measure_pack_unit_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_supplier_items_suppliers_supplier_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.UserAccessRight", b =>
@@ -508,6 +818,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_user_sessions_users_user_id");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Item", b =>
+            {
+                b.Navigation("Suppliers");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Location", b =>

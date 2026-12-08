@@ -69,6 +69,28 @@
                 <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
             </div>
         }
+
+        @if (State!.Picked is not null)
+        {
+            <h3 class="form-subheader">Catalog</h3>
+            <p class="caption">The items this supplier sells, as each item's Suppliers table lists them. Change them on the item.</p>
+            <table class="sheet-table">
+                <thead>
+                    <tr><th>Code</th><th>Item</th><th>Their Code</th><th class="number-column">Last Price</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in State.Catalog)
+                    {
+                        <tr @key="line.ItemId">
+                            <td><a href="items/@line.ItemId">@line.ItemCode</a></td>
+                            <td>@line.ItemName</td>
+                            <td>@line.SupplierCode</td>
+                            <td class="number-column">@line.LastPrice?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </section>
 </div>
 
@@ -79,7 +101,7 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers];
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers, ChangeArea.Items];
 
     protected override void OnInitialized()
     {

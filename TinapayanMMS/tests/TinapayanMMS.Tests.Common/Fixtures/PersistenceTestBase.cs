@@ -62,9 +62,9 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
 
     /// <summary>
     /// The use cases run in process, as MMS Server runs them, as <paramref name="user"/> (none: no one is signed in), with
-    /// the changes they publish recorded.
+    /// the changes they publish recorded. <paramref name="replace"/> swaps what stands outside MMS, as TinapayanRMS does.
     /// </summary>
-    protected ServiceProvider UseCasesAs(User? user, TimeProvider? clock = null)
+    protected ServiceProvider UseCasesAs(User? user, TimeProvider? clock = null, Action<IServiceCollection>? replace = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = fixture.ConnectionString })
@@ -81,6 +81,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
         services.AddSingleton<RecordedChanges>();
         services.AddSingleton<IChangeFeed>(provider => provider.GetRequiredService<RecordedChanges>());
+        replace?.Invoke(services);
         return services.BuildServiceProvider();
     }
 

@@ -88,6 +88,7 @@ public static class ServerHost
         app.MapAccounts();
         app.MapServerSettings();
         app.MapReferenceData();
+        app.MapItems();
         app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }

@@ -1,5 +1,6 @@
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Suppliers;
 using ILogger = Serilog.ILogger;
 
@@ -13,11 +14,13 @@ namespace TinapayanMMS.Presentation.Suppliers;
 public sealed class SuppliersState : ScreenState
 {
     private readonly ISupplierEditor _editor;
+    private readonly IItemQueries _items;
 
-    public SuppliersState(ISupplierEditor editor, ILogger logger)
+    public SuppliersState(ISupplierEditor editor, IItemQueries items, ILogger logger)
         : base(logger)
     {
         _editor = editor;
+        _items = items;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(StartNew);
         SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasEdits);
@@ -47,6 +50,15 @@ public sealed class SuppliersState : ScreenState
     }
 
     public IEnumerable<SupplierDetail> Listed => Suppliers.Where(s => ShowInactive || s.IsActive || s.Id == Picked?.Id);
+
+    private IReadOnlyList<SupplierCatalogLine> _catalog = [];
+
+    /// <summary>The items the picked supplier sells, as each item's Suppliers table lists it.</summary>
+    public IReadOnlyList<SupplierCatalogLine> Catalog
+    {
+        get => _catalog;
+        private set => RaiseAndSetIfChanged(ref _catalog, value);
+    }
 
     private SupplierDetail? _picked;
 
@@ -162,6 +174,11 @@ public sealed class SuppliersState : ScreenState
         LeadTimeDays = supplier.LeadTimeDays;
         Remarks = supplier.Remarks ?? string.Empty;
         IsActive = supplier.IsActive;
+        Catalog = [];
+        if (supplier.Id != 0)
+        {
+            _ = RunSafelyAsync(async () => Catalog = await _items.GetCatalogAsync(supplier.Id, CancellationToken.None));
+        }
     }
 
     private void StartNew()

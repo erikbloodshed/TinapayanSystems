@@ -95,6 +95,12 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
 
 Click **Save**. MMS always keeps at least one active administrator.
 
+### TinapayanRMS (administrators only)
+
+Where TinapayanRMS's Recipe API is, for **Import from TinapayanRMS** on the Items screen: its **Address** (http://, the
+PC's name, and :5290) and its **Key**. The key is kept on the server and never shown again: type a new one to replace it.
+**Test** asks the Recipe API whether it's there; click **Save** first if you changed anything.
+
 ### Server (administrators only)
 
 - **Signed In**: who is signed in, on which PC, and when they were last active. **End** signs that window out at its next
@@ -104,7 +110,35 @@ Click **Save**. MMS always keeps at least one active administrator.
 - **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
   the office PC.
 
-## 4. Suppliers
+## 4. Items
+
+Click **Items** on the bar down the left. The items are listed down the left under their categories; type part of a code
+or a name into **Find** to narrow the list. Click one to see it, or **New Item** to add one:
+
+- **Code**: leave it empty, and the item takes its category's next code (shown greyed in the box). **Name**, which no
+  other item has. **Description**, **Category**.
+- **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
+  Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The line under it
+  says it back: sack (= 25 kg).
+- **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
+  much to order, both in the standard unit. **Preferred Supplier** is who to order from; the last supplier it came from
+  shows under it.
+- **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a receipt puts it away. Tick
+  **Its lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the
+  expiry from it.
+- **Active**: untick it for an item you don't keep any more. It's never deleted.
+- **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
+  isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
+  takes the picked row out.
+
+Click **Save**. A unit, category, supplier or location an item uses can't be deleted.
+
+**Import from TinapayanRMS** brings in TinapayanRMS's raw materials. Tick the ones to bring in (or **Tick All**), pick a
+category if they should be filed in one, and click **Import**. Each becomes an item linked to TinapayanRMS: an ingredient
+kept in grams there comes in kilograms, bought in its buy unit. One already brought in is passed over, and anything that
+couldn't come in is listed with why. It needs Settings → TinapayanRMS filled in by an administrator.
+
+## 5. Suppliers
 
 Click **Suppliers** on the bar down the left. The suppliers are listed down the left; click one to see it, or **New
 Supplier** to add one, then fill in what you know:
@@ -117,4 +151,5 @@ Supplier** to add one, then fill in what you know:
   tick **Show inactive** to see it in the list again.
 
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
-to see what they saved. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
+to see what they saved. Under the form, **Catalog** lists the items the supplier sells, as each item's Suppliers table
+has them: change them on the item. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
