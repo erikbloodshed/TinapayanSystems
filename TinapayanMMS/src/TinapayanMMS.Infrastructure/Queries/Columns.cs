@@ -14,6 +14,12 @@ internal static class Columns
         [typeof(UserAccessRight)] = ["id", "user_id", "area", "can_view", "can_edit", "can_approve"],
         [typeof(UserSession)] = ["id", "token_hash", "user_id", "pc_name", "started_at", "last_seen_at", "ends_at", "ended_at"],
         [typeof(SecuritySettings)] = ["id", "session_hours", "auto_lock_minutes"],
+        [typeof(UnitOfMeasure)] = ["id", "name", "abbreviation"],
+        [typeof(ItemCategory)] = ["id", "name", "code_format"],
+        [typeof(Location)] = ["id", "name", "is_active"],
+        [typeof(Sublocation)] = ["id", "location_id", "name"],
+        [typeof(StoresSettings)] = ["id", "near_expiry_days"],
+        [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 
     public static string Of<T>(string alias) => string.Join(", ", ByEntity[typeof(T)].Select(c => $"{alias}.{c}"));

@@ -2,8 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Client.Accounts;
 using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
+using TinapayanMMS.Client.Settings;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Client;
 
@@ -33,6 +36,11 @@ public static class ClientRegistration
         services.AddSingleton<IMyAccount, MyAccountClient>();
         services.AddSingleton<IUserEditor, UserEditorClient>();
         services.AddSingleton<IServerSettings, ServerSettingsClient>();
+        services.AddSingleton<IUnitOfMeasureEditor, UnitOfMeasureEditorClient>();
+        services.AddSingleton<ICategoryEditor, CategoryEditorClient>();
+        services.AddSingleton<ILocationEditor, LocationEditorClient>();
+        services.AddSingleton<IStoresSettingsEditor, StoresSettingsEditorClient>();
+        services.AddSingleton<ISupplierEditor, SupplierEditorClient>();
         return services;
     }
 }

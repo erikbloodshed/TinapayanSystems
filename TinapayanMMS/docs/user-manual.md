@@ -52,6 +52,29 @@ it, so everyone sees the same stock.
 
 Click the gear at the bottom of the bar down the left.
 
+### Units of Measure
+
+The units stock is counted, bought and issued in: kg, sack, tray. Type into any cell, or into the last row to add a
+unit, then click **Save** to save every change at once; **Discard Changes** puts the table back as last saved. Each
+unit needs a name and an abbreviation of its own. **Remove** takes the picked row out, and Save deletes it, unless an
+item uses it.
+
+### Categories
+
+The categories items are filed in. A **Code Format** gives a new item in the category its code: with `FLR-####`, the
+first is FLR-0001, then FLR-0002. The run of `#` is where the number goes, and as many `#` as there are digits. Leave it
+empty to type each item's code yourself. A category an item is filed in can't be deleted.
+
+### Locations
+
+The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`. They're
+suggestions: one typed on a form that isn't listed is added. The **Warehouse** is there from the start. A saved location
+is never deleted, so the stock it held keeps its history: untick **Active** to take it out of use.
+
+### Stores
+
+**Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
+
 ### My Account
 
 Who you're signed in as. To change your password, type your **Current Password**, then the **New Password** twice, and
@@ -80,3 +103,18 @@ Click **Save**. MMS always keeps at least one active administrator.
   a window locks itself (0 for never). Click **Save**.
 - **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
   the office PC.
+
+## 4. Suppliers
+
+Click **Suppliers** on the bar down the left. The suppliers are listed down the left; click one to see it, or **New
+Supplier** to add one, then fill in what you know:
+
+- **Name**, which no other supplier has. **Contact Person**, **Phone**, **Email**, **Address**.
+- **TIN**: the supplier's tax identification number, printed on purchase orders. **Terms**, as the supplier says them:
+  30 days, COD.
+- **Lead Time**: how many days a delivery usually takes after the order. Reorder Stock counts with it.
+- **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its receipts keep its name;
+  tick **Show inactive** to see it in the list again.
+
+Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
+to see what they saved. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.

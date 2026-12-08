@@ -56,6 +56,10 @@
     /// <summary>The tabs' names, in the list's order.</summary>
     private static readonly (SettingsSection Section, string Label, Type Page, bool AdministratorsOnly)[] Pages =
     [
+        (SettingsSection.UnitsOfMeasure, "Units of Measure", typeof(UnitsOfMeasure), false),
+        (SettingsSection.Categories, "Categories", typeof(Categories), false),
+        (SettingsSection.Locations, "Locations", typeof(Locations), false),
+        (SettingsSection.Stores, "Stores", typeof(Stores), false),
         (SettingsSection.MyAccount, "My Account", typeof(MyAccount), false),
         (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard), false),
         (SettingsSection.Users, "Users", typeof(Users), true),

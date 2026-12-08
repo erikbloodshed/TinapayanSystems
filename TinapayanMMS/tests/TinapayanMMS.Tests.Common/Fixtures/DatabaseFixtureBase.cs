@@ -77,6 +77,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
                 await using var connection = new NpgsqlConnection(ConnectionString);
                 await connection.OpenAsync();
                 await _respawner.ResetAsync(connection);
+                await ReseedAsync(connection);
                 return;
             }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.DeadlockDetected && attempt < 5)
@@ -84,6 +85,13 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
                 await Task.Delay(100 * attempt);
             }
         }
+    }
+
+    // The rows a migration seeds, which Respawn emptied with the rest: the Warehouse.
+    private static async Task ReseedAsync(NpgsqlConnection connection)
+    {
+        await using var command = new NpgsqlCommand("INSERT INTO locations (id, name, is_active) VALUES (1, 'Warehouse', true) ON CONFLICT (id) DO NOTHING;", connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     public ValueTask DisposeAsync()

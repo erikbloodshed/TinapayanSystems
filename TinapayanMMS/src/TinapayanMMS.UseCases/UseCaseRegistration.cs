@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.UseCases;
 
@@ -17,6 +19,11 @@ public static class UseCaseRegistration
         services.AddScoped<IMyAccount, MyAccount>();
         services.AddScoped<IUserEditor, UserEditor>();
         services.AddScoped<IServerSettings, ServerSettings>();
+        services.AddScoped<IUnitOfMeasureEditor, UnitOfMeasureEditor>();
+        services.AddScoped<ICategoryEditor, CategoryEditor>();
+        services.AddScoped<ILocationEditor, LocationEditor>();
+        services.AddScoped<IStoresSettingsEditor, StoresSettingsEditor>();
+        services.AddScoped<ISupplierEditor, SupplierEditor>();
         return services;
     }
 }

@@ -27,6 +27,11 @@ public static class DatabaseHost
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<ISessionRepository, SessionRepository>();
         services.AddSingleton<ISecuritySettingsRepository, SecuritySettingsRepository>();
+        services.AddSingleton<IUnitOfMeasureRepository, UnitOfMeasureRepository>();
+        services.AddSingleton<ICategoryRepository, CategoryRepository>();
+        services.AddSingleton<ILocationRepository, LocationRepository>();
+        services.AddSingleton<IStoresSettingsRepository, StoresSettingsRepository>();
+        services.AddSingleton<ISupplierRepository, SupplierRepository>();
         return services;
     }
 }

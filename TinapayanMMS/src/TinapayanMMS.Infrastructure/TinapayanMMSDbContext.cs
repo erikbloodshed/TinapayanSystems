@@ -31,6 +31,16 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 
+    public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
+
+    public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
+
+    public DbSet<Location> Locations => Set<Location>();
+
+    public DbSet<StoresSettings> StoresSettings => Set<StoresSettings>();
+
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+
     /// <summary>Now, local time, at the microsecond PostgreSQL keeps, so a stamp read back equals the one written.</summary>
     public DateTime LocalNow() => ToStoredPrecision(Clock.GetLocalNow().DateTime);
 

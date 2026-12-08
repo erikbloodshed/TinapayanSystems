@@ -12,23 +12,36 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("71163a4c-deee-40cb-be3b-6c4612128823"), entityTypeCount: 5)
+        : base(skipDetectChanges: false, modelId: new Guid("4cbb4659-bbd4-4cfb-9450-4eb7fa0dc239"), entityTypeCount: 11)
     {
     }
 
     partial void Initialize()
     {
         var formSeries = FormSeriesEntityType.Create(this);
+        var itemCategory = ItemCategoryEntityType.Create(this);
+        var location = LocationEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
+        var storesSettings = StoresSettingsEntityType.Create(this);
+        var sublocation = SublocationEntityType.Create(this);
+        var supplier = SupplierEntityType.Create(this);
+        var unitOfMeasure = UnitOfMeasureEntityType.Create(this);
         var user = UserEntityType.Create(this);
         var userAccessRight = UserAccessRightEntityType.Create(this);
         var userSession = UserSessionEntityType.Create(this);
 
+        SublocationEntityType.CreateForeignKey1(sublocation, location);
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);
 
         FormSeriesEntityType.CreateAnnotations(formSeries);
+        ItemCategoryEntityType.CreateAnnotations(itemCategory);
+        LocationEntityType.CreateAnnotations(location);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
+        StoresSettingsEntityType.CreateAnnotations(storesSettings);
+        SublocationEntityType.CreateAnnotations(sublocation);
+        SupplierEntityType.CreateAnnotations(supplier);
+        UnitOfMeasureEntityType.CreateAnnotations(unitOfMeasure);
         UserEntityType.CreateAnnotations(user);
         UserAccessRightEntityType.CreateAnnotations(userAccessRight);
         UserSessionEntityType.CreateAnnotations(userSession);

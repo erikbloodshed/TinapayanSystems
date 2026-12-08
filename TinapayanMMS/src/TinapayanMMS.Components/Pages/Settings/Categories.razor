@@ -1,0 +1,25 @@
+@inherits ScreenBase<CategoriesState>
+
+@* Settings → Categories: a table typed straight into (LookupTable), each category with its code format. *@
+<LookupTable TRow="CategoryRow" TItem="CategoryDetail" State="State!" Title="Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, unless an item is filed in it."
+             Caption="The categories items are filed in. A code format, such as FLR-####, gives a new item in the category its code: FLR-0001, then FLR-0002. Leave it empty to type each item's code. A category in use can't be deleted.">
+    <Header>
+        <th>Name</th>
+        <th>Code Format</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(CategoryRow.Name), static (CategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.CodeFormat" ValueChanged="@(Cells.Of(row, nameof(CategoryRow.CodeFormat), static (CategoryRow r, string v) => r.CodeFormat = v))" CssClass="cell-field"
+                       Placeholder="FLR-####" Tooltip="A run of # where the number goes" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Categories];
+}

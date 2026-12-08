@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Status;
 
 namespace TinapayanMMS.UseCases.Wire;
@@ -25,6 +27,15 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<SessionInfo>))]
 [JsonSerializable(typeof(SecuritySettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<BackupFile>))]
+[JsonSerializable(typeof(IReadOnlyList<UnitOfMeasureDetail>))]
+[JsonSerializable(typeof(LookupTableChanges<UnitOfMeasureDetail>))]
+[JsonSerializable(typeof(IReadOnlyList<CategoryDetail>))]
+[JsonSerializable(typeof(LookupTableChanges<CategoryDetail>))]
+[JsonSerializable(typeof(IReadOnlyList<LocationDetail>))]
+[JsonSerializable(typeof(LookupTableChanges<LocationDetail>))]
+[JsonSerializable(typeof(StoresSettingsDetail))]
+[JsonSerializable(typeof(IReadOnlyList<SupplierDetail>))]
+[JsonSerializable(typeof(SupplierSaveRequest))]
 [JsonSerializable(typeof(IdResult))]
 [JsonSerializable(typeof(TextResult))]
 public sealed partial class WireJson : JsonSerializerContext;

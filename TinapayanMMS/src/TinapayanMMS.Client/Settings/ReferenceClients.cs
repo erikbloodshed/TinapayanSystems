@@ -1,0 +1,53 @@
+using System.Text.Json.Serialization.Metadata;
+using TinapayanMMS.Client.Connection;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
+using TinapayanMMS.UseCases.Wire;
+
+namespace TinapayanMMS.Client.Settings;
+
+/// <summary>One of Settings' tables over the wire: read with GET, saved with POST of its changes.</summary>
+public abstract class LookupTableClient<TItem>(
+    ServerConnection server, string path, JsonTypeInfo<IReadOnlyList<TItem>> listType, JsonTypeInfo<LookupTableChanges<TItem>> changesType)
+    : ILookupTableEditor<TItem>
+    where TItem : class
+{
+    public Task<IReadOnlyList<TItem>> GetAllAsync(CancellationToken cancellationToken) => server.GetAsync(path, listType, cancellationToken);
+
+    public Task SaveAsync(LookupTableChanges<TItem> changes, CancellationToken cancellationToken) => server.PostAsync(path, changes, changesType, cancellationToken);
+}
+
+/// <summary>IUnitOfMeasureEditor over the wire: <c>/api/v1/settings/units</c>.</summary>
+public sealed class UnitOfMeasureEditorClient(ServerConnection server)
+    : LookupTableClient<UnitOfMeasureDetail>(server, "/api/v1/settings/units", WireJson.Default.IReadOnlyListUnitOfMeasureDetail, WireJson.Default.LookupTableChangesUnitOfMeasureDetail),
+      IUnitOfMeasureEditor;
+
+/// <summary>ICategoryEditor over the wire: <c>/api/v1/settings/categories</c>.</summary>
+public sealed class CategoryEditorClient(ServerConnection server)
+    : LookupTableClient<CategoryDetail>(server, "/api/v1/settings/categories", WireJson.Default.IReadOnlyListCategoryDetail, WireJson.Default.LookupTableChangesCategoryDetail),
+      ICategoryEditor;
+
+/// <summary>ILocationEditor over the wire: <c>/api/v1/settings/locations</c>.</summary>
+public sealed class LocationEditorClient(ServerConnection server)
+    : LookupTableClient<LocationDetail>(server, "/api/v1/settings/locations", WireJson.Default.IReadOnlyListLocationDetail, WireJson.Default.LookupTableChangesLocationDetail),
+      ILocationEditor;
+
+/// <summary>IStoresSettingsEditor over the wire: <c>/api/v1/settings/stores</c>.</summary>
+public sealed class StoresSettingsEditorClient(ServerConnection server) : IStoresSettingsEditor
+{
+    public Task<StoresSettingsDetail> GetAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/settings/stores", WireJson.Default.StoresSettingsDetail, cancellationToken);
+
+    public Task SaveAsync(StoresSettingsDetail settings, CancellationToken cancellationToken) =>
+        server.PutAsync("/api/v1/settings/stores", settings, WireJson.Default.StoresSettingsDetail, cancellationToken);
+}
+
+/// <summary>ISupplierEditor over the wire: <c>/api/v1/suppliers</c>.</summary>
+public sealed class SupplierEditorClient(ServerConnection server) : ISupplierEditor
+{
+    public Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/suppliers", WireJson.Default.IReadOnlyListSupplierDetail, cancellationToken);
+
+    public async Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken) =>
+        (int)(await server.PostAsync("/api/v1/suppliers", request, WireJson.Default.SupplierSaveRequest, WireJson.Default.IdResult, cancellationToken)).Id;
+}

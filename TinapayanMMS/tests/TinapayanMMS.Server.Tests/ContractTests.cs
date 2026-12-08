@@ -17,8 +17,10 @@ public class ContractTests
     /// </summary>
     private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser), typeof(UseCases.Changes.IChangeFeed), typeof(UseCases.Changes.IChangeNotices)];
 
+    // An open generic (ILookupTableEditor<T>) is the shape several use cases share, which no screen can hold: each named
+    // one built on it is checked instead.
     private static IEnumerable<Type> UseCaseInterfaces =>
-        typeof(UseCaseRegistration).Assembly.GetExportedTypes().Where(type => type.IsInterface && !NotUseCases.Contains(type));
+        typeof(UseCaseRegistration).Assembly.GetExportedTypes().Where(type => type.IsInterface && !type.IsGenericTypeDefinition && !NotUseCases.Contains(type));
 
     [Test]
     public void Every_use_case_has_an_internal_implementation_on_the_server()

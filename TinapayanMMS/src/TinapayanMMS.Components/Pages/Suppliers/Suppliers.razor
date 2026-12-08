@@ -1,8 +1,98 @@
 @page "/suppliers"
 @page "/suppliers/{Id:int}"
+@inherits ScreenBase<SuppliersState>
+@inject CurrentUserState CurrentUser
 
-<NotHereYet Title="Suppliers" Phase="4" />
+@* The Suppliers screen: the suppliers down the left, the one picked in a form beside them. A supplier who isn't used any
+   more is made inactive, never deleted, so its receipts keep its name. Its catalog comes with the items (Phase 5). *@
+<div class="card-wrap">
+    <section class="card list-card users-list">
+        <div class="button-row">
+            <h2 class="section-header">Suppliers</h2>
+            <span class="titlebar-fill"></span>
+            @if (_canEdit)
+            {
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Supplier" />
+            }
+        </div>
+        <SfCheckBox @bind-Checked="State!.ShowInactive" Label="Show inactive" />
+        <ul class="plain-list">
+            @foreach (var supplier in State!.Listed)
+            {
+                <li @key="supplier.Id">
+                    <button type="button" class="list-pick @(State.Picked?.Id == supplier.Id ? "active" : null)" @onclick="() => State.Pick(supplier)">
+                        <span>@supplier.Name</span>
+                        <span class="caption">@(supplier.ContactPerson ?? supplier.Phone)@(supplier.IsActive ? null : " · inactive")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card fixed-card users-form" @key="State!.Picked?.Id">
+        <h2 class="section-header">@(State!.Picked is null ? "New Supplier" : State.Picked.Name)</h2>
+        <FormRow Label="Name" For="supplier-name">
+            <TextField ID="supplier-name" Value="@State!.Name" ValueChanged="v => State!.Name = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="Contact Person" For="supplier-contact">
+            <TextField ID="supplier-contact" Value="@State!.ContactPerson" ValueChanged="v => State!.ContactPerson = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="Phone" For="supplier-phone">
+            <TextField ID="supplier-phone" Value="@State!.Phone" ValueChanged="v => State!.Phone = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="Email" For="supplier-email">
+            <TextField ID="supplier-email" Value="@State!.Email" ValueChanged="v => State!.Email = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="Address" For="supplier-address">
+            <TextField ID="supplier-address" Rows="2" Value="@State!.Address" ValueChanged="v => State!.Address = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="TIN" For="supplier-tin">
+            <TextField ID="supplier-tin" Value="@State!.Tin" ValueChanged="v => State!.Tin = v" ReadOnly="!_canEdit" Tooltip="The supplier's tax identification number, for the purchase orders" />
+        </FormRow>
+        <FormRow Label="Terms" For="supplier-terms">
+            <TextField ID="supplier-terms" Value="@State!.Terms" ValueChanged="v => State!.Terms = v" ReadOnly="!_canEdit" Placeholder="30 days, COD" />
+        </FormRow>
+        <FormRow Label="Lead Time" For="supplier-lead-time">
+            <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State!.LeadTimeDays" ValueChanged="v => State!.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
+                         ReadOnly="!_canEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
+        </FormRow>
+        <FormRow Label="Remarks" For="supplier-remarks">
+            <TextField ID="supplier-remarks" Rows="3" Value="@State!.Remarks" ValueChanged="v => State!.Remarks = v" ReadOnly="!_canEdit" />
+        </FormRow>
+        <FormRow Label="Active">
+            <SfCheckBox @bind-Checked="State!.IsActive" Disabled="!_canEdit" Label="Offered on purchase orders and receipts" />
+        </FormRow>
+
+        @if (_canEdit)
+        {
+            <div class="button-row form-extra">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+            </div>
+        }
+    </section>
+</div>
 
 @code {
+    private bool _canEdit;
+
     [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _canEdit = CurrentUser.CanEdit(AccessArea.Suppliers);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (Id is { } id && State!.Picked?.Id != id)
+        {
+            State.PickById(id);
+        }
+    }
 }

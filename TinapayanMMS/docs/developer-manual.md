@@ -88,6 +88,12 @@ A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleE
 409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`
 reads them as it would in process.
 
+**A list Settings keeps** (units, categories, locations) is a table typed straight into, as TinapayanRMS's are: its
+editor derives from `LookupTableEditor<TItem>` (UseCases/Settings: rights, the names apart, one transaction, one live
+change), its client from `LookupTableClient<TItem>`, its endpoints come from `MapTable`, its screen state derives from
+`LookupTableState<TRow, TItem>` with a `LookupTableRow<TItem>`, and its tab is a `LookupTable` with the columns. Its
+records are small ones of UseCases' own, not the entities.
+
 ## 6. Conventions
 
 PLAN.md's Conventions section has them all. The ones most often missed: one folder is one namespace; quantities are

@@ -1,0 +1,27 @@
+@inherits ScreenBase<LocationsState>
+
+@* Settings → Locations (docs/adr/0022): a table typed straight into (LookupTable), each location with its sublocations.
+   A saved location is never deleted: it's made inactive, so the stock it held keeps its history. *@
+<LookupTable TRow="LocationRow" TItem="LocationDetail" State="State!" Title="Locations"
+             RemoveTooltip="Takes out a row not yet saved. A saved location is made inactive instead."
+             Caption="The places stock is kept, each with its sublocations (a shelf, a bin), a comma between each. The sublocations are suggestions: one typed on a form that isn't listed is added. Untick Active to take a location out of use.">
+    <Header>
+        <th>Name</th>
+        <th>Sublocations</th>
+        <th class="check-column">Active</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(LocationRow.Name), static (LocationRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Sublocations" ValueChanged="@(Cells.Of(row, nameof(LocationRow.Sublocations), static (LocationRow r, string v) => r.Sublocations = v))" CssClass="cell-field" /></td>
+        <td class="check-column"><SfCheckBox @bind-Checked="row.IsActive" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
+}
