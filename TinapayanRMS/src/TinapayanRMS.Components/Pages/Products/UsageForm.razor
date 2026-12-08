@@ -63,7 +63,7 @@
                 <PickField ID="usage-role" TItem="SubRecipeRole" Items="State.UsageForm.FormRoleOptions" TextField="Name" Value="State.UsageForm.EditingUsageRole" ValueChanged="State.UsageForm.PickRole" CssClass="role-picker"
                            Tooltip="What it's called in the recipe. Roles are added in Settings → Roles." />
                 <label class="form-label" for="usage-name">Name (optional)</label>
-                <TextField ID="usage-name" @bind-Value="State.UsageForm.EditingUsageName" Placeholder="e.g. Ube" CssClass="usage-name"
+                <TextField ID="usage-name" @bind-Value="State.UsageForm.EditingUsageName" CssClass="usage-name"
                            Tooltip="Tells apart sub-recipes in the same role, e.g. Filling: Ube and Filling: Cheese. Optional for the only one." />
             </div>
         }

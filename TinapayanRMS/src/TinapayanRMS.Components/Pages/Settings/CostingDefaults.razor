@@ -39,7 +39,7 @@
                        Tooltip="Rounds suggested prices up to a price you'd charge, shown beside the exact one. Exact figures don't change." />
         </FormRow>
         <FormRow Label="Warn Below %" For="markup-floor-percent">
-            <NumberField TValue="decimal?" Format="N2" Min="0" ID="markup-floor-percent" @bind-Value="State!.EditingMarkupFloorPercent" Placeholder="Markup Metric"
+            <NumberField TValue="decimal?" Format="N2" Min="0" ID="markup-floor-percent" @bind-Value="State!.EditingMarkupFloorPercent"
                          Tooltip="A product is flagged when its current price earns under both its Markup Metric and this. At 28%, one aiming for 30% is flagged under 28%. Blank flags any shortfall. A category can set its own." />
         </FormRow>
 

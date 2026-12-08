@@ -16,8 +16,7 @@
                 <FormRow Label="Tags" For="list-tags">
                     <SfMultiSelect ID="list-tags" TValue="int[]" TItem="ProductTag" DataSource="Offered"
                                    Value="_picked" ValueChanged="Pick" Mode="VisualMode.Box" AllowFiltering="true" AllowCustomValue="@(request.Offered is null)"
-                                   ShowClearButton="false" PopupHeight="260px" CssClass="tags-box"
-                                   Placeholder="@(request.Offered is null ? "Pick tags, or type a new one" : "Pick the tags to take off")">
+                                   ShowClearButton="false" PopupHeight="260px" CssClass="tags-box">
                         <MultiSelectFieldSettings Text="@nameof(ProductTag.Name)" Value="@nameof(ProductTag.Id)" />
                         <MultiSelectEvents TValue="int[]" TItem="ProductTag" CustomValueSpecifier="AddTagAsync" />
                     </SfMultiSelect>

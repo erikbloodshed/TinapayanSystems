@@ -36,7 +36,7 @@
                                 <td class="cell-text">@row.SavedText</td>
                                 <td>
                                     <TextField Value="@row.Note" ValueChanged="v => _drafts[row] = v" OnLeave="() => CommitNote(row)" OnEnter="() => CommitNote(row)"
-                                               Placeholder="Add a note" CssClass="cell-field" Tooltip="What this version was for, such as Cheaper butter. Saved as you leave the cell." />
+                                               CssClass="cell-field" Tooltip="What this version was for, such as Cheaper butter. Saved as you leave the cell." />
                                 </td>
                                 <td class="cell-number">@row.BaseCostThen.ToString("N2")</td>
                                 <td class="cell-number">@row.SuggestedPriceThen.ToString("N2")</td>

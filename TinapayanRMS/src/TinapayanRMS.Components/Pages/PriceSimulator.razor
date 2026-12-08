@@ -122,6 +122,8 @@
                 <GridTextWrapSettings WrapMode="WrapMode.Header" />
                 <GridEvents TValue="PriceSimulatorProductRow" RowSelected="SyncSelectionAsync" RowDeselected="SyncSelectionAsync"
                             OnRecordDoubleClick="OpenProductAsync" DataBound="RememberShownAsync" />
+                @* An empty table is blank: Syncfusion's "No records to display" only said what the table showed. *@
+                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                 <GridColumns>
                     <GridColumn Field="@nameof(PriceSimulatorProductRow.ProductId)" IsPrimaryKey="true" Visible="false" />
                     <GridColumn Field="@nameof(PriceSimulatorProductRow.ProductName)" HeaderText="Product" Width="220" />

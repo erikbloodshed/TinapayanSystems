@@ -7,6 +7,8 @@
 <SfGrid @ref="_grid" TValue="TItem" DataSource="DataSource" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24" EnableHover="true">
     <GridSelectionSettings Mode="SelectionMode.Row" Type="SelectionType.Single" EnableToggle="false" />
     <GridEvents TValue="TItem" RowSelected="OnRowSelected" DataBound="OnDataBound" />
+    @* An empty table is blank: Syncfusion's "No records to display" only said what the table showed. *@
+    <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
     <GridColumns>
         @Columns
     </GridColumns>

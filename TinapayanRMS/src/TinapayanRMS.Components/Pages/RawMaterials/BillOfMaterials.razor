@@ -10,7 +10,7 @@
         @if (State.Recipe.IsPickingSubRecipe)
         {
             <PickField ID="made-from" TItem="SubRecipe" Items="State.Recipe.SubRecipeOptions" TextField="Name" AllowEmpty="true"
-                       Value="State.Recipe.SubRecipe" ValueChanged="State.Recipe.PickSubRecipe" Placeholder="Pick a sub-recipe…" CssClass="made-from-picker"
+                       Value="State.Recipe.SubRecipe" ValueChanged="State.Recipe.PickSubRecipe" CssClass="made-from-picker"
                        Tooltip="The sub-recipe it's made from. Add-ins and weight loss go on top." />
         }
         @if (State.Recipe.IsShowingSubRecipeBadge)
@@ -27,7 +27,7 @@
         }
     </div>
 
-    <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" ReadOnly="true" EmptyText="Pick the sub-recipe it's made from to see its lines.">
+    <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" ReadOnly="true">
         <Header>
             <th>Ingredient</th>
             <th class="col-number">Grams</th>

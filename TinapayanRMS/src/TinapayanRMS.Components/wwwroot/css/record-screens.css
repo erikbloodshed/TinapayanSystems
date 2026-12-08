@@ -797,12 +797,6 @@
     padding: 0 8px;
 }
 
-.line-grid .empty-row td {
-    padding: 12px;
-    text-align: center;
-    color: var(--muted-foreground);
-}
-
 /* ---- Usage Example and Dependents. ---- */
 
 .example-result {

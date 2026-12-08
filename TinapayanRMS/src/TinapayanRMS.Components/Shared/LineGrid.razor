@@ -45,10 +45,6 @@
                 @Row(row)
             </tr>
         }
-        @if (Items.Count == 0 && (_draft is null || ReadOnly) && EmptyText is not null)
-        {
-            <tr class="empty-row"><td colspan="99">@EmptyText</td></tr>
-        }
     </tbody>
 </table>
 
@@ -126,8 +122,6 @@
     [Parameter] public bool Reorderable { get; set; }
 
     [Parameter] public bool ReadOnly { get; set; }
-
-    [Parameter] public string? EmptyText { get; set; }
 
     /// <summary>
     /// Whether the Insert key puts a line in above the one picked, as the ingredient tables' Insert Line does. Insert Line

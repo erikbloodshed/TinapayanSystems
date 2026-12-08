@@ -37,7 +37,7 @@
         <p class="caption">The shop's heading starts each product's pages, and the note is printed at the foot of every page, opposite its number. Leave them empty for none.</p>
 
         <FormRow Label="Shop Name" For="shop-name">
-            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" Placeholder="Tinapayan Festival Bakeshoppe" Tooltip="The heading's first line, in large type." />
+            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" Tooltip="The heading's first line, in large type." />
         </FormRow>
         <FormRow Label="Address Line" For="shop-address">
             <TextField ID="shop-address" @bind-Value="State!.EditingShopAddress" Tooltip="A line under the name: the address, a phone number." />
@@ -57,7 +57,7 @@
             </div>
         </FormRow>
         <FormRow Label="Note at the Foot" For="footer-note">
-            <TextField ID="footer-note" @bind-Value="State!.EditingFooterNote" Placeholder="For internal use only" Tooltip="Printed at the foot of every page, at the left." />
+            <TextField ID="footer-note" @bind-Value="State!.EditingFooterNote" Tooltip="Printed at the foot of every page, at the left." />
         </FormRow>
         <FormRow Label="Type Size" For="type-size">
             <PickField ID="type-size" TItem="KeyValuePair<PrintTypeSize, string>" Items="State!.TypeSizes" TextOf="s => s.Value"

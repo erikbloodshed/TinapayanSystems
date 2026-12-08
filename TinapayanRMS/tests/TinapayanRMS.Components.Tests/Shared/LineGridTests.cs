@@ -253,14 +253,14 @@ public class LineGridTests
     }
 
     [Test]
-    public async Task An_empty_read_only_table_says_so()
+    public async Task An_empty_read_only_table_is_blank()
     {
         await using var context = AppServices.NewContext();
         _lines.Clear();
 
-        var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true).Add(g => g.EmptyText, "No lines yet."));
+        var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true));
 
-        grid.Find("tr.empty-row").TextContent.Should().Be("No lines yet.");
+        grid.FindAll("tbody tr").Should().BeEmpty();
     }
 
     [Test]
