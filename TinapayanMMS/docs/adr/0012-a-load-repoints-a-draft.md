@@ -11,7 +11,8 @@ may be the record another PC just saved.
 
 - **A draft's `Rebase` re-points it at a load's fresh copies of what it refers to, by id, and changes nothing typed.**
 - **A save made elsewhere is followed only while nothing is typed** in the form; the form reloads it.
-- **Otherwise the form's Save is refused** by the saved-version check (PostgreSQL's `xmin`, 409 over the wire): "Another
+- **Otherwise the form's Save is refused** by the saved-version check (the record's `UpdatedAt` as the form took it, compared by
+  `SavedVersionRules` as TinapayanRMS's is; 409 over the wire): "Another
   PC changed this since you opened it. Reload it, then make your change again."
 - There's no three-way merge.
 

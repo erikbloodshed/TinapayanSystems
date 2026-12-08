@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TinapayanMMS.ApplicationCore/TinapayanMMS.ApplicationCore.csproj" />
+    <Project Path="src/TinapayanMMS.Client/TinapayanMMS.Client.csproj" />
+    <Project Path="src/TinapayanMMS.Components/TinapayanMMS.Components.csproj" />
+    <Project Path="src/TinapayanMMS.Domain/TinapayanMMS.Domain.csproj" />
+    <Project Path="src/TinapayanMMS.Infrastructure/TinapayanMMS.Infrastructure.csproj" />
+    <Project Path="src/TinapayanMMS.Maui/TinapayanMMS.Maui.csproj" />
+    <Project Path="src/TinapayanMMS.Presentation/TinapayanMMS.Presentation.csproj" />
+    <Project Path="src/TinapayanMMS.Server/TinapayanMMS.Server.csproj" />
+    <Project Path="src/TinapayanMMS.UseCases/TinapayanMMS.UseCases.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TinapayanMMS.ApplicationCore.Tests/TinapayanMMS.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Components.Tests/TinapayanMMS.Components.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.PageScripts.Tests/TinapayanMMS.PageScripts.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Presentation.Tests/TinapayanMMS.Presentation.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Server.Tests/TinapayanMMS.Server.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Tests.Common/TinapayanMMS.Tests.Common.csproj" />
+  </Folder>
+</Solution>

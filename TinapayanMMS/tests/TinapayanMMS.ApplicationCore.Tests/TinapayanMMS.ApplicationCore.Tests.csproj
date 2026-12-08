@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rules and validators, with no database (docs/adr/0014-testing-strategy.md). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanMMS.ApplicationCore\TinapayanMMS.ApplicationCore.csproj" />
+  </ItemGroup>
+</Project>

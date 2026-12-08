@@ -24,6 +24,7 @@
     <!-- The app's side of the live changes MMS Server sends (docs/adr/0005-live-changes-over-signalr.md). -->
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Ini" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
     <!-- MMS Server runs as a Windows service (docs/adr/0002-client-and-server.md). -->

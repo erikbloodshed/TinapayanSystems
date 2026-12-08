@@ -1,0 +1,11 @@
+@inject AppLock Lock
+
+@* The sign-in panel, over the whole window under the title bar while it's locked (AppLock). Signing in is MMS Server's
+   (docs/adr/0004), which the build plan's Phase 2 brings; until then the panel only unlocks the window again. *@
+<div class="signin-screen">
+    <div class="signin-column">
+        <h1 class="signin-title">TinapayanMMS</h1>
+        <p class="signin-text">The window is locked.</p>
+        <SfButton CssClass="e-primary" OnClick="Lock.Unlock">Unlock</SfButton>
+    </div>
+</div>

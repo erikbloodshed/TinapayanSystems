@@ -70,7 +70,7 @@ tests/
 ## Domain Model
 
 Tables are snake_case; decimals `numeric(18,4)` by convention, unit factors `numeric(18,6)`; entities are `sealed`
-with an `int Id`. Editable records carry PostgreSQL's `xmin` as `Version`, checked on save (ADR 0012), and who created
+with an `int Id`. Editable records carry `UpdatedAt`, which a form's Save sends back and `SavedVersionRules` checks (ADR 0012), and who created
 and last changed them and when.
 
 ### Accounts (ADR 0004)

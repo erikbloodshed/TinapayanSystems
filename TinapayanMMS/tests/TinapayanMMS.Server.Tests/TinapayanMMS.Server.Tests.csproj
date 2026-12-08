@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MMS Server in memory (Microsoft.AspNetCore.TestHost), every use case called through TinapayanMMS.Client as the app
+       calls it (docs/adr/0014-testing-strategy.md, the wire's level). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanMMS.Server\TinapayanMMS.Server.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanMMS.Client\TinapayanMMS.Client.csproj" />
+  </ItemGroup>
+</Project>

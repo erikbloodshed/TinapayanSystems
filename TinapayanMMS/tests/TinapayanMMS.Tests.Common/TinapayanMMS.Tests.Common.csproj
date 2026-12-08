@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The fixtures the test projects share. A plain library, not a test project: its name doesn't end in .Tests, so
+       tests/Directory.Build.props doesn't make it a test executable. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit.Core" />
+  </ItemGroup>
+</Project>

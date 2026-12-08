@@ -31,6 +31,8 @@ dotnet run --project src/TinapayanMMS.Maui                                      
 dotnet ef migrations add <Name>                                                   # from any folder: .config/dotnet-ef.json names Infrastructure
 dotnet ef migrations has-pending-model-changes
 dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanMMS.Infrastructure.CompiledModels
+pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
+pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 

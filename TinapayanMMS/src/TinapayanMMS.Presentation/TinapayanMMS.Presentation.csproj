@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The screens' state classes, with no UI framework: the app's Blazor screens (TinapayanMMS.Components) draw them.
+       Keep MAUI, Blazor and Syncfusion out of it, so they're tested without a window (Presentation.Tests). -->
+  <ItemGroup>
+    <PackageReference Include="DynamicData" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="System.Reactive" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TinapayanMMS.ApplicationCore\TinapayanMMS.ApplicationCore.csproj" />
+    <ProjectReference Include="..\TinapayanMMS.UseCases\TinapayanMMS.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanMMS.Presentation.Tests" />
+  </ItemGroup>
+</Project>

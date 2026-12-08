@@ -32,7 +32,38 @@ their own account (ADR 0004), and every app hears of every change as it's made (
 - `dotnet-ef` 11 as a global tool (`dotnet tool install --global dotnet-ef --version 11.0.0`).
 - The `SYNCFUSION_LICENSE_KEY` user environment variable.
 
-## 3. Conventions
+## 3. Getting started
+
+```sh
+dotnet build TinapayanMMS.slnx
+dotnet test --solution TinapayanMMS.slnx
+dotnet run --project src/TinapayanMMS.Server   # MMS Server
+dotnet run --project src/TinapayanMMS.Maui     # the app's window
+```
+
+While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test projects a change reaches, and
+`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. GitHub CI
+(`.github/workflows/build.yml`) builds with warnings as errors and runs the whole suite on every push to `main`.
+
+## 4. The solution
+
+| Project | What it holds |
+|---|---|
+| `src/TinapayanMMS.Domain` | The entities and enums |
+| `src/TinapayanMMS.ApplicationCore` | The rules, `Failure`, the repository interfaces, the validators |
+| `src/TinapayanMMS.Infrastructure` | EF Core and Dapper, the repositories, `StockPoster` (MMS Server's alone) |
+| `src/TinapayanMMS.UseCases` | The use cases: the wire's contract, and their implementations (internal) |
+| `src/TinapayanMMS.Server` | MMS Server: `ServerHost`, the endpoints, sessions, the live changes |
+| `src/TinapayanMMS.Client` | The use cases over HTTPS, the pinned certificate, the session |
+| `src/TinapayanMMS.Presentation` | The screens' states (`ObservableState`, `ScreenCommand`), with no UI framework |
+| `src/TinapayanMMS.Components` | The screens (Razor, Syncfusion), the layout, the Vim keys, `ServiceRegistration` |
+| `src/TinapayanMMS.Maui` | The window that hosts the screens |
+
+The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
+and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"
+and "The UI layer" sections describe it as it is here.
+
+## 5. Conventions
 
 PLAN.md's Conventions section has them all. The ones most often missed: one folder is one namespace; quantities are
 `decimal`, never from a `double`; every rounding names its `MidpointRounding`; migrations come only from

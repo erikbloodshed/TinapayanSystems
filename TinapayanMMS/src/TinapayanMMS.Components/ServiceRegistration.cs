@@ -1,0 +1,49 @@
+using Serilog;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Client.ViewState;
+using TinapayanMMS.Components.Shared;
+using TinapayanMMS.Components.Vim;
+using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Settings;
+
+namespace TinapayanMMS.Components;
+
+/// <summary>
+/// The app's composition root (docs/adr/0010): what the screens need, registered once for the window. The screen states
+/// are scoped, one set per page the web view loads, so a reload builds them afresh; what outlives a page (the lock, the
+/// view state) is a singleton. The use cases are TinapayanMMS.Client's, over HTTPS to MMS Server (docs/adr/0002): nothing
+/// here reaches the database.
+/// </summary>
+public static class ServiceRegistration
+{
+    public static IServiceCollection AddTinapayanMMS(this IServiceCollection services, IConfiguration configuration, string viewStateFile)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        // One store for the process, so its lock covers every page the web view loads.
+        services.AddSingleton<IViewStateStore>(new JsonViewStateStore(viewStateFile));
+        services.AddSingleton(Log.Logger);
+
+        services.AddScoped<MainWindowState>();
+
+        // Whether the window is locked, one for the process, so the page loading again keeps it.
+        services.AddSingleton(new AppLock(TimeProvider.System));
+
+        // The Vim keys, for this page: ticking the box in Settings → Keyboard turns them on or off at once.
+        services.AddScoped<VimKeysState>();
+        services.AddScoped(provider => new KeyboardState(
+            provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
+
+        services.AddSingleton<AppStatus>();
+        services.AddScoped<Notices>();
+        services.AddScoped<Confirmations>();
+        services.AddScoped<Prompts>();
+        services.AddScoped<UnsavedChangesGuard>();
+        services.AddScoped<Pages.Settings.SettingsSections>();
+
+        // The web view's own print dialog.
+        services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+
+        return services;
+    }
+}
