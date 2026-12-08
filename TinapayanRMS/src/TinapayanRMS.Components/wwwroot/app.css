@@ -1,24 +1,127 @@
-/* TinapayanRMS, on Syncfusion's Fluent 2 theme recoloured to the app's palette (Catppuccin Latte, Sky accent). */
+/* TinapayanRMS, on Syncfusion's Tailwind 3.4 theme (tailwind3-lite.css, light) recoloured to the app's palette
+   (Catppuccin Latte, Sapphire accent), as Catppuccin's own Tailwind plugin (github.com/catppuccin/tailwindcss) recolours
+   Tailwind: its indigo is Sapphire, its grays Latte's text, overlay and surface colours. The theme writes most of its
+   colours out rather than deriving them from --color-sf-primary, so each is set here. As TinapayanSMS's, but for the
+   accent (Teal there). */
 
 :root {
-    /* Latte Sky, with its dark ink for text on it: white on Sky is only 2.8:1. */
-    --color-sf-primary: #04a5e5;
-    --color-sf-primary-text-color: #013245;
-    --color-sf-primary-light: #d8e9f3;
-    --color-sf-primary-lighter: #e8f4fa;
-    --color-sf-primary-dark: #036b95;
-    --color-sf-primary-darker: #013245;
-    --color-sf-primary-bg-color-hover: #0395ce;
-    --color-sf-primary-bg-color-pressed: #0385b8;
-    --color-sf-primary-bg-color-selected: #0385b8;
+    /* Latte Sapphire, with Latte Crust (#dce0e8, the cards' border) for text on it, as TinapayanSMS's buttons have it: a
+       button in the accent with light text. Its shades are mixed from it as the Sky accent's were from Sky: a tint with
+       white (83%, 90%), a deeper one with black (35%, 78%), hover 10% and pressed 20% black. */
+    --color-sf-primary: #209fb5;
+    --color-sf-primary-text-color: #dce0e8;
+    --color-sf-primary-light: #d9eff2;
+    --color-sf-primary-lighter: #eaf6f8;
+    --color-sf-primary-dark: #156776;
+    --color-sf-primary-darker: #072328;
+    --color-sf-primary-bg-color: #209fb5;
+    --color-sf-primary-border-color: #209fb5;
+    --color-sf-primary-text: #dce0e8;
+    --color-sf-primary-bg-color-hover: #1d8fa3;
+    --color-sf-primary-border-color-hover: #1d8fa3;
+    --color-sf-primary-text-hover: #dce0e8;
+    --color-sf-primary-bg-color-pressed: #1a7f91;
+    --color-sf-primary-border-color-pressed: #1a7f91;
+    --color-sf-primary-text-pressed: #dce0e8;
+    --color-sf-primary-bg-color-focus: #1d8fa3;
+    --color-sf-primary-border-color-focus: #1d8fa3;
+    --color-sf-primary-text-focus: #dce0e8;
+    --color-sf-primary-bg-color-selected: #1a7f91;
+    /* A quarter of Sapphire on white: Tailwind's own disabled shade (indigo-300) looked like a button to press beside the
+       white ones. */
+    --color-sf-primary-bg-color-disabled: #c7e7ec;
+    --color-sf-primary-border-color-disabled: #c7e7ec;
+    --color-sf-primary-text-disabled: #ffffff;
+    --color-sf-primary-outline: #209fb5;
+    --color-sf-wf-primary: #209fb5;
+    --color-sf-wf-primary-background: #d9eff2;
+    --color-sf-chip-primary-bg-color: #eaf6f8;
+    --color-sf-chip-primary-border-color: #d9eff2;
+    --color-sf-chip-primary-text: #156776;
+
+    /* Tailwind's grays, as Latte's: text (gray-900 to 400) Text, Subtext 1, Subtext 0, Overlay 2 and Overlay 0; borders
+       (gray-200 to 400) Crust, Surface 0 and Surface 2; the tints over white (gray-50 to 200) halfway to Base, Base and
+       Mantle. Boxes, lists and tables stay white, on the cards' Base. */
+    --color-sf-content-text-color: #4c4f69;
+    --color-sf-content-text-color-alt1: #5c5f77;
+    --color-sf-content-text-color-alt2: #6c6f85;
+    --color-sf-content-text-color-alt3: #7c7f93;
+    --color-sf-content-text-color-alt4: #9ca0b0;
+    --color-sf-content-text-color-hover: #4c4f69;
+    --color-sf-content-text-color-pressed: #4c4f69;
+    --color-sf-content-text-color-focus: #4c4f69;
+    --color-sf-content-text-color-selected: #4c4f69;
+    --color-sf-content-text-color-dragged: #4c4f69;
+    --color-sf-content-text-color-disabled: #9ca0b0;
+    --color-sf-flyout-text-color: #4c4f69;
+    --color-sf-flyout-text-color-hover: #4c4f69;
+    --color-sf-flyout-text-color-pressed: #4c4f69;
+    --color-sf-flyout-text-color-focus: #4c4f69;
+    --color-sf-flyout-text-color-selected: #4c4f69;
+    --color-sf-flyout-text-color-disabled: #9ca0b0;
+    --color-sf-icon-color: #7c7f93;
+    --color-sf-icon-color-hover: #5c5f77;
+    --color-sf-icon-color-pressed: #7c7f93;
+    --color-sf-icon-color-disabled: #bcc0cc;
+    --color-sf-border-light: #dce0e8;
+    --color-sf-border: #ccd0da;
+    --color-sf-border-dark: #acb0be;
+    --color-sf-border-hover: #ccd0da;
+    --color-sf-border-pressed: #acb0be;
+    --color-sf-border-focus: #ccd0da;
+    --color-sf-border-selected: #acb0be;
+    --color-sf-border-dragged: #dce0e8;
+    --color-sf-border-disabled: #dce0e8;
+    --color-sf-flyout-border: #dce0e8;
+    --color-sf-content-bg-color-alt1: #f7f8fa;
+    --color-sf-content-bg-color-alt2: #eff1f5;
+    --color-sf-content-bg-color-alt3: #e6e9ef;
+    --color-sf-content-bg-color-alt4: #9ca0b0;
+    --color-sf-content-bg-color-alt5: #7c7f93;
+    --color-sf-content-bg-color-hover: #f7f8fa;
+    --color-sf-content-bg-color-pressed: #eff1f5;
+    --color-sf-content-bg-color-focus: #f7f8fa;
+    --color-sf-content-bg-color-selected: #e6e9ef;
+    --color-sf-content-bg-color-dragged: #eff1f5;
+    --color-sf-flyout-bg-color-hover: #eff1f5;
+    --color-sf-flyout-bg-color-pressed: #e6e9ef;
+    --color-sf-flyout-bg-color-focus: #eff1f5;
+    --color-sf-flyout-bg-color-selected: #e6e9ef;
+    --color-sf-overlay-bg-color: rgba(76, 79, 105, .5);
+    --color-sf-secondary-border-color: #ccd0da;
+    --color-sf-secondary-text-color: #4c4f69;
+    --color-sf-secondary-bg-color-hover: #eff1f5;
+    --color-sf-secondary-border-color-hover: #ccd0da;
+    --color-sf-secondary-text-color-hover: #4c4f69;
+    --color-sf-secondary-bg-color-pressed: #e6e9ef;
+    --color-sf-secondary-border-color-pressed: #ccd0da;
+    --color-sf-secondary-text-color-pressed: #4c4f69;
+    --color-sf-secondary-bg-color-focus: #eff1f5;
+    --color-sf-secondary-border-color-focus: #ccd0da;
+    --color-sf-secondary-text-color-focus: #4c4f69;
+    --color-sf-secondary-border-color-disabled: #dce0e8;
+
+    /* Its status colours, as Latte's: Green, Yellow (the app's warnings' colour), Red and Blue (Sapphire, TinapayanSMS's,
+       is the accent here). */
+    --color-sf-success: #40a02b;
+    --color-sf-warning: #df8e1d;
+    --color-sf-danger: #d20f39;
+    --color-sf-info: #1e66f5;
+    --color-sf-border-success: #40a02b;
+    --color-sf-border-warning: #df8e1d;
+    --color-sf-border-error: #d20f39;
+
+    /* The controls' type stays the app's, Segoe UI, as Fluent 2's was: the theme's Inter is wider, and would widen every
+       button and column. The theme's @import of Inter from Google Fonts is answered empty by the window (MainPage). */
+    --e-font-name: "Segoe UI", system-ui, -apple-system, sans-serif;
 
     --page-background: #e6e9ef;   /* Latte Mantle */
     --card-background: #eff1f5;   /* Latte Base */
     --card-border: #dce0e8;       /* Latte Crust */
     --heading-foreground: #4c4f69; /* Latte Text */
     --muted-foreground: #5c5f77;  /* Latte Subtext 1 */
-    --accent-foreground: #036b95; /* Latte Sky, deep */
-    --accent-soft: #d8e9f3;       /* Latte Sky, tint */
+    --accent-foreground: #156776; /* Latte Sapphire, deep */
+    --accent-soft: #d9eff2;       /* Latte Sapphire, tint */
 
     /* How tall a button, a box, a picker and a table's row and heading are ("Control heights" below). */
     --control-height: 24px;
@@ -181,7 +284,7 @@ html, body {
 }
 
 /* The activity bar (Layout/ActivityBar.razor), as Visual Studio Code's: a 32px column of the screens' icons down the
-   left edge, each a 32×32 square with a 16px glyph, as the title bar's are, in the card colour, Settings at its foot. The screen showing is in the heading colour, marked by a line of
+   left edge, each a 32×32 square with a 16px glyph, as the title bar's are, in the card colour, Settings at its foot. The screen showing has its icon in the accent, and a line of
    the accent on its left edge; the rest are a lighter grey, and darken to the heading colour under the pointer. */
 
 /* The page's tooltips (Shared/Tooltips.razor), the activity bar's look for every data-title: its element wraps the whole
@@ -242,7 +345,7 @@ html, body {
 }
 
 .activity-item.active {
-    color: var(--heading-foreground);
+    color: var(--color-sf-primary);
     box-shadow: inset 2px 0 0 var(--color-sf-primary);
 }
 
@@ -695,6 +798,122 @@ html, body {
     margin-left: 6px;
 }
 
+/* ---- Fluent 2's measures, kept under Tailwind 3.4: the screens were laid out on Fluent 2, so where Tailwind spaces a
+   control differently, the space is put back, and Tailwind gives only the look (colours, corners, shadows, focus rings).
+   Each rule names the theme's own selectors, to outweigh them. ---- */
+
+/* A button: 12px a side (Tailwind's 8px made every button 8px narrower) and its text on Fluent's line; an icon's button
+   (a dialog's ✕) 8px a side as both themes have it, and a small one 8px. */
+.e-btn,
+.e-css.e-btn {
+    padding-left: 12px;
+    padding-right: 12px;
+    line-height: 20px;
+}
+
+.e-btn.e-icon-btn,
+.e-css.e-btn.e-icon-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    line-height: 14px;
+}
+
+.e-btn.e-small,
+.e-css.e-btn.e-small,
+.e-small .e-btn,
+.e-small.e-btn,
+.e-small .e-css.e-btn,
+.e-small.e-css.e-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    line-height: 16px;
+}
+
+/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px. */
+input.e-input,
+.e-input-group input.e-input,
+.e-input-group.e-control-wrapper input.e-input,
+textarea.e-input,
+.e-input-group textarea.e-input,
+.e-input-group.e-control-wrapper textarea.e-input {
+    padding-right: 12px;
+}
+
+/* A checkbox: 32px tall with its label, as Fluent spaced its box and label (Tailwind's has none, 17px), the label in
+   the text's weight. */
+.e-checkbox-wrapper,
+.e-css.e-checkbox-wrapper {
+    border: 1px solid transparent;
+    line-height: 0;
+}
+
+.e-checkbox-wrapper .e-frame,
+.e-css.e-checkbox-wrapper .e-frame {
+    margin: 7.2px 8px;
+}
+
+.e-checkbox-wrapper .e-frame + .e-label,
+.e-css.e-checkbox-wrapper .e-frame + .e-label {
+    margin: 6px 8px 6px 4px;
+}
+
+.e-checkbox-wrapper .e-label,
+.e-css.e-checkbox-wrapper .e-label {
+    font-weight: normal;
+}
+
+/* A tab strip (SfTab: a raw material's and a product's details): Fluent's 44px, and 10px a side, where Tailwind's 48px
+   and 12px took the tabs' content 4px and every tab 4px wider. The tab picked keeps Tailwind's 1px sides. */
+.e-tab .e-tab-header,
+.e-tab .e-tab-header .e-toolbar-items {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item:not(.e-separator) {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-tab-wrap {
+    height: 44px;
+    padding: 0 10px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-text-wrap,
+.e-tab .e-tab-header .e-toolbar-item.e-active .e-text-wrap {
+    height: 44px;
+}
+
+/* A dialog: Fluent's heading, 76px with its 20px title, and its margins, so what's in it (Settings' tables) keeps its
+   size; Tailwind's 40px heading gave the tables 36px more. */
+.e-dialog {
+    border: 1px solid transparent;
+}
+
+.e-dialog .e-dlg-header-content {
+    padding: 24px 24px 20px 24px;
+    border-bottom: 0;
+}
+
+.e-dialog .e-dlg-header {
+    font-size: 20px;
+    line-height: 32px;
+}
+
+.e-dialog .e-dlg-content {
+    padding: 20px 24px 10px 24px;
+}
+
+.e-dialog .e-dlg-header-content + .e-dlg-content {
+    padding-top: 0;
+}
+
+.e-dialog .e-footer-content {
+    padding: 10px 24px 20px 24px;
+    border-top: 0;
+}
+
 /* ---- Control heights: a button, a box, a picker and a table's row and heading are all --control-height tall, where the
    theme's are 32px. Each is given the height itself, not padding that adds up to it: at a display scale other than 100%
    a 1px border is drawn thinner (0.8px at 125%), and the sum came out short. A LineGrid's rows are sized in
@@ -835,16 +1054,16 @@ input.e-input {
     margin: 2px 0;
 }
 
-/* Its chips in a Sky tint with a Sky edge and the dark ink, where the theme drew #f5f5f5 on white, which couldn't be
-   seen; deeper as the pointer is over one, and Sky itself for the one Backspace or the arrows pick. The theme colours
-   the name by -webkit-text-fill-color too. */
+/* Its chips in a Sapphire tint with a Sapphire edge and the dark ink, where the theme drew #f5f5f5 on white, which
+   couldn't be seen; deeper as the pointer is over one, and Sapphire itself, with the light text a button in the accent
+   has, for the one Backspace or the arrows pick. The theme colours the name by -webkit-text-fill-color too. */
 .tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips {
-    background-color: #c0e8f8;
+    background-color: #c7e7ec;
     border-color: var(--color-sf-primary);
 }
 
 .tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips:hover {
-    background-color: #a3ddf5;
+    background-color: #acdbe4;
 }
 
 .tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected,
@@ -855,13 +1074,19 @@ input.e-input {
 .tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent,
 .tags-box.e-multiselect .e-multi-select-wrapper .e-chips > .e-chipcontent:hover,
 .tags-box.e-multiselect .e-multi-select-wrapper .e-chips .e-chips-close::before {
+    color: var(--color-sf-primary-darker);
+    -webkit-text-fill-color: var(--color-sf-primary-darker);
+}
+
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected > .e-chipcontent,
+.tags-box.e-multiselect:not(.e-disabled) .e-multi-select-wrapper .e-chips.e-chip-selected .e-chips-close::before {
     color: var(--color-sf-primary-text-color);
     -webkit-text-fill-color: var(--color-sf-primary-text-color);
 }
 
-/* A picker's list (PickField). Every highlight in it looks the same: the pale Sky the screens' lists and tables mark
+/* A picker's list (PickField). Every highlight in it looks the same: the pale Sapphire the screens' lists and tables mark
    their selected row with, in the list's own ink and weight (the theme's, #f5f5f5 on the list's white, couldn't be
-   seen). The item Enter takes also has a deep Sky bar down its left side: the theme marks it e-item-focus (the first
+   seen). The item Enter takes also has a deep Sapphire bar down its left side: the theme marks it e-item-focus (the first
    item as the list opens on an empty box, the best match for what's typed) or e-active (the item the box holds as it
    opens, the one Down or Up moved to), one item at a time. The item under the mouse (e-hover), which a click takes,
    has the tint alone. Each rule names the theme's own classes with it, to outweigh the theme's. */

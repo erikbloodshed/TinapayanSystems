@@ -6,7 +6,7 @@ Recorded after the fact on 2026-11-25, from the build plan's log, [docs/plan/mau
 it's built") and PLAN.md ("Syncfusion UI Framework"), as the open item from the ADR review of 2026-11-23 asked. The
 log's Phase 3 built the WPF app's shell on Syncfusion's WPF controls without saying why; the owner gave the reason on
 2026-11-25: "Syncfusion was selected because of its maximum component coverage, besides since i have a developer
-lincense, i can use syncfusion components for free".
+lincense, i can use syncfusion components for free". Amended 2026-12-08: the theme is Tailwind 3.4's (below).
 
 ## Context
 
@@ -26,7 +26,8 @@ Blazor, which the same key licenses.
 - **Where Syncfusion's don't fit, the app has its own**: `TextField` and `NumberField` (they keep their own text while
   focused, which Syncfusion's boxes don't), `PickField` (an `SfComboBox` of the app's own, bound by index), `LineGrid`
   (every cell of a typed table live at once), `FolderTree` (the screen state owns the nodes) and `MenuButton`.
-- **The theme is Fluent 2's lite file**, recoloured to the app's palette (Catppuccin Latte) in `app.css`.
+- **The theme is Tailwind 3.4's lite file, light**, recoloured to the app's palette (Catppuccin Latte) in `app.css`, on
+  Fluent 2's measures (amended 2026-12-08, below; Fluent 2's lite file until then).
 - **The icons are Syncfusion's own**, from the theme's icon font, drawn by `SfIcon` (2026-11-08): a screen state names
   an icon by what it stands for (`AppIcon`), and `AppIcons` picks Syncfusion's for it.
 - **The page loads the scripts of only the components the screens use** (`syncfusion.js`, 2026-11-08), and Blazor's
@@ -60,3 +61,25 @@ Blazor, which the same key licenses.
 - **The full Fluent 2 theme**: 5.48 MB, with rules for a touch size nothing here uses; the lite file is 4.31 MB.
 - **Syncfusion's text boxes where typing follows**, **`SfTreeView`** for the lists and **`SfGrid`'s editing** for typed
   tables: the reasons the app's own components above exist.
+
+## Amendment, 2026-12-08: Tailwind 3.4, on Fluent 2's measures
+
+The owner asked for TinapayanSMS's activity bar and buttons, which SMS had that day from a move to Syncfusion's Tailwind
+3.4 theme; asked, they took the whole theme, as SMS has it, with a Sapphire accent (Latte `#209fb5`) where SMS has Teal.
+
+- **The page links `tailwind3-lite.css`** in place of `fluent2-lite.css`, and the build carries only it. The older
+  `tailwind.css` writes its colours out with no variables to recolour.
+- **`app.css` recolours it as Catppuccin's Tailwind plugin recolours Tailwind**: its indigo is the accent, with Latte Crust
+  (`#dce0e8`) for text on it, the owner's choice in SMS though it reads at 2.4:1; its grays are Latte's text, overlay and
+  surface colours; its status colours Latte's Green, Yellow, Red and Blue.
+- **The screens keep Fluent 2's measures**, as they were laid out on it: `app.css` puts back a button's padding, a box's,
+  a checkbox's, a tab strip's and a dialog's, and keeps Segoe UI over Tailwind's wider Inter. Every control on every
+  screen and Settings tab was measured under both themes: they match but for the picked tab's 1px sides, a tags box's
+  arrow slot (2px) and the Reports grid's headings, which wrap less beside their filter icons. Tailwind gives the look:
+  corners, shadows, bold grid headings, a ring round a box that has the cursor.
+- **The theme `@import`s Inter from Google Fonts**; the window answers that request itself with an empty stylesheet
+  (`MainPage.AnswerWebFontsEmpty`), so the app doesn't go to the internet as it opens.
+
+Rejected: **Tailwind's own measures**, which made every button 8px narrower, a dialog's heading 36px shorter and a tab
+strip 4px taller, and would have moved every screen's layout; **Fluent 2 recoloured to look like SMS's buttons**, which
+the owner turned down for the whole theme, so the two apps look alike.

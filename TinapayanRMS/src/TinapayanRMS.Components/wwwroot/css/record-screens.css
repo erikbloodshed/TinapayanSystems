@@ -248,7 +248,7 @@
 }
 
 .folder-tree:focus .tree-row.selected {
-    background: #b8dcf0;
+    background: #bde3e9;
 }
 
 .tree-row.drop-target {
@@ -593,12 +593,14 @@
     min-width: 0;
 }
 
-/* The line that grows along the bottom of a box as it takes the cursor. The theme draws it on a wrapper with
-   e-input-focus, which only Syncfusion's own components give theirs (the pickers); the app's text and number boxes are
-   plain inputs in the same wrapper, so they ask for it by where the cursor is. Not on a box that can't be typed into. */
-.e-input-group.field:not(.read-only-field):focus-within::before,
-.e-input-group.field:not(.read-only-field):focus-within::after {
-    width: 50%;
+/* The ring round a box that has the cursor, Tailwind's: its border in the accent, and a 1px ring of it outside, which
+   takes no room. The theme draws it on a wrapper with e-input-focus, which only Syncfusion's own components give theirs
+   (the pickers); the app's text and number boxes are plain inputs in the same wrapper, so they ask for it by where the
+   cursor is. Not on a box that can't be typed into. */
+.e-input-group.field:not(.read-only-field):focus-within,
+.e-input-group.e-control-wrapper.field:not(.read-only-field):focus-within {
+    border-color: var(--color-sf-primary);
+    box-shadow: 0 0 0 1px var(--color-sf-primary);
 }
 
 .number-field input {

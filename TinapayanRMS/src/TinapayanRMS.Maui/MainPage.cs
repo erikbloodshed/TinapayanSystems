@@ -20,6 +20,7 @@ public sealed class MainPage : ContentPage
         {
             DisableZoom(e);
             RefuseDrops(e);
+            AnswerWebFontsEmpty(e);
         };
         Content = WebView;
     }
@@ -54,6 +55,32 @@ public sealed class MainPage : ContentPage
     {
 #if WINDOWS
         e.WebView.AllowDrop = false;
+#endif
+    }
+
+    /// <summary>
+    /// The theme (tailwind3-lite.css) asks Google Fonts for its Inter, which the app doesn't use (app.css keeps Segoe UI):
+    /// the window answers with an empty stylesheet, so the page never goes to the internet as it opens, nor logs a failure
+    /// where there's none. As TinapayanSMS's.
+    /// </summary>
+    private static void AnswerWebFontsEmpty(BlazorWebViewInitializedEventArgs e)
+    {
+#if WINDOWS
+        if (e.WebView.CoreWebView2 is not { } webView)
+        {
+            return;
+        }
+
+        webView.AddWebResourceRequestedFilter(
+            "https://fonts.googleapis.com/*", Microsoft.Web.WebView2.Core.CoreWebView2WebResourceContext.All);
+        webView.WebResourceRequested += (_, request) =>
+        {
+            if (request.Request.Uri.StartsWith("https://fonts.googleapis.com/", StringComparison.OrdinalIgnoreCase))
+            {
+                request.Response = webView.Environment.CreateWebResourceResponse(
+                    new Windows.Storage.Streams.InMemoryRandomAccessStream(), 200, "OK", "Content-Type: text/css");
+            }
+        };
 #endif
     }
 }
