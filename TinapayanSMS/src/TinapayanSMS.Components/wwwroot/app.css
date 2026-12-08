@@ -281,6 +281,29 @@ html, body {
     min-height: 0;
 }
 
+/* A table typed straight into filling its tab, its buttons under it (Settings' Product Categories): the lines scroll. */
+
+.table-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-card-lines {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin-bottom: 12px;
+}
+
+/* The headings stay above the rows as they scroll. */
+.table-card-lines .line-grid thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
 .form-row {
     min-width: 0;
     display: grid;
@@ -1134,4 +1157,16 @@ td.cell-check {
 .report-table tfoot td {
     font-weight: 600;
     border-top: 1px solid var(--color-border, #ccd0da);
+}
+
+/* A picker's item with a note on its right: a product's Category list, with the code each category would give it. */
+.pick-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.pick-item-note {
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
 }

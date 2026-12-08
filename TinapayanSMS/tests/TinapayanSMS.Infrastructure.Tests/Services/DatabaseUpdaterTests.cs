@@ -135,6 +135,23 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     [Test]
+    public async Task A_database_from_before_product_categories_gets_its_products_categories()
+    {
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            await dbContext.GetService<IMigrator>().MigrateAsync("20261207144910_DraftsTakeNoNumber", cancellationToken: Cancellation);
+            await dbContext.Database.ExecuteSqlAsync(
+                $"INSERT INTO products (code, name, category, price, unit, is_vatable, is_active) VALUES ('PAN-001', 'Pandesal', 'Breads', 5, 'pc', true, true), ('DRK-001', 'Bottled Water', NULL, 15, 'btl', true, true)",
+                Cancellation);
+        }
+
+        await CreateUpdater().UpdateAsync(null, Cancellation);
+
+        await using var updated = _database.CreateDbContext();
+        (await updated.ProductCategories.Select(c => c.Name).ToListAsync(Cancellation)).Should().Equal("Breads");
+    }
+
+    [Test]
     public async Task The_backup_before_an_update_is_of_the_database_as_it_was_and_restores_it()
     {
         var migrations = await MigrationsAsync();

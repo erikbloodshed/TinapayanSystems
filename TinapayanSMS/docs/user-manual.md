@@ -73,7 +73,7 @@ The first time a new version opens, it takes a backup (listed in **Settings → 
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its five tabs are listed down its left: **Sales**, **Printing**, **Keyboard**, **Security** and **Backups**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its six tabs are listed down its left: **Sales**, **Products**, **Printing**, **Keyboard**, **Security** and **Backups**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed. What's typed but not saved in a tab is gone the next time you open it, as each tab shows what's saved. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
@@ -83,6 +83,16 @@ Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a
 - **SC/PWD Discount %**: a Senior Citizen's or PWD's discount, 20% by default.
 
 A new sales order starts with these. An order keeps the rates it was made with, so changing them here changes no order already saved. Press **Save**.
+
+### Products
+
+The **Product Categories** the Products list files products in, each with the **Code Format** a new product in it takes its code from. Type straight into the table: into any cell to change it, or into the empty row at the foot to add a category. Then press **Save**, which saves every change at once.
+
+- **Code Format**: the pattern of the codes, with a run of **#** where the number goes. *BRD-####* gives the first bread *BRD-0001*, the next *BRD-0002*, and so on: each new product takes the number after the highest code already in that form, padded to as many digits as there are #. Text after the #s is kept too (*####-B* gives *0001-B*). Leave it blank to type the category's codes yourself.
+- **Renaming** a category renames it on its products too.
+- **Remove** takes the picked category out; **Save** asks first, then deletes it, and its products are left uncategorized. **Discard Changes** puts the table back as last saved.
+
+A category is also added from a product's **Category** picker (below), and every category a product was already in is here after the update.
 
 ### Printing
 
@@ -125,8 +135,9 @@ The list shows the customers in folders by kind (**Business**, **Individual**), 
 
 The list shows the products in folders by their **Category**.
 
-- **Code** and **Name**: each unique. The code is your own short one, such as *PAN-001*.
-- **Category**: the folder it's listed in, such as *Breads* or *Pastries*.
+- **Name**: unique.
+- **Category**: the folder it's listed in, such as *Breads* or *Pastries*, picked from the categories (type a few letters of its name). For a new product, the list shows beside each category the code picking it would give. Typing a name that isn't a category yet asks whether to add it, with its **Code Format**: it offers one made from the name (*Cookies* is offered *COO-####*), which you can type over, or clear for none. **Cancel** puts back the category the product had.
+- **Code**: unique. A new product takes it from its category's code format (Settings → Products) the moment the category is picked: clicked in the list, chosen with the arrow keys, Enter or Tab, or its whole name typed (*breads* will do), which also closes the list, so the code shows below it at once; part of a name waits for Enter or Tab. Picking *Breads*, with the format *BRD-####*, gives it the next of *BRD-0001*, *BRD-0002* and on. Picking another category moves the code to that one's, until you type a code of your own over it, which then stays. A category with no format leaves the code for you to type, such as *PAN-001*. If someone else saves a product with the same code meanwhile, the code moves on to the next once the list is read again (on coming back to Products, or closing Settings). A saved product keeps its code when its category changes: its orders, and TinapayanBMS, know it by it.
 - **Unit**: how it's sold, such as *pc*, *box* or *dozen*.
 - **List Price**: the price for anyone without a price of their own, **including VAT** when it's VATable.
 - **Vatable**: ticked for a product sold with VAT. Clear it for one that isn't (it's then VAT-exempt sales to anyone).

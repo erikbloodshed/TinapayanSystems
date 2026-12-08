@@ -100,12 +100,13 @@ public class FieldTests
     }
 
     [Test]
-    public async Task A_text_box_with_the_cursor_isnt_written_to_until_its_left()
+    public async Task A_text_box_typed_into_isnt_written_to_until_its_left()
     {
         await using var context = AppServices.NewContext();
         var field = context.Render<TextField>(parameters => parameters.Add(f => f.Value, "Pandesal"));
 
         field.Find("input").Focus();
+        field.Find("input").Input("Pandesal x");
         field.Render(parameters => parameters.Add(f => f.Value, "Pandesal x 8"));
 
         field.Find("input").GetAttribute("value").Should().Be("Pandesal", "the box already shows what's being typed");
@@ -113,6 +114,19 @@ public class FieldTests
         field.Find("input").Blur();
 
         field.Find("input").GetAttribute("value").Should().Be("Pandesal x 8");
+    }
+
+    [Test]
+    public async Task A_text_box_with_the_cursor_shows_a_change_from_elsewhere_until_its_typed_into()
+    {
+        // As Tab from a product's Category lands the new product's code after the cursor is in the Code box.
+        await using var context = AppServices.NewContext();
+        var field = context.Render<TextField>(parameters => parameters.Add(f => f.Value, ""));
+
+        field.Find("input").Focus();
+        field.Render(parameters => parameters.Add(f => f.Value, "BRD-0002"));
+
+        field.Find("input").GetAttribute("value").Should().Be("BRD-0002", "nothing typed into it could be dropped");
     }
 
     [Test]

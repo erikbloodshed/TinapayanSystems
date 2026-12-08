@@ -12,7 +12,7 @@ namespace TinapayanSMS.Infrastructure.CompiledModels;
 public partial class TinapayanSMSDbContextModel
 {
     private TinapayanSMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("8b2c8c08-aff9-4e80-9208-1fa6c7ffbc73"), entityTypeCount: 9)
+        : base(skipDetectChanges: false, modelId: new Guid("d05ff44a-b47c-42ec-93b0-739ea07bcac0"), entityTypeCount: 10)
     {
     }
 
@@ -24,6 +24,7 @@ public partial class TinapayanSMSDbContextModel
         var formSeries = FormSeriesEntityType.Create(this);
         var printSettings = PrintSettingsEntityType.Create(this);
         var product = ProductEntityType.Create(this);
+        var productCategory = ProductCategoryEntityType.Create(this);
         var salesOrder = SalesOrderEntityType.Create(this);
         var salesOrderLine = SalesOrderLineEntityType.Create(this);
         var salesSettings = SalesSettingsEntityType.Create(this);
@@ -40,6 +41,7 @@ public partial class TinapayanSMSDbContextModel
         FormSeriesEntityType.CreateAnnotations(formSeries);
         PrintSettingsEntityType.CreateAnnotations(printSettings);
         ProductEntityType.CreateAnnotations(product);
+        ProductCategoryEntityType.CreateAnnotations(productCategory);
         SalesOrderEntityType.CreateAnnotations(salesOrder);
         SalesOrderLineEntityType.CreateAnnotations(salesOrderLine);
         SalesSettingsEntityType.CreateAnnotations(salesSettings);

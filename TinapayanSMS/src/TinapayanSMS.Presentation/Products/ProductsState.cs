@@ -13,12 +13,14 @@ namespace TinapayanSMS.Presentation.Products;
 public sealed class ProductsState : RecordViewState<ProductForm>, IFolderedListHost<Product>
 {
     private readonly IProductRepository _products;
+    private readonly IProductCategoryRepository _categories;
     private readonly ILogger _logger;
 
-    public ProductsState(IProductRepository products, ILogger logger)
+    public ProductsState(IProductRepository products, IProductCategoryRepository categories, ILogger logger)
         : base(logger)
     {
         _products = products;
+        _categories = categories;
         _logger = logger;
         List = new ProductsList(this);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
@@ -34,33 +36,45 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IFolderedListH
 
     public override ScreenCommand NewCommand { get; }
 
-    private IReadOnlyList<string> _categories = [];
+    private IReadOnlyList<ProductCategory> _categoryList = [];
 
-    /// <summary>The categories the products are in, by name: offered as a product's category is typed.</summary>
-    public IReadOnlyList<string> Categories
+    /// <summary>
+    /// The product categories, by name, each with its code format (Settings → Products): what a product's Category picker
+    /// lists, and what a new product's code is taken from.
+    /// </summary>
+    public IReadOnlyList<ProductCategory> Categories
     {
-        get => _categories;
-        private set => RaiseAndSetIfChanged(ref _categories, value);
+        get => _categoryList;
+        private set
+        {
+            if (RaiseAndSetIfChanged(ref _categoryList, value))
+            {
+                foreach (var tab in Tabs.All)
+                {
+                    tab.Form.CategoriesChanged();
+                }
+            }
+        }
     }
 
     protected override RecordList ViewList => List;
 
-    protected override ProductForm NewForm() => new(this, _products, _logger);
+    protected override ProductForm NewForm() => new(this, _products, _categories, _logger);
+
+    /// <summary>Reads the categories again: after a product's Category picker added one.</summary>
+    internal async Task ReadCategoriesAsync() => Categories = await _categories.GetAllAsync(CancellationToken.None);
 
     private async Task LoadAsync()
     {
         var products = await _products.GetAllAsync(CancellationToken.None);
+        var categories = await _categories.GetAllAsync(CancellationToken.None);
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>
         {
             ApplyRefresh(() =>
             {
-                Categories =
-                [
-                    .. products.Select(p => p.Category).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase)
-                        .Order(StringComparer.CurrentCultureIgnoreCase),
-                ];
+                Categories = categories;
                 List.TakeRows(products);
             });
             foreach (var (form, load) in loads)

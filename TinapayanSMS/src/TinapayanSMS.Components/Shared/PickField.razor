@@ -127,6 +127,13 @@ else
     /// <summary>What's being typed, as it's typed: for a screen that settles typed text itself.</summary>
     [Parameter] public EventCallback<string> OnTyped { get; set; }
 
+    /// <summary>
+    /// Whether the list closes as an item's whole name, in any case, is typed: for a picker whose screen picks that item
+    /// at once (OnTyped), so what the pick fills in below the picker shows rather than lying under the list. Typing on
+    /// opens it again.
+    /// </summary>
+    [Parameter] public bool CloseOnWholeName { get; set; }
+
     [Parameter] public EventCallback OnArrive { get; set; }
 
     [Parameter] public EventCallback OnLeave { get; set; }
@@ -309,6 +316,8 @@ else
         if (_box is not null)
         {
             _box.BestMatch = _highlighted;
+            _box.CloseAfterFilter = CloseOnWholeName
+                && _choices.Any(c => string.Equals(c.Text, text.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         await OnTyped.InvokeAsync(text);

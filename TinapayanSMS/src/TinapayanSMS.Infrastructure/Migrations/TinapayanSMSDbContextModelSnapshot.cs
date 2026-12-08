@@ -17,7 +17,7 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207144910_DraftsTakeNoNumber";
+    public override string LastMigrationId => "20261208012614_ProductCategories";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -432,6 +432,38 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_products_rms_product_id", "rms_product_id IS NULL OR rms_product_id > 0");
                     });
+            });
+
+        modelBuilder.Entity("TinapayanSMS.Domain.Entities.ProductCategory", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("CodeFormat")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("code_format")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_product_categories");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_product_categories_name");
+
+                b.ToTable("product_categories");
             });
 
         modelBuilder.Entity("TinapayanSMS.Domain.Entities.SalesOrder", b =>

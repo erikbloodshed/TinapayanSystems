@@ -65,6 +65,7 @@ public static class ServiceRegistration
         services.AddScoped<PrintPage>();
         services.AddScoped<PrintingState>();
         services.AddScoped<SalesSettingsState>();
+        services.AddScoped<ProductCategoriesState>();
         services.AddScoped<PrintPreviews>();
         services.AddScoped<Pages.Settings.SettingsSections>();
         services.AddScoped<ScreenLinks>();

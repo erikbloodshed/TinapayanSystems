@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanSMS.Domain.Entities;
+using TinapayanSMS.Infrastructure.Repositories;
 
 namespace TinapayanSMS.Infrastructure;
 
@@ -21,10 +22,13 @@ public sealed class TinapayanSMSDbContext : DbContext
 
     /// <summary>
     /// Points <paramref name="options"/> at PostgreSQL 19 or later with snake_case table and column names. The app, `dotnet
-    /// ef`, the Sales Order API and the tests all come through here.
+    /// ef`, the Sales Order API and the tests all come through here. Applying the migrations also fills in what a table new
+    /// to the database holds of the data already there (EF Core's seeding): the products' categories.
     /// </summary>
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString, npgsql => npgsql.SetPostgresVersion(19, 0)).UseSnakeCaseNamingConvention();
+        options.UseNpgsql(connectionString, npgsql => npgsql.SetPostgresVersion(19, 0)).UseSnakeCaseNamingConvention()
+            .UseSeeding((dbContext, _) => ProductCategoryBackfill.Run(dbContext))
+            .UseAsyncSeeding((dbContext, _, cancellationToken) => ProductCategoryBackfill.RunAsync(dbContext, cancellationToken));
 
     /// <summary>The options <see cref="Configure"/> builds, for a context made by hand rather than by the factory.</summary>
     public static DbContextOptions<TinapayanSMSDbContext> CreateOptions(string connectionString) =>
@@ -35,6 +39,9 @@ public sealed class TinapayanSMSDbContext : DbContext
     public DbSet<CustomerPrice> CustomerPrices => Set<CustomerPrice>();
 
     public DbSet<Product> Products => Set<Product>();
+
+    /// <summary>Every product's category is one of these (ProductRepository adds a new one as it saves).</summary>
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
 
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
 

@@ -42,6 +42,7 @@ public static class DatabaseHost
         services.AddSingleton<ISalesSettingsRepository, SalesSettingsRepository>();
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
         services.AddSingleton<IProductRepository, ProductRepository>();
+        services.AddSingleton<IProductCategoryRepository, ProductCategoryRepository>();
         services.AddSingleton<ISalesOrderRepository, SalesOrderRepository>();
         services.AddSingleton(TimeProvider.System);
 

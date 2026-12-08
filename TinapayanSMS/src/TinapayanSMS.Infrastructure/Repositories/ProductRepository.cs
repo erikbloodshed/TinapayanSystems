@@ -5,7 +5,11 @@ using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.Infrastructure.Repositories;
 
-/// <summary>The products. A save over a version saved since the form opened it is refused, as a customer's is.</summary>
+/// <summary>
+/// The products. A save over a version saved since the form opened it is refused, as a customer's is. A product's
+/// category is one of the product categories: a save adds one it names that isn't yet, and files the product under the
+/// category's name as stored, whatever the case it was typed in.
+/// </summary>
 public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory) : IProductRepository
 {
     private const string GoneText = "That product is no longer there. It may have been deleted on another PC.";
@@ -33,6 +37,15 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> d
         ProductRules.EnsureValid(product);
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (product.Category is { } category)
+        {
+            // Matched in any case by the column's collation; a name already there in another case is left as it is.
+            await dbContext.Database.ExecuteSqlAsync(
+                $"INSERT INTO product_categories (name) VALUES ({category}) ON CONFLICT DO NOTHING", cancellationToken);
+            product.Category = await dbContext.ProductCategories.Where(c => c.Name == category).Select(c => c.Name).SingleAsync(cancellationToken);
+        }
+
         var storedName = product.Name;
         Product saved;
         if (product.Id == 0)
@@ -75,6 +88,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> d
                 ex);
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return saved.Id;
     }
 

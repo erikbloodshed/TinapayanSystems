@@ -10,7 +10,7 @@ namespace TinapayanSMS.Infrastructure.Services;
 /// <see cref="IDatabaseUpdater"/> over EF Core's migrations, as a restore brings an older backup up to date
 /// (DatabaseBackups). EF Core takes its migration lock while it applies them, so two copies opening the same database at
 /// once don't both apply them: the second finds nothing left to do. TinapayanRMS's, without its data upgrades: TinapayanSMS's
-/// updates are its migrations alone.
+/// updates are its migrations, and what EF Core's seeding fills in after them (TinapayanSMSDbContext.Configure).
 /// </summary>
 /// <param name="backups">Takes the backup before an update. A backup that can't be taken stops the update: none goes ahead without a way back.</param>
 public sealed class DatabaseUpdater(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory, IDatabaseBackups backups) : IDatabaseUpdater

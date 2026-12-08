@@ -27,9 +27,25 @@ public sealed class PickComboBox<TItem> : SfComboBox<int?, PickField<TItem>.Choi
     protected override Query GetQuery(Query query) =>
         base.GetQuery(query).Sort(nameof(PickField<TItem>.Choice.Rank), "Ascending");
 
+    /// <summary>
+    /// Whether the list closes once it's filtered for what's typed: set as it's typed (PickField.OnFiltering), where
+    /// what's typed is an item's whole name, which its screen picks at once. Open, the list lay over the box below it
+    /// (a new product's Code, which the category picked fills in), so what the pick did showed only once it was left.
+    /// </summary>
+    public bool CloseAfterFilter { get; set; }
+
     protected override async Task SearchListAsync(KeyboardEventArgs arguments = null!, bool isTabAction = false)
     {
         await base.SearchListAsync(arguments, isTabAction);
+        // Closed as Escape and the box's leaving close it (HidePopup): HidePopupAsync left the combo box thinking it was
+        // still open, and a list opened again by the next key then stayed open after the box was left.
+        if (CloseAfterFilter && IsListRendering)
+        {
+            CloseAfterFilter = false;
+            await HidePopup();
+            return;
+        }
+
         if (BestMatch is { } best && ListDataSource?.Any(option => Equals(option.CurrentItemData, best)) == true)
         {
             await UpdateListSelectionAsync(best, "e-item-focus");

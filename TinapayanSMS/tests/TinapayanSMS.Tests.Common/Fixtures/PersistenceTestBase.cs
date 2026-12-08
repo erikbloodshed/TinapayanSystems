@@ -28,11 +28,19 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>A factory on the test database, as the app's host registers one on its own.</summary>
     protected IDbContextFactory<TinapayanSMSDbContext> CreateDbContextFactory() => new TestDbContextFactory(fixture.ConnectionString);
 
-    /// <summary>A product, saved straight to the database: vatable and active unless said otherwise.</summary>
+    /// <summary>
+    /// A product, saved straight to the database: vatable and active unless said otherwise. Its category is added to the
+    /// product categories if it isn't one yet, as the app keeps every product's.
+    /// </summary>
     protected async Task<Product> AddProductAsync(
         string code, string name, decimal price, string? category = "Breads", bool isVatable = true, bool isActive = true, int? rmsProductId = null)
     {
         await using var dbContext = CreateDbContext();
+        if (category is not null)
+        {
+            await dbContext.Database.ExecuteSqlAsync($"INSERT INTO product_categories (name) VALUES ({category}) ON CONFLICT DO NOTHING", Cancellation);
+        }
+
         var product = new Product
         {
             Code = code, Name = name, Price = price, Category = category, IsVatable = isVatable, IsActive = isActive, RmsProductId = rmsProductId,
@@ -40,6 +48,15 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         dbContext.Products.Add(product);
         await dbContext.SaveChangesAsync(Cancellation);
         return product;
+    }
+
+    /// <summary>Sets the code format of the category named <paramref name="name"/>, adding it if it isn't one yet.</summary>
+    protected async Task SetCodeFormatAsync(string name, string? codeFormat)
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.ExecuteSqlAsync(
+            $"INSERT INTO product_categories (name, code_format) VALUES ({name}, {codeFormat}) ON CONFLICT (name) DO UPDATE SET code_format = excluded.code_format",
+            Cancellation);
     }
 
     /// <summary>A customer, saved straight to the database, with its own prices (product id, price) if given.</summary>

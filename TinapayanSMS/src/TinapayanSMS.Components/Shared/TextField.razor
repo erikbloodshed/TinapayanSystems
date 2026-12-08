@@ -3,7 +3,9 @@
    (a cascading IUndoRecorder) the whole edit, from taking the cursor to leaving, is one undo step.
    While the box has the cursor the server never writes its text back: keystrokes reach the server one by one, and a
    redraw for an earlier one would otherwise overwrite those typed since, dropping them. A change from elsewhere (an
-   undo, a load) shows once it's left. When another record takes the form's place under the cursor
+   undo, a load) shows once it's left; until the box is typed into, though, there's nothing typed to drop, and it shows
+   at once: Tab from a product's Category, which picks the category as the cursor leaves it, landed the new product's
+   code in the Code box after the cursor did, and it showed only once Code was left too. When another record takes the form's place under the cursor
    (IUndoRecorder.FormVersion), the box is given up: what's typed into it is no longer passed on, and a fresh box, without
    the cursor, is drawn in its place with the record's own text. *@
 <span class="e-input-group field @CssClass @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
@@ -14,6 +16,9 @@
 @code {
     private string _text = "";
     private bool _focused;
+
+    // Whether the box was typed into since it took the cursor: from then on, nothing is written into it until it's left.
+    private bool _typedInto;
 
     // The input drawn: another takes its place when the box is given up, which is what takes the cursor out of it.
     private int _box;
@@ -53,7 +58,7 @@
     protected override void OnParametersSet()
     {
         IsGivenUp();
-        if (!_focused)
+        if (!_focused || !_typedInto)
         {
             _text = Value ?? "";
         }
@@ -62,6 +67,7 @@
     private void OnFocus()
     {
         _focused = true;
+        _typedInto = false;
         _givenUp = false;
         _form = Recorder?.FormVersion ?? 0;
         Recorder?.BeginUndoStep();
@@ -88,6 +94,7 @@
     // _text, which the box is drawn with, is left as it was: the box already shows what's typed.
     private async Task OnInput(ChangeEventArgs e)
     {
+        _typedInto = true;
         if (!IsGivenUp())
         {
             await ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");

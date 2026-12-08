@@ -4,6 +4,7 @@ namespace TinapayanSMS.Components.Pages.Settings;
 public enum SettingsSection
 {
     Sales,
+    Products,
     Printing,
     Keyboard,
     Security,

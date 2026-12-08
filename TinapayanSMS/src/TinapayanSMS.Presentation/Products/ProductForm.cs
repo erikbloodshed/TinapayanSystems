@@ -1,4 +1,5 @@
 using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
@@ -25,6 +26,11 @@ public sealed record ProductFormSnapshot(
 /// One tab of the Products view: a product's code, name, category, unit and price, whether it's VATable, and the
 /// TinapayanRMS product it is, for TinapayanBMS to plan its orders by. A product's form holds no more than its row, so
 /// picking one fills it at once. A Save is refused over a save since the form opened it.
+/// <para>
+/// A new product takes its code from its category's code format (Settings → Products) as the category is picked: the
+/// next number among the products' codes. A code typed over stays; a saved product keeps its code whatever its category,
+/// as its orders and TinapayanBMS know it by it.
+/// </para>
 /// </summary>
 public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDisposable, IRecordScreen, ITabForm
 {
@@ -32,13 +38,19 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     private readonly ProductsState _view;
     private readonly IProductRepository _products;
+    private readonly IProductCategoryRepository _categories;
     private Product? _saved;
 
-    internal ProductForm(ProductsState view, IProductRepository products, ILogger logger)
+    internal ProductForm(ProductsState view, IProductRepository products, IProductCategoryRepository categories, ILogger logger)
         : base(logger)
     {
         _view = view;
         _products = products;
+        _categories = categories;
+        CategoryPicker = new CategoryPicker<ProductCategory>(
+            () => EditingCategory, category => AsUndoStep(() => TakeCategory(category?.Name ?? string.Empty)), () => Categories, c => c.Name,
+            () => CategorySearchText, text => CategorySearchText = text, AskCodeFormatAsync, AddCategoryAsync, RunSafelyAsync,
+            message => SuccessMessage = message, ex => ShowFailure(ex));
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle) or nameof(RecordId)))
@@ -111,12 +123,42 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     private string _category = string.Empty;
 
-    /// <summary>The folder it's listed in; empty for Uncategorized.</summary>
+    /// <summary>The folder it's listed in, a category's name; empty for Uncategorized. Picked through <see cref="CategoryPicker"/>.</summary>
     public string Category
     {
         get => _category;
-        set => RaiseAndSetIfChanged(ref _category, value ?? string.Empty);
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _category, value ?? string.Empty))
+            {
+                RaisePropertyChanged(nameof(EditingCategory));
+            }
+        }
     }
+
+    /// <summary>What the Category picker lists: the view's categories, by name.</summary>
+    public IReadOnlyList<ProductCategory> Categories => _view.Categories;
+
+    /// <summary>The category the picker shows: the one named <see cref="Category"/>, in any case; null for none.</summary>
+    public ProductCategory? EditingCategory => CategoryNamed(Category);
+
+    private string _categorySearchText = string.Empty;
+
+    /// <summary>
+    /// What's typed into the Category picker (bound to its Text): settled into a category, or a new one, once the picker
+    /// is left (CategoryPicker.CommitAsync).
+    /// </summary>
+    public string CategorySearchText
+    {
+        get => _categorySearchText;
+        set => RaiseAndSetIfChanged(ref _categorySearchText, value ?? string.Empty);
+    }
+
+    /// <summary>The Category picker, which adds a category typed into it, asking its code format.</summary>
+    public CategoryPicker<ProductCategory> CategoryPicker { get; }
+
+    /// <summary>Asks for a line of text (a new category's code format): what's typed, or null when it's cancelled.</summary>
+    public Interaction<TextPromptRequest, string?> AskText { get; } = new();
 
     private string _unit = "pc";
 
@@ -190,9 +232,12 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         public int SelectedId { get; init; }
 
         public bool SavedSince { get; set; }
+
+        /// <summary>Whether it's a new product whose code is blank or the one its category gave it, before the load.</summary>
+        public bool CodeFollowsCategory { get; init; }
     }
 
-    internal Load BeginLoad() => new() { SelectedId = EditingId };
+    internal Load BeginLoad() => new() { SelectedId = EditingId, CodeFollowsCategory = EditingId == 0 && CodeFollowsCategory() };
 
     internal void TakeLoad(Load load)
     {
@@ -208,8 +253,94 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         {
             LoadIntoForm(savedAgain);
         }
+        else if (load.CodeFollowsCategory && EditingId == 0)
+        {
+            FollowCategorysCode();
+        }
 
         OpenRecordAskedFor();
+    }
+
+    /// <summary>The view's categories were read again: the picker lists them, and shows the form's among them.</summary>
+    internal void CategoriesChanged()
+    {
+        RaisePropertyChanged(nameof(Categories));
+        RaisePropertyChanged(nameof(EditingCategory));
+    }
+
+    /// <summary>
+    /// A category picked: a new product whose code is blank, or still the one its category gave it, takes the next code of
+    /// the one picked (none, if it has no code format). One typed over is left as it is, and so is a saved product's.
+    /// </summary>
+    private void TakeCategory(string category)
+    {
+        if (EditingId == 0 && CodeFollowsCategory())
+        {
+            Code = NextCodeIn(category) ?? string.Empty;
+        }
+
+        Category = category;
+    }
+
+    /// <summary>
+    /// After a load, a new product's code that followed its category is the category's next code as it now is: another
+    /// PC may have saved a product with it, or Settings changed the code format. No undo puts back the old one.
+    /// </summary>
+    private void FollowCategorysCode()
+    {
+        var was = Code;
+        var next = NextCodeIn(Category) ?? string.Empty;
+        if (next == was)
+        {
+            return;
+        }
+
+        Code = next;
+        var category = Category;
+        History.RewriteAll(snapshot => snapshot.EditingId == 0 && snapshot.Code == was && IsSameCategory(snapshot.Category, category)
+            ? snapshot with { Code = next }
+            : snapshot);
+    }
+
+    /// <summary>
+    /// The code picking <paramref name="category"/> would give the product, which the picker's list shows beside its name:
+    /// the list lies over the Code box while it's open. None for a saved product, one whose code was typed over, or a
+    /// category with no code format.
+    /// </summary>
+    public string? CodeIfPicked(ProductCategory category) =>
+        EditingId == 0 && CodeFollowsCategory() ? NextCodeIn(category.Name) : null;
+
+    /// <summary>Whether the code is blank, or the one the form's category gives a new product.</summary>
+    private bool CodeFollowsCategory() =>
+        Code.Trim().Length == 0 || string.Equals(Code.Trim(), NextCodeIn(Category), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The code a new product in <paramref name="category"/> takes; null when it has no code format.</summary>
+    private string? NextCodeIn(string category) =>
+        ProductCategoryRules.NextCode(CategoryNamed(category)?.CodeFormat, _view.List.Rows.Select(p => p.Code));
+
+    private ProductCategory? CategoryNamed(string category) =>
+        Categories.FirstOrDefault(c => IsSameCategory(c.Name, category));
+
+    private static bool IsSameCategory(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Asks the code format of a new category named <paramref name="name"/>: empty for none, null when it's cancelled.</summary>
+    private Task<string?> AskCodeFormatAsync(string name)
+    {
+        var suggested = ProductCategoryRules.SuggestFormat(name);
+        return AskText.Handle(new TextPromptRequest(
+            "New Category",
+            "Code Format",
+            suggested,
+            $"“{name}” isn't a category yet. Add it? A new product in it takes its code from its code format, each # a digit: "
+                + $"{suggested} gives {ProductCategoryRules.NextCode(suggested, [])}, then the next. Leave it blank to type its products' codes yourself."));
+    }
+
+    /// <summary>Saves a new category and reads the categories again: the one saved, as the view now has it.</summary>
+    private async Task<ProductCategory?> AddCategoryAsync(string name, string format)
+    {
+        var added = await _categories.AddAsync(new ProductCategory { Name = name, CodeFormat = format }, CancellationToken.None);
+        await _view.ReadCategoriesAsync();
+        return Categories.FirstOrDefault(c => c.Id == added.Id);
     }
 
     internal void StartNew()

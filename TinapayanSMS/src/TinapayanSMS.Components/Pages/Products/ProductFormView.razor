@@ -1,4 +1,5 @@
 @inherits FormBase<ProductForm>
+@inject Prompts Prompts
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -18,14 +19,28 @@
         <div class="section-divider"></div>
 
         <div class="rule-fields">
-            <FormRow Label="Code" For="product-code">
-                <TextField ID="product-code" @bind-Value="State!.Code" Tooltip="A short code of your own, unique: PAN-001." />
-            </FormRow>
+            @* The name, then the category, whose pick gives a new product its code below it. The category's list shows the
+               code each would give, as it lies over the Code box while it's open; a whole name typed closes it. *@
             <FormRow Label="Name" For="product-name">
                 <TextField ID="product-name" @bind-Value="State!.Name" />
             </FormRow>
             <FormRow Label="Category" For="product-category">
-                <TextField ID="product-category" @bind-Value="State!.Category" Placeholder="Breads, Cakes, Pastries" Tooltip="The folder it's listed in. Empty: Uncategorized." />
+                <PickField ID="product-category" TItem="ProductCategory" Items="State!.Categories" TextField="Name"
+                           Value="State!.EditingCategory" ValueChanged="State!.CategoryPicker.Pick" AllowEmpty="true" CloseOnWholeName="true"
+                           OnArrive="State!.CategoryPicker.Begin" OnTyped="State!.CategoryPicker.Type" OnLeave="State!.CategoryPicker.CommitAsync"
+                           Placeholder="Uncategorized"
+                           Tooltip="The folder it's listed in, and what a new product's code is taken from. Type a name that isn't one yet to add it. Empty: Uncategorized.">
+                    <ItemTemplate Context="category">
+                        <span class="pick-item">
+                            <span>@category.Name</span>
+                            <span class="pick-item-note">@State!.CodeIfPicked(category)</span>
+                        </span>
+                    </ItemTemplate>
+                </PickField>
+            </FormRow>
+            <FormRow Label="Code" For="product-code">
+                <TextField ID="product-code" @bind-Value="State!.Code"
+                           Tooltip="Unique. A new product takes the next code of its category's code format (Settings → Products) as the category is picked; type over it for one of your own." />
             </FormRow>
             <FormRow Label="Unit" For="product-unit">
                 <TextField ID="product-unit" @bind-Value="State!.Unit" Placeholder="pc, box, tray" />
@@ -48,6 +63,14 @@
 </CascadingValue>
 
 @code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // A name typed into the Category picker that isn't a category yet: asks whether to add it, and its code format.
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+    }
+
     // A tick is one undo step, as a box's typing is.
     private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
 }

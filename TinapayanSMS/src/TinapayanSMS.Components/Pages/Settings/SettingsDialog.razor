@@ -7,7 +7,7 @@
 
 @* Settings, a dialog over the screen it was opened from, which stays as it was, unsaved edits and all: its tabs listed down
    the left, the one picked beside them. Its ✕ closes it, and so does a move to another address (the activity bar, Find, Back,
-   Forward); Esc doesn't, as a stray one while typing would lose what Sales, Printing and Security hold half typed. While
+   Forward); Esc doesn't, as a stray one while typing would lose what Sales, Products, Printing and Security hold half typed. While
    Backups is at work nothing closes it: what it asks next needs its tab there to answer.
 
    It opens in the screen's own area (Target), not over the window as the Print dialog does: the title bar and the activity
@@ -57,6 +57,7 @@
     private static readonly (SettingsSection Section, string Label, Type Page)[] Pages =
     [
         (SettingsSection.Sales, "Sales", typeof(Sales)),
+        (SettingsSection.Products, "Products", typeof(ProductCategories)),
         (SettingsSection.Printing, "Printing", typeof(Printing)),
         (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard)),
         (SettingsSection.Security, "Security", typeof(Security)),

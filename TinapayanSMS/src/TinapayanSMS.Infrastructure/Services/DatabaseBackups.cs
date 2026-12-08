@@ -11,7 +11,8 @@ namespace TinapayanSMS.Infrastructure.Services;
 /// a scratch database first, which is checked and brought up to date before it takes the database's place, so a backup
 /// that's refused or fails part-way never touches the data. Every statement runs on its own unpooled connection to the
 /// server's maintenance database (postgres), never the app's pooled ones. TinapayanRMS's, with TinapayanSMS's tables
-/// counted in a proof, and no data upgrades: TinapayanSMS's updates are its migrations alone.
+/// counted in a proof, and no data upgrades of RMS's kind: TinapayanSMS's updates are its migrations and what EF Core's
+/// seeding fills in after them (TinapayanSMSDbContext.Configure).
 /// </summary>
 /// <param name="folder">Where the backups go: <see cref="DefaultFolder"/>, or a test's own folder.</param>
 /// <param name="toolsFolder">The folder holding pg_dump and pg_restore (Backups:ToolsFolder), or null to look for them.</param>

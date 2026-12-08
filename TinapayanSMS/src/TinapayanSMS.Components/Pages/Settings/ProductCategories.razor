@@ -1,0 +1,24 @@
+@inherits ScreenBase<ProductCategoriesState>
+
+@* Settings → Products: the product categories and their code formats, a table typed straight into (LookupTable). A
+   blank format shows None, greyed, but only on a row with a name: the add row stays empty. *@
+<LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!" Title="Product Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized."
+             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. A new product takes its code from its category's Code Format as the category is picked on Products: a run of # is the number, so BRD-#### gives BRD-0001, then BRD-0002 and on, after the highest code already in that form. A blank format leaves the code to be typed. A saved product keeps its code. Renaming a category renames its products' too; deleting one leaves its products uncategorized.">
+    <Header>
+        <th>Name</th>
+        <th data-title="The pattern a new product's code follows: a run of # where the number goes, padded to as many digits. BRD-#### gives BRD-0001.">Code Format</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.CodeFormat" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.CodeFormat), static (ProductCategoryRow r, string v) => r.CodeFormat = v))" Placeholder="@(string.IsNullOrWhiteSpace(row.Name) ? null : "None")" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}
