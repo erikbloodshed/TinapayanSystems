@@ -1,6 +1,7 @@
 using System.Globalization;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Domain.Enums;
+using TinapayanSMS.Presentation.Shared;
 using TinapayanSMS.Presentation.Trees;
 
 namespace TinapayanSMS.Presentation.SalesOrders;
@@ -70,7 +71,7 @@ public sealed class SalesOrdersList(IFolderedListHost<SalesOrderSummary> host)
     protected override string FolderOf(SalesOrderSummary record) => record.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     protected override string FolderTitle(string key) =>
-        DateOnly.ParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture);
+        DateText.Of(DateOnly.ParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture));
 
     protected override IEnumerable<SalesOrderSummary> InOrder(IEnumerable<SalesOrderSummary> records) =>
         records.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.Number, StringComparer.Ordinal);

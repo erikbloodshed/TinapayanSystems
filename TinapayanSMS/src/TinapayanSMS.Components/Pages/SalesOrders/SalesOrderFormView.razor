@@ -41,19 +41,20 @@
         <div class="order-fields">
             <FormRow Label="Customer" For="so-customer">
                 <PickField ID="so-customer" TItem="Customer" Items="State!.CustomerChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Pick the customer"
-                           Value="State!.CustomerChoices.FirstOrDefault(c => c.Id == State!.CustomerId)" ValueChanged="c => State!.PickCustomer(c)"
-                           Tooltip="Brings the customer's VAT, withholding, terms, address and card, and prices every line at their prices." />
+                           Value="State!.EditingCustomer" ValueChanged="State!.CustomerPicker.Pick" AllowEmpty="true"
+                           OnArrive="State!.CustomerPicker.Begin" OnTyped="State!.CustomerPicker.Type" OnLeave="State!.CustomerPicker.CommitAsync"
+                           Tooltip="Brings the customer's VAT, withholding, terms, address and card, and prices every line at their prices. Type a name that isn't a customer yet to add them." />
             </FormRow>
             <FormRow Label="Their Reference" For="so-reference">
                 <TextField ID="so-reference" @bind-Value="State!.CustomerReference" ReadOnly="!State!.CanEdit" Placeholder="Their purchase order's number" />
             </FormRow>
             <FormRow Label="Order Date" For="so-date">
                 <SfDatePicker ID="so-date" TValue="DateTime?" Value="State!.OrderDate.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => PickDay(d, day => State!.OrderDate = day)"
-                              Format="ddd d MMM yyyy" Enabled="State!.CanEdit" />
+                              Format="@DateText.PickerFormat" InputFormats="DateText.PickerInputFormats" Enabled="State!.CanEdit" />
             </FormRow>
             <FormRow Label="Needed On" For="so-needed-on">
                 <SfDatePicker ID="so-needed-on" TValue="DateTime?" Value="State!.NeededOn.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => PickDay(d, day => State!.NeededOn = day)"
-                              Format="ddd d MMM yyyy" Enabled="State!.CanEdit" />
+                              Format="@DateText.PickerFormat" InputFormats="DateText.PickerInputFormats" Enabled="State!.CanEdit" />
             </FormRow>
             <FormRow Label="Needed At" For="so-needed-at">
                 <SfTimePicker ID="so-needed-at" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"
@@ -224,6 +225,8 @@
     {
         base.OnInitialized();
         AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+        // A name typed into the Customer picker that isn't a customer yet: asks whether to add them, and their kind.
+        AddSubscription(State!.AskChoice.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskChoiceAsync(ask.Input))));
     }
 
     // A day picked is one undo step, as a box's typing is.

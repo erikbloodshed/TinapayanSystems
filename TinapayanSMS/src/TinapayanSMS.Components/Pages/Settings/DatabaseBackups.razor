@@ -55,7 +55,7 @@
     <PickGrid TItem="DatabaseBackupRow" DataSource="State!.Backups" @bind-SelectedItem="State!.SelectedBackup">
         <Columns>
             <GridColumn Field="Backup.Path" IsPrimaryKey="true" Visible="false" />
-            <GridColumn Field="@nameof(DatabaseBackupRow.TakenAt)" HeaderText="Taken" Width="240" Format="MMM d, yyyy  h:mm tt" Type="ColumnType.DateTime" />
+            <GridColumn Field="@nameof(DatabaseBackupRow.TakenAt)" HeaderText="Taken" Width="240" Format="@($"{DateText.PickerFormat} h:mm tt")" Type="ColumnType.DateTime" />
             <GridColumn Field="@nameof(DatabaseBackupRow.Kind)" HeaderText="Kind" />
             <GridColumn Field="@nameof(DatabaseBackupRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
         </Columns>

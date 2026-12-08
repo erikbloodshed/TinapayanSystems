@@ -52,6 +52,47 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     });
 
     [Test]
+    public Task A_name_typed_that_isnt_a_customer_is_added_with_the_kind_asked_and_picked() => UiThread.RunAsync(async () =>
+    {
+        var (view, _) = await ShopAsync();
+        var form = view.Form!;
+        ChoicePromptRequest? asked = null;
+        using var answer = form.AskChoice.RegisterHandler(ask =>
+        {
+            asked = ask.Input;
+            ask.SetOutput(new ChoicePromptResult("Lito's Carinderia ", 0));
+        });
+
+        form.CustomerPicker.Begin();
+        form.CustomerSearchText = "lito's carinderia";
+        await form.CustomerPicker.CommitAsync();
+
+        (asked?.Title, asked?.InitialValue, asked?.Choices[0]).Should().Be(("New Customer", "lito's carinderia", "Business"));
+        var added = form.EditingCustomer;
+        (added?.Code, added?.Name, added?.Kind, added?.VatTreatment, added?.WithholdingTaxPercent).Should().Be(
+            ("C-0003", "Lito's Carinderia", CustomerKind.Business, VatTreatment.Regular, 0m), "the shop's customers are C-0001 and C-0002");
+        (form.SuccessMessage, form.CustomerSearchText).Should().Be(("Lito's Carinderia was added.", "Lito's Carinderia"));
+        view.Customers.Select(c => c.Name).Should().Contain("Lito's Carinderia");
+        (await new CustomerRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Should().HaveCount(3);
+    });
+
+    [Test]
+    public Task A_new_customer_cancelled_adds_no_one_and_keeps_the_customer_picked_before() => UiThread.RunAsync(async () =>
+    {
+        var (view, shop) = await ShopAsync();
+        var form = view.Form!;
+        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        using var answer = form.AskChoice.RegisterHandler(ask => ask.SetOutput(null));
+
+        form.CustomerPicker.Begin();
+        form.CustomerSearchText = "Someone New";
+        await form.CustomerPicker.CommitAsync();
+
+        (form.CustomerId, form.CustomerSearchText).Should().Be((shop.Business.Id, "Kainan sa Kanto"));
+        (await new CustomerRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Should().HaveCount(2);
+    });
+
+    [Test]
     public Task A_senior_citizens_line_takes_their_discount_and_the_order_saves_with_their_card() => UiThread.RunAsync(async () =>
     {
         var (view, shop) = await ShopAsync();
@@ -82,7 +123,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEdit, form.HasUnsavedChanges).Should().Be((SalesOrderStatus.Confirmed, false, false));
         form.SuccessMessage.Should().Be("Order SO-2026-0001 was confirmed. TinapayanBMS can take it now.");
-        form.StatusText.Should().StartWith("Confirmed Mon 7 Dec 2026");
+        form.StatusText.Should().StartWith("Confirmed 12/07/2026");
         form.SelectedLine = form.Lines.Single();
         form.RemoveLineCommand.CanExecute().Should().BeFalse("a confirmed order's lines are fixed");
 

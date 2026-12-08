@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Reactive.Subjects;
 using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Presentation.Shared;
@@ -233,14 +234,7 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
     }
 
     /// <summary>A new customer's code: C- and the next number after the highest such code, from C-0001.</summary>
-    private string NextCode()
-    {
-        var highest = _view.List.Rows
-            .Select(c => c.Code.StartsWith("C-", StringComparison.OrdinalIgnoreCase) && int.TryParse(c.Code.AsSpan(2), out var n) ? n : 0)
-            .DefaultIfEmpty(0)
-            .Max();
-        return $"C-{highest + 1:0000}";
-    }
+    private string NextCode() => CustomerRules.NextCode(_view.List.Rows.Select(c => c.Code));
 
     private void Fill(Customer customer)
     {

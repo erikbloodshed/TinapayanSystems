@@ -15,11 +15,11 @@
         <div class="report-strip">
             <label class="form-label" for="report-from">From</label>
             <div class="report-date">
-                <SfDatePicker ID="report-from" TValue="DateTime?" Value="State!.From.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.From = DateOnly.FromDateTime(day); }" Format="ddd d MMM yyyy" />
+                <SfDatePicker ID="report-from" TValue="DateTime?" Value="State!.From.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.From = DateOnly.FromDateTime(day); }" Format="@DateText.PickerFormat" InputFormats="DateText.PickerInputFormats" />
             </div>
             <label class="form-label" for="report-to">To</label>
             <div class="report-date">
-                <SfDatePicker ID="report-to" TValue="DateTime?" Value="State!.To.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.To = DateOnly.FromDateTime(day); }" Format="ddd d MMM yyyy" />
+                <SfDatePicker ID="report-to" TValue="DateTime?" Value="State!.To.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.To = DateOnly.FromDateTime(day); }" Format="@DateText.PickerFormat" InputFormats="DateText.PickerInputFormats" />
             </div>
             <CommandButton Command="State!.RunCommand" Icon="AppIcon.Refresh" Label="Run" Primary="true" Tooltip="Reads the period's sales again." />
             <CommandButton Command="State!.TodayCommand" Label="Today" />

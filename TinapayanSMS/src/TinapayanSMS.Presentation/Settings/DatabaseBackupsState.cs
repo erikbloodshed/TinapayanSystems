@@ -251,7 +251,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     }
 
     public static string ConfirmRestoreText(BackupHeader header) =>
-        $"Restore the backup taken {header.TakenAt:MMMM d, yyyy 'at' h:mm tt}?"
+        $"Restore the backup taken {DateText.Of(header.TakenAt)} at {DateText.TimeOf(header.TakenAt)}?"
         + Environment.NewLine + Environment.NewLine
         + "All of the app's data is replaced with the backup's. What was saved since it was taken is lost, and so is anything "
         + "not saved yet on the other screens. A safety backup of the data as it is now is taken first."
@@ -259,7 +259,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         + "A backup from an earlier version of TinapayanSMS is brought up to date. TinapayanSMS restarts when it's done.";
 
     public static string RestoredText(BackupHeader header, RestoredBackup restored) =>
-        $"Restored the backup taken {header.TakenAt:MMMM d, yyyy 'at' h:mm tt}."
+        $"Restored the backup taken {DateText.Of(header.TakenAt)} at {DateText.TimeOf(header.TakenAt)}."
         + (restored.UpdatesApplied switch
         {
             0 => string.Empty,

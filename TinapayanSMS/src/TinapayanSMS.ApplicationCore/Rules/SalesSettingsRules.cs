@@ -17,5 +17,7 @@ public static class SalesSettingsRules
         {
             throw new BusinessRuleException("The Senior Citizen or PWD discount must be from 0 to 100%.");
         }
+
+        DateStyles.EnsureValid(settings.DateStyle);
     }
 }

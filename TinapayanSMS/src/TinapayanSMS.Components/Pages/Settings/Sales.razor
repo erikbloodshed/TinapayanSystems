@@ -1,6 +1,7 @@
+@using TinapayanSMS.Domain.Enums
 @inherits ScreenBase<SalesSettingsState>
 
-@* The rates a new sales order starts with (SalesSettings). An order keeps its own, so a change reaches only orders
+@* The rates a new sales order starts with (SalesSettings), and how the shop's dates are shown. An order keeps its own rates, so a change reaches only orders
    started after it. *@
 <div class="card-wrap">
     <section class="card fixed-card">
@@ -21,6 +22,19 @@
             <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
         </div>
         <p class="caption form-extra">A sales order keeps the rates it was started with, so a change here reaches only orders started after it.</p>
+    </section>
+    <section class="card fixed-card">
+        <h2 class="section-header">Dates</h2>
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <div class="rule-fields">
+                <FormRow Label="Date Format" For="sales-date-style">
+                    <PickField ID="sales-date-style" TItem="KeyValuePair<DateStyle, string>" Items="State!.DateStyleChoices" TextOf="s => s.Value"
+                               Value="State!.DateStyleChoices.FirstOrDefault(s => s.Key == State!.DateStyle)" ValueChanged="s => State!.PickDateStyleAsync(s.Key)"
+                               Tooltip="How every screen, printout and Excel export shows a date, for the whole shop. Saved as it's picked." />
+                </FormRow>
+            </div>
+        </CascadingValue>
+        <p class="caption form-extra">Saved for the whole shop as soon as it's picked, and type dates into a date box the same way. The other PCs follow the next time they open Sales Orders or start TinapayanSMS.</p>
     </section>
 </div>
 

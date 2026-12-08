@@ -194,11 +194,11 @@ public static class SalesOrderText
     public static string NameOf(string? number, string? customerName) =>
         number is not null ? $"order {number}" : string.IsNullOrWhiteSpace(customerName) ? "the draft" : $"the draft for {customerName}";
 
-    /// <summary>"Sat 5 Dec 2026, 8:00 AM", or the day alone with no time.</summary>
+    /// <summary>"12/05/2026 8:00 AM", or the day alone with no time (<see cref="DateText"/>).</summary>
     public static string DayText(DateOnly on, TimeOnly? at = null) =>
-        on.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) + (at is { } time ? ", " + time.ToString("h:mm tt", CultureInfo.CurrentCulture) : string.Empty);
+        DateText.Of(on) + (at is { } time ? " " + time.ToString("h:mm tt", CultureInfo.CurrentCulture) : string.Empty);
 
-    /// <summary>"Sat 5 Dec 2026, 8:00 AM" for a moment.</summary>
+    /// <summary>"12/05/2026 8:00 AM" for a moment.</summary>
     public static string Stamp(DateTime? at) => at is { } time ? DayText(DateOnly.FromDateTime(time), TimeOnly.FromDateTime(time)) : string.Empty;
 
     /// <summary>Money as the screens show it: "1,250.00".</summary>

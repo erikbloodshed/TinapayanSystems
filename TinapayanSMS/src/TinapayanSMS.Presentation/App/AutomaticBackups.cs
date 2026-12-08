@@ -1,6 +1,7 @@
 using System.Globalization;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.ApplicationCore.Rules;
+using TinapayanSMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanSMS.Presentation.App;
@@ -121,7 +122,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastBackupProblem = $"The automatic backup of {now:MMM d, h:mm tt} wasn't taken. {Failure.Of(ex).Text}";
+            LastBackupProblem = $"The automatic backup of {DateText.WithTime(now)} wasn't taken. {Failure.Of(ex).Text}";
             _logger.Warning(ex, "Couldn't take the day's automatic backup");
             return null;
         }
@@ -154,7 +155,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         {
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
-            LastProof = $"On {now:MMMM d, yyyy}, the backup of {newest.TakenAt:MMMM d 'at' h:mm tt} was restored into a scratch copy in full: "
+            LastProof = $"On {DateText.Of(now)}, the backup of {DateText.Of(newest.TakenAt)} at {DateText.TimeOf(newest.TakenAt)} was restored into a scratch copy in full: "
                 + $"{proof.Customers:N0} customers, {proof.Products:N0} products and {proof.SalesOrders:N0} sales orders.";
             LastProofProblem = null;
             _logger.Information(
@@ -164,7 +165,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastProofProblem = $"The backup of {newest.TakenAt:MMMM d 'at' h:mm tt} couldn't be restored when it was checked on {now:MMMM d}. {Failure.Of(ex).Text}";
+            LastProofProblem = $"The backup of {DateText.Of(newest.TakenAt)} at {DateText.TimeOf(newest.TakenAt)} couldn't be restored when it was checked on {DateText.Of(now)}. {Failure.Of(ex).Text}";
             _logger.Warning(ex, "Couldn't prove the backup {Path}", newest.Path);
             return null;
         }
@@ -189,7 +190,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         }
 
         _hasWarned = true;
-        var since = newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {newest.TakenAt:MMMM d, yyyy}.";
+        var since = newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {DateText.Of(newest.TakenAt)}.";
         return since + " Automatic backups aren't working, so what's saved now isn't backed up."
             + Environment.NewLine + Environment.NewLine
             + problem
@@ -210,7 +211,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
 
         if (!Directory.Exists(folder))
         {
-            LastCopyProblem = $"The folder {folder} wasn't there, so the backup of {backup.TakenAt:MMM d, h:mm tt} wasn't copied to it.";
+            LastCopyProblem = $"The folder {folder} wasn't there, so the backup of {DateText.WithTime(backup.TakenAt)} wasn't copied to it.";
             _logger.Warning("Couldn't copy the automatic backup to {Folder}: it isn't there", folder);
             return;
         }
@@ -227,7 +228,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LastCopyProblem = $"The backup of {backup.TakenAt:MMM d, h:mm tt} couldn't be copied to {folder}: {ex.Message}";
+            LastCopyProblem = $"The backup of {DateText.WithTime(backup.TakenAt)} couldn't be copied to {folder}: {ex.Message}";
             _logger.Warning(ex, "Couldn't copy the automatic backup to {Folder}", folder);
         }
     }

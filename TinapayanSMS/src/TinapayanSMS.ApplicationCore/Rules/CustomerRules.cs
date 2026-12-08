@@ -3,11 +3,24 @@ using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.ApplicationCore.Rules;
 
-/// <summary>What a customer must hold to be saved.</summary>
+/// <summary>What a customer must hold to be saved, and the code a new one takes.</summary>
 public static class CustomerRules
 {
     /// <summary>The longest payment terms: a year.</summary>
     public const int MaxPaymentTermsDays = 365;
+
+    /// <summary>
+    /// A new customer's code: C- and the next number after the highest such code among <paramref name="codes"/>, from
+    /// C-0001. A code of the shop's own (JOLLY-MKT) counts for nothing.
+    /// </summary>
+    public static string NextCode(IEnumerable<string> codes)
+    {
+        var highest = codes
+            .Select(c => c.StartsWith("C-", StringComparison.OrdinalIgnoreCase) && int.TryParse(c.AsSpan(2), out var n) ? n : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        return $"C-{highest + 1:0000}";
+    }
 
     public static void EnsureValid(Customer customer)
     {

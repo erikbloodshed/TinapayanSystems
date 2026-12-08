@@ -1,4 +1,5 @@
 using Syncfusion.XlsIO;
+using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Shared;
 
@@ -124,7 +125,7 @@ public static class ExcelWorkbook
                 break;
             case DateTime date:
                 cell.DateTime = date;
-                cell.NumberFormat = format ?? "mmm d, yyyy";
+                cell.NumberFormat = format ?? DateText.ExcelFormat;
                 break;
             default:
                 cell.Text = value.ToString();

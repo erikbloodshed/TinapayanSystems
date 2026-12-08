@@ -103,6 +103,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
             () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Completed, "completed.")), () => Status == SalesOrderStatus.Confirmed);
         CancelOrderCommand = new ScreenCommand(() => RunSaveAsync(CancelAsync), () => EditingId != 0 && Status is SalesOrderStatus.Draft or SalesOrderStatus.Confirmed);
         CopyCommand = ScreenCommand.Of(() => _view.StartCopy(Build(SalesOrderStatus.Draft)), () => Lines.Any(l => l.HasProduct) && !History.IsDirty);
+        CustomerPicker = NewCustomerPicker();
         ClearForm();
     }
 
@@ -160,7 +161,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     /// <summary>Its customer, dates, products and figures can still change: it's a draft.</summary>
     public bool CanEdit => SalesOrderStatusRules.CanEdit(Status);
 
-    /// <summary>"Draft: not confirmed yet", "Confirmed Sat 5 Dec 2026, 9:12 AM", "Cancelled …: the customer called it off".</summary>
+    /// <summary>"Draft: not confirmed yet", "Confirmed 12/05/2026 9:12 AM", "Cancelled …: the customer called it off".</summary>
     public string StatusText => _saved is not { } saved ? "New: not saved yet" : saved.Status switch
     {
         SalesOrderStatus.Confirmed => $"Confirmed {SalesOrderText.Stamp(saved.ConfirmedAt)}",

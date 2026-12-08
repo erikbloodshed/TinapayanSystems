@@ -17,7 +17,7 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208012614_ProductCategories";
+    public override string LastMigrationId => "20261208045946_ShopDateStyle";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -810,6 +810,14 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .HasColumnType("integer")
                     .HasColumnName("id");
+
+                b.Property<string>("DateStyle")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasDefaultValue("MonthDayYear")
+                    .HasColumnName("date_style");
 
                 b.Property<decimal>("ScPwdDiscountPercent")
                     .HasPrecision(5, 2)

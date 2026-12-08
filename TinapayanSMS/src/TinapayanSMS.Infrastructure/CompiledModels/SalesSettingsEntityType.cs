@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanSMS.Domain.Entities;
+using TinapayanSMS.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -20,7 +21,7 @@ public partial class SalesSettingsEntityType
             "TinapayanSMS.Domain.Entities.SalesSettings",
             typeof(SalesSettings),
             baseEntityType,
-            propertyCount: 4,
+            propertyCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -32,6 +33,19 @@ public partial class SalesSettingsEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var dateStyle = runtimeEntityType.AddProperty(
+            "DateStyle",
+            typeof(DateStyle),
+            propertyInfo: typeof(SalesSettings).GetProperty("DateStyle", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SalesSettings).GetField("<DateStyle>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            valueGenerated: ValueGenerated.OnAdd,
+            maxLength: 30,
+            providerPropertyType: typeof(string));
+        dateStyle.SetSentinelFromProviderValue("-1");
+        dateStyle.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        dateStyle.AddAnnotation("Relational:ColumnName", "date_style");
+        dateStyle.AddAnnotation("Relational:DefaultValue", DateStyle.MonthDayYear);
 
         var scPwdDiscountPercent = runtimeEntityType.AddProperty(
             "ScPwdDiscountPercent",

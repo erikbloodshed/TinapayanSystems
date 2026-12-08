@@ -119,7 +119,7 @@ public sealed class QuickFindState : ScreenState
             .. products.Select(p => new QuickFindResult(AppScreen.Products, p.Id, $"{p.Name} ({p.Code})", "Product", p.IsActive ? p.Category : "Inactive")),
             .. orders.Select(o => new QuickFindResult(
                 AppScreen.SalesOrders, o.Id, $"{o.Number ?? SalesOrders.SalesOrderText.Draft} {o.CustomerName}", "Sales Order",
-                $"{StatusOf(o.Status)} · {o.OrderDate.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)}")),
+                $"{StatusOf(o.Status)} · {DateText.Of(o.OrderDate)}")),
         ];
         Filter();
     }

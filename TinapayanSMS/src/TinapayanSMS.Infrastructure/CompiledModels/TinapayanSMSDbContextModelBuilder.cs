@@ -12,7 +12,7 @@ namespace TinapayanSMS.Infrastructure.CompiledModels;
 public partial class TinapayanSMSDbContextModel
 {
     private TinapayanSMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("d05ff44a-b47c-42ec-93b0-739ea07bcac0"), entityTypeCount: 10)
+        : base(skipDetectChanges: false, modelId: new Guid("50bd02f5-d449-42d5-adf7-1a4d14e377ee"), entityTypeCount: 10)
     {
     }
 

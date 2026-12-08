@@ -1,3 +1,5 @@
+using TinapayanSMS.Domain.Enums;
+
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
@@ -17,6 +19,9 @@ public sealed class SalesSettings
     public decimal VatPercent { get; set; } = DefaultVatPercent;
 
     public decimal ScPwdDiscountPercent { get; set; } = DefaultScPwdDiscountPercent;
+
+    /// <summary>How every screen, printout and Excel export of the shop shows a date: 12/08/2026 unless it's been changed.</summary>
+    public DateStyle DateStyle { get; set; } = DateStyle.MonthDayYear;
 
     /// <summary>PostgreSQL's xmin.</summary>
     public uint Version { get; set; }

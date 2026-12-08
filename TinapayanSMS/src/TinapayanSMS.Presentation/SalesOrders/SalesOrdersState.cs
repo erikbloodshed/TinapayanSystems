@@ -1,5 +1,7 @@
 using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
+using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Presentation.Shared;
 using TinapayanSMS.Presentation.Trees;
 using ILogger = Serilog.ILogger;
@@ -92,6 +94,24 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
 
     internal Customer? CustomerOf(int customerId) => Customers.FirstOrDefault(c => c.Id == customerId);
 
+    /// <summary>
+    /// A customer typed into an order that isn't one yet, added (the order's Customer picker): the next C- code among
+    /// every customer as they are now, the name and kind asked, and otherwise a new customer's start (regular VAT, no
+    /// withholding, cash), which Customers fills in. The customers are read again, for every tab; the one added, as read.
+    /// </summary>
+    internal async Task<Customer?> AddCustomerAsync(string name, CustomerKind kind)
+    {
+        var codes = (await _customers.GetAllAsync(CancellationToken.None)).Select(c => c.Code);
+        var id = await _customers.SaveAsync(new Customer { Code = CustomerRules.NextCode(codes), Name = name, Kind = kind }, CancellationToken.None);
+        Customers = await _customers.GetAllAsync(CancellationToken.None);
+        foreach (var tab in Tabs.All)
+        {
+            tab.Form.CustomersChanged();
+        }
+
+        return CustomerOf(id);
+    }
+
     internal Product? ProductOf(int productId) => Products.FirstOrDefault(p => p.Id == productId);
 
     /// <summary>A copy of an order as a new draft (Copy to New): its customer and lines, taken today, in a tab of its own.</summary>
@@ -108,6 +128,7 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
         var products = await _products.GetAllAsync(CancellationToken.None);
         var prices = await _customers.GetAllPricesAsync(CancellationToken.None);
         var settings = await _settings.GetAsync(CancellationToken.None);
+        DateText.Style = settings.DateStyle;
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>

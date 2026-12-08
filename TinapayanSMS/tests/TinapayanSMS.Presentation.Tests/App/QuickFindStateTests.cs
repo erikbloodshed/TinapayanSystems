@@ -58,8 +58,8 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         find.Query = "draft kainan";
         var byCustomer = find.Results.Select(r => (r.Id, r.Name, r.Group)).ToList();
 
-        byNumber.Should().Equal((AppScreen.SalesOrders, confirmed, "SO-2026-0001 Kainan sa Kanto", "Sales Order", "Confirmed · Mon 7 Dec 2026"));
-        byCustomer.Should().Equal((draft, "Draft Kainan sa Kanto", "Draft · Mon 7 Dec 2026"));
+        byNumber.Should().Equal((AppScreen.SalesOrders, confirmed, "SO-2026-0001 Kainan sa Kanto", "Sales Order", "Confirmed · 12/07/2026"));
+        byCustomer.Should().Equal((draft, "Draft Kainan sa Kanto", "Draft · 12/07/2026"));
     });
 
     [Test]

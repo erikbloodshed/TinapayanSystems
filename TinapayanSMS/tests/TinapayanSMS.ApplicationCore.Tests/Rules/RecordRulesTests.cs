@@ -92,6 +92,13 @@ public class RecordRulesTests
     }
 
     [Test]
+    public void A_new_customers_code_is_the_next_C_number_after_the_highest()
+    {
+        CustomerRules.NextCode([]).Should().Be("C-0001");
+        CustomerRules.NextCode(["C-0001", "c-0009", "JOLLY-MKT", "C-0002"]).Should().Be("C-0010", "a code of the shop's own counts for nothing");
+    }
+
+    [Test]
     public void The_vat_rate_and_the_senior_citizens_discount_are_from_0_to_100_percent()
     {
         var shops = () => SalesSettingsRules.EnsureValid(new SalesSettings());

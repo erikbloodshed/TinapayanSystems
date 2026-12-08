@@ -25,6 +25,7 @@ TinapayanSMS is Tinapayan Festival Bakeshoppe's sales order app. It keeps the sh
 - **Product**: something the shop sells, with its list price **including VAT** (12%) when it's VATable. A product Production makes names its **TinapayanRMS product**, so TinapayanBMS knows what to make.
 - **Sales order (SO)**: what a customer ordered, for a day. It's a **draft** until it's **confirmed**; confirming gives it its number, *SO-2026-0001*, fixes it, and sends it on to Production. A confirmed order is later **completed** (picked up or delivered) or **cancelled** (with the reason, and kept on record).
 - **Every figure is to the centavo**, each line worked out on its own and the order's totals their sums, so the lines always add up to the totals.
+- **Dates are month first**, mm/dd/yyyy, until **Settings → Sales → Date Format** says otherwise: *12/08/2026* is December 8, 2026. Type them that way into a date box too. A time follows as *9:12 AM*.
 
 ## 2. Getting around the app
 
@@ -83,6 +84,8 @@ Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a
 - **SC/PWD Discount %**: a Senior Citizen's or PWD's discount, 20% by default.
 
 A new sales order starts with these. An order keeps the rates it was made with, so changing them here changes no order already saved. Press **Save**.
+
+- **Date Format**: how every screen, printout and Excel export shows a date, for the whole shop: *12/08/2026* (mm/dd/yyyy, the first), *08/12/2026* (dd/mm/yyyy), *2026-12-08*, *Dec 8, 2026*, *8 Dec 2026* or *Tue 12/08/2026*. It's saved as soon as it's picked, with no **Save**, and this PC shows it at once; the others follow the next time they open Sales Orders or start TinapayanSMS. Type a date into a date box in the same order; single digits will do (*1/5/2027*), and so will a date without its weekday.
 
 ### Products
 
@@ -151,7 +154,7 @@ The list shows the orders in a folder for each day they were taken, newest first
 ### Taking an order
 
 1. Press **New** (+). The order is dated today, needed tomorrow.
-2. Pick the **Customer**. Their VAT, withholding tax, terms, address and card come with them, and any lines already on the order are priced at their prices.
+2. Pick the **Customer**. Their VAT, withholding tax, terms, address and card come with them, and any lines already on the order are priced at their prices. Someone who isn't a customer yet: type their name and leave the box (**Tab**). TinapayanSMS asks whether to add them, with their **Name** as it's to be kept and their **Kind** (**Business** or **Individual**). **OK** adds them, with the next customer code, regular VAT, no withholding and cash terms, and picks them for the order; fill in their TIN, address and the rest under **Customers** later. **Cancel** adds no one and puts back the customer the order had.
 3. Set **Needed On** and, if it matters, **Needed At**; **Pickup or Delivery**, and for a delivery, **Deliver To**; **Their Reference** (their PO number, say).
 4. Type the products straight into the **Products** table, as a sub-recipe's ingredients are typed in TinapayanRMS. In the empty row at the foot, pick the **Product** (type a few letters of its name): the line takes its code, unit and the customer's price, and a quantity of 1. Then **Tab** to the **Quantity**, and on to the **Unit Price** and **Discount %** if they differ. A new empty row comes under it for the next product. Picking another product for a line prices it afresh and keeps its quantity.
    - **Insert Line** (or the **Insert** key) puts an empty line in above the one picked; **Remove Line** takes the picked line off. Drag a line by its left edge to move it.

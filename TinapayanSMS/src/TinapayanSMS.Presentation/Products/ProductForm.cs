@@ -47,7 +47,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         _view = view;
         _products = products;
         _categories = categories;
-        CategoryPicker = new CategoryPicker<ProductCategory>(
+        CategoryPicker = new AddingPicker<ProductCategory, string>(
             () => EditingCategory, category => AsUndoStep(() => TakeCategory(category?.Name ?? string.Empty)), () => Categories, c => c.Name,
             () => CategorySearchText, text => CategorySearchText = text, AskCodeFormatAsync, AddCategoryAsync, RunSafelyAsync,
             message => SuccessMessage = message, ex => ShowFailure(ex));
@@ -155,7 +155,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     }
 
     /// <summary>The Category picker, which adds a category typed into it, asking its code format.</summary>
-    public CategoryPicker<ProductCategory> CategoryPicker { get; }
+    public AddingPicker<ProductCategory, string> CategoryPicker { get; }
 
     /// <summary>Asks for a line of text (a new category's code format): what's typed, or null when it's cancelled.</summary>
     public Interaction<TextPromptRequest, string?> AskText { get; } = new();
@@ -338,7 +338,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>Saves a new category and reads the categories again: the one saved, as the view now has it.</summary>
     private async Task<ProductCategory?> AddCategoryAsync(string name, string format)
     {
-        var added = await _categories.AddAsync(new ProductCategory { Name = name, CodeFormat = format }, CancellationToken.None);
+        var added = await _categories.AddAsync(new ProductCategory { Name = name, CodeFormat = format.Trim() }, CancellationToken.None);
         await _view.ReadCategoriesAsync();
         return Categories.FirstOrDefault(c => c.Id == added.Id);
     }

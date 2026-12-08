@@ -139,7 +139,7 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         var warning = await automatic.OverdueWarningAsync(Today, Cancellation);
 
-        warning.Should().Contain("October 20, 2026").And.Contain("isn't backed up").And.Contain("no password supplied");
+        warning.Should().Contain("10/20/2026").And.Contain("isn't backed up").And.Contain("no password supplied");
     });
 
     [Test]
@@ -202,7 +202,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         (await automatic.ProveIfDueAsync(Today.AddDays(7), Cancellation)).Should().NotBeNull();
 
         backups.Proved.Should().Equal(newest, newest);
-        state.ProofText.Should().Contain("November 5, 2026").And.Contain("3 customers").And.Contain("1,204 products").And.Contain("147 sales orders");
+        state.ProofText.Should().Contain("11/05/2026").And.Contain("3 customers").And.Contain("1,204 products").And.Contain("147 sales orders");
         automatic.ProofWarning.Should().BeNull();
     });
 
