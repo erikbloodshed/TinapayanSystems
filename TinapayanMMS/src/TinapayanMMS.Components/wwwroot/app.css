@@ -1440,31 +1440,8 @@ input.e-input {
     width: 72px;
 }
 
-/* The Items screen: the list by category, the form's sections, and a unit beside how much it's worth. */
-.items-list {
-    min-width: 280px;
-    max-width: 340px;
-    overflow-y: auto;
-}
-
-.import-button {
-    align-self: flex-start;
-    margin-top: 4px;
-}
-
-.list-group-header {
-    margin: 12px 0 4px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--muted-foreground);
-    text-transform: uppercase;
-}
-
-.item-form,
+/* The Items view's import panel, a form's subsections, and a unit beside how much it's worth. */
 .rms-import {
-    width: auto;
-    flex: 1;
-    max-width: 960px;
     overflow-y: auto;
 }
 
@@ -1482,4 +1459,21 @@ input.e-input {
 
 .number-column {
     text-align: right;
+}
+
+/* The Items view's form: its Details tab in two columns, and an item's code beside its name in the list. */
+.detail-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 0 32px;
+}
+
+.tree-code {
+    margin-left: 8px;
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+}
+
+.inactive-row .tree-title {
+    color: var(--muted-foreground);
 }

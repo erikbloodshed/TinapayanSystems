@@ -29,6 +29,12 @@ public sealed class ItemEditorClient(ServerConnection server) : IItemEditor
 {
     public async Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken) =>
         (int)(await server.PostAsync("/api/v1/items", request, WireJson.Default.ItemSaveRequest, WireJson.Default.IdResult, cancellationToken)).Id;
+
+    public Task RenameAsync(ItemRename rename, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/items/rename", rename, WireJson.Default.ItemRename, cancellationToken);
+
+    public Task MoveAsync(ItemMoves moves, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/items/move", moves, WireJson.Default.ItemMoves, cancellationToken);
 }
 
 /// <summary>IRmsItemImport over the wire: <c>/api/v1/items/rms</c>.</summary>

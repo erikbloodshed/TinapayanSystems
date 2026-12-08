@@ -35,6 +35,10 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         saved.Should().BeEquivalentTo(item with { Id = id, Code = "FLR-01" }, o => o.Excluding(i => i.UpdatedAt));
         (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Code.Should().Be("FLR-01");
         (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().LastPrice.Should().Be(1250.5m);
+
+        await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);
+        await On<IItemEditor>(pc).MoveAsync(new ItemMoves([new ItemMove(id, null)], []), Cancellation);
+        (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Should().Match<ItemSummary>(i => i.Name == "Bread Flour" && i.CategoryId == null);
     }
 
     [Test]

@@ -2,8 +2,17 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Items;
 
-/// <summary>An item as the Items screen lists it.</summary>
-public sealed record ItemSummary(int Id, string Code, string Name, int? CategoryId, bool IsActive, int? RmsMaterialId);
+/// <summary>An item as the Items screen lists it, with when it was last saved (SavedVersionRules).</summary>
+public sealed record ItemSummary(int Id, string Code, string Name, int? CategoryId, bool IsActive, int? RmsMaterialId, DateTime? UpdatedAt);
+
+/// <summary>An item filed in another category (none: no category), as the list's drag or Move To files it.</summary>
+public sealed record ItemMove(int ItemId, int? CategoryId);
+
+/// <summary>The list's Rename: the item's new name, and the saved-version checks of the forms holding it with changes.</summary>
+public sealed record ItemRename(int ItemId, string Name, IReadOnlyList<ApplicationCore.Rules.SavedVersionCheck> Checks);
+
+/// <summary>The list's moves, saved together, with the saved-version checks of the forms holding them with changes.</summary>
+public sealed record ItemMoves(IReadOnlyList<ItemMove> Moves, IReadOnlyList<ApplicationCore.Rules.SavedVersionCheck> Checks);
 
 /// <summary>A supplier's catalog entry for an item: their code, their own pack (a unit and how many standard units), their last price.</summary>
 public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays);

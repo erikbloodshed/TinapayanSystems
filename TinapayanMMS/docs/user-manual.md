@@ -112,28 +112,44 @@ PC's name, and :5290) and its **Key**. The key is kept on the server and never s
 
 ## 4. Items
 
-Click **Items** on the bar down the left. The items are listed down the left under their categories; type part of a code
-or a name into **Find** to narrow the list. Click one to see it, or **New Item** to add one:
+Click **Items** on the bar down the left. The items are listed down the left in a folder for each category (and **No
+Category** for those filed in none); type part of a code or a name into the search box to narrow the list.
 
-- **Code**: leave it empty, and the item takes its category's next code (shown greyed in the box). **Name**, which no
-  other item has. **Description**, **Category**.
-- **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
-  Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The line under it
-  says it back: sack (= 25 kg).
-- **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
-  much to order, both in the standard unit. **Preferred Supplier** is who to order from; the last supplier it came from
-  shows under it.
-- **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a receipt puts it away. Tick
-  **Its lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the
-  expiry from it.
-- **Active**: untick it for an item you don't keep any more. It's never deleted.
+- **Opening items.** Click an item to open it in a tab beside the list. The next item you click takes the same tab's
+  place, unless you changed something in it: then it keeps its tab, marked with a dot, and the next opens in a new one.
+  Double-click an item to keep it open in a tab of its own. Close a tab with its ✕; if it holds changes, you're asked
+  whether to save them.
+- **New Item** (the **+** above the list, or **New Item Here** on a folder's right-click menu) adds a row in the list:
+  type the item's name there and press Enter, then fill in the rest and click **Save** (the disk icon).
+- **Right-click** an item for **Move to** (another category), **Rename** (F2) and **Copy** (a new item like it, with
+  "Copy" after its name). You can also drag items onto another folder. A move or a rename is saved at once; the bar under
+  the list says what moved, with **Undo** to take it back.
+- **Right-click** a folder for **New Folder** (a new category), **Rename Category** and **Delete Category** (only an empty
+  one), and **Expand All** and **Collapse All**.
+
+An item's tab has its **Name**, **Code** and **Category** at the top, under its figures, and two tabs along the bottom.
+Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
+
+- **Code**: leave it empty, and the item takes its category's next code (shown greyed in the box).
+- **Details**:
+  - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
+    Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
+    figure says it back: sack (= 25 kg).
+  - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
+    much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
+    who it last came from.
+  - **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a receipt puts it away. Tick **Its
+    lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the expiry
+    from it.
+  - **Active**: untick it for an item you don't keep any more. Items are never deleted.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
   isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
   takes the picked row out.
 
-Click **Save**. A unit, category, supplier or location an item uses can't be deleted.
+A unit, category, supplier or location an item uses can't be deleted. If someone else saved the item while you had
+changes in it, **Save** says so: close its tab without saving and open it again to see what they saved.
 
-**Import from TinapayanRMS** brings in TinapayanRMS's raw materials. Tick the ones to bring in (or **Tick All**), pick a
+**Import from TinapayanRMS** (the arrow above the list) brings in TinapayanRMS's raw materials. Tick the ones to bring in (or **Tick All**), pick a
 category if they should be filed in one, and click **Import**. Each becomes an item linked to TinapayanRMS: an ingredient
 kept in grams there comes in kilograms, bought in its buy unit. One already brought in is passed over, and anything that
 couldn't come in is listed with why. It needs Settings → TinapayanRMS filled in by an administrator.

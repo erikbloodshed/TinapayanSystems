@@ -52,6 +52,15 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return [.. rows.Select(row => (row.Entry, row.Item))];
     }
 
+    public async Task UpdateNameAndCategoryAsync(int id, string name, int? categoryId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var now = dbContext.LocalNow();
+        await dbContext.Items.Where(i => i.Id == id).ExecuteUpdateAsync(
+            set => set.SetProperty(i => i.Name, name).SetProperty(i => i.CategoryId, categoryId).SetProperty(i => i.UpdatedAt, now),
+            cancellationToken);
+    }
+
     public async Task<int> SaveAsync(Item item, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

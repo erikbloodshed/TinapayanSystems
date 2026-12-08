@@ -41,6 +41,8 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<ItemSummary>))]
 [JsonSerializable(typeof(ItemDetail))]
 [JsonSerializable(typeof(ItemSaveRequest))]
+[JsonSerializable(typeof(ItemRename))]
+[JsonSerializable(typeof(ItemMoves))]
 [JsonSerializable(typeof(ItemChoices))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierCatalogLine>))]
 [JsonSerializable(typeof(RmsSettingsDetail))]

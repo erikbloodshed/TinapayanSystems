@@ -30,6 +30,12 @@ public interface IItemEditor
 {
     /// <summary>Adds or saves an item and its catalog; its id.</summary>
     Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The list's Rename, saved at once: refused over a save made since a form holding it took it.</summary>
+    Task RenameAsync(ItemRename rename, CancellationToken cancellationToken);
+
+    /// <summary>The list's moves to another category, saved together: refused over a save made since a form holding one took it.</summary>
+    Task MoveAsync(ItemMoves moves, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IItemQueries"/>
@@ -42,7 +48,7 @@ internal sealed class ItemQueries(
     public async Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Items);
-        return [.. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(i.Id, i.Code, i.Name, i.CategoryId, i.IsActive, i.RmsMaterialId))];
+        return [.. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(i.Id, i.Code, i.Name, i.CategoryId, i.IsActive, i.RmsMaterialId, i.UpdatedAt))];
     }
 
     public async Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken)
@@ -109,6 +115,56 @@ internal sealed class ItemEditor(IUnitOfWork unitOfWork, IItemRepository items, 
             cancellationToken);
         changes.Published(ChangeArea.Items, id);
         return id;
+    }
+
+    public async Task RenameAsync(ItemRename rename, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
+        var name = TextRules.Required(rename.Name, Item.NameMaxLength, "the item's name");
+        await unitOfWork.RunAsync(
+            async () =>
+            {
+                var stored = await EnsureNotSavedSinceAsync(rename.ItemId, rename.Checks, cancellationToken);
+                stored.Name = name;
+                await ItemMapping.EnsureApartAsync(items, stored, cancellationToken);
+                await items.UpdateNameAndCategoryAsync(stored.Id, name, stored.CategoryId, cancellationToken);
+                return true;
+            },
+            cancellationToken);
+        changes.Published(ChangeArea.Items, rename.ItemId);
+    }
+
+    public async Task MoveAsync(ItemMoves moves, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
+        await unitOfWork.RunAsync(
+            async () =>
+            {
+                foreach (var move in moves.Moves)
+                {
+                    var stored = await EnsureNotSavedSinceAsync(move.ItemId, moves.Checks, cancellationToken);
+                    await items.UpdateNameAndCategoryAsync(stored.Id, stored.Name, move.CategoryId, cancellationToken);
+                }
+
+                return true;
+            },
+            cancellationToken);
+        foreach (var move in moves.Moves)
+        {
+            changes.Published(ChangeArea.Items, move.ItemId);
+        }
+    }
+
+    // The item as stored, once no form holding it with changes took it before a save made since.
+    private async Task<Item> EnsureNotSavedSinceAsync(int id, IReadOnlyList<SavedVersionCheck> checks, CancellationToken cancellationToken)
+    {
+        var stored = await items.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(ItemQueries.GoneText);
+        if (checks.FirstOrDefault(c => c.RecordId == id) is { } check)
+        {
+            SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, check.OpenedSavedAt);
+        }
+
+        return stored;
     }
 }
 

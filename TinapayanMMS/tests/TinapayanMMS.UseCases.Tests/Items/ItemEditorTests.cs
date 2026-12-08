@@ -80,6 +80,25 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     [Test]
+    public async Task The_lists_rename_and_moves_are_saved_at_once_and_refused_over_a_save_made_since()
+    {
+        using var services = await KeeperAsync();
+        var (kg, _, flourCategory, _) = await SeedReferenceAsync(services);
+        var editor = UseCase<IItemEditor>(services);
+        var id = await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg) with { Code = "F1" }, null), Cancellation);
+        var opened = (await UseCase<IItemQueries>(services).ListAsync(Cancellation)).Single();
+
+        await editor.RenameAsync(new ItemRename(id, " Bread Flour ", [new ApplicationCore.Rules.SavedVersionCheck(id, opened.UpdatedAt!.Value)]), Cancellation);
+        var stale = () => editor.MoveAsync(new ItemMoves([new ItemMove(id, flourCategory)], [new ApplicationCore.Rules.SavedVersionCheck(id, opened.UpdatedAt!.Value)]), Cancellation);
+        await stale.Should().ThrowAsync<SavedSinceException>();
+        await editor.MoveAsync(new ItemMoves([new ItemMove(id, flourCategory)], []), Cancellation);
+
+        var saved = await UseCase<IItemQueries>(services).GetAsync(id, Cancellation);
+        (saved.Name, saved.CategoryId).Should().Be(("Bread Flour", (int?)flourCategory));
+        services.GetRequiredService<RecordedChanges>().Published.Should().Contain((ChangeArea.Items, (long)id));
+    }
+
+    [Test]
     public async Task Items_need_the_items_rights()
     {
         using var viewer = UseCasesAs(await SeedUserAsync("viewer", rights: [Right(AccessArea.Items)]));

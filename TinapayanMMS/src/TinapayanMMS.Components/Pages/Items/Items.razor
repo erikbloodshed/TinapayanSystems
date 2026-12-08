@@ -1,52 +1,45 @@
 @page "/items"
 @page "/items/{Id:int}"
-@inherits ScreenBase<ItemsState>
+@page "/items/new/{Number:int}"
+@inherits RecordViewBase<ItemsState, ItemForm>
 @inject CurrentUserState CurrentUser
-@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-@* The Items screen (docs/adr/0021): the items down the left by category, filtered as it's typed into, the one picked in a
-   form beside them. Import from TinapayanRMS shows its panel in the form's place (docs/adr/0020). *@
-<div class="card-wrap">
-    <section class="card list-card items-list">
-        <div class="button-row">
-            <h2 class="section-header">Items</h2>
-            <span class="titlebar-fill"></span>
-            @if (_canEdit)
+<PageTitle>@(State!.Form?.SelectedItem?.Name ?? "Items") · TinapayanMMS</PageTitle>
+
+@* The Items view (docs/adr/0021): the items, in a list by category, beside a strip of tabs, an item open in each, as Visual
+   Studio Code's editors are; under it, the form of the tab showing (ItemFormView), drawn afresh as another tab shows, each
+   keeping what's typed into it. An item picked in the list opens in the preview tab, which the next one picked replaces
+   while it holds nothing unsaved. Import from TinapayanRMS shows its panel in the tabs' place. TinapayanRMS's Raw
+   Materials view. *@
+<div class="record-screen">
+    <ItemsListCard List="State!.List" CanEdit="_canEdit" OnImport="() => _importing = true" />
+
+    <div class="record-details">
+        @if (_importing)
+        {
+            <RmsImport OnClose="CloseImport" Categories="State!.Choices.Categories" />
+        }
+        else
+        {
+            <RecordTabStrip TForm="ItemForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Items open" />
+
+            @if (State!.Form is { } form)
             {
-                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Item" />
+                <ItemFormView @key="form" Form="form" CanEdit="_canEdit" />
             }
-        </div>
-        <TextField Value="@State!.Filter" ValueChanged="v => State!.Filter = v" Placeholder="Find by code or name" />
-        <SfCheckBox @bind-Checked="State!.ShowInactive" Label="Show inactive" />
-        @if (_canEdit)
-        {
-            <button type="button" class="e-btn e-flat import-button" @onclick="() => _importing = true">Import from TinapayanRMS</button>
+            else
+            {
+                <section class="card empty-record">
+                    <p>No item is open. Pick one in the list, or start a new one.</p>
+                    @if (_canEdit)
+                    {
+                        <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
+                    }
+                </section>
+            }
         }
-        @foreach (var group in State!.Groups)
-        {
-            <h3 class="list-group-header" @key="group.Category">@group.Category</h3>
-            <ul class="plain-list">
-                @foreach (var item in group.Items)
-                {
-                    <li @key="item.Id">
-                        <button type="button" class="list-pick @(!_importing && State.Picked?.Id == item.Id ? "active" : null)" @onclick="() => Open(item.Id)">
-                            <span>@item.Name</span>
-                            <span class="caption">@item.Code@(item.IsActive ? null : " · inactive")@(item.RmsMaterialId is null ? null : " · from RMS")</span>
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
-    </section>
-
-    @if (_importing)
-    {
-        <RmsImport OnClose="() => _importing = false" Categories="State!.Choices.Categories" />
-    }
-    else if (State!.IsOpen)
-    {
-        <ItemForm State="State!" CanEdit="_canEdit" />
-    }
+    </div>
 </div>
 
 @code {
@@ -54,30 +47,34 @@
 
     private bool _importing;
 
-    [Parameter] public int? Id { get; set; }
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
-    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+    protected override string AddressRoot => "items";
 
     protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
 
     protected override void OnInitialized()
     {
-        base.OnInitialized();
         _canEdit = CurrentUser.CanEdit(AccessArea.Items);
+        base.OnInitialized();
+        var view = State!;
+
+        // Copy fills a form with a name to change: the cursor goes to Name. New names the item in the list instead.
+        view.List.Copied += FocusName;
+        AddSubscription(System.Reactive.Disposables.Disposable.Create(() => view.List.Copied -= FocusName));
     }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
-        if (Id is { } id && State!.Picked?.Id != id)
-        {
-            await State.PickAsync(id);
-        }
-    }
-
-    private void Open(int id)
+    private async Task CloseImport()
     {
         _importing = false;
-        Navigation.NavigateTo($"items/{id}");
+        await State!.LoadCommand.ExecuteAsync();
+    }
+
+    private void FocusName() => _ = FocusNameAsync();
+
+    private async Task FocusNameAsync()
+    {
+        await RedrawNowAsync();
+        await JS.InvokeVoidAsync("tinapayan.focus", "item-name");
     }
 }

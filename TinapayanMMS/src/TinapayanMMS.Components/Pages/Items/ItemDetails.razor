@@ -1,0 +1,84 @@
+@* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
+   figures, where it's kept, its expiry. *@
+<div class="tab-card item-details">
+    <div class="detail-columns">
+        <div>
+            <h3 class="form-subheader">Units</h3>
+            <FormRow Label="Standard Unit" For="item-standard-unit">
+                <PickField TItem="UnitOfMeasureDetail" ID="item-standard-unit" Items="State.Choices.Units" Value="State.StandardUnit" ValueChanged="v => State.StandardUnit = v" TextOf="UnitText" Disabled="!CanEdit"
+                           Tooltip="The unit its stock is kept in" />
+            </FormRow>
+            <FormRow Label="Purchasing Unit" For="item-purchasing-unit">
+                <div class="unit-pair">
+                    <PickField TItem="UnitOfMeasureDetail" ID="item-purchasing-unit" Items="State.Choices.Units" Value="State.PurchasingUnit" ValueChanged="v => State.PurchasingUnit = v" TextOf="UnitText" AllowEmpty="true" Disabled="!CanEdit"
+                               Tooltip="What it's bought in; none for the standard unit" />
+                    <NumberField TValue="decimal?" Value="State.PurchasingFactor" ValueChanged="v => State.PurchasingFactor = v" Format="#,0.######" Min="0" ReadOnly="@(!CanEdit || State.PurchasingUnit is null)"
+                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How many standard units one is" />
+                </div>
+            </FormRow>
+            <FormRow Label="Issuing Unit" For="item-issuing-unit">
+                <div class="unit-pair">
+                    <PickField TItem="UnitOfMeasureDetail" ID="item-issuing-unit" Items="State.Choices.Units" Value="State.IssuingUnit" ValueChanged="v => State.IssuingUnit = v" TextOf="UnitText" AllowEmpty="true" Disabled="!CanEdit"
+                               Tooltip="What it's issued to production in; none for the standard unit" />
+                    <NumberField TValue="decimal?" Value="State.IssuingFactor" ValueChanged="v => State.IssuingFactor = v" Format="#,0.######" Min="0" ReadOnly="@(!CanEdit || State.IssuingUnit is null)"
+                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How many standard units one is" />
+                </div>
+                <span class="caption">@State.IssuingText</span>
+            </FormRow>
+
+            <h3 class="form-subheader">Reordering</h3>
+            <FormRow Label="Reorder Point" For="item-reorder-point">
+                <NumberField ID="item-reorder-point" TValue="decimal?" Value="State.ReorderPoint" ValueChanged="v => State.ReorderPoint = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
+                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="At or below this it's due for reordering" />
+            </FormRow>
+            <FormRow Label="Reorder Quantity" For="item-reorder-quantity">
+                <NumberField ID="item-reorder-quantity" TValue="decimal?" Value="State.ReorderQuantity" ValueChanged="v => State.ReorderQuantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
+                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How much to order: Reorder Stock rounds it up to purchasing units" />
+            </FormRow>
+            <FormRow Label="Preferred Supplier" For="item-preferred-supplier">
+                <PickField TItem="Choice" ID="item-preferred-supplier" Items="State.Choices.Suppliers.Where(s => s.IsActive || s == State.PreferredSupplier)" Value="State.PreferredSupplier"
+                           ValueChanged="v => State.PreferredSupplier = v" TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" />
+            </FormRow>
+        </div>
+        <div>
+            <h3 class="form-subheader">Storage</h3>
+            <FormRow Label="Default Location" For="item-location">
+                <div class="unit-pair">
+                    <PickField TItem="LocationDetail" ID="item-location" Items="State.Choices.Locations.Where(l => l.IsActive || l == State.DefaultLocation)" Value="State.DefaultLocation"
+                               ValueChanged="v => State.DefaultLocation = v" TextOf="l => l.Name" AllowEmpty="true" Disabled="!CanEdit" />
+                    <TextField Value="@State.DefaultSublocation" ValueChanged="v => State.DefaultSublocation = v" ReadOnly="@(!CanEdit || State.DefaultLocation is null)"
+                               Placeholder="Sublocation" Tooltip="@(State.DefaultLocation is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : "A shelf or a bin")" />
+                </div>
+            </FormRow>
+            <FormRow Label="Expiry">
+                <SfCheckBox @bind-Checked="State.TracksExpiry" Disabled="!CanEdit" Label="Its lots have an expiry date" />
+            </FormRow>
+            @if (State.TracksExpiry)
+            {
+                <FormRow Label="Shelf Life" For="item-shelf-life">
+                    <NumberField ID="item-shelf-life" TValue="decimal?" Value="State.ShelfLifeDays" ValueChanged="v => State.ShelfLifeDays = v" Format="N0" Min="1" Max="3650" Suffix="days" ReadOnly="!CanEdit"
+                                 Tooltip="Days from receipt to expiry, as a rule: a receipt suggests the expiry from it" />
+                </FormRow>
+            }
+
+            <h3 class="form-subheader">Other</h3>
+            <FormRow Label="Description" For="item-description">
+                <TextField ID="item-description" @bind-Value="State.Description" ReadOnly="!CanEdit" />
+            </FormRow>
+            <FormRow Label="Remarks" For="item-remarks">
+                <TextField ID="item-remarks" Rows="2" @bind-Value="State.Remarks" ReadOnly="!CanEdit" />
+            </FormRow>
+            <FormRow Label="Active">
+                <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Offered on the forms" />
+            </FormRow>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    private static string UnitText(UnitOfMeasureDetail unit) => $"{unit.Name} ({unit.Abbreviation})";
+}

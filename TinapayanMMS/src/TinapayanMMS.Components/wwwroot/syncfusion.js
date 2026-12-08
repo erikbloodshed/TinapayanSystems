@@ -20,6 +20,7 @@ const components = [
     "sfdropdownlist",
     "sfgrid",
     "sftoast",
+    "sftab",
     "sftooltip",
 ];
 

@@ -1,0 +1,79 @@
+@inherits FormBase<ItemForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Items view: the item's header, then its cards in tabs along the bottom (Details, Suppliers), all part of
+   the one form Save writes. Between picking an item and its details arriving, the tabs ignore the mouse (AreDetailsReady).
+   Drawn afresh each time its tab shows (keyed by its form), which keeps everything typed. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the item, its units, place and suppliers." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts the item back as last saved." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Standard Unit</div>
+                <div class="figure-value">@(State!.StandardUnit is { } unit ? $"{unit.Name} ({unit.Abbreviation})" : "—")</div>
+            </div>
+            <div class="figure-tile tile-peach" data-title="What it's bought in, and how many standard units one is.">
+                <div class="figure-label">Bought In</div>
+                <div class="figure-value">@(State!.PurchasingText ?? "—")</div>
+            </div>
+            <div class="figure-tile tile-yellow" data-title="Who it last came from, as receiving set it.">
+                <div class="figure-label">Last Supplier</div>
+                <div class="figure-value">@(State!.LastSupplier ?? "—")</div>
+            </div>
+            <div class="figure-tile tile-mauve" data-title="When it was last saved.">
+                <div class="figure-label">Last Saved</div>
+                <div class="figure-value">@(State!.LastSavedText ?? "—")</div>
+            </div>
+            @if (State!.IsFromRms)
+            {
+                <div class="figure-tile tile-teal" data-title="Brought in from TinapayanRMS, and linked to its raw material.">
+                    <div class="figure-label">Linked</div>
+                    <div class="figure-value">TinapayanRMS</div>
+                </div>
+            }
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="item-name">Name</label>
+            <TextField ID="item-name" @bind-Value="State!.Name" ReadOnly="!CanEdit" CssClass="field-roomy" />
+
+            <label class="form-label" for="item-code">Code</label>
+            <TextField ID="item-code" @bind-Value="State!.Code" ReadOnly="!CanEdit" CssClass="field-narrow"
+                       Placeholder="@(State!.NextCode.Length > 0 ? State.NextCode : null)" Tooltip="Leave it empty for the category's next code" />
+
+            <label class="form-label" for="item-category">Category</label>
+            <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="v => State!.Category = v"
+                       TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <SfTab @bind-SelectedItem="State!.SelectedDetailsTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
+            <TabItems>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Details" /></ChildContent>
+                    <ContentTemplate><ItemDetails State="State!" CanEdit="CanEdit" /></ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Suppliers" /></ChildContent>
+                    <ContentTemplate><ItemSuppliers State="State!" CanEdit="CanEdit" /></ContentTemplate>
+                </TabItem>
+            </TabItems>
+        </SfTab>
+    </section>
+</CascadingValue>
+
+@code {
+    [Parameter] public bool CanEdit { get; set; }
+}

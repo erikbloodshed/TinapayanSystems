@@ -88,6 +88,12 @@ A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleE
 409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`
 reads them as it would in process.
 
+**A record view** (Items; later the forms) is TinapayanRMS's: a `RecordViewState<TForm>` holding the lists every form
+reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own undo over a snapshot record of the form; a
+`RecordList` with its tree (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,
+`RecordTabStrip`, a list card over `FolderTree`, and a `FormBase` form view. `Items/` in Presentation and Components is
+the one to copy.
+
 **A list Settings keeps** (units, categories, locations) is a table typed straight into, as TinapayanRMS's are: its
 editor derives from `LookupTableEditor<TItem>` (UseCases/Settings: rights, the names apart, one transaction, one live
 change), its client from `LookupTableClient<TItem>`, its endpoints come from `MapTable`, its screen state derives from

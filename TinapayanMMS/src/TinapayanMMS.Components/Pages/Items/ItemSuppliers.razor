@@ -1,0 +1,44 @@
+@* An item's Suppliers tab (ItemFormView): who sells it, typed straight into. The Suppliers screen lists them, read only. *@
+<div class="tab-card">
+    <h2 class="section-header">Suppliers</h2>
+    <p class="caption">Who sells it: their code for it, their own pack when it isn't the purchasing unit, the last price and the lead time.</p>
+    <div class="table-card-lines">
+        <LineGrid TRow="CatalogRow" Items="State.Suppliers" NewItem="@(CanEdit ? State.NewSupplierRow : null)" ReadOnly="!CanEdit" IsBlank="r => r.IsBlank"
+                  SelectedItem="State.SelectedSupplier" SelectedItemChanged="_pickSupplier">
+            <Header>
+                <th>Supplier</th>
+                <th>Their Code</th>
+                <th>Their Pack</th>
+                <th class="number-column">@(State.StandardUnit?.Abbreviation ?? "Standard") per Pack</th>
+                <th class="number-column">Last Price</th>
+                <th class="number-column">Lead Time</th>
+            </Header>
+            <Row Context="row">
+                <td><PickField TItem="Choice" Deferred="true" Items="State.Choices.Suppliers.Where(s => s.IsActive)" Value="row.Supplier" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.Supplier), static (CatalogRow r, Choice? v) => r.Supplier = v))" TextOf="c => c.Name" CssClass="cell-field" /></td>
+                <td><TextField Value="@row.SupplierCode" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.SupplierCode), static (CatalogRow r, string v) => r.SupplierCode = v))" CssClass="cell-field" /></td>
+                <td><PickField TItem="UnitOfMeasureDetail" Deferred="true" Items="State.Choices.Units" Value="row.PackUnit" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackUnit), static (CatalogRow r, UnitOfMeasureDetail? v) => r.PackUnit = v))" TextOf="u => u.Abbreviation" AllowEmpty="true" CssClass="cell-field" Placeholder="Purchasing unit" /></td>
+                <td><NumberField TValue="decimal?" Value="row.PackFactor" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackFactor), static (CatalogRow r, decimal? v) => r.PackFactor = v))" Format="#,0.######" Min="0" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.LeadTimeDays" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LeadTimeDays), static (CatalogRow r, decimal? v) => r.LeadTimeDays = v))" Format="N0" Min="0" Max="365" Suffix="days" CssClass="cell-field" /></td>
+            </Row>
+        </LineGrid>
+    </div>
+    @if (CanEdit)
+    {
+        <div class="button-row">
+            <CommandButton Command="State.RemoveSupplierCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Supplier" />
+        </div>
+    }
+</div>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+    private EventCallback<CatalogRow?> _pickSupplier;
+
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    protected override void OnInitialized() => _pickSupplier = EventCallback.Factory.Create<CatalogRow?>(this, row => State.SelectedSupplier = row);
+}

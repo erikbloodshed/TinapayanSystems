@@ -1,0 +1,73 @@
+@inherits ListCardBase
+@using TinapayanMMS.Presentation.Trees
+
+@* The Items list: a search box; the list's commands as icons; the items in a folder for their category; and, under the
+   tree, what the last move did, with Undo. Dragging items onto another folder files them there, saved at once; a
+   right-click opens the row's menu, or the list's. A name is typed in place, as in a file explorer (TreeNameEdit): an item
+   or category renamed, or a new item or folder named. TinapayanRMS's RawMaterialsListCard. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Items</h2>
+        @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <TextField @bind-Value="List.SearchText" Placeholder="Search by code or name" CssClass="list-search" />
+        </CascadingValue>
+    </div>
+
+    <div class="list-toolbar">
+        @if (CanEdit)
+        {
+            <ActionButton Icon="AppIcon.Add" Tooltip="New Item" Flat="true" OnClick="() => Commands.Run(List.NewItemInCommand, null)" />
+            <ActionButton Icon="AppIcon.NewFolder" Tooltip="New Folder: a category" Flat="true" OnClick="() => Commands.Run(List.NewCategoryCommand)" />
+            <ActionButton Icon="AppIcon.Download" Tooltip="Import from TinapayanRMS" Flat="true" OnClick="OnImport" />
+        }
+        <ActionButton Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" OnClick="() => Commands.Run(List.ExpandAllCommand)" />
+        <ActionButton Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" OnClick="() => Commands.Run(List.CollapseAllCommand)" />
+    </div>
+
+    <FolderTree TNode="ItemTreeNode"
+                Roots="List.ItemTree.Roots"
+                ChildrenOf="n => n is ItemFolderNode folder ? folder.Children : null"
+                IsExpanded="n => n is ItemFolderNode { IsExpanded: true }"
+                SetExpanded="(n, open) => { if (n is ItemFolderNode folder) folder.IsExpanded = open; }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                RowClass="@(n => n is ItemLeafNode { Item.IsActive: false } ? "inactive-row" : null)"
+                CanDrag="n => CanEdit && Screen.CanDrag(n)"
+                IsEditing="IsEditing"
+                RenamesOnSecondClick="n => CanEdit && n is ItemLeafNode { IsNew: false }"
+                CanDrop="(dragged, target) => CanEdit && Screen.CanDrop(dragged, target)"
+                OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
+                MenuFor="n => CanEdit ? List.TreeMenuFor(n) : []"
+                Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List, CodeOf(node))</RowTemplate>
+    </FolderTree>
+
+    <MoveNoticeBar Notice="@List.MoveNotice" UndoCommand="List.UndoMoveCommand" DismissCommand="List.DismissMoveNoticeCommand" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public ItemsList List { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnImport { get; set; }
+
+    private static string KeyOf(ItemTreeNode node) => node switch
+    {
+        ItemFolderNode folder => "folder-" + folder.Key,
+        ItemLeafNode leaf => "item-" + leaf.Item.Id,
+        _ => node.Title,
+    };
+
+    // An item's code after its name, greyed.
+    private static RenderFragment? CodeOf(ItemTreeNode node) => node is ItemLeafNode { IsNew: false, Item: var item }
+        ? @<span class="tree-code">@item.Code@(item.IsActive ? null : " · inactive")</span>
+        : null;
+
+    private bool IsEditing(ItemTreeNode node) => ReferenceEquals(List.TreeNameEdit?.Node, node);
+
+    // What can be dragged and dropped where is the list's to say (IListTreeScreen), as its tests check it.
+    private IListTreeScreen Screen => List;
+}

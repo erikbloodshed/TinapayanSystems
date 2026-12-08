@@ -15,6 +15,16 @@ internal static class ItemEndpoints
         items.MapGet("/choices", (IItemQueries queries, CancellationToken ct) => queries.GetChoicesAsync(ct));
         items.MapGet("/next-code/{categoryId:int}", (int categoryId, IItemQueries queries, CancellationToken ct) => queries.NextCodeAsync(categoryId, ct));
         items.MapPost("/", async (ItemSaveRequest request, IItemEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
+        items.MapPost("/rename", async (ItemRename rename, IItemEditor editor, CancellationToken ct) =>
+        {
+            await editor.RenameAsync(rename, ct);
+            return Results.NoContent();
+        });
+        items.MapPost("/move", async (ItemMoves moves, IItemEditor editor, CancellationToken ct) =>
+        {
+            await editor.MoveAsync(moves, ct);
+            return Results.NoContent();
+        });
         items.MapGet("/rms", (IRmsItemImport import, CancellationToken ct) => import.ListAsync(ct));
         items.MapPost("/rms", (RmsImportRequest request, IRmsItemImport import, CancellationToken ct) => import.ImportAsync(request, ct));
         endpoints.MapGet("/api/v1/suppliers/{id:int}/catalog", (int id, IItemQueries queries, CancellationToken ct) => queries.GetCatalogAsync(id, ct)).RequireAuthorization();
