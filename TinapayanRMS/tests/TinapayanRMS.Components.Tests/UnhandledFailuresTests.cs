@@ -63,7 +63,8 @@ public class UnhandledFailuresTests
         UnhandledFailures.Reported += Tell;
         try
         {
-            var command = ScreenCommand.Of(() => throw new InvalidOperationException("Broken command"));
+            // An Action: a lambda that only throws would take the Func<Task> overload, which the build refuses.
+            var command = ScreenCommand.Of(new Action(() => throw new InvalidOperationException("Broken command")));
 
             var click = () => ((ICommand)command).Execute(null);
 

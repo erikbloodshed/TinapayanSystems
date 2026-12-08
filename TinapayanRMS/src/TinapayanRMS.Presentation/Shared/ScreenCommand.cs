@@ -99,12 +99,25 @@ public sealed class ScreenCommand : ScreenCommandBase
         return Task.CompletedTask;
     }, canRun);
 
+    /// <summary>
+    /// Refused at build time: a body that returns a task (a lambda calling an async method, or an async lambda, which
+    /// would otherwise be taken as an <c>async void</c> <see cref="Action"/>) went to <see cref="Of(Action, Func{bool}?)"/>,
+    /// its task was dropped, the command done before its work was, and a failure caught by nothing, not even
+    /// <c>UnawaitedRunFailed</c> (TinapayanSMS's Reports screen's Today and Last Month did so).
+    /// </summary>
+    [Obsolete("A body that returns a task is new ScreenCommand(body): Of would drop its task.", error: true)]
+    public static ScreenCommand Of(Func<Task> body, Func<bool>? canRun = null) => throw new NotSupportedException();
+
     /// <summary>One that takes a <typeparamref name="T"/>, whose body is done when it returns.</summary>
     public static ScreenCommand<T> Of<T>(Action<T> body, Func<T, bool>? canRun = null) => new(parameter =>
     {
         body(parameter);
         return Task.CompletedTask;
     }, canRun);
+
+    /// <summary>Refused at build time, as <see cref="Of(Func{Task}, Func{bool}?)"/> is, for one that takes a parameter.</summary>
+    [Obsolete("A body that returns a task is new ScreenCommand<T>(body): Of would drop its task.", error: true)]
+    public static ScreenCommand<T> Of<T>(Func<T, Task> body, Func<T, bool>? canRun = null) => throw new NotSupportedException();
 
     /// <summary>Whether it can run now: not while it's running, and only when the screen says it can.</summary>
     public bool CanExecute() => !IsRunning && (_canRun?.Invoke() ?? true);
