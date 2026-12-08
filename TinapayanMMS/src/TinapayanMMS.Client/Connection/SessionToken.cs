@@ -12,6 +12,9 @@ public sealed class SessionToken
     /// <summary>Raised when the session ends: the server answered 401, or the user signed out.</summary>
     public event Action? Ended;
 
+    /// <summary>Raised when someone signs in: the live changes' line starts with it.</summary>
+    public event Action? Started;
+
     public string? Token
     {
         get
@@ -29,6 +32,8 @@ public sealed class SessionToken
         {
             _token = token;
         }
+
+        Started?.Invoke();
     }
 
     public void End()

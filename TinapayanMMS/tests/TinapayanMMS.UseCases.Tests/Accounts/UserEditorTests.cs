@@ -4,6 +4,8 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Tests.Fixtures;
+using TinapayanMMS.UseCases.Changes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace TinapayanMMS.UseCases.Tests.Accounts;
 
@@ -108,5 +110,16 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var saving = () => editor.SaveAsync(new UserSaveRequest(opened.Id, "sup", "Mine", false, true, [], null, openedAs), Cancellation);
 
         await saving.Should().ThrowAsync<SavedSinceException>();
+    }
+
+    [Test]
+    public async Task A_saved_user_is_published_for_every_app_to_reload()
+    {
+        var admin = await SeedUserAsync("admin", isAdministrator: true);
+        using var services = UseCasesAs(admin);
+
+        var id = await UseCase<IUserEditor>(services).SaveAsync(new UserSaveRequest(0, "sup", "Sup", false, true, [], TestPassword, null), Cancellation);
+
+        services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.Users, (long)id));
     }
 }

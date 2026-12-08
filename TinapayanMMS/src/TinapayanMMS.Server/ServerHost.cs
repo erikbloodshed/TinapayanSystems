@@ -5,11 +5,13 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Infrastructure;
 using TinapayanMMS.Infrastructure.Services;
 using TinapayanMMS.Server.Certificates;
+using TinapayanMMS.Server.Changes;
 using TinapayanMMS.Server.Endpoints;
 using TinapayanMMS.Server.Errors;
 using TinapayanMMS.Server.Sessions;
 using TinapayanMMS.UseCases;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server;
@@ -68,6 +70,8 @@ public static class ServerHost
         services.AddAuthentication(SessionAuthentication.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, null);
         services.AddAuthorization();
+        services.AddSignalR().AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+        services.AddSingleton<IChangeFeed, HubChangeFeed>();
 
         var app = builder.Build();
         app.UseApiErrors();
@@ -83,6 +87,7 @@ public static class ServerHost
         app.MapStatus();
         app.MapAccounts();
         app.MapServerSettings();
+        app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }
 }

@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Components.Vim;
 
+using TinapayanMMS.UseCases.Changes;
+
 namespace TinapayanMMS.Components.Shared;
 
 /// <summary>
@@ -61,6 +63,14 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
 
     [Inject] private Serilog.ILogger Logger { get; set; } = null!;
 
+    [Inject] private IChangeNotices ChangeNotices { get; set; } = null!;
+
+    /// <summary>
+    /// The areas whose changes, made on any PC, load the screen again while it shows (docs/adr/0005): none unless the screen
+    /// says. The line coming back after a break loads it again too, as it may have missed one.
+    /// </summary>
+    protected virtual IReadOnlyCollection<ChangeArea> ReloadsOn => [];
+
     /// <summary>The command that loads the screen, run each time it's opened; null for a screen with nothing to load.</summary>
     protected abstract ScreenCommand? LoadCommand { get; }
 
@@ -84,6 +94,18 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
         state.PropertyChanged += OnStatePropertyChanged;
         _subscriptions.Add(new Unsubscriber(() => state.PropertyChanged -= OnStatePropertyChanged));
         WatchListsAndCommands(state);
+
+        // Another PC's change to what it shows, heard while it shows (docs/adr/0005).
+        if (ReloadsOn.Count > 0)
+        {
+            ChangeNotices.Changed += OnChanged;
+            ChangeNotices.Reconnected += OnReconnected;
+            _subscriptions.Add(new Unsubscriber(() =>
+            {
+                ChangeNotices.Changed -= OnChanged;
+                ChangeNotices.Reconnected -= OnReconnected;
+            }));
+        }
 
         // Its parts: the screen states it holds for good (get-only), whose own changes the screen shows too.
         foreach (var property in WatchedOf(typeof(TState)).Parts)
@@ -253,6 +275,19 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     private void OnListChanged(object? sender, NotifyCollectionChangedEventArgs e) => _redraws.Request();
 
     private void OnCommandChanged(object? sender, EventArgs e) => _redraws.Request();
+
+    private void OnChanged(ChangeArea area, long id)
+    {
+        if (ReloadsOn.Contains(area))
+        {
+            ReloadForChange();
+        }
+    }
+
+    private void OnReconnected() => ReloadForChange();
+
+    // On the page's own thread, as a click's load runs: the load's failure shows as the screen's own, as ever.
+    private void ReloadForChange() => InvokeAsync(() => LoadCommand?.ExecuteAsync() ?? Task.CompletedTask).Forget(Logger);
 
     public void Dispose()
     {

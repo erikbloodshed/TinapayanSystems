@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Client.Accounts;
+using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.Client;
 
@@ -19,6 +21,8 @@ public static class ClientRegistration
         services.AddSingleton(provider => new ServerConnection(
             options, provider.GetRequiredService<IServerTrust>(), provider.GetRequiredService<SessionToken>()));
         AddUseCaseClients(services);
+        services.AddSingleton(provider => new ChangeFeedClient(provider.GetRequiredService<ServerConnection>(), provider.GetRequiredService<SessionToken>()));
+        services.AddSingleton<IChangeNotices>(provider => provider.GetRequiredService<ChangeFeedClient>());
         return services;
     }
 

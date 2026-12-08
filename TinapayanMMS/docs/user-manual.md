@@ -43,6 +43,9 @@ it, so everyone sees the same stock.
   you out, for another person to sign in at this PC: anything you left unsaved is lost.
 - **If the app says it can't reach MMS Server**, the office PC may be off or the network down. Click **Try Again** once
   it's back.
+- **Changes show by themselves.** What someone saves on another PC appears on yours without refreshing: a list updates
+  as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
+  says so, and you open it again to see what was saved.
 - **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
 
 ## 3. Settings

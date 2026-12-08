@@ -180,10 +180,20 @@ public sealed class UsersState : ScreenState
         }
     }
 
+    /// <summary>Whether the form holds edits the user typed: a reload then leaves it alone (docs/adr/0012).</summary>
+    public bool HasEdits =>
+        NewPassword.Length > 0
+        || (Picked is { } picked
+            ? UserName != picked.UserName || FullName != picked.FullName || IsAdministrator != picked.IsAdministrator
+              || IsActive != picked.IsActive || !Rights.Where(r => r.CanView).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove)).SequenceEqual(picked.Rights)
+            : UserName.Length > 0 || FullName.Length > 0 || IsAdministrator || Rights.Any(r => r.CanView));
+
+    // Another PC's save shows in the list at once, and in the form only while nothing is typed there: otherwise the form's
+    // Save is refused by the saved-version check, and the user reopens the record to see what was saved.
     private async Task LoadAsync()
     {
         Users = await _editor.ListAsync(CancellationToken.None);
-        if (Picked is { } picked && Users.FirstOrDefault(u => u.Id == picked.Id) is { } fresh)
+        if (Picked is { } picked && !HasEdits && Users.FirstOrDefault(u => u.Id == picked.Id) is { } fresh)
         {
             Pick(fresh);
         }

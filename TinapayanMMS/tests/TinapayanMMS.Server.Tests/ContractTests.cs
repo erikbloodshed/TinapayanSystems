@@ -11,8 +11,11 @@ namespace TinapayanMMS.Server.Tests;
 /// </summary>
 public class ContractTests
 {
-    /// <summary>What UseCases holds that the screens never call: the request's user, which the server sets.</summary>
-    private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser)];
+    /// <summary>
+    /// What UseCases holds that the screens never call: the request's user, which the server sets, and the live changes'
+    /// two ends (docs/adr/0005), the server's feed and the app's notices.
+    /// </summary>
+    private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser), typeof(UseCases.Changes.IChangeFeed), typeof(UseCases.Changes.IChangeNotices)];
 
     private static IEnumerable<Type> UseCaseInterfaces =>
         typeof(UseCaseRegistration).Assembly.GetExportedTypes().Where(type => type.IsInterface && !NotUseCases.Contains(type));

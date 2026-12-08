@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Client;
+using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Tests.Common.Fixtures;
 
@@ -51,6 +52,9 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
         services.AddSingleton(new ServerConnection(
             new ServerOptions(new Uri("http://localhost")), session, _server!.GetTestServer().CreateHandler()));
         services.AddUseCaseClients();
+        var testServer = _server!.GetTestServer();
+        services.AddSingleton(provider => new ChangeFeedClient(
+            provider.GetRequiredService<ServerConnection>(), session, () => testServer.CreateHandler()));
         return services.BuildServiceProvider();
     }
 

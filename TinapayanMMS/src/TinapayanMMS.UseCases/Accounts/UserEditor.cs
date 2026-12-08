@@ -1,6 +1,7 @@
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Accounts;
 
@@ -15,7 +16,7 @@ public interface IUserEditor
 
 /// <inheritdoc cref="IUserEditor"/>
 internal sealed class UserEditor(
-    IUnitOfWork unitOfWork, IUserRepository users, ISessionRepository sessions, ICurrentUser current, TimeProvider clock) : IUserEditor
+    IUnitOfWork unitOfWork, IUserRepository users, ISessionRepository sessions, ICurrentUser current, TimeProvider clock, IChangeFeed changes) : IUserEditor
 {
     public async Task<IReadOnlyList<UserDetail>> ListAsync(CancellationToken cancellationToken)
     {
@@ -23,10 +24,10 @@ internal sealed class UserEditor(
         return [.. (await users.ListAsync(cancellationToken)).Select(Detail)];
     }
 
-    public Task<int> SaveAsync(UserSaveRequest request, CancellationToken cancellationToken)
+    public async Task<int> SaveAsync(UserSaveRequest request, CancellationToken cancellationToken)
     {
         AccessRules.EnsureAdministrator(current.User);
-        return unitOfWork.RunAsync(
+        var id = await unitOfWork.RunAsync(
             async () =>
             {
                 await users.LockUsersAsync(cancellationToken);
@@ -81,6 +82,8 @@ internal sealed class UserEditor(
                 return id;
             },
             cancellationToken);
+        changes.Published(ChangeArea.Users, id);
+        return id;
     }
 
     private static UserDetail Detail(User user) =>

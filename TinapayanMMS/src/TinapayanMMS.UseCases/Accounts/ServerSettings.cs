@@ -1,6 +1,7 @@
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Accounts;
 
@@ -30,7 +31,8 @@ internal sealed class ServerSettings(
     ISecuritySettingsRepository security,
     IDatabaseBackups backups,
     ICurrentUser current,
-    TimeProvider clock) : IServerSettings
+    TimeProvider clock,
+    IChangeFeed changes) : IServerSettings
 {
     public const int MaxSessionHours = 168;
 
@@ -45,6 +47,7 @@ internal sealed class ServerSettings(
     {
         AccessRules.EnsureAdministrator(current.User);
         await sessions.EndAsync(sessionId, clock.GetLocalNow().DateTime, cancellationToken);
+        changes.Published(ChangeArea.ServerSettings, sessionId);
     }
 
     public async Task<SecuritySettingsDetail> GetSecurityAsync(CancellationToken cancellationToken)
@@ -65,6 +68,7 @@ internal sealed class ServerSettings(
         await security.SaveAsync(
             new SecuritySettings { SessionHours = settings.SessionHours, AutoLockMinutes = settings.AutoLockMinutes },
             cancellationToken);
+        changes.Published(ChangeArea.ServerSettings, SecuritySettings.SingletonId);
     }
 
     public Task<IReadOnlyList<BackupFile>> ListBackupsAsync(CancellationToken cancellationToken)
@@ -76,6 +80,8 @@ internal sealed class ServerSettings(
     public async Task<string> BackUpNowAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureAdministrator(current.User);
-        return Path.GetFileName(await backups.BackUpAsync("manual", cancellationToken));
+        var file = Path.GetFileName(await backups.BackUpAsync("manual", cancellationToken));
+        changes.Published(ChangeArea.ServerSettings, 0);
+        return file;
     }
 }

@@ -75,4 +75,6 @@
 
 @code {
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Users];
 }

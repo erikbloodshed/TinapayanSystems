@@ -80,6 +80,10 @@ use case takes the same steps every time:
    trip in `Server.Tests` through the client (`WireTestBase`). `ContractTests` fails while an interface has no client or no
    implementation.
 
+**Live changes** (ADR 0005): a use case that changes something shared calls `IChangeFeed.Published(area, id)` once its
+transaction has committed. A page that shows that area lists it in `ReloadsOn` (`ScreenBase`), and loads again when any
+PC changes it. A form that's being typed into keeps what's typed: its Save is refused if the record changed meanwhile.
+
 A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleException` is 422, a `SavedSinceException`
 409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`
 reads them as it would in process.

@@ -9,6 +9,7 @@ using TinapayanMMS.Infrastructure;
 using TinapayanMMS.Infrastructure.Services;
 using TinapayanMMS.UseCases;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.Tests.Common.Fixtures;
 
@@ -78,6 +79,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
 
         services.AddSingleton<IDatabaseBackups>(new NoBackups());
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
+        services.AddSingleton<RecordedChanges>();
+        services.AddSingleton<IChangeFeed>(provider => provider.GetRequiredService<RecordedChanges>());
         return services.BuildServiceProvider();
     }
 

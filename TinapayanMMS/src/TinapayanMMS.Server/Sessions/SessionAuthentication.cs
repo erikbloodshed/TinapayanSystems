@@ -26,14 +26,18 @@ internal sealed class SessionAuthentication(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // A hub's WebSocket can't carry a header from every client: SignalR sends its token in the query instead.
         var header = Request.Headers.Authorization.ToString();
-        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim()
+            : Request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase) ? Request.Query["access_token"].ToString()
+            : string.Empty;
+        if (token.Length == 0)
         {
             return AuthenticateResult.NoResult();
         }
 
         var now = clock.GetLocalNow().DateTime;
-        var session = await sessions.FindRunningAsync(SessionTokens.HashOf(header["Bearer ".Length..].Trim()), now, Context.RequestAborted);
+        var session = await sessions.FindRunningAsync(SessionTokens.HashOf(token), now, Context.RequestAborted);
         if (session?.User is not { } user)
         {
             return AuthenticateResult.Fail("The session has ended.");
