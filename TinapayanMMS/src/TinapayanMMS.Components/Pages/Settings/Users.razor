@@ -1,0 +1,78 @@
+@inherits ScreenBase<UsersState>
+
+@* Settings → Users, an administrator's alone (docs/adr/0004): the users down the left, the one picked in a form beside
+   them, its rights an area to a row (View, Edit, and Approve where the area has an approval step). A user who has left is
+   made inactive: their sign-ins end, and what they did keeps their name. *@
+<div class="card-wrap">
+    <section class="card list-card users-list">
+        <div class="button-row">
+            <h2 class="section-header">Users</h2>
+            <span class="titlebar-fill"></span>
+            <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New User" />
+        </div>
+        <ul class="plain-list">
+            @foreach (var user in State!.Users)
+            {
+                <li @key="user.Id">
+                    <button type="button" class="list-pick @(State.Picked?.Id == user.Id ? "active" : null)" @onclick="() => State.Pick(user)">
+                        <span>@user.FullName</span>
+                        <span class="caption">@user.UserName@(user.IsAdministrator ? " · administrator" : null)@(user.IsActive ? null : " · inactive")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card fixed-card users-form" @key="State!.Picked?.Id">
+        <h2 class="section-header">@(State!.Picked is null ? "New User" : State.Picked.FullName)</h2>
+        <FormRow Label="User Name" For="user-name">
+            <TextField ID="user-name" Value="@State!.UserName" ValueChanged="v => State!.UserName = v" />
+        </FormRow>
+        <FormRow Label="Full Name" For="full-name">
+            <TextField ID="full-name" Value="@State!.FullName" ValueChanged="v => State!.FullName = v" />
+        </FormRow>
+        <FormRow Label="@(State!.Picked is null ? "Password" : "New Password")" For="user-password">
+            <TextField ID="user-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => State!.NewPassword = v"
+                       Tooltip="@(State!.Picked is null ? "The password they sign in with" : "Leave it empty to keep their password")" />
+        </FormRow>
+        <FormRow Label="Administrator">
+            <SfCheckBox @bind-Checked="State!.IsAdministrator" Label="Every right, and Users" />
+        </FormRow>
+        <FormRow Label="Active">
+            <SfCheckBox @bind-Checked="State!.IsActive" Label="Can sign in" />
+        </FormRow>
+
+        @if (!State!.IsAdministrator)
+        {
+            <table class="sheet-table rights-table">
+                <thead>
+                    <tr><th>Area</th><th>View</th><th>Edit</th><th>Approve</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var right in State!.Rights)
+                    {
+                        <tr @key="right.Area">
+                            <td>@right.Name</td>
+                            <td><SfCheckBox @bind-Checked="right.CanView" /></td>
+                            <td><SfCheckBox @bind-Checked="right.CanEdit" /></td>
+                            <td>
+                                @if (right.HasApproval)
+                                {
+                                    <SfCheckBox @bind-Checked="right.CanApprove" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+}

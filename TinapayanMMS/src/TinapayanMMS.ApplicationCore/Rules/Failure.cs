@@ -55,6 +55,11 @@ public readonly record struct Failure(string Text, bool IsRejection)
     {
         BusinessRuleException rule => new(rule.Message, IsRejection: true),
 
+        // MMS Server's answers that aren't a rule's (docs/adr/0002): its own words, which say what to do.
+        NotSignedInException ended => new(ended.Message, IsRejection: true),
+        ServerUnreachableException unreachable => new(unreachable.Message, IsRejection: false),
+        UntrustedServerException untrusted => new(untrusted.Message, IsRejection: true),
+
         // Since Npgsql 11 a deadlock or serialization failure in SaveChanges comes as a concurrency exception, even
         // inside our own transaction (only one raised by CommitAsync doesn't), with the server's error inside it.
         { InnerException: DbException { SqlState: not null } server } when Is(exception, ConcurrencyException) => Of(server),

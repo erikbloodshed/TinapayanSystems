@@ -1,0 +1,74 @@
+@using System.Globalization
+@inherits ScreenBase<ServerState>
+
+@* Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where, how long a sign-in lasts and
+   when an idle window locks, and the server's backups. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Signed In</h2>
+        <p class="caption">Who is signed in to MMS Server at @State!.ServerName, and on which PC. Ending a sign-in locks that window at its next step.</p>
+        <table class="sheet-table">
+            <thead><tr><th>User</th><th>PC</th><th>Since</th><th>Last Seen</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var session in State!.Sessions)
+                {
+                    <tr @key="session.Id">
+                        <td>@session.FullName</td>
+                        <td>@session.PcName</td>
+                        <td>@session.StartedAt.ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td>@session.LastSeenAt.ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td>
+                            @if (session.IsYours)
+                            {
+                                <span class="caption">This window</span>
+                            }
+                            else
+                            {
+                                <ActionButton Label="End" Flat="true" OnClick="() => State!.EndSessionAsync(session)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Signing In</h2>
+        <FormRow Label="Sign-In Hours" For="session-hours">
+            <NumberField ID="session-hours" TValue="int" Format="N0" Min="1" Max="168" @bind-Value="State!.SessionHours" CssClass="field-narrow" />
+        </FormRow>
+        <FormRow Label="Lock After (Minutes)" For="auto-lock-minutes">
+            <NumberField ID="auto-lock-minutes" TValue="int" Format="N0" Min="0" Max="240" @bind-Value="State!.AutoLockMinutes" CssClass="field-narrow"
+                         Tooltip="Minutes without a key, click or scroll before a window locks itself; 0 for never" />
+        </FormRow>
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.SaveSecurityCommand" Icon="AppIcon.Save" Label="Save" />
+        </div>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Backups</h2>
+        <p class="caption">MMS Server backs the database up before every update, and when you ask. They're kept on the server's PC.</p>
+        <div class="button-row">
+            <CommandButton Command="State!.BackUpCommand" Icon="AppIcon.Download" Label="Back Up Now" />
+        </div>
+        <table class="sheet-table form-extra">
+            <thead><tr><th>File</th><th>Taken</th><th>Size (MB)</th></tr></thead>
+            <tbody>
+                @foreach (var backup in State!.Backups)
+                {
+                    <tr @key="backup.Name">
+                        <td>@backup.Name</td>
+                        <td>@backup.TakenAt.ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td class="number">@((backup.Bytes / 1_048_576m).ToString("N1", CultureInfo.CurrentCulture))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+}

@@ -1385,3 +1385,57 @@ input.e-input {
     max-height: 240px;
     overflow-y: auto;
 }
+
+/* The sign-in page's server fingerprint (Layout/SignInScreen, docs/adr/0003): set apart to be read pair by pair against
+   the one Setup-Server.ps1 printed. */
+.sign-in-fingerprint {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    word-break: break-all;
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 8px;
+    margin: 8px 0;
+}
+
+/* A list of records to pick from, one button a row (Settings → Users). */
+.plain-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.list-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--heading-foreground);
+}
+
+.list-pick:hover {
+    background: var(--card-border);
+}
+
+.list-pick.active {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+}
+
+.users-list {
+    min-width: 260px;
+    max-width: 320px;
+}
+
+.rights-table td:not(:first-child),
+.rights-table th:not(:first-child) {
+    text-align: center;
+    width: 72px;
+}

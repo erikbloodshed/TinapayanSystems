@@ -1,10 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The fixtures the test projects share. A plain library, not a test project: its name doesn't end in .Tests, so
-       tests/Directory.Build.props doesn't make it a test executable. -->
+  <!-- The fixtures the test projects share: the test databases, and the use cases run in process as a test user. A plain
+       library, not a test project: its name doesn't end in .Tests. Each test project defines its own DatabaseFixture (its
+       own database) and DatabaseCollection. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Respawn" />
     <PackageReference Include="TUnit.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanMMS.Infrastructure\TinapayanMMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanMMS.UseCases\TinapayanMMS.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DatabaseFixtureBase reads the server's connection string from it, for the host and role; the database is the test's. -->
+    <Content Include="..\..\src\TinapayanMMS.Server\server.json" Link="server.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

@@ -1,0 +1,34 @@
+using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.Client.Accounts;
+using TinapayanMMS.Client.Connection;
+using TinapayanMMS.UseCases.Accounts;
+
+namespace TinapayanMMS.Client;
+
+/// <summary>
+/// The use cases as the app reaches them (docs/adr/0002): each interface the screens hold, over HTTPS to MMS Server. One
+/// connection and one session for the process, so the page loading again keeps the sign-in.
+/// </summary>
+public static class ClientRegistration
+{
+    public static IServiceCollection AddTinapayanMMSClient(this IServiceCollection services, ServerOptions options)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton<SessionToken>();
+        services.AddSingleton<IServerTrust, ViewStateServerTrust>();
+        services.AddSingleton(provider => new ServerConnection(
+            options, provider.GetRequiredService<IServerTrust>(), provider.GetRequiredService<SessionToken>()));
+        AddUseCaseClients(services);
+        return services;
+    }
+
+    /// <summary>The use cases' clients alone, over a connection registered already: the tests' in-memory server's.</summary>
+    public static IServiceCollection AddUseCaseClients(this IServiceCollection services)
+    {
+        services.AddSingleton<ISignIn, SignInClient>();
+        services.AddSingleton<IMyAccount, MyAccountClient>();
+        services.AddSingleton<IUserEditor, UserEditorClient>();
+        services.AddSingleton<IServerSettings, ServerSettingsClient>();
+        return services;
+    }
+}

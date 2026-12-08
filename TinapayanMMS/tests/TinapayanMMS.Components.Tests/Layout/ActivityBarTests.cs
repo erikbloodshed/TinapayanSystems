@@ -70,4 +70,16 @@ public class ActivityBarTests
 
         bar.Find(".activity-bar-host").HasAttribute("inert").Should().BeTrue();
     }
+
+    [Test]
+    public async Task A_user_sees_only_the_screens_their_rights_let_them_see()
+    {
+        await using var context = AppServices.NewContext().SignedInAs(new TinapayanMMS.UseCases.Accounts.SignedInUser(
+            2, "line", "Line Lead", false,
+            [new(TinapayanMMS.Domain.Enums.AccessArea.Requisitions, true, true, false), new(TinapayanMMS.Domain.Enums.AccessArea.Items, true, false, false)]));
+
+        var bar = context.Render<ActivityBar>();
+
+        bar.FindAll(".activity-item").Select(link => link.GetAttribute("aria-label")).Should().Equal("Items", "Requisitions", "Settings");
+    }
 }

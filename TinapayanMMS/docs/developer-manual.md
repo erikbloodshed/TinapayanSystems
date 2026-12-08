@@ -63,7 +63,28 @@ The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Arc
 and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"
 and "The UI layer" sections describe it as it is here.
 
-## 5. Conventions
+## 5. Client and server
+
+The screens hold use-case interfaces (`I*Queries`, `I*Editor`) and never know where they run (ADR 0002, ADR 0010). Adding a
+use case takes the same steps every time:
+
+1. **The contract**, in `src/TinapayanMMS.UseCases/<Area>/`: the interface and its request and result records, public.
+   List every record it takes or gives in `WireJson` (`src/TinapayanMMS.UseCases/Wire/WireJson.cs`).
+2. **The implementation**, in the same folder, `internal sealed`, checking the rights against `ICurrentUser` (`AccessRules`)
+   and running its writes in `IUnitOfWork.RunAsync`. Register it in `UseCaseRegistration.AddTinapayanMMSUseCases`.
+3. **The endpoint**, in `src/TinapayanMMS.Server/Endpoints/<Area>Endpoints.cs`: thin, the use case doing the work, under
+   `RequireAuthorization()`. Map it in `ServerHost.Build`.
+4. **The client**, in `src/TinapayanMMS.Client/<Area>/`: the interface over `ServerConnection`, registered in
+   `ClientRegistration.AddUseCaseClients`.
+5. **The tests**: the rules and the use case in `UseCases.Tests`, on its database as a test user (`UseCasesAs`), and its round
+   trip in `Server.Tests` through the client (`WireTestBase`). `ContractTests` fails while an interface has no client or no
+   implementation.
+
+A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleException` is 422, a `SavedSinceException`
+409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`
+reads them as it would in process.
+
+## 6. Conventions
 
 PLAN.md's Conventions section has them all. The ones most often missed: one folder is one namespace; quantities are
 `decimal`, never from a `double`; every rounding names its `MidpointRounding`; migrations come only from

@@ -45,8 +45,16 @@ ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0
 - A use case publishes each change it commits (`IChangeFeed.Published(area, id)`); the server's feed sends it to every
   signed-in connection to `ChangesHub` as `Changed(area, id)`. It never sends the record.
 
+## Its two commands
+
+- `TinapayanMMS.Server.exe --fingerprint` prints the certificate's fingerprint, making the certificate first if there's
+  none, and stops.
+- `TinapayanMMS.Server.exe --reset-password <user>` gives the user the password on its standard input's first line, makes
+  them active again and ends their sign-ins (`Reset-Password.ps1`).
+
 ## Setting it up
 
 `Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms` role and
-database, the service's `pgpass.conf`, the certificate and its fingerprint, the firewall rule for port 5292 on the local
+database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the
+installed `server.json`), the certificate and its fingerprint, the firewall rule for port 5292 on the local
 subnet, and the service itself. The MSI's Server feature does the same on an install.

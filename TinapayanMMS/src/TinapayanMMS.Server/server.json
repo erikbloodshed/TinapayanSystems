@@ -1,9 +1,19 @@
 {
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Database=tinapayanmms;Username=tinapayanmms"
+  },
   "Kestrel": {
     "Endpoints": {
       "Https": {
         "Url": "https://*:5292"
       }
+    }
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.EntityFrameworkCore": "Warning"
     }
   }
 }

@@ -46,6 +46,8 @@ Minimize, Maximize, Close.
 
 ## Gotchas
 
-- **It starts signed in** in a Debug build with `TINAPAYANMMS_SIGNED_IN=1`, which `launch` sets.
+- **It signs in as a test user** of the server it talks to when `TINAPAYANMMS_CHECK_USER` and `TINAPAYANMMS_CHECK_PASSWORD`
+  are set (a Debug build only); otherwise it opens on the sign-in panel. Run MMS Server against a scratch database
+  (`ConnectionStrings__Default`) for a check that writes.
 - **The page's shot leaves out the window's frame and its title bar's caption**; `window` captures them.
 - **A minimized window doesn't draw**: clicks and shots time out, though `eval` still works.

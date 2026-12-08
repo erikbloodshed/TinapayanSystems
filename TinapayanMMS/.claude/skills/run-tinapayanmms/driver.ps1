@@ -24,8 +24,9 @@
 
     TINAPAYANMMS_EXE, when set, is the copy to drive (a trial install, say) in place of the Debug build.
 
-    A check starts signed in, with no auto-lock (TINAPAYANMMS_SIGNED_IN, which only a Debug build honours): it can't know
-    the user's password. TINAPAYANMMS_SIGN_IN=1 starts it at the sign-in panel instead, to check that; a Release copy
+    A check signs in as TINAPAYANMMS_CHECK_USER with TINAPAYANMMS_CHECK_PASSWORD, a scratch server's test user (passed on as
+    TINAPAYANMMS_SIGN_IN_AS, which only a Debug build honours), with no auto-lock. Without them it starts at the sign-in
+    panel, as TINAPAYANMMS_SIGN_IN=1 also asks; a Release copy
     (TINAPAYANMMS_EXE) always starts there.
 #>
 param(
@@ -95,7 +96,8 @@ switch ($Command) {
             if (-not (Test-Path $exe)) { throw "Not built: dotnet build src/TinapayanMMS.Maui ($exe)" }
             if (Test-Debugging) { throw "Port $port is taken by another web view: close it first." }
             $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port"
-            $env:TINAPAYANMMS_SIGNED_IN = if ($env:TINAPAYANMMS_SIGN_IN -eq '1') { '' } else { '1' }
+            $env:TINAPAYANMMS_SIGN_IN_AS = if ($env:TINAPAYANMMS_SIGN_IN -eq '1') { '' } else { $env:TINAPAYANMMS_CHECK_USER }
+            $env:TINAPAYANMMS_SIGN_IN_PASSWORD = $env:TINAPAYANMMS_CHECK_PASSWORD
             Start-Process -FilePath $exe | Out-Null
             $deadline = (Get-Date).AddSeconds(60)
             while (-not (Test-Debugging)) {

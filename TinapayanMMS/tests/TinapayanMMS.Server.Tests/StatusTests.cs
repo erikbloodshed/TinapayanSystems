@@ -1,6 +1,4 @@
-using System.Net.Http.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using TinapayanMMS.UseCases.Status;
 
@@ -12,7 +10,11 @@ public class StatusTests
     [Test]
     public async Task Status_names_the_app_and_the_wires_version()
     {
-        await using var app = ServerHost.Build([], builder => builder.WebHost.UseTestServer());
+        await using var app = ServerHost.Build([], builder =>
+        {
+            builder.WebHost.UseTestServer();
+            builder.Configuration["ConnectionStrings:Default"] = "Host=localhost;Database=unused;Username=unused";
+        });
         await app.StartAsync(TestContext.Current!.Execution.CancellationToken);
         using var client = app.GetTestClient();
 

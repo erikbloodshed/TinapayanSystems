@@ -25,7 +25,7 @@ public enum SettingsSection
 public sealed class SettingsSections
 {
     /// <summary>The tab Settings opens on when nothing asks for another: the first SettingsDialog lists.</summary>
-    public static SettingsSection FirstSection { get; set; } = SettingsSection.Keyboard;
+    public static SettingsSection FirstSection { get; set; } = SettingsSection.MyAccount;
 
     private readonly List<Follower> _followers = [];
 

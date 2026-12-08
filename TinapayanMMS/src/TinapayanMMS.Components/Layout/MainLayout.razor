@@ -10,6 +10,8 @@
 @inject SettingsSections Settings
 @inject Confirmations Confirmations
 @inject Prompts Prompts
+@inject IServerLink Server
+@inject SignInState SignIn
 
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
@@ -83,6 +85,8 @@
         Status.Changed += OnStatusChanged;
         Settings.Changed += OnStatusChanged;
         Lock.Changed += OnLockChanged;
+        Server.SessionEnded += OnSessionEnded;
+        SignIn.SwitchedUser += OnSwitchedUser;
 
         // No move to another address while locked: Back, Forward, a mouse's back button, a link.
         _navigationGuard = Navigation.RegisterLocationChangingHandler(context =>
@@ -148,6 +152,13 @@
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
 
+    // MMS Server ended the sign-in (its time was up, or an administrator ended it): the window locks over the work, and
+    // the same user's password, or another user, opens it again (docs/adr/0004).
+    private void OnSessionEnded() => Lock.Lock();
+
+    // Another user signed in over the locked window: every screen is built afresh for them.
+    private void OnSwitchedUser() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
+
     // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
     // first screen: Settings was open over another one, whose address may name a record the restored data doesn't have.
     private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
@@ -161,6 +172,8 @@
         Status.Changed -= OnStatusChanged;
         Settings.Changed -= OnStatusChanged;
         Lock.Changed -= OnLockChanged;
+        Server.SessionEnded -= OnSessionEnded;
+        SignIn.SwitchedUser -= OnSwitchedUser;
         _navigationGuard?.Dispose();
         await _activity.StopAsync();
         _self?.Dispose();

@@ -1,13 +1,34 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Hosting.WindowsServices;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Infrastructure;
+using TinapayanMMS.Infrastructure.Services;
+using TinapayanMMS.Server.Certificates;
 using TinapayanMMS.Server.Endpoints;
+using TinapayanMMS.Server.Errors;
+using TinapayanMMS.Server.Sessions;
+using TinapayanMMS.UseCases;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server;
 
 /// <summary>
-/// MMS Server's host (docs/adr/0002): the services and endpoints, built the same way by Program and by the tests'
-/// in-memory server (Server.Tests). Run as a Windows service once installed, as a console app in development.
+/// MMS Server's host (docs/adr/0002, docs/plan/server.md): the database and the use cases behind HTTPS endpoints, each
+/// request's session, and the failures as status codes. Built the same way by Program and by the tests' in-memory server
+/// (Server.Tests). Run as a Windows service once installed, as a console app in development.
 /// </summary>
 public static class ServerHost
 {
+    /// <summary>Where the server keeps its certificate and log: ProgramData's for the service, the developer's own otherwise.</summary>
+    public static string DataFolder(IConfiguration configuration) =>
+        configuration["Server:DataFolder"]
+        ?? (WindowsServiceHelpers.IsWindowsService()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TinapayanMMS", "Server-dev"));
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -16,11 +37,52 @@ public static class ServerHost
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.Configuration.AddJsonFile("server.json", optional: true);
+
+        // The PC's own settings, which Setup-Server.ps1 writes beside the certificate: the database's connection, with the
+        // service's own password file.
+        builder.Configuration.AddJsonFile(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server", "server.json"),
+            optional: true);
+
+        // What a run sets for itself (ConnectionStrings__Default, --Server:DataFolder) wins over both files.
+        builder.Configuration.AddEnvironmentVariables();
+        builder.Configuration.AddCommandLine(args);
         builder.Host.UseWindowsService(options => options.ServiceName = "TinapayanMMSServer");
+
+        // The tests' in-memory server sets its own database and folders before anything reads them.
         configure?.Invoke(builder);
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(https =>
+            https.ServerCertificate = ServerCertificate.LoadOrCreate(DataFolder(builder.Configuration))));
+
+        var services = builder.Services;
+        services.ConfigureHttpJsonOptions(json => json.SerializerOptions.TypeInfoResolverChain.Insert(0, WireJson.Default));
+        services.AddHttpContextAccessor();
+        services.AddTinapayanMMSDatabase(builder.Configuration);
+        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+            provider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanMMSDbContext>>(),
+            builder.Configuration["Backups:Folder"] ?? DatabaseBackups.DefaultFolder,
+            builder.Configuration["Backups:ToolsFolder"]));
+        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        services.AddTinapayanMMSUseCases();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddAuthentication(SessionAuthentication.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, null);
+        services.AddAuthorization();
 
         var app = builder.Build();
+        app.UseApiErrors();
+        app.UseStatusCodePages(async status =>
+        {
+            if (status.HttpContext.Response.StatusCode == StatusCodes.Status401Unauthorized)
+            {
+                await ApiErrors.WriteAsync(status.HttpContext, StatusCodes.Status401Unauthorized, new ApiError(NotSignedInException.EndedText, ApiErrorKind.NotSignedIn));
+            }
+        });
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapStatus();
+        app.MapAccounts();
+        app.MapServerSettings();
         return app;
     }
 }

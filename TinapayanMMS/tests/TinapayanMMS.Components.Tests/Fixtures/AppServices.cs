@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.Blazor;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Components.Shared;
+using TinapayanMMS.Presentation.App;
+using TinapayanMMS.UseCases.Accounts;
 
 namespace TinapayanMMS.Components.Tests.Fixtures;
 
@@ -29,6 +31,8 @@ public static class AppServices
         // The Windows user's view state is a file in their app data folder: the tests keep theirs in memory.
         context.Services.AddSingleton<IViewStateStore>(new InMemoryViewStateStore());
 
+        // An administrator signed in, so every screen shows; a test of rights signs in someone else (SignedInAs).
+        context.Services.AddSingleton(SignedIn(Administrator));
         context.Services.AddSingleton<FakeAppWindow>();
         context.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<FakeAppWindow>());
         return context;
@@ -39,6 +43,22 @@ public static class AppServices
     /// to tell a static page from an interactive one. Once the test's services are all added, since asking for the
     /// renderer builds them, and none can be added after.
     /// </summary>
+    public static readonly SignedInUser Administrator = new(1, "admin", "Admin (test)", true, []);
+
+    /// <summary>Signs <paramref name="user"/> in, in place of the administrator the context starts with.</summary>
+    public static BunitContext SignedInAs(this BunitContext context, SignedInUser user)
+    {
+        context.Services.GetRequiredService<CurrentUserState>().Set(user);
+        return context;
+    }
+
+    private static CurrentUserState SignedIn(SignedInUser user)
+    {
+        var current = new CurrentUserState();
+        current.Set(user);
+        return current;
+    }
+
     public static BunitContext RenderingAsTheWebView(this BunitContext context)
     {
         context.Renderer.SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("WebView", isInteractive: true));

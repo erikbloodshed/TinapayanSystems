@@ -13,9 +13,11 @@
   <Folder Name="/tests/">
     <Project Path="tests/TinapayanMMS.ApplicationCore.Tests/TinapayanMMS.ApplicationCore.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Components.Tests/TinapayanMMS.Components.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Infrastructure.Tests/TinapayanMMS.Infrastructure.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.PageScripts.Tests/TinapayanMMS.PageScripts.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Presentation.Tests/TinapayanMMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Server.Tests/TinapayanMMS.Server.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Tests.Common/TinapayanMMS.Tests.Common.csproj" />
+    <Project Path="tests/TinapayanMMS.UseCases.Tests/TinapayanMMS.UseCases.Tests.csproj" />
   </Folder>
 </Solution>

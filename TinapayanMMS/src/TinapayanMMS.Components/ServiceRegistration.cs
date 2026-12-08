@@ -1,4 +1,6 @@
 using Serilog;
+using TinapayanMMS.Client;
+using TinapayanMMS.Client.Connection;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Client.ViewState;
 using TinapayanMMS.Components.Shared;
@@ -24,6 +26,16 @@ public static class ServiceRegistration
         services.AddSingleton<IViewStateStore>(new JsonViewStateStore(viewStateFile));
         services.AddSingleton(Log.Logger);
 
+        // The use cases over HTTPS to MMS Server (docs/adr/0002), at the address the install set, its certificate pinned
+        // (docs/adr/0003): one connection and one sign-in for the process.
+        services.AddTinapayanMMSClient(ServerOptionsOf(configuration));
+        services.AddSingleton<IServerLink, ServerLink>();
+        services.AddSingleton<CurrentUserState>();
+        services.AddScoped<SignInState>();
+        services.AddScoped<MyAccountState>();
+        services.AddScoped<UsersState>();
+        services.AddScoped<ServerState>();
+
         services.AddScoped<MainWindowState>();
 
         // Whether the window is locked, one for the process, so the page loading again keeps it.
@@ -46,4 +58,8 @@ public static class ServiceRegistration
 
         return services;
     }
+
+    /// <summary>The server the app talks to: Server:Address and Server:Fingerprint, from installation.ini or appsettings.json.</summary>
+    public static ServerOptions ServerOptionsOf(IConfiguration configuration) =>
+        new(new Uri(configuration["Server:Address"] ?? ServerOptions.DefaultAddress), configuration["Server:Fingerprint"]);
 }

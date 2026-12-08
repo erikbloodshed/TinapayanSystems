@@ -1,0 +1,103 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Infrastructure;
+using TinapayanMMS.Infrastructure.Services;
+using TinapayanMMS.UseCases;
+using TinapayanMMS.UseCases.Accounts;
+
+namespace TinapayanMMS.Tests.Common.Fixtures;
+
+/// <summary>
+/// A test on the project's own database (tests/CLAUDE.md): reset before each test, with ways to reach it the app's own way.
+/// Each concrete class carries [NotInParallel(DatabaseCollection.Name)] and a keyed [ClassDataSource&lt;DatabaseFixture&gt;].
+/// </summary>
+public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
+{
+    /// <summary>The password every test user is given.</summary>
+    public const string TestPassword = "correct horse";
+
+    protected static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
+    protected string ConnectionString => fixture.ConnectionString;
+
+    [Before(Test)]
+    public Task ResetDatabaseAsync() => fixture.ResetAsync();
+
+    protected TinapayanMMSDbContext CreateDbContext() => new(TinapayanMMSDbContext.CreateOptions(fixture.ConnectionString));
+
+    protected IDbContextFactory<TinapayanMMSDbContext> CreateDbContextFactory(TimeProvider? clock = null) =>
+        new SharedTransactionDbContextFactory(fixture.ConnectionString, clock);
+
+    protected IUnitOfWork CreateUnitOfWork() => new SharedTransactionDbContextFactory(fixture.ConnectionString);
+
+    /// <summary>A user saved straight to the database, with <see cref="TestPassword"/> and the rights given.</summary>
+    protected async Task<User> SeedUserAsync(string userName, bool isAdministrator = false, bool isActive = true, params UserAccessRight[] rights)
+    {
+        var (hash, salt, iterations) = PasswordRules.Hash(TestPassword);
+        var user = new User
+        {
+            UserName = userName,
+            FullName = $"{userName} (test)",
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            PasswordIterations = iterations,
+            IsAdministrator = isAdministrator,
+            IsActive = isActive,
+            Rights = AccessRules.Normalize(rights),
+        };
+        await using var dbContext = CreateDbContext();
+        dbContext.Users.Add(user);
+        await dbContext.SaveChangesAsync(Cancellation);
+        return user;
+    }
+
+    protected static UserAccessRight Right(AccessArea area, bool view = true, bool edit = false, bool approve = false) =>
+        new() { Area = area, CanView = view, CanEdit = edit, CanApprove = approve };
+
+    /// <summary>
+    /// The use cases run in process, as MMS Server runs them, as <paramref name="user"/> (none: no one is signed in), with
+    /// the changes they publish recorded.
+    /// </summary>
+    protected ServiceProvider UseCasesAs(User? user, TimeProvider? clock = null)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = fixture.ConnectionString })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddTinapayanMMSDatabase(configuration, clock);
+        services.AddTinapayanMMSUseCases();
+        if (clock is not null)
+        {
+            services.AddSingleton(clock);
+        }
+
+        services.AddSingleton<IDatabaseBackups>(new NoBackups());
+        services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>A use case of <paramref name="provider"/>, in a scope of its own, as a request is.</summary>
+    protected static T UseCase<T>(ServiceProvider provider)
+        where T : notnull => provider.CreateScope().ServiceProvider.GetRequiredService<T>();
+
+    private sealed class TestCurrentUser(User? user) : ICurrentUser
+    {
+        public User User => user ?? throw new NotSignedInException();
+
+        public long SessionId => 0;
+    }
+
+    private sealed class NoBackups : IDatabaseBackups
+    {
+        public string Folder => Path.GetTempPath();
+
+        public Task<string> BackUpAsync(string reason, CancellationToken cancellationToken) => Task.FromResult(Path.Combine(Folder, reason + ".backup"));
+
+        public IReadOnlyList<BackupFile> List() => [];
+    }
+}

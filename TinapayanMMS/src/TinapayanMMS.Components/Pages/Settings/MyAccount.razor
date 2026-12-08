@@ -1,0 +1,57 @@
+@using TinapayanMMS.ApplicationCore.Rules
+@inherits ScreenBase<MyAccountState>
+
+@* Settings → My Account (docs/adr/0004): who is signed in, and their own password. The password boxes are cleared after
+   each try, so they're drawn afresh then. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">My Account</h2>
+        <p class="caption">Signed in as <strong>@State!.FullName</strong> (@State!.UserName)@(State!.IsAdministrator ? ", an administrator" : null).</p>
+        <h3 class="subsection-header">Change My Password</h3>
+        <p class="caption">Type your current password, then the new one twice. At least @PasswordRules.MinLength characters.</p>
+        <div @key="_attempt">
+            <FormRow Label="Current Password" For="current-password">
+                <TextField ID="current-password" Password="true" Value="@State!.CurrentPassword" ValueChanged="v => Typed(() => State!.CurrentPassword = v)" />
+            </FormRow>
+            <FormRow Label="New Password" For="new-password">
+                <TextField ID="new-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => Typed(() => State!.NewPassword = v)" />
+            </FormRow>
+            <FormRow Label="Type It Again" For="password-confirmation">
+                <TextField ID="password-confirmation" Password="true" Value="@State!.Confirmation" ValueChanged="v => Typed(() => State!.Confirmation = v)"
+                           OnEnter="ChangePasswordAsync" />
+            </FormRow>
+        </div>
+        <div class="button-row form-extra">
+            <ActionButton Label="Change Password" Icon="AppIcon.Lock" Primary="true" OnClick="ChangePasswordAsync" Disabled="_busy" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private bool _busy;
+    private int _attempt;
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    private async Task ChangePasswordAsync()
+    {
+        _busy = true;
+        try
+        {
+            await State!.ChangePasswordCommand.ExecuteAsync();
+        }
+        finally
+        {
+            _busy = false;
+            _attempt++;
+        }
+    }
+
+    private void Typed(Action set)
+    {
+        if (!_busy)
+        {
+            set();
+        }
+    }
+}

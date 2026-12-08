@@ -1,0 +1,204 @@
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Accounts;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanMMS.Presentation.Settings;
+
+/// <summary>One area's rights on the Users tab: its boxes, View, Edit and Approve.</summary>
+public sealed class AreaRightRow(AccessArea area) : ObservableState
+{
+    public AccessArea Area { get; } = area;
+
+    public string Name { get; } = AccessRules.NameOf(area);
+
+    /// <summary>Whether the area has an approval step: only then does its Approve box show.</summary>
+    public bool HasApproval { get; } = AccessRules.HasApproval(area);
+
+    private bool _canView;
+
+    public bool CanView
+    {
+        get => _canView;
+        set
+        {
+            RaiseAndSetIfChanged(ref _canView, value);
+            if (!value)
+            {
+                CanEdit = false;
+                CanApprove = false;
+            }
+        }
+    }
+
+    private bool _canEdit;
+
+    /// <summary>Ticking Edit ticks View: one can't change what one can't see.</summary>
+    public bool CanEdit
+    {
+        get => _canEdit;
+        set
+        {
+            RaiseAndSetIfChanged(ref _canEdit, value);
+            if (value)
+            {
+                CanView = true;
+            }
+        }
+    }
+
+    private bool _canApprove;
+
+    public bool CanApprove
+    {
+        get => _canApprove;
+        set
+        {
+            RaiseAndSetIfChanged(ref _canApprove, value && HasApproval);
+            if (value && HasApproval)
+            {
+                CanView = true;
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Settings → Users, an administrator's alone (docs/adr/0004): the users down the left, the one picked in a form beside
+/// them with its rights per area, saved as a whole. A user who has left is made inactive, never deleted.
+/// </summary>
+public sealed class UsersState : ScreenState
+{
+    private readonly IUserEditor _editor;
+
+    public UsersState(IUserEditor editor, ILogger logger)
+        : base(logger)
+    {
+        _editor = editor;
+        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
+        NewCommand = ScreenCommand.Of(StartNew);
+        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync));
+        Rights = [.. Enum.GetValues<AccessArea>().Select(area => new AreaRightRow(area))];
+    }
+
+    public ScreenCommand LoadCommand { get; }
+
+    public ScreenCommand NewCommand { get; }
+
+    public ScreenCommand SaveCommand { get; }
+
+    private IReadOnlyList<UserDetail> _users = [];
+
+    public IReadOnlyList<UserDetail> Users
+    {
+        get => _users;
+        private set => RaiseAndSetIfChanged(ref _users, value);
+    }
+
+    /// <summary>The form's rights, one row per area.</summary>
+    public IReadOnlyList<AreaRightRow> Rights { get; }
+
+    private UserDetail? _picked;
+
+    /// <summary>The user the form shows; null for a new one.</summary>
+    public UserDetail? Picked
+    {
+        get => _picked;
+        private set => RaiseAndSetIfChanged(ref _picked, value);
+    }
+
+    private string _userName = string.Empty;
+
+    public string UserName
+    {
+        get => _userName;
+        set => RaiseAndSetIfChanged(ref _userName, value ?? string.Empty);
+    }
+
+    private string _fullName = string.Empty;
+
+    public string FullName
+    {
+        get => _fullName;
+        set => RaiseAndSetIfChanged(ref _fullName, value ?? string.Empty);
+    }
+
+    private bool _isAdministrator;
+
+    public bool IsAdministrator
+    {
+        get => _isAdministrator;
+        set => RaiseAndSetIfChanged(ref _isAdministrator, value);
+    }
+
+    private bool _isActive = true;
+
+    public bool IsActive
+    {
+        get => _isActive;
+        set => RaiseAndSetIfChanged(ref _isActive, value);
+    }
+
+    private string _newPassword = string.Empty;
+
+    /// <summary>A new user's password, or an existing one's new password; left empty, theirs stays.</summary>
+    public string NewPassword
+    {
+        get => _newPassword;
+        set => RaiseAndSetIfChanged(ref _newPassword, value ?? string.Empty);
+    }
+
+    public void Pick(UserDetail user)
+    {
+        Picked = user;
+        UserName = user.UserName;
+        FullName = user.FullName;
+        IsAdministrator = user.IsAdministrator;
+        IsActive = user.IsActive;
+        NewPassword = string.Empty;
+        foreach (var row in Rights)
+        {
+            var right = user.Rights.FirstOrDefault(r => r.Area == row.Area);
+            row.CanView = right?.CanView ?? false;
+            row.CanEdit = right?.CanEdit ?? false;
+            row.CanApprove = right?.CanApprove ?? false;
+        }
+    }
+
+    private void StartNew()
+    {
+        Picked = null;
+        UserName = string.Empty;
+        FullName = string.Empty;
+        IsAdministrator = false;
+        IsActive = true;
+        NewPassword = string.Empty;
+        foreach (var row in Rights)
+        {
+            row.CanView = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        Users = await _editor.ListAsync(CancellationToken.None);
+        if (Picked is { } picked && Users.FirstOrDefault(u => u.Id == picked.Id) is { } fresh)
+        {
+            Pick(fresh);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var request = new UserSaveRequest(
+            Picked?.Id ?? 0, UserName, FullName, IsAdministrator, IsActive,
+            [.. Rights.Where(r => r.CanView).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove))],
+            NewPassword.Length == 0 ? null : NewPassword,
+            Picked is { } picked ? SavedVersionRules.OpenedAs(picked.UpdatedAt) : null);
+        var id = await _editor.SaveAsync(request, CancellationToken.None);
+        Users = await _editor.ListAsync(CancellationToken.None);
+        Pick(Users.Single(u => u.Id == id));
+        SuccessMessage = $"{UserName} is saved.";
+    }
+}

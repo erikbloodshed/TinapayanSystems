@@ -31,11 +31,19 @@ dotnet run --project src/TinapayanMMS.Maui                                      
 dotnet ef migrations add <Name>                                                   # from any folder: .config/dotnet-ef.json names Infrastructure
 dotnet ef migrations has-pending-model-changes
 dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanMMS.Infrastructure.CompiledModels
+pwsh -File scripts/Setup-Database.ps1                                           # a new PC: MMS's role and this user's pgpass.conf (-Backup <file> restores one)
+pwsh -File scripts/Setup-Server.ps1                                             # as an administrator: MMS Server as a Windows service, its certificate, the firewall
+pwsh -File scripts/Reset-Password.ps1 -UserName <user>                          # a forgotten password, on the server's PC
 pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 
+- **The local check is a full rebuild**: `dotnet build TinapayanMMS.slnx --no-incremental -warnaserror`, as CI builds. An
+  incremental build reports no warning for a project it doesn't rebuild.
+- **A check that writes runs MMS Server on a scratch database**: `ConnectionStrings__Default="Host=localhost;Database=<scratch>;Username=tinapayanmms"`
+  set for `dotnet run --project src/TinapayanMMS.Server` (the environment and the command line win over `server.json`). The
+  first app to connect to an empty database makes its administrator.
 - **Migrations come only from `dotnet ef migrations add`.** Never write or edit one by hand. MMS Server applies pending
   migrations as it starts. After any model change, regenerate the compiled model (`dotnet ef dbcontext optimize`, above);
   `CompiledModelTests` fail while it's stale.

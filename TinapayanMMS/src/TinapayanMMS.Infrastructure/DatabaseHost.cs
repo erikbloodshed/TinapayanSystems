@@ -1,0 +1,32 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Infrastructure.Repositories;
+using TinapayanMMS.Infrastructure.Services;
+
+namespace TinapayanMMS.Infrastructure;
+
+/// <summary>
+/// The database and every repository, registered the one way MMS Server and the tests register them (docs/adr/0008): a
+/// singleton factory of short-lived contexts that's also the unit of work, so a use case's writes share one transaction.
+/// </summary>
+public static class DatabaseHost
+{
+    public const string ConnectionStringName = "Default";
+
+    public static IServiceCollection AddTinapayanMMSDatabase(this IServiceCollection services, IConfiguration configuration, TimeProvider? clock = null)
+    {
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.");
+        var factory = new SharedTransactionDbContextFactory(connectionString, clock);
+        services.AddSingleton(factory);
+        services.AddSingleton<IDbContextFactory<TinapayanMMSDbContext>>(factory);
+        services.AddSingleton<IUnitOfWork>(factory);
+
+        services.AddSingleton<IUserRepository, UserRepository>();
+        services.AddSingleton<ISessionRepository, SessionRepository>();
+        services.AddSingleton<ISecuritySettingsRepository, SecuritySettingsRepository>();
+        return services;
+    }
+}

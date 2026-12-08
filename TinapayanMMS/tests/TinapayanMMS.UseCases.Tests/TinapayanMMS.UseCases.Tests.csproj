@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The use cases (docs/adr/0010), over the real repositories, on the project's own database, as a test user. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanMMS.UseCases\TinapayanMMS.UseCases.csproj" />
+    <ProjectReference Include="..\TinapayanMMS.Tests.Common\TinapayanMMS.Tests.Common.csproj" />
+  </ItemGroup>
+</Project>

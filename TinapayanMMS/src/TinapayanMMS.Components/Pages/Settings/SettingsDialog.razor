@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject SettingsSections Sections
+@inject CurrentUserState CurrentUser
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 @inject Notices Notices
@@ -53,16 +54,19 @@
     private sealed record Tab(SettingsSection Section, string Label, Action Show);
 
     /// <summary>The tabs' names, in the list's order.</summary>
-    private static readonly (SettingsSection Section, string Label, Type Page)[] Pages =
+    private static readonly (SettingsSection Section, string Label, Type Page, bool AdministratorsOnly)[] Pages =
     [
-        (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard)),
+        (SettingsSection.MyAccount, "My Account", typeof(MyAccount), false),
+        (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard), false),
+        (SettingsSection.Users, "Users", typeof(Users), true),
+        (SettingsSection.Server, "Server", typeof(Server), true),
     ];
 
     private static Type PageOf(SettingsSection section) => Pages.First(page => page.Section == section).Page;
 
     protected override void OnInitialized()
     {
-        _tabs = [.. Pages.Select(page => new Tab(page.Section, page.Label, () => Sections.Open(page.Section)))];
+        _tabs = [.. Pages.Where(page => !page.AdministratorsOnly || CurrentUser.IsAdministrator).Select(page => new Tab(page.Section, page.Label, () => Sections.Open(page.Section)))];
         Sections.Changed += OnSectionsChanged;
         Navigation.LocationChanged += OnLocationChanged;
     }

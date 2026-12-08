@@ -128,15 +128,12 @@ public static class MauiProgram
 
             var app = builder.Build();
 #if DEBUG
-            // A check in the window (the run-tinapayanmms skill) starts signed in, with no auto-lock: it can't know the
-            // user's password, and it drives the page by script, which the auto-lock wouldn't see as a key or a click. A
-            // Debug build only: the installed app is a Release one, which always asks.
-            if (Environment.GetEnvironmentVariable("TINAPAYANMMS_SIGNED_IN") == "1")
+            // A check in the window (the run-tinapayanmms skill) signs in as a test user of a scratch server's at the start,
+            // with no auto-lock: it drives the page by script, which the auto-lock wouldn't see as a key or a click. A Debug
+            // build only: the installed app is a Release one, which always asks.
+            if (Environment.GetEnvironmentVariable("TINAPAYANMMS_SIGN_IN_AS") is { Length: > 0 } checkUser)
             {
-                var appLock = app.Services.GetRequiredService<TinapayanMMS.Presentation.App.AppLock>();
-                appLock.SetAutoLockMinutes(0);
-                appLock.Unlock();
-                Log.Warning("Started signed in, for a check (TINAPAYANMMS_SIGNED_IN)");
+                SignInForACheckAsync(app.Services, checkUser, Environment.GetEnvironmentVariable("TINAPAYANMMS_SIGN_IN_PASSWORD") ?? string.Empty);
             }
 #endif
             BackgroundWork.Start(app.Services);
@@ -160,6 +157,26 @@ public static class MauiProgram
     /// so an installed app needs no variable; else the variable itself. Without either the app still
     /// opens, and Syncfusion says in the window that it has no licence.
     /// </summary>
+#if DEBUG
+    private static async void SignInForACheckAsync(IServiceProvider services, string userName, string password)
+    {
+        try
+        {
+            var signedIn = await services.GetRequiredService<TinapayanMMS.UseCases.Accounts.ISignIn>()
+                .SignInAsync(new TinapayanMMS.UseCases.Accounts.SignInRequest(userName, password, Environment.MachineName), CancellationToken.None);
+            services.GetRequiredService<TinapayanMMS.Presentation.App.CurrentUserState>().Set(signedIn.User);
+            var appLock = services.GetRequiredService<TinapayanMMS.Presentation.App.AppLock>();
+            appLock.SetAutoLockMinutes(0);
+            appLock.Unlock();
+            Log.Warning("Signed in as {User}, for a check (TINAPAYANMMS_SIGN_IN_AS)", userName);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Couldn't sign in as {User} for a check", userName);
+        }
+    }
+#endif
+
     private static void RegisterSyncfusionLicence()
     {
         var key = typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
