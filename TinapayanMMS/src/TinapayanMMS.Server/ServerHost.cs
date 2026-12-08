@@ -57,7 +57,11 @@ public static class ServerHost
             https.ServerCertificate = ServerCertificate.LoadOrCreate(DataFolder(builder.Configuration))));
 
         var services = builder.Services;
-        services.ConfigureHttpJsonOptions(json => json.SerializerOptions.TypeInfoResolverChain.Insert(0, WireJson.Default));
+        services.ConfigureHttpJsonOptions(json =>
+        {
+            json.SerializerOptions.TypeInfoResolverChain.Insert(0, WireJson.Default);
+            json.SerializerOptions.TypeInfoResolverChain.Insert(1, StockWireJson.Default);
+        });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);
         services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
@@ -89,6 +93,7 @@ public static class ServerHost
         app.MapServerSettings();
         app.MapReferenceData();
         app.MapItems();
+        app.MapStock();
         app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }

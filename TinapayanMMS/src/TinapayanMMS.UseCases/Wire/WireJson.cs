@@ -2,8 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.UseCases.Accounts;
-using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Status;
@@ -38,18 +36,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(StoresSettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierDetail>))]
 [JsonSerializable(typeof(SupplierSaveRequest))]
-[JsonSerializable(typeof(IReadOnlyList<ItemSummary>))]
-[JsonSerializable(typeof(ItemDetail))]
-[JsonSerializable(typeof(ItemSaveRequest))]
-[JsonSerializable(typeof(ItemRename))]
-[JsonSerializable(typeof(ItemMoves))]
-[JsonSerializable(typeof(ItemChoices))]
-[JsonSerializable(typeof(IReadOnlyList<SupplierCatalogLine>))]
-[JsonSerializable(typeof(RmsSettingsDetail))]
-[JsonSerializable(typeof(RmsSettingsSave))]
-[JsonSerializable(typeof(IReadOnlyList<RmsMaterialChoice>))]
-[JsonSerializable(typeof(RmsImportRequest))]
-[JsonSerializable(typeof(RmsImportResult))]
 [JsonSerializable(typeof(IdResult))]
 [JsonSerializable(typeof(TextResult))]
 public sealed partial class WireJson : JsonSerializerContext;

@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.UseCases;
@@ -30,6 +32,9 @@ public static class UseCaseRegistration
         services.AddScoped<IItemEditor, ItemEditor>();
         services.AddScoped<IRmsSettingsEditor, RmsSettingsEditor>();
         services.AddScoped<IRmsItemImport, RmsItemImport>();
+        services.AddScoped<IReceiptQueries, ReceiptQueries>();
+        services.AddScoped<IReceiptEditor, ReceiptEditor>();
+        services.AddScoped<IStockQueries, StockQueries>();
         return services;
     }
 }

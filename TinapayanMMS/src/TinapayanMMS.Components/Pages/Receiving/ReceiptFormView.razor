@@ -1,0 +1,130 @@
+@inherits FormBase<ReceiptForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Receiving view: the receipt's header (its buttons, its number and step, then the day, the supplier and
+   their reference), then its lines, typed straight into, as TinapayanRMS's tables are: a row per item that came in and an
+   add row under them, each cell one undo step. Picking a line's item starts it in its purchasing unit, at its place, its
+   expiry from its shelf life. A posted receipt only shows. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (Editable)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with no number and nothing in stock yet." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: numbers it and brings its accepted lines into stock. It can't change after." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the draft (asks first)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
+            </div>
+            <div class="figure-tile @(State!.IsPosted ? "tile-teal" : "tile-yellow")">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@(State!.IsPosted ? "Posted" : "Draft")</div>
+            </div>
+            <div class="figure-tile tile-peach" data-title="The lines that came in, and those rejected.">
+                <div class="figure-label">Lines</div>
+                <div class="figure-value">@State!.Lines.Count(l => !l.IsBlank && !l.IsRejected) accepted@(State!.Lines.Any(l => l.IsRejected) ? $" · {State!.Lines.Count(l => l.IsRejected)} rejected" : null)</div>
+            </div>
+            @if (State!.PostedText is { } posted)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Posted</div>
+                    <div class="figure-value figure-small">@posted</div>
+                </div>
+            }
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="rr-date">Received</label>
+            <DateField ID="rr-date" Value="State!.ReceivedOnValue" ValueChanged="d => State!.ReceivedOnValue = d" ReadOnly="!Editable" />
+
+            <label class="form-label" for="rr-supplier">Supplier</label>
+            <PickField TItem="Choice" ID="rr-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
+                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!Editable" CssClass="field" />
+
+            <label class="form-label" for="rr-reference">Reference</label>
+            <TextField ID="rr-reference" @bind-Value="State!.Reference" ReadOnly="!Editable" CssClass="field-narrow" Tooltip="The supplier's delivery receipt or invoice number" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            <div class="table-card-lines receipt-lines">
+                <LineGrid TRow="ReceiptLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th>Item</th>
+                        <th class="col-number">Quantity</th>
+                        <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
+                        <th class="col-number" data-title="What the line comes to in the item's standard unit, as stock keeps it.">Standard</th>
+                        <th class="col-lot" data-title="The supplier's lot number. Leave it empty and posting names the lot after the receipt and line.">Lot</th>
+                        <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
+                        <th class="col-location">Location</th>
+                        <th class="col-sublocation">Sublocation</th>
+                        <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
+                        <th class="col-check" data-title="Rejected on arrival: it doesn't come into stock.">Rejected</th>
+                        <th class="col-reason" data-title="Why it was rejected, for the supplier.">Reason</th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Item), static (ReceiptLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Quantity), static (ReceiptLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px"
+                                       Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Unit), static (ReceiptLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                                <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td class="cell-text muted col-number">@State!.StandardTextOf(row)</td>
+                        <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.LotNumber), static (ReceiptLineRow r, string v) => r.LotNumber = v))" CssClass="cell-field" /></td>
+                        <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ExpiryDate), static (ReceiptLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true" ReadOnly="@(!Editable || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="LocationDetail" Items="State!.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                       Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Location), static (ReceiptLineRow r, LocationDetail? v) => r.Location = v))" />
+                        </td>
+                        <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Sublocation), static (ReceiptLineRow r, string v) => r.Sublocation = v))" CssClass="cell-field"
+                                       Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Temperature), static (ReceiptLineRow r, decimal? v) => r.Temperature = v))" Format="0.#" CssClass="cell-field" /></td>
+                        <td class="col-check"><SfCheckBox Checked="row.IsRejected" CheckedChanged="@(Cells.Of(row, nameof(ReceiptLineRow.IsRejected), static (ReceiptLineRow r, bool v) => r.IsRejected = v))" Disabled="!Editable" /></td>
+                        <td><TextField Value="@row.RejectReason" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.RejectReason), static (ReceiptLineRow r, string v) => r.RejectReason = v))" ReadOnly="@(!Editable || !row.IsRejected)" CssClass="cell-field" /></td>
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (Editable)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+            <FormRow Label="Remarks" For="rr-remarks">
+                <TextField ID="rr-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!Editable" />
+            </FormRow>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    private bool Editable => CanEdit && !State!.IsPosted;
+}

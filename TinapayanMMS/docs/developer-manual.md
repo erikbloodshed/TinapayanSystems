@@ -94,6 +94,24 @@ reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own u
 `RecordTabStrip`, a list card over `FolderTree`, and a `FormBase` form view. `Items/` in Presentation and Components is
 the one to copy.
 
+**Stock changes only through `StockPoster`** (ADR 0022): a use case that moves stock finds or makes the lot
+(`IStockPoster.LotForAsync`) and posts its movements (`PostAsync`) inside its own `IUnitOfWork.RunAsync`, which the poster
+joins. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
+`TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
+
+**A numbered form's screen** (Receiving; the forms after it) is a record view whose list is the generic `FormsList` over a
+`FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and
+implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,
+as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
+card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
+
+**The wire's JSON is two source-generated contexts**: `WireJson` (accounts, settings, server) and `StockWireJson` (items,
+receiving, stock and the forms after them), each kept under its coupling limit; MMS Server chains both. A record of a new
+stock use case goes in `StockWireJson`.
+
+**A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
+(`ServiceRegistrationTests` checks every one is).
+
 **A list Settings keeps** (units, categories, locations) is a table typed straight into, as TinapayanRMS's are: its
 editor derives from `LookupTableEditor<TItem>` (UseCases/Settings: rights, the names apart, one transaction, one live
 change), its client from `LookupTableClient<TItem>`, its endpoints come from `MapTable`, its screen state derives from

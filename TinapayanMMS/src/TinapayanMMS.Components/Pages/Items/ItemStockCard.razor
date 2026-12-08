@@ -1,0 +1,49 @@
+@* An item's Stock Card tab (ItemFormView): every movement of its stock, oldest first, what came in and went out, and the
+   balance after each, in its standard unit. A form's number opens it. *@
+<div class="tab-card">
+    <h2 class="section-header">Stock Card</h2>
+    @if (State.StockCard.Count == 0)
+    {
+        <p class="caption">Nothing has moved this item's stock yet.</p>
+    }
+    else
+    {
+        <table class="sheet-table stock-table">
+            <thead>
+                <tr>
+                    <th>When</th><th>What</th><th>Form</th><th>Lot</th><th>From</th><th>To</th><th>Job Order</th>
+                    <th class="col-number">In</th><th class="col-number">Out</th><th class="col-number">Balance</th><th>By</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in State.StockCard)
+                {
+                    <tr @key="line.Id">
+                        <td>@line.OccurredAt.ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td>@line.Type</td>
+                        <td>@if (AddressOf(line) is { } address) { <a href="@address">@line.FormNumber</a> } else { @line.FormNumber }</td>
+                        <td>@line.LotNumber</td>
+                        <td>@line.From</td>
+                        <td>@line.To</td>
+                        <td>@line.JobOrder</td>
+                        <td class="col-number">@(line.In == 0m ? null : ItemStockTab.Quantity(line.In))</td>
+                        <td class="col-number">@(line.Out == 0m ? null : ItemStockTab.Quantity(line.Out))</td>
+                        <td class="col-number">@ItemStockTab.Quantity(line.Balance) @State.StockUnit</td>
+                        <td>@line.User</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    // The screen that shows the form a movement came from; more join as their screens come.
+    private static string? AddressOf(StockCardLine line) => line.FormType switch
+    {
+        "RR" => $"receiving/{line.FormId}",
+        _ => null,
+    };
+}

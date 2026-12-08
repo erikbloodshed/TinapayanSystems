@@ -112,8 +112,8 @@ and last changed them and when.
 
 ### Stock (ADR 0022, ADR 0023)
 
-- **`StockLot`**: item, lot number, expiry (required when the item tracks expiry), received on, supplier, the receipt
-  line that made it; item, lot number and expiry unique together.
+- **`StockLot`**: item, lot number, expiry (required when the item tracks expiry), received on, supplier; item, lot
+  number and expiry unique together (a missing expiry counted as a value). The receipt lines that brought it in name it.
 - **`StockLevel`**: the quantity of an item's lot at a location and sublocation (`''` for none), standard units, never
   below 0.
 - **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,

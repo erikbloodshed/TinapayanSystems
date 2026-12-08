@@ -73,6 +73,9 @@ public sealed class ServerConnection : IDisposable
     public Task PostAsync(string path, CancellationToken cancellationToken) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Post, path), cancellationToken);
 
+    public Task DeleteAsync(string path, CancellationToken cancellationToken) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Delete, path), cancellationToken);
+
     private async Task<T> SendAsync<T>(HttpRequestMessage request, JsonTypeInfo<T> result, CancellationToken cancellationToken)
     {
         using var response = await SendRawAsync(request, cancellationToken);

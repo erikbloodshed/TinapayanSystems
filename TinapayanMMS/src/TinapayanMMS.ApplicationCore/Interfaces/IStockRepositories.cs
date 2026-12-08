@@ -1,0 +1,74 @@
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+
+namespace TinapayanMMS.ApplicationCore.Interfaces;
+
+/// <summary>A place stock is kept: a location and a sublocation ('' for none).</summary>
+public sealed record StockPlace(int LocationId, string Sublocation);
+
+/// <summary>
+/// One movement to post (docs/adr/0022): an item's lot, how much (above 0, standard units), from a place (none: from
+/// outside) to a place (none: it left), by which form.
+/// </summary>
+public sealed record StockPosting(
+    StockMovementType Type, int ItemId, int LotId, decimal Quantity, StockPlace? From, StockPlace? To,
+    string FormType, int FormId, string FormNumber, string? JobOrder = null, string? Remarks = null);
+
+/// <summary>
+/// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction: it locks the items'
+/// rows in id order, refuses a level below 0 naming the item, lot and place, and remembers a new sublocation.
+/// </summary>
+public interface IStockPoster
+{
+    /// <summary>The lot of <paramref name="itemId"/> with the number and expiry, made when there's none (docs/adr/0023).</summary>
+    Task<int> LotForAsync(int itemId, string lotNumber, DateOnly? expiry, DateOnly receivedOn, int? supplierId, CancellationToken cancellationToken);
+
+    Task PostAsync(IReadOnlyList<StockPosting> postings, int userId, CancellationToken cancellationToken);
+}
+
+/// <summary>A lot's stock at a place, as the item's Stock tab lists it.</summary>
+public sealed record LotAtPlace(int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
+
+/// <summary>A movement of an item, as its stock card lists it, with the form that made it.</summary>
+public sealed record ItemMovement(
+    long Id, DateTime OccurredAt, StockMovementType Type, string LotNumber, decimal Quantity, string? From, string? To,
+    string FormType, int FormId, string FormNumber, string? JobOrder, string UserName);
+
+/// <summary>Stock as the screens read it.</summary>
+public interface IStockReads
+{
+    /// <summary>The item's lots with stock, by place, earliest expiry first.</summary>
+    Task<IReadOnlyList<LotAtPlace>> LotsOfAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>The item's movements, oldest first.</summary>
+    Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>Whether anything has ever moved the item: its standard unit then stays as it is (docs/adr/0021).</summary>
+    Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>Whether any stock is at the location: it then stays in use (docs/adr/0022).</summary>
+    Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken);
+}
+
+/// <summary>The receiving reports.</summary>
+public interface IReceiptRepository
+{
+    Task<IReadOnlyList<Receipt>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>The receipt with its lines, in order.</summary>
+    Task<Receipt?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Adds a draft, or writes over the saved one with its id, its lines whole; its id.</summary>
+    Task<int> SaveAsync(Receipt receipt, CancellationToken cancellationToken);
+
+    /// <summary>The next number of <paramref name="series"/> in <paramref name="year"/>, taken under the series' lock.</summary>
+    Task<string> TakeNumberAsync(string series, int year, CancellationToken cancellationToken);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>The lots the posted lines made, and their lot numbers as posted.</summary>
+    Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken);
+
+    /// <summary>The items' last supplier, set as a receipt is posted.</summary>
+    Task SetLastSupplierAsync(IEnumerable<int> itemIds, int supplierId, CancellationToken cancellationToken);
+}

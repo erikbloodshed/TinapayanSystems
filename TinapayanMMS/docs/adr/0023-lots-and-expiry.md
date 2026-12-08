@@ -30,3 +30,9 @@ date, and a recall needs to know which lot went where.
 ## Rejected
 
 - **Quantities per item only.** Simpler, but no earliest-expiry release, and no answer to a recall.
+
+## Amendment (2026-12-09)
+
+A lot doesn't keep the receipt line that made it: the receipt line names its lot (`ReceiptLine.LotId`), and the lot's
+first receipt line is the one that made it. Each pointing at the other made a cycle of foreign keys, which the tests'
+database reset (Respawn) can't empty without a superuser, and which nothing needed both ways.

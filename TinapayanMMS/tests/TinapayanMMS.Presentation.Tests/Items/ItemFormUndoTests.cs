@@ -6,6 +6,7 @@ using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Presentation.Tests.Items;
@@ -101,7 +102,7 @@ public class ItemFormUndoTests
     private static ItemsState Opened()
     {
         var items = new InMemoryItems();
-        var view = new ItemsState(items, items, items, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+        var view = new ItemsState(items, items, items, items, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.OpenRecord(1);
         view.Form!.AreDetailsReady.Should().BeTrue("the stand-ins answer at once");
@@ -127,7 +128,7 @@ public class ItemFormUndoTests
     private sealed record Redo : Step;
 
     /// <summary>The items' use cases as one item, Flour, in kilograms, with two suppliers to pick: answered at once.</summary>
-    private sealed class InMemoryItems : IItemQueries, IItemEditor, ICategoryEditor
+    private sealed class InMemoryItems : IItemQueries, IItemEditor, ICategoryEditor, IStockQueries
     {
         private static readonly ItemDetail Flour = new(
             1, "F1", "Flour", null, null, 1, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, new DateTime(2026, 12, 9), []);
@@ -159,5 +160,9 @@ public class ItemFormUndoTests
         public Task<IReadOnlyList<CategoryDetail>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<CategoryDetail>>([]);
 
         public Task SaveAsync(LookupTableChanges<CategoryDetail> changes, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<ItemStock> GetItemStockAsync(int itemId, CancellationToken cancellationToken) => Task.FromResult(new ItemStock([], 0m));
+
+        public Task<IReadOnlyList<StockCardLine>> GetStockCardAsync(int itemId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockCardLine>>([]);
     }
 }

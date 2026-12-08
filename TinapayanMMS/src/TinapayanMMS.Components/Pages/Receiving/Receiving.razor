@@ -1,8 +1,48 @@
 @page "/receiving"
 @page "/receiving/{Id:int}"
+@page "/receiving/new/{Number:int}"
+@inherits RecordViewBase<ReceivingState, ReceiptForm>
+@inject CurrentUserState CurrentUser
 
-<NotHereYet Title="Receiving" Phase="6" />
+<PageTitle>@(State!.Form?.Number ?? "Receiving") · TinapayanMMS</PageTitle>
+
+@* The Receiving view: the receiving reports in a list by step (Drafts, Posted) beside a strip of tabs, a receipt open in
+   each (ReceiptFormView), as the Items view has them. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Receiving" NewTooltip="New Receipt" CanEdit="_canEdit" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="ReceiptForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Receipts open" />
+
+        @if (State!.Form is { } form)
+        {
+            <ReceiptFormView @key="form" Form="form" CanEdit="_canEdit" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No receipt is open. Pick one in the list, or start a new one for a delivery.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Receipt" />
+                }
+            </section>
+        }
+    </div>
+</div>
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "receiving";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.Locations, ChangeArea.UnitsOfMeasure];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.Receiving);
+        base.OnInitialized();
+    }
 }

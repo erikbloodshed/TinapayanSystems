@@ -42,6 +42,22 @@ public class ServiceRegistrationTests
     }
 
     [Test]
+    public async Task Every_record_view_is_asked_about_its_unsaved_tabs_as_the_window_closes()
+    {
+        await using var context = AppServices.NewContext();
+        var registered = typeof(ServiceRegistration).Assembly.GetReferencedAssemblies()
+            .Select(System.Reflection.Assembly.Load)
+            .SelectMany(a => a.GetExportedTypes())
+            .Where(t => t is { IsClass: true, IsAbstract: false } && t.BaseType is { IsGenericType: true } b && b.GetGenericTypeDefinition() == typeof(Presentation.Shared.RecordViewState<>))
+            .ToList();
+
+        var asked = context.Services.GetServices<Presentation.Shared.IOpenForms>().Select(v => v.GetType()).ToList();
+
+        registered.Should().NotBeEmpty();
+        asked.Should().BeEquivalentTo(registered, "a record view whose tabs aren't asked about lets the window close over their unsaved changes");
+    }
+
+    [Test]
     public async Task Each_page_the_window_loads_gets_its_own_screens()
     {
         await using var context = AppServices.NewContext();

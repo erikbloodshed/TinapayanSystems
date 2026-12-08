@@ -142,11 +142,16 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
     lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the expiry
     from it.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
+- **Stock**: its lots on hand, each at its place, earliest expiry first, and the total. A lot within the near-expiry days
+  (Settings → Stores) shows orange; one past its date shows red.
+- **Stock Card**: every movement of its stock, oldest first, with what came in, what went out and the balance after it.
+  Click a form's number to open it.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
   isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
   takes the picked row out.
 
-A unit, category, supplier or location an item uses can't be deleted. If someone else saved the item while you had
+A unit, category, supplier or location an item uses can't be deleted. Once stock of an item has moved, its standard unit
+stays as it is (rename the unit in Settings instead), and a location holding stock stays in use. If someone else saved the item while you had
 changes in it, **Save** says so: close its tab without saving and open it again to see what they saved.
 
 **Import from TinapayanRMS** (the arrow above the list) brings in TinapayanRMS's raw materials. Tick the ones to bring in (or **Tick All**), pick a
@@ -169,3 +174,27 @@ Supplier** to add one, then fill in what you know:
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
 to see what they saved. Under the form, **Catalog** lists the items the supplier sells, as each item's Suppliers table
 has them: change them on the item. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
+
+## 6. Receiving
+
+Click **Receiving** on the bar down the left to record what comes in from a supplier: a receiving report (RR). The reports
+are listed down the left in **Drafts** and **Posted**, newest first; search by number, date or supplier. Click one to open
+it in a tab, or **+** for a new one.
+
+- At the top: the day it was **Received**, the **Supplier**, and their **Reference** (their delivery receipt or invoice
+  number).
+- **Lines**, typed straight into the table: type into the last row to add one, Tab from cell to cell.
+  - **Item**: pick it, and the line starts in its purchasing unit (a sack), at its default place, its expiry suggested
+    from its shelf life.
+  - **Quantity** and **Unit** (any of the item's units). **Standard** shows what it comes to in the item's standard unit.
+  - **Lot**: the supplier's lot number. Leave it empty and posting names the lot after the receipt and line
+    (RR-2026-0001/2).
+  - **Expiry**: needed for an item that expires.
+  - **Location** and **Sublocation**: where it's put away. A sublocation typed that isn't listed yet is added.
+  - **°C**: the temperature taken on arrival, for chilled and frozen goods.
+  - **Rejected**, with a **Reason**: a line rejected on arrival doesn't come into stock.
+- **Save** keeps it as a draft: no number, nothing in stock yet. **Delete** deletes a draft.
+- **Post** asks first, then numbers it (RR-2026-0001) and brings its accepted lines into stock, each as a lot. The items'
+  last supplier becomes this one. A posted receipt never changes: a mistake is put right by a return to the supplier or an
+  adjustment.
+

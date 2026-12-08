@@ -4,11 +4,14 @@ using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Client.Items;
 using TinapayanMMS.Client.Settings;
+using TinapayanMMS.Client.Stock;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Client;
@@ -48,6 +51,9 @@ public static class ClientRegistration
         services.AddSingleton<IItemEditor, ItemEditorClient>();
         services.AddSingleton<IRmsItemImport, RmsItemImportClient>();
         services.AddSingleton<IRmsSettingsEditor, RmsSettingsEditorClient>();
+        services.AddSingleton<IReceiptQueries, ReceiptQueriesClient>();
+        services.AddSingleton<IReceiptEditor, ReceiptEditorClient>();
+        services.AddSingleton<IStockQueries, StockQueriesClient>();
         return services;
     }
 }

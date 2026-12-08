@@ -4,6 +4,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Items;
@@ -20,14 +21,16 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
     private readonly ItemsState _view;
     private readonly IItemQueries _queries;
     private readonly IItemEditor _editor;
+    private readonly IStockQueries _stock;
     private readonly BehaviorSubject<ItemSummary?> _picks = new(null);
 
-    internal ItemForm(ItemsState view, IItemQueries queries, IItemEditor editor, ILogger logger)
+    internal ItemForm(ItemsState view, IItemQueries queries, IItemEditor editor, IStockQueries stock, ILogger logger)
         : base(logger)
     {
         _view = view;
         _queries = queries;
         _editor = editor;
+        _stock = stock;
         NewSupplierRow = () => Watched(new CatalogRow());
 
         // Save offers itself as soon as the form holds something the saved item doesn't: measured on every change.
@@ -281,7 +284,20 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
 
     private int _selectedDetailsTab;
 
-    /// <summary>The tab showing along the bottom: Details, then Suppliers.</summary>
+    private ItemStock _itemStock = new([], 0m);
+
+    /// <summary>The item's lots with stock, by place, as last read: the Stock tab's.</summary>
+    public ItemStock ItemStock { get => _itemStock; private set => RaiseAndSetIfChanged(ref _itemStock, value); }
+
+    private IReadOnlyList<StockCardLine> _stockCard = [];
+
+    /// <summary>The item's movements with the running balance, as last read: the Stock Card tab's.</summary>
+    public IReadOnlyList<StockCardLine> StockCard { get => _stockCard; private set => RaiseAndSetIfChanged(ref _stockCard, value); }
+
+    /// <summary>The standard unit's abbreviation, as the stock tabs show quantities in.</summary>
+    public string StockUnit => _saved is { } saved ? Choices.Units.FirstOrDefault(u => u.Id == saved.StandardUnitId)?.Abbreviation ?? string.Empty : string.Empty;
+
+    /// <summary>The tab showing along the bottom: Details, Suppliers, Stock, then Stock Card.</summary>
     public int SelectedDetailsTab { get => _selectedDetailsTab; set => RaiseAndSetIfChanged(ref _selectedDetailsTab, value); }
 
     /// <summary>What one purchasing unit is worth, in words: "sack (= 25 kg)".</summary>
@@ -319,8 +335,25 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         }
 
         var detail = await _queries.GetAsync(item.Id, cancellationToken);
+        var stock = await _stock.GetItemStockAsync(item.Id, cancellationToken);
+        var card = await _stock.GetStockCardAsync(item.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         LoadIntoForm(detail);
+        (ItemStock, StockCard) = (stock, card);
+    }
+
+    // The stock tabs follow every load: a receipt or a release on any PC moves them.
+    private async Task ReadStockAsync()
+    {
+        if (EditingId != 0)
+        {
+            ItemStock = await _stock.GetItemStockAsync(EditingId, CancellationToken.None);
+            StockCard = await _stock.GetStockCardAsync(EditingId, CancellationToken.None);
+        }
+        else
+        {
+            (ItemStock, StockCard) = (new ItemStock([], 0m), []);
+        }
     }
 
     /// <summary>The saved item read into the form, as it's saved: its history starts again from it.</summary>
@@ -345,6 +378,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         RaisePropertyChanged(nameof(LastSupplier));
         RaisePropertyChanged(nameof(IsFromRms));
         RaisePropertyChanged(nameof(LastSavedText));
+        RaisePropertyChanged(nameof(StockUnit));
     }
 
     /// <summary>New, in this form: a blank item in <paramref name="categoryId"/>, in the view's first unit.</summary>
@@ -401,6 +435,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         RaisePropertyChanged(nameof(LastSupplier));
         RaisePropertyChanged(nameof(IsFromRms));
         RaisePropertyChanged(nameof(LastSavedText));
+        (ItemStock, StockCard) = (new ItemStock([], 0m), []);
         _ = RunSafelyAsync(ShowNextCodeAsync);
     }
 
@@ -521,6 +556,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         var detail = await _queries.GetAsync(id, CancellationToken.None);
         SelectedItem = _view.Items.FirstOrDefault(i => i.Id == id);
         LoadIntoForm(detail);
+        await ReadStockAsync();
         SuccessMessage = $"{detail.Name} is saved.";
     }
 
@@ -566,6 +602,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             LoadIntoForm(await _queries.GetAsync(item.Id, CancellationToken.None));
         }
 
+        await ReadStockAsync();
         OpenRecordAskedFor();
     }
 

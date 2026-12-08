@@ -1477,3 +1477,89 @@ input.e-input {
 .inactive-row .tree-title {
     color: var(--muted-foreground);
 }
+
+/* A lot within the near-expiry days, and one past its date (docs/adr/0023): Catppuccin Latte's Peach and Red. */
+.expiry-near td {
+    color: #fe640b;
+}
+
+.expiry-expired td {
+    color: #d20f39;
+    font-weight: 600;
+}
+
+.stock-table {
+    width: 100%;
+}
+
+.stock-table th {
+    text-align: left;
+}
+
+.stock-table th.col-number,
+.stock-table td.col-number {
+    text-align: right;
+}
+
+.line-grid th.col-date {
+    width: 136px;
+}
+
+.line-grid th.col-check,
+.line-grid td.col-check {
+    width: 72px;
+    text-align: center;
+}
+
+.figure-small {
+    font-size: 0.85rem;
+}
+
+/* A receipt's lines: wide enough for every column, the card scrolling sideways in a narrow window, as TinapayanRMS's
+   brand prices do; the item takes what the fixed columns leave. A width leaves out the cell's padding, 17px. */
+.receipt-lines .line-grid {
+    min-width: 1320px;
+}
+
+.receipt-lines .line-grid th.col-number,
+.receipt-lines .line-grid th.col-unit {
+    width: 72px;
+}
+
+.receipt-lines .line-grid th.col-lot,
+.receipt-lines .line-grid th.col-location {
+    width: 110px;
+}
+
+.receipt-lines .line-grid th.col-date {
+    width: 130px;
+}
+
+.receipt-lines .line-grid th.col-sublocation {
+    width: 80px;
+}
+
+.receipt-lines .line-grid th.col-temperature {
+    width: 48px;
+    text-align: right;
+}
+
+.receipt-lines .line-grid th.col-reason {
+    width: 140px;
+}
+
+/* A card's lines not in a tab strip shrink with the window and scroll, rather than widen the page. */
+.tabs-card > .tab-card {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+}
+
+/* A date in a form's header, wide enough for "Dec 31, 2026" and the calendar's button. */
+.header-fields > .date-field {
+    flex: 0 0 150px;
+}
+
+.date-field {
+    display: inline-block;
+}

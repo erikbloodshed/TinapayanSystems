@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
@@ -7,7 +8,9 @@ using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Items;
+using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Settings;
+using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Suppliers;
 
 namespace TinapayanMMS.Components;
@@ -45,6 +48,12 @@ public static class ServiceRegistration
         services.AddScoped<ItemsState>();
         services.AddScoped<RmsImportState>();
         services.AddScoped<RmsSettingsState>();
+        services.AddScoped<ReceivingState>();
+
+        // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ItemsState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ReceivingState>());
+        services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<MainWindowState>();
 

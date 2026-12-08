@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208165104_AddItems";
+    public override string LastMigrationId => "20261208230842_AddStockAndReceipts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -279,6 +279,190 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Receipt", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CreatedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("created_by_user_id");
+
+                b.Property<string>("Number")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime?>("PostedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("posted_at");
+
+                b.Property<int?>("PostedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("posted_by_user_id");
+
+                b.Property<DateOnly>("ReceivedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("received_on");
+
+                b.Property<string>("Reference")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("reference")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<int>("SupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("supplier_id");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_receipts");
+
+                b.HasIndex("CreatedByUserId")
+                    .HasDatabaseName("ix_receipts_created_by_user_id");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_receipts_number");
+
+                b.HasIndex("PostedByUserId")
+                    .HasDatabaseName("ix_receipts_posted_by_user_id");
+
+                b.HasIndex("SupplierId")
+                    .HasDatabaseName("ix_receipts_supplier_id");
+
+                b.ToTable("receipts", t =>
+                    {
+                        t.HasCheckConstraint("CK_Receipts_Number", "(status = 'Draft') = (number IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ReceiptLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateOnly?>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<bool>("IsRejected")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_rejected");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<int?>("LotId")
+                    .HasColumnType("integer")
+                    .HasColumnName("lot_id");
+
+                b.Property<string>("LotNumber")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("lot_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<int>("ReceiptId")
+                    .HasColumnType("integer")
+                    .HasColumnName("receipt_id");
+
+                b.Property<string>("RejectReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("reject_reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("StandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("standard_quantity");
+
+                b.Property<string>("Sublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("Temperature")
+                    .HasPrecision(5, 1)
+                    .HasColumnType("numeric(5,1)")
+                    .HasColumnName("temperature");
+
+                b.Property<int>("UnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
+                b.Property<decimal>("UomFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("uom_factor");
+
+                b.HasKey("Id")
+                    .HasName("pk_receipt_line");
+
+                b.HasIndex("ItemId")
+                    .HasDatabaseName("ix_receipt_line_item_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_receipt_line_location_id");
+
+                b.HasIndex("LotId")
+                    .HasDatabaseName("ix_receipt_line_lot_id");
+
+                b.HasIndex("ReceiptId")
+                    .HasDatabaseName("ix_receipt_line_receipt_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_receipt_line_unit_id");
+
+                b.ToTable("receipt_line", t =>
+                    {
+                        t.HasCheckConstraint("CK_ReceiptLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
+                    });
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.RmsSettings", b =>
             {
                 b.Property<int>("Id")
@@ -326,6 +510,220 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_SecuritySettings_AutoLockMinutes", "auto_lock_minutes BETWEEN 0 AND 240");
 
                         t.HasCheckConstraint("CK_SecuritySettings_SessionHours", "session_hours BETWEEN 1 AND 168");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLevel", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<int>("LotId")
+                    .HasColumnType("integer")
+                    .HasColumnName("lot_id");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("Sublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_levels");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_stock_levels_location_id");
+
+                b.HasIndex("LotId")
+                    .HasDatabaseName("ix_stock_levels_lot_id");
+
+                b.HasIndex("ItemId", "LotId", "LocationId", "Sublocation")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_levels_item_id_lot_id_location_id_sublocation");
+
+                b.ToTable("stock_levels", t =>
+                    {
+                        t.HasCheckConstraint("CK_StockLevels_Quantity", "quantity >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLot", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateOnly?>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<string>("LotNumber")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("lot_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("ReceivedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("received_on");
+
+                b.Property<int?>("SupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("supplier_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_lots");
+
+                b.HasIndex("SupplierId")
+                    .HasDatabaseName("ix_stock_lots_supplier_id");
+
+                var index = b.HasIndex("ItemId", "LotNumber", "ExpiryDate")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_lots_item_id_lot_number_expiry_date");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("stock_lots");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockMovement", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("FormId")
+                    .HasColumnType("integer")
+                    .HasColumnName("form_id");
+
+                b.Property<string>("FormNumber")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("form_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("FormType")
+                    .IsRequired()
+                    .HasMaxLength(4)
+                    .HasColumnType("character varying(4)")
+                    .HasColumnName("form_type")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("FromLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("from_location_id");
+
+                b.Property<string>("FromSublocation")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("from_sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<string>("JobOrder")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("job_order")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("LotId")
+                    .HasColumnType("integer")
+                    .HasColumnName("lot_id");
+
+                b.Property<DateTime>("OccurredAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("ToLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("to_location_id");
+
+                b.Property<string>("ToSublocation")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("to_sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("type");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_movements");
+
+                b.HasIndex("FromLocationId")
+                    .HasDatabaseName("ix_stock_movements_from_location_id");
+
+                b.HasIndex("JobOrder")
+                    .HasDatabaseName("ix_stock_movements_job_order");
+
+                b.HasIndex("LotId")
+                    .HasDatabaseName("ix_stock_movements_lot_id");
+
+                b.HasIndex("ToLocationId")
+                    .HasDatabaseName("ix_stock_movements_to_location_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_stock_movements_user_id");
+
+                b.HasIndex("ItemId", "OccurredAt")
+                    .HasDatabaseName("ix_stock_movements_item_id_occurred_at");
+
+                b.ToTable("stock_movements", t =>
+                    {
+                        t.HasCheckConstraint("CK_StockMovements_Places", "from_location_id IS NOT NULL OR to_location_id IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_StockMovements_Quantity", "quantity > 0");
                     });
             });
 
@@ -765,6 +1163,142 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_items_units_of_measure_standard_unit_id");
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Receipt", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipts_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("PostedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_receipts_users_posted_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipts_suppliers_supplier_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ReceiptLine", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipt_line_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipt_line_locations_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
+                    .WithMany()
+                    .HasForeignKey("LotId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_receipt_line_stock_lots_lot_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Receipt", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("ReceiptId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipt_line_receipts_receipt_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_receipt_line_units_of_measure_unit_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLevel", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_levels_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_levels_locations_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
+                    .WithMany()
+                    .HasForeignKey("LotId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_levels_stock_lots_lot_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLot", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_lots_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_lots_suppliers_supplier_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockMovement", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("FromLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_movements_locations_from_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_movements_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
+                    .WithMany()
+                    .HasForeignKey("LotId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_movements_stock_lots_lot_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("ToLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_movements_locations_to_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_movements_users_user_id");
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Sublocation", b =>
             {
                 b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
@@ -828,6 +1362,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Location", b =>
             {
                 b.Navigation("Sublocations");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Receipt", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.User", b =>

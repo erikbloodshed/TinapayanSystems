@@ -1,0 +1,114 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Infrastructure.Services;
+using TinapayanMMS.Infrastructure.Tests.Fixtures;
+using TinapayanMMS.Tests.Common.Fixtures;
+
+namespace TinapayanMMS.Infrastructure.Tests.Stock;
+
+/// <summary>StockPoster (docs/adr/0022): the only writer of levels and movements.</summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private static readonly StockPlace A1 = new(Location.WarehouseId, "A1");
+
+    [Test]
+    public async Task A_level_never_goes_below_zero_and_the_refusal_names_the_item_lot_and_place()
+    {
+        var (user, flour, lot) = await SeedAsync();
+        var poster = new StockPoster(CreateDbContextFactory());
+        await poster.PostAsync([In(flour, lot, 10m)], user.Id, Cancellation);
+
+        var taking = () => poster.PostAsync([new StockPosting(StockMovementType.Release, flour, lot, 10.5m, A1, null, "MIS", 1, "MIS-2026-0001")], user.Id, Cancellation);
+
+        await taking.Should().ThrowAsync<BusinessRuleException>().WithMessage("Only 10 kg of Flour lot L1 is at Warehouse/A1, short of the 10.5 kg it would take.");
+        (await LevelsAsync()).Should().Equal(10m);
+    }
+
+    [Test]
+    public async Task Movements_add_up_to_the_levels_and_a_new_sublocation_is_remembered()
+    {
+        var (user, flour, lot) = await SeedAsync();
+        var poster = new StockPoster(CreateDbContextFactory());
+
+        await poster.PostAsync([In(flour, lot, 25m), In(flour, lot, 25m)], user.Id, Cancellation);
+        await poster.PostAsync([new StockPosting(StockMovementType.Transfer, flour, lot, 20m, A1, new StockPlace(Location.WarehouseId, "B2"), "ST", 1, "ST-2026-0001")], user.Id, Cancellation);
+        await poster.PostAsync([new StockPosting(StockMovementType.Release, flour, lot, 5m, new StockPlace(Location.WarehouseId, "b2"), null, "MIS", 1, "MIS-2026-0001", "PS-2026-0012")], user.Id, Cancellation);
+
+        await using var dbContext = CreateDbContext();
+        var movements = await dbContext.StockMovements.ToListAsync(Cancellation);
+        var net = movements.Sum(m => (m.ToLocationId is null ? -m.Quantity : 0m) + (m.FromLocationId is null ? m.Quantity : 0m));
+        (await LevelsAsync()).Sum().Should().Be(net).And.Be(45m);
+        (await LevelsAsync()).Should().BeEquivalentTo([30m, 15m]);
+        (await dbContext.Set<Sublocation>().OrderBy(s => s.Name).Select(s => s.Name).ToListAsync(Cancellation)).Should().Equal("A1", "B2");
+        movements.Single(m => m.Type == StockMovementType.Release).JobOrder.Should().Be("PS-2026-0012");
+    }
+
+    [Test]
+    public async Task Two_receipts_of_one_item_posted_at_once_both_count()
+    {
+        var (user, flour, lot) = await SeedAsync();
+
+        // Each its own connection and transaction, as two PCs' saves are.
+        async Task PostOneAsync()
+        {
+            var unitOfWork = new SharedTransactionDbContextFactory(ConnectionString);
+            await unitOfWork.RunAsync(
+                async () =>
+                {
+                    await new StockPoster(unitOfWork).PostAsync([In(flour, lot, 7m)], user.Id, Cancellation);
+                    return true;
+                },
+                Cancellation);
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(PostOneAsync)));
+
+        (await LevelsAsync()).Should().Equal(42m);
+    }
+
+    [Test]
+    public async Task A_lot_is_one_per_item_number_and_expiry_a_lot_with_none_included()
+    {
+        var (_, flour, _) = await SeedAsync();
+        var poster = new StockPoster(CreateDbContextFactory());
+        var received = new DateOnly(2026, 12, 9);
+
+        var first = await poster.LotForAsync(flour, "X", null, received, null, Cancellation);
+        var again = await poster.LotForAsync(flour, "X", null, received, null, Cancellation);
+        var dated = await poster.LotForAsync(flour, "X", new DateOnly(2027, 3, 1), received, null, Cancellation);
+
+        again.Should().Be(first);
+        dated.Should().NotBe(first);
+    }
+
+    private static StockPosting In(int item, int lot, decimal quantity) =>
+        new(StockMovementType.Receipt, item, lot, quantity, null, A1, FormNumbers.Receipts, 1, "RR-2026-0001");
+
+    private async Task<List<decimal>> LevelsAsync()
+    {
+        await using var dbContext = CreateDbContext();
+        return await dbContext.StockLevels.Where(l => l.Quantity > 0).OrderByDescending(l => l.Quantity).Select(l => l.Quantity).ToListAsync(Cancellation);
+    }
+
+    private async Task<(User User, int Flour, int Lot)> SeedAsync()
+    {
+        var user = await SeedUserAsync("keeper");
+        await using var dbContext = CreateDbContext();
+        var kg = new UnitOfMeasure { Name = "kilogram", Abbreviation = "kg" };
+        dbContext.UnitsOfMeasure.Add(kg);
+        await dbContext.SaveChangesAsync(Cancellation);
+        var flour = new Item { Code = "F1", Name = "Flour", StandardUnitId = kg.Id };
+        dbContext.Items.Add(flour);
+        await dbContext.SaveChangesAsync(Cancellation);
+        var lot = new StockLot { ItemId = flour.Id, LotNumber = "L1", ReceivedOn = new DateOnly(2026, 12, 9) };
+        dbContext.StockLots.Add(lot);
+        await dbContext.SaveChangesAsync(Cancellation);
+        return (user, flour.Id, lot.Id);
+    }
+}

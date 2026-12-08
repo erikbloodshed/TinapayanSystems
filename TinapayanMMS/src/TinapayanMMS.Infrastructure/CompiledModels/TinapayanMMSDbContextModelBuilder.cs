@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("bb777097-1cf9-4fde-b9e4-2c1bb60d6c18"), entityTypeCount: 14)
+        : base(skipDetectChanges: false, modelId: new Guid("01be381c-1358-40f8-b1bb-6430faf584d3"), entityTypeCount: 19)
     {
     }
 
@@ -22,8 +22,13 @@ public partial class TinapayanMMSDbContextModel
         var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
         var location = LocationEntityType.Create(this);
+        var receipt = ReceiptEntityType.Create(this);
+        var receiptLine = ReceiptLineEntityType.Create(this);
         var rmsSettings = RmsSettingsEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
+        var stockLevel = StockLevelEntityType.Create(this);
+        var stockLot = StockLotEntityType.Create(this);
+        var stockMovement = StockMovementEntityType.Create(this);
         var storesSettings = StoresSettingsEntityType.Create(this);
         var sublocation = SublocationEntityType.Create(this);
         var supplier = SupplierEntityType.Create(this);
@@ -40,6 +45,24 @@ public partial class TinapayanMMSDbContextModel
         ItemEntityType.CreateForeignKey5(item, supplier);
         ItemEntityType.CreateForeignKey6(item, unitOfMeasure);
         ItemEntityType.CreateForeignKey7(item, unitOfMeasure);
+        ReceiptEntityType.CreateForeignKey1(receipt, user);
+        ReceiptEntityType.CreateForeignKey2(receipt, user);
+        ReceiptEntityType.CreateForeignKey3(receipt, supplier);
+        ReceiptLineEntityType.CreateForeignKey1(receiptLine, item);
+        ReceiptLineEntityType.CreateForeignKey2(receiptLine, location);
+        ReceiptLineEntityType.CreateForeignKey3(receiptLine, stockLot);
+        ReceiptLineEntityType.CreateForeignKey4(receiptLine, receipt);
+        ReceiptLineEntityType.CreateForeignKey5(receiptLine, unitOfMeasure);
+        StockLevelEntityType.CreateForeignKey1(stockLevel, item);
+        StockLevelEntityType.CreateForeignKey2(stockLevel, location);
+        StockLevelEntityType.CreateForeignKey3(stockLevel, stockLot);
+        StockLotEntityType.CreateForeignKey1(stockLot, item);
+        StockLotEntityType.CreateForeignKey2(stockLot, supplier);
+        StockMovementEntityType.CreateForeignKey1(stockMovement, location);
+        StockMovementEntityType.CreateForeignKey2(stockMovement, item);
+        StockMovementEntityType.CreateForeignKey3(stockMovement, stockLot);
+        StockMovementEntityType.CreateForeignKey4(stockMovement, location);
+        StockMovementEntityType.CreateForeignKey5(stockMovement, user);
         SublocationEntityType.CreateForeignKey1(sublocation, location);
         SupplierItemEntityType.CreateForeignKey1(supplierItem, item);
         SupplierItemEntityType.CreateForeignKey2(supplierItem, unitOfMeasure);
@@ -51,8 +74,13 @@ public partial class TinapayanMMSDbContextModel
         ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
         LocationEntityType.CreateAnnotations(location);
+        ReceiptEntityType.CreateAnnotations(receipt);
+        ReceiptLineEntityType.CreateAnnotations(receiptLine);
         RmsSettingsEntityType.CreateAnnotations(rmsSettings);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
+        StockLevelEntityType.CreateAnnotations(stockLevel);
+        StockLotEntityType.CreateAnnotations(stockLot);
+        StockMovementEntityType.CreateAnnotations(stockMovement);
         StoresSettingsEntityType.CreateAnnotations(storesSettings);
         SublocationEntityType.CreateAnnotations(sublocation);
         SupplierEntityType.CreateAnnotations(supplier);

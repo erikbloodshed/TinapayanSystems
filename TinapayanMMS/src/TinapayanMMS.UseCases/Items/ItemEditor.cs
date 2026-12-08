@@ -83,7 +83,8 @@ internal sealed class ItemQueries(
 }
 
 /// <inheritdoc cref="IItemEditor"/>
-internal sealed class ItemEditor(IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, ICurrentUser current, IChangeFeed changes) : IItemEditor
+internal sealed class ItemEditor(
+    IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, IStockReads stock, ICurrentUser current, IChangeFeed changes) : IItemEditor
 {
     public async Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken)
     {
@@ -96,6 +97,11 @@ internal sealed class ItemEditor(IUnitOfWork unitOfWork, IItemRepository items, 
                 {
                     var stored = await items.FindAsync(item.Id, cancellationToken) ?? throw new BusinessRuleException(ItemQueries.GoneText);
                     SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, request.OpenedSavedAt);
+
+                    if (item.StandardUnitId != stored.StandardUnitId && await stock.HasMovementsAsync(item.Id, cancellationToken))
+                    {
+                        throw new BusinessRuleException(StandardUnitFixedText(stored.Name));
+                    }
 
                     // Set by the app itself, never by the form.
                     item.LastSupplierId = stored.LastSupplierId;
@@ -116,6 +122,9 @@ internal sealed class ItemEditor(IUnitOfWork unitOfWork, IItemRepository items, 
         changes.Published(ChangeArea.Items, id);
         return id;
     }
+
+    public static string StandardUnitFixedText(string name) =>
+        $"{name} has stock moved in its standard unit, so the unit stays: rename the unit in Settings → Units of Measure instead.";
 
     public async Task RenameAsync(ItemRename rename, CancellationToken cancellationToken)
     {

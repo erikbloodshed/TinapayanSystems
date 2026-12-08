@@ -22,6 +22,11 @@ internal static class Columns
         [typeof(Item)] = ["id", "code", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "tracks_expiry", "shelf_life_days", "remarks", "is_active", "rms_material_id", "updated_at"],
         [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "supplier_code", "pack_unit_id", "pack_factor", "last_price", "lead_time_days"],
         [typeof(RmsSettings)] = ["id", "address", "api_key"],
+        [typeof(StockLot)] = ["id", "item_id", "lot_number", "expiry_date", "received_on", "supplier_id"],
+        [typeof(StockLevel)] = ["id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
+        [typeof(StockMovement)] = ["id", "occurred_at", "type", "item_id", "lot_id", "quantity", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "job_order", "form_type", "form_id", "form_number", "user_id", "remarks"],
+        [typeof(Receipt)] = ["id", "number", "status", "received_on", "supplier_id", "reference", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(ReceiptLine)] = ["id", "receipt_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "lot_number", "expiry_date", "location_id", "sublocation", "temperature", "is_rejected", "reject_reason", "lot_id"],
         [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 

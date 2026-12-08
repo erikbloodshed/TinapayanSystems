@@ -9,6 +9,7 @@ using TinapayanMMS.Presentation.Trees;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Presentation.Tests.Items;
@@ -197,7 +198,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     private static async Task<ItemsState> LoadedAsync(ServiceProvider services)
     {
         var view = new ItemsState(
-            UseCase<IItemQueries>(services), UseCase<IItemEditor>(services), UseCase<ICategoryEditor>(services), new InMemoryViewStateStore(),
+            UseCase<IItemQueries>(services), UseCase<IItemEditor>(services), UseCase<ICategoryEditor>(services), UseCase<IStockQueries>(services), new InMemoryViewStateStore(),
             new LoggerConfiguration().CreateLogger());
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();

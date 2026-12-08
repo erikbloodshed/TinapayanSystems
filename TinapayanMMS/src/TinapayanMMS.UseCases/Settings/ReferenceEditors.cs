@@ -83,7 +83,7 @@ internal sealed class CategoryEditor(IUnitOfWork unitOfWork, ICategoryRepository
 }
 
 /// <inheritdoc cref="ILocationEditor"/>
-internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository locations, ICurrentUser current, IChangeFeed changes)
+internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository locations, IStockReads stock, ICurrentUser current, IChangeFeed changes)
     : LookupTableEditor<LocationDetail>(unitOfWork, current, changes, ChangeArea.Locations, "location"), ILocationEditor
 {
     public const string NeverDeletedText = "A location is never deleted, so the stock it held keeps its history: untick Active to take it out of use.";
@@ -105,7 +105,15 @@ internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository
 
     protected override Task AddOneAsync(LocationDetail item, CancellationToken cancellationToken) => locations.AddAsync(ToEntity(item), cancellationToken);
 
-    protected override Task UpdateOneAsync(LocationDetail item, CancellationToken cancellationToken) => locations.UpdateAsync(ToEntity(item), cancellationToken);
+    protected override async Task UpdateOneAsync(LocationDetail item, CancellationToken cancellationToken)
+    {
+        if (!item.IsActive && await stock.HoldsStockAsync(item.Id, cancellationToken))
+        {
+            throw new BusinessRuleException($"{item.Name} holds stock, so it stays in use. Move its stock elsewhere first (Stock Control → Transfers).");
+        }
+
+        await locations.UpdateAsync(ToEntity(item), cancellationToken);
+    }
 
     protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => locations.DeleteAsync(id, cancellationToken);
 

@@ -2,6 +2,7 @@ using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Items;
@@ -17,13 +18,15 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 {
     private readonly IItemQueries _queries;
     private readonly IItemEditor _editor;
+    private readonly IStockQueries _stock;
     private readonly ILogger _logger;
 
-    public ItemsState(IItemQueries queries, IItemEditor editor, ICategoryEditor categoryEditor, IViewStateStore viewStateStore, ILogger logger)
+    public ItemsState(IItemQueries queries, IItemEditor editor, ICategoryEditor categoryEditor, IStockQueries stock, IViewStateStore viewStateStore, ILogger logger)
         : base(logger)
     {
         _queries = queries;
         _editor = editor;
+        _stock = stock;
         _logger = logger;
         List = new ItemsList(this, editor, categoryEditor, viewStateStore);
 
@@ -51,7 +54,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     protected override Trees.RecordList ViewList => List;
 
-    protected override ItemForm NewForm() => new(this, _queries, _editor, _logger);
+    protected override ItemForm NewForm() => new(this, _queries, _editor, _stock, _logger);
 
     private async Task LoadAsync()
     {

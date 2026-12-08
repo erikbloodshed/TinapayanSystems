@@ -1,0 +1,59 @@
+@inherits ListCardBase
+@using TinapayanMMS.Presentation.Forms
+@using TinapayanMMS.Presentation.Trees
+
+@* A record view's list of numbered forms (FormsList): a search box, New and the folders' commands, and the forms in a folder
+   for each step, newest first, each with its date and who under its number. A click opens a form in the preview tab, a
+   double-click in a tab of its own; a draft's menu deletes it. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">@Title</h2>
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <TextField @bind-Value="List.SearchText" Placeholder="Search by number, date or who" CssClass="list-search" />
+        </CascadingValue>
+    </div>
+
+    <div class="list-toolbar">
+        @if (CanEdit)
+        {
+            <ActionButton Icon="AppIcon.Add" Tooltip="@NewTooltip" Flat="true" OnClick="() => Commands.Run(List.NewFormCommand)" />
+        }
+        <ActionButton Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" OnClick="() => Commands.Run(List.ExpandAllCommand)" />
+        <ActionButton Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" OnClick="() => Commands.Run(List.CollapseAllCommand)" />
+    </div>
+
+    <FolderTree TNode="FormTreeNode"
+                Roots="List.Tree.Roots"
+                ChildrenOf="n => n is FormFolderNode folder ? folder.Children : null"
+                IsExpanded="n => n is FormFolderNode { IsExpanded: true }"
+                SetExpanded="(n, open) => { if (n is FormFolderNode folder) folder.IsExpanded = open; }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                CanDrag="_ => false"
+                MenuFor="n => CanEdit ? List.TreeMenuFor(n) : []"
+                Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List, CaptionOf(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FormsList List { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+
+    [Parameter] public string NewTooltip { get; set; } = "New";
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    private static string KeyOf(FormTreeNode node) => node switch
+    {
+        FormFolderNode folder => "folder-" + folder.Key,
+        FormLeafNode leaf => "form-" + leaf.Entry.Id,
+        _ => node.Title,
+    };
+
+    private static RenderFragment? CaptionOf(FormTreeNode node) => node is FormLeafNode leaf
+        ? @<span class="tree-code">@leaf.Entry.Caption</span>
+        : null;
+}
