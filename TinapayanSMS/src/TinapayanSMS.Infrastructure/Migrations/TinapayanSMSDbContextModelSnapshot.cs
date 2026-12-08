@@ -17,7 +17,7 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208045946_ShopDateStyle";
+    public override string LastMigrationId => "20261208064044_ProductionCounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -466,6 +466,58 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("product_categories");
             });
 
+        modelBuilder.Entity("TinapayanSMS.Domain.Entities.ProductionCount", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<decimal>("Produced")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("produced");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("integer")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("unit")
+                    .UseCollation("case_insensitive");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_production_counts");
+
+                b.HasIndex("ProductId")
+                    .HasDatabaseName("ix_production_counts_product_id");
+
+                b.HasIndex("Day", "ProductId", "Unit")
+                    .IsUnique()
+                    .HasDatabaseName("ix_production_counts_day_product_id_unit");
+
+                b.ToTable("production_counts");
+            });
+
         modelBuilder.Entity("TinapayanSMS.Domain.Entities.SalesOrder", b =>
             {
                 var id = b.Property<int>("Id")
@@ -861,6 +913,18 @@ partial class TinapayanSMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_customer_prices_products_product_id");
+            });
+
+        modelBuilder.Entity("TinapayanSMS.Domain.Entities.ProductionCount", b =>
+            {
+                b.HasOne("TinapayanSMS.Domain.Entities.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_production_counts_products_product_id");
+
+                b.Navigation("Product");
             });
 
         modelBuilder.Entity("TinapayanSMS.Domain.Entities.SalesOrder", b =>

@@ -43,6 +43,13 @@ public static class ExcelWorkbook
     public const string Whole = "#,##0";
     public const string OneDecimal = "#,##0.0";
 
+    /// <summary>
+    /// A quantity, to two places where it has any: 500 or 2.5. One format can't show both, as "#,##0.##" shows 500 as
+    /// "500.", so each cell is given the one its own number needs.
+    /// </summary>
+    public static ExcelCell Quantity(decimal quantity, bool bold = false) =>
+        new(quantity, quantity == decimal.Truncate(quantity) ? Whole : "#,##0.##", bold);
+
     public static byte[] Build(params ExcelSheet[] sheets)
     {
         using var engine = new ExcelEngine();

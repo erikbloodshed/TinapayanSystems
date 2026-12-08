@@ -41,6 +41,12 @@ public interface ISalesOrderRepository
     Task<IReadOnlyList<SalesOrder>> GetMadeBetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The orders to make (confirmed, or completed: made and handed over) needed on <paramref name="from"/> to
+    /// <paramref name="to"/>, with their lines, for the Production report.
+    /// </summary>
+    Task<IReadOnlyList<SalesOrder>> GetNeededBetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The orders no longer drafts, with their lines, saved after <paramref name="since"/> (every one with none), the
     /// earliest saved first, at most <paramref name="limit"/>: what TinapayanBMS copies through the Sales Order API.
     /// </summary>

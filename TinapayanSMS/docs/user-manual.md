@@ -212,7 +212,7 @@ Take 100 pieces of Pandesal at â‚±5.00 for a business at 1% withholding: gross â
 
 ## 9. Reports
 
-Pick the dates, **From** and **To** (or **Today**, **This Month**, **Last Month**), and the report, then press **Run**. Only confirmed and completed orders count; drafts and cancelled orders don't.
+Pick the dates, **From** and **To** (or **Today**, **Tomorrow**, **This Month**, **Last Month**), and the report, then press **Run**. Only confirmed and completed orders count; drafts and cancelled orders don't. The sales reports go by the day each order was taken; **Production** goes by the day it's needed.
 
 - **By Day**: each day's orders, as the order's totals have them: gross, discounts, less VAT, the SC/PWD discount, the VAT split (VATable sales, VAT, VAT-exempt and zero-rated sales), total, withholding and amount due.
 - **By Customer**: each customer's orders, total, withholding and amount due, most first.
@@ -220,6 +220,18 @@ Pick the dates, **From** and **To** (or **Today**, **This Month**, **Last Month*
 - **Senior Citizen & PWD**: each SC/PWD sale with the card's name and ID number, the VAT it didn't pay and its discount, as the BIR's sales book for them asks.
 
 **Export to Excel** saves all four for the dates last run, each on a sheet of its own, in a workbook named for them (*Sales 2026-12-01 to 2026-12-07*). Changed the dates since? Press **Run** first.
+
+### Production
+
+What to make: every order confirmed (or already handed over) that's needed on the days picked, added up product by product. Pick **Production**, then **Tomorrow** (or the days you want).
+
+- Each day has its own list. Each product shows its **Ordered** total in bold, with the orders behind it listed under it: the order's number, customer, when it's needed (**Any time** if no time was given), pickup or delivery, and how many. An order already handed over says so.
+- **Produced**: type how many have been made so far, and leave the box (**Tab**). It's kept at once, for every PC. **Still to Make** shows what's left, in orange; **Done** once it's all made, and **+20 extra** when more was made than ordered. As more comes out, type the new total made over it (300, then 500), not just the new batch.
+- If someone on another PC typed a product's count after you ran the report, yours isn't saved: the report shows theirs, and you can type yours again if it's still right.
+- Products that aren't made in the bakeshop (those with no TinapayanRMS product, such as a drink bought in) are listed after the rest under **Not made here**, so nothing ordered is missed, with nothing to count.
+- An order cancelled after its products were made drops out of the total, and what was made for it shows as extra.
+
+**Export to Excel**, with Production picked, saves the report on one sheet (*Production 2026-12-09 to 2026-12-09*): each product's row with its totals, and its orders under it, grouped so Excel can fold them away.
 
 ## 10. Sending orders to TinapayanBMS
 

@@ -15,7 +15,7 @@ public static class SalesWorkbook
             ExcelSheet.Of(
                 "By Day",
                 days,
-                new ExcelColumn<(DailySalesRow Row, bool IsTotal)>("Day", d => d.IsTotal ? new ExcelCell("Total", Bold: true) : d.Row.Day.ToDateTime(TimeOnly.MinValue), "ddd d mmm yyyy"),
+                new ExcelColumn<(DailySalesRow Row, bool IsTotal)>("Day", d => d.IsTotal ? new ExcelCell("Total", Bold: true) : d.Row.Day.ToDateTime(TimeOnly.MinValue)),
                 new("Orders", d => d.Row.Orders, ExcelWorkbook.Whole),
                 new("Gross", d => d.Row.Gross, money),
                 new("Discounts", d => d.Row.Discounts, money),
@@ -41,7 +41,7 @@ public static class SalesWorkbook
                 report.Products,
                 new ExcelColumn<ProductSalesRow>("Code", p => p.Code),
                 new("Product", p => p.Product),
-                new("Quantity", p => p.Quantity, "#,##0.##"),
+                new("Quantity", p => ExcelWorkbook.Quantity(p.Quantity)),
                 new("Unit", p => p.Unit),
                 new("Gross", p => p.Gross, money),
                 new("Discounts", p => p.Discounts, money),
@@ -50,7 +50,7 @@ public static class SalesWorkbook
             ExcelSheet.Of(
                 "Senior Citizen & PWD",
                 report.ScPwdSales,
-                new ExcelColumn<ScPwdSalesRow>("Day", s => s.Day.ToDateTime(TimeOnly.MinValue), "ddd d mmm yyyy"),
+                new ExcelColumn<ScPwdSalesRow>("Day", s => s.Day.ToDateTime(TimeOnly.MinValue)),
                 new("Order", s => s.OrderNumber),
                 new("Card", s => s.Kind),
                 new("Name", s => s.Name),

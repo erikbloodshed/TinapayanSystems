@@ -52,6 +52,19 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
         return orders;
     }
 
+    public async Task<IReadOnlyList<SalesOrder>> GetNeededBetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var orders = await dbContext.SalesOrders.AsNoTracking().Include(o => o.Lines)
+            .Where(o => o.NeededOn >= from && o.NeededOn <= to
+                && (o.Status == SalesOrderStatus.Confirmed || o.Status == SalesOrderStatus.Completed))
+            .OrderBy(o => o.NeededOn).ThenBy(o => o.NeededAt).ThenBy(o => o.Number)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+        orders.ForEach(o => Sorted(o));
+        return orders;
+    }
+
     // One query, orders and lines together, so a page the Sales Order API gives is read as of one moment.
     public async Task<IReadOnlyList<SalesOrder>> GetChangedSinceAsync(DateTime? since, int limit, CancellationToken cancellationToken)
     {

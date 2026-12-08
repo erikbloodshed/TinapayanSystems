@@ -47,6 +47,9 @@ public sealed class TinapayanSMSDbContext : DbContext
 
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
 
+    /// <summary>What's been made for each day's orders (Reports → Production).</summary>
+    public DbSet<ProductionCount> ProductionCounts => Set<ProductionCount>();
+
     /// <summary>The next number of each numbered form, a year at a time.</summary>
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 

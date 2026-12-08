@@ -12,7 +12,7 @@ namespace TinapayanSMS.Infrastructure.CompiledModels;
 public partial class TinapayanSMSDbContextModel
 {
     private TinapayanSMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("50bd02f5-d449-42d5-adf7-1a4d14e377ee"), entityTypeCount: 10)
+        : base(skipDetectChanges: false, modelId: new Guid("a7b0b2ce-59f9-45b9-b420-5e891b7b24c1"), entityTypeCount: 11)
     {
     }
 
@@ -25,12 +25,14 @@ public partial class TinapayanSMSDbContextModel
         var printSettings = PrintSettingsEntityType.Create(this);
         var product = ProductEntityType.Create(this);
         var productCategory = ProductCategoryEntityType.Create(this);
+        var productionCount = ProductionCountEntityType.Create(this);
         var salesOrder = SalesOrderEntityType.Create(this);
         var salesOrderLine = SalesOrderLineEntityType.Create(this);
         var salesSettings = SalesSettingsEntityType.Create(this);
 
         CustomerPriceEntityType.CreateForeignKey1(customerPrice, customer);
         CustomerPriceEntityType.CreateForeignKey2(customerPrice, product);
+        ProductionCountEntityType.CreateForeignKey1(productionCount, product);
         SalesOrderEntityType.CreateForeignKey1(salesOrder, customer);
         SalesOrderLineEntityType.CreateForeignKey1(salesOrderLine, product);
         SalesOrderLineEntityType.CreateForeignKey2(salesOrderLine, salesOrder);
@@ -42,6 +44,7 @@ public partial class TinapayanSMSDbContextModel
         PrintSettingsEntityType.CreateAnnotations(printSettings);
         ProductEntityType.CreateAnnotations(product);
         ProductCategoryEntityType.CreateAnnotations(productCategory);
+        ProductionCountEntityType.CreateAnnotations(productionCount);
         SalesOrderEntityType.CreateAnnotations(salesOrder);
         SalesOrderLineEntityType.CreateAnnotations(salesOrderLine);
         SalesSettingsEntityType.CreateAnnotations(salesSettings);

@@ -178,6 +178,29 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         sales.Select(o => o.Id).Should().Equal([first, second], "a draft isn't a sale");
     }
 
+    [Test]
+    public async Task Production_reads_the_confirmed_and_handed_over_orders_needed_in_the_period()
+    {
+        var (pandesal, _, business, _) = await AddShopAsync();
+        var orders = CreateRepository();
+        var confirmed = await orders.SaveAsync(Confirmed(business, Line(pandesal, 1m, 5m)), Cancellation);
+        var handedOver = (await orders.GetAsync(await orders.SaveAsync(Confirmed(business, Line(pandesal, 2m, 5m)), Cancellation), Cancellation))!;
+        handedOver.Status = SalesOrderStatus.Completed;
+        await orders.SaveAsync(handedOver, Cancellation);
+        var cancelled = (await orders.GetAsync(await orders.SaveAsync(Confirmed(business, Line(pandesal, 3m, 5m)), Cancellation), Cancellation))!;
+        (cancelled.Status, cancelled.CancelReason) = (SalesOrderStatus.Cancelled, "Called off");
+        await orders.SaveAsync(cancelled, Cancellation);
+        await orders.SaveAsync(Draft(business, Line(pandesal, 4m, 5m)), Cancellation);
+        var later = Confirmed(business, Line(pandesal, 5m, 5m));
+        later.NeededOn = new DateOnly(2026, 12, 10);
+        await orders.SaveAsync(later, Cancellation);
+
+        var needed = await orders.GetNeededBetweenAsync(new DateOnly(2026, 12, 8), new DateOnly(2026, 12, 9), Cancellation);
+
+        needed.Select(o => o.Id).Should().Equal(confirmed, handedOver.Id);
+        needed.Should().OnlyContain(o => o.Lines.Count == 1);
+    }
+
     private static SalesOrder Draft(Customer customer, params SalesOrderLine[] lines) => new()
     {
         CustomerId = customer.Id,

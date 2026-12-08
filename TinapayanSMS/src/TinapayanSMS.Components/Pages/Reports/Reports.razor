@@ -3,6 +3,7 @@
 @using TinapayanSMS.ApplicationCore.Reports
 @inherits ScreenBase<ReportsState>
 @inject IFileDialogs Dialogs
+@inject Serilog.ILogger Log
 
 <PageTitle>Reports · TinapayanSMS</PageTitle>
 
@@ -11,7 +12,7 @@
    into a workbook. *@
 <div class="card-wrap">
     <section class="card report-card">
-        <h2 class="section-header">Sales</h2>
+        <h2 class="section-header">@(State!.Kind == ReportKind.Production ? "Production" : "Sales")</h2>
         <div class="report-strip">
             <label class="form-label" for="report-from">From</label>
             <div class="report-date">
@@ -23,6 +24,7 @@
             </div>
             <CommandButton Command="State!.RunCommand" Icon="AppIcon.Refresh" Label="Run" Primary="true" Tooltip="Reads the period's sales again." />
             <CommandButton Command="State!.TodayCommand" Label="Today" />
+            <CommandButton Command="State!.TomorrowCommand" Label="Tomorrow" />
             <CommandButton Command="State!.ThisMonthCommand" Label="This Month" />
             <CommandButton Command="State!.LastMonthCommand" Label="Last Month" />
             <div class="report-kind">
@@ -92,6 +94,42 @@
                         </tbody>
                     </table>
                     break;
+                case ReportKind.Production:
+                    <p class="caption">Orders confirmed or handed over, needed from @DateText.Of(State!.Production.From) to @DateText.Of(State!.Production.To), added up by the day they're needed. Type what's been made so far in <strong>Produced</strong>.</p>
+                    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                        <table class="sheet-table production-table">
+                            @* Fixed widths, so the columns stay put whatever the names and numbers in them; a name too long is cut short, whole in its tooltip. *@
+                            <colgroup>
+                                <col class="col-code" /><col class="col-name" /><col class="col-customer" /><col class="col-time" /><col class="col-fulfillment" />
+                                <col class="col-quantity" /><col class="col-produced" /><col class="col-still" /><col class="col-unit" />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Code</th><th>Product / Order</th><th>Customer</th><th>Needed At</th><th>Pickup or Delivery</th>
+                                    <th class="col-number">Ordered</th><th class="col-number">Produced</th><th class="col-number">Still to Make</th><th>Unit</th>
+                                </tr>
+                            </thead>
+                            @foreach (var day in State!.Production.Days)
+                            {
+                                <tbody @key="day.Day">
+                                    <tr @key="@("day")" class="production-day"><td colspan="9">@DateText.Of(day.Day)</td></tr>
+                                    @foreach (var product in day.Made)
+                                    {
+                                        @ProductRows(product)
+                                    }
+                                    @if (day.NotMade.Count > 0)
+                                    {
+                                        <tr @key="@("not-made")" class="production-group"><td colspan="9">Not made here</td></tr>
+                                        @foreach (var product in day.NotMade)
+                                        {
+                                            @ProductRows(product)
+                                        }
+                                    }
+                                </tbody>
+                            }
+                        </table>
+                    </CascadingValue>
+                    break;
                 default:
                     <table class="sheet-table">
                         <thead>
@@ -109,7 +147,11 @@
                     </table>
                     break;
             }
-            @if (IsEmpty)
+            @if (IsEmpty && State!.Kind == ReportKind.Production)
+            {
+                <p class="caption">No orders needed from @DateText.Of(State!.Production.From) to @DateText.Of(State!.Production.To).</p>
+            }
+            else if (IsEmpty)
             {
                 <p class="caption">No sales confirmed or completed from @SalesOrderText.DayText(State!.Report.From) to @SalesOrderText.DayText(State!.Report.To).</p>
             }
@@ -124,14 +166,68 @@
     {
         base.OnInitialized();
         AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
-            interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input}.xlsx", ExcelWorkbook.Kind, SalesWorkbook.Of(State!.Report)))));
+            interaction.SetOutput(await Dialogs.SaveAsync(
+                $"{interaction.Input}.xlsx",
+                ExcelWorkbook.Kind,
+                State!.Kind == ReportKind.Production ? ProductionWorkbook.Of(State!.Production) : SalesWorkbook.Of(State!.Report)))));
     }
+
+    // Each product's Produced handler, made once and kept with its row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    // What's typed into a product's Produced box, once it's left: saved, and the report read again.
+    private void SetProduced(ProductionProductRow product, decimal produced) => State!.SetProducedAsync(product, produced).Forget(Log);
+
+    // A product's row of the Production report, then its orders under it.
+    private RenderFragment ProductRows(ProductionProductRow product) => __builder =>
+    {
+        var key = $"{product.ProductId}|{product.Unit}";
+        <tr @key="@($"p|{key}")" class="production-product">
+            <td>@product.Code</td>
+            <td colspan="4" data-title="@product.Product">@product.Product</td>
+            <td class="cell-number">@ReportsState.Quantity(product.Ordered)</td>
+            <td class="cell-number production-made">
+                @if (product.IsMadeHere)
+                {
+                    <NumberField TValue="decimal" ID="@($"made-{product.Day:yyyyMMdd}-{product.ProductId}-{product.Unit}")" Value="product.Produced"
+                                 ValueChanged="@(Cells.Of<Reports, ProductionProductRow, decimal>(product, nameof(ProductionProductRow.Produced), static (page, row, value) => page.SetProduced(row, value)))"
+                                 Format="#,0.##" Min="0" LandsOnLeave="true"
+                                 Tooltip="How many have been made so far, in all: type over it as more comes out." />
+                }
+            </td>
+            <td class="cell-number @(product.IsMadeHere && product.StillToMake > 0m ? "production-short" : "")">@StillText(product)</td>
+            <td>@product.Unit</td>
+        </tr>
+        @foreach (var order in product.Orders)
+        {
+            <tr @key="@($"o|{key}|{order.OrderId}")" class="production-order">
+                <td></td>
+                <td>@order.OrderNumber</td>
+                <td data-title="@order.Customer">@order.Customer</td>
+                <td>@ReportsState.NeededAtText(order.NeededAt)</td>
+                <td>@ReportsState.FulfillmentText(order.Fulfillment)@(order.IsHandedOver ? " · handed over" : "")</td>
+                <td class="cell-number">@ReportsState.Quantity(order.Quantity)</td>
+                <td></td>
+                <td></td>
+                <td>@product.Unit</td>
+            </tr>
+        }
+    };
+
+    // What's still to make: the quantity, "+20 extra" over the orders, or "Done"; nothing for a product bought in.
+    private static string StillText(ProductionProductRow product) =>
+        !product.IsMadeHere ? string.Empty
+        : product.StillToMake > 0m ? ReportsState.Quantity(product.StillToMake)
+        : product.Extra > 0m ? $"+{ReportsState.Quantity(product.Extra)} extra"
+        : "Done";
 
     private bool IsEmpty => State!.Kind switch
     {
         ReportKind.Daily => State!.Report.Days.Count == 0,
         ReportKind.Customers => State!.Report.Customers.Count == 0,
         ReportKind.Products => State!.Report.Products.Count == 0,
+        ReportKind.Production => State!.Production.Days.Count == 0,
         _ => State!.Report.ScPwdSales.Count == 0,
     };
 

@@ -1159,6 +1159,62 @@ td.cell-check {
     border-top: 1px solid var(--color-border, #ccd0da);
 }
 
+/* The Production report: a day's heading, each product's total in bold with its Produced box, its orders under it.
+   Its columns are fixed (its colgroup), so they stay put whatever is in them: a name too long ends in "…". */
+.production-table {
+    table-layout: fixed;
+    width: 1180px;
+}
+
+.production-table td {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.production-table .col-code { width: 100px; }
+.production-table .col-name { width: 200px; }
+.production-table .col-customer { width: 220px; }
+.production-table .col-time { width: 100px; }
+.production-table .col-fulfillment { width: 180px; }
+.production-table .col-quantity { width: 90px; }
+.production-table .col-produced { width: 130px; }
+.production-table .col-still { width: 100px; }
+.production-table .col-unit { width: 60px; }
+.production-table .production-day td {
+    padding-top: 12px;
+    font-weight: 600;
+    color: var(--accent-foreground);
+    border-bottom: 1px solid var(--color-border, #ccd0da);
+}
+
+.production-table .production-group td {
+    padding-top: 8px;
+    font-style: italic;
+    color: var(--muted-foreground);
+}
+
+.production-table .production-product td {
+    font-weight: 600;
+}
+
+.production-table .production-order td {
+    color: var(--muted-foreground);
+}
+
+.production-table .production-order td:nth-child(2) {
+    padding-left: 16px;
+}
+
+.production-table .production-made .number-field {
+    width: 110px;
+    margin-left: auto;
+}
+
+.production-table .production-short {
+    color: var(--color-warning, #df8e1d);
+}
+
 /* A picker's item with a note on its right: a product's Category list, with the code each category would give it. */
 .pick-item {
     display: flex;
