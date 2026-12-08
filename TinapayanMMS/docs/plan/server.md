@@ -1,0 +1,52 @@
+# MMS Server
+
+Part of [PLAN.md](../../PLAN.md), the project guide: MMS Server as it's designed. Why the app is client and server is
+ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0005.
+
+## What it is
+
+- **An ASP.NET Core app** (`TinapayanMMS.Server`): Kestrel on HTTPS only, port 5292, minimal-API endpoints under
+  `/api/v1`, and the SignalR hub `/hubs/changes`. It runs as the Windows service `TinapayanMMSServer` once installed,
+  starting with Windows; in development, as a console app (`dotnet run --project src/TinapayanMMS.Server`).
+- **The only thing that connects to PostgreSQL** (ADR 0008), as the `tinapayanmms` role on localhost.
+- **Its settings, certificate, log and the service's `pgpass.conf`** live in `%ProgramData%\TinapayanMMS\Server`,
+  readable only by the service's account and Administrators. Its backups go to `%ProgramData%\TinapayanMMS\Backups`.
+
+## Starting
+
+1. It reads its settings, and the certificate (made at setup; in development, made on first run in the developer's
+   `%LocalAppData%\TinapayanMMS\Server-dev`).
+2. It brings the database up to date: on a database behind its migrations, a Before-update backup first, then the
+   migrations; a database a newer server has updated is refused, and the server stops, saying so in its log.
+3. It listens.
+
+## The endpoints
+
+- **`GET /status`** (no session): the app's name, its version, the API version, and whether the server has its first
+  administrator yet.
+- **`POST /api/v1/accounts/first-administrator`** (no session, only while there's no user) and
+  **`POST /api/v1/accounts/sign-in`** (no session): a session token and the user with their rights. A refused sign-in
+  takes as long and says the same, whichever was wrong.
+- **Everything else needs a session** (`Authorization: Bearer <token>`): one endpoint per use-case method, in
+  `Endpoints/<Area>Endpoints.cs`, which reads the request record, calls the use case, and writes its result. The use case
+  checks the rights (ADR 0004).
+- **Failures** become status codes, as PLAN.md's "Client and Server" says, with the message in a body of
+  `{ "error": "..." }`.
+
+## Sessions
+
+- A sign-in makes a random 32-byte token, of which the server keeps only the SHA-256 hash, in `user_sessions`, with the
+  user, the PC's name, when it started, when it was last seen and when it ends (the session hours in Settings → Server).
+- Each request moves its last-seen time on, at most once a minute. A session past its end, ended by an administrator, or
+  whose user was made inactive, gives 401, and the app shows its sign-in panel.
+
+## Live changes
+
+- A use case publishes each change it commits (`IChangeFeed.Published(area, id)`); the server's feed sends it to every
+  signed-in connection to `ChangesHub` as `Changed(area, id)`. It never sends the record.
+
+## Setting it up
+
+`Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms` role and
+database, the service's `pgpass.conf`, the certificate and its fingerprint, the firewall rule for port 5292 on the local
+subnet, and the service itself. The MSI's Server feature does the same on an install.

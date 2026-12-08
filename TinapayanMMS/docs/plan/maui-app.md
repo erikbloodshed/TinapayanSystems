@@ -1,0 +1,58 @@
+# The app: .NET MAUI Blazor Hybrid
+
+Part of [PLAN.md](../../PLAN.md), the project guide: the MMS app's window as it's designed. When each part came in is in
+the [build plan](build-plan.md)'s dated log. Why it's a MAUI Blazor Hybrid window is ADR 0006; how it reaches the data,
+ADR 0002 and [server.md](server.md).
+
+## Where it comes from
+
+The window, its title bar, the activity bar, the shared components, the Vim keys, printing and the run skill are
+TinapayanRMS's (`../TinapayanRMS/docs/plan/maui-app.md` has their full design notes), copied and renamed. What MMS
+changes is what lies behind them: the app holds no database, and signing in is a person's, not the PC's.
+
+## The window
+
+- **Chromeless**, as TinapayanRMS's: the page draws the title bar (the heading on the left; on the right the Vim keys'
+  mode, the approvals waiting for the signed-in user, Find, Lock, Back, Forward, then Minimize, Maximize and Close), and
+  Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
+  `a` or `input`, or it's taken as caption.
+- **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders, Receiving,
+  Requisitions, Returns, Stock Control and Reports, then Settings at the foot. A screen the signed-in user has no View
+  right for isn't shown.
+- **No zoom and no drops from outside the window**, as TinapayanRMS's.
+- **It opens at 1400×800**, centred on the monitor the mouse is on; laid out for 1,366 px.
+- **Closing the window asks about unsaved changes**, then ends the process there and then.
+- **One copy per PC** (`OneCopyPerPc`), as TinapayanRMS's.
+
+## Signing in and the server
+
+- **The window opens on the sign-in panel**: the user name and password, checked by MMS Server, which gives the app a
+  session (ADR 0004). The panel names the server it's connected to.
+- **The server's address** comes from `installation.ini` beside the app (the MSI's Server page writes it), or else the
+  developer's `appsettings.json`. A PC with no pinned fingerprint shows the server's on its first connection, for an
+  administrator to compare with the one `Setup-Server.ps1` printed; once accepted it's kept (ADR 0003).
+- **The first app to connect to an empty server** asks for the administrator's account instead.
+- **An idle window locks itself** after the server's auto-lock minutes, and asks for the same user's password again;
+  Lock in the title bar locks it at once. A different user signs out and in.
+- **A server that can't be reached** shows on the sign-in panel, and after that on each screen's load: "Can't reach MMS
+  Server at office-pc. Check it's on, then try again." The app keeps trying to reconnect its live changes (ADR 0005).
+- **A server of another version** refuses the app, which says which version to install.
+
+## View state
+
+- The window's own settings (the Vim keys, a list's columns, the last screen) are the Windows user's, in
+  `%LocalAppData%\TinapayanMMS\Maui\view-state.json`, with the log and WebView2's folder beside it. Everything shared
+  lives on the server.
+
+## How it's built
+
+As TinapayanRMS's (its "How it's built"): `MauiProgram` reads the compiled-in Syncfusion licence key, starts the log,
+registers the app's services (`AddTinapayanMMS`, Components' `ServiceRegistration`), which put `TinapayanMMS.Client`'s
+classes behind the use-case interfaces; `MainPage` hosts the `BlazorWebView`; `wwwroot/index.html` links the screens'
+styles and scripts.
+
+## Checking it in the window
+
+The `run-tinapayanmms` skill (`.claude/skills/run-tinapayanmms/`), TinapayanRMS's driver renamed: it starts MMS Server
+against a scratch database and the Debug app with WebView2's debugging port (9225), signed in as a test administrator
+(`TINAPAYANMMS_SIGNED_IN=1`, which a Release build ignores), and drives the page with `playwright-core`.

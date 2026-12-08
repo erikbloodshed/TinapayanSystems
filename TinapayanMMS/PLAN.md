@@ -1,0 +1,231 @@
+# TinapayanMMS — Project Guide & Build Plan
+
+## At a glance
+
+- **What it is:** the raw-materials stores (warehouse) system of Tinapayan Festival Bakeshoppe. Stock comes in from
+  suppliers and goes out by issuance to production, not by sales: **receive** (stock up), production files a
+  **requisition**, a supervisor **approves** it, the warehouse **releases** it (stock down), unused material is
+  **returned** (stock up). Around that: the item master with its units, suppliers and their catalogs, purchase orders
+  and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of locations, by lot and expiry.
+- **How it runs:** client and server (ADR 0002). **MMS Server**, an ASP.NET Core Windows service on the PC that holds
+  PostgreSQL 19, is the only thing that touches the database. **The MMS app**, a .NET MAUI Blazor Hybrid window on .NET
+  11 with Syncfusion Blazor screens, runs on every PC and reaches the server over HTTPS with a pinned certificate
+  (ADR 0003). Everyone signs in with their own account (ADR 0004), and changes reach every PC live (ADR 0005).
+- **Layers:** Domain, ApplicationCore (rules, repository interfaces, validators), Infrastructure (EF Core and Dapper,
+  `StockPoster`), UseCases (the use cases, the wire's contract), Server, Client, Presentation (screen states), Components
+  (the screens) and Maui (the window).
+- **Stock** is counted, never valued (ADR 0025), in each item's standard unit (ADR 0021), per item, lot, location and
+  sublocation (ADR 0022, ADR 0023).
+- **Status:** being built phase by phase; the build plan (`docs/plan/build-plan.md`) says what's done. This guide
+  describes the app as it's designed; where something isn't built yet, the build plan's phase table says so.
+
+### Where the detail is
+
+- This file: the tech stack, the solution, the domain model, the architecture and the conventions.
+- `docs/plan/`: the build plan with its dated log and open items (`build-plan.md`), the window's design notes
+  (`maui-app.md`), MMS Server's (`server.md`), and each main screen's as it's built.
+- `docs/adr/`: why it's built as it is, one record per decision (`docs/adr/README.md` lists them).
+- `docs/user-manual.md` for the staff, `docs/developer-manual.md` for developers.
+- TinapayanRMS (`../TinapayanRMS`) is the reference for the conventions, the screens' machinery and the window;
+  TinapayanHub (`C:\Users\infotech\Codes\SideProjects\TinapayanHub`, an inFlow-style app) for locations, units, count
+  sheets, purchasing and accounts; TinapayanBMS for the stock procedure (SOP-PRD-001) MMS takes over (ADR 0019).
+
+## Tech Stack
+
+- **C# 15 / .NET 11**, the SDK pinned to 11.0.100 in `global.json`; runtime async on (`Directory.Build.props`).
+- **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 35.2.15 on Tailwind 3.4's
+  lite theme recoloured to Catppuccin Latte with a Mauve accent, System.Reactive 7 and DynamicData for the screens'
+  loads and lists, `Microsoft.AspNetCore.SignalR.Client` for the live changes.
+- **The server:** ASP.NET Core minimal APIs and SignalR on Kestrel (HTTPS only, port 5292), run as a Windows service
+  (`Microsoft.Extensions.Hosting.WindowsServices`).
+- **Data:** PostgreSQL 19; EF Core 11 with Npgsql and EFCore.NamingConventions for writes, Dapper for reads; a compiled
+  model (ADR 0009). FluentValidation, Serilog.
+- **Tests:** TUnit 1.90.6 on Microsoft.Testing.Platform, AwesomeAssertions, Respawn, CsCheck, bUnit, Playwright,
+  `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
+- **Build:** `.slnx`, Central Package Management with transitive pinning (`Directory.Packages.props`), `AnalysisLevel`
+  `latest-recommended`, warnings as errors in CI, BannedApiAnalyzers (`BannedSymbols.txt`).
+- **Installer:** a WiX 5 MSI with two features, Client and Server.
+
+## Solution Structure
+
+```
+TinapayanMMS.slnx
+src/
+  TinapayanMMS.Domain           — entities and enums; no dependencies
+  TinapayanMMS.ApplicationCore  — *Rules, repository interfaces, validators, BusinessRuleException, Failure; Rms/ (the Recipe API's copied contracts)
+  TinapayanMMS.Infrastructure   — the DbContext and its factory, Configurations/, Repositories/, Queries/ (Dapper), Services/ (StockPoster, FormNumbers, backups), Migrations/, CompiledModels/, Rms/ (the Recipe API client)
+  TinapayanMMS.UseCases         — one folder per area: the I*Queries and I*Editor interfaces and their records (public), their implementations (internal), AddTinapayanMMSUseCases
+  TinapayanMMS.Server           — MMS Server: Program, Endpoints/ (one file per area), sessions and rights, ChangesHub, the certificate, the Windows service
+  TinapayanMMS.Client           — the use cases over HTTPS (one *Client per interface), the pinned certificate, the session, ChangeFeedClient
+  TinapayanMMS.Presentation     — screen states: one folder per screen, Shared/, Trees/, App/
+  TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
+  TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
+tests/
+  TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
+  Components.Tests (Architecture/) · PageScripts.Tests · Tests.Common (fixtures)
+```
+
+**Each folder is its own namespace, and files are grouped by kind, a screen's by screen.**
+
+## Domain Model
+
+Tables are snake_case; decimals `numeric(18,4)` by convention, unit factors `numeric(18,6)`; entities are `sealed`
+with an `int Id`. Editable records carry PostgreSQL's `xmin` as `Version`, checked on save (ADR 0012), and who created
+and last changed them and when.
+
+### Accounts (ADR 0004)
+
+- **`User`**: user name (unique ignoring case), full name, PBKDF2-SHA256 password hash with its salt and iterations,
+  administrator, active, default location. At least one active administrator always remains.
+- **`UserAccessRight`**: a user's View, Edit and Approve for an area: Items, Suppliers, PurchaseOrders, Receiving,
+  Requisitions, Releases, Returns, StockControl, Reports, Settings. Edit brings View; Approve applies to
+  PurchaseOrders, Requisitions and StockControl.
+- **`UserSession`**: a session's token (hashed), user, PC name, started, last seen, ends.
+- **`SecuritySettings`** (one row): session hours, auto-lock minutes.
+
+### Reference data
+
+- **`UnitOfMeasure`**: name and abbreviation, each unique ignoring case.
+- **`ItemCategory`**: name, and an optional code format (`FLR-####`: a run of `#` where the number goes) a new item
+  takes its next code from.
+- **`Item`**: code and name (each unique), description, category; the standard unit, and the purchasing and issuing
+  units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
+  supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
+  TinapayanRMS's raw material id (unique when set, ADR 0020).
+- **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, remarks, active.
+  **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
+  and factor, the item's purchasing unit when blank), their last price per pack, lead time.
+- **`Location`** ("Warehouse" seeded) and **`Sublocation`** (suggestions per location; one typed on a line is added).
+  A location that holds stock can't be taken out of use.
+- **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
+  date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
+
+### Units (ADR 0021)
+
+- Every item has a **standard unit**, which stock is kept in; renamed, never changed, once the item has a movement.
+- A **purchasing unit** and an **issuing unit**, each optional with its factor (how many standard units one is:
+  1 sack = 25 kg). Blank is the standard unit, factor 1.
+- A form's line starts in its kind's unit (purchasing for purchase orders and receipts, or the supplier's pack;
+  issuing for requisitions, releases and returns; standard for the rest) and can switch to any of the item's units.
+  It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
+  `AwayFromZero`.
+
+### Stock (ADR 0022, ADR 0023)
+
+- **`StockLot`**: item, lot number, expiry (required when the item tracks expiry), received on, supplier, the receipt
+  line that made it; item, lot number and expiry unique together.
+- **`StockLevel`**: the quantity of an item's lot at a location and sublocation (`''` for none), standard units, never
+  below 0.
+- **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,
+  Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, job order reference, the form's type,
+  id and number, user, remarks.
+- **`StockPoster`** is the only writer of both (Stock Posting, below).
+
+### Forms (ADR 0024)
+
+Numbered `XX-YYYY-####` without gaps as they're first submitted or posted; a draft takes no number; a posted form never
+changes.
+
+| Form | Series | Steps | Stock |
+|---|---|---|---|
+| `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a confirmed price above the approved total goes back for approval) → Partly Received → Received, or Closed Short; Cancelled before any receipt | none |
+| `Receipt` | RR | Posted; against a placed purchase order or none; each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
+| `SupplierReturn` | RTV | Posted, from lots received, with a reason | − SupplierReturn |
+| `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Carries TinapayanBMS's job order reference and an issue-from location | none |
+| `Release` | MIS | Posted against an approved requisition; who received it, by name | − Release |
+| `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that job order reference less earlier returns | + StoresReturn |
+| `Wastage` | WR | Recorded → Confirmed (StockControl Approve, not the recorder); reason Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on confirming |
+| `StockAdjustment` | ADJ | Draft → Submitted → Approved or Declined → Posted; each line Before, After, Difference; a line may open a lot (found or opening stock) | ± Adjustment |
+| `CountSheet` | CS | Open → In Progress (snapshot) → Completed (StockControl Approve) or Cancelled; added by item or by location; copied; printed with or without the system quantity | ± Count: counted less the snapshot |
+| `StockTransfer` | ST | Posted at once; From and To places above the table seed its lines; Add by Location | Transfer |
+
+## Syncfusion UI Framework
+
+A Syncfusion Blazor component wherever one fits (ADR 0007); the app's own `TextField`, `NumberField`, `PickField`,
+`LineGrid` and `FolderTree` for what the screens type into, as TinapayanRMS's. Tailwind 3.4 lite, light, recoloured to
+Catppuccin Latte with a Mauve accent in `app.css`. Icons are Syncfusion's, named by `AppIcon`. The page loads the
+scripts of only the components listed in `syncfusion.js`.
+
+## Application Architecture
+
+- **A screen is a Blazor page over its state.** The page inherits `ScreenBase<TState>`, which runs the state's load
+  each time the page opens, shows its messages as toasts, answers its confirmations with a dialog, and redraws when it
+  changes. Record screens have an address per record (`/items/42`); each record view opens each record in a tab of its
+  own.
+- **A screen's state is a plain class, with no MVVM library** (ADR 0011): `ObservableState`, `ScreenCommand`,
+  `Interaction`, `Derived<T>`; Rx for `LoadLatest`, the live changes and the cross-screen requests.
+- **Each record screen is a draft, a form and a view** (ADR 0010). The form edits the draft; the use case saves it.
+- **A failure never escapes a screen.** Rules throw `BusinessRuleException`; a screen state runs an action in
+  `RunSafelyAsync`, a load in `LoadSafelyAsync`, a pick-driven load through `LoadLatest`.
+- **Rights:** the server checks every call against the signed-in user; the screens grey out what the user can't do.
+
+## Client and Server
+
+- **The use cases are the contract** (ADR 0002, ADR 0010). Each interface is implemented on the server (internal to
+  UseCases) and in Client over HTTPS. Endpoints are `/api/v1/<area>/...`, JSON with source-generated
+  `System.Text.Json`. Failures cross as 422 (`BusinessRuleException`), 409 (stale save), 401 (no session) and 403 (no
+  right), and come back as the same exceptions.
+- **Sessions**: a sign-in gives a token, sent with every call, kept hashed by the server. An idle app locks and asks for
+  the password again.
+- **The certificate**: self-signed, made at setup, its fingerprint pinned by each PC (ADR 0003).
+- **Live changes**: `ChangesHub` (`/hubs/changes`) tells every signed-in app what changed; the screens reload it.
+- **The database is updated by the server** as it starts, after a Before-update backup.
+- `docs/plan/server.md` has the rest.
+
+## Stock Posting
+
+- **Every stock change goes through `StockPoster`**, inside the transaction of the use case that saves the form: it
+  locks the items' rows `FOR UPDATE` in id order, applies each posting to the levels (From less, To more), refuses any
+  level below 0 naming the item, lot and place, writes the movements, remembers new sublocations, and publishes the
+  change.
+- **A release's lots are proposed by `ReleaseRules.ProposeLots`**: the issue-from location first (the item's default
+  sublocation before others), then other locations, flagged; only lots in date on the needed day; earliest expiry,
+  then earliest received, then the largest quantity. What can't be covered stays open on the requisition.
+- **Reorder Stock** lists the items whose on hand, less what approved requisitions haven't taken, plus what's on order,
+  is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
+  supplier or else the last, and makes one draft purchase order per supplier.
+- **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.
+
+## Development Environment
+
+- **The machine:** the .NET 11 SDK (11.0.100) with the `maui-windows` workload, PostgreSQL 19 (`postgresql-x64-19`,
+  `localhost:5432`), `dotnet-ef` 11 as a global tool, Edge, and the `SYNCFUSION_LICENSE_KEY` user environment variable.
+- **The databases:** the dev database `tinapayanmms`, reached by the `tinapayanmms` role whose password is in the
+  developer's `pgpass.conf`; each database test project its own `tinapayanmms_test_<project>`.
+- **Done** means: the solution builds with no warnings, every test passes, any new migration applies cleanly, and the
+  manuals say what changed (CLAUDE.md).
+- **Migrations come only from `dotnet ef migrations add`**; the compiled model is regenerated after every model change.
+- **No Docker.**
+
+## Build Plan
+
+The phases, their status, the dated log and the open items are in `docs/plan/build-plan.md`.
+
+## Conventions
+
+1. **Guides are present tense.** PLAN.md and `docs/plan` describe the app as it is (or, for what isn't built, as it's
+   designed); history goes to the build plan's dated log.
+2. **The user manual is for the staff**: what each screen does now, labels in **bold** as the screen shows them, no
+   code names, no currency symbol. It's updated in the same change as what it describes.
+3. **The developer manual follows the code**, updated in the same change. PLAN.md wins where they disagree.
+4. **Comments say what and why**, in the present tense, with no dates and no account of who asked.
+5. **The layers are fixed** (ADR 0010, `LayerTests`). Domain has no dependencies; rules live in ApplicationCore; I/O in
+   Infrastructure; the screens reach the data only through the use cases.
+6. **Screen state is plain `ObservableState` classes.** No MVVM toolkit.
+7. **One folder is one namespace**, files grouped by kind.
+8. **Components:** a Syncfusion component where one fits; typed input through the app's own fields; a new Syncfusion
+   component added to `syncfusion.js`.
+9. **Quantities** show in their unit to 2 decimals (`N2`) and keep what was typed, to 4 places; a standard quantity is
+   stored to 4 decimals. **Prices** show to 2 decimals, no currency symbol.
+10. **Names are stored trimmed**, since the case-insensitive collation counts a trailing space.
+11. **Decimal precision:** full precision until stored; `numeric(18,4)` by convention, set once in
+    `ConfigureConventions`, unit factors `numeric(18,6)`. A double never becomes a decimal, and nothing below the
+    screens holds a double (`DecimalNumbersTests`). Every rounding names its `MidpointRounding` (`RoundingModeTests`).
+    Test data with decimals goes in a `[MethodDataSource]` method as `m` literals.
+12. **Rules throw `BusinessRuleException`**, in words the staff understand.
+13. **Modern C# 15 / .NET 11**: primary constructors, collection expressions, `sealed` by default, file-scoped
+    namespaces.
+14. **Reads through Dapper, writes through EF Core.** `Columns.Of<T>` lists a table's columns; SQL is snake_case.
+15. **Times are local**, stored as `timestamp without time zone`, from an injectable `TimeProvider`; dates are
+    `DateOnly`.
+16. **Correctness and clarity come before brevity.**
