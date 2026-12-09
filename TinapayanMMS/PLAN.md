@@ -33,7 +33,7 @@
 ## Tech Stack
 
 - **C# 15 / .NET 11**, the SDK pinned to 11.0.100 in `global.json`; runtime async on (`Directory.Build.props`).
-- **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 35.2.15 on Tailwind 3.4's
+- **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 35.2.17 on Tailwind 3.4's
   lite theme recoloured to Catppuccin Latte with a Mauve accent, System.Reactive 7 and DynamicData for the screens'
   loads and lists, `Microsoft.AspNetCore.SignalR.Client` for the live changes.
 - **The server:** ASP.NET Core minimal APIs and SignalR on Kestrel (HTTPS only, port 5292), run as a Windows service
