@@ -183,8 +183,10 @@
 }
 
 /* Settings → Printing's logo, beside its buttons, and its tick boxes, one under another. */
+/* Settings → Printing's logo, then Choose… and Remove, which go under it where the card is too narrow for all three. */
 .print-logo-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }

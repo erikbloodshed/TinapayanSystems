@@ -19,6 +19,7 @@ internal static class Columns
         [typeof(Location)] = ["id", "name", "is_active"],
         [typeof(Sublocation)] = ["id", "location_id", "name"],
         [typeof(StoresSettings)] = ["id", "near_expiry_days"],
+        [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note", "type_size"],
         [typeof(Item)] = ["id", "code", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "tracks_expiry", "shelf_life_days", "remarks", "is_active", "rms_material_id", "updated_at"],
         [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "supplier_code", "pack_unit_id", "pack_factor", "last_price", "lead_time_days"],
         [typeof(RmsSettings)] = ["id", "address", "api_key"],

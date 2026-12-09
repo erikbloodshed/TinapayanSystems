@@ -49,6 +49,7 @@ public sealed class DataState : ScreenState
     {
         DataKind.Items => "Items",
         DataKind.Suppliers => "Suppliers",
+        DataKind.Catalog => "Supplier Catalogs",
         _ => "Stock",
     };
 

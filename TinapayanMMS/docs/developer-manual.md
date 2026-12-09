@@ -51,6 +51,12 @@ run-tinapayanmms driver, runs the driver's smoke pass, checks the close question
 No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy (a trial
 install), which starts at the sign-in panel.
 
+**A file going out or coming in** (Export, Import, a logo's Choose…, Export to PDF) goes through Windows' own Save and
+Open dialogs, which an unpackaged app's picker shows from `PickerHost.exe`, not from the app. The run skill's driver
+answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog and answers it with the path
+(`answer-dialog.ps1`: the dialog found by its window handle, its File name box set and its Save/Open button pressed by
+window messages, as UI Automation doesn't reach them across the broker's process).
+
 **The MSI** (`installer/`, WiX 5, not in the slnx): `pwsh -File scripts/Build-Installer.ps1` publishes the app and MMS
 Server (Release) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`. Its **Client** feature is the
 app, with a Server page whose address and fingerprint go into `installation.ini` beside the app (`[Server] Address=`,
@@ -147,7 +153,9 @@ the administrator's import its own approval, and only once every line reads righ
 **Find** (`IQuickFindQueries`, over `IFindReads`) reads every item, supplier and numbered form the user may view, each
 with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
 Presentation (`FormPrintouts`, one per form, from the form as it shows; `GridPrints` for a report's grid as it's shown)
-as a `Printout`, which `PrintDocument` lays out on A4 and app.js breaks into pages; `PrintPreviews` opens the Print
+as a `Printout`, which `PrintDocument` lays out on Settings → Printing's page (`PrintPage`, read again each time the Print
+dialog opens: the paper, its margins, the shop's heading and logo, the note at each page's foot, the type) and app.js
+breaks into pages; `PrintPreviews` opens the Print
 dialog, and `FormPrints` says what a form offers, for its Print button and the Vim keys' `:print`. A record view passes
 `:revert` and `:print` to the form it shows (`IRevertScreen`, `IShownForm`).
 

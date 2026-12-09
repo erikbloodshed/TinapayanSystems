@@ -21,4 +21,5 @@ public enum ChangeArea
     Returns,
     StockControl,
     Stock,
+    PrintSettings,
 }

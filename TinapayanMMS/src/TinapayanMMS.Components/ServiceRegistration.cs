@@ -9,6 +9,7 @@ using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Items;
+using TinapayanMMS.Presentation.Printing;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Reports;
@@ -103,6 +104,8 @@ public static class ServiceRegistration
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
         services.AddScoped<PrintPreviews>();
+        services.AddScoped<PrintPage>();
+        services.AddScoped<PrintingState>();
 
         return services;
     }

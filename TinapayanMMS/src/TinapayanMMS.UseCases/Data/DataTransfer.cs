@@ -13,6 +13,7 @@ internal sealed class DataTransfer(RecordTransfers records, OpeningStock stock, 
         {
             DataKind.Items => await records.ExportItemsAsync(cancellationToken),
             DataKind.Suppliers => await records.ExportSuppliersAsync(cancellationToken),
+            DataKind.Catalog => await records.ExportCatalogAsync(cancellationToken),
             _ => await stock.ExportAsync(cancellationToken),
         });
     }
@@ -26,6 +27,7 @@ internal sealed class DataTransfer(RecordTransfers records, OpeningStock stock, 
         {
             DataKind.Items => await records.ImportItemsAsync(lines, cancellationToken),
             DataKind.Suppliers => await records.ImportSuppliersAsync(lines, cancellationToken),
+            DataKind.Catalog => await records.ImportCatalogAsync(lines, cancellationToken),
             _ => await stock.ImportAsync(lines, user.Id, cancellationToken),
         };
     }

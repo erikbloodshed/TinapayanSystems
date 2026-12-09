@@ -31,6 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape          # a
 powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title" # run JavaScript in the page
 powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame          # the whole window, title bar and frame
 powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                 # every screen and Settings' tabs (--quiet: failures only)
+powershell -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-table tr:nth-child(1) button:has-text('Export')"   # a Save or Open dialog, answered
 powershell -NoProfile -ExecutionPolicy Bypass -File $P close                 # the title bar's Close
 ```
 

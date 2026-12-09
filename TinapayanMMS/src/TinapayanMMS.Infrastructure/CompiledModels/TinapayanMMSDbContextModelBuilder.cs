@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("80397656-67b5-4194-b0c3-b2e279accb59"), entityTypeCount: 35)
+        : base(skipDetectChanges: false, modelId: new Guid("6fffc282-fce7-452b-a607-b08029053f72"), entityTypeCount: 36)
     {
     }
 
@@ -24,6 +24,7 @@ public partial class TinapayanMMSDbContextModel
         var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
         var location = LocationEntityType.Create(this);
+        var printSettings = PrintSettingsEntityType.Create(this);
         var purchaseOrder = PurchaseOrderEntityType.Create(this);
         var purchaseOrderLine = PurchaseOrderLineEntityType.Create(this);
         var receipt = ReceiptEntityType.Create(this);
@@ -146,6 +147,7 @@ public partial class TinapayanMMSDbContextModel
         ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
         LocationEntityType.CreateAnnotations(location);
+        PrintSettingsEntityType.CreateAnnotations(printSettings);
         PurchaseOrderEntityType.CreateAnnotations(purchaseOrder);
         PurchaseOrderLineEntityType.CreateAnnotations(purchaseOrderLine);
         ReceiptEntityType.CreateAnnotations(receipt);

@@ -34,6 +34,7 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<LocationDetail>))]
 [JsonSerializable(typeof(LookupTableChanges<LocationDetail>))]
 [JsonSerializable(typeof(StoresSettingsDetail))]
+[JsonSerializable(typeof(PrintSettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierDetail>))]
 [JsonSerializable(typeof(SupplierSaveRequest))]
 [JsonSerializable(typeof(IdResult))]

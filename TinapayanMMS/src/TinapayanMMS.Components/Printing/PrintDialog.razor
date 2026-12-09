@@ -8,6 +8,7 @@
 @inject Notices Notices
 @inject Serilog.ILogger Logger
 @inject IJSRuntime JS
+@inject PrintPage PageSetup
 
 @* The Print dialog, over the window and the screen it was opened from, which stays as it was, unsaved edits and all: a
    form's slip, or a Reports table as it's shown. Where there's a choice (a count sheet, with what the system holds or
@@ -57,9 +58,22 @@
         Navigation.LocationChanged += OnLocationChanged;
     }
 
-    // Whoever opened it, on the UI thread: a form's Print, Reports' Print.
-    private void OnPreviewsChanged() => InvokeAsync(() =>
+    // Whoever opened it, on the UI thread: a form's Print, Reports' Print. Settings → Printing is read again as it opens,
+    // so a change saved on another PC is used; a read that fails keeps the page as it was, and says so in the log.
+    private void OnPreviewsChanged() => InvokeAsync(async () =>
     {
+        if (Previews.IsOpen)
+        {
+            try
+            {
+                await PageSetup.RefreshAsync(CancellationToken.None);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                Logger.Warning(exception, "Settings → Printing couldn't be read for a printout");
+            }
+        }
+
         _choice = Previews.Choices.FirstOrDefault();
         StateHasChanged();
     });

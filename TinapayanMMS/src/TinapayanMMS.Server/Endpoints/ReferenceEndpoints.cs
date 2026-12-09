@@ -19,6 +19,12 @@ internal static class ReferenceEndpoints
             await editor.SaveAsync(detail, ct);
             return Results.NoContent();
         });
+        settings.MapGet("/printing", (IPrintSettingsEditor editor, CancellationToken ct) => editor.GetAsync(ct));
+        settings.MapPut("/printing", async (PrintSettingsDetail detail, IPrintSettingsEditor editor, CancellationToken ct) =>
+        {
+            await editor.SaveAsync(detail, ct);
+            return Results.NoContent();
+        });
 
         var suppliers = endpoints.MapGroup("/api/v1/suppliers").RequireAuthorization();
         suppliers.MapGet("/", (ISupplierEditor editor, CancellationToken ct) => editor.ListAsync(ct));

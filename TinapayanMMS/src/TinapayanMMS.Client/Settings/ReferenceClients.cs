@@ -42,6 +42,16 @@ public sealed class StoresSettingsEditorClient(ServerConnection server) : IStore
         server.PutAsync("/api/v1/settings/stores", settings, WireJson.Default.StoresSettingsDetail, cancellationToken);
 }
 
+/// <summary>IPrintSettingsEditor over the wire: <c>/api/v1/settings/printing</c>.</summary>
+public sealed class PrintSettingsEditorClient(ServerConnection server) : IPrintSettingsEditor
+{
+    public Task<PrintSettingsDetail> GetAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/settings/printing", WireJson.Default.PrintSettingsDetail, cancellationToken);
+
+    public Task SaveAsync(PrintSettingsDetail settings, CancellationToken cancellationToken) =>
+        server.PutAsync("/api/v1/settings/printing", settings, WireJson.Default.PrintSettingsDetail, cancellationToken);
+}
+
 /// <summary>ISupplierEditor over the wire: <c>/api/v1/suppliers</c>.</summary>
 public sealed class SupplierEditorClient(ServerConnection server) : ISupplierEditor
 {

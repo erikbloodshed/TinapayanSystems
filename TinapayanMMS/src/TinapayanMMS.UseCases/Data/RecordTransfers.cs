@@ -20,6 +20,9 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         "Remarks", "Active",
     ];
 
+    private static readonly string[] CatalogColumns =
+        ["Supplier", "Code", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
+
     private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Remarks", "Active"];
 
     public async Task<string> ExportItemsAsync(CancellationToken cancellationToken)
@@ -51,6 +54,58 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
         ]),
     ]);
+
+    /// <summary>Each item's suppliers, by supplier then item code: the item's Suppliers tab, a row per supplier.</summary>
+    public async Task<string> ExportCatalogAsync(CancellationToken cancellationToken)
+    {
+        var choices = await itemQueries.GetChoicesAsync(cancellationToken);
+        List<(string Supplier, string[] Row)> rows = [];
+        foreach (var summary in await itemQueries.ListAsync(cancellationToken))
+        {
+            var item = await itemQueries.GetAsync(summary.Id, cancellationToken);
+            rows.AddRange(item.Suppliers.Select(e => (NameOf(choices.Suppliers, e.SupplierId), (string[])
+            [
+                NameOf(choices.Suppliers, e.SupplierId), item.Code, item.Name, e.SupplierCode ?? string.Empty, UnitOf(choices.Units, e.PackUnitId),
+                CsvLines.Number(e.PackFactor), CsvLines.Number(e.LastPrice), CsvLines.Number(e.LeadTimeDays),
+            ])));
+        }
+
+        return CsvLines.Write(
+        [
+            CatalogColumns,
+            .. rows.OrderBy(r => r.Supplier, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Row[1], StringComparer.OrdinalIgnoreCase).Select(r => r.Row),
+        ]);
+    }
+
+    /// <summary>
+    /// A row per supplier and item, the item found by its Code, else its name (Item), the supplier by its name: the entry
+    /// is added to the item's suppliers, or changes the one there; a column the file leaves out changes nothing.
+    /// </summary>
+    public async Task<ImportResult> ImportCatalogAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
+    {
+        var choices = await itemQueries.GetChoicesAsync(cancellationToken);
+        var known = await itemQueries.ListAsync(cancellationToken);
+        return await CsvLines.EachLineAsync(lines, async line =>
+        {
+            var supplierId = IdOf(choices.Suppliers, line.Required("Supplier"), "supplier");
+            var code = line.Value("Code") ?? string.Empty;
+            var name = line.Value("Item") ?? string.Empty;
+            var found = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
+                ?? known.FirstOrDefault(i => name.Length > 0 && string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BusinessRuleException(code.Length + name.Length == 0 ? "Name the item, by its Code or its Item name." : $"There's no item {(code.Length > 0 ? code : name)}.");
+            var item = await itemQueries.GetAsync(found.Id, cancellationToken);
+            var was = item.Suppliers.FirstOrDefault(e => e.SupplierId == supplierId);
+            var entry = was ?? new CatalogEntry(supplierId, null, null, null, null, null);
+            line.Apply("Supplier's Code", v => entry = entry with { SupplierCode = Text(v) });
+            line.Apply("Pack Unit", v => entry = entry with { PackUnitId = UnitIdOf(choices.Units, v) });
+            line.Apply("Pack Factor", v => entry = entry with { PackFactor = CsvLine.OptionalFigure("Pack Factor", v) });
+            line.Apply("Last Price", v => entry = entry with { LastPrice = CsvLine.OptionalFigure("Last Price", v) });
+            line.Apply("Lead Time Days", v => entry = entry with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
+            await items.SaveAsync(
+                new ItemSaveRequest(item with { Suppliers = [.. item.Suppliers.Where(e => e.SupplierId != supplierId), entry] }, item.UpdatedAt), cancellationToken);
+            return was is null;
+        });
+    }
 
     public async Task<ImportResult> ImportItemsAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
     {

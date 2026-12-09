@@ -39,6 +39,8 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<StoresSettings> StoresSettings => Set<StoresSettings>();
 
+    public DbSet<PrintSettings> PrintSettings => Set<PrintSettings>();
+
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
     public DbSet<Item> Items => Set<Item>();

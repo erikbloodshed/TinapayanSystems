@@ -53,6 +53,26 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     }
 
     [Test]
+    public async Task Supplier_catalogs_go_out_and_come_back_adding_and_changing_what_each_supplier_sells()
+    {
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await UseCase<IUnitOfMeasureEditor>(admin).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
+        var transfer = UseCase<IDataTransfer>(admin);
+        await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\nSugar Hub\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Items, "Code,Name,Standard Unit\r\nF1,Flour,kg\r\nS1,Sugar,kg\r\n"), Cancellation);
+        const string Header = "Supplier,Code,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price,Lead Time Days\r\n";
+
+        var first = await transfer.ImportAsync(new(DataKind.Catalog, Header + "Mills Co,F1,,MF-25,sk,25,1250,3\r\nSugar Hub,,Sugar,SH-1,kg,1,80,\r\nNobody,F1,,,,,,\r\n,S1,,,,,,\r\n"), Cancellation);
+        var changed = await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Code,Last Price\r\nMills Co,F1,1300\r\nSugar Hub,F1,1290\r\n"), Cancellation);
+        var exported = await transfer.ExportAsync(DataKind.Catalog, Cancellation);
+
+        (first.Added, first.Updated).Should().Be((2, 0));
+        first.Problems.Should().Equal("Line 4: There's no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.");
+        (changed.Added, changed.Updated, changed.Problems.Count).Should().Be((1, 1, 0));
+        exported.Text.Should().Be(Header + "Mills Co,F1,Flour,MF-25,sk,25,1300,3\r\nSugar Hub,F1,Flour,,,,1290,\r\nSugar Hub,S1,Sugar,SH-1,kg,1,80,\r\n");
+    }
+
+    [Test]
     public async Task Opening_stock_is_posted_as_one_adjustment_only_once_every_line_reads_right()
     {
         using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));

@@ -20,6 +20,8 @@
     hit <x> <y> [<x> <y>…]  what Windows' hit test says at points of the window (2 caption, 1 client, 12 top edge)
     smoke                   every screen and Settings' tabs, then a record of each record screen: fails on the error
                             bar, a screen's error panel, a red toast or a page error (the check before an install)
+    file <path> <selector>  click what opens Windows' Save or Open dialog (Export, Import, Choose…, Export to PDF), and
+                            answer it with the path (answer-dialog.ps1): the check of a file going out or coming in
     close                   the title bar's Close, which asks about unsaved changes; says so if the window stays
 
     TINAPAYANMMS_EXE, when set, is the copy to drive (a trial install, say) in place of the Debug build.
@@ -132,6 +134,15 @@ switch ($Command) {
             $lParam = [IntPtr](($point.Y -shl 16) -bor ($point.X -band 0xFFFF))
             Write-Output ("({0},{1}) -> {2}" -f $Arguments[$i], $Arguments[$i + 1], [TinapayanWindow]::SendMessage($h, 0x84, [IntPtr]::Zero, $lParam))
         }
+    }
+    'file' {
+        # The dialog is answered from a job of its own while the click waits: a picker blocks nothing in the page.
+        $path, $selector = $Arguments
+        $answer = Start-Job -ScriptBlock { param($script, $file) & $script -Path $file } -ArgumentList (Join-Path $PSScriptRoot 'answer-dialog.ps1'), $path
+        Start-Sleep -Milliseconds 500
+        Invoke-Page click $selector
+        $said = Receive-Job $answer -Wait -AutoRemoveJob -ErrorAction Continue
+        Write-Output $said
     }
     'close' {
         if (-not (Get-App)) { Write-Output 'Not running.'; break }

@@ -80,6 +80,17 @@ is never deleted, so the stock it held keeps its history: untick **Active** to t
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
+### Printing
+
+How every printout is laid out, on every PC: the forms' slips and the reports, printed or saved as a PDF. Saving needs the
+right to edit Settings.
+
+- **Paper**: A4, Letter (short), Long (8.5 × 13 in) or Legal; **Orientation**, portrait or landscape; **Margins**, normal,
+  narrow or wide. Under them it says how much of the paper each page prints on. Choose the same paper in the print window.
+- **On Each Printout**: the **Shop Name** and an **Address Line** at the top of each printout (left empty, the shop's
+  name as the window's title has it), a **Logo** beside them (**Choose…** a PNG or JPEG picture, at most 512 KB), a **Note
+  at the Foot** of every page, and the **Type Size**.
+
 ### My Account
 
 Who you're signed in as. To change your password, type your **Current Password**, then the **New Password** twice, and
@@ -108,7 +119,7 @@ PC's name, and :5290) and its **Key**. The key is kept on the server and never s
 
 ### Data (administrators only)
 
-Items, suppliers and stock as CSV files, which Excel opens and saves. **Export** saves a list; change it in Excel and
+Items, suppliers, their catalogs and stock as CSV files, which Excel opens and saves. **Export** saves a list; change it in Excel and
 **Import** it again, or import a list of your own. A file's columns are read by the names in its first row, in any order:
 a column it leaves out changes nothing.
 
@@ -116,12 +127,15 @@ a column it leaves out changes nothing.
   them in Units of Measure first), and the category, preferred supplier and default location by name. A new item needs
   its **Standard Unit**, and a code unless its category gives one.
 - **Suppliers**: found by **Name**.
+- **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
+  **Item** name, **Supplier's Code**, **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time Days**. A row adds
+  the supplier to the item's Suppliers tab, or changes what's there.
 - **Stock**: Export saves what's on hand by lot and place. Import brings in **opening stock**: a line for each lot at
   its place (**Code** or **Item**, **Lot**, **Expiry**, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it
   isn't the item's standard one). It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
 
-An import says what it added and changed, and lists each line it refused, with why. The rest of an Items or Suppliers file
-still goes in; a Stock file posts nothing until every line is right.
+An import says what it added and changed, and lists each line it refused, with why. The rest of an Items, Suppliers or
+Supplier Catalogs file still goes in; a Stock file posts nothing until every line is right.
 
 ### Server (administrators only)
 
