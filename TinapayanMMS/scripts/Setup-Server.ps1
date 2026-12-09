@@ -65,8 +65,10 @@ if ($LASTEXITCODE) { throw "Couldn't set who may read $folder ($LASTEXITCODE)." 
 $fingerprint = & $ServerExe --fingerprint "--Server:DataFolder=$folder"
 if ($LASTEXITCODE) { throw "MMS Server couldn't make its certificate ($LASTEXITCODE)." }
 
-# 4. The firewall rule: the server's port, from the shop's own network only.
-if (-not (Get-NetFirewallRule -Name $serviceName -ErrorAction SilentlyContinue)) {
+# 4. The firewall rule: the server's port, from the shop's own network only. The MSI's Server feature makes one of the same
+#    display name, which is kept.
+if (-not (Get-NetFirewallRule -Name $serviceName -ErrorAction SilentlyContinue) -and
+    -not (Get-NetFirewallRule -DisplayName 'TinapayanMMS Server' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name $serviceName -DisplayName 'TinapayanMMS Server' -Direction Inbound -Protocol TCP -LocalPort $Port `
         -RemoteAddress LocalSubnet -Profile Private -Action Allow | Out-Null
 }
