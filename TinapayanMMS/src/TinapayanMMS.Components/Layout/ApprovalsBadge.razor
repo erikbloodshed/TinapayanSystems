@@ -1,0 +1,29 @@
+@implements IDisposable
+@inject ApprovalsState Approvals
+@inject NavigationManager Navigation
+
+@* The title bar's count of what waits for the signed-in user's approval (ApprovalsState): shown only while something does,
+   and a click opens the purchase orders to approve. *@
+@if (Approvals.Waiting.Total > 0)
+{
+    <button type="button" class="titlebar-button approvals-badge" data-title="@Tooltip" aria-label="@Tooltip" @onclick="Open">
+        <Icon Of="AppIcon.PurchaseOrders" />
+        <span class="approvals-count">@Approvals.Waiting.Total</span>
+    </button>
+}
+
+@code {
+    private string Tooltip => Approvals.Waiting.PurchaseOrders == 1 ? "1 purchase order waits for your approval" : $"{Approvals.Waiting.PurchaseOrders} purchase orders wait for your approval";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Approvals.PropertyChanged += OnChanged;
+        await Approvals.RefreshAsync();
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void Open() => Navigation.NavigateTo("purchase-orders");
+
+    public void Dispose() => Approvals.PropertyChanged -= OnChanged;
+}

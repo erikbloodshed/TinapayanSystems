@@ -57,6 +57,7 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && !IsPosted);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && !IsPosted);
+        FillFromOrderCommand = ScreenCommand.Of(() => AsUndoStep(FillFromOrder), () => PurchaseOrder is not null && !IsPosted && AreDetailsReady);
     }
 
     public ReceivingChoices Choices => _view.Choices;
@@ -74,6 +75,53 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
     public ScreenCommand RevertCommand { get; }
 
     public ScreenCommand RemoveLineCommand { get; }
+
+    /// <summary>Fill from Order: a line for each of the purchase order's items still to come, in its unit, what's left of it.</summary>
+    public ScreenCommand FillFromOrderCommand { get; }
+
+    private OpenPurchaseOrder? _purchaseOrder;
+
+    /// <summary>The placed purchase order it's received against; none for a delivery with none. Picking one picks its supplier.</summary>
+    public OpenPurchaseOrder? PurchaseOrder
+    {
+        get => _purchaseOrder;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _purchaseOrder, value) && value is not null && !IsBusyApplying)
+            {
+                Supplier = Choices.Suppliers.FirstOrDefault(s => s.Id == value.SupplierId);
+            }
+        }
+    }
+
+    /// <summary>The placed orders the receipt can be against: its supplier's, or any while none is picked.</summary>
+    public IEnumerable<OpenPurchaseOrder> OpenOrders => Choices.OpenOrders.Where(o => Supplier is null || o.SupplierId == Supplier.Id || o.Id == PurchaseOrder?.Id);
+
+    /// <summary>The purchase order's number the receipt was saved against, for a posted one whose order is no longer open.</summary>
+    public string? OrderNumber => PurchaseOrder?.Number ?? _saved?.PurchaseOrderNumber;
+
+    private void FillFromOrder()
+    {
+        if (PurchaseOrder is not { } order)
+        {
+            return;
+        }
+
+        foreach (var line in order.Lines.Where(l => Lines.All(r => r.OrderLineId != l.LineId)))
+        {
+            if (Choices.Items.FirstOrDefault(i => i.Id == line.ItemId) is not { } item)
+            {
+                continue;
+            }
+
+            var row = Watched(new ReceiptLineRow());
+            row.Item = item;
+            row.Unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId);
+            row.Quantity = line.Remaining;
+            row.OrderLineId = line.LineId;
+            Lines.Add(row);
+        }
+    }
 
     public int RecordId => SelectedId ?? EditingId;
 
@@ -262,13 +310,18 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
 
     private static ReceiptFormSnapshot ToSnapshot(ReceiptDetail d) => new(
         d.Id, d.ReceivedOn, d.SupplierId, d.Reference ?? string.Empty, d.Remarks ?? string.Empty,
-        [.. d.Lines.Select(l => new ReceiptLineSnapshot(l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason ?? string.Empty))]);
+        [.. d.Lines.Select(l => new ReceiptLineSnapshot(
+            l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason ?? string.Empty, l.PurchaseOrderLineId))],
+        d.PurchaseOrderId);
 
     private void Show(ReceiptFormSnapshot s)
     {
         EditingId = s.EditingId;
         ReceivedOn = s.ReceivedOn;
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
+        _purchaseOrder = Choices.OpenOrders.FirstOrDefault(o => o.Id == s.PurchaseOrderId);
+        RaisePropertyChanged(nameof(PurchaseOrder));
+        RaisePropertyChanged(nameof(OrderNumber));
         Reference = s.Reference;
         Remarks = s.Remarks;
         Lines.Clear();
@@ -286,6 +339,7 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
                 Temperature = line.Temperature,
                 IsRejected = line.IsRejected,
                 RejectReason = line.RejectReason,
+                OrderLineId = line.OrderLineId,
             };
             Lines.Add(Watched(row));
         }
@@ -330,7 +384,7 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
     public ReceiptFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override ReceiptFormSnapshot CaptureSnapshot() =>
-        new(EditingId, ReceivedOn, Supplier?.Id, Reference, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, ReceivedOn, Supplier?.Id, Reference, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], PurchaseOrder?.Id);
 
     protected override void RestoreSnapshot(ReceiptFormSnapshot snapshot, ReceiptFormSnapshot? settledThen)
     {
@@ -365,7 +419,8 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
             EditingId, null, ReceiptStatus.Draft, ReceivedOn, Supplier?.Id ?? 0, Kept(Reference), Kept(Remarks), null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new ReceiptLineDetail(
                 l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.LotNumber.Trim(), l.ExpiryDate, l.Location?.Id ?? 0, l.Sublocation.Trim(), l.Temperature,
-                l.IsRejected, l.IsRejected ? Kept(l.RejectReason) : null))]),
+                l.IsRejected, l.IsRejected ? Kept(l.RejectReason) : null, PurchaseOrderLineId: PurchaseOrder is null ? null : l.OrderLineId))],
+            PurchaseOrder?.Id),
         SavedVersionToSend);
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
@@ -409,6 +464,8 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
     internal void TakeLoad(Load load)
     {
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
+        _purchaseOrder = PurchaseOrder is { } o ? Choices.OpenOrders.FirstOrDefault(x => x.Id == o.Id) : null;
+        RaisePropertyChanged(nameof(PurchaseOrder));
         foreach (var row in Lines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;

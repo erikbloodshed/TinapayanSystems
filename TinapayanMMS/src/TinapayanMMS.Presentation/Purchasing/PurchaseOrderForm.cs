@@ -1,0 +1,501 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Reactive.Subjects;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Receiving;
+using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanMMS.Presentation.Purchasing;
+
+/// <summary>
+/// One tab of the Purchase Orders view: a purchase order's form with its own undo (RecordScreenState), its lines typed
+/// straight into a table as TinapayanRMS's are. What it lets the user do follows its step and their rights (docs/adr/0024):
+/// a draft or declined one is typed into and submitted; a submitted one is approved or declined by someone else with the
+/// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
+/// one closed short; one nothing has come against cancelled. A reason is asked for (AskReason) where a step needs one.
+/// </summary>
+public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+{
+    private static readonly string[] SavedProperties =
+    [
+        nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
+        nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide),
+    ];
+
+    private readonly PurchaseOrdersState _view;
+    private readonly IPurchaseOrderQueries _queries;
+    private readonly IPurchaseOrderEditor _editor;
+    private readonly CurrentUserState _user;
+    private readonly BehaviorSubject<PurchaseOrderSummary?> _picks = new(null);
+    private PurchaseOrderDetail? _saved;
+
+    internal PurchaseOrderForm(PurchaseOrdersState view, IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, CurrentUserState user, ILogger logger)
+        : base(logger)
+    {
+        _view = view;
+        _queries = queries;
+        _editor = editor;
+        _user = user;
+        NewLine = () => Watched(new PurchaseOrderLineRow());
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle)))
+            {
+                History.RefreshDirty();
+            }
+        };
+        WatchForSave(Lines);
+        History.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(History.IsDirty))
+            {
+                RaisePropertyChanged(nameof(HasUnsavedChanges));
+            }
+        };
+        LoadLatest(_picks, LoadDetailsAsync);
+
+        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices));
+        SubmitCommand = new ScreenCommand(() => RunSafelyAsync(SubmitAsync), () => AreDetailsReady && CanEditLines);
+        ApproveCommand = new ScreenCommand(
+            () => RunWithConfirmationAsync($"Approve {Number}?", () => StepAsync(_editor.ApproveAsync, null, "approved")), () => CanDecide);
+        DeclineCommand = new ScreenCommand(
+            () => AskedAsync("Decline", "Why is it declined?", reason => StepAsync(_editor.DeclineAsync, reason, "declined")), () => CanDecide);
+        PlaceCommand = new ScreenCommand(
+            () => RunWithConfirmationAsync($"Place {Number} with {Supplier?.Name}? Goods can then come against it.", () => StepAsync(_editor.PlaceAsync, null, "placed")),
+            () => !History.IsDirty && CanEdit && Status == PurchaseOrderStatus.Approved);
+        CloseShortCommand = new ScreenCommand(
+            () => AskedAsync("Close Short", "Why won't the rest come?", reason => StepAsync(_editor.CloseShortAsync, reason, "closed short")),
+            () => !History.IsDirty && CanEdit && PurchaseOrderRules.IsOpen(Status));
+        CancelOrderCommand = new ScreenCommand(
+            () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
+            () => !History.IsDirty && CanEdit
+                && Status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed
+                && Lines.All(l => l.Received == 0m));
+        DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && Number is null && CanEdit);
+        RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
+        RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && CanEditLines);
+    }
+
+    public PurchasingChoices Choices => _view.Choices;
+
+    public ScreenCommand LoadCommand => _view.LoadCommand;
+
+    public ScreenCommand NewCommand => _view.NewCommand;
+
+    public ScreenCommand SaveCommand { get; }
+
+    public ScreenCommand SubmitCommand { get; }
+
+    public ScreenCommand ApproveCommand { get; }
+
+    public ScreenCommand DeclineCommand { get; }
+
+    public ScreenCommand PlaceCommand { get; }
+
+    public ScreenCommand CloseShortCommand { get; }
+
+    public ScreenCommand CancelOrderCommand { get; }
+
+    public ScreenCommand DeleteCommand { get; }
+
+    public ScreenCommand RevertCommand { get; }
+
+    public ScreenCommand RemoveLineCommand { get; }
+
+    /// <summary>A step's reason, asked of the page; null when the user thinks better of it.</summary>
+    public Interaction<TextPromptRequest, string?> AskReason { get; } = new();
+
+    public int RecordId => SelectedId ?? EditingId;
+
+    public string TabTitle => _saved?.Number ?? (EditingId == 0 ? "New order" : "Draft order");
+
+    private int? _selectedId;
+
+    public int? SelectedId
+    {
+        get => _selectedId;
+        private set
+        {
+            if (RaiseAndSetIfChanged(ref _selectedId, value))
+            {
+                RaisePropertyChanged(nameof(RecordId));
+                _view.FormShowsAnother(this, value is not null);
+            }
+        }
+    }
+
+    private int _editingId;
+
+    public int EditingId
+    {
+        get => _editingId;
+        private set
+        {
+            if (RaiseAndSetIfChanged(ref _editingId, value))
+            {
+                RaisePropertyChanged(nameof(RecordId));
+            }
+        }
+    }
+
+    private bool _areDetailsReady = true;
+
+    public bool AreDetailsReady { get => _areDetailsReady; private set => RaiseAndSetIfChanged(ref _areDetailsReady, value); }
+
+    public PurchaseOrderStatus Status => _saved?.Status ?? PurchaseOrderStatus.Draft;
+
+    public string? Number => _saved?.Number;
+
+    /// <summary>The step, in words: "Partly received".</summary>
+    public string StatusText => PurchaseOrdersState.StepText(Status);
+
+    public string? Reason => _saved?.Reason;
+
+    public string? RaisedText => _saved?.CreatedBy;
+
+    public string? ApprovedText => _saved is { ApprovedBy: { } by, ApprovedAt: { } at } ? $"{by}, {at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)}" : null;
+
+    /// <summary>Whether the signed-in user has Purchase Orders' Edit right.</summary>
+    public bool CanEdit => _user.CanEdit(AccessArea.PurchaseOrders);
+
+    /// <summary>Its lines, supplier and dates can be typed into: a draft or declined order, for someone with Edit.</summary>
+    public bool CanEditLines => CanEdit && PurchaseOrderRules.CanEditLines(Status);
+
+    /// <summary>Its prices, expected day and remarks can be typed into: an approved order not placed yet.</summary>
+    public bool CanConfirmPrices => CanEdit && PurchaseOrderRules.CanConfirmPrices(Status);
+
+    /// <summary>The signed-in user may approve or decline it: Approve's right, a submitted order they didn't raise.</summary>
+    public bool CanDecide => AreDetailsReady && !History.IsDirty && Status == PurchaseOrderStatus.Submitted
+        && _user.CanApprove(AccessArea.PurchaseOrders) && _saved?.CreatedByUserId != _user.User?.Id;
+
+    private DateOnly _orderedOn;
+
+    /// <summary>The day it's ordered, as the date field binds it.</summary>
+    public DateOnly? OrderedOnValue
+    {
+        get => _orderedOn;
+        set
+        {
+            if (value is { } day && day != _orderedOn)
+            {
+                _orderedOn = day;
+                RaisePropertyChanged();
+            }
+        }
+    }
+
+    private Choice? _supplier;
+
+    public Choice? Supplier { get => _supplier; set => RaiseAndSetIfChanged(ref _supplier, value); }
+
+    private DateOnly? _expectedOn;
+
+    public DateOnly? ExpectedOn { get => _expectedOn; set => RaiseAndSetIfChanged(ref _expectedOn, value); }
+
+    private string _remarks = string.Empty;
+
+    public string Remarks { get => _remarks; set => RaiseAndSetIfChanged(ref _remarks, value ?? string.Empty); }
+
+    public ObservableCollection<PurchaseOrderLineRow> Lines { get; } = [];
+
+    public Func<PurchaseOrderLineRow> NewLine { get; }
+
+    private PurchaseOrderLineRow? _selectedLine;
+
+    public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
+
+    /// <summary>The order's total as typed.</summary>
+    public decimal Total => Math.Round(Lines.Sum(l => l.Amount ?? 0m), 2, MidpointRounding.AwayFromZero);
+
+    public IReadOnlyList<UnitOfMeasureDetail> UnitsFor(PurchaseOrderLineRow row) => row.Item is not { } item
+        ? []
+        : [.. new int?[] { item.PurchasingUnitId, item.StandardUnitId, item.IssuingUnitId }.OfType<int>().Distinct()
+            .Select(id => Choices.Units.FirstOrDefault(u => u.Id == id)).OfType<UnitOfMeasureDetail>()];
+
+    public IEnumerable<ReceivingItemChoice> ItemsFor(PurchaseOrderLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
+
+    /// <summary>What's come in against a line, in its own unit: "3 of 4".</summary>
+    public string ReceivedTextOf(PurchaseOrderLineRow row) =>
+        Status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort
+        && row is { Item: { } item, Unit: { } unit } && ReceiptLineRow.FactorOf(item, unit.Id) is > 0m and var factor
+            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}"
+            : string.Empty;
+
+    public void Pick(PurchaseOrderSummary order)
+    {
+        if (order.Id != SelectedId || EditingId != order.Id)
+        {
+            SelectedId = order.Id;
+            AreDetailsReady = false;
+            _picks.OnNext(order);
+        }
+    }
+
+    private async Task LoadDetailsAsync(PurchaseOrderSummary? order, CancellationToken cancellationToken)
+    {
+        if (order is null)
+        {
+            return;
+        }
+
+        var detail = await _queries.GetAsync(order.Id, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        LoadIntoForm(detail);
+    }
+
+    private void LoadIntoForm(PurchaseOrderDetail detail)
+    {
+        if (detail.Id != EditingId)
+        {
+            FormVersion++;
+        }
+
+        _saved = detail;
+        ApplyRestore(() =>
+        {
+            EditingId = detail.Id;
+            SavedVersion = detail.UpdatedAt;
+            Show(ToSnapshot(detail), detail.Lines);
+        });
+        AreDetailsReady = true;
+        History.Clear();
+        History.MarkClean();
+        RaiseSavedChanged();
+    }
+
+    private void RaiseSavedChanged()
+    {
+        foreach (var name in SavedProperties)
+        {
+            RaisePropertyChanged(name);
+        }
+    }
+
+    internal void StartNew()
+    {
+        ForgetRecordToOpen();
+        if (_view.Form == this)
+        {
+            _view.List.EndNewRow();
+        }
+
+        History.Clear();
+        FormVersion++;
+        _saved = null;
+        ApplyRestore(() =>
+        {
+            EditingId = 0;
+            SavedVersion = null;
+            SelectedId = null;
+            Show(new PurchaseOrderFormSnapshot(0, _view.Today, null, null, string.Empty, []), []);
+        });
+        AreDetailsReady = true;
+        History.MarkClean();
+        RaiseSavedChanged();
+    }
+
+    private static PurchaseOrderFormSnapshot ToSnapshot(PurchaseOrderDetail d) => new(
+        d.Id, d.OrderedOn, d.SupplierId, d.ExpectedOn, d.Remarks ?? string.Empty,
+        [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice))]);
+
+    private void Show(PurchaseOrderFormSnapshot s, IReadOnlyList<PurchaseOrderLineDetail> saved)
+    {
+        EditingId = s.EditingId;
+        _orderedOn = s.OrderedOn;
+        RaisePropertyChanged(nameof(OrderedOnValue));
+        Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
+        ExpectedOn = s.ExpectedOn;
+        Remarks = s.Remarks;
+        Lines.Clear();
+        foreach (var line in s.Lines)
+        {
+            Lines.Add(Watched(new PurchaseOrderLineRow
+            {
+                LineId = line.LineId,
+                Received = line.LineId == 0 ? 0m : saved.FirstOrDefault(l => l.Id == line.LineId)?.ReceivedStandardQuantity ?? 0m,
+                Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId),
+                Unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId),
+                Quantity = line.Quantity,
+                UnitPrice = line.UnitPrice,
+            }));
+        }
+
+        SelectedLine = null;
+        RaisePropertyChanged(nameof(Total));
+    }
+
+    private PurchaseOrderLineRow Watched(PurchaseOrderLineRow row)
+    {
+        row.PropertyChanged += (_, e) => OnLineChanged(row, e);
+        return row;
+    }
+
+    // A line's item or unit picked starts its price at the supplier's last one, per one of its unit.
+    private void OnLineChanged(PurchaseOrderLineRow row, PropertyChangedEventArgs e)
+    {
+        if (!IsBusyApplying)
+        {
+            if (e.PropertyName == nameof(PurchaseOrderLineRow.Item) && row.Item is { } item)
+            {
+                row.Unit = Choices.Units.FirstOrDefault(u => u.Id == (item.PurchasingUnitId ?? item.StandardUnitId));
+                row.UnitPrice = PriceFor(item, row.Unit) ?? row.UnitPrice;
+            }
+            else if (e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
+            {
+                row.UnitPrice = PriceFor(picked, unit) ?? row.UnitPrice;
+            }
+        }
+
+        RaisePropertyChanged(nameof(Total));
+        History.RefreshDirty();
+    }
+
+    /// <summary>The supplier's last price for the item, per one of <paramref name="unit"/>; none without one.</summary>
+    internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
+        Supplier is { } supplier && unit is not null && ReceiptLineRow.FactorOf(item, unit.Id) is { } factor
+        && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { } price
+            ? UnitConversionRules.Rescale(price.LastPrice, price.PackFactor, factor)
+            : null;
+
+    public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
+
+    protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+
+    protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
+    {
+        ErrorMessage = null;
+        ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
+    }
+
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditLines || CanConfirmPrices || EditingId == 0);
+
+    protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
+
+    protected override Task SaveFormAsync() => SaveCommand.ExecuteAsync();
+
+    protected override Task ReadListsAgainAsync() => LoadCommand.ExecuteAsync();
+
+    protected override int ShowingRecordId => EditingId;
+
+    protected override async Task RevertToSavedAsync()
+    {
+        if (EditingId != 0)
+        {
+            LoadIntoForm(await _queries.GetAsync(EditingId, CancellationToken.None));
+        }
+        else
+        {
+            StartNew();
+        }
+    }
+
+    private PurchaseOrderSaveRequest Request() => new(
+        new PurchaseOrderDetail(
+            EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null, null, null,
+            [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m))]),
+        SavedVersionToSend);
+
+    private async Task SaveAsync()
+    {
+        if (!AreDetailsReady)
+        {
+            return;
+        }
+
+        await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
+        SuccessMessage = Status == PurchaseOrderStatus.Submitted && Reason is { } reason
+            ? $"{Number} goes back for approval: {reason}"
+            : "The purchase order is saved.";
+    }
+
+    private async Task SubmitAsync()
+    {
+        await ShowSavedAsync(await _editor.SubmitAsync(Request(), CancellationToken.None));
+        SuccessMessage = $"{Number} is submitted for approval.";
+    }
+
+    private async Task AskedAsync(string title, string question, Func<string, Task> step)
+    {
+        if (await AskReason.Handle(new TextPromptRequest(title, "Reason", string.Empty, question)) is { } reason && reason.Trim().Length > 0)
+        {
+            await RunSafelyAsync(() => step(reason.Trim()));
+        }
+    }
+
+    private async Task StepAsync(Func<PurchaseOrderStep, CancellationToken, Task> take, string? reason, string done)
+    {
+        await take(new PurchaseOrderStep(EditingId, SavedVersionToSend, reason), CancellationToken.None);
+        await ShowSavedAsync(EditingId);
+        SuccessMessage = $"{Number} is {done}.";
+    }
+
+    private async Task ShowSavedAsync(int id)
+    {
+        await LoadCommand.ExecuteAsync();
+        var detail = await _queries.GetAsync(id, CancellationToken.None);
+        SelectedId = id;
+        LoadIntoForm(detail);
+    }
+
+    internal sealed class Load
+    {
+        public int? SelectedId { get; init; }
+
+        public bool SavedSince { get; set; }
+    }
+
+    internal Load BeginLoad() => new() { SelectedId = SelectedId };
+
+    internal void TakeLoad(Load load)
+    {
+        Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
+        foreach (var row in Lines)
+        {
+            row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
+            row.Unit = row.Unit is { } u ? Choices.Units.FirstOrDefault(x => x.Id == u.Id) : null;
+        }
+
+        var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
+        load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
+        RaisePropertyChanged(nameof(CanDecide));
+    }
+
+    internal async Task EndLoadAsync(Load load)
+    {
+        if (load.SavedSince && SelectedId is { } id)
+        {
+            LoadIntoForm(await _queries.GetAsync(id, CancellationToken.None));
+        }
+
+        OpenRecordAskedFor();
+    }
+
+    protected override int? FindRecordByName(string text) =>
+        _view.Summaries.FirstOrDefault(r => string.Equals(r.Number, text.Trim(), StringComparison.OrdinalIgnoreCase))?.Id;
+
+    protected override bool ReplacesShowing(int id) => id != SelectedId;
+
+    protected override bool TrySelectRecord(int id)
+    {
+        if (_view.Summaries.FirstOrDefault(r => r.Id == id) is not { } order)
+        {
+            return false;
+        }
+
+        Pick(order);
+        return true;
+    }
+
+    bool IRecordScreen.OpenByName(string text) => _view.OpenByName(text);
+
+    public void Dispose() => _picks.Dispose();
+}

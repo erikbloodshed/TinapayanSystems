@@ -20,3 +20,17 @@ public enum ReceiptStatus
     Draft,
     Posted,
 }
+
+/// <summary>A purchase order's step (docs/adr/0024).</summary>
+public enum PurchaseOrderStatus
+{
+    Draft,
+    Submitted,
+    Approved,
+    Declined,
+    Placed,
+    PartlyReceived,
+    Received,
+    ClosedShort,
+    Cancelled,
+}

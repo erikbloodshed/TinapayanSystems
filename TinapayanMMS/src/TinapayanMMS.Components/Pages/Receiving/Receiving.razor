@@ -3,13 +3,18 @@
 @page "/receiving/new/{Number:int}"
 @inherits RecordViewBase<ReceivingState, ReceiptForm>
 @inject CurrentUserState CurrentUser
+@inject NavigationManager Navigation
 
 <PageTitle>@(State!.Form?.Number ?? "Receiving") · TinapayanMMS</PageTitle>
 
 @* The Receiving view: the receiving reports in a list by step (Drafts, Posted) beside a strip of tabs, a receipt open in
    each (ReceiptFormView), as the Items view has them. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Receiving" NewTooltip="New Receipt" CanEdit="_canEdit" />
+    <FormsListCard List="State!.List" Title="Receiving" NewTooltip="New Receipt" CanEdit="_canEdit">
+        <Toolbar>
+            <ActionButton Icon="AppIcon.Upload" Tooltip="Returns to Supplier: stock sent back from its lots" Flat="true" OnClick="@(() => Navigation.NavigateTo("receiving/returns"))" />
+        </Toolbar>
+    </FormsListCard>
 
     <div class="record-details">
         <RecordTabStrip TForm="ReceiptForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Receipts open" />

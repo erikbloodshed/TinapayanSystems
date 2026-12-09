@@ -22,9 +22,9 @@ public partial class ReceiptLineEntityType
             "TinapayanMMS.Domain.Entities.ReceiptLine",
             typeof(ReceiptLine),
             baseEntityType,
-            propertyCount: 16,
-            foreignKeyCount: 5,
-            unnamedIndexCount: 5,
+            propertyCount: 17,
+            foreignKeyCount: 6,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -91,6 +91,15 @@ public partial class ReceiptLineEntityType
             maxLength: 50);
         lotNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lotNumber.AddAnnotation("Relational:ColumnName", "lot_number");
+
+        var purchaseOrderLineId = runtimeEntityType.AddProperty(
+            "PurchaseOrderLineId",
+            typeof(int?),
+            propertyInfo: typeof(ReceiptLine).GetProperty("PurchaseOrderLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ReceiptLine).GetField("<PurchaseOrderLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        purchaseOrderLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        purchaseOrderLineId.AddAnnotation("Relational:ColumnName", "purchase_order_line_id");
 
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
@@ -185,27 +194,31 @@ public partial class ReceiptLineEntityType
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
-        key.AddAnnotation("Relational:Name", "pk_receipt_line");
+        key.AddAnnotation("Relational:Name", "pk_receipt_lines");
 
         var index = runtimeEntityType.AddIndex(
             new[] { itemId });
-        index.AddAnnotation("Relational:Name", "ix_receipt_line_item_id");
+        index.AddAnnotation("Relational:Name", "ix_receipt_lines_item_id");
 
         var index0 = runtimeEntityType.AddIndex(
             new[] { locationId });
-        index0.AddAnnotation("Relational:Name", "ix_receipt_line_location_id");
+        index0.AddAnnotation("Relational:Name", "ix_receipt_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
             new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_receipt_line_lot_id");
+        index1.AddAnnotation("Relational:Name", "ix_receipt_lines_lot_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { receiptId });
-        index2.AddAnnotation("Relational:Name", "ix_receipt_line_receipt_id");
+            new[] { purchaseOrderLineId });
+        index2.AddAnnotation("Relational:Name", "ix_receipt_lines_purchase_order_line_id");
 
         var index3 = runtimeEntityType.AddIndex(
+            new[] { receiptId });
+        index3.AddAnnotation("Relational:Name", "ix_receipt_lines_receipt_id");
+
+        var index4 = runtimeEntityType.AddIndex(
             new[] { unitId });
-        index3.AddAnnotation("Relational:Name", "ix_receipt_line_unit_id");
+        index4.AddAnnotation("Relational:Name", "ix_receipt_lines_unit_id");
 
         return runtimeEntityType;
     }
@@ -218,7 +231,7 @@ public partial class ReceiptLineEntityType
             deleteBehavior: DeleteBehavior.Restrict,
             required: true);
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_line_items_item_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_items_item_id");
         return runtimeForeignKey;
     }
 
@@ -230,7 +243,7 @@ public partial class ReceiptLineEntityType
             deleteBehavior: DeleteBehavior.Restrict,
             required: true);
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_line_locations_location_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_locations_location_id");
         return runtimeForeignKey;
     }
 
@@ -241,11 +254,22 @@ public partial class ReceiptLineEntityType
             principalEntityType,
             deleteBehavior: DeleteBehavior.Restrict);
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_line_stock_lots_lot_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_stock_lots_lot_id");
         return runtimeForeignKey;
     }
 
     public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseOrderLineId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_purchase_order_lines_purchase_order_line_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReceiptId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -260,11 +284,11 @@ public partial class ReceiptLineEntityType
             propertyInfo: typeof(Receipt).GetProperty("Lines", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(Receipt).GetField("<Lines>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_line_receipts_receipt_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_receipts_receipt_id");
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey6(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -272,7 +296,7 @@ public partial class ReceiptLineEntityType
             deleteBehavior: DeleteBehavior.Restrict,
             required: true);
 
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_line_units_of_measure_unit_id");
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipt_lines_units_of_measure_unit_id");
         return runtimeForeignKey;
     }
 
@@ -281,7 +305,7 @@ public partial class ReceiptLineEntityType
         runtimeEntityType.AddAnnotation("Relational:FunctionName", null);
         runtimeEntityType.AddAnnotation("Relational:Schema", null);
         runtimeEntityType.AddAnnotation("Relational:SqlQuery", null);
-        runtimeEntityType.AddAnnotation("Relational:TableName", "receipt_line");
+        runtimeEntityType.AddAnnotation("Relational:TableName", "receipt_lines");
         runtimeEntityType.AddAnnotation("Relational:ViewName", null);
         runtimeEntityType.AddAnnotation("Relational:ViewSchema", null);
 

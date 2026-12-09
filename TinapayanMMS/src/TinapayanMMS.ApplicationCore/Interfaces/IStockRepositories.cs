@@ -26,8 +26,14 @@ public interface IStockPoster
     Task PostAsync(IReadOnlyList<StockPosting> postings, int userId, CancellationToken cancellationToken);
 }
 
-/// <summary>A lot's stock at a place, as the item's Stock tab lists it.</summary>
-public sealed record LotAtPlace(int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
+/// <summary>A numbered form's numbers (docs/adr/0024): the next of a series in a year, taken under the series' row lock.</summary>
+public interface IFormNumberSource
+{
+    Task<string> TakeNumberAsync(string series, int year, CancellationToken cancellationToken);
+}
+
+/// <summary>A lot's stock at a place, as the item's Stock tab and a return's lot pickers list it.</summary>
+public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
 
 /// <summary>A movement of an item, as its stock card lists it, with the form that made it.</summary>
 public sealed record ItemMovement(
@@ -42,6 +48,12 @@ public interface IStockReads
 
     /// <summary>The item's movements, oldest first.</summary>
     Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>Every lot with stock, of every item, at its place: what a return to the supplier picks from.</summary>
+    Task<IReadOnlyList<LotAtPlace>> AllLotsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Every item's stock on hand, in standard units.</summary>
+    Task<IReadOnlyDictionary<int, decimal>> OnHandAsync(CancellationToken cancellationToken);
 
     /// <summary>Whether anything has ever moved the item: its standard unit then stays as it is (docs/adr/0021).</summary>
     Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken);
@@ -61,9 +73,6 @@ public interface IReceiptRepository
     /// <summary>Adds a draft, or writes over the saved one with its id, its lines whole; its id.</summary>
     Task<int> SaveAsync(Receipt receipt, CancellationToken cancellationToken);
 
-    /// <summary>The next number of <paramref name="series"/> in <paramref name="year"/>, taken under the series' lock.</summary>
-    Task<string> TakeNumberAsync(string series, int year, CancellationToken cancellationToken);
-
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>The lots the posted lines made, and their lot numbers as posted.</summary>
@@ -71,4 +80,33 @@ public interface IReceiptRepository
 
     /// <summary>The items' last supplier, set as a receipt is posted.</summary>
     Task SetLastSupplierAsync(IEnumerable<int> itemIds, int supplierId, CancellationToken cancellationToken);
+}
+
+/// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>
+public interface IPurchaseOrderRepository
+{
+    Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken);
+
+    Task<PurchaseOrder?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Adds the order, or writes over the saved one: lines with an id updated, new ones added, the rest deleted. Its id.</summary>
+    Task<int> SaveAsync(PurchaseOrder order, CancellationToken cancellationToken);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>What's on order of each item, in standard units: submitted, approved and placed orders' lines not yet come.</summary>
+    Task<IReadOnlyDictionary<int, decimal>> OnOrderAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>The returns to suppliers.</summary>
+public interface ISupplierReturnRepository
+{
+    Task<IReadOnlyList<SupplierReturn>> ListAsync(CancellationToken cancellationToken);
+
+    Task<SupplierReturn?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Adds a draft, or writes over the saved one, its lines whole; its id.</summary>
+    Task<int> SaveAsync(SupplierReturn supplierReturn, CancellationToken cancellationToken);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

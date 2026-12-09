@@ -21,7 +21,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
   mistake is put right by another form.
 - **Approvals.** A purchase order, a requisition, an adjustment and a wastage report wait for someone with the right to
-  approve them, and nobody can approve their own.
+  approve them, and nobody can approve their own. When something waits for you, the title bar shows how many beside a
+  clipboard: click it to go there.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
   administrator gave you.
 - **Numbers** always use a dot for decimals and a comma for thousands, whatever Windows' region setting.
@@ -181,8 +182,9 @@ Click **Receiving** on the bar down the left to record what comes in from a supp
 are listed down the left in **Drafts** and **Posted**, newest first; search by number, date or supplier. Click one to open
 it in a tab, or **+** for a new one.
 
-- At the top: the day it was **Received**, the **Supplier**, and their **Reference** (their delivery receipt or invoice
-  number).
+- At the top: the day it was **Received**, the **Supplier**, the **Purchase Order** it came against, if any (only the
+  supplier's placed orders show), and their **Reference** (their delivery receipt or invoice number). **Fill from Order**,
+  under the lines, adds a line for each of the order's items still to come; change a quantity to what actually came.
 - **Lines**, typed straight into the table: type into the last row to add one, Tab from cell to cell.
   - **Item**: pick it, and the line starts in its purchasing unit (a sack), at its default place, its expiry suggested
     from its shelf life.
@@ -195,6 +197,32 @@ it in a tab, or **+** for a new one.
   - **Rejected**, with a **Reason**: a line rejected on arrival doesn't come into stock.
 - **Save** keeps it as a draft: no number, nothing in stock yet. **Delete** deletes a draft.
 - **Post** asks first, then numbers it (RR-2026-0001) and brings its accepted lines into stock, each as a lot. The items'
-  last supplier becomes this one. A posted receipt never changes: a mistake is put right by a return to the supplier or an
-  adjustment.
+  last supplier becomes this one. Against an order, what came counts against it, and the order shows as partly received,
+  or received once everything has come. A posted receipt never changes: a mistake is put right by a return to the
+  supplier or an adjustment.
+
+**Returns to Supplier** (the arrow above Receiving's list) sends stock back: the day, the supplier and why, then a line
+for each lot going back. Pick the item, then one of its lots at its place (each shows how much is there), and type how
+much goes back, in the item's standard unit. **Post** takes it out of stock (RTV-2026-0001); a posted return never changes.
+
+## 7. Purchase Orders
+
+Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Drafts**, **To
+Approve**, **Declined**, **Approved**, **Placed** (and partly received), and **Done** (received, closed short or
+cancelled). Click one to open it, or **+** for a new one.
+
+- **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, then its lines. Picking a
+  line's item starts it in its purchasing unit at the supplier's last price; change the quantity, the unit or the price.
+  **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
+- **Submit** asks for its approval and numbers it (PO-2026-0001). Someone with the right to approve purchase orders, other
+  than you, then **Approves** it or **Declines** it, saying why. A declined order is changed and submitted again.
+- **An approved order**: confirm its prices with the supplier, typing any that changed. A price above the one approved
+  sends it back for approval. **Place** it once it's ordered: the supplier's catalog takes its prices, and deliveries can
+  be received against it (Receiving).
+- **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against.
+
+**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, plus what's on order, is at or
+below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
+one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: a
+draft for each supplier opens, to check and submit.
 

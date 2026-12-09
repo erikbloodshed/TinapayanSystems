@@ -18,8 +18,28 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                 join location in dbContext.Locations on level.LocationId equals location.Id
                 where level.ItemId == itemId && level.Quantity > 0
                 orderby lot.ExpiryDate, lot.ReceivedOn, location.Name, level.Sublocation
-                select new LotAtPlace(lot.Id, lot.LotNumber, lot.ExpiryDate, lot.ReceivedOn, location.Id, location.Name, level.Sublocation, level.Quantity))
+                select new LotAtPlace(level.ItemId, lot.Id, lot.LotNumber, lot.ExpiryDate, lot.ReceivedOn, location.Id, location.Name, level.Sublocation, level.Quantity))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LotAtPlace>> AllLotsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await (
+                from level in dbContext.StockLevels.AsNoTracking()
+                join lot in dbContext.StockLots on level.LotId equals lot.Id
+                join location in dbContext.Locations on level.LocationId equals location.Id
+                where level.Quantity > 0
+                orderby level.ItemId, lot.ExpiryDate, lot.ReceivedOn, location.Name, level.Sublocation
+                select new LotAtPlace(level.ItemId, lot.Id, lot.LotNumber, lot.ExpiryDate, lot.ReceivedOn, location.Id, location.Name, level.Sublocation, level.Quantity))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<int, decimal>> OnHandAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await dbContext.StockLevels.GroupBy(l => l.ItemId).Select(g => new { ItemId = g.Key, Quantity = g.Sum(l => l.Quantity) }).ToListAsync(cancellationToken);
+        return rows.ToDictionary(r => r.ItemId, r => r.Quantity);
     }
 
     public async Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken)
@@ -110,21 +130,6 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
         await transaction.CommitAsync(cancellationToken);
         receipt.Lines = lines;
         return receipt.Id;
-    }
-
-    public async Task<string> TakeNumberAsync(string series, int year, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-
-        // A year's first number makes its row; a second PC making it at the same moment waits on the key, then finds it.
-        await dbContext.Database.ExecuteSqlAsync($"INSERT INTO form_series (series, year, next) VALUES ({series}, {year}, 1) ON CONFLICT DO NOTHING", cancellationToken);
-        var row = await dbContext.FormSeries.FromSql($"SELECT * FROM form_series WHERE series = {series} AND year = {year} FOR UPDATE").SingleAsync(cancellationToken);
-        var number = row.Next;
-        row.Next++;
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return ApplicationCore.Rules.FormNumbers.Of(series, year, number);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)

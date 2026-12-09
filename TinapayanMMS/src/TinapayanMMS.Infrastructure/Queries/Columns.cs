@@ -25,8 +25,12 @@ internal static class Columns
         [typeof(StockLot)] = ["id", "item_id", "lot_number", "expiry_date", "received_on", "supplier_id"],
         [typeof(StockLevel)] = ["id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(StockMovement)] = ["id", "occurred_at", "type", "item_id", "lot_id", "quantity", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "job_order", "form_type", "form_id", "form_number", "user_id", "remarks"],
-        [typeof(Receipt)] = ["id", "number", "status", "received_on", "supplier_id", "reference", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
-        [typeof(ReceiptLine)] = ["id", "receipt_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "lot_number", "expiry_date", "location_id", "sublocation", "temperature", "is_rejected", "reject_reason", "lot_id"],
+        [typeof(Receipt)] = ["id", "number", "status", "received_on", "supplier_id", "purchase_order_id", "reference", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(ReceiptLine)] = ["id", "receipt_id", "sort_order", "item_id", "purchase_order_line_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "lot_number", "expiry_date", "location_id", "sublocation", "temperature", "is_rejected", "reject_reason", "lot_id"],
+        [typeof(PurchaseOrder)] = ["id", "number", "status", "ordered_on", "supplier_id", "expected_on", "remarks", "created_by_user_id", "approved_by_user_id", "approved_at", "reason", "updated_at"],
+        [typeof(PurchaseOrderLine)] = ["id", "purchase_order_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "unit_price", "approved_unit_price", "received_standard_quantity"],
+        [typeof(SupplierReturn)] = ["id", "number", "status", "returned_on", "supplier_id", "reason", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(SupplierReturnLine)] = ["id", "supplier_return_id", "sort_order", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 

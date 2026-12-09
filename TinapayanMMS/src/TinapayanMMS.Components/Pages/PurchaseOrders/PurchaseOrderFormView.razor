@@ -1,0 +1,151 @@
+@inherits FormBase<PurchaseOrderForm>
+@inject Prompts Prompts
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
+   header, then its lines typed straight into, as TinapayanRMS's tables are. A draft or declined order is typed into; an
+   approved one's prices, expected day and remarks; the rest only show (docs/adr/0024). *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (State!.CanEditLines || State!.CanConfirmPrices)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as it's typed." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                }
+                @if (State!.CanEditLines)
+                {
+                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
+                }
+                @if (State!.CanDecide)
+                {
+                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" />
+                    <CommandButton Command="State!.DeclineCommand" Icon="AppIcon.Cancel" Label="Decline" Tooltip="Decline: sends it back, with why." />
+                }
+                @if (State!.CanEdit && State!.Status == Domain.Enums.PurchaseOrderStatus.Approved)
+                {
+                    <CommandButton Command="State!.PlaceCommand" Icon="AppIcon.Apply" Label="Place" Primary="true" Tooltip="Place: it's ordered from the supplier, and goods can come against it." />
+                }
+                @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Placed or Domain.Enums.PurchaseOrderStatus.PartlyReceived)
+                {
+                    <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't come (asks why)." />
+                }
+                @if (State!.CanEdit && State!.Status is not (Domain.Enums.PurchaseOrderStatus.Draft or Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort or Domain.Enums.PurchaseOrderStatus.Cancelled or Domain.Enums.PurchaseOrderStatus.PartlyReceived))
+                {
+                    <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel: nothing has come against it, and nothing will (asks why)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+            </div>
+            <div class="figure-tile tile-yellow">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@State!.StatusText</div>
+            </div>
+            <div class="figure-tile tile-peach">
+                <div class="figure-label">Total</div>
+                <div class="figure-value">@State!.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
+            @if (State!.ApprovedText is { } approved)
+            {
+                <div class="figure-tile tile-teal">
+                    <div class="figure-label">Approved</div>
+                    <div class="figure-value figure-small">@approved</div>
+                </div>
+            }
+            else if (State!.RaisedText is { } raised)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Raised By</div>
+                    <div class="figure-value figure-small">@raised</div>
+                </div>
+            }
+        </div>
+        @if (State!.Reason is { } reason)
+        {
+            <p class="form-reason">@reason</p>
+        }
+
+        <div class="header-fields">
+            <label class="form-label" for="po-date">Ordered</label>
+            <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditLines" />
+
+            <label class="form-label" for="po-supplier">Supplier</label>
+            <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
+                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field" />
+
+            <label class="form-label" for="po-expected">Expected</label>
+            <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
+                       ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" Tooltip="When the delivery is expected" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            <div class="table-card-lines order-lines">
+                <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)"
+                          @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th>Item</th>
+                        <th class="col-number">Quantity</th>
+                        <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
+                        <th class="col-number" data-title="The price of one of the line's unit: the supplier's last to start with.">Unit Price</th>
+                        <th class="col-number">Amount</th>
+                        <th class="col-number" data-title="What's come in against it, in the line's unit.">Received</th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State!.CanEditLines"
+                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
+                                       Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                                <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
+                                         ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" CssClass="cell-field" /></td>
+                        <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td class="cell-text muted col-number">@State!.ReceivedTextOf(row)</td>
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (State!.CanEditLines)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+            <FormRow Label="Remarks" For="po-remarks">
+                <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" />
+            </FormRow>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
+    }
+}

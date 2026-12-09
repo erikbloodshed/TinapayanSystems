@@ -11,6 +11,11 @@ namespace TinapayanMMS.Presentation.Receiving;
 /// </summary>
 public sealed class ReceiptLineRow : ObservableRow
 {
+    private int? _orderLineId;
+
+    /// <summary>The purchase order's line it brings in, on a receipt against one.</summary>
+    public int? OrderLineId { get => _orderLineId; set => RaiseAndSetIfChanged(ref _orderLineId, value); }
+
     private ReceivingItemChoice? _item;
 
     public ReceivingItemChoice? Item { get => _item; set => RaiseAndSetIfChanged(ref _item, value); }
@@ -64,15 +69,17 @@ public sealed class ReceiptLineRow : ObservableRow
         : null;
 
     public ReceiptLineSnapshot ToSnapshot() =>
-        new(Item?.Id, Unit?.Id, Quantity, LotNumber, ExpiryDate, Location?.Id, Sublocation, Temperature, IsRejected, RejectReason);
+        new(Item?.Id, Unit?.Id, Quantity, LotNumber, ExpiryDate, Location?.Id, Sublocation, Temperature, IsRejected, RejectReason, OrderLineId);
 }
 
 /// <summary>A receipt's line as an undo step holds it, its picks by id.</summary>
 public sealed record ReceiptLineSnapshot(
-    int? ItemId, int? UnitId, decimal? Quantity, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Temperature, bool IsRejected, string RejectReason);
+    int? ItemId, int? UnitId, decimal? Quantity, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Temperature, bool IsRejected, string RejectReason,
+    int? OrderLineId = null);
 
 /// <summary>A receipt's form as one undo step holds it: which receipt, its header and its lines in order.</summary>
-public sealed record ReceiptFormSnapshot(int EditingId, DateOnly ReceivedOn, int? SupplierId, string Reference, string Remarks, IReadOnlyList<ReceiptLineSnapshot> Lines)
+public sealed record ReceiptFormSnapshot(
+    int EditingId, DateOnly ReceivedOn, int? SupplierId, string Reference, string Remarks, IReadOnlyList<ReceiptLineSnapshot> Lines, int? PurchaseOrderId = null)
     : IFormSnapshot<ReceiptFormSnapshot>
 {
     private static readonly ReceiptLineSnapshot[] NoLines = [];

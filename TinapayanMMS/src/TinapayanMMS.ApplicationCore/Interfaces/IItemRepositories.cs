@@ -26,6 +26,12 @@ public interface IItemRepository
     /// <summary>Writes the item's name and category alone, stamping it saved now (the list's Rename and moves).</summary>
     Task UpdateNameAndCategoryAsync(int id, string name, int? categoryId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The supplier's last price for the item, as a placed purchase order confirms it: per their pack (their own, or the
+    /// item's purchasing unit), its catalog entry made when there's none.
+    /// </summary>
+    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
+
     /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole; its id.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);
 }

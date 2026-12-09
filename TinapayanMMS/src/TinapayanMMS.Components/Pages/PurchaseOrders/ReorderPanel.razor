@@ -1,0 +1,71 @@
+@inherits ScreenBase<ReorderState>
+
+@* Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its
+   purchasing unit from its preferred (or last) supplier at their last price. The ticked ones become a draft purchase order
+   per supplier, which open in tabs. *@
+<section class="card fixed-card reorder-panel">
+    <div class="button-row">
+        <h2 class="section-header">Reorder Stock</h2>
+        <span class="titlebar-fill"></span>
+        <button type="button" class="e-btn e-flat" @onclick="OnClose">Close</button>
+    </div>
+    <p class="caption">
+        An item is due when what's on hand, plus what's on order, is at or below its reorder point. Change a quantity if you
+        like, untick what to leave, then make the purchase orders: a draft for each supplier, to check and submit.
+    </p>
+    @if (State!.Rows.Count == 0)
+    {
+        <p class="caption">Nothing is due for reordering.</p>
+    }
+    else
+    {
+        <table class="sheet-table stock-table">
+            <thead>
+                <tr>
+                    <th></th><th>Item</th><th class="col-number">On Hand</th><th class="col-number">On Order</th><th class="col-number">Reorder Point</th>
+                    <th class="col-number">Order</th><th>Unit</th><th>Supplier</th><th class="col-number">Unit Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in State!.Rows)
+                {
+                    <tr @key="row.Line.ItemId">
+                        <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="@(!CanEdit || row.Line.SupplierId is null)" /></td>
+                        <td>@row.Line.Name <span class="muted">@row.Line.Code</span></td>
+                        <td class="col-number">@Quantity(row.Line.OnHand) @row.Line.StandardUnit</td>
+                        <td class="col-number">@Quantity(row.Line.OnOrder) @row.Line.StandardUnit</td>
+                        <td class="col-number">@Quantity(row.Line.ReorderPoint) @row.Line.StandardUnit</td>
+                        <td class="col-number reorder-quantity">
+                            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                                <NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="v => row.Quantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit" />
+                            </CascadingValue>
+                        </td>
+                        <td>@row.Line.Unit</td>
+                        <td>@(row.Line.Supplier ?? "No supplier")</td>
+                        <td class="col-number">@row.Line.UnitPrice?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (CanEdit)
+    {
+        <div class="button-row form-extra">
+            <CommandButton Command="State!.MakeCommand" Icon="AppIcon.Add" Label="Make Purchase Orders" Primary="true" />
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public ReorderState Reorder { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    protected override ReorderState ResolveState() => Reorder;
+
+    protected override ScreenCommand? LoadCommand => null;
+
+    private static string Quantity(decimal value) => value.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture);
+}

@@ -22,10 +22,10 @@ public partial class ReceiptEntityType
             "TinapayanMMS.Domain.Entities.Receipt",
             typeof(Receipt),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 12,
             navigationCount: 1,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 4,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -76,6 +76,15 @@ public partial class ReceiptEntityType
             nullable: true);
         postedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         postedByUserId.AddAnnotation("Relational:ColumnName", "posted_by_user_id");
+
+        var purchaseOrderId = runtimeEntityType.AddProperty(
+            "PurchaseOrderId",
+            typeof(int?),
+            propertyInfo: typeof(Receipt).GetProperty("PurchaseOrderId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Receipt).GetField("<PurchaseOrderId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        purchaseOrderId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        purchaseOrderId.AddAnnotation("Relational:ColumnName", "purchase_order_id");
 
         var receivedOn = runtimeEntityType.AddProperty(
             "ReceivedOn",
@@ -155,8 +164,12 @@ public partial class ReceiptEntityType
         index1.AddAnnotation("Relational:Name", "ix_receipts_posted_by_user_id");
 
         var index2 = runtimeEntityType.AddIndex(
+            new[] { purchaseOrderId });
+        index2.AddAnnotation("Relational:Name", "ix_receipts_purchase_order_id");
+
+        var index3 = runtimeEntityType.AddIndex(
             new[] { supplierId });
-        index2.AddAnnotation("Relational:Name", "ix_receipts_supplier_id");
+        index3.AddAnnotation("Relational:Name", "ix_receipts_supplier_id");
 
         return runtimeEntityType;
     }
@@ -185,6 +198,17 @@ public partial class ReceiptEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseOrderId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipts_purchase_orders_purchase_order_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -1,0 +1,428 @@
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+
+namespace TinapayanMMS.UseCases.Purchasing;
+
+/// <summary>The Purchase Orders screen's reads, with Purchase Orders' View right.</summary>
+public interface IPurchaseOrderQueries
+{
+    Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken);
+
+    Task<PurchaseOrderDetail> GetAsync(int id, CancellationToken cancellationToken);
+
+    Task<PurchasingChoices> GetChoicesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reorder Stock: the items due, each with its suggestion.</summary>
+    Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>A purchase order's steps (docs/adr/0024): Edit's to raise, place and close; Approve's, not the raiser's, to decide.</summary>
+public interface IPurchaseOrderEditor
+{
+    /// <summary>Saves a draft or a declined order as typed, or an approved one's confirmed prices; its id.</summary>
+    Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Saves it as typed and submits it for approval, numbering it PO-YYYY-#### the first time; its id.</summary>
+    Task<int> SubmitAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken);
+
+    Task ApproveAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    Task DeclineAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    /// <summary>Placed with the supplier: goods can come against it, and their catalog takes its prices.</summary>
+    Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    /// <summary>Closes a placed order whose rest won't come.</summary>
+    Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    /// <summary>Cancels an order nothing has come against.</summary>
+    Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    /// <summary>Deletes a draft never submitted.</summary>
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Make Purchase Orders: a draft per supplier with its lines; their ids.</summary>
+    Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>What waits for the signed-in user to approve.</summary>
+public interface IApprovalQueries
+{
+    Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IPurchaseOrderQueries"/>
+internal sealed class PurchaseOrderQueries(
+    IPurchaseOrderRepository orders, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers, IStockReads stock,
+    IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
+{
+    public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
+
+    public async Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
+        var names = (await suppliers.ListAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
+        return [.. (await orders.ListAsync(cancellationToken)).Select(o => new PurchaseOrderSummary(
+            o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, names.GetValueOrDefault(o.SupplierId, "?"), o.ExpectedOn, PurchaseOrderRules.Total(o.Lines),
+            o.CreatedByUserId, o.UpdatedAt))];
+    }
+
+    public async Task<PurchaseOrderDetail> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
+        var order = await orders.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
+        var createdBy = (await users.FindAsync(order.CreatedByUserId, cancellationToken))?.FullName;
+        var approvedBy = order.ApprovedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
+        return PurchaseOrderMapping.Detail(order, createdBy, approvedBy);
+    }
+
+    public async Task<PurchasingChoices> GetChoicesAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
+        var all = await items.ListAsync(cancellationToken);
+        List<CatalogPrice> prices = [];
+        foreach (var supplier in await suppliers.ListAsync(cancellationToken))
+        {
+            foreach (var (entry, item) in await items.CatalogOfAsync(supplier.Id, cancellationToken))
+            {
+                if (entry.LastPrice is { } price)
+                {
+                    prices.Add(new CatalogPrice(supplier.Id, item.Id, price, entry.PackFactor ?? item.PurchasingFactor ?? 1m));
+                }
+            }
+        }
+
+        return new(
+            [.. all.Select(i => new ReceivingItemChoice(
+                i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
+                i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
+            [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
+            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))],
+            prices);
+    }
+
+    public async Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
+        var onHand = await stock.OnHandAsync(cancellationToken);
+        var onOrder = await orders.OnOrderAsync(cancellationToken);
+        var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
+        var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
+        List<ReorderLine> due = [];
+        foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null))
+        {
+            var (have, coming) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id));
+
+            // What approved requisitions haven't taken yet comes with them (Phase 8).
+            if (!ReorderRules.IsDue(have, 0m, coming, item.ReorderPoint))
+            {
+                continue;
+            }
+
+            var unitId = item.PurchasingUnitId ?? item.StandardUnitId;
+            var factor = item.PurchasingFactor ?? 1m;
+            var supplierId = new[] { item.PreferredSupplierId, item.LastSupplierId }.FirstOrDefault(id => id is { } s && supplierNames.ContainsKey(s));
+            decimal? price = null;
+            if (supplierId is { } supplier
+                && (await items.CatalogOfAsync(supplier, cancellationToken)).FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: { } last } catalog)
+            {
+                price = UnitConversionRules.Rescale(last, catalog.Entry.PackFactor ?? factor, factor);
+            }
+
+            due.Add(new ReorderLine(
+                item.Id, item.Code, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
+                unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
+                ReorderRules.Suggest(have, 0m, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
+                supplierId, supplierId is { } named ? supplierNames[named] : null, price));
+        }
+
+        return [.. due.OrderBy(d => d.Supplier ?? "￿", StringComparer.CurrentCultureIgnoreCase).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+}
+
+/// <inheritdoc cref="IPurchaseOrderEditor"/>
+internal sealed class PurchaseOrderEditor(
+    IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IItemRepository items, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes,
+    TimeProvider clock) : IPurchaseOrderEditor
+{
+    public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
+    {
+        var user = current.User;
+        AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
+        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        changes.Published(ChangeArea.PurchaseOrders, id);
+        return id;
+    }
+
+    public async Task<int> SubmitAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
+    {
+        var user = current.User;
+        AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
+        var id = await unitOfWork.RunAsync(
+            async () =>
+            {
+                var order = await PrepareAsync(request, user.Id, cancellationToken);
+                if (!PurchaseOrderRules.CanEditLines(order.Status))
+                {
+                    throw new BusinessRuleException($"{order.Number} is {Words(order.Status)}: it isn't submitted again.");
+                }
+
+                order.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, order.OrderedOn.Year, cancellationToken);
+                order.Status = PurchaseOrderStatus.Submitted;
+                order.Reason = null;
+                return await orders.SaveAsync(order, cancellationToken);
+            },
+            cancellationToken);
+        changes.Published(ChangeArea.PurchaseOrders, id);
+        return id;
+    }
+
+    public Task ApproveAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        DecideAsync(step, order =>
+        {
+            foreach (var line in order.Lines)
+            {
+                line.ApprovedUnitPrice = line.UnitPrice;
+            }
+
+            order.Status = PurchaseOrderStatus.Approved;
+            order.ApprovedByUserId = current.User.Id;
+            order.ApprovedAt = clock.GetLocalNow().DateTime;
+            order.Reason = null;
+        }, cancellationToken);
+
+    public Task DeclineAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        DecideAsync(step, order =>
+        {
+            order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's declined");
+            order.Status = PurchaseOrderStatus.Declined;
+        }, cancellationToken);
+
+    public Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        StepAsync(step, [PurchaseOrderStatus.Approved], "approved", async order =>
+        {
+            order.Status = PurchaseOrderStatus.Placed;
+            foreach (var line in order.Lines)
+            {
+                await items.SetLastPriceAsync(line.ItemId, order.SupplierId, line.UnitPrice, line.UomFactor, cancellationToken);
+            }
+        }, cancellationToken: cancellationToken);
+
+    public Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", order =>
+        {
+            order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
+            order.Status = PurchaseOrderStatus.ClosedShort;
+            return Task.CompletedTask;
+        }, cancellationToken: cancellationToken);
+
+    public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        StepAsync(
+            step,
+            [PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved, PurchaseOrderStatus.Declined, PurchaseOrderStatus.Placed],
+            "raised and nothing come against it",
+            order =>
+            {
+                if (order.Lines.Any(l => l.ReceivedStandardQuantity > 0m))
+                {
+                    throw new BusinessRuleException($"Goods have come against {order.Number}: close it short instead.");
+                }
+
+                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
+                order.Status = PurchaseOrderStatus.Cancelled;
+                return Task.CompletedTask;
+            },
+            cancellationToken: cancellationToken);
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanEdit(current.User, AccessArea.PurchaseOrders);
+        await unitOfWork.RunAsync(
+            async () =>
+            {
+                var stored = await orders.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
+                if (stored.Number is not null)
+                {
+                    throw new BusinessRuleException($"{stored.Number} has been submitted, so it's kept: cancel it instead.");
+                }
+
+                await orders.DeleteAsync(id, cancellationToken);
+                return true;
+            },
+            cancellationToken);
+        changes.Published(ChangeArea.PurchaseOrders, id);
+    }
+
+    public async Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken)
+    {
+        var user = current.User;
+        AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        var ids = await unitOfWork.RunAsync(
+            async () =>
+            {
+                List<int> made = [];
+                foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
+                {
+                    var order = new PurchaseOrder
+                    {
+                        Status = PurchaseOrderStatus.Draft,
+                        OrderedOn = today,
+                        SupplierId = bySupplier.Key,
+                        CreatedByUserId = user.Id,
+                        Lines = [.. bySupplier.Select(l => new PurchaseOrderLine { ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice })],
+                    };
+                    PurchaseOrderRules.Normalize(order, await ReceivingItems.OfAsync(items, order.Lines.Select(l => l.ItemId), cancellationToken));
+                    made.Add(await orders.SaveAsync(order, cancellationToken));
+                }
+
+                return made;
+            },
+            cancellationToken);
+        foreach (var id in ids)
+        {
+            changes.Published(ChangeArea.PurchaseOrders, id);
+        }
+
+        return ids;
+    }
+
+    // Approve's and Decline's: the area's Approve right, a submitted order, and someone other than whoever raised it.
+    private Task DecideAsync(PurchaseOrderStep step, Action<PurchaseOrder> decide, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanApprove(current.User, AccessArea.PurchaseOrders);
+        return StepAsync(step, [PurchaseOrderStatus.Submitted], "submitted", order =>
+        {
+            ApprovalRules.EnsureNotRaiser(current.User.Id, order.CreatedByUserId, order.Number ?? "this order");
+            decide(order);
+            return Task.CompletedTask;
+        }, checkEdit: false, cancellationToken);
+    }
+
+    // A step on a saved order in one of the steps it can be taken from, over the order as the form opened it.
+    private async Task StepAsync(
+        PurchaseOrderStep step, PurchaseOrderStatus[] from, string fromWords, Func<PurchaseOrder, Task> take, bool checkEdit = true, CancellationToken cancellationToken = default)
+    {
+        if (checkEdit)
+        {
+            AccessRules.EnsureCanEdit(current.User, AccessArea.PurchaseOrders);
+        }
+
+        await unitOfWork.RunAsync(
+            async () =>
+            {
+                var order = await orders.FindAsync(step.Id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
+                SavedVersionRules.EnsureNotSavedSince(order.Number ?? "the draft order", order.UpdatedAt, step.OpenedSavedAt);
+                if (!from.Contains(order.Status))
+                {
+                    throw new BusinessRuleException($"{order.Number ?? "The draft"} is {Words(order.Status)}, not {fromWords}.");
+                }
+
+                await take(order);
+                await orders.SaveAsync(order, cancellationToken);
+                return true;
+            },
+            cancellationToken);
+        changes.Published(ChangeArea.PurchaseOrders, step.Id);
+    }
+
+    // The order as typed, over the one saved: a draft or declined one takes its lines as typed; an approved one only its
+    // prices, which go back for approval when one is above the price approved.
+    private async Task<PurchaseOrder> PrepareAsync(PurchaseOrderSaveRequest request, int userId, CancellationToken cancellationToken)
+    {
+        var typed = PurchaseOrderMapping.Entity(request.Order);
+        if (typed.Id == 0)
+        {
+            typed.Status = PurchaseOrderStatus.Draft;
+            typed.CreatedByUserId = userId;
+            PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
+            await orders.SaveAsync(typed, cancellationToken);
+            return typed;
+        }
+
+        var stored = await orders.FindAsync(typed.Id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
+        SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft order", stored.UpdatedAt, request.OpenedSavedAt);
+        if (PurchaseOrderRules.CanEditLines(stored.Status))
+        {
+            // A line naming one that isn't this order's is a new line.
+            foreach (var line in typed.Lines.Where(l => stored.Lines.All(s => s.Id != l.Id)))
+            {
+                line.Id = 0;
+            }
+
+            (typed.Status, typed.Number, typed.CreatedByUserId, typed.Reason) = (stored.Status, stored.Number, stored.CreatedByUserId, stored.Reason);
+            PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
+            await orders.SaveAsync(typed, cancellationToken);
+            return typed;
+        }
+
+        if (!PurchaseOrderRules.CanConfirmPrices(stored.Status))
+        {
+            throw new BusinessRuleException($"{stored.Number} is {Words(stored.Status)}, so it doesn't change.");
+        }
+
+        foreach (var line in stored.Lines)
+        {
+            if (typed.Lines.FirstOrDefault(l => l.Id == line.Id) is { } confirmed)
+            {
+                line.UnitPrice = Math.Round(Math.Max(0m, confirmed.UnitPrice), UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        stored.ExpectedOn = typed.ExpectedOn;
+        stored.Remarks = TextRules.Optional(typed.Remarks, PurchaseOrder.RemarksMaxLength, "the remarks");
+        if (PurchaseOrderRules.NeedsReapproval(stored.Lines))
+        {
+            (stored.Status, stored.ApprovedByUserId, stored.ApprovedAt) = (PurchaseOrderStatus.Submitted, null, null);
+            stored.Reason = "A confirmed price is above the one approved.";
+        }
+
+        await orders.SaveAsync(stored, cancellationToken);
+        return stored;
+    }
+
+    internal static string Words(PurchaseOrderStatus status) => status switch
+    {
+        PurchaseOrderStatus.PartlyReceived => "partly received",
+        PurchaseOrderStatus.ClosedShort => "closed short",
+        _ => status.ToString().ToLowerInvariant(),
+    };
+}
+
+/// <inheritdoc cref="IApprovalQueries"/>
+internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, ICurrentUser current) : IApprovalQueries
+{
+    public async Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken)
+    {
+        var user = current.User;
+        var purchaseOrders = AccessRules.CanApprove(user, AccessArea.PurchaseOrders)
+            ? (await orders.ListAsync(cancellationToken)).Count(o => o.Status == PurchaseOrderStatus.Submitted && o.CreatedByUserId != user.Id)
+            : 0;
+        return new(purchaseOrders);
+    }
+}
+
+/// <summary>A purchase order to and from what crosses the wire.</summary>
+internal static class PurchaseOrderMapping
+{
+    public static PurchaseOrderDetail Detail(PurchaseOrder o, string? createdBy, string? approvedBy) => new(
+        o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, o.ExpectedOn, o.Remarks, o.Reason, o.CreatedByUserId, createdBy, approvedBy, o.ApprovedAt, o.UpdatedAt,
+        [.. o.Lines.Select(l => new PurchaseOrderLineDetail(l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.ApprovedUnitPrice, l.UomFactor, l.StandardQuantity, l.ReceivedStandardQuantity))]);
+
+    public static PurchaseOrder Entity(PurchaseOrderDetail d) => new()
+    {
+        Id = d.Id,
+        OrderedOn = d.OrderedOn,
+        SupplierId = d.SupplierId,
+        ExpectedOn = d.ExpectedOn,
+        Remarks = d.Remarks,
+        Lines = [.. d.Lines.Select(l => new PurchaseOrderLine { Id = l.Id, ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice })],
+    };
+}

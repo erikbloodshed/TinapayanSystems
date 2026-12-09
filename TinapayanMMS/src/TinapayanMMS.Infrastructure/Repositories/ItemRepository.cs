@@ -61,6 +61,24 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             cancellationToken);
     }
 
+    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        var item = await dbContext.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, cancellationToken);
+        var entry = await dbContext.Set<SupplierItem>().SingleOrDefaultAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken);
+        if (entry is null)
+        {
+            entry = new SupplierItem { ItemId = itemId, SupplierId = supplierId };
+            dbContext.Add(entry);
+        }
+
+        var packFactor = entry.PackFactor ?? item.PurchasingFactor ?? 1m;
+        entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, packFactor);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task<int> SaveAsync(Item item, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

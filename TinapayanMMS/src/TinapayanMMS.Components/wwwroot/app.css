@@ -1563,3 +1563,50 @@ input.e-input {
 .date-field {
     display: inline-block;
 }
+
+/* The title bar's count of approvals waiting: the accent's colour, small, beside the icon. */
+.approvals-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.approvals-count {
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--color-sf-primary);
+    color: #ffffff;
+    font-size: 0.7rem;
+    line-height: 16px;
+    text-align: center;
+}
+
+/* Why an order was declined, closed short or cancelled, under its figures. */
+.form-reason {
+    margin: 8px 0 0;
+    color: #d20f39;
+}
+
+.reorder-panel {
+    width: auto;
+    flex: 1;
+    overflow: auto;
+}
+
+.reorder-quantity {
+    width: 110px;
+}
+
+.header-fields > .field-narrow-pick {
+    flex: 0 0 150px;
+}
+
+.order-lines .line-grid {
+    min-width: 900px;
+}
+
+/* A figure in a line's cell (an amount, what's come in), right as its heading is. */
+.line-grid td.col-number {
+    text-align: right;
+}

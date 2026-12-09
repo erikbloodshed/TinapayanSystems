@@ -1,0 +1,53 @@
+@page "/receiving/returns"
+@page "/receiving/returns/{Id:int}"
+@page "/receiving/returns/new/{Number:int}"
+@inherits RecordViewBase<SupplierReturnsState, SupplierReturnForm>
+@inject CurrentUserState CurrentUser
+@inject NavigationManager Navigation
+
+<PageTitle>@(State!.Form?.Number ?? "Returns to Supplier") · TinapayanMMS</PageTitle>
+
+@* The Returns to Supplier view (RTV): the returns in a list by step beside a strip of tabs, a return open in each, as
+   Receiving has them; under Receiving on the bar down the left. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Returns to Supplier" NewTooltip="New Return" CanEdit="_canEdit">
+        <Toolbar>
+            <ActionButton Icon="AppIcon.Receiving" Tooltip="Receiving: the receiving reports" Flat="true" OnClick="@(() => Navigation.NavigateTo("receiving"))" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="SupplierReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
+
+        @if (State!.Form is { } form)
+        {
+            <SupplierReturnFormView @key="form" Form="form" CanEdit="_canEdit" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No return is open. Pick one in the list, or start a new one for stock going back to its supplier.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Return" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "receiving/returns";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Receiving, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Suppliers];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.Receiving);
+        base.OnInitialized();
+    }
+}

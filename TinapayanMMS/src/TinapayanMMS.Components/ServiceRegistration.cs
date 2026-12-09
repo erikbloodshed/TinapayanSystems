@@ -8,6 +8,7 @@ using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Items;
+using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Settings;
 using TinapayanMMS.Presentation.Shared;
@@ -49,10 +50,15 @@ public static class ServiceRegistration
         services.AddScoped<RmsImportState>();
         services.AddScoped<RmsSettingsState>();
         services.AddScoped<ReceivingState>();
+        services.AddScoped<SupplierReturnsState>();
+        services.AddScoped<PurchaseOrdersState>();
+        services.AddScoped<ApprovalsState>();
 
         // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ItemsState>());
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ReceivingState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SupplierReturnsState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PurchaseOrdersState>());
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<MainWindowState>();

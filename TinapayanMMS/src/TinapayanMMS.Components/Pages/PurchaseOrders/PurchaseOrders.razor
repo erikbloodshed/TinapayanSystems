@@ -1,8 +1,68 @@
 @page "/purchase-orders"
 @page "/purchase-orders/{Id:int}"
+@page "/purchase-orders/new/{Number:int}"
+@inherits RecordViewBase<PurchaseOrdersState, PurchaseOrderForm>
+@inject CurrentUserState CurrentUser
 
-<NotHereYet Title="Purchase Orders" Phase="7" />
+<PageTitle>@(State!.Form?.Number ?? "Purchase Orders") · TinapayanMMS</PageTitle>
+
+@* The Purchase Orders view: the orders in a list by step beside a strip of tabs, an order open in each
+   (PurchaseOrderFormView), as Receiving has them. Reorder Stock shows its panel in the tabs' place. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Purchase Orders" NewTooltip="New Purchase Order" CanEdit="_canEdit">
+        <Toolbar>
+            <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock: what's due, and drafts made of it" Flat="true" OnClick="ShowReorder" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        @if (_reordering)
+        {
+            <ReorderPanel Reorder="State!.Reorder" CanEdit="_canEdit" OnClose="() => _reordering = false" />
+        }
+        else
+        {
+            <RecordTabStrip TForm="PurchaseOrderForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Purchase orders open" />
+
+            @if (State!.Form is { } form)
+            {
+                <PurchaseOrderFormView @key="form" Form="form" />
+            }
+            else
+            {
+                <section class="card empty-record">
+                    <p>No purchase order is open. Pick one in the list, start a new one, or see what's due in Reorder Stock.</p>
+                    @if (_canEdit)
+                    {
+                        <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Purchase Order" />
+                    }
+                </section>
+            }
+        }
+    </div>
+</div>
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    private bool _canEdit;
+
+    private bool _reordering;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "purchase-orders";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.UnitsOfMeasure, ChangeArea.Stock];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.PurchaseOrders);
+        base.OnInitialized();
+    }
+
+    private async Task ShowReorder()
+    {
+        _reordering = true;
+        await State!.Reorder.LoadCommand.ExecuteAsync();
+    }
 }

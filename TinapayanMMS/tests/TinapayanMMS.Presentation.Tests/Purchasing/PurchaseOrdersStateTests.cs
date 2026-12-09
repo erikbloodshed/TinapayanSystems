@@ -1,0 +1,140 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Purchasing;
+using TinapayanMMS.Presentation.Receiving;
+using TinapayanMMS.Presentation.Tests.Fixtures;
+using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.Suppliers;
+
+namespace TinapayanMMS.Presentation.Tests.Purchasing;
+
+/// <summary>The Purchase Orders view, Reorder Stock and a receipt filled from an order, over the use cases in process.</summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private static readonly TestClock Clock = new(new DateTime(2026, 12, 9, 8, 0, 0));
+    private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
+
+    [Test]
+    public Task A_new_orders_line_starts_at_the_suppliers_last_price_and_the_manager_not_the_buyer_approves_it() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var manager = w.Manager;
+        using var buyerView = await ViewAsync(buyer, w.BuyerUser);
+
+        await buyerView.List.NewFormCommand.ExecuteAsync();
+        var form = buyerView.Form!;
+        form.Supplier = form.Choices.Suppliers.Single();
+        var line = form.NewLine();
+        line.Item = form.Choices.Items.Single();
+        form.Lines.Add(line);
+        (line.Unit?.Abbreviation, line.UnitPrice).Should().Be(("sk", (decimal?)1250m));
+        line.Quantity = 4m;
+        form.Total.Should().Be(5000m);
+        await form.SubmitCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Number, form.Status, form.CanDecide, form.CanEditLines).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted, false, false));
+        using var managerView = await ViewAsync(manager, w.ManagerUser);
+        managerView.OpenRecord(form.EditingId);
+        await Settle.UntilAsync(managerView.Form!, () => managerView.Form!.AreDetailsReady && managerView.Form.EditingId == form.EditingId);
+        managerView.Form!.CanDecide.Should().BeTrue();
+        await managerView.Form.ApproveCommand.ExecuteAsync();
+        managerView.Form.ErrorMessage.Should().BeNull();
+        await buyerView.LoadCommand.ExecuteAsync();
+        await buyerView.Form!.WhenIdleAsync();
+
+        (buyerView.Form.Status, buyerView.Form.CanConfirmPrices).Should().Be((PurchaseOrderStatus.Approved, true));
+        buyerView.List.Tree.Folder(PurchaseOrdersState.ApprovedFolder).Children.Should().ContainSingle();
+    });
+
+    [Test]
+    public Task Reorder_stock_makes_a_draft_that_opens_and_a_receipt_filled_from_the_placed_order_counts_against_it() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var manager = w.Manager;
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        view.Reorder.Rows.Single().Should().Match<ReorderRow>(r => r.IsPicked && r.Quantity == 4m);
+        await view.Reorder.MakeCommand.ExecuteAsync();
+        view.Reorder.ErrorMessage.Should().BeNull();
+        await view.Form!.WhenIdleAsync();
+        await Settle.UntilAsync(view.Form, () => view.Form.AreDetailsReady && view.Form.EditingId != 0);
+        var id = view.Form.EditingId;
+        view.Form.Lines.Single().Quantity.Should().Be(4m);
+        var draft = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(draft, draft.UpdatedAt), Cancellation);
+        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
+        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
+
+        using var receiving = new ReceivingState(UseCase<IReceiptQueries>(buyer), UseCase<IReceiptEditor>(buyer), Clock, Logger);
+        receiving.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
+        await receiving.LoadCommand.ExecuteAsync();
+        await receiving.List.NewFormCommand.ExecuteAsync();
+        var receipt = receiving.Form!;
+        receipt.PurchaseOrder = receipt.OpenOrders.Single();
+        receipt.Supplier!.Name.Should().Be("Mills Co");
+        await receipt.FillFromOrderCommand.ExecuteAsync();
+        receipt.Lines.Single().Should().Match<ReceiptLineRow>(l => l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId != null);
+        receipt.Lines.Single().Quantity = 3m;
+        await receipt.PostCommand.ExecuteAsync();
+
+        receipt.ErrorMessage.Should().BeNull();
+        receipt.OrderNumber.Should().Be("PO-2026-0001");
+        (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Status.Should().Be(PurchaseOrderStatus.PartlyReceived);
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
+    });
+
+    private static async Task<PurchaseOrdersState> ViewAsync(ServiceProvider services, SignedInUser user)
+    {
+        var current = new CurrentUserState();
+        current.Set(user);
+        var view = new PurchaseOrdersState(UseCase<IPurchaseOrderQueries>(services), UseCase<IPurchaseOrderEditor>(services), current, Clock, Logger);
+        view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
+        await view.LoadCommand.ExecuteAsync();
+        await view.WhenIdleAsync();
+        return view;
+    }
+
+    private sealed record World(ServiceProvider Buyer, ServiceProvider Manager, SignedInUser BuyerUser, SignedInUser ManagerUser, int Flour);
+
+    private async Task<World> WorldAsync()
+    {
+        var buyerUser = await SeedUserAsync("buyer", rights:
+        [
+            Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true, approve: true),
+        ]);
+        var managerUser = await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders, approve: true)]);
+        // The real clock: on a fixed one, a save on one PC stamps the time the other's form took, and nothing shows as saved since.
+        var buyer = UseCasesAs(buyerUser);
+        var manager = UseCasesAs(managerUser);
+        await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
+        var units = await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation);
+        var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
+        var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null,
+            [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
+        return new World(buyer, manager, Signed(buyerUser), Signed(managerUser), flour);
+    }
+
+    private static SignedInUser Signed(User user) =>
+        new(user.Id, user.UserName, user.FullName, user.IsAdministrator, [.. user.Rights.Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove))]);
+}

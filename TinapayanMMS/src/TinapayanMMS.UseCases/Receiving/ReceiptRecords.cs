@@ -13,12 +13,12 @@ public sealed record ReceiptSummary(int Id, string? Number, ReceiptStatus Status
 /// </summary>
 public sealed record ReceiptLineDetail(
     int ItemId, int UnitId, decimal Quantity, string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation,
-    decimal? Temperature, bool IsRejected, string? RejectReason, decimal UomFactor = 0m, decimal StandardQuantity = 0m);
+    decimal? Temperature, bool IsRejected, string? RejectReason, decimal UomFactor = 0m, decimal StandardQuantity = 0m, int? PurchaseOrderLineId = null);
 
 /// <summary>A receiving report as its form edits it; a draft has no number.</summary>
 public sealed record ReceiptDetail(
     int Id, string? Number, ReceiptStatus Status, DateOnly ReceivedOn, int SupplierId, string? Reference, string? Remarks,
-    string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt, IReadOnlyList<ReceiptLineDetail> Lines);
+    string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt, IReadOnlyList<ReceiptLineDetail> Lines, int? PurchaseOrderId = null, string? PurchaseOrderNumber = null);
 
 /// <summary>A receipt's Save or Post: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record ReceiptSaveRequest(ReceiptDetail Receipt, DateTime? OpenedSavedAt);
@@ -28,6 +28,13 @@ public sealed record ReceivingItemChoice(
     int Id, string Code, string Name, bool IsActive, bool TracksExpiry, int? ShelfLifeDays, int? DefaultLocationId, string DefaultSublocation,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor);
 
-/// <summary>What a receipt's form picks from.</summary>
+/// <summary>A placed purchase order's line as a receipt against it starts from: what's still to come, in the line's unit.</summary>
+public sealed record OpenOrderLine(int LineId, int ItemId, int UnitId, decimal UomFactor, decimal Remaining);
+
+/// <summary>A placed purchase order goods can still come against.</summary>
+public sealed record OpenPurchaseOrder(int Id, string Number, int SupplierId, IReadOnlyList<OpenOrderLine> Lines);
+
+/// <summary>What a receipt's form picks from, the placed purchase orders included.</summary>
 public sealed record ReceivingChoices(
-    IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers);
+    IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers,
+    IReadOnlyList<OpenPurchaseOrder> OpenOrders);

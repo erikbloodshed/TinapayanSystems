@@ -1,0 +1,62 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TinapayanMMS.Domain.Entities;
+
+namespace TinapayanMMS.Infrastructure.Configurations;
+
+public sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
+{
+    public void Configure(EntityTypeBuilder<PurchaseOrder> builder)
+    {
+        builder.Property(o => o.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
+        builder.HasIndex(o => o.Number).IsUnique();
+        builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+        builder.HasIndex(o => o.Status);
+        builder.Property(o => o.Remarks).HasMaxLength(PurchaseOrder.RemarksMaxLength);
+        builder.Property(o => o.Reason).HasMaxLength(PurchaseOrder.ReasonMaxLength);
+        builder.HasOne<Supplier>().WithMany().HasForeignKey(o => o.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(o => o.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(o => o.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class PurchaseOrderLineConfiguration : IEntityTypeConfiguration<PurchaseOrderLine>
+{
+    public void Configure(EntityTypeBuilder<PurchaseOrderLine> builder)
+    {
+        builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
+        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(l => l.UnitId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable("purchase_order_lines", table => table.HasCheckConstraint(
+            "CK_PurchaseOrderLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND unit_price >= 0 AND received_standard_quantity >= 0"));
+    }
+}
+
+public sealed class SupplierReturnConfiguration : IEntityTypeConfiguration<SupplierReturn>
+{
+    public void Configure(EntityTypeBuilder<SupplierReturn> builder)
+    {
+        builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
+        builder.HasIndex(r => r.Number).IsUnique();
+        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.Reason).HasMaxLength(SupplierReturn.ReasonMaxLength);
+        builder.HasOne<Supplier>().WithMany().HasForeignKey(r => r.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.SupplierReturnId).OnDelete(DeleteBehavior.Cascade);
+        builder.ToTable(table => table.HasCheckConstraint("CK_SupplierReturns_Number", "(status = 'Draft') = (number IS NULL)"));
+    }
+}
+
+public sealed class SupplierReturnLineConfiguration : IEntityTypeConfiguration<SupplierReturnLine>
+{
+    public void Configure(EntityTypeBuilder<SupplierReturnLine> builder)
+    {
+        builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable("supplier_return_lines", table => table.HasCheckConstraint("CK_SupplierReturnLines_Quantity", "quantity > 0"));
+    }
+}

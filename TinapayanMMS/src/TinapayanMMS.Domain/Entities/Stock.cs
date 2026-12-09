@@ -110,6 +110,9 @@ public sealed class Receipt
 
     public int SupplierId { get; set; }
 
+    /// <summary>The purchase order it was received against; none for a delivery with none.</summary>
+    public int? PurchaseOrderId { get; set; }
+
     /// <summary>The supplier's delivery receipt or invoice number.</summary>
     public string? Reference { get; set; }
 
@@ -141,6 +144,9 @@ public sealed class ReceiptLine
     public int SortOrder { get; set; }
 
     public int ItemId { get; set; }
+
+    /// <summary>The purchase order's line it brings in, on a receipt against one.</summary>
+    public int? PurchaseOrderLineId { get; set; }
 
     public int UnitId { get; set; }
 

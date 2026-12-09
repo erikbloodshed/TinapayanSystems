@@ -38,7 +38,7 @@ public sealed class ReceivingState : RecordViewState<ReceiptForm>, IFormsListHos
 
     public IReadOnlyList<ReceiptSummary> Summaries { get; private set; } = [];
 
-    public ReceivingChoices Choices { get; private set; } = new([], [], [], []);
+    public ReceivingChoices Choices { get; private set; } = new([], [], [], [], []);
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

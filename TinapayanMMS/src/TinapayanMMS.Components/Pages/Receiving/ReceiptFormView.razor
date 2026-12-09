@@ -54,6 +54,11 @@
             <PickField TItem="Choice" ID="rr-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
                        ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!Editable" CssClass="field" />
 
+            <label class="form-label" for="rr-order">Purchase Order</label>
+            <PickField TItem="OpenPurchaseOrder" ID="rr-order" Items="State!.OpenOrders" Value="State!.PurchaseOrder" ValueChanged="v => State!.PurchaseOrder = v"
+                       TextOf="o => o.Number" AllowEmpty="true" Disabled="!Editable" Placeholder="@(State!.IsPosted ? State!.OrderNumber ?? "None" : "None")"
+                       Tooltip="The placed order it came against; none for a delivery with none" CssClass="field-narrow-pick" />
+
             <label class="form-label" for="rr-reference">Reference</label>
             <TextField ID="rr-reference" @bind-Value="State!.Reference" ReadOnly="!Editable" CssClass="field-narrow" Tooltip="The supplier's delivery receipt or invoice number" />
         </div>
@@ -110,6 +115,8 @@
             {
                 <div class="button-row form-extra">
                     <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                    <CommandButton Command="State!.FillFromOrderCommand" Icon="AppIcon.Download" Label="Fill from Order"
+                                   Tooltip="A line for each of the purchase order's items still to come, what's left of it" />
                 </div>
             }
             <FormRow Label="Remarks" For="rr-remarks">

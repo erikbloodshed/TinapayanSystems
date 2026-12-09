@@ -1,0 +1,120 @@
+using TinapayanMMS.Domain.Enums;
+
+namespace TinapayanMMS.Domain.Entities;
+
+/// <summary>
+/// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): a draft until submitted, which numbers it; approved or
+/// declined by someone with the Approve right who didn't raise it; placed with the supplier; then received, in part or in
+/// full, or closed short, or cancelled. A price confirmed above the one approved sends it back for approval.
+/// </summary>
+public sealed class PurchaseOrder
+{
+    public const int ReasonMaxLength = 300;
+    public const int RemarksMaxLength = 500;
+
+    public int Id { get; set; }
+
+    /// <summary>PO-YYYY-####, given as it's first submitted; null for a draft never submitted.</summary>
+    public string? Number { get; set; }
+
+    public PurchaseOrderStatus Status { get; set; }
+
+    public DateOnly OrderedOn { get; set; }
+
+    public int SupplierId { get; set; }
+
+    /// <summary>When the delivery is expected.</summary>
+    public DateOnly? ExpectedOn { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public int CreatedByUserId { get; set; }
+
+    public int? ApprovedByUserId { get; set; }
+
+    public DateTime? ApprovedAt { get; set; }
+
+    /// <summary>Why it was declined, or closed short, or cancelled.</summary>
+    public string? Reason { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public List<PurchaseOrderLine> Lines { get; set; } = [];
+}
+
+/// <summary>A purchase order's line: an item in one of its units, the quantity and price, the price approved, and what came.</summary>
+public sealed class PurchaseOrderLine
+{
+    public int Id { get; set; }
+
+    public int PurchaseOrderId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int UnitId { get; set; }
+
+    public decimal UomFactor { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    public decimal StandardQuantity { get; set; }
+
+    /// <summary>The price of one of the line's unit.</summary>
+    public decimal UnitPrice { get; set; }
+
+    /// <summary>The price as it was approved; a price confirmed above it goes back for approval.</summary>
+    public decimal? ApprovedUnitPrice { get; set; }
+
+    /// <summary>What the posted receipts brought in against it, in standard units.</summary>
+    public decimal ReceivedStandardQuantity { get; set; }
+}
+
+/// <summary>A return to the supplier, RTV: stock taken back out of its lots, with why. A draft until posted (docs/adr/0024).</summary>
+public sealed class SupplierReturn
+{
+    public const int ReasonMaxLength = 300;
+
+    public int Id { get; set; }
+
+    public string? Number { get; set; }
+
+    public ReceiptStatus Status { get; set; }
+
+    public DateOnly ReturnedOn { get; set; }
+
+    public int SupplierId { get; set; }
+
+    public string? Reason { get; set; }
+
+    public int CreatedByUserId { get; set; }
+
+    public int? PostedByUserId { get; set; }
+
+    public DateTime? PostedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public List<SupplierReturnLine> Lines { get; set; } = [];
+}
+
+/// <summary>A return's line: a lot of an item at a place, and how much of it goes back, in standard units.</summary>
+public sealed class SupplierReturnLine
+{
+    public int Id { get; set; }
+
+    public int SupplierReturnId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int LotId { get; set; }
+
+    public int LocationId { get; set; }
+
+    public string Sublocation { get; set; } = string.Empty;
+
+    public decimal Quantity { get; set; }
+}
