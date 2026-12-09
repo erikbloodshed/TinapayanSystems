@@ -29,7 +29,7 @@ internal sealed class StockControlQueries(
                 i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
-            [.. (await locations.GetAllAsync(cancellationToken)).Select(l => new LocationDetail(l.Id, l.Name, l.IsActive, [.. l.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)]))],
+            [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
             await stock.AllLotsAsync(cancellationToken));
     }
 

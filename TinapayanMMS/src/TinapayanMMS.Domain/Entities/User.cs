@@ -37,5 +37,11 @@ public sealed class User
     /// <summary>When it was last saved, local time: what a form's Save sends back (SavedVersionRules).</summary>
     public DateTime? UpdatedAt { get; set; }
 
+    /// <summary>
+    /// Where their new forms start (Settings → My Account), ahead of the shop's default location; null for the shop's.
+    /// Cleared when the location is deleted.
+    /// </summary>
+    public int? DefaultLocationId { get; set; }
+
     public List<UserAccessRight> Rights { get; set; } = [];
 }

@@ -1,3 +1,5 @@
+using TinapayanMMS.Domain.Entities;
+
 namespace TinapayanMMS.UseCases.Settings;
 
 /// <summary>A unit of measure as Settings lists and saves it.</summary>
@@ -6,8 +8,18 @@ public sealed record UnitOfMeasureDetail(int Id, string Name, string Abbreviatio
 /// <summary>An item category as Settings lists and saves it, with its code format, if it has one.</summary>
 public sealed record CategoryDetail(int Id, string Name, string? CodeFormat);
 
-/// <summary>A location as Settings lists and saves it, with its sublocations in the order typed.</summary>
-public sealed record LocationDetail(int Id, string Name, bool IsActive, IReadOnlyList<string> Sublocations);
+/// <summary>
+/// A location as Settings lists and saves it, with its sublocations in the order typed, its address, and whether it's the
+/// shop's default (exactly one is).
+/// </summary>
+public sealed record LocationDetail(int Id, string Name, bool IsActive, IReadOnlyList<string> Sublocations, string Address = "", bool IsDefault = false);
+
+/// <summary>A stored location as the forms and Settings pick from it.</summary>
+internal static class LocationDetails
+{
+    public static LocationDetail Of(Location location) => new(
+        location.Id, location.Name, location.IsActive, [.. location.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)], location.Address, location.IsDefault);
+}
 
 /// <summary>Settings → Stores.</summary>
 public sealed record StoresSettingsDetail(int NearExpiryDays);

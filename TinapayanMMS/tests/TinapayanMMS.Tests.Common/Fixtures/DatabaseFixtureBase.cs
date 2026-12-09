@@ -90,7 +90,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
     // The rows a migration seeds, which Respawn emptied with the rest: the Warehouse.
     private static async Task ReseedAsync(NpgsqlConnection connection)
     {
-        await using var command = new NpgsqlCommand("INSERT INTO locations (id, name, is_active) VALUES (1, 'Warehouse', true) ON CONFLICT (id) DO NOTHING;", connection);
+        await using var command = new NpgsqlCommand("INSERT INTO locations (id, name, is_active, is_default) VALUES (1, 'Warehouse', true, true) ON CONFLICT (id) DO NOTHING;", connection);
         await command.ExecuteNonQueryAsync();
     }
 

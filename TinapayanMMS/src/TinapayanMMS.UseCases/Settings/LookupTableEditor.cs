@@ -60,6 +60,7 @@ internal abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, ICurren
                     await AddOneAsync(item, cancellationToken);
                 }
 
+                await EnsureValidAsync(cancellationToken);
                 return true;
             },
             cancellationToken);
@@ -82,6 +83,9 @@ internal abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, ICurren
     protected abstract Task DeleteOneAsync(int id, CancellationToken cancellationToken);
 
     protected virtual Task EnsureCanDeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>The table as a whole, once the changes are written, before they commit: refused with why, they're undone.</summary>
+    protected virtual Task EnsureValidAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected virtual void EnsureApart(LookupTableChanges<TItem> changes, IReadOnlyList<TItem> stored) =>
         EnsureApart(changes, stored, NameOf, "named", "a name");

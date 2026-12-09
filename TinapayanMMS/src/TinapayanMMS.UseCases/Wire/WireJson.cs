@@ -22,6 +22,7 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(SignedIn))]
 [JsonSerializable(typeof(SignedInUser))]
 [JsonSerializable(typeof(PasswordChange))]
+[JsonSerializable(typeof(DefaultLocationChange))]
 [JsonSerializable(typeof(IReadOnlyList<UserDetail>))]
 [JsonSerializable(typeof(UserSaveRequest))]
 [JsonSerializable(typeof(IReadOnlyList<SessionInfo>))]

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
@@ -71,20 +72,78 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task A_location_keeps_its_sublocations_and_is_never_deleted()
+    public async Task A_location_keeps_its_sublocations_and_one_nothing_uses_is_deleted_with_them()
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
         var locations = UseCase<ILocationEditor>(services);
         var warehouse = (await locations.GetAllAsync(Cancellation)).Single();
 
         await locations.SaveAsync(
-            Changes(added: [new LocationDetail(0, "Chiller", true, ["B2", " b2 ", "B1"])], updated: [warehouse with { Sublocations = ["A1", "A2"] }]),
+            Changes(added: [new LocationDetail(0, "Chiller", true, ["B2", " b2 ", "B1"], " 12 Rizal St ")], updated: [warehouse with { Sublocations = ["A1", "A2"] }]),
             Cancellation);
         var stored = await locations.GetAllAsync(Cancellation);
-        var deleting = () => locations.SaveAsync(Changes<LocationDetail>(deleted: [stored.Single(l => l.Name == "Chiller").Id]), Cancellation);
+        await locations.SaveAsync(Changes<LocationDetail>(deleted: [stored.Single(l => l.Name == "Chiller").Id]), Cancellation);
 
-        stored.Select(l => (l.Name, string.Join(",", l.Sublocations))).Should().Equal(("Chiller", "B2,B1"), ("Warehouse", "A1,A2"));
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("A location is never deleted*");
+        warehouse.IsDefault.Should().BeTrue("the Warehouse is seeded as the shop's default");
+        stored.Select(l => (l.Name, string.Join(",", l.Sublocations), l.Address)).Should().Equal(("Chiller", "B2,B1", "12 Rizal St"), ("Warehouse", "A1,A2", ""));
+        (await locations.GetAllAsync(Cancellation)).Select(l => l.Name).Should().Equal("Warehouse");
+        await using var dbContext = CreateDbContext();
+        dbContext.Set<Sublocation>().Select(s => s.Name).Should().BeEquivalentTo(["A1", "A2"]);
+    }
+
+    [Test]
+    public async Task One_active_location_is_the_default_and_it_moves_by_ticking_another()
+    {
+        using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
+        var locations = UseCase<ILocationEditor>(services);
+        await locations.SaveAsync(Changes(added: [new LocationDetail(0, "Chiller", true, [])]), Cancellation);
+        var stored = await locations.GetAllAsync(Cancellation);
+        var (chiller, warehouse) = (stored.Single(l => l.Name == "Chiller"), stored.Single(l => l.Name == "Warehouse"));
+
+        var deletingTheDefault = () => locations.SaveAsync(Changes<LocationDetail>(deleted: [warehouse.Id]), Cancellation);
+        var twoDefaults = () => locations.SaveAsync(Changes(updated: [chiller with { IsDefault = true }]), Cancellation);
+        var anInactiveDefault = () => locations.SaveAsync(Changes(updated: [warehouse with { IsActive = false }]), Cancellation);
+        await deletingTheDefault.Should().ThrowAsync<BusinessRuleException>().WithMessage(LocationEditor.OneDefaultText);
+        await twoDefaults.Should().ThrowAsync<BusinessRuleException>().WithMessage(LocationEditor.OneDefaultText);
+        await anInactiveDefault.Should().ThrowAsync<BusinessRuleException>().WithMessage(LocationEditor.InactiveDefaultText);
+
+        await locations.SaveAsync(Changes(updated: [warehouse with { IsDefault = false }, chiller with { IsDefault = true }]), Cancellation);
+        await locations.SaveAsync(Changes<LocationDetail>(deleted: [warehouse.Id]), Cancellation);
+
+        (await locations.GetAllAsync(Cancellation)).Should().ContainSingle().Which.Should().Match<LocationDetail>(l => l.Name == "Chiller" && l.IsDefault);
+    }
+
+    [Test]
+    public async Task A_location_in_use_isnt_deleted_but_one_only_a_users_default_is()
+    {
+        using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
+        var locations = UseCase<ILocationEditor>(services);
+        await locations.SaveAsync(Changes(added: [new LocationDetail(0, "Chiller", true, [])]), Cancellation);
+        var chiller = (await locations.GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
+        await using (var dbContext = CreateDbContext())
+        {
+            var kg = new UnitOfMeasure { Name = "kilogram", Abbreviation = "kg" };
+            dbContext.UnitsOfMeasure.Add(kg);
+            await dbContext.SaveChangesAsync(Cancellation);
+            dbContext.Items.Add(new Item { Code = "B1", Name = "Butter", StandardUnitId = kg.Id, DefaultLocationId = chiller });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var ben = await SeedUserAsync("ben");
+        await locations.SaveAsync(Changes(added: [new LocationDetail(0, "Freezer", true, [])]), Cancellation);
+        var freezer = (await locations.GetAllAsync(Cancellation)).Single(l => l.Name == "Freezer").Id;
+        using (var bens = UseCasesAs(ben))
+        {
+            await UseCase<TinapayanMMS.UseCases.Accounts.IMyAccount>(bens).SetDefaultLocationAsync(new(freezer), Cancellation);
+        }
+
+        var deletingTheChiller = () => locations.SaveAsync(Changes<LocationDetail>(deleted: [chiller]), Cancellation);
+        await deletingTheChiller.Should().ThrowAsync<BusinessRuleException>().WithMessage(LocationEditor.InUseText("Chiller"));
+        await locations.SaveAsync(Changes<LocationDetail>(deleted: [freezer]), Cancellation);
+
+        (await locations.GetAllAsync(Cancellation)).Select(l => l.Name).Should().Equal("Chiller", "Warehouse");
+        await using var check = CreateDbContext();
+        check.Users.Single(u => u.Id == ben.Id).DefaultLocationId.Should().BeNull("a user's default goes with its location");
     }
 
     [Test]

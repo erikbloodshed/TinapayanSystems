@@ -364,7 +364,10 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
         History.RefreshDirty();
     }
 
-    /// <summary>A line's item picked: its purchasing unit (or standard), its default place, its expiry from its shelf life.</summary>
+    /// <summary>
+    /// A line's item picked: its purchasing unit (or standard), its default place (else the user's starting location), its
+    /// expiry from its shelf life.
+    /// </summary>
     internal void TakeItemDefaults(ReceiptLineRow row, ReceivingItemChoice item)
     {
         row.Unit = Choices.Units.FirstOrDefault(u => u.Id == (item.PurchasingUnitId ?? item.StandardUnitId));
@@ -374,7 +377,7 @@ public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabFo
         }
         else
         {
-            row.Location ??= Choices.Locations.FirstOrDefault(l => l.Id == Domain.Entities.Location.WarehouseId);
+            row.Location ??= _view.User.StartingLocation(Choices.Locations);
         }
 
         row.ExpiryDate = item.TracksExpiry ? StockRules.SuggestedExpiry(ReceivedOn, item.ShelfLifeDays) : null;

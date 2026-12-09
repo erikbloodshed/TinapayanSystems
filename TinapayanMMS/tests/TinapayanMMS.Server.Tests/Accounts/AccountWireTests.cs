@@ -111,6 +111,19 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
+    public async Task A_users_own_default_location_goes_and_comes_back()
+    {
+        await SeedUserAsync("ben");
+        using var pc = NewPc();
+        await On<ISignIn>(pc).SignInAsync(new SignInRequest("ben", TestPassword, "PC"), Cancellation);
+
+        var changed = await On<IMyAccount>(pc).SetDefaultLocationAsync(new DefaultLocationChange(Domain.Entities.Location.WarehouseId), Cancellation);
+
+        changed.DefaultLocationId.Should().Be(Domain.Entities.Location.WarehouseId);
+        (await On<IMyAccount>(pc).GetAsync(Cancellation)).DefaultLocationId.Should().Be(Domain.Entities.Location.WarehouseId);
+    }
+
+    [Test]
     public async Task The_server_settings_go_and_come_back()
     {
         await SeedUserAsync("admin", isAdministrator: true);

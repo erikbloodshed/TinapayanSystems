@@ -84,6 +84,15 @@ public sealed class LocationRow : LookupTableRow<LocationDetail>
         set => RaiseAndSetIfChanged(ref _isActive, value);
     }
 
+    private bool _isDefault;
+
+    /// <summary>The shop's default location: ticking one row's unticks the others (<see cref="LocationsState.SetDefault"/>).</summary>
+    public bool IsDefault
+    {
+        get => _isDefault;
+        set => RaiseAndSetIfChanged(ref _isDefault, value);
+    }
+
     private string _sublocations = string.Empty;
 
     /// <summary>The sublocations as typed, a comma between each: "A1, A2, B1".</summary>
@@ -93,9 +102,17 @@ public sealed class LocationRow : LookupTableRow<LocationDetail>
         set => RaiseAndSetIfChanged(ref _sublocations, value ?? string.Empty);
     }
 
-    public override bool IsBlank => string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(Sublocations);
+    private string _address = string.Empty;
 
-    public override LocationDetail ToItem() => new(Id, Name.Trim(), IsActive, Split(Sublocations));
+    public string Address
+    {
+        get => _address;
+        set => RaiseAndSetIfChanged(ref _address, value ?? string.Empty);
+    }
+
+    public override bool IsBlank => string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(Sublocations) && string.IsNullOrWhiteSpace(Address);
+
+    public override LocationDetail ToItem() => new(Id, Name.Trim(), IsActive, Split(Sublocations), Address.Trim(), IsDefault);
 
     protected override int IdOf(LocationDetail item) => item.Id;
 
@@ -103,23 +120,39 @@ public sealed class LocationRow : LookupTableRow<LocationDetail>
     {
         Name = stored.Name;
         IsActive = stored.IsActive;
+        IsDefault = stored.IsDefault;
         Sublocations = string.Join(", ", stored.Sublocations);
+        Address = stored.Address;
     }
 
     protected override bool DiffersFrom(LocationDetail stored) =>
-        Name.Trim() != stored.Name || IsActive != stored.IsActive || !Split(Sublocations).SequenceEqual(stored.Sublocations);
+        Name.Trim() != stored.Name || IsActive != stored.IsActive || IsDefault != stored.IsDefault
+        || !Split(Sublocations).SequenceEqual(stored.Sublocations) || Address.Trim() != stored.Address;
 
     private static List<string> Split(string typed) => [.. typed.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
 }
 
-/// <summary>Settings → Locations (docs/adr/0022). A stored location is never removed: it's made inactive.</summary>
+/// <summary>
+/// Settings → Locations (docs/adr/0022). One row is the shop's default; a stored location is deleted only while nothing
+/// uses it (ILocationEditor).
+/// </summary>
 public sealed class LocationsState(ILocationEditor editor, ILogger logger) : LookupTableState<LocationRow, LocationDetail>(editor, logger)
 {
     protected override string SavedText => "Locations saved.";
 
     protected override LocationRow CreateRow() => new();
 
-    protected override bool CanRemove(LocationRow row) => row.IsNew;
+    /// <summary>Default ticked or unticked on a row: ticked, it's the only one; unticked, none is until another is ticked.</summary>
+    public void SetDefault(LocationRow row, bool isDefault)
+    {
+        foreach (var other in Rows)
+        {
+            other.IsDefault = isDefault && other == row;
+        }
+
+        // The table's blank row isn't among the rows until something is typed into it.
+        row.IsDefault = isDefault;
+    }
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}?";
 }

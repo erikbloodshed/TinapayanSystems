@@ -13,7 +13,12 @@ public interface IUnitOfMeasureEditor : ILookupTableEditor<UnitOfMeasureDetail>;
 /// <summary>Settings → Categories, each with its code format.</summary>
 public interface ICategoryEditor : ILookupTableEditor<CategoryDetail>;
 
-/// <summary>Settings → Locations, each with its sublocations (docs/adr/0022). A location is never deleted: it's taken out of use.</summary>
+/// <summary>
+/// Settings → Locations, each with its sublocations and address (docs/adr/0022). Exactly one is the shop's default, and
+/// active: where new forms start for a user without their own default, and where imported items are put away. A location
+/// nothing uses is deleted with its sublocations; one an item, a form or stock refers to is taken out of use instead, so
+/// its history keeps it.
+/// </summary>
 public interface ILocationEditor : ILookupTableEditor<LocationDetail>;
 
 /// <summary>Settings → Stores.</summary>
@@ -86,10 +91,15 @@ internal sealed class CategoryEditor(IUnitOfWork unitOfWork, ICategoryRepository
 internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository locations, IStockReads stock, ICurrentUser current, IChangeFeed changes)
     : LookupTableEditor<LocationDetail>(unitOfWork, current, changes, ChangeArea.Locations, "location"), ILocationEditor
 {
-    public const string NeverDeletedText = "A location is never deleted, so the stock it held keeps its history: untick Active to take it out of use.";
+    public const string OneDefaultText = "Tick Default on one location: it's where new forms start for anyone without their own default.";
+
+    public const string InactiveDefaultText = "The default location must be active. Tick Default on another location first.";
+
+    /// <summary>Why a location something uses can't be deleted.</summary>
+    public static string InUseText(string name) => $"{name} is used by an item, a form or stock, so it can't be deleted: untick Active to take it out of use.";
 
     protected override async Task<IReadOnlyList<LocationDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
-        [.. (await locations.GetAllAsync(cancellationToken)).Select(l => new LocationDetail(l.Id, l.Name, l.IsActive, [.. l.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)]))];
+        [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)];
 
     protected override int IdOf(LocationDetail item) => item.Id;
 
@@ -99,9 +109,17 @@ internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository
     {
         Name = TextRules.Required(item.Name, Location.NameMaxLength, "the location's name"),
         Sublocations = LocationRules.NormalizeSublocations(item.Sublocations),
+        Address = TextRules.Optional(item.Address, Location.AddressMaxLength, "the location's address") ?? string.Empty,
     };
 
-    protected override Task EnsureCanDeleteAsync(int id, CancellationToken cancellationToken) => throw new BusinessRuleException(NeverDeletedText);
+    protected override async Task EnsureCanDeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (await locations.IsUsedAsync(id, cancellationToken))
+        {
+            var name = (await locations.GetAllAsync(cancellationToken)).FirstOrDefault(l => l.Id == id)?.Name ?? "The location";
+            throw new BusinessRuleException(InUseText(name));
+        }
+    }
 
     protected override Task AddOneAsync(LocationDetail item, CancellationToken cancellationToken) => locations.AddAsync(ToEntity(item), cancellationToken);
 
@@ -117,11 +135,28 @@ internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository
 
     protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => locations.DeleteAsync(id, cancellationToken);
 
+    /// <summary>After the table's changes, in their transaction: exactly one default location, and an active one.</summary>
+    protected override async Task EnsureValidAsync(CancellationToken cancellationToken)
+    {
+        var defaults = (await locations.GetAllAsync(cancellationToken)).Where(l => l.IsDefault).ToList();
+        if (defaults.Count != 1)
+        {
+            throw new BusinessRuleException(OneDefaultText);
+        }
+
+        if (!defaults[0].IsActive)
+        {
+            throw new BusinessRuleException(InactiveDefaultText);
+        }
+    }
+
     private static Location ToEntity(LocationDetail item) => new()
     {
         Id = item.Id,
         Name = item.Name,
+        Address = item.Address,
         IsActive = item.IsActive,
+        IsDefault = item.IsDefault,
         Sublocations = [.. item.Sublocations.Select(name => new Sublocation { LocationId = item.Id, Name = name })],
     };
 }

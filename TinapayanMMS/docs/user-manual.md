@@ -74,9 +74,15 @@ empty to type each item's code yourself. A category an item is filed in can't be
 
 ### Locations
 
-The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`. They're
-suggestions: one typed on a form that isn't listed is added. The **Warehouse** is there from the start. A saved location
-is never deleted, so the stock it held keeps its history: untick **Active** to take it out of use.
+The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`, and its
+**Address** if it's away from the shop. Sublocations are suggestions: one typed on a form that isn't listed is added.
+
+- **Default**: the shop's default location, where new requisitions and receipt lines start for anyone who hasn't picked
+  their own in My Account, and where imported items are put away. The **Warehouse** is the default to start with. Tick
+  **Default** on another location to make it the default instead: only one location is, and it must be active.
+- **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
+  another is the default. A location that an item, a form or stock uses can't be deleted, so its history stays whole:
+  untick **Active** to take it out of use. Anyone whose own default it was starts at the shop's default again.
 
 ### Stores
 
@@ -95,7 +101,11 @@ right to edit Settings.
 
 ### My Account
 
-Who you're signed in as. To change your password, type your **Current Password**, then the **New Password** twice, and
+Who you're signed in as.
+
+- **Default Location**: where your new requisitions and receipt lines start, if not the shop's default (say you work
+  from the Chiller). It's saved as you pick it. Leave it empty for the shop's default.
+- To change your password, type your **Current Password**, then the **New Password** twice, and
 click **Change Password**.
 
 ### Users (administrators only)
@@ -126,7 +136,8 @@ Items, suppliers, their catalogs and stock as CSV files, which Excel opens and s
 a column it leaves out changes nothing.
 
 - **Items**: found by **Code**, else by **Name**; a new one is added. Units are named by their abbreviation or name (add
-  them in Units of Measure first), and the category, preferred supplier and default location by name. A new item needs
+  them in Units of Measure first), and the category, preferred supplier and default location by name (the shop's
+  default location if none is given). A new item needs
   its **Standard Unit**, and a code unless its category gives one.
 - **Suppliers**: found by **Name**.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
@@ -231,7 +242,8 @@ it in a tab, or **+** for a new one.
   - **Lot**: the supplier's lot number. Leave it empty and posting names the lot after the receipt and line
     (RR-2026-0001/2).
   - **Expiry**: needed for an item that expires.
-  - **Location** and **Sublocation**: where it's put away. A sublocation typed that isn't listed yet is added.
+  - **Location** and **Sublocation**: where it's put away: the item's default place to start with, else your own default
+    location, else the shop's. A sublocation typed that isn't listed yet is added.
   - **°C**: the temperature taken on arrival, for chilled and frozen goods.
   - **Rejected**, with a **Reason**: a line rejected on arrival doesn't come into stock.
 - **Save** keeps it as a draft: no number, nothing in stock yet. **Delete** deletes a draft.
@@ -272,7 +284,8 @@ listed by step: **Drafts**, **To Approve**, **Rejected**, **To Release** (approv
 (released, closed short or cancelled). Search by number or by job order. Click one to open it, or **+** for a new one.
 
 - **A new requisition**: the **Job Order** it's for (TinapayanBMS's reference, such as PS-2026-0012), the day it's
-  **Asked**, the day it's **Needed**, and where it's issued from (**Issue From**, the Warehouse to start with). Then a line
+  **Asked**, the day it's **Needed**, and where it's issued from (**Issue From**: your own default location to start with,
+else the shop's). Then a line
   for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say); switch to another of
   its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
 - **Submit** asks for its approval and numbers it (MRS-2026-0001). Someone with the right to approve requisitions, other

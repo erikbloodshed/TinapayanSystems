@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using CsCheck;
 using Serilog;
+using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Tests.Fixtures;
@@ -95,7 +96,7 @@ public class ReceiptFormUndoTests
     private static ReceivingState Opened()
     {
         var receipts = new InMemoryReceipts();
-        var view = new ReceivingState(receipts, receipts, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new ReceivingState(receipts, receipts, new CurrentUserState(), new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;

@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209044634_AddPrintSettings";
+    public override string LastMigrationId => "20261209092430_AddLocationAddressAndDefaults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -385,9 +385,20 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("address")
+                    .UseCollation("case_insensitive");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("boolean")
                     .HasColumnName("is_active");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_default");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -409,7 +420,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     new
                     {
                         Id = 1,
+                        Address = "",
                         IsActive = true,
+                        IsDefault = true,
                         Name = "Warehouse"
                     });
             });
@@ -2232,6 +2245,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("DefaultLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("default_location_id");
+
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -2280,6 +2297,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_users");
+
+                b.HasIndex("DefaultLocationId")
+                    .HasDatabaseName("ix_users_default_location_id");
 
                 b.HasIndex("UserName")
                     .IsUnique()
@@ -3013,6 +3033,15 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_supplier_return_lines_supplier_returns_supplier_return_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.User", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultLocationId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_users_locations_default_location_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.UserAccessRight", b =>

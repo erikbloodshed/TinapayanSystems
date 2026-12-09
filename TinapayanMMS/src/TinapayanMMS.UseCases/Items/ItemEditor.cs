@@ -64,7 +64,7 @@ internal sealed class ItemQueries(
         return new(
             [.. (await categories.GetAllAsync(cancellationToken)).Select(c => new Choice(c.Id, c.Name, true))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
-            [.. (await locations.GetAllAsync(cancellationToken)).Select(l => new LocationDetail(l.Id, l.Name, l.IsActive, [.. l.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)]))],
+            [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
             [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))]);
     }
 

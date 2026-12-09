@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("6fffc282-fce7-452b-a607-b08029053f72"), entityTypeCount: 36)
+        : base(skipDetectChanges: false, modelId: new Guid("da9be699-0880-4ebc-a63e-d798b9ef7c68"), entityTypeCount: 36)
     {
     }
 
@@ -138,6 +138,7 @@ public partial class TinapayanMMSDbContextModel
         SupplierReturnLineEntityType.CreateForeignKey2(supplierReturnLine, location);
         SupplierReturnLineEntityType.CreateForeignKey3(supplierReturnLine, stockLot);
         SupplierReturnLineEntityType.CreateForeignKey4(supplierReturnLine, supplierReturn);
+        UserEntityType.CreateForeignKey1(user, location);
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);
 

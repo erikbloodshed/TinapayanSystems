@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Accounts;
@@ -25,6 +26,28 @@ public class MyAccountTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await account.ChangePasswordAsync(new PasswordChange(TestPassword, "a new password"), Cancellation);
         var signedIn = await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", "a new password", "PC"), Cancellation);
         signedIn.User.Id.Should().Be(ben.Id);
+    }
+
+    [Test]
+    public async Task A_users_own_default_location_is_an_active_one_and_comes_with_their_sign_in()
+    {
+        var ben = await SeedUserAsync("ben");
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        var locations = UseCase<ILocationEditor>(admin);
+        await locations.SaveAsync(new([new LocationDetail(0, "Chiller", true, []), new LocationDetail(0, "Old Room", false, [])], [], []), Cancellation);
+        var stored = await locations.GetAllAsync(Cancellation);
+        using var services = UseCasesAs(ben);
+        using var anyone = UseCasesAs(null);
+        var account = UseCase<IMyAccount>(services);
+
+        var changed = await account.SetDefaultLocationAsync(new(stored.Single(l => l.Name == "Chiller").Id), Cancellation);
+        var inactive = () => account.SetDefaultLocationAsync(new(stored.Single(l => l.Name == "Old Room").Id), Cancellation);
+
+        changed.DefaultLocationId.Should().Be(stored.Single(l => l.Name == "Chiller").Id);
+        await inactive.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Pick another.");
+        (await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "PC"), Cancellation)).User.DefaultLocationId
+            .Should().Be(changed.DefaultLocationId);
+        (await account.SetDefaultLocationAsync(new(null), Cancellation)).DefaultLocationId.Should().BeNull("null is the shop's default");
     }
 
     [Test]

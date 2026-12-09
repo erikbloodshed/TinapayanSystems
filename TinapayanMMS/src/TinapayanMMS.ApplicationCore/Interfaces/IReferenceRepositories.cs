@@ -21,7 +21,14 @@ public interface IUnitOfMeasureRepository : IListRepository<UnitOfMeasure>;
 public interface ICategoryRepository : IListRepository<ItemCategory>;
 
 /// <summary>The locations, each with its sublocations (written whole with it).</summary>
-public interface ILocationRepository : IListRepository<Location>;
+public interface ILocationRepository : IListRepository<Location>
+{
+    /// <summary>
+    /// Whether anything that keeps it refers to the location: an item, a form's line, stock or its history. Its
+    /// sublocations and a user's default location don't: they go, or are cleared, with it.
+    /// </summary>
+    Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
+}
 
 /// <summary>Settings → Stores: one row, its defaults when there's none.</summary>
 public interface IStoresSettingsRepository

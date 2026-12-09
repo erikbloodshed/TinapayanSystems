@@ -24,6 +24,8 @@ internal static class AccountEndpoints
             await account.ChangePasswordAsync(change, ct);
             return Results.NoContent();
         });
+        me.MapPost("/default-location", (DefaultLocationChange change, IMyAccount account, CancellationToken ct) =>
+            account.SetDefaultLocationAsync(change, ct));
         me.MapPost("/sign-out", async (IMyAccount account, CancellationToken ct) =>
         {
             await account.SignOutAsync(ct);

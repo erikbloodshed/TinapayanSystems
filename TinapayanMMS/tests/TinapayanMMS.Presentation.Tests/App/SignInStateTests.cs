@@ -172,6 +172,8 @@ public class SignInStateTests
 
         public Task ChangePasswordAsync(PasswordChange change, CancellationToken cancellationToken) => Task.CompletedTask;
 
+        public Task<SignedInUser> SetDefaultLocationAsync(DefaultLocationChange change, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task SignOutAsync(CancellationToken cancellationToken)
         {
             SessionEnded?.Invoke();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Receiving;
@@ -22,11 +23,12 @@ public sealed class ReceivingState : RecordViewState<ReceiptForm>, IFormsListHos
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public ReceivingState(IReceiptQueries queries, IReceiptEditor editor, TimeProvider clock, ILogger logger)
+    public ReceivingState(IReceiptQueries queries, IReceiptEditor editor, CurrentUserState user, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
         _editor = editor;
+        User = user;
         _clock = clock;
         _logger = logger;
         List = new FormsList(this, new FormTree([DraftsFolder, PostedFolder], new HashSet<string> { DraftsFolder, PostedFolder }), "New receipt", DraftsFolder);
@@ -35,6 +37,9 @@ public sealed class ReceivingState : RecordViewState<ReceiptForm>, IFormsListHos
     }
 
     public FormsList List { get; }
+
+    /// <summary>Who is signed in: where their new lines are put away (<see cref="CurrentUserState.StartingLocation"/>).</summary>
+    internal CurrentUserState User { get; }
 
     public IReadOnlyList<ReceiptSummary> Summaries { get; private set; } = [];
 

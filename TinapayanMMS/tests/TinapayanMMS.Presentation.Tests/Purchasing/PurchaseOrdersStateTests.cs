@@ -83,7 +83,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
 
-        using var receiving = new ReceivingState(UseCase<IReceiptQueries>(buyer), UseCase<IReceiptEditor>(buyer), Clock, Logger);
+        using var receiving = new ReceivingState(UseCase<IReceiptQueries>(buyer), UseCase<IReceiptEditor>(buyer), new CurrentUserState(), Clock, Logger);
         receiving.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await receiving.LoadCommand.ExecuteAsync();
         await receiving.List.NewFormCommand.ExecuteAsync();

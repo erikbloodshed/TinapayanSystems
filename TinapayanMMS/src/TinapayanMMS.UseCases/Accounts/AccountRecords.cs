@@ -6,7 +6,11 @@ namespace TinapayanMMS.UseCases.Accounts;
 public sealed record AreaRight(AccessArea Area, bool CanView, bool CanEdit, bool CanApprove);
 
 /// <summary>Who is signed in, and what they may do (docs/adr/0004): the app greys out by it, the server checks by it again.</summary>
-public sealed record SignedInUser(int Id, string UserName, string FullName, bool IsAdministrator, IReadOnlyList<AreaRight> Rights);
+/// <param name="DefaultLocationId">Where their new forms start, ahead of the shop's default; null for the shop's.</param>
+public sealed record SignedInUser(int Id, string UserName, string FullName, bool IsAdministrator, IReadOnlyList<AreaRight> Rights, int? DefaultLocationId = null);
+
+/// <summary>Settings → My Account's Default Location: a location's id, or null for the shop's default.</summary>
+public sealed record DefaultLocationChange(int? LocationId);
 
 /// <summary>A sign-in: the session's token, sent with every request after it, and who it's for.</summary>
 public sealed record SignedIn(string Token, SignedInUser User, int AutoLockMinutes);

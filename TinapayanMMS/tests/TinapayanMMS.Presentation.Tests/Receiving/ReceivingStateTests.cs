@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Forms;
@@ -94,7 +95,7 @@ public class ReceivingStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
     private static async Task<ReceivingState> LoadedAsync(ServiceProvider services)
     {
-        var view = new ReceivingState(UseCase<IReceiptQueries>(services), UseCase<IReceiptEditor>(services), Clock, new LoggerConfiguration().CreateLogger());
+        var view = new ReceivingState(UseCase<IReceiptQueries>(services), UseCase<IReceiptEditor>(services), new CurrentUserState(), Clock, new LoggerConfiguration().CreateLogger());
         view.ConfirmDelete.RegisterHandler(question => question.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();

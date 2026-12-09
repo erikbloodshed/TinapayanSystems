@@ -32,8 +32,9 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
     {
         builder.Property(l => l.Name).HasMaxLength(Location.NameMaxLength);
         builder.HasIndex(l => l.Name).IsUnique();
+        builder.Property(l => l.Address).HasMaxLength(Location.AddressMaxLength);
         builder.HasMany(l => l.Sublocations).WithOne().HasForeignKey(s => s.LocationId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasData(new Location { Id = Location.WarehouseId, Name = "Warehouse", IsActive = true });
+        builder.HasData(new Location { Id = Location.WarehouseId, Name = "Warehouse", Address = string.Empty, IsActive = true, IsDefault = true });
     }
 }
 

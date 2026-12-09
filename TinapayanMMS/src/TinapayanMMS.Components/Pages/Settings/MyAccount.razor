@@ -1,12 +1,19 @@
 @using TinapayanMMS.ApplicationCore.Rules
 @inherits ScreenBase<MyAccountState>
 
-@* Settings → My Account (docs/adr/0004): who is signed in, and their own password. The password boxes are cleared after
-   each try, so they're drawn afresh then. *@
+@* Settings → My Account (docs/adr/0004): who is signed in, their own default location, and their own password. The
+   password boxes are cleared after each try, so they're drawn afresh then. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">My Account</h2>
         <p class="caption">Signed in as <strong>@State!.FullName</strong> (@State!.UserName)@(State!.IsAdministrator ? ", an administrator" : null).</p>
+        <h3 class="subsection-header">My Default Location</h3>
+        <p class="caption">Where your new requisitions and receipt lines start. Leave it empty for the shop's default@(State!.ShopDefaultName.Length > 0 ? $", {State!.ShopDefaultName}" : null).</p>
+        <FormRow Label="Default Location" For="my-default-location">
+            <PickField TItem="LocationDetail" ID="my-default-location" Items="State!.Locations" Value="State!.DefaultLocation" TextOf="l => l.Name"
+                       AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"The shop's default: {State!.ShopDefaultName}" : "The shop's default")"
+                       ValueChanged="location => State!.SetDefaultLocationAsync(location)" />
+        </FormRow>
         <h3 class="subsection-header">Change My Password</h3>
         <p class="caption">Type your current password, then the new one twice. At least @PasswordRules.MinLength characters.</p>
         <div @key="_attempt">
@@ -32,6 +39,8 @@
     private int _attempt;
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
 
     private async Task ChangePasswordAsync()
     {

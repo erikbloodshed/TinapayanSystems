@@ -1,18 +1,23 @@
 @inherits ScreenBase<LocationsState>
 
-@* Settings → Locations (docs/adr/0022): a table typed straight into (LookupTable), each location with its sublocations.
-   A saved location is never deleted: it's made inactive, so the stock it held keeps its history. *@
+@* Settings → Locations (docs/adr/0022): a table typed straight into (LookupTable), each location with its sublocations
+   and address. One is the shop's default (Default ticks one, unticking the rest). A saved location is deleted only while
+   nothing uses it; one in use is made inactive, so its history keeps it. *@
 <LookupTable TRow="LocationRow" TItem="LocationDetail" State="State!" Title="Locations"
-             RemoveTooltip="Takes out a row not yet saved. A saved location is made inactive instead."
-             Caption="The places stock is kept, each with its sublocations (a shelf, a bin), a comma between each. The sublocations are suggestions: one typed on a form that isn't listed is added. Untick Active to take a location out of use.">
+             RemoveTooltip="Takes the picked row out. Save deletes the location, unless an item, a form or stock uses it: untick Active for that one."
+             Caption="The places stock is kept, each with its sublocations (a shelf, a bin), a comma between each, and its address if it's away from the shop. The sublocations are suggestions: one typed on a form that isn't listed is added. Default is where new forms start for anyone without their own (Settings → My Account). A location nothing uses yet can be deleted; untick Active to take one that's used out of use.">
     <Header>
         <th>Name</th>
         <th>Sublocations</th>
+        <th>Address</th>
+        <th class="check-column">Default</th>
         <th class="check-column">Active</th>
     </Header>
     <Row Context="row">
         <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(LocationRow.Name), static (LocationRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
         <td><TextField Value="@row.Sublocations" ValueChanged="@(Cells.Of(row, nameof(LocationRow.Sublocations), static (LocationRow r, string v) => r.Sublocations = v))" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.Address" ValueChanged="@(Cells.Of(row, nameof(LocationRow.Address), static (LocationRow r, string v) => r.Address = v))" CssClass="cell-field" /></td>
+        <td class="check-column"><SfCheckBox Checked="row.IsDefault" CheckedChanged="(bool ticked) => State!.SetDefault(row, ticked)" TChecked="bool" /></td>
         <td class="check-column"><SfCheckBox @bind-Checked="row.IsActive" /></td>
     </Row>
 </LookupTable>

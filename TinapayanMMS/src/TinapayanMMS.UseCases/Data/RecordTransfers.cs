@@ -1,5 +1,4 @@
 using TinapayanMMS.ApplicationCore.Rules;
-using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
@@ -118,7 +117,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var found = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
                 ?? known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
             var item = found is null
-                ? new ItemDetail(0, code, name, null, null, 0, null, null, null, null, null, null, null, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null, [])
+                ? new ItemDetail(0, code, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, false, null, null, true, null, null, [])
                 : await itemQueries.GetAsync(found.Id, cancellationToken);
             item = item with { Name = name };
             line.Apply("Code", v => item = item with { Code = v.Length == 0 ? item.Code : v });

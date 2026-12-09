@@ -2,6 +2,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.App;
 
@@ -50,6 +51,18 @@ public sealed class CurrentUserState
     }
 
     public bool IsAdministrator => User?.IsAdministrator ?? false;
+
+    /// <summary>
+    /// Where the user's new forms start, of <paramref name="locations"/>: their own default location while it's active,
+    /// else the shop's default, else the first active location (inFlow's personal default ahead of the system's).
+    /// </summary>
+    public LocationDetail? StartingLocation(IEnumerable<LocationDetail> locations)
+    {
+        var active = locations.Where(l => l.IsActive).ToList();
+        return active.FirstOrDefault(l => l.Id == User?.DefaultLocationId)
+            ?? active.FirstOrDefault(l => l.IsDefault)
+            ?? active.FirstOrDefault();
+    }
 
     public bool CanView(AccessArea area) => User is not null && AccessRules.CanView(Entity, area);
 

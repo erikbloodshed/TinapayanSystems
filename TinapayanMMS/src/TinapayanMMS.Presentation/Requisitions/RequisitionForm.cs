@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Reactive.Subjects;
 using TinapayanMMS.ApplicationCore.Rules;
-using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Receiving;
@@ -375,7 +374,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new RequisitionFormSnapshot(0, _view.Today, _view.Today, string.Empty, Location.WarehouseId, string.Empty, []), []);
+            Show(new RequisitionFormSnapshot(0, _view.Today, _view.Today, string.Empty, _user.StartingLocation(Choices.Locations)?.Id ?? 0, string.Empty, []), []);
         });
         AreDetailsReady = true;
         History.MarkClean();

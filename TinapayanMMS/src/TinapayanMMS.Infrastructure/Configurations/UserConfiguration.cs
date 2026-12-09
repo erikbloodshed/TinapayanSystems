@@ -14,6 +14,9 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PasswordHash).HasMaxLength(64);
         builder.Property(u => u.PasswordSalt).HasMaxLength(64);
         builder.HasMany(u => u.Rights).WithOne().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // A personal default goes with its location: the user's forms start at the shop's default again.
+        builder.HasOne<Location>().WithMany().HasForeignKey(u => u.DefaultLocationId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

@@ -48,6 +48,13 @@ public sealed class UserRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task SetDefaultLocationAsync(int userId, int? locationId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.DefaultLocationId, locationId), cancellationToken);
+    }
+
     public async Task<int> SaveAsync(User user, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

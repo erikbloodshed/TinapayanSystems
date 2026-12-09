@@ -20,7 +20,7 @@ public partial class LocationEntityType
             "TinapayanMMS.Domain.Entities.Location",
             typeof(Location),
             baseEntityType,
-            propertyCount: 3,
+            propertyCount: 5,
             navigationCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -36,6 +36,15 @@ public partial class LocationEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
 
+        var address = runtimeEntityType.AddProperty(
+            "Address",
+            typeof(string),
+            propertyInfo: typeof(Location).GetProperty("Address", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Location).GetField("<Address>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 200);
+        address.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        address.AddAnnotation("Relational:ColumnName", "address");
+
         var isActive = runtimeEntityType.AddProperty(
             "IsActive",
             typeof(bool),
@@ -44,6 +53,15 @@ public partial class LocationEntityType
             sentinel: false);
         isActive.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         isActive.AddAnnotation("Relational:ColumnName", "is_active");
+
+        var isDefault = runtimeEntityType.AddProperty(
+            "IsDefault",
+            typeof(bool),
+            propertyInfo: typeof(Location).GetProperty("IsDefault", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Location).GetField("<IsDefault>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        isDefault.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        isDefault.AddAnnotation("Relational:ColumnName", "is_default");
 
         var name = runtimeEntityType.AddProperty(
             "Name",

@@ -95,8 +95,10 @@ and last changed them and when.
 - **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
   and factor, the item's purchasing unit when blank), their last price per pack, lead time.
-- **`Location`** ("Warehouse" seeded) and **`Sublocation`** (suggestions per location; one typed on a line is added).
-  A location that holds stock can't be taken out of use.
+- **`Location`** ("Warehouse" seeded, as the default) with its address, and **`Sublocation`** (suggestions per location;
+  one typed on a line is added). Exactly one location is the shop's default, and active. A location that holds stock
+  can't be taken out of use; one nothing refers to can be deleted. A new form starts at the user's own default location
+  (My Account), else the shop's (inFlow's personal default ahead of the system's).
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
   date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
 

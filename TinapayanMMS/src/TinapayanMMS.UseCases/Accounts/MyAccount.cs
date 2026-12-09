@@ -3,12 +3,18 @@ using TinapayanMMS.ApplicationCore.Rules;
 
 namespace TinapayanMMS.UseCases.Accounts;
 
-/// <summary>The signed-in user's own account (Settings → My Account): who they are, their password, signing out.</summary>
+/// <summary>
+/// The signed-in user's own account (Settings → My Account): who they are, their password, where their new forms start,
+/// signing out.
+/// </summary>
 public interface IMyAccount
 {
     Task<SignedInUser> GetAsync(CancellationToken cancellationToken);
 
     Task ChangePasswordAsync(PasswordChange change, CancellationToken cancellationToken);
+
+    /// <summary>Sets the user's own default location, an active one, or null for the shop's default; gives them back as changed.</summary>
+    Task<SignedInUser> SetDefaultLocationAsync(DefaultLocationChange change, CancellationToken cancellationToken);
 
     /// <summary>Ends the session the request came with.</summary>
     Task SignOutAsync(CancellationToken cancellationToken);
@@ -16,7 +22,8 @@ public interface IMyAccount
 
 /// <inheritdoc cref="IMyAccount"/>
 internal sealed class MyAccount(
-    IUnitOfWork unitOfWork, IUserRepository users, ISessionRepository sessions, ICurrentUser current, TimeProvider clock) : IMyAccount
+    IUnitOfWork unitOfWork, IUserRepository users, ILocationRepository locations, ISessionRepository sessions, ICurrentUser current, TimeProvider clock)
+    : IMyAccount
 {
     public Task<SignedInUser> GetAsync(CancellationToken cancellationToken) => Task.FromResult(SignIn.Describe(current.User));
 
@@ -35,6 +42,21 @@ internal sealed class MyAccount(
                 user.PasswordChangedAt = clock.GetLocalNow().DateTime;
                 await users.SaveAsync(user, cancellationToken);
                 return true;
+            },
+            cancellationToken);
+
+    public Task<SignedInUser> SetDefaultLocationAsync(DefaultLocationChange change, CancellationToken cancellationToken) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                if (change.LocationId is { } id && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == id && l.IsActive))
+                {
+                    throw new BusinessRuleException("That location isn't in use any more. Pick another.");
+                }
+
+                await users.SetDefaultLocationAsync(current.User.Id, change.LocationId, cancellationToken);
+                var user = await users.FindAsync(current.User.Id, cancellationToken) ?? throw new NotSignedInException();
+                return SignIn.Describe(user);
             },
             cancellationToken);
 

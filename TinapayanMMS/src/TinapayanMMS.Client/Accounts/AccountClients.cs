@@ -33,6 +33,9 @@ public sealed class MyAccountClient(ServerConnection server, SessionToken sessio
     public Task ChangePasswordAsync(PasswordChange change, CancellationToken cancellationToken) =>
         server.PostAsync("/api/v1/accounts/me/password", change, WireJson.Default.PasswordChange, cancellationToken);
 
+    public Task<SignedInUser> SetDefaultLocationAsync(DefaultLocationChange change, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/accounts/me/default-location", change, WireJson.Default.DefaultLocationChange, WireJson.Default.SignedInUser, cancellationToken);
+
     public async Task SignOutAsync(CancellationToken cancellationToken)
     {
         try

@@ -61,6 +61,21 @@ public sealed class LocationRepository(IDbContextFactory<TinapayanMMSDbContext> 
 {
     protected override IQueryable<Location> Query(IQueryable<Location> all) => all.Include(l => l.Sublocations).OrderBy(l => l.Name);
 
+    /// <summary>
+    /// Each table with a foreign key to the locations that keeps a location from being deleted, found in the model so a
+    /// table added later is checked too: not the sublocations, which go with their location, nor a user's default location,
+    /// which is cleared with it.
+    /// </summary>
+    public async Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
+        var checks = dbContext.Model.FindEntityType(typeof(Location))!.GetReferencingForeignKeys()
+            .Where(key => key.DeleteBehavior is not (DeleteBehavior.Cascade or DeleteBehavior.SetNull))
+            .Select(key => $"EXISTS (SELECT 1 FROM \"{key.DeclaringEntityType.GetTableName()}\" WHERE \"{key.Properties.Single().GetColumnName()}\" = @id)");
+        var sql = $"SELECT ({string.Join(" OR ", checks)}) AS \"Value\"";
+        return await dbContext.Database.SqlQueryRaw<bool>(sql, new Npgsql.NpgsqlParameter("id", id)).SingleAsync(cancellationToken);
+    }
+
     public override async Task UpdateAsync(Location item, CancellationToken cancellationToken)
     {
         await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);

@@ -122,7 +122,7 @@ internal sealed class SignIn(
 
     /// <summary>A user as the wire carries them: an administrator with every right, anyone else with theirs.</summary>
     public static SignedInUser Describe(User user) =>
-        new(user.Id, user.UserName, user.FullName, user.IsAdministrator, RightsOf(user));
+        new(user.Id, user.UserName, user.FullName, user.IsAdministrator, RightsOf(user), user.DefaultLocationId);
 
     public static IReadOnlyList<AreaRight> RightsOf(User user) =>
         [.. Enum.GetValues<AccessArea>()

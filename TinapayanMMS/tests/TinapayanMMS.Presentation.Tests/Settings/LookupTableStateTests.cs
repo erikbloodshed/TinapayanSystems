@@ -57,15 +57,26 @@ public class LookupTableStateTests(DatabaseFixture fixture) : PersistenceTestBas
     });
 
     [Test]
-    public Task A_saved_location_cant_be_removed_from_the_table() => UiThread.RunAsync(async () =>
+    public Task Ticking_default_on_a_location_unticks_the_others_and_the_old_default_can_then_be_removed() => UiThread.RunAsync(async () =>
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
-        var state = new LocationsState(UseCase<ILocationEditor>(services), Logger);
+        var editor = UseCase<ILocationEditor>(services);
+        await editor.SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
+        var state = new LocationsState(editor, Logger);
+        using var _ = state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
         await state.LoadCommand.ExecuteAsync();
 
-        state.SelectedRow = state.Rows.Single();
+        state.SetDefault(state.Rows.Single(r => r.Name == "Chiller"), true);
+        var ticked = state.Rows.Select(r => (r.Name, r.IsDefault)).ToList();
+        state.SelectedRow = state.Rows.Single(r => r.Name == "Warehouse");
+        await state.RemoveCommand.ExecuteAsync();
+        state.Rows.Single().Address = "Back of the shop";
+        await state.SaveCommand.ExecuteAsync();
 
-        state.RemoveCommand.CanExecute().Should().BeFalse();
+        ticked.Should().BeEquivalentTo([("Chiller", true), ("Warehouse", false)]);
+        state.ErrorMessage.Should().BeNull();
+        (await editor.GetAllAsync(Cancellation)).Should().ContainSingle()
+            .Which.Should().Match<LocationDetail>(l => l.Name == "Chiller" && l.IsDefault && l.Address == "Back of the shop");
     });
 
     [Test]
