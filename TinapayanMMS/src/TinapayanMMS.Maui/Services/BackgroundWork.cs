@@ -4,7 +4,7 @@ using Serilog;
 namespace TinapayanMMS.Maui.Services;
 
 /// <summary>
-/// The app's hosted services (StartupTasks: the database's check and the hourly automatic backups), started and stopped
+/// The app's hosted services (SignOutAsAppEnds: signing out of MMS Server as the app ends), started and stopped
 /// as a web host does, since a MAUI app doesn't run them itself. They run while the window is open.
 /// </summary>
 public static class BackgroundWork

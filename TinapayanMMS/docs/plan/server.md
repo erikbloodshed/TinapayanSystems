@@ -39,6 +39,9 @@ ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0
   user, the PC's name, when it started, when it was last seen and when it ends (the session hours in Settings → Server).
 - Each request moves its last-seen time on, at most once a minute. A session past its end, ended by an administrator, or
   whose user was made inactive, gives 401, and the app shows its sign-in panel.
+- **A user is signed in once on each PC.** The app signs out as it ends (`SignOutAsAppEnds`, a hosted service of the
+  app's, waiting at most 3 seconds), and a sign-in ends the same user's running sessions under the same PC name, which
+  are an app's that ended without signing out. The same user on another PC keeps theirs.
 
 ## Live changes
 

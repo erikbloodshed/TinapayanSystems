@@ -19,6 +19,9 @@ public interface ISessionRepository
     /// <summary>Ends every running session of a user.</summary>
     Task EndAllOfAsync(int userId, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>Ends every running session of a user on one PC, by the name it signed in with.</summary>
+    Task EndAllOfOnPcAsync(int userId, string pcName, DateTime now, CancellationToken cancellationToken);
+
     /// <summary>Every running session, with its user, latest seen first.</summary>
     Task<IReadOnlyList<UserSession>> ListRunningAsync(DateTime now, CancellationToken cancellationToken);
 }

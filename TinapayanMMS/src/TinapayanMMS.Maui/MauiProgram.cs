@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.LifecycleEvents;
 using Serilog;
@@ -123,6 +124,7 @@ public static class MauiProgram
             builder.Services.AddTinapayanMMS(builder.Configuration, ViewStateFile);
             builder.Services.AddSingleton<IFileDialogs, FileDialogs>();
             builder.Services.AddSingleton<AppWindowChrome>();
+            builder.Services.AddSingleton<IHostedService, SignOutAsAppEnds>();
             builder.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<AppWindowChrome>());
             builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows
                 .OnWindowCreated(WindowsWindow.Configure)

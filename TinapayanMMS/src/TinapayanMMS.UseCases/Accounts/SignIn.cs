@@ -8,7 +8,8 @@ namespace TinapayanMMS.UseCases.Accounts;
 /// <summary>
 /// Signing in, with no session yet (docs/adr/0004, docs/plan/server.md): whether the server needs its first administrator,
 /// making that one, and signing in. A refused sign-in says the same and takes as long whichever was wrong, so it tells
-/// nobody which user names exist.
+/// nobody which user names exist. A user is signed in once on each PC: signing in there again ends their earlier sign-in,
+/// an app's that closed without signing out (the server out of reach as it closed, or the app ended by force).
 /// </summary>
 public interface ISignIn
 {
@@ -91,12 +92,14 @@ internal sealed class SignIn(
         var security = await settings.GetAsync(cancellationToken);
         var token = SessionTokens.NewToken();
         var now = LocalNow();
+        var pc = StoredPcName(pcName);
+        await sessions.EndAllOfOnPcAsync(user.Id, pc, now, cancellationToken);
         await sessions.AddAsync(
             new UserSession
             {
                 TokenHash = SessionTokens.HashOf(token),
                 UserId = user.Id,
-                PcName = StoredPcName(pcName),
+                PcName = pc,
                 StartedAt = now,
                 LastSeenAt = now,
                 EndsAt = now.AddHours(security.SessionHours),

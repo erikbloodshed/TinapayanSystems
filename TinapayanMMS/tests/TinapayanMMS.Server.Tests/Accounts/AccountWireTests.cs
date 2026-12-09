@@ -96,6 +96,21 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
+    public async Task Signing_in_again_on_a_pc_ends_the_sign_in_an_app_left_there()
+    {
+        await SeedUserAsync("ben");
+        using var closed = NewPc();
+        using var reopened = NewPc();
+        await On<ISignIn>(closed).SignInAsync(new SignInRequest("ben", TestPassword, "LINE"), Cancellation);
+
+        await On<ISignIn>(reopened).SignInAsync(new SignInRequest("ben", TestPassword, "LINE"), Cancellation);
+        var readingOnTheOld = () => On<IMyAccount>(closed).GetAsync(Cancellation);
+
+        await readingOnTheOld.Should().ThrowAsync<NotSignedInException>();
+        (await On<IMyAccount>(reopened).GetAsync(Cancellation)).UserName.Should().Be("ben");
+    }
+
+    [Test]
     public async Task The_server_settings_go_and_come_back()
     {
         await SeedUserAsync("admin", isAdministrator: true);

@@ -52,6 +52,24 @@ public class SignInTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
     }
 
     [Test]
+    public async Task Signing_in_again_on_a_pc_ends_the_users_earlier_sign_in_there_and_no_other()
+    {
+        await SeedUserAsync("ben");
+        await SeedUserAsync("cy");
+        using var services = UseCasesAs(null);
+        var signIn = UseCase<ISignIn>(services);
+        await signIn.SignInAsync(new SignInRequest("ben", TestPassword, "LINE-PC"), Cancellation);
+        await signIn.SignInAsync(new SignInRequest("ben", TestPassword, "OFFICE-PC"), Cancellation);
+        await signIn.SignInAsync(new SignInRequest("cy", TestPassword, "LINE-PC"), Cancellation);
+
+        await signIn.SignInAsync(new SignInRequest("ben", TestPassword, "LINE-PC"), Cancellation);
+
+        await using var dbContext = CreateDbContext();
+        dbContext.UserSessions.Where(s => s.EndedAt == null).OrderBy(s => s.Id).Select(s => s.User!.UserName + "@" + s.PcName)
+            .Should().Equal("ben@OFFICE-PC", "cy@LINE-PC", "ben@LINE-PC");
+    }
+
+    [Test]
     [Arguments("ben", "wrong password")]
     [Arguments("nobody", "correct horse")]
     [Arguments("gone", "correct horse")]

@@ -49,6 +49,13 @@ public sealed class SessionRepository(IDbContextFactory<TinapayanMMSDbContext> d
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.EndedAt, now), cancellationToken);
     }
 
+    public async Task EndAllOfOnPcAsync(int userId, string pcName, DateTime now, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.UserSessions.Where(s => s.UserId == userId && s.PcName == pcName && s.EndedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.EndedAt, now), cancellationToken);
+    }
+
     public async Task<IReadOnlyList<UserSession>> ListRunningAsync(DateTime now, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

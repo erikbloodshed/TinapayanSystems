@@ -13,11 +13,11 @@ public class SessionPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
 {
     private static readonly DateTime Now = new(2026, 12, 9, 8, 0, 0);
 
-    private async Task<(SessionRepository Sessions, long Id, byte[] Hash)> StartAsync(User user, DateTime endsAt)
+    private async Task<(SessionRepository Sessions, long Id, byte[] Hash)> StartAsync(User user, DateTime endsAt, string pcName = "PC")
     {
         var sessions = new SessionRepository(CreateDbContextFactory());
-        var hash = Enumerable.Range(0, UserSession.TokenHashLength).Select(i => (byte)(i + user.Id)).ToArray();
-        var id = await sessions.AddAsync(new UserSession { TokenHash = hash, UserId = user.Id, PcName = "PC", StartedAt = Now, LastSeenAt = Now, EndsAt = endsAt }, Cancellation);
+        var hash = Enumerable.Range(0, UserSession.TokenHashLength).Select(i => (byte)(i + user.Id + (31 * pcName.Length))).ToArray();
+        var id = await sessions.AddAsync(new UserSession { TokenHash = hash, UserId = user.Id, PcName = pcName, StartedAt = Now, LastSeenAt = Now, EndsAt = endsAt }, Cancellation);
         return (sessions, id, hash);
     }
 
@@ -47,6 +47,22 @@ public class SessionPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         (await sessions.FindRunningAsync(expired, Now, Cancellation)).Should().BeNull();
         (await sessions.FindRunningAsync(ended, Now, Cancellation)).Should().BeNull();
         (await sessions.FindRunningAsync(inactive, Now, Cancellation)).Should().BeNull();
+    }
+
+    [Test]
+    public async Task Ending_a_users_sessions_on_a_pc_leaves_their_others_and_other_users_ones()
+    {
+        var ben = await SeedUserAsync("ben");
+        var cy = await SeedUserAsync("cy");
+        var (sessions, _, bensOnLine) = await StartAsync(ben, Now.AddHours(1), "LINE");
+        var (_, _, bensInOffice) = await StartAsync(ben, Now.AddHours(1), "OFFICE");
+        var (_, _, cysOnLine) = await StartAsync(cy, Now.AddHours(1), "LINE");
+
+        await sessions.EndAllOfOnPcAsync(ben.Id, "LINE", Now, Cancellation);
+
+        (await sessions.FindRunningAsync(bensOnLine, Now, Cancellation)).Should().BeNull();
+        (await sessions.FindRunningAsync(bensInOffice, Now, Cancellation)).Should().NotBeNull();
+        (await sessions.FindRunningAsync(cysOnLine, Now, Cancellation)).Should().NotBeNull();
     }
 
     [Test]

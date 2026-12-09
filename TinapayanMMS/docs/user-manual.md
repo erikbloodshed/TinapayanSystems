@@ -39,6 +39,8 @@ it, so everyone sees the same stock.
 - **The window locks itself** after a while without use (15 minutes unless your administrator changed it), and when you
   click the padlock in the title bar. Type your password to go on where you left off. **Sign In as Someone Else** signs
   you out, for another person to sign in at this PC: anything you left unsaved is lost.
+- **Closing the app signs you out.** You're signed in once on each PC: if the app couldn't sign out as it closed (MMS
+  Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.
 - **If the app says it can't reach MMS Server**, the office PC may be off or the network down. Click **Try Again** once
   it's back.
 - **Changes show by themselves.** What someone saves on another PC appears on yours without refreshing: a list updates
@@ -141,8 +143,8 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
 
 - **Certificate**: the fingerprint of MMS Server's certificate, as this PC trusts it. Each PC shows the server's the
   first time it connects; trust it there only if it's the same.
-- **Signed In**: who is signed in, on which PC, and when they were last active. **End** signs that window out at its next
-  step.
+- **Signed In**: who is signed in, on which PC, and when they were last active. Each person shows at most once for each
+  PC. **End** signs that window out at its next step.
 - **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
   a window locks itself (0 for never). Click **Save**.
 - **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
