@@ -48,6 +48,13 @@ it, so everyone sees the same stock.
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved.
 - **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
+- **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
+  form's number (RR-2026, MRS-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
+  another. A release (MIS) opens with its requisition.
+- **Print**: every form has a printer button beside its Save. It shows the form's slip as it is on the screen now, with
+  lines to sign at the foot; a form not yet numbered is marked as a draft. A count sheet prints **blind, for counting**
+  (without what the system holds) or **with expected quantities**. Each report's **Print** prints its table as you have
+  it sorted and filtered. In the preview, **Print** opens Windows' print dialog, and **Export to PDF** saves a PDF.
 
 ## 3. Settings
 
@@ -326,3 +333,23 @@ Order Status, its order).
 - **Expiring**: the lots with stock past their expiry, or within Settings → Stores' near-expiry days, soonest first.
 - **Purchase Order Status**: every line of every order past its draft: ordered, received, and still to come while it's
   on order.
+
+## 12. Installing and updating
+
+Your administrator installs TinapayanMMS on each PC from its installer (TinapayanMMS-1.0.<n>-x64.msi).
+
+- **On every PC**: open the installer. Its **MMS Server** page asks where the server is: https://, the office PC's name,
+  and :5292 (https://office-pc:5292). The certificate's fingerprint is optional there: without it, the app shows it the
+  first time it connects, for comparing (§2). The app goes in Program Files, with shortcuts in the Start menu and on the
+  Desktop for every Windows user. The PC needs the .NET 11 Runtime, which the installer checks for.
+- **On the office PC** (the one with PostgreSQL 19), tick **MMS Server** on the features page too. It's installed as a
+  Windows service that starts with the PC, and Windows Firewall lets the shop's other PCs reach it. After the first
+  install only, run **Setup-Server.ps1** once in an administrator PowerShell (`powershell -ExecutionPolicy Bypass -File
+  "C:\Program Files\TinapayanMMS\Scripts\Setup-Server.ps1"`): it gives the server its database and its certificate, and
+  prints the fingerprint to write down.
+- **An update** is the newer installer, opened the same way: it keeps the server address and the features as they were.
+  MMS Server backs the data up before it brings it up to the new version.
+- **If an update goes wrong**, `Undo-Update.ps1` (in the same Scripts folder, on the office PC, as an administrator) puts
+  the data back as it was before the update and keeps the updated data aside; with `-Msi <older installer>` it installs
+  the older version too.
+

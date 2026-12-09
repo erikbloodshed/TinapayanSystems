@@ -4,6 +4,7 @@ using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Client.ViewState;
+using TinapayanMMS.Components.Printing;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
@@ -67,6 +68,7 @@ public static class ServiceRegistration
         services.AddScoped<StockTransfersState>();
         services.AddScoped<ReportsState>();
         services.AddScoped<ApprovalsState>();
+        services.AddScoped<QuickFindState>();
 
         // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ItemsState>());
@@ -100,6 +102,7 @@ public static class ServiceRegistration
 
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+        services.AddScoped<PrintPreviews>();
 
         return services;
     }

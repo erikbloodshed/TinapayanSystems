@@ -60,7 +60,7 @@ public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, s
 /// lot at its place; Start takes the snapshot of what's on hand; the counts are typed while issuing goes on; Complete (Stock
 /// Control's Approve right) posts each line's count less its snapshot. Cancel any time before.
 /// </summary>
-public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     public const string StartQuestion = "Start the count? What's on hand now becomes each line's expected quantity, and lines can't be added after.";
 

@@ -43,7 +43,7 @@ public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn
 /// a draft; Post numbers it (RTS) and brings its lines back into stock, to the lot and place they left; it only shows after
 /// (docs/adr/0024).
 /// </summary>
-public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     public const string PostQuestion = "Post this return? Its lines come back into stock, and it can't be changed after.";
 

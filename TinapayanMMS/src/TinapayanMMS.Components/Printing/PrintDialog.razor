@@ -1,0 +1,114 @@
+@using TinapayanMMS.Presentation.Printing
+@implements IDisposable
+@inject PrintPreviews Previews
+@inject NavigationManager Navigation
+@inject IPagePrinter Printer
+@inject IFileDialogs Dialogs
+@inject IAppWindow Window
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+@inject IJSRuntime JS
+
+@* The Print dialog, over the window and the screen it was opened from, which stays as it was, unsaved edits and all: a
+   form's slip, or a Reports table as it's shown. Where there's a choice (a count sheet, with what the system holds or
+   blind), the bar picks it. Print opens the computer's print dialog over the window's page, and Export to PDF writes the
+   same pages to a file; print.css prints the dialog's document alone. Its ✕ or Esc closes it, and so does a move to
+   another address or the window locking (MainLayout). *@
+<SfDialog Visible="Previews.IsOpen" IsModal="true" Width="calc(100% - 48px)" Height="calc(100% - 48px)" ShowCloseIcon="true" CloseOnEscape="true"
+          CssClass="print-dialog">
+    <DialogEvents OnClose="Previews.Close" Opened="LayOutPagesAsync" />
+    <DialogTemplates>
+        <Header>@(_choice?.Printout.Title ?? "Print")</Header>
+        <Content>
+            <Tooltips>
+                <div class="print-pane">
+                    <div class="print-bar no-print">
+                        @if (Previews.Choices.Count > 1)
+                        {
+                            <label class="form-label" for="print-choice">Print</label>
+                            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                                <PickField ID="print-choice" TItem="PrintChoice" Items="Previews.Choices" TextField="Label" Value="_choice" ValueChanged="c => _choice = c ?? _choice"
+                                           CssClass="print-scope" />
+                            </CascadingValue>
+                        }
+                        <span class="print-bar-space"></span>
+                        <ActionButton Icon="AppIcon.ExportToPdf" Label="Export to PDF" Disabled="_choice is null || _exporting" OnClick="ExportPdfAsync" />
+                        <ActionButton Icon="AppIcon.Print" Label="Print" Primary="true" Disabled="_choice is null" OnClick="Printer.PrintAsync" />
+                    </div>
+                    <div class="print-stage">
+                        @if (_choice is { } choice)
+                        {
+                            <PrintDocument @key="choice" Printout="choice.Printout" />
+                        }
+                    </div>
+                </div>
+            </Tooltips>
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private PrintChoice? _choice;
+    private bool _exporting;
+
+    protected override void OnInitialized()
+    {
+        Previews.Changed += OnPreviewsChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    // Whoever opened it, on the UI thread: a form's Print, Reports' Print.
+    private void OnPreviewsChanged() => InvokeAsync(() =>
+    {
+        _choice = Previews.Choices.FirstOrDefault();
+        StateHasChanged();
+    });
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(Previews.Close);
+
+    // The document is drawn as the dialog starts to open, before it has a size: its pages are worked out again once it's up.
+    private async Task LayOutPagesAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tinapayan.layOutPrintoutPages");
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+        }
+    }
+
+    // The pages as the preview shows them, to a file the Save dialog names: the window prints its page to it, as Print does.
+    private async Task ExportPdfAsync()
+    {
+        if (_choice is not { } choice)
+        {
+            return;
+        }
+
+        _exporting = true;
+        try
+        {
+            if (await Dialogs.ChooseSaveFileAsync(choice.Printout.FileName, "PDF document") is { } path)
+            {
+                await Window.SavePageAsPdfAsync(path);
+                Notices.ShowSuccess($"Saved {Path.GetFileName(path)} in {Path.GetDirectoryName(path)}.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.Warning(exception, "The print preview's Export to PDF failed");
+            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Previews.Changed -= OnPreviewsChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

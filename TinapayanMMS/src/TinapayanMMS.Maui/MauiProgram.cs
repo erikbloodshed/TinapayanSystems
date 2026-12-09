@@ -95,8 +95,9 @@ public static class MauiProgram
             var builder = MauiApp.CreateBuilder();
             builder.UseMauiApp<App>();
 
-            // appsettings.json, built into the app (the server to connect to in development), then environment variables
-            // (Server__Address, as a check against a scratch server sets it) over it.
+            // appsettings.json, built into the app (the server to connect to in development), then the installation.ini the
+            // MSI's Server page writes beside the app ([Server] Address and Fingerprint), then environment variables
+            // (Server__Address, as a check against a scratch server sets it) over them.
             // The configuration reads the stream as it's added, so it can go straight after.
             using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
                 ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
@@ -107,6 +108,7 @@ public static class MauiProgram
                 builder.Configuration.AddJsonStream(copy);
             }
 
+            builder.Configuration.AddIniFile(Path.Combine(AppContext.BaseDirectory, "installation.ini"), optional: true, reloadOnChange: false);
             builder.Configuration.AddEnvironmentVariables();
 
             builder.Logging.ClearProviders();

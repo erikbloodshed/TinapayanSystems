@@ -34,10 +34,16 @@ public interface IRecordOpener
     void OpenRecordOnLoad(int id);
 }
 
-/// <summary>A screen whose form can throw away its changes since the last Save (Products): <c>:revert</c>.</summary>
+/// <summary>A screen whose form can throw away its changes since the last Save: <c>:revert</c>.</summary>
 public interface IRevertScreen
 {
     ScreenCommand RevertCommand { get; }
+}
+
+/// <summary>A screen showing a form, which <c>:print</c> prints as the form's own Print does; null while none shows.</summary>
+public interface IShownForm
+{
+    object? ShownForm { get; }
 }
 
 /// <summary>

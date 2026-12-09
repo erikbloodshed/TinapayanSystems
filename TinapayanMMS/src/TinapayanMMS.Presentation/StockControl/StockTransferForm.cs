@@ -69,7 +69,7 @@ public sealed record StockTransferFormSnapshot(int EditingId, DateOnly Transferr
 /// brings everything there; To is where each new line goes. Save keeps a draft; Post numbers it (ST) and moves its lots;
 /// it only shows after (docs/adr/0024).
 /// </summary>
-public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     public const string PostQuestion = "Post this transfer? Its lots move at once, and it can't be changed after.";
 

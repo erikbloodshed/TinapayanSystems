@@ -16,7 +16,7 @@ namespace TinapayanMMS.Presentation.Items;
 /// while nothing is typed, and otherwise Save is refused over it (docs/adr/0012). TinapayanRMS's RawMaterialForm, without
 /// the costing.
 /// </summary>
-public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private readonly ItemsState _view;
     private readonly IItemQueries _queries;

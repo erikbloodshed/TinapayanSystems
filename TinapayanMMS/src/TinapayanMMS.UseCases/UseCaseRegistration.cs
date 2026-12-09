@@ -3,6 +3,7 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Data;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.QuickFind;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
@@ -54,6 +55,7 @@ public static class UseCaseRegistration
         services.AddScoped<IStoresReturnEditor, StoresReturnEditor>();
         services.AddScoped<IStockControlQueries, StockControlQueries>();
         services.AddScoped<IReportQueries, ReportQueries>();
+        services.AddScoped<IQuickFindQueries, QuickFindQueries>();
         services.AddScoped<RecordTransfers>();
         services.AddScoped<OpeningStock>();
         services.AddScoped<IDataTransfer, DataTransfer>();

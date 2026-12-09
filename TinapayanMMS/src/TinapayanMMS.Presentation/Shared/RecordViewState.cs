@@ -19,7 +19,7 @@ namespace TinapayanMMS.Presentation.Shared;
 /// </para>
 /// </summary>
 /// <typeparam name="TForm">The view's form: one record's, a new one's, or a copy's.</typeparam>
-public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordScreen, IRecordOpener, IRecordListHost, IDisposable
+public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordScreen, IRevertScreen, IShownForm, IRecordOpener, IRecordListHost, IDisposable
     where TForm : ScreenState, ITabForm, IDisposable
 {
     /// <summary>What ties each tab's form to the view, let go of as the tab closes.</summary>
@@ -305,6 +305,11 @@ public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordS
     ScreenCommand IRecordScreen.SaveCommand => (Form as IRecordScreen)?.SaveCommand ?? _nothing;
 
     ScreenCommand IRecordScreen.DeleteCommand => (Form as IRecordScreen)?.DeleteCommand ?? _nothing;
+
+    // :revert and :print, for the form showing.
+    ScreenCommand IRevertScreen.RevertCommand => (Form as IRevertScreen)?.RevertCommand ?? _nothing;
+
+    object? IShownForm.ShownForm => Form;
 
     // What the list asks of the view (IRecordListHost): the form showing, and its part host. The list's own work runs as the
     // form showing does, as the view's load does.

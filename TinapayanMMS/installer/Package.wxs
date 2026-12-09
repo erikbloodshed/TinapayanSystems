@@ -1,0 +1,211 @@
+<!-- TinapayanMMS for every Windows user on the PC (ADR 0002): the app in Program Files\TinapayanMMS (the Client feature),
+     with Start menu and Desktop shortcuts for everyone, and on the PC that holds the database, MMS Server as a Windows
+     service in Program Files\TinapayanMMS\Server (the Server feature). Each user's own view state, log and web view
+     folder stay in %LocalAppData%\TinapayanMMS\Maui, which the MSI never touches. The MSI never touches the database
+     either: MMS Server brings it up to its version as it starts, after a Before update backup. Setup-Server.ps1, run once
+     after the Server feature's first install, gives the service its database role, its settings and its certificate. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!-- The UpgradeCode is the app's for good: a new MSI with it replaces the copy installed. -->
+  <Package Name="TinapayanMMS"
+           Manufacturer="Tinapayan Festival Bakeshoppe"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="DA828E82-35A7-4A48-B7F7-9ED54684B7B9"
+           Scope="perMachine"
+           Language="1033">
+
+    <!-- The same version replaces too, so an MSI rebuilt from one commit still installs over its last build. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of TinapayanMMS is already installed. Uninstall it first to go back to this one." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AppIconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="The raw-materials stores of Tinapayan Festival Bakeshoppe." />
+
+    <!-- Its screens: WiX's feature-tree set, but for its licence page, with a Server page of its own in its place: Welcome,
+         Server, the features, Install. An update shows them again, with the address and the features as they were
+         installed (MigrateFeatureStates), and Settings > Apps > Modify opens the features to add or take away Server. -->
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ServerDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="ServerDlg" Order="3" Condition="NOT Installed" />
+
+      <Dialog Id="ServerDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}MMS Server" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="Where the app on this PC finds the shop's data." />
+        <Control Id="Explanation" Type="Text" X="20" Y="54" Width="330" Height="40" NoPrefix="yes"
+                 Text="MMS Server runs on the PC that holds the database. Type its address: https://, that PC's name, and :5292. On that PC itself, keep https://localhost:5292." />
+        <Control Id="AddressLabel" Type="Text" X="20" Y="96" Width="330" Height="15" Text="&amp;Address:" />
+        <Control Id="AddressEdit" Type="Edit" X="20" Y="112" Width="320" Height="18" Property="SERVERADDRESS" Text="{200}" />
+        <Control Id="FingerprintLabel" Type="Text" X="20" Y="140" Width="330" Height="15" Text="&amp;Certificate fingerprint (optional):" />
+        <Control Id="FingerprintEdit" Type="Edit" X="20" Y="156" Width="320" Height="18" Property="SERVERFINGERPRINT" Text="{100}" />
+        <Control Id="FingerprintHint" Type="Text" X="20" Y="180" Width="330" Height="45" NoPrefix="yes"
+                 Text="Setup-Server.ps1 prints it on the server's PC. Left blank, the app shows the fingerprint the first time it connects, for an administrator to compare before it's trusted." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="WelcomeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="SERVERADDRESS" Value="https://localhost:5292" Order="1" Condition="NOT SERVERADDRESS" />
+          <!-- An address starting https://, whatever its capitals (~<<: begins with, ignoring case). -->
+          <Publish Event="SpawnDialog" Value="ServerAddressDlg" Order="2" Condition="NOT (SERVERADDRESS ~&lt;&lt; &quot;https://&quot;)" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="3" Condition="SERVERADDRESS ~&lt;&lt; &quot;https://&quot;" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Dialog Id="ServerAddressDlg" Width="260" Height="85" Title="[ProductName] Setup" NoMinimize="yes">
+        <Control Id="Message" Type="Text" X="48" Y="15" Width="194" Height="40" NoPrefix="yes"
+                 Text="MMS Server's address starts with https://, such as https://office-pc:5292." />
+        <Control Id="Icon" Type="Icon" X="15" Y="15" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="WixUI_Ico_Exclam" />
+        <Control Id="OK" Type="PushButton" X="102" Y="59" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+    </UI>
+
+    <!-- The server's address and fingerprint (SERVERADDRESS, SERVERFINGERPRINT; also msiexec /i <msi> SERVERADDRESS=...):
+         the ones given, or else the ones installed before, kept in HKLM, or else this PC's own. They go into the
+         installation.ini beside the app ([Server] Address= and Fingerprint=), which it reads over its appsettings.json. -->
+    <Property Id="SERVERADDRESS" Secure="yes" />
+    <Property Id="SERVERFINGERPRINT" Secure="yes" />
+    <Property Id="REMEMBERED_SERVERADDRESS" Secure="yes">
+      <RegistrySearch Id="RememberedServerAddress" Root="HKLM" Key="Software\TinapayanMMS" Name="ServerAddress" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="REMEMBERED_SERVERFINGERPRINT" Secure="yes">
+      <RegistrySearch Id="RememberedServerFingerprint" Root="HKLM" Key="Software\TinapayanMMS" Name="ServerFingerprint" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="SERVERADDRESS" Action="RememberServerAddress" Value="[REMEMBERED_SERVERADDRESS]" After="AppSearch" Sequence="first"
+                 Condition="NOT SERVERADDRESS AND REMEMBERED_SERVERADDRESS" />
+    <SetProperty Id="SERVERADDRESS" Action="DefaultServerAddress" Value="https://localhost:5292" After="RememberServerAddress" Sequence="first"
+                 Condition="NOT SERVERADDRESS" />
+    <SetProperty Id="SERVERFINGERPRINT" Action="RememberServerFingerprint" Value="[REMEMBERED_SERVERFINGERPRINT]" After="DefaultServerAddress" Sequence="first"
+                 Condition="NOT SERVERFINGERPRINT AND REMEMBERED_SERVERFINGERPRINT" />
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallationSettings">
+        <IniFile Id="ServerAddress" Name="installation.ini" Directory="INSTALLFOLDER" Section="Server" Key="Address" Value="[SERVERADDRESS]" Action="addLine" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanMMS" Name="ServerAddress" Type="string" Value="[SERVERADDRESS]" KeyPath="yes" />
+      </Component>
+      <Component Id="InstallationFingerprint" Condition="SERVERFINGERPRINT">
+        <IniFile Id="ServerFingerprint" Name="installation.ini" Directory="INSTALLFOLDER" Section="Server" Key="Fingerprint" Value="[SERVERFINGERPRINT]" Action="addLine" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanMMS" Name="ServerFingerprint" Type="string" Value="[SERVERFINGERPRINT]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- The app is framework-dependent: it runs on the PC's .NET 11 (Microsoft.NETCore.App 11.x, x64), which the MSI
+         can't install. Not there, and the install stops before changing anything, saying where to get it. -->
+    <netfx:DotNetCompatibilityCheck Property="DOTNET_RUNTIME_CHECK" RuntimeType="core" Platform="x64" Version="11.0.0" RollForward="minor" />
+    <Launch Condition="Installed OR DOTNET_RUNTIME_CHECK=&quot;0&quot;"
+            Message="TinapayanMMS needs the .NET 11 Runtime (x64). Install it from https://dotnet.microsoft.com/download/dotnet/11.0, then run this installer again." />
+
+    <!-- MMS Server runs on ASP.NET Core's runtime as well, and keeps its data in PostgreSQL 19, which only the PC that
+         installs it needs: its feature's state is known only once costing is done, so these are error actions then. -->
+    <netfx:DotNetCompatibilityCheck Property="ASPNETCORE_RUNTIME_CHECK" RuntimeType="aspnet" Platform="x64" Version="11.0.0" RollForward="minor" />
+    <Property Id="POSTGRESQL19">
+      <RegistrySearch Id="PostgreSql19" Root="HKLM" Key="SOFTWARE\PostgreSQL\Installations\postgresql-x64-19" Name="Base Directory" Type="raw" Bitness="always64" />
+    </Property>
+    <CustomAction Id="ServerNeedsAspNetCore"
+                  Error="MMS Server needs the ASP.NET Core Runtime 11 (x64). Install it from https://dotnet.microsoft.com/download/dotnet/11.0, then run this installer again." />
+    <CustomAction Id="ServerNeedsPostgreSql"
+                  Error="MMS Server keeps the shop's data in PostgreSQL 19, which isn't installed on this PC. Install it (EDB's installer, from postgresql.org), then run this installer again." />
+    <InstallExecuteSequence>
+      <Custom Action="ServerNeedsAspNetCore" After="CostFinalize" Condition="(&amp;Server = 3) AND ASPNETCORE_RUNTIME_CHECK &lt;&gt; &quot;0&quot;" />
+      <Custom Action="ServerNeedsPostgreSql" After="ServerNeedsAspNetCore" Condition="(&amp;Server = 3) AND NOT POSTGRESQL19" />
+    </InstallExecuteSequence>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TinapayanMMS">
+        <Directory Id="SERVERFOLDER" Name="Server" />
+        <Directory Id="SCRIPTSFOLDER" Name="Scripts" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- MMS Server's service: its .exe (left out of the harvest, ServerFiles.xslt) is this component's key path, which is
+         the file a service runs. It runs as its own virtual account, NT SERVICE\TinapayanMMSServer, which Setup-Server.ps1
+         gives its data folder, %ProgramData%\TinapayanMMS\Server, to read: its settings, the role's password and the
+         certificate. It starts at boot, and again a minute after it stops on a failure. An update stops it before its
+         files are replaced and starts the new one, which brings the database up to its version. It's started without
+         waiting for it: before Setup-Server.ps1 has given it its settings it stops at once, which doesn't fail the
+         install. The firewall rule lets the local subnet reach its port, on private networks only. -->
+    <DirectoryRef Id="SERVERFOLDER">
+      <Component Id="ServerService">
+        <File Id="ServerExe" Source="$(var.ServerPublishDir)TinapayanMMS.Server.exe" KeyPath="yes">
+          <fire:FirewallException Id="ServerFirewall" Name="TinapayanMMS Server" Port="5292" Protocol="tcp"
+                                  Scope="localSubnet" Profile="private"
+                                  Description="Lets the TinapayanMMS app on the shop's other PCs reach MMS Server." />
+        </File>
+        <ServiceInstall Id="ServerService" Name="TinapayanMMSServer" DisplayName="TinapayanMMS Server"
+                        Description="MMS Server: the TinapayanMMS app on every PC reaches its database through it, on port 5292."
+                        Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT SERVICE\TinapayanMMSServer" Vital="yes">
+          <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                              RestartServiceDelayInSeconds="60" ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl Id="StopServer" Name="TinapayanMMSServer" Stop="both" Remove="uninstall" Wait="yes" />
+        <ServiceControl Id="StartServer" Name="TinapayanMMSServer" Start="install" Wait="no" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- The administrator's scripts the manuals name, so a PC with only the MSI has them, in Program Files\TinapayanMMS\
+         Scripts: run as powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanMMS\Scripts\<script>.ps1".
+         The ones that build from source (Install-TinapayanMMS.ps1, Build-Installer.ps1) and the developer's stay out. -->
+    <ComponentGroup Id="Scripts" Directory="SCRIPTSFOLDER">
+      <Component Id="Script.Setup_Database">
+        <File Id="Script.Setup_Database" Source="$(var.ScriptsDir)Setup-Database.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Setup_Server">
+        <File Id="Script.Setup_Server" Source="$(var.ScriptsDir)Setup-Server.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Reset_Password">
+        <File Id="Script.Reset_Password" Source="$(var.ScriptsDir)Reset-Password.ps1" KeyPath="yes" />
+      </Component>
+      <Component Id="Script.Undo_Update">
+        <File Id="Script.Undo_Update" Source="$(var.ScriptsDir)Undo-Update.ps1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Each shortcut is kept by a value of its own under HKLM, as a per-machine shortcut has no file to be kept by. It
+         takes its icon from the .exe. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="TinapayanMMS" Description="The raw-materials stores of Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanMMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanMMS" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut" Name="TinapayanMMS" Description="The raw-materials stores of Tinapayan Festival Bakeshoppe."
+                  Target="[INSTALLFOLDER]TinapayanMMS.Maui.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\TinapayanMMS" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Client" Title="TinapayanMMS" AllowAbsent="no" Display="expand"
+             Description="The app, for every Windows user of this PC, with its Start menu and Desktop shortcuts.">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="InstallationSettings" />
+      <ComponentRef Id="InstallationFingerprint" />
+      <ComponentGroupRef Id="Scripts" />
+    </Feature>
+
+    <!-- Only on the PC that holds the database, so off unless asked for (Level 2, over the default INSTALLLEVEL of 1):
+         ticked on the features page, or msiexec /i <msi> ADDLOCAL=ALL. An update keeps it as it was. -->
+    <Feature Id="Server" Title="MMS Server" Level="2"
+             Description="Only on the PC that holds the database (PostgreSQL 19): MMS Server, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64). Run Setup-Server.ps1 once after its first install.">
+      <ComponentGroupRef Id="ServerFiles" />
+      <ComponentRef Id="ServerService" />
+    </Feature>
+
+  </Package>
+</Wix>

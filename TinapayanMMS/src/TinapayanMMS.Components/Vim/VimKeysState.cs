@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Components.Pages.Settings;
+using TinapayanMMS.Components.Printing;
 using TinapayanMMS.Presentation.Settings;
 using TinapayanMMS.Presentation.Shared;
 
@@ -17,7 +18,7 @@ public sealed record VimCommandResult(string? Message = null, string? Url = null
 /// is on show until it goes, and then the one under it is again. While Settings is open none is: its tabs have nothing these
 /// commands run on, and the record under it can't be seen.
 /// </summary>
-public sealed class VimKeysState(IViewStateStore viewState, SettingsSections settings)
+public sealed class VimKeysState(IViewStateStore viewState, SettingsSections settings, PrintPreviews printDialog)
 {
     private readonly List<object> _shown = [];
     private bool? _isOn;
@@ -67,6 +68,8 @@ public sealed class VimKeysState(IViewStateStore viewState, SettingsSections set
             VimCommandKind.Delete => Execute(screen?.DeleteCommand, "There's nothing to delete on this screen.", "There's nothing to delete."),
             VimCommandKind.Open when screen is null => new VimCommandResult("There's no list to open from on this screen."),
             VimCommandKind.Open => screen.OpenByName(command.Text) ? new VimCommandResult() : new VimCommandResult($"Nothing on this screen is named “{command.Text}”."),
+            VimCommandKind.Revert => Execute((shown as IRevertScreen)?.RevertCommand, "Revert isn't on this screen.", "There's nothing to revert."),
+            VimCommandKind.Print => Print(shown),
             _ => new VimCommandResult(),
         };
     }
@@ -84,6 +87,19 @@ public sealed class VimKeysState(IViewStateStore viewState, SettingsSections set
         AppScreen.Reports => "reports",
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
+
+    // Print the form open, as its Print button does: the Print dialog on its slip.
+    private VimCommandResult Print(object? shown)
+    {
+        var choices = FormPrints.Of((shown as IShownForm)?.ShownForm, DateTime.Now);
+        if (choices.Count == 0)
+        {
+            return new VimCommandResult("There's no form open to print here.");
+        }
+
+        printDialog.Show(choices);
+        return new VimCommandResult();
+    }
 
     private VimCommandResult OpenSettings()
     {

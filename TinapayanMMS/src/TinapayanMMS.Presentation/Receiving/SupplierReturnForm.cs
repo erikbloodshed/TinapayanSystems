@@ -57,7 +57,7 @@ public sealed record SupplierReturnFormSnapshot(int EditingId, DateOnly Returned
 /// lot with stock at its place. Save keeps a draft; Post numbers it (RTV) and takes its lines out of stock; it only shows
 /// after (docs/adr/0024).
 /// </summary>
-public sealed class SupplierReturnForm : RecordScreenState<SupplierReturnFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class SupplierReturnForm : RecordScreenState<SupplierReturnFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     public const string PostQuestion = "Post this return? Its lines leave stock, and it can't be changed after.";
 

@@ -2,6 +2,7 @@
 @inject Prompts Prompts
 @using TinapayanMMS.ApplicationCore.Interfaces
 @using TinapayanMMS.Domain.Enums
+@inject PrintPreviews Previews
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -13,6 +14,7 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
                 @if (State!.IsEditable)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with nothing in or out of stock yet." />
@@ -165,4 +167,9 @@
         base.OnInitialized();
         AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
     }
+}
+
+@code {
+    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

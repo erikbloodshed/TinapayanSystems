@@ -1,0 +1,137 @@
+@using System.Globalization
+@using TinapayanMMS.Presentation.Printing
+@inject MainWindowState Shell
+@inject IJSRuntime JS
+
+@* A printout as a document the browser prints: the shop's name, the title, the form's particulars two to a row, its
+   tables and the lines to sign, on A4 with 15 mm margins. It's one print-sheet, which the preview draws as a sheet of
+   paper; app.js works out its pages each time it's drawn and as it's printed (a table that goes on carries its headings to
+   the next page, with "Continued on page n" under it), and the browser numbers the pages. A draft is marked across it. *@
+<div class="print-document" style="@SheetStyle" data-page-height="@PrintedHeight.ToString("0.##", CultureInfo.InvariantCulture)">
+    <section class="print-sheet print-tables">
+        <header class="print-shop">
+            <div class="print-shop-text"><div class="print-shop-name">@ShopName</div></div>
+        </header>
+        <header class="print-title">
+            <h1>@Printout.Title</h1>
+            @foreach (var line in Printout.Lines)
+            {
+                <p class="print-muted">@line</p>
+            }
+            <p class="print-small">Printed @Printout.PrintedAt.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)</p>
+        </header>
+        @if (Printout.DraftNote is { } draft)
+        {
+            <p class="print-draft">@draft</p>
+            <div class="print-draft-mark" aria-hidden="true">Draft</div>
+        }
+        @if (Printout.Fields.Count > 0)
+        {
+            <dl class="print-fields">
+                @foreach (var field in Printout.Fields)
+                {
+                    <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
+                }
+            </dl>
+        }
+        @foreach (var table in Printout.Tables)
+        {
+            <section class="print-block">
+                @if (table.Heading is { } heading)
+                {
+                    <h2 class="print-section">@heading</h2>
+                }
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            @foreach (var column in table.Columns)
+                            {
+                                <th class="@CellClass(column)">@column.Header</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (table.Rows.Count == 0)
+                        {
+                            <tr><td colspan="@table.Columns.Count" class="print-muted">Nothing to show.</td></tr>
+                        }
+                        @foreach (var row in table.Rows)
+                        {
+                            <tr>
+                                @for (var c = 0; c < table.Columns.Count; c++)
+                                {
+                                    <td class="@CellClass(table.Columns[c])">@(c < row.Count ? row[c] : "")</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                    @if (table.Total is { } total)
+                    {
+                        <tfoot>
+                            <tr>
+                                @for (var c = 0; c < table.Columns.Count; c++)
+                                {
+                                    <td class="@CellClass(table.Columns[c])">@(c < total.Count ? total[c] : "")</td>
+                                }
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+                @if (table.Note is { } note)
+                {
+                    <p class="print-small">@note</p>
+                }
+            </section>
+        }
+        @if (Printout.Signatures.Count > 0)
+        {
+            <div class="print-block print-keep print-signatures">
+                @foreach (var signature in Printout.Signatures)
+                {
+                    <div><span class="print-signature-line"></span>@signature</div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    // A4, portrait, with 15 mm margins: what's printed on is the paper less them.
+    private const decimal PaperWidth = 210m;
+    private const decimal PaperHeight = 297m;
+    private const decimal Margin = 15m;
+    private const decimal PrintedHeight = PaperHeight - (2 * Margin);
+
+    [Parameter, EditorRequired] public Printout Printout { get; set; } = null!;
+
+    // The shop's name, as the window's title has it before the app's own name.
+    private string ShopName => Shell.Title.Split(" — ")[0];
+
+    // A cell: a figure at the right, a day on one line.
+    private static string? CellClass(PrintedColumn column) => (column.IsNumber, column.KeepsToOneLine) switch
+    {
+        (true, _) => "n",
+        (false, true) => "nw",
+        _ => null,
+    };
+
+    // The pages, as printing will break them, each time the document is drawn (app.js). A page going away as it's drawn
+    // has nothing to do.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tinapayan.layOutPrintoutPages");
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+        }
+    }
+
+    private static string Mm(decimal millimetres) => millimetres.ToString("0.##", CultureInfo.InvariantCulture) + "mm";
+
+    // The sheet on the screen as the paper is (print.css).
+    private static string SheetStyle =>
+        $"--paper-width: {Mm(PaperWidth)}; --paper-height: {Mm(PaperHeight)}; --margin-top: {Mm(Margin)}; --margin-side: {Mm(Margin)}; " +
+        $"--margin-bottom: {Mm(Margin)}; --type-scale: 1";
+}

@@ -11,6 +11,7 @@
 @inject Confirmations Confirmations
 @inject Prompts Prompts
 @inject IServerLink Server
+@inject PrintPreviews Previews
 @inject SignInState SignIn
 
 @{
@@ -59,6 +60,7 @@
     </div>
 </div>
 
+<PrintDialog />
 <NoticeHost />
 <ConfirmationHost />
 <PromptHost />
@@ -143,6 +145,7 @@
         if (_locked)
         {
             Window.ClosePrintDialog();
+            Previews.Close();
             Confirmations.Dismiss();
             Prompts.Answer(null);
         }

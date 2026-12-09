@@ -1,5 +1,6 @@
 @inherits FormBase<CountSheetForm>
 @using TinapayanMMS.Domain.Enums
+@inject PrintPreviews Previews
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -10,6 +11,7 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
                 @if (State!.IsEditable)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps the lines, and the counts typed so far." />
@@ -131,4 +133,9 @@
 @code {
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+}
+
+@code {
+    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

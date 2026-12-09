@@ -1,0 +1,206 @@
+using System.Globalization;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Presentation.Purchasing;
+using TinapayanMMS.Presentation.Receiving;
+using TinapayanMMS.Presentation.Requisitions;
+using TinapayanMMS.Presentation.Returns;
+using TinapayanMMS.Presentation.StockControl;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+
+namespace TinapayanMMS.Presentation.Printing;
+
+/// <summary>
+/// Each form's slip, as the form shows it now, unsaved edits included: its particulars, its lines (blank ones left out)
+/// and lines to sign. A form with no number yet prints marked as a draft.
+/// </summary>
+public static class FormPrintouts
+{
+    private const string DraftNote = "A draft: it has no number yet.";
+
+    public static Printout Of(PurchaseOrderForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        var lines = form.Lines.Where(l => l.Item is not null).ToList();
+        return Form(
+            $"Purchase Order {form.Number}", form.Number, printedAt,
+            [
+                new("Supplier", form.Supplier?.Name ?? ""), new("Ordered", Day(form.OrderedOnValue)), new("Expected", Day(form.ExpectedOn)),
+                new("Step", form.StatusText), new("Raised by", form.RaisedText ?? ""), new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
+            ],
+            new PrintedTable(
+                null,
+                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true), new("Amount", IsNumber: true)],
+                [.. lines.Select(l => Row(l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), Money(l.Amount)))])
+            {
+                Total = ["Total", "", "", "", Money(form.Total)],
+            },
+            ["Prepared by", "Approved by"]);
+    }
+
+    public static Printout Of(ReceiptForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return Form(
+            $"Receiving Report {form.Number}", form.Number, printedAt,
+            [
+                new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(form.ReceivedOnValue)), new("Purchase order", form.OrderNumber ?? ""),
+                new("Reference", form.Reference), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks),
+            ],
+            new PrintedTable(
+                null,
+                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true), new("Accepted")],
+                [.. form.Lines.Where(l => l.Item is not null).Select(l => Row(
+                    l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.LotNumber, Day(l.ExpiryDate), Place(l.Location?.Name, l.Sublocation),
+                    Quantity(l.Temperature), l.IsRejected ? $"No: {l.RejectReason}" : "Yes"))]),
+            ["Received by", "Checked by"]);
+    }
+
+    public static Printout Of(SupplierReturnForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return Form(
+            $"Return to Supplier {form.Number}", form.Number, printedAt,
+            [new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Why", form.Reason), new("Posted", form.PostedText ?? "")],
+            LotTable(form.Lines.Where(l => l.Item is not null).Select(l => (l.Item!, l.Lot, l.Quantity)), form.Choices.Units),
+            ["Released by", "Received for the supplier by"]);
+    }
+
+    public static Printout Of(RequisitionForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        var lines = form.Lines.Where(l => l.Item is not null).ToList();
+        List<PrintedColumn> columns = [new("Item"), new("Asked", IsNumber: true)];
+        if (form.ShowsApproved)
+        {
+            columns.Add(new("Approved", IsNumber: true));
+        }
+
+        columns.AddRange([new("Unit"), new("Released", IsNumber: true)]);
+        return Form(
+            $"Material Requisition {form.Number}", form.Number, printedAt,
+            [
+                new("Job order", form.JobOrder), new("Asked", Day(form.RequestedOnValue)), new("Needed", Day(form.NeededOnValue)),
+                new("Issued from", form.IssueFrom?.Name ?? ""), new("Step", form.StatusText), new("Requested by", form.RaisedText ?? ""),
+                new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
+            ],
+            new PrintedTable(
+                null,
+                columns,
+                [.. lines.Select(l => (IReadOnlyList<string>)
+                [
+                    l.Item!.Name, Quantity(l.Quantity), .. form.ShowsApproved ? [Quantity(l.ApprovedQuantity)] : Array.Empty<string>(),
+                    l.Unit?.Abbreviation ?? "", Quantity(l.Released),
+                ])]),
+            ["Requested by", "Approved by", "Received by"]);
+    }
+
+    public static Printout Of(StoresReturnForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return Form(
+            $"Return to Stores {form.Number}", form.Number, printedAt,
+            [new("Job order", form.JobOrder ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
+            new PrintedTable(
+                null,
+                [new("Released on"), new("Item"), new("Lot"), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
+                [.. form.Lines.Where(l => l.Released is not null).Select(l =>
+                {
+                    var item = form.Choices.Items.FirstOrDefault(i => i.Id == l.Released!.ItemId);
+                    return Row(
+                        l.Released!.ReleaseNumber, item?.Name, l.Released.LotNumber, Place(l.Released.Location, l.Released.Sublocation), Quantity(l.Quantity),
+                        UnitOf(item, form.Choices.Units));
+                })]),
+            ["Returned by", "Received by"]);
+    }
+
+    public static Printout Of(StockAdjustmentForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        var lines = form.Lines.Where(l => l.Item is not null).ToList();
+        var units = form.Choices.Units;
+        var table = form.IsWastage
+            ? new PrintedTable(
+                null,
+                [new("Item"), new("Lot"), new("Place"), new("Wasted", IsNumber: true), new("Unit"), new("Why")],
+                [.. lines.Select(l => Row(l.Item!.Name, l.Lot?.LotNumber, LotPlace(l.Lot), Quantity(l.Wasted), UnitOf(l.Item, units), l.Reason?.ToString()))])
+            : new PrintedTable(
+                null,
+                [new("Item"), new("Lot"), new("Place"), new("On Hand", IsNumber: true), new("Difference", IsNumber: true), new("New Qty", IsNumber: true), new("Unit")],
+                [.. lines.Select(l => Row(
+                    l.Item!.Name, l.Lot?.LotNumber ?? $"{l.LotNumber} (new)", l.Lot is { } lot ? LotPlace(lot) : Place(l.Location?.Name, l.Sublocation),
+                    Quantity(l.OnHand), Quantity(l.Change), Quantity(l.After), UnitOf(l.Item, units)))]);
+        return Form(
+            $"{(form.IsWastage ? "Wastage Report" : "Stock Adjustment")} {form.Number}", form.Number, printedAt,
+            [
+                new(form.IsWastage ? "Wasted" : "Adjusted", Day(form.AdjustedOnValue)), new("Step", form.StatusText), new("Raised by", form.RaisedText ?? ""),
+                new("Decided", form.DecidedText ?? ""), new("Remarks", form.Remarks),
+            ],
+            table,
+            ["Prepared by", "Approved by"]);
+    }
+
+    /// <summary>A count sheet; <paramref name="blind"/> leaves out what the system holds, so the counters count without it.</summary>
+    public static Printout Of(CountSheetForm form, bool blind, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        List<PrintedColumn> columns = [new("Item"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place")];
+        if (!blind)
+        {
+            columns.Add(new("Expected", IsNumber: true));
+        }
+
+        columns.AddRange([new("Counted", IsNumber: true), .. blind ? Array.Empty<PrintedColumn>() : [new("Difference", IsNumber: true)], new("Unit")]);
+        return Form(
+            $"Count Sheet {form.Number}{(blind ? " (blind)" : "")}", form.Number, printedAt,
+            [new("Counted", Day(form.CountedOnValue)), new("Step", form.StatusText), new("Started", form.StartedText ?? ""), new("Completed", form.CompletedText ?? "")],
+            new PrintedTable(
+                null,
+                columns,
+                [.. form.Lines.Select(l => (IReadOnlyList<string>)
+                [
+                    l.Item?.Name ?? "", l.Lot.LotNumber, Day(l.Lot.ExpiryDate), LotPlace(l.Lot),
+                    .. blind ? [""] : new[] { Quantity(l.Snapshot), Quantity(l.Counted), Quantity(l.Difference) },
+                    UnitOf(l.Item, form.Choices.Units),
+                ])]),
+            ["Counted by", "Checked by"]);
+    }
+
+    public static Printout Of(StockTransferForm form, DateTime printedAt)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return Form(
+            $"Stock Transfer {form.Number}", form.Number, printedAt,
+            [new("Transferred", Day(form.TransferredOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
+            new PrintedTable(
+                null,
+                [new("Item"), new("Lot"), new("From"), new("To"), new("Quantity", IsNumber: true), new("Unit")],
+                [.. form.Lines.Where(l => l.Item is not null).Select(l => Row(
+                    l.Item!.Name, l.Lot?.LotNumber, LotPlace(l.Lot), Place(l.To?.Name, l.ToSublocation), Quantity(l.Quantity), UnitOf(l.Item, form.Choices.Units)))]),
+            ["Released by", "Received by"]);
+    }
+
+    private static Printout Form(string title, string? number, DateTime printedAt, IReadOnlyList<PrintedField> fields, PrintedTable table, IReadOnlyList<string> signatures) =>
+        new(title.TrimEnd(), [], [.. fields.Where(f => f.Value.Length > 0)], [table], signatures, printedAt) { DraftNote = number is null ? DraftNote : null };
+
+    private static IReadOnlyList<string> Row(params string?[] cells) => [.. cells.Select(c => c ?? "")];
+
+    private static PrintedTable LotTable(IEnumerable<(ReceivingItemChoice Item, LotAtPlace? Lot, decimal? Quantity)> lines, IReadOnlyList<UnitOfMeasureDetail> units) => new(
+        null,
+        [new("Item"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
+        [.. lines.Select(l => Row(l.Item.Name, l.Lot?.LotNumber, Day(l.Lot?.ExpiryDate), LotPlace(l.Lot), Quantity(l.Quantity), UnitOf(l.Item, units)))]);
+
+    private static string UnitOf(ReceivingItemChoice? item, IReadOnlyList<UnitOfMeasureDetail> units) =>
+        item is null ? "" : units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? "";
+
+    private static string LotPlace(LotAtPlace? lot) => lot is null ? "" : Place(lot.Location, lot.Sublocation);
+
+    private static string Place(string? location, string? sublocation) =>
+        location is null ? "" : string.IsNullOrEmpty(sublocation) ? location : $"{location}/{sublocation}";
+
+    private static string Day(DateOnly? day) => day?.ToString("MMM d, yyyy", CultureInfo.CurrentCulture) ?? "";
+
+    private static string Quantity(decimal? value) => value?.ToString("#,0.####", CultureInfo.CurrentCulture) ?? "";
+
+    private static string Money(decimal? value) => value?.ToString("N2", CultureInfo.CurrentCulture) ?? "";
+}

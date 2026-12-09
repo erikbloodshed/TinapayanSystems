@@ -18,7 +18,7 @@ namespace TinapayanMMS.Presentation.Receiving;
 /// in the item's purchasing unit, at its default place, its expiry suggested from its shelf life. Save keeps a draft; Post
 /// numbers it and brings its accepted lines into stock, after which it only shows (docs/adr/0024).
 /// </summary>
-public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class ReceiptForm : RecordScreenState<ReceiptFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     public const string PostQuestion = "Post this receipt? Its accepted lines come into stock, and it can't be changed after.";
 

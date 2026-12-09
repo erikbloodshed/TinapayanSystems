@@ -67,7 +67,7 @@ public sealed record RequisitionFormSnapshot(
 /// was asked, or rejected with why, by someone with the Approve right who didn't raise it; an approved one is closed short
 /// or cancelled (docs/adr/0024). Releasing it is Phase 9's.
 /// </summary>
-public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [

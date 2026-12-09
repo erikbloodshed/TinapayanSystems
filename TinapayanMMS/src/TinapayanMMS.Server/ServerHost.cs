@@ -66,6 +66,7 @@ public static class ServerHost
             json.SerializerOptions.TypeInfoResolverChain.Insert(4, StockControlWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(5, ReportsWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(6, DataWireJson.Default);
+            json.SerializerOptions.TypeInfoResolverChain.Insert(7, FindWireJson.Default);
         });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);

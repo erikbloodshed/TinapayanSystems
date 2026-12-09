@@ -1,5 +1,6 @@
 @inherits FormBase<RequisitionForm>
 @inject Prompts Prompts
+@inject PrintPreviews Previews
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -11,6 +12,7 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
                 @if (State!.CanEditLines)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as it's typed." />
@@ -154,4 +156,9 @@
         base.OnInitialized();
         AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
     }
+}
+
+@code {
+    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

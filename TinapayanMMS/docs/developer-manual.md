@@ -45,6 +45,23 @@ While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test proje
 `pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. GitHub CI
 (`.github/workflows/build.yml`) builds with warnings as errors and runs the whole suite on every push to `main`.
 
+**Before an install**, `pwsh -File scripts/Test-Window.ps1` checks the window, which CI can't: it runs MMS Server on a
+scratch database (`tinapayanmms_window`), seeds it over the API, starts the Debug app signed in through the
+run-tinapayanmms driver, runs the driver's smoke pass, checks the close question (Close asks about an unsaved item, and
+No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy (a trial
+install), which starts at the sign-in panel.
+
+**The MSI** (`installer/`, WiX 5, not in the slnx): `pwsh -File scripts/Build-Installer.ps1` publishes the app and MMS
+Server (Release) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`. Its **Client** feature is the
+app, with a Server page whose address and fingerprint go into `installation.ini` beside the app (`[Server] Address=`,
+`Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; they're remembered in
+`HKLM\Software\TinapayanMMS` for the next update. Its **Server** feature (off unless ticked) is MMS Server as the service
+`TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rule on 5292), checking for the ASP.NET
+Core Runtime and PostgreSQL 19; `Setup-Server.ps1` then gives it its role, settings and certificate. The upgrade code is
+`DA828E82-35A7-4A48-B7F7-9ED54684B7B9`, for good. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs
+a per-user copy from source and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores
+the newest Before update backup over the database (the updated one kept aside) and, with `-Msi`, installs the older MSI.
+
 ## 4. The solution
 
 | Project | What it holds |
@@ -126,6 +143,13 @@ address.
 MMS Server parses them (`CsvFormat`, TinapayanHub's) and imports items and suppliers through `IItemEditor` and
 `ISupplierEditor`, so their rules hold. Opening stock (`OpeningStock`) is posted as one adjustment of Opening movements,
 the administrator's import its own approval, and only once every line reads right.
+
+**Find** (`IQuickFindQueries`, over `IFindReads`) reads every item, supplier and numbered form the user may view, each
+with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
+Presentation (`FormPrintouts`, one per form, from the form as it shows; `GridPrints` for a report's grid as it's shown)
+as a `Printout`, which `PrintDocument` lays out on A4 and app.js breaks into pages; `PrintPreviews` opens the Print
+dialog, and `FormPrints` says what a form offers, for its Print button and the Vim keys' `:print`. A record view passes
+`:revert` and `:print` to the form it shows (`IRevertScreen`, `IShownForm`).
 
 **Two record views may share a state class**: Wastage and Adjustments are `WastageState` and `AdjustmentsState`, each a
 `StockAdjustmentsState` for its `AdjustmentKind`, with the services they share in one `StockAdjustmentServices` record

@@ -3,6 +3,7 @@
 @inject TinapayanMMS.ApplicationCore.Interfaces.IViewStateStore ViewState
 @inject IFileDialogs Dialogs
 @inject NavigationManager Navigation
+@inject PrintPreviews Previews
 
 <PageTitle>Reports · TinapayanMMS</PageTitle>
 
@@ -252,7 +253,47 @@
         @<div class="button-row report-buttons">
             <ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Tooltip="Saves this table to Excel as shown: its order and filters." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: false))" />
             <ActionButton Icon="AppIcon.Download" Label="CSV" Tooltip="Saves this table as a CSV file, as shown." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: true))" />
+            <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(title)" />
         </div>;
+
+    // Print: the table titled, as it's shown, with what it's for under its title. A grid that can't be read says so.
+    private async Task PrintAsync(string title)
+    {
+        var day = (DateOnly d) => d.ToString(DateField.Format, System.Globalization.CultureInfo.CurrentCulture);
+        IReadOnlyList<string> lines = title switch
+        {
+            ReportsState.StockOnHandTitle => [$"As of the end of {day(State!.AsOf)}"],
+            ReportsState.StockCardTitle => [$"{CardItem?.Name} {CardItem?.Code}, {day(State!.CardFrom)} to {day(State!.CardTo)}", State!.CardSummary],
+            ReportsState.ConsumptionTitle => [$"{day(State!.ConsumptionFrom)} to {day(State!.ConsumptionTo)}"],
+            _ => [],
+        };
+        try
+        {
+            var printout = title switch
+            {
+                ReportsState.StockOnHandTitle when _stockOnHand is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                ReportsState.StockCardTitle when _stockCard is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                ReportsState.ConsumptionTitle when _consumption is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                ReportsState.LowStockTitle when _lowStock is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                ReportsState.ExpiringTitle when _expiring is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                ReportsState.OrderStatusTitle when _orderStatus is { } grid => await GridPrints.PrintoutAsync(grid, title, lines, DateTime.Now),
+                _ => null,
+            };
+            if (printout is not null)
+            {
+                Previews.Show(printout);
+            }
+        }
+        catch (Exception exception)
+        {
+            PrintLogger.Warning(exception, "Printing the {Report} report failed", title);
+            PrintNotices.ShowError($"{title} couldn't be printed: {exception.Message}");
+        }
+    }
+
+    [Inject] private Serilog.ILogger PrintLogger { get; set; } = null!;
+
+    [Inject] private Notices PrintNotices { get; set; } = null!;
 
     protected override void OnInitialized()
     {

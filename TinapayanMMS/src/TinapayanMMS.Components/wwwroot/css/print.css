@@ -568,3 +568,44 @@
         width: auto;
     }
 }
+
+/* A form's particulars, two to a row under its title, and the lines to sign at its foot. */
+.print-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 24px;
+    margin: 0 0 10px;
+}
+
+.print-fields > div {
+    display: flex;
+    gap: 8px;
+}
+
+.print-fields dt {
+    min-width: 30mm;
+    color: #5c5f77;
+}
+
+.print-fields dd {
+    margin: 0;
+}
+
+.print-signatures {
+    display: flex;
+    gap: 12mm;
+    margin-top: 14mm;
+}
+
+.print-signatures > div {
+    flex: 1;
+    font-size: calc(9pt * var(--type-scale, 1));
+    color: #5c5f77;
+}
+
+.print-signature-line {
+    display: block;
+    border-bottom: 1px solid #4c4f69;
+    height: 10mm;
+    margin-bottom: 2px;
+}

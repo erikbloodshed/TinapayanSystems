@@ -130,7 +130,7 @@ public sealed record StockAdjustmentFormSnapshot(int EditingId, DateOnly Adjuste
 /// straight into a table. Save keeps a draft; Submit numbers it (WR or ADJ) and asks for approval; someone else with Stock
 /// Control's Approve right approves it, which posts it, or declines it with why. It only shows after (docs/adr/0024).
 /// </summary>
-public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private readonly StockAdjustmentsState _view;
     private readonly IStockAdjustmentQueries _queries;

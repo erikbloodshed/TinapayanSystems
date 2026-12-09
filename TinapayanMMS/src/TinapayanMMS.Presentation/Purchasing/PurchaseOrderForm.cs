@@ -22,7 +22,7 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
 /// one closed short; one nothing has come against cancelled. A reason is asked for (AskReason) where a step needs one.
 /// </summary>
-public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IDisposable
+public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [

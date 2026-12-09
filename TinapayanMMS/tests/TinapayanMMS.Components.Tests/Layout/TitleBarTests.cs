@@ -22,7 +22,7 @@ public class TitleBarTests
 
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — MATERIALS MANAGEMENT");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
-            "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
+            "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
     }
 
     [Test]

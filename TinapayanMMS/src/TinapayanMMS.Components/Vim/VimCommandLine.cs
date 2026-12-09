@@ -9,8 +9,10 @@ public enum VimCommandKind
     New,
     Delete,
     Open,
+    Revert,
     Screen,
     Settings,
+    Print,
     Help,
 }
 
@@ -43,6 +45,8 @@ public static class VimCommandLine
         new("new", 3, VimCommandKind.New, default, false, ":new", "Start a new one"),
         new("delete", 3, VimCommandKind.Delete, default, false, ":delete", "Delete the one open, asking first"),
         new("edit", 1, VimCommandKind.Open, default, true, ":e name", "Open the one whose name matches, from the screen's list"),
+        new("revert", 3, VimCommandKind.Revert, default, false, ":revert", "Throw away the changes since the last Save"),
+        new("print", 3, VimCommandKind.Print, default, false, ":print", "Print the form open"),
         new("items", 2, VimCommandKind.Screen, AppScreen.Items, false, ":items", "Items"),
         new("suppliers", 3, VimCommandKind.Screen, AppScreen.Suppliers, false, ":suppliers", "Suppliers"),
         new("purchases", 2, VimCommandKind.Screen, AppScreen.PurchaseOrders, false, ":purchases", "Purchase Orders"),
