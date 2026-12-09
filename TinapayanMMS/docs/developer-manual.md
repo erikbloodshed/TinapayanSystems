@@ -182,7 +182,12 @@ change), its client from `LookupTableClient<TItem>`, its endpoints come from `Ma
 `LookupTableState<TRow, TItem>` with a `LookupTableRow<TItem>`, and its tab is a `LookupTable` with the columns. Its
 records are small ones of UseCases' own, not the entities. One a form names is checked before it's deleted, so the
 refusal names it: `ListRepository.IsReferencedAsync` finds every table with a Restrict foreign key to it in the model
-(the locations' and the departments' `IsUsedAsync`).
+(the locations' and the departments' `IsUsedAsync`). A form's picker of such a list that adds a name typed into it (an
+item's Category, a requisition's Department) is a `PickField` bound to a `CategoryPicker<T>` (Presentation/Shared,
+TinapayanRMS's): its `Begin`, `Pick` and `CommitAsync` on the picker's `OnArrive`, `ValueChanged` and `OnLeave`, what's
+typed kept by the form from `OnTyped`, and the form's `Interaction<string, string?>` answered by the page with a text
+prompt. The view adds the entry through the list's editor and reads itself again (`AddCategoryAsync`,
+`AddDepartmentAsync`).
 
 ## 6. Conventions
 

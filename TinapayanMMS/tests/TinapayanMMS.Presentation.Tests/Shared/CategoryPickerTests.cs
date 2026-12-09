@@ -4,7 +4,7 @@ using TinapayanMMS.Presentation.Shared;
 namespace TinapayanMMS.Presentation.Tests.Shared;
 
 /// <summary>
-/// The Category pickers (and a price's Supplier cell) as the window drives them: each test is the order the events reached
+/// The Category and Department pickers as the window drives them: each test is the order the events reached
 /// PickField in the window, measured on 2026-12-03. The combo box answers "no pick" to a name it doesn't list (on Tab),
 /// after Escape (as the box is left) and to a box rubbed out (before its empty text arrives), so only the picker's leaving
 /// tells them apart: PickField then says what the box holds, and CommitAsync settles it.
@@ -77,6 +77,21 @@ public class CategoryPickerTests
     }
 
     [Test]
+    public async Task A_picker_that_cant_be_empty_rubbed_out_and_left_keeps_its_category()
+    {
+        var form = new Form("Breads", allowEmpty: false);
+        form.Picker.Begin();
+
+        form.Picker.Pick(null);
+        form.Text = "";
+        await form.Picker.CommitAsync();
+
+        form.Asked.Should().BeEmpty();
+        (form.Category, form.Text).Should().Be(("Breads", "Breads"), "a requisition always names a department");
+        form.Changes.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task A_category_picked_from_the_list_is_the_forms_at_once_and_leaving_settles_nothing_more()
     {
         var form = new Form("Breads");
@@ -109,7 +124,7 @@ public class CategoryPickerTests
     /// <summary>A form's side of the picker: its category, the text typed, and the prompt, answered with <see cref="Answer"/>.</summary>
     private sealed class Form
     {
-        public Form(string? category)
+        public Form(string? category, bool allowEmpty = true)
         {
             Category = category;
             Picker = new CategoryPicker<string>(
@@ -140,7 +155,8 @@ public class CategoryPickerTests
                 },
                 action => action(),
                 _ => { },
-                exception => throw exception);
+                exception => throw exception,
+                allowEmpty);
         }
 
         public CategoryPicker<string> Picker { get; }

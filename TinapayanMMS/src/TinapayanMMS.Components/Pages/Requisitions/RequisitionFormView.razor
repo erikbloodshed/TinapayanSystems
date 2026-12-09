@@ -75,9 +75,10 @@
 
         <div class="header-fields">
             <label class="form-label" for="mrs-department">Department</label>
-            <PickField TItem="DepartmentDetail" ID="mrs-department" Items="State!.Departments" Value="State!.Department" ValueChanged="v => State!.Department = v"
+            <PickField TItem="DepartmentDetail" ID="mrs-department" Items="State!.Departments" Value="State!.Department" ValueChanged="State!.DepartmentPicker.Pick"
                        TextOf="d => d.Name" Disabled="!State!.CanEditLines" CssClass="field-narrow-pick"
-                       Tooltip="The department asking for it: production, the store, the kitchen (Settings → Departments)" />
+                       OnArrive="State!.DepartmentPicker.Begin" OnTyped="t => State!.DepartmentSearchText = t" OnLeave="State!.DepartmentPicker.CommitAsync"
+                       Tooltip="The department asking for it: production, the store, the kitchen. Type a new one's name to add it." />
 
             <label class="form-label" for="mrs-requested">Asked</label>
             <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines" />
@@ -157,6 +158,10 @@
     {
         base.OnInitialized();
         AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
+
+        // A name typed into the Department picker that isn't a department yet: asks whether to add it, starting with the name.
+        AddSubscription(State!.PromptForNewDepartment.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Department", "Name", interaction.Input, $"“{interaction.Input}” isn't a department yet. Add it?")))));
     }
 }
 

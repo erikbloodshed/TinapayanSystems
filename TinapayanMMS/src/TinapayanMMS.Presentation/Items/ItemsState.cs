@@ -19,6 +19,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     private readonly IItemQueries _queries;
     private readonly IItemEditor _editor;
     private readonly IStockQueries _stock;
+    private readonly ICategoryEditor _categoryEditor;
     private readonly ILogger _logger;
 
     public ItemsState(IItemQueries queries, IItemEditor editor, ICategoryEditor categoryEditor, IStockQueries stock, IViewStateStore viewStateStore, ILogger logger)
@@ -27,6 +28,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         _queries = queries;
         _editor = editor;
         _stock = stock;
+        _categoryEditor = categoryEditor;
         _logger = logger;
         List = new ItemsList(this, editor, categoryEditor, viewStateStore);
 
@@ -132,6 +134,17 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     int? IItemsListHost.EditingCategoryId => Form?.Category?.Id;
 
     Task IItemsListHost.LoadAsync() => LoadCommand.ExecuteAsync();
+
+    /// <summary>
+    /// Adds a category of that name (Settings' Edit right), as a form's Category picker offers to, and reads the view again,
+    /// so it lists it: the category, or null if it isn't there after all.
+    /// </summary>
+    internal async Task<Choice?> AddCategoryAsync(string name)
+    {
+        await _categoryEditor.SaveAsync(new([new CategoryDetail(0, name, null)], [], []), CancellationToken.None);
+        await LoadCommand.ExecuteAsync();
+        return Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
 
     void IItemsListHost.Pick(ItemSummary item) => OpenFromList(item);
 

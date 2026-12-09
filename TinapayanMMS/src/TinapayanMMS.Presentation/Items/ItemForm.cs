@@ -32,6 +32,10 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         _editor = editor;
         _stock = stock;
         NewSupplierRow = () => Watched(new CatalogRow());
+        CategoryPicker = new CategoryPicker<Choice>(
+            () => Category, category => AsUndoStep(() => Category = category), () => Choices.Categories, c => c.Name,
+            () => CategorySearchText, text => CategorySearchText = text, async typed => await PromptForNewCategory.Handle(typed),
+            _view.AddCategoryAsync, RunSafelyAsync, message => SuccessMessage = message, ex => ShowFailure(ex));
 
         // Save offers itself as soon as the form holds something the saved item doesn't: measured on every change.
         PropertyChanged += (_, e) =>
@@ -165,6 +169,15 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             }
         }
     }
+
+    /// <summary>The Category picker: a name typed that isn't a category yet is offered as a new one.</summary>
+    public CategoryPicker<Choice> CategoryPicker { get; }
+
+    /// <summary>What's typed into the Category picker, which it settles as it's left (CategoryPicker).</summary>
+    public string CategorySearchText { get; set; } = string.Empty;
+
+    /// <summary>Asks whether to add a category of the name typed, starting with it: the name to add, or null if cancelled.</summary>
+    public Interaction<string, string?> PromptForNewCategory { get; } = new();
 
     private UnitOfMeasureDetail? _standardUnit;
 

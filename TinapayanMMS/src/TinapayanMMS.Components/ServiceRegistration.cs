@@ -60,6 +60,7 @@ public static class ServiceRegistration
         services.AddScoped<ReceivingState>();
         services.AddScoped<SupplierReturnsState>();
         services.AddScoped<PurchaseOrdersState>();
+        services.AddScoped<Requisitioning>();
         services.AddScoped<Releasing>();
         services.AddScoped<RequisitionsState>();
         services.AddScoped<StoresReturnsState>();

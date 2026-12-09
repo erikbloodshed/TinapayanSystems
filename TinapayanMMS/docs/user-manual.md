@@ -89,7 +89,8 @@ The places stock is kept, each with its **Sublocations** (a shelf, a bin), a com
 ### Departments
 
 The departments that ask the warehouse for stock: Production, Store, Kitchen, Packaging, Utilities, and any other. None
-is there to start with: add yours before the first requisition. Type into the last row to add one, then click **Save**.
+is there to start with: add yours here, or type a new one's name on a requisition. Type into the last row to add one,
+then click **Save**.
 Each needs a name of its own. A requisition names the department asking, and its releases and returns keep it.
 
 - **Remove** and **Save** delete a department no requisition names yet. One that's named can't be deleted, so its
@@ -194,6 +195,8 @@ An item's tab has its **Name**, **Code** and **Category** at the top, under its 
 Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
 
 - **Code**: leave it empty, and the item takes its category's next code (shown greyed in the box).
+- **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
+  right to change Settings), and the item is filed in it. Cancel puts back the category it had.
 - **Details**:
   - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
     Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
@@ -296,7 +299,8 @@ requisition. Click **Requisitions** on the bar down the left. They're listed by 
 **Rejected**, **To Release** (approved, and partly released) and **Done** (released, closed short or cancelled). Search
 by number or by department. Click one to open it, or **+** for a new one.
 
-- **A new requisition**: the **Department** asking for it (from Settings → Departments), the day it's **Asked**, the day
+- **A new requisition**: the **Department** asking for it (from Settings → Departments: type a name that isn't one yet
+  and leave the box to be asked whether to add it, with the right to change Settings), the day it's **Asked**, the day
   it's **Needed**, and where it's issued from (**Issue From**: your own default location to start with, else the
   shop's). Then a line for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say);
   switch to another of its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.

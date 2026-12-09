@@ -69,6 +69,42 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
+    public Task A_department_typed_that_isnt_one_is_offered_and_added_and_one_out_of_use_is_pointed_to() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var requester = w.Requester;
+        using var supervisor = w.Supervisor;
+        using var view = await ViewAsync(requester, w.RequesterUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        var asked = new List<string>();
+        form.PromptForNewDepartment.RegisterHandler(q =>
+        {
+            asked.Add(q.Input);
+            q.SetOutput(q.Input);
+        });
+
+        form.DepartmentPicker.Begin();
+        form.DepartmentSearchText = "Packaging";
+        form.DepartmentPicker.Pick(null);
+        await form.DepartmentPicker.CommitAsync();
+        await form.WhenIdleAsync();
+
+        asked.Should().Equal("Packaging");
+        (form.Department?.Name, form.SuccessMessage, form.ErrorMessage).Should().Be(("Packaging", "Packaging was added.", null));
+        form.Departments.Select(d => d.Name).Should().Equal(["Kitchen", "Packaging", "Production"]);
+
+        form.DepartmentPicker.Begin();
+        form.DepartmentSearchText = "utilities";
+        form.DepartmentPicker.Pick(null);
+        await form.DepartmentPicker.CommitAsync();
+
+        asked.Should().ContainSingle("a department out of use isn't added again");
+        form.Department!.Name.Should().Be("Packaging");
+        form.ErrorMessage.Should().Be("Utilities is out of use. Tick Active on it in Settings → Departments to raise requisitions for it again.");
+    });
+
+    [Test]
     public Task A_rejected_requisition_shows_why_and_is_typed_into_again() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
@@ -152,7 +188,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var current = new CurrentUserState();
         current.Set(user);
         var view = new RequisitionsState(
-            UseCase<IRequisitionQueries>(services), UseCase<IRequisitionEditor>(services), new Releasing(UseCase<IReleaseQueries>(services), UseCase<IReleaseEditor>(services), Logger), current,
+            new Requisitioning(UseCase<IRequisitionQueries>(services), UseCase<IRequisitionEditor>(services), UseCase<IDepartmentEditor>(services)), new Releasing(UseCase<IReleaseQueries>(services), UseCase<IReleaseEditor>(services), Logger), current,
             Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();

@@ -1,4 +1,5 @@
 @inherits FormBase<ItemForm>
+@inject Prompts Prompts
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -53,8 +54,10 @@
                        Placeholder="@(State!.NextCode.Length > 0 ? State.NextCode : null)" Tooltip="Leave it empty for the category's next code" />
 
             <label class="form-label" for="item-category">Category</label>
-            <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="v => State!.Category = v"
-                       TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field" />
+            <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="State!.CategoryPicker.Pick"
+                       TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field"
+                       OnArrive="State!.CategoryPicker.Begin" OnTyped="t => State!.CategorySearchText = t" OnLeave="State!.CategoryPicker.CommitAsync"
+                       Tooltip="Pick a category, or type a new one's name to add it." />
         </div>
     </section>
 
@@ -84,4 +87,13 @@
 
 @code {
     [Parameter] public bool CanEdit { get; set; }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // A name typed into the Category picker that isn't a category yet: asks whether to add it, starting with the name.
+        AddSubscription(State!.PromptForNewCategory.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Category", "Name", interaction.Input, $"“{interaction.Input}” isn't a category yet. Add it?")))));
+    }
 }

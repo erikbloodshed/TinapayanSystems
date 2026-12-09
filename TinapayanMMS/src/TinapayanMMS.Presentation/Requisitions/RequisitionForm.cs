@@ -90,6 +90,10 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         _editor = editor;
         _user = user;
         NewLine = () => Watched(new RequisitionLineRow());
+        DepartmentPicker = new CategoryPicker<DepartmentDetail>(
+            () => Department, department => AsUndoStep(() => Department = department), () => Departments, d => d.Name,
+            () => DepartmentSearchText, text => DepartmentSearchText = text, AskToAddDepartmentAsync, view.AddDepartmentAsync, RunSafelyAsync,
+            message => SuccessMessage = message, ex => ShowFailure(ex), allowEmpty: false);
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle)))
@@ -284,6 +288,27 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
 
     /// <summary>The departments in use, and the requisition's own.</summary>
     public IEnumerable<DepartmentDetail> Departments => Choices.Departments.Where(d => d.IsActive || d.Id == Department?.Id);
+
+    /// <summary>The Department picker: a name typed that isn't a department yet is offered as a new one.</summary>
+    public CategoryPicker<DepartmentDetail> DepartmentPicker { get; }
+
+    /// <summary>What's typed into the Department picker, which it settles as it's left (DepartmentPicker).</summary>
+    public string DepartmentSearchText { get; set; } = string.Empty;
+
+    /// <summary>Asks whether to add a department of the name typed, starting with it: the name to add, or null if cancelled.</summary>
+    public Interaction<string, string?> PromptForNewDepartment { get; } = new();
+
+    // A name typed that isn't a department in use: one out of use isn't added again but pointed to; any other is asked about.
+    private async Task<string?> AskToAddDepartmentAsync(string typed)
+    {
+        if (Choices.Departments.FirstOrDefault(d => !d.IsActive && string.Equals(d.Name, typed, StringComparison.OrdinalIgnoreCase)) is { } retired)
+        {
+            ErrorMessage = $"{retired.Name} is out of use. Tick Active on it in Settings → Departments to raise requisitions for it again.";
+            return null;
+        }
+
+        return await PromptForNewDepartment.Handle(typed);
+    }
 
     private LocationDetail? _issueFrom;
 

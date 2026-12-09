@@ -4,6 +4,7 @@ using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Requisitions;
@@ -22,17 +23,19 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
 
     private readonly IRequisitionQueries _queries;
     private readonly IRequisitionEditor _editor;
+    private readonly Requisitioning _requisitioning;
     private readonly Releasing _releasing;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
     public RequisitionsState(
-        IRequisitionQueries queries, IRequisitionEditor editor, Releasing releasing, CurrentUserState user, TimeProvider clock, ILogger logger)
+        Requisitioning requisitioning, Releasing releasing, CurrentUserState user, TimeProvider clock, ILogger logger)
         : base(logger)
     {
-        _queries = queries;
-        _editor = editor;
+        _queries = requisitioning.Queries;
+        _editor = requisitioning.Editor;
+        _requisitioning = requisitioning;
         _releasing = releasing;
         _user = user;
         _clock = clock;
@@ -63,6 +66,17 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
     protected override Trees.RecordList ViewList => List;
 
     protected override RequisitionForm NewForm() => new(this, _queries, _editor, _user, _logger);
+
+    /// <summary>
+    /// Adds a department of that name (Settings' Edit right), as a form's Department picker offers to, and reads the view
+    /// again, so the forms list it: the department, or null if it isn't there after all.
+    /// </summary>
+    internal async Task<DepartmentDetail?> AddDepartmentAsync(string name)
+    {
+        await _requisitioning.AddDepartmentAsync(name);
+        await LoadCommand.ExecuteAsync();
+        return Choices.Departments.FirstOrDefault(d => string.Equals(d.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>A form's Release panel.</summary>
     internal ReleaseState NewRelease(RequisitionForm form) => _releasing.For(form);

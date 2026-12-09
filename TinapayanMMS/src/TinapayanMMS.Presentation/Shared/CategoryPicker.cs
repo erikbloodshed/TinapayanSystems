@@ -1,15 +1,16 @@
 namespace TinapayanMMS.Presentation.Shared;
 
 /// <summary>
-/// The Category picker of a record's form that takes a name typed into it, on Raw Materials and Products (and, through
-/// BrandPriceSupplierPicker, a price's Supplier cell): once the picker is left, the category of that name, whatever its
-/// case, is picked, and a name that isn't one yet brings up a prompt to add it, so filing a record under a new category
-/// doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back the category the picker had; a name
-/// that turns out to be listed is picked instead; a picker emptied has none. Only a pick from the list takes effect at
+/// The picker of a record's form that takes a name typed into it: an item's Category, and a requisition's Department,
+/// which it treats as a category of its own: once the picker is left, the category of that name, whatever its case, is
+/// picked, and a name that isn't one yet brings up a prompt to add it, so filing an item under a new category, or raising
+/// a requisition for a new department, doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back
+/// the category the picker had; a name that turns out to be listed is picked instead; a picker emptied has none, where it
+/// may (a Category), and keeps its category where it may not (a Department). Only a pick from the list takes effect at
 /// once (<see cref="Pick"/>): the picker's "no pick" comes as much from a name it doesn't list, Escape and a box rubbed
 /// out, so it's settled as the picker is left, from what PickField says it holds then. The screen keeps what the page
-/// binds (its EditingCategory, the text typed and the prompt) and says how a category is added; every change of the pick
-/// is one undo step.
+/// binds (its Category, the text typed and the prompt) and says how a category is added; every change of the pick is one
+/// undo step. TinapayanRMS's.
 /// </summary>
 public sealed class CategoryPicker<TCategory>
     where TCategory : class
@@ -25,6 +26,7 @@ public sealed class CategoryPicker<TCategory>
     private readonly Func<Func<Task>, Task> _runSafely;
     private readonly Action<string> _added;
     private readonly Action<Exception> _showFailure;
+    private readonly bool _allowEmpty;
 
     // The category the picker held when it took the cursor, for a cancelled prompt to put back (Begin).
     private TCategory? _before;
@@ -43,6 +45,7 @@ public sealed class CategoryPicker<TCategory>
     /// <param name="runSafely">The screen's RunSafelyAsync, which the save runs in.</param>
     /// <param name="added">Tells the user a category was added ("Dry Goods was added.").</param>
     /// <param name="showFailure">Shows what went wrong, from the picker, which nothing awaits.</param>
+    /// <param name="allowEmpty">Whether the picker may be left with no category; where it may not, rubbing it out keeps it.</param>
     public CategoryPicker(
         Func<TCategory?> current,
         Action<TCategory?> pick,
@@ -54,7 +57,8 @@ public sealed class CategoryPicker<TCategory>
         Func<string, Task<TCategory?>> addAsync,
         Func<Func<Task>, Task> runSafely,
         Action<string> added,
-        Action<Exception> showFailure)
+        Action<Exception> showFailure,
+        bool allowEmpty = true)
     {
         _current = current;
         _pick = pick;
@@ -67,6 +71,7 @@ public sealed class CategoryPicker<TCategory>
         _runSafely = runSafely;
         _added = added;
         _showFailure = showFailure;
+        _allowEmpty = allowEmpty;
     }
 
     /// <summary>
@@ -98,7 +103,8 @@ public sealed class CategoryPicker<TCategory>
 
     /// <summary>
     /// Settles what the picker was left holding (PickField says, as it's left): the category of the name typed, whatever
-    /// its case, is picked; a name that isn't one yet asks whether to add it; nothing, the picker rubbed out, is no category.
+    /// its case, is picked; a name that isn't one yet asks whether to add it; nothing, the picker rubbed out, is no category
+    /// where the picker may be empty.
     /// The name of the category held leaves it as it is.
     /// </summary>
     public async Task CommitAsync()
@@ -111,7 +117,15 @@ public sealed class CategoryPicker<TCategory>
 
         if (typed.Length == 0)
         {
-            _pick(default);
+            if (_allowEmpty)
+            {
+                _pick(default);
+            }
+            else
+            {
+                _showText(_current() is { } held ? _nameOf(held) : string.Empty);
+            }
+
             return;
         }
 

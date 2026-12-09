@@ -44,6 +44,42 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
+    public Task A_category_typed_that_isnt_one_is_offered_and_added_and_its_folder_shows() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync();
+        using var view = await LoadedAsync(services);
+        var form = view.Form!;
+        var asked = new List<string>();
+        form.PromptForNewCategory.RegisterHandler(q =>
+        {
+            asked.Add(q.Input);
+            q.SetOutput(q.Input);
+        });
+
+        // As the window drives it: the picker takes the cursor, a name it doesn't list is typed, Tab answers no pick, it's left.
+        form.CategoryPicker.Begin();
+        form.CategorySearchText = "Dairy";
+        form.CategoryPicker.Pick(null);
+        await form.CategoryPicker.CommitAsync();
+        await form.WhenIdleAsync();
+
+        asked.Should().Equal("Dairy");
+        (form.Category?.Name, form.SuccessMessage, form.ErrorMessage).Should().Be(("Dairy", "Dairy was added.", null));
+        view.Categories.Select(c => c.Name).Should().Equal(["Dairy", "Flour"]);
+        view.List.ItemTree.Roots.OfType<ItemFolderNode>().Select(f => f.Title).Should().Contain("Dairy");
+
+        // A listed name, whatever its case, is picked without asking; an undo takes the pick back.
+        form.CategoryPicker.Begin();
+        form.CategorySearchText = " flour ";
+        form.CategoryPicker.Pick(null);
+        await form.CategoryPicker.CommitAsync();
+        form.Category!.Name.Should().Be("Flour");
+        asked.Should().ContainSingle();
+        form.TryUndo();
+        form.Category!.Name.Should().Be("Dairy");
+    });
+
+    [Test]
     public Task An_item_picked_opens_in_the_preview_tab_and_one_with_changes_keeps_its_own() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
