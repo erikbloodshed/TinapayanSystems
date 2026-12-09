@@ -139,6 +139,8 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
 
 ### Server (administrators only)
 
+- **Certificate**: the fingerprint of MMS Server's certificate, as this PC trusts it. Each PC shows the server's the
+  first time it connects; trust it there only if it's the same.
 - **Signed In**: who is signed in, on which PC, and when they were last active. **End** signs that window out at its next
   step.
 - **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
@@ -353,11 +355,13 @@ Your administrator installs TinapayanMMS on each PC from its installer (Tinapaya
   and :5292 (https://office-pc:5292). The certificate's fingerprint is optional there: without it, the app shows it the
   first time it connects, for comparing (§2). The app goes in Program Files, with shortcuts in the Start menu and on the
   Desktop for every Windows user. The PC needs the .NET 11 Runtime, which the installer checks for.
-- **On the office PC** (the one with PostgreSQL 19), tick **MMS Server** on the features page too. It's installed as a
-  Windows service that starts with the PC, and Windows Firewall lets the shop's other PCs reach it. After the first
-  install only, run **Setup-Server.ps1** once in an administrator PowerShell (`powershell -ExecutionPolicy Bypass -File
-  "C:\Program Files\TinapayanMMS\Scripts\Setup-Server.ps1"`): it gives the server its database and its certificate, and
-  prints the fingerprint to write down.
+- **On the office PC** (the one with PostgreSQL 19), tick **MMS Server** on the features page too. The next page,
+  **PostgreSQL**, asks for the password of PostgreSQL's **postgres** account, chosen when PostgreSQL was installed. Leave
+  its second box empty unless PostgreSQL already has a **tinapayanmms** account; then type that account's password. The
+  installer sets MMS Server up with them (its account, its certificate, the firewall rule), and it starts as a Windows
+  service with the PC. The passwords aren't kept. A wrong one stops the install, saying which; nothing is left installed,
+  so open it again with the right one. Write down the certificate's fingerprint from the app's **Settings → Server** on
+  this PC: the other PCs compare theirs with it.
 - **An update** is the newer installer, opened the same way: it keeps the server address and the features as they were.
   MMS Server backs the data up before it brings it up to the new version.
 - **If an update goes wrong**, `Undo-Update.ps1` (in the same Scripts folder, on the office PC, as an administrator) puts

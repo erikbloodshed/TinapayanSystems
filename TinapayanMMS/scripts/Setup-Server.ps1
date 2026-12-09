@@ -16,8 +16,8 @@
       4. Opens TCP port 5292 to the local subnet on private networks (a Windows Firewall rule).
       5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account.
 
-    The MSI's Server feature installs the server's files, the service and the firewall rule; run this once after its first
-    install for the rest. What the MSI made is kept.
+    The MSI's Server feature runs it on its first install (-FromInstaller), with the passwords its PostgreSQL page asked
+    for. Run it by hand to set a server up again, or one installed some other way. What's there already is kept.
 
 .PARAMETER ServerExe
     MMS Server's executable. Defaults to the installed one, Program Files\TinapayanMMS\Server\TinapayanMMS.Server.exe.

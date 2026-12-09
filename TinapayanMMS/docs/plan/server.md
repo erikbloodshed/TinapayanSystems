@@ -58,5 +58,6 @@ ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0
 database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the
 installed `server.json`), the certificate and its fingerprint, the firewall rule for port 5292 on the local
 subnet, and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
-service and the firewall rule; Setup-Server.ps1, run once after its first install, gives the service the rest (the role,
-its password file, `server.json` and the certificate), keeping the service the MSI made.
+service and the firewall rule, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
+the passwords its PostgreSQL page asked for, so the server is running when the install ends. Run by hand, the script does
+the same, asking for what it needs.
