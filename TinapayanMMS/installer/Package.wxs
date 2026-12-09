@@ -54,7 +54,7 @@
         <Control Id="FingerprintLabel" Type="Text" X="20" Y="140" Width="330" Height="15" Text="&amp;Certificate fingerprint (optional):" />
         <Control Id="FingerprintEdit" Type="Edit" X="20" Y="156" Width="320" Height="18" Property="SERVERFINGERPRINT" Text="{100}" />
         <Control Id="FingerprintHint" Type="Text" X="20" Y="180" Width="330" Height="45" NoPrefix="yes"
-                 Text="It's in the app's Settings → Server on the server's PC. Left blank, the app shows the fingerprint the first time it connects, for an administrator to compare before it's trusted." />
+                 Text="It's in the app's Settings, on its Server tab, on the server's PC. Left blank, the app shows the fingerprint the first time it connects, for an administrator to compare before it's trusted." />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="WelcomeDlg" />
         </Control>

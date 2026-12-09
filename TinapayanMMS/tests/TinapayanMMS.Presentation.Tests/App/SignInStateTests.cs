@@ -133,6 +133,8 @@ public class SignInStateTests
 
         public string ServerName => "office-pc";
 
+        public string? TrustedFingerprint => Trusted;
+
         public event Action? SessionEnded;
 
         public void Trust(string fingerprint)
