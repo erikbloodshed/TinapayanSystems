@@ -1474,6 +1474,18 @@ input.e-input {
     color: var(--muted-foreground);
 }
 
+/* A numbered form in its list keeps its whole number; its caption (when, who, what for) gives way instead. */
+.tree-row:has(.form-caption) .tree-title {
+    flex-shrink: 0;
+}
+
+.form-caption {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .inactive-row .tree-title {
     color: var(--muted-foreground);
 }

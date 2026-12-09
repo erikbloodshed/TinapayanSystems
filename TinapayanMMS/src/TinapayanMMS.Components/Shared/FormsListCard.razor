@@ -9,7 +9,7 @@
     <div class="list-heading">
         <h2 class="section-header">@Title</h2>
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <TextField @bind-Value="List.SearchText" Placeholder="Search by number, date or who" CssClass="list-search" />
+            <TextField @bind-Value="List.SearchText" Placeholder="@SearchHint" CssClass="list-search" />
         </CascadingValue>
     </div>
 
@@ -47,6 +47,9 @@
 
     [Parameter] public bool CanEdit { get; set; }
 
+    /// <summary>The search box's hint: what a form's number and caption can be searched by.</summary>
+    [Parameter] public string SearchHint { get; set; } = "Search by number, date or who";
+
     /// <summary>A screen's own buttons, after New: Purchase Orders' Reorder Stock, Receiving's Returns to Supplier.</summary>
     [Parameter] public RenderFragment? Toolbar { get; set; }
 
@@ -58,6 +61,6 @@
     };
 
     private static RenderFragment? CaptionOf(FormTreeNode node) => node is FormLeafNode leaf
-        ? @<span class="tree-code">@leaf.Entry.Caption</span>
+        ? @<span class="tree-code form-caption">@leaf.Entry.Caption</span>
         : null;
 }

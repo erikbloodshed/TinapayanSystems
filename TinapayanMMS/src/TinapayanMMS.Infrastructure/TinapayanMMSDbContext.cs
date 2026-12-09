@@ -57,6 +57,8 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
 
+    public DbSet<Requisition> Requisitions => Set<Requisition>();
+
     /// <summary>Now, local time, at the microsecond PostgreSQL keeps, so a stamp read back equals the one written.</summary>
     public DateTime LocalNow() => ToStoredPrecision(Clock.GetLocalNow().DateTime);
 

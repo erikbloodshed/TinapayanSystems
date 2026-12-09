@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209010300_AddPurchasing";
+    public override string LastMigrationId => "20261209011700_AddRequisitions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -630,6 +630,172 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("receipt_lines", t =>
                     {
                         t.HasCheckConstraint("CK_ReceiptLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Requisition", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime?>("ApprovedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("approved_at");
+
+                b.Property<int?>("ApprovedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("approved_by_user_id");
+
+                b.Property<int>("CreatedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("created_by_user_id");
+
+                b.Property<int>("IssueFromLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("issue_from_location_id");
+
+                b.Property<string>("JobOrder")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("job_order")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("NeededOn")
+                    .HasColumnType("date")
+                    .HasColumnName("needed_on");
+
+                b.Property<string>("Number")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("RequestedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("requested_on");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_requisitions");
+
+                b.HasIndex("ApprovedByUserId")
+                    .HasDatabaseName("ix_requisitions_approved_by_user_id");
+
+                b.HasIndex("CreatedByUserId")
+                    .HasDatabaseName("ix_requisitions_created_by_user_id");
+
+                b.HasIndex("IssueFromLocationId")
+                    .HasDatabaseName("ix_requisitions_issue_from_location_id");
+
+                b.HasIndex("JobOrder")
+                    .HasDatabaseName("ix_requisitions_job_order");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_requisitions_number");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("ix_requisitions_status");
+
+                b.ToTable("requisitions");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.RequisitionLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal?>("ApprovedQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("approved_quantity");
+
+                b.Property<decimal?>("ApprovedStandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("approved_standard_quantity");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<decimal>("ReleasedStandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("released_standard_quantity");
+
+                b.Property<int>("RequisitionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("requisition_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("StandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("standard_quantity");
+
+                b.Property<int>("UnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
+                b.Property<decimal>("UomFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("uom_factor");
+
+                b.HasKey("Id")
+                    .HasName("pk_requisition_lines");
+
+                b.HasIndex("ItemId")
+                    .HasDatabaseName("ix_requisition_lines_item_id");
+
+                b.HasIndex("RequisitionId")
+                    .HasDatabaseName("ix_requisition_lines_requisition_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_requisition_lines_unit_id");
+
+                b.ToTable("requisition_lines", t =>
+                    {
+                        t.HasCheckConstraint("CK_RequisitionLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0 AND (approved_quantity IS NULL OR (approved_quantity >= 0 AND approved_quantity <= quantity))");
                     });
             });
 
@@ -1587,6 +1753,53 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_receipt_lines_units_of_measure_unit_id");
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Requisition", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("ApprovedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_requisitions_users_approved_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisitions_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("IssueFromLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisitions_locations_issue_from_location_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.RequisitionLine", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisition_lines_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Requisition", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("RequisitionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisition_lines_requisitions_requisition_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisition_lines_units_of_measure_unit_id");
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLevel", b =>
             {
                 b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
@@ -1788,6 +2001,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Receipt", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Requisition", b =>
             {
                 b.Navigation("Lines");
             });

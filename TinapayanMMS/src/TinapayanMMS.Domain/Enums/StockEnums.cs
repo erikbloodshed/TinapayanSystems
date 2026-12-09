@@ -34,3 +34,16 @@ public enum PurchaseOrderStatus
     ClosedShort,
     Cancelled,
 }
+
+/// <summary>A requisition's step (docs/adr/0024).</summary>
+public enum RequisitionStatus
+{
+    Draft,
+    Submitted,
+    Approved,
+    Rejected,
+    PartlyReleased,
+    Released,
+    ClosedShort,
+    Cancelled,
+}

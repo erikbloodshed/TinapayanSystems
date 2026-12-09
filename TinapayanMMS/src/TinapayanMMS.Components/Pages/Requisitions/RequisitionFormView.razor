@@ -1,0 +1,148 @@
+@inherits FormBase<RequisitionForm>
+@inject Prompts Prompts
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Requisitions view: the requisition's buttons (those its step and the user's rights allow), its figures,
+   its header (the job order, when it's needed, where it's released from), then its lines typed straight into, as
+   TinapayanRMS's tables are. On a submitted one, the approver types each line's approved quantity before Approve. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (State!.CanEditLines)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as it's typed." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
+                }
+                @if (State!.CanDecide)
+                {
+                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" Tooltip="Approve: each line at its Approved quantity." />
+                    <CommandButton Command="State!.RejectCommand" Icon="AppIcon.Cancel" Label="Reject" Tooltip="Reject: sends it back, with why." />
+                }
+                @if (State!.CanEdit && State!.Status is Domain.Enums.RequisitionStatus.Approved or Domain.Enums.RequisitionStatus.PartlyReleased)
+                {
+                    <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't be released (asks why)." />
+                }
+                @if (State!.CanEdit && State!.Status is Domain.Enums.RequisitionStatus.Submitted or Domain.Enums.RequisitionStatus.Approved or Domain.Enums.RequisitionStatus.Rejected)
+                {
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Delete" Label="Cancel" Tooltip="Cancel: nothing has been released against it, and nothing will (asks why)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+            </div>
+            <div class="figure-tile tile-yellow">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@State!.StatusText</div>
+            </div>
+            @if (State!.ApprovedText is { } approved)
+            {
+                <div class="figure-tile tile-teal">
+                    <div class="figure-label">Approved</div>
+                    <div class="figure-value figure-small">@approved</div>
+                </div>
+            }
+            @if (State!.RaisedText is { } raised)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Asked By</div>
+                    <div class="figure-value figure-small">@raised</div>
+                </div>
+            }
+        </div>
+        @if (State!.Reason is { } reason)
+        {
+            <p class="form-reason">@reason</p>
+        }
+
+        <div class="header-fields">
+            <label class="form-label" for="mrs-job-order">Job Order</label>
+            <TextField ID="mrs-job-order" @bind-Value="State!.JobOrder" ReadOnly="!State!.CanEditLines" CssClass="field-narrow-pick" Tooltip="TinapayanBMS's job order reference: PS-2026-0012" />
+
+            <label class="form-label" for="mrs-requested">Asked</label>
+            <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines" />
+
+            <label class="form-label" for="mrs-needed">Needed</label>
+            <DateField ID="mrs-needed" Value="State!.NeededOnValue" ValueChanged="d => State!.NeededOnValue = d" ReadOnly="!State!.CanEditLines"
+                       Tooltip="When production needs it: a release takes only lots still in date then" />
+
+            <label class="form-label" for="mrs-issue-from">Issue From</label>
+            <PickField TItem="LocationDetail" ID="mrs-issue-from" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.IssueFrom)" Value="State!.IssueFrom"
+                       ValueChanged="v => State!.IssueFrom = v" TextOf="l => l.Name" Disabled="!State!.CanEditLines" CssClass="field"
+                       Tooltip="Where it's released from, as a rule: a release looks there first" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            <div class="table-card-lines">
+                <LineGrid TRow="RequisitionLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditLines && !State!.CanDecide)"
+                          @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th>Item</th>
+                        <th class="col-number">Asked</th>
+                        <th class="col-unit" data-title="One of the item's units: its issuing unit to start with.">Unit</th>
+                        @if (State!.ShowsApproved)
+                        {
+                            <th class="col-number" data-title="What's approved, in the line's unit: at most what was asked.">Approved</th>
+                            <th class="col-number" data-title="What's been released against it, in the line's unit.">Released</th>
+                        }
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State!.CanEditLines"
+                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(RequisitionLineRow.Item), static (RequisitionLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(RequisitionLineRow.Quantity), static (RequisitionLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
+                                       Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(RequisitionLineRow.Unit), static (RequisitionLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                                <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        @if (State!.ShowsApproved)
+                        {
+                            <td><NumberField TValue="decimal?" Value="row.ApprovedQuantity" ValueChanged="@(Cells.Of(row, nameof(RequisitionLineRow.ApprovedQuantity), static (RequisitionLineRow r, decimal? v) => r.ApprovedQuantity = v))" Format="#,0.####" Min="0"
+                                             ReadOnly="!State!.CanDecide" CssClass="cell-field" /></td>
+                            <td class="cell-text muted col-number">@State!.ReleasedTextOf(row)</td>
+                        }
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (State!.CanEditLines)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+            <FormRow Label="Remarks" For="mrs-remarks">
+                <TextField ID="mrs-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.CanEditLines" />
+            </FormRow>
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
+    }
+}

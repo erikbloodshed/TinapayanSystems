@@ -221,8 +221,25 @@ cancelled). Click one to open it, or **+** for a new one.
   be received against it (Receiving).
 - **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against.
 
-**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, plus what's on order, is at or
-below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
+**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
+haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: a
 draft for each supplier opens, to check and submit.
+
+## 8. Requisitions
+
+Production asks the warehouse for materials with a requisition. Click **Requisitions** on the bar down the left. They're
+listed by step: **Drafts**, **To Approve**, **Rejected**, **To Release** (approved, and partly released) and **Done**
+(released, closed short or cancelled). Search by number or by job order. Click one to open it, or **+** for a new one.
+
+- **A new requisition**: the **Job Order** it's for (TinapayanBMS's reference, such as PS-2026-0012), the day it's
+  **Asked**, the day it's **Needed**, and where it's issued from (**Issue From**, the Warehouse to start with). Then a line
+  for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say); switch to another of
+  its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
+- **Submit** asks for its approval and numbers it (MRS-2026-0001). Someone with the right to approve requisitions, other
+  than you, opens it (the clipboard in the title bar counts what waits for them), types in the **Approved** column how much
+  of each line is approved (what was asked, to start with, and never more), then clicks **Approve**. Or **Reject** it,
+  saying why: a rejected requisition is changed and submitted again.
+- **An approved requisition** waits to be released (Releases, in a later version). **Close Short** one whose rest won't be
+  released, saying why; **Cancel** one nothing has been released against.
 

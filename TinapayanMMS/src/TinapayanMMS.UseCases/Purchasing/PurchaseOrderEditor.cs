@@ -60,8 +60,8 @@ public interface IApprovalQueries
 
 /// <inheritdoc cref="IPurchaseOrderQueries"/>
 internal sealed class PurchaseOrderQueries(
-    IPurchaseOrderRepository orders, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers, IStockReads stock,
-    IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
+    IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
+    IStockReads stock, IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
 {
     public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
 
@@ -113,15 +113,14 @@ internal sealed class PurchaseOrderQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
         var onHand = await stock.OnHandAsync(cancellationToken);
         var onOrder = await orders.OnOrderAsync(cancellationToken);
+        var committed = await requisitions.CommittedAsync(cancellationToken);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
         List<ReorderLine> due = [];
         foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null))
         {
-            var (have, coming) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id));
-
-            // What approved requisitions haven't taken yet comes with them (Phase 8).
-            if (!ReorderRules.IsDue(have, 0m, coming, item.ReorderPoint))
+            var (have, coming, promised) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id), committed.GetValueOrDefault(item.Id));
+            if (!ReorderRules.IsDue(have, promised, coming, item.ReorderPoint))
             {
                 continue;
             }
@@ -139,7 +138,7 @@ internal sealed class PurchaseOrderQueries(
             due.Add(new ReorderLine(
                 item.Id, item.Code, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
                 unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
-                ReorderRules.Suggest(have, 0m, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
+                ReorderRules.Suggest(have, promised, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
                 supplierId, supplierId is { } named ? supplierNames[named] : null, price));
         }
 
@@ -397,7 +396,7 @@ internal sealed class PurchaseOrderEditor(
 }
 
 /// <inheritdoc cref="IApprovalQueries"/>
-internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, ICurrentUser current) : IApprovalQueries
+internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, IRequisitionRepository requisitions, ICurrentUser current) : IApprovalQueries
 {
     public async Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken)
     {
@@ -405,7 +404,10 @@ internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, ICurrentU
         var purchaseOrders = AccessRules.CanApprove(user, AccessArea.PurchaseOrders)
             ? (await orders.ListAsync(cancellationToken)).Count(o => o.Status == PurchaseOrderStatus.Submitted && o.CreatedByUserId != user.Id)
             : 0;
-        return new(purchaseOrders);
+        var waitingRequisitions = AccessRules.CanApprove(user, AccessArea.Requisitions)
+            ? (await requisitions.ListAsync(cancellationToken)).Count(r => r.Status == RequisitionStatus.Submitted && r.CreatedByUserId != user.Id)
+            : 0;
+        return new(purchaseOrders, waitingRequisitions);
     }
 }
 

@@ -105,10 +105,11 @@ implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lin
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
-**The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson` (items,
-receiving, stock) and `PurchasingWireJson` (purchase orders, Reorder Stock, the approvals waiting, returns to the
-supplier), each kept under its coupling limit; MMS Server chains them all. A new area's records get a context of their
-own, chained in `ServerHost`. A form's number comes from `IFormNumberSource`.
+**The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
+(items, receiving, stock), `PurchasingWireJson` (purchase orders, Reorder Stock, the approvals waiting, returns to the
+supplier) and `RequisitionsWireJson` (requisitions, and the releases and returns to come), each kept under its coupling
+limit; MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's
+number comes from `IFormNumberSource`.
 
 **A form that waits for approval** checks the area's Approve right and `ApprovalRules.EnsureNotRaiser` on the server, and
 adds its count to `ApprovalsWaiting`, which the title bar's badge shows (`ApprovalsState`).

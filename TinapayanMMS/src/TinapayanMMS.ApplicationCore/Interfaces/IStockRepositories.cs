@@ -110,3 +110,19 @@ public interface ISupplierReturnRepository
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
+
+/// <summary>The requisitions, each written with its lines, which keep their ids: a release's lines refer to them.</summary>
+public interface IRequisitionRepository
+{
+    Task<IReadOnlyList<Requisition>> ListAsync(CancellationToken cancellationToken);
+
+    Task<Requisition?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Adds the requisition, or writes over the saved one: lines with an id updated, new ones added, the rest deleted.</summary>
+    Task<int> SaveAsync(Requisition requisition, CancellationToken cancellationToken);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>What approved requisitions haven't taken yet, of each item, in standard units: Reorder Stock counts it.</summary>
+    Task<IReadOnlyDictionary<int, decimal>> CommittedAsync(CancellationToken cancellationToken);
+}

@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("ffeeee54-bf05-4482-b316-3753a1e44b36"), entityTypeCount: 23)
+        : base(skipDetectChanges: false, modelId: new Guid("708a39d5-b2d3-47dd-bdb5-25b9c0415615"), entityTypeCount: 25)
     {
     }
 
@@ -26,6 +26,8 @@ public partial class TinapayanMMSDbContextModel
         var purchaseOrderLine = PurchaseOrderLineEntityType.Create(this);
         var receipt = ReceiptEntityType.Create(this);
         var receiptLine = ReceiptLineEntityType.Create(this);
+        var requisition = RequisitionEntityType.Create(this);
+        var requisitionLine = RequisitionLineEntityType.Create(this);
         var rmsSettings = RmsSettingsEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
         var stockLevel = StockLevelEntityType.Create(this);
@@ -65,6 +67,12 @@ public partial class TinapayanMMSDbContextModel
         ReceiptLineEntityType.CreateForeignKey4(receiptLine, purchaseOrderLine);
         ReceiptLineEntityType.CreateForeignKey5(receiptLine, receipt);
         ReceiptLineEntityType.CreateForeignKey6(receiptLine, unitOfMeasure);
+        RequisitionEntityType.CreateForeignKey1(requisition, user);
+        RequisitionEntityType.CreateForeignKey2(requisition, user);
+        RequisitionEntityType.CreateForeignKey3(requisition, location);
+        RequisitionLineEntityType.CreateForeignKey1(requisitionLine, item);
+        RequisitionLineEntityType.CreateForeignKey2(requisitionLine, requisition);
+        RequisitionLineEntityType.CreateForeignKey3(requisitionLine, unitOfMeasure);
         StockLevelEntityType.CreateForeignKey1(stockLevel, item);
         StockLevelEntityType.CreateForeignKey2(stockLevel, location);
         StockLevelEntityType.CreateForeignKey3(stockLevel, stockLot);
@@ -97,6 +105,8 @@ public partial class TinapayanMMSDbContextModel
         PurchaseOrderLineEntityType.CreateAnnotations(purchaseOrderLine);
         ReceiptEntityType.CreateAnnotations(receipt);
         ReceiptLineEntityType.CreateAnnotations(receiptLine);
+        RequisitionEntityType.CreateAnnotations(requisition);
+        RequisitionLineEntityType.CreateAnnotations(requisitionLine);
         RmsSettingsEntityType.CreateAnnotations(rmsSettings);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
         StockLevelEntityType.CreateAnnotations(stockLevel);

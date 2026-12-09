@@ -1,8 +1,48 @@
 @page "/requisitions"
 @page "/requisitions/{Id:int}"
+@page "/requisitions/new/{Number:int}"
+@inherits RecordViewBase<RequisitionsState, RequisitionForm>
+@inject CurrentUserState CurrentUser
 
-<NotHereYet Title="Requisitions" Phase="8" />
+<PageTitle>@(State!.Form?.Number ?? "Requisitions") · TinapayanMMS</PageTitle>
+
+@* The Requisitions view: the material requisitions in a list by step beside a strip of tabs, a requisition open in each
+   (RequisitionFormView), as Purchase Orders has them. The search finds a job order's requisitions by its reference. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Requisitions" NewTooltip="New Requisition" CanEdit="_canEdit" SearchHint="Search by number or job order" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="RequisitionForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Requisitions open" />
+
+        @if (State!.Form is { } form)
+        {
+            <RequisitionFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No requisition is open. Pick one in the list, or start a new one for a job order.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Requisition" />
+                }
+            </section>
+        }
+    </div>
+</div>
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "requisitions";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Requisitions, ChangeArea.Items, ChangeArea.Locations, ChangeArea.UnitsOfMeasure];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.Requisitions);
+        base.OnInitialized();
+    }
 }

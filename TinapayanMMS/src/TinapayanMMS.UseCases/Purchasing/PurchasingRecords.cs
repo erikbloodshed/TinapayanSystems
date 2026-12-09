@@ -48,7 +48,7 @@ public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
 public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice);
 
 /// <summary>What waits for the signed-in user's approval, as the title bar's badge counts it.</summary>
-public sealed record ApprovalsWaiting(int PurchaseOrders)
+public sealed record ApprovalsWaiting(int PurchaseOrders, int Requisitions = 0)
 {
-    public int Total => PurchaseOrders;
+    public int Total => PurchaseOrders + Requisitions;
 }

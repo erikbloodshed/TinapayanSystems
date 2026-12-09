@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 
 @* The title bar's count of what waits for the signed-in user's approval (ApprovalsState): shown only while something does,
-   and a click opens the purchase orders to approve. *@
+   and a click opens the first screen with something to approve. *@
 @if (Approvals.Waiting.Total > 0)
 {
     <button type="button" class="titlebar-button approvals-badge" data-title="@Tooltip" aria-label="@Tooltip" @onclick="Open">
@@ -13,7 +13,22 @@
 }
 
 @code {
-    private string Tooltip => Approvals.Waiting.PurchaseOrders == 1 ? "1 purchase order waits for your approval" : $"{Approvals.Waiting.PurchaseOrders} purchase orders wait for your approval";
+    // What waits, in words: "2 purchase orders and 1 requisition wait for your approval".
+    private string Tooltip
+    {
+        get
+        {
+            var waiting = new[] { Count(Approvals.Waiting.PurchaseOrders, "purchase order"), Count(Approvals.Waiting.Requisitions, "requisition") }.OfType<string>().ToList();
+            return $"{string.Join(" and ", waiting)} {(Approvals.Waiting.Total == 1 ? "waits" : "wait")} for your approval";
+        }
+    }
+
+    private static string? Count(int count, string what) => count switch
+    {
+        0 => null,
+        1 => $"1 {what}",
+        _ => $"{count} {what}s",
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -23,7 +38,8 @@
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
-    private void Open() => Navigation.NavigateTo("purchase-orders");
+    // Where the first of what waits is: purchase orders, then requisitions.
+    private void Open() => Navigation.NavigateTo(Approvals.Waiting.PurchaseOrders > 0 ? "purchase-orders" : "requisitions");
 
     public void Dispose() => Approvals.PropertyChanged -= OnChanged;
 }

@@ -4,6 +4,7 @@ using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Client.Items;
 using TinapayanMMS.Client.Purchasing;
+using TinapayanMMS.Client.Requisitions;
 using TinapayanMMS.Client.Settings;
 using TinapayanMMS.Client.Stock;
 using TinapayanMMS.UseCases.Accounts;
@@ -11,6 +12,7 @@ using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
@@ -61,6 +63,8 @@ public static class ClientRegistration
         services.AddSingleton<IApprovalQueries, ApprovalQueriesClient>();
         services.AddSingleton<ISupplierReturnQueries, SupplierReturnQueriesClient>();
         services.AddSingleton<ISupplierReturnEditor, SupplierReturnEditorClient>();
+        services.AddSingleton<IRequisitionQueries, RequisitionQueriesClient>();
+        services.AddSingleton<IRequisitionEditor, RequisitionEditorClient>();
         return services;
     }
 }

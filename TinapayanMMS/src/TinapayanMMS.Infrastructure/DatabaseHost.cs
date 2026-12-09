@@ -42,6 +42,7 @@ public static class DatabaseHost
         services.AddSingleton<IFormNumberSource, FormNumberSource>();
         services.AddSingleton<IPurchaseOrderRepository, PurchaseOrderRepository>();
         services.AddSingleton<ISupplierReturnRepository, SupplierReturnRepository>();
+        services.AddSingleton<IRequisitionRepository, RequisitionRepository>();
         services.AddSingleton<IRmsRecipeSource>(provider => new RmsRecipeClient(new HttpClient(), provider.GetRequiredService<IRmsSettingsRepository>()));
         return services;
     }

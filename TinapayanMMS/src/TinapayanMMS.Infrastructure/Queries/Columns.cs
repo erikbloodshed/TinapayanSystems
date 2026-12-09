@@ -31,6 +31,8 @@ internal static class Columns
         [typeof(PurchaseOrderLine)] = ["id", "purchase_order_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "unit_price", "approved_unit_price", "received_standard_quantity"],
         [typeof(SupplierReturn)] = ["id", "number", "status", "returned_on", "supplier_id", "reason", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
         [typeof(SupplierReturnLine)] = ["id", "supplier_return_id", "sort_order", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
+        [typeof(Requisition)] = ["id", "number", "status", "requested_on", "needed_on", "job_order", "issue_from_location_id", "remarks", "created_by_user_id", "approved_by_user_id", "approved_at", "reason", "updated_at"],
+        [typeof(RequisitionLine)] = ["id", "requisition_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "approved_quantity", "approved_standard_quantity", "released_standard_quantity"],
         [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 

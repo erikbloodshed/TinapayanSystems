@@ -3,6 +3,7 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
@@ -41,6 +42,8 @@ public static class UseCaseRegistration
         services.AddScoped<IApprovalQueries, ApprovalQueries>();
         services.AddScoped<ISupplierReturnQueries, SupplierReturnQueries>();
         services.AddScoped<ISupplierReturnEditor, SupplierReturnEditor>();
+        services.AddScoped<IRequisitionQueries, RequisitionQueries>();
+        services.AddScoped<IRequisitionEditor, RequisitionEditor>();
         return services;
     }
 }
