@@ -37,7 +37,8 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await lineView.List.NewFormCommand.ExecuteAsync();
         var form = lineView.Form!;
-        form.JobOrder = "PS-2026-0012";
+        form.Departments.Select(d => d.Name).Should().Equal(["Kitchen", "Production"], "a department out of use isn't offered");
+        form.Department = form.Departments.Single(d => d.Name == "Production");
         form.IssueFrom!.Name.Should().Be("Warehouse");
         var line = form.NewLine();
         line.Item = form.Choices.Items.Single();
@@ -76,7 +77,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         using var lineView = await ViewAsync(requester, w.RequesterUser);
         await lineView.List.NewFormCommand.ExecuteAsync();
         var form = lineView.Form!;
-        form.JobOrder = "PS-2026-0013";
+        form.Department = form.Departments.Single(d => d.Name == "Kitchen");
         var line = form.NewLine();
         line.Item = form.Choices.Items.Single();
         line.Quantity = 2m;
@@ -104,7 +105,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         using var supervisor = w.Supervisor;
         var bag = (await UseCase<IRequisitionQueries>(requester).GetChoicesAsync(Cancellation)).Units.Single(u => u.Abbreviation == "bag").Id;
         var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, new DateOnly(2026, 12, 9), new DateOnly(2026, 12, 10), "PS-2026-0012", Location.WarehouseId, null, null, 0, null, null, null, null,
+            0, null, RequisitionStatus.Draft, new DateOnly(2026, 12, 9), new DateOnly(2026, 12, 10), w.Production, Location.WarehouseId, null, null, 0, null, null, null, null,
             [new RequisitionLineDetail(0, w.Flour, bag, 4m)]), null), Cancellation);
         var submitted = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
         await UseCase<IRequisitionEditor>(supervisor).ApproveAsync(new RequisitionApproval(id, submitted.UpdatedAt, []), Cancellation);
@@ -132,8 +133,8 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         await returns.LoadCommand.ExecuteAsync();
         await returns.List.NewFormCommand.ExecuteAsync();
         var back = returns.Form!;
-        back.JobOrders.Should().Equal("PS-2026-0012");
-        back.JobOrder = "PS-2026-0012";
+        back.Departments.Select(d => d.Name).Should().Equal("Production");
+        back.Department = back.Departments.Single();
         var row = back.NewLine();
         row.Released = back.ReleasedFor(row).Single(l => l.LotNumber == "LATE");
         row.Quantity = 5m;
@@ -159,7 +160,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         return view;
     }
 
-    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, SignedInUser RequesterUser, SignedInUser SupervisorUser, int Flour);
+    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, SignedInUser RequesterUser, SignedInUser SupervisorUser, int Flour, int Production);
 
     private async Task<World> WorldAsync()
     {
@@ -174,6 +175,9 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var supervisor = UseCasesAs(supervisorUser);
         await UseCase<IUnitOfMeasureEditor>(requester).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "bag", "bag")], [], []), Cancellation);
         var units = await UseCase<IUnitOfMeasureEditor>(requester).GetAllAsync(Cancellation);
+        await UseCase<IDepartmentEditor>(requester).SaveAsync(
+            new([new DepartmentDetail(0, "Production", true), new DepartmentDetail(0, "Kitchen", true), new DepartmentDetail(0, "Utilities", false)], [], []), Cancellation);
+        var production = (await UseCase<IDepartmentEditor>(requester).GetAllAsync(Cancellation)).Single(d => d.Name == "Production").Id;
         var (kg, bag) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "bag").Id);
         var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
@@ -184,7 +188,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
             new ReceiptLineDetail(flour, kg, 60m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null),
             new ReceiptLineDetail(flour, kg, 80m, "SOON", new DateOnly(2027, 1, 1), Location.WarehouseId, "A1", null, false, null),
         ]), null), Cancellation);
-        return new World(requester, supervisor, Signed(requesterUser), Signed(supervisorUser), flour);
+        return new World(requester, supervisor, Signed(requesterUser), Signed(supervisorUser), flour, production);
     }
 
     private static SignedInUser Signed(User user) =>

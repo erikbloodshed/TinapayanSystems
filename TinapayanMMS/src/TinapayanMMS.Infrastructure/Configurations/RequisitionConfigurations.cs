@@ -13,10 +13,9 @@ public sealed class RequisitionConfiguration : IEntityTypeConfiguration<Requisit
         builder.HasIndex(r => r.Number).IsUnique();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(r => r.Status);
-        builder.Property(r => r.JobOrder).HasMaxLength(Requisition.JobOrderMaxLength);
-        builder.HasIndex(r => r.JobOrder);
         builder.Property(r => r.Remarks).HasMaxLength(Requisition.RemarksMaxLength);
         builder.Property(r => r.Reason).HasMaxLength(Requisition.ReasonMaxLength);
+        builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(r => r.IssueFromLocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
@@ -44,11 +43,10 @@ public sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
         builder.ToTable("releases");
         builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
         builder.HasIndex(r => r.Number).IsUnique();
-        builder.Property(r => r.JobOrder).HasMaxLength(Requisition.JobOrderMaxLength);
-        builder.HasIndex(r => r.JobOrder);
         builder.Property(r => r.ReceivedBy).HasMaxLength(Release.ReceivedByMaxLength);
         builder.Property(r => r.Remarks).HasMaxLength(Release.RemarksMaxLength);
         builder.HasOne<Requisition>().WithMany().HasForeignKey(r => r.RequisitionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.ReleaseId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -75,9 +73,8 @@ public sealed class StoresReturnConfiguration : IEntityTypeConfiguration<StoresR
         builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
         builder.HasIndex(r => r.Number).IsUnique();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
-        builder.Property(r => r.JobOrder).HasMaxLength(Requisition.JobOrderMaxLength);
-        builder.HasIndex(r => r.JobOrder);
         builder.Property(r => r.Remarks).HasMaxLength(StoresReturn.RemarksMaxLength);
+        builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.StoresReturnId).OnDelete(DeleteBehavior.Cascade);

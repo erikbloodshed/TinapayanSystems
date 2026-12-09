@@ -41,7 +41,7 @@ public interface IReleaseQueries
 public interface IReleaseEditor
 {
     /// <summary>
-    /// Posts it at once: numbered MIS-YYYY-####, its lots taken out of stock with the requisition's job order (StockPoster,
+    /// Posts it at once: numbered MIS-YYYY-####, its lots taken out of stock with the requisition's department (StockPoster,
     /// refused below 0), and counted against the requisition's lines, which become partly released or released. Its id.
     /// </summary>
     Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken);
@@ -122,7 +122,7 @@ internal sealed class ReleaseEditor(
         {
             RequisitionId = found.Id,
             ReleasedOn = request.ReleasedOn,
-            JobOrder = found.JobOrder,
+            DepartmentId = found.DepartmentId,
             ReceivedBy = receivedBy,
             Remarks = remarks,
             PostedByUserId = userId,
@@ -145,7 +145,7 @@ internal sealed class ReleaseEditor(
     private Task TakeOutAsync(Release release, int userId, CancellationToken cancellationToken) => stock.PostAsync(
         [.. release.Lines.Select(l => new StockPosting(
             StockMovementType.Release, l.ItemId, l.LotId, l.Quantity, new StockPlace(l.LocationId, l.Sublocation), null,
-            FormNumbers.Releases, release.Id, release.Number, release.JobOrder, release.Remarks))],
+            FormNumbers.Releases, release.Id, release.Number, release.DepartmentId, release.Remarks))],
         userId,
         cancellationToken);
 

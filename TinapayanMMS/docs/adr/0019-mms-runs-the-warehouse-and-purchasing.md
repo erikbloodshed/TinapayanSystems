@@ -1,7 +1,8 @@
 # 0019. MMS runs the warehouse and its purchasing; TinapayanBMS keeps planning and pre-weigh
 
 **Status:** Accepted, 2026-12-08, the owner's answers: "MMS runs the warehouse", "Purchase orders in MMS", and "Remove
-Job Orders from the feature. BMS handles that one."
+Job Orders from the feature. BMS handles that one." The job order on a requisition was replaced on 2026-12-09 by the
+department asking (ADR 0026).
 
 ## Context
 
@@ -14,12 +15,13 @@ both the buying and the warehouse.
 
 ## Decision
 
-- **MMS is the warehouse's app**: its items, suppliers, purchase orders, receiving, requisitions from production,
+- **MMS is the warehouse's app**: its items, suppliers, purchase orders, receiving, requisitions from the departments,
   approvals, releases, returns, wastage, adjustments, counts and transfers, at any number of locations.
 - **TinapayanBMS keeps planning and production**: orders, the Production Schedule, its job orders and Batch Sheets, the
   Material Requirement, and the pre-weigh store with what the kits use.
-- **Job orders are TinapayanBMS's.** MMS keeps no list of them: a requisition carries BMS's job order reference as typed
-  text (such as `PS-2026-0012`), and the Consumption per Job Order report groups by it.
+- **Job orders are TinapayanBMS's.** MMS keeps no list of them, and asks for none: a requisition names the department
+  asking, and the Consumption per Department report groups by it (ADR 0026, which replaced the job order reference
+  this record first put on a requisition).
 - **The hand-over is a separate change in TinapayanBMS**, made once MMS is in use: its receiving, purchases and the
   warehouse's side of its requisitions retire; it files its requisitions in MMS and reads the warehouse's balances
   through MMS Server. Until then, the user manual says to receive in one app only.
@@ -27,7 +29,7 @@ both the buying and the warehouse.
 ## Consequences
 
 - One record of the warehouse's stock, with nothing to move from TinapayanBMS.
-- MMS's requisitions are typed by production until TinapayanBMS files them.
+- MMS's requisitions are typed for each department until TinapayanBMS files production's.
 
 ## Rejected
 

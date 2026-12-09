@@ -10,7 +10,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Settings;
 
-/// <summary>Settings' tables: units, categories, locations and Stores, read by anyone and saved with Settings' Edit.</summary>
+/// <summary>Settings' tables: units, categories, locations, departments and Stores, read by anyone and saved with Settings' Edit.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -144,6 +144,22 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         (await locations.GetAllAsync(Cancellation)).Select(l => l.Name).Should().Equal("Chiller", "Warehouse");
         await using var check = CreateDbContext();
         check.Users.Single(u => u.Id == ben.Id).DefaultLocationId.Should().BeNull("a user's default goes with its location");
+    }
+
+    [Test]
+    public async Task A_department_is_named_once_whatever_its_capitals_and_kept_trimmed()
+    {
+        using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
+        var departments = UseCase<IDepartmentEditor>(services);
+        await departments.SaveAsync(Changes(added: [new DepartmentDetail(0, " Production ", true), new DepartmentDetail(0, "Kitchen", false)]), Cancellation);
+
+        var naming = () => departments.SaveAsync(Changes(added: [new DepartmentDetail(0, "PRODUCTION", true)]), Cancellation);
+        var blank = () => departments.SaveAsync(Changes(added: [new DepartmentDetail(0, " ", true)]), Cancellation);
+
+        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a department named 'PRODUCTION'.*");
+        await blank.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the department's name.");
+        (await departments.GetAllAsync(Cancellation)).Select(d => (d.Name, d.IsActive)).Should().Equal(("Kitchen", false), ("Production", true));
+        services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.Departments, 0L));
     }
 
     [Test]

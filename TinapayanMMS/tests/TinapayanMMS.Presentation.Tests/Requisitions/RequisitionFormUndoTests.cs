@@ -16,7 +16,7 @@ namespace TinapayanMMS.Presentation.Tests.Requisitions;
 
 /// <summary>
 /// A requisition's form and its undo history, by CsCheck's random sequences with no database: lines added, quantities
-/// typed, units switched, lines taken out, the job order typed, Undo and Redo, beside a model of the history.
+/// typed, units switched, lines taken out, the department picked, Undo and Redo, beside a model of the history.
 /// </summary>
 public class RequisitionFormUndoTests
 {
@@ -25,7 +25,7 @@ public class RequisitionFormUndoTests
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 4]).Select((r, q) => (Step)new TypeQuantity(r, q)),
         Gen.Int[0, 3].Select(r => (Step)new SwitchUnit(r)),
         Gen.Int[0, 3].Select(r => (Step)new RemoveLine(r)),
-        Gen.Int[0, 2].Select(j => (Step)new TypeJobOrder(j)),
+        Gen.Int[0, 2].Select(d => (Step)new PickDepartment(d)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -83,8 +83,8 @@ public class RequisitionFormUndoTests
             case RemoveLine(var r) when r < form.Lines.Count:
                 form.Lines.RemoveAt(r);
                 break;
-            case TypeJobOrder(var j):
-                form.JobOrder = j == 0 ? string.Empty : $"PS-2026-00{j}";
+            case PickDepartment(var d):
+                form.Department = d == 0 ? null : form.Departments.First(x => x.Id == d);
                 break;
         }
     }
@@ -110,7 +110,7 @@ public class RequisitionFormUndoTests
 
     private sealed record RemoveLine(int Row) : Step;
 
-    private sealed record TypeJobOrder(int JobOrder) : Step;
+    private sealed record PickDepartment(int Department) : Step;
 
     private sealed record Undo : Step;
 
@@ -125,7 +125,8 @@ public class RequisitionFormUndoTests
                 new ReceivingItemChoice(2, "S1", "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "bag", "bag")],
-            [new LocationDetail(1, "Warehouse", true, [])]);
+            [new LocationDetail(1, "Warehouse", true, [])],
+            [new DepartmentDetail(1, "Production", true), new DepartmentDetail(2, "Kitchen", true)]);
 
         public Task<IReadOnlyList<RequisitionSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RequisitionSummary>>([]);
 

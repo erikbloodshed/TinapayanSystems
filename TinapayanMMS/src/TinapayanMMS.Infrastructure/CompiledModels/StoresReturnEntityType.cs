@@ -24,7 +24,7 @@ public partial class StoresReturnEntityType
             baseEntityType,
             propertyCount: 10,
             navigationCount: 1,
-            foreignKeyCount: 2,
+            foreignKeyCount: 3,
             unnamedIndexCount: 4,
             keyCount: 1);
 
@@ -48,14 +48,14 @@ public partial class StoresReturnEntityType
         createdByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         createdByUserId.AddAnnotation("Relational:ColumnName", "created_by_user_id");
 
-        var jobOrder = runtimeEntityType.AddProperty(
-            "JobOrder",
-            typeof(string),
-            propertyInfo: typeof(StoresReturn).GetProperty("JobOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StoresReturn).GetField("<JobOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-        jobOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        jobOrder.AddAnnotation("Relational:ColumnName", "job_order");
+        var departmentId = runtimeEntityType.AddProperty(
+            "DepartmentId",
+            typeof(int),
+            propertyInfo: typeof(StoresReturn).GetProperty("DepartmentId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresReturn).GetField("<DepartmentId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        departmentId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        departmentId.AddAnnotation("Relational:ColumnName", "department_id");
 
         var number = runtimeEntityType.AddProperty(
             "Number",
@@ -136,8 +136,8 @@ public partial class StoresReturnEntityType
         index.AddAnnotation("Relational:Name", "ix_stores_returns_created_by_user_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { jobOrder });
-        index0.AddAnnotation("Relational:Name", "ix_stores_returns_job_order");
+            new[] { departmentId });
+        index0.AddAnnotation("Relational:Name", "ix_stores_returns_department_id");
 
         var index1 = runtimeEntityType.AddIndex(
             new[] { number },
@@ -164,6 +164,18 @@ public partial class StoresReturnEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict,
+            required: true);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stores_returns_departments_department_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PostedByUserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

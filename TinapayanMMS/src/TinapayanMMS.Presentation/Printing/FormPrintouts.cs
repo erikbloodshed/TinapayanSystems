@@ -80,7 +80,7 @@ public static class FormPrintouts
         return Form(
             $"Material Requisition {form.Number}", form.Number, printedAt,
             [
-                new("Job order", form.JobOrder), new("Asked", Day(form.RequestedOnValue)), new("Needed", Day(form.NeededOnValue)),
+                new("Department", form.Department?.Name ?? ""), new("Asked", Day(form.RequestedOnValue)), new("Needed", Day(form.NeededOnValue)),
                 new("Issued from", form.IssueFrom?.Name ?? ""), new("Step", form.StatusText), new("Requested by", form.RaisedText ?? ""),
                 new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
             ],
@@ -100,7 +100,7 @@ public static class FormPrintouts
         ArgumentNullException.ThrowIfNull(form);
         return Form(
             $"Return to Stores {form.Number}", form.Number, printedAt,
-            [new("Job order", form.JobOrder ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
+            [new("Department", form.Department?.Name ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
             new PrintedTable(
                 null,
                 [new("Released on"), new("Item"), new("Lot"), new("Place"), new("Quantity", IsNumber: true), new("Unit")],

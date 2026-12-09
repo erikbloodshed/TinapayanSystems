@@ -22,4 +22,5 @@ public enum ChangeArea
     StockControl,
     Stock,
     PrintSettings,
+    Departments,
 }

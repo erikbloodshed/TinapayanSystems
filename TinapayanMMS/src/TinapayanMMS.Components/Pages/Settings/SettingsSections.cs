@@ -6,6 +6,7 @@ public enum SettingsSection
     UnitsOfMeasure,
     Categories,
     Locations,
+    Departments,
     Stores,
     Printing,
     Keyboard,

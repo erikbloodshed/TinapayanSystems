@@ -74,6 +74,44 @@ public sealed class CategoriesState(ICategoryEditor editor, ILogger logger) : Lo
     protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This can't be undone.";
 }
 
+public sealed class DepartmentRow : LookupTableRow<DepartmentDetail>
+{
+    private bool _isActive = true;
+
+    public bool IsActive
+    {
+        get => _isActive;
+        set => RaiseAndSetIfChanged(ref _isActive, value);
+    }
+
+    public override bool IsBlank => string.IsNullOrWhiteSpace(Name);
+
+    public override DepartmentDetail ToItem() => new(Id, Name.Trim(), IsActive);
+
+    protected override int IdOf(DepartmentDetail item) => item.Id;
+
+    protected override void Show(DepartmentDetail stored)
+    {
+        Name = stored.Name;
+        IsActive = stored.IsActive;
+    }
+
+    protected override bool DiffersFrom(DepartmentDetail stored) => Name.Trim() != stored.Name || IsActive != stored.IsActive;
+}
+
+/// <summary>
+/// Settings → Departments (docs/adr/0026): who asks the warehouse for stock. A stored department is deleted only while no
+/// requisition names it (IDepartmentEditor).
+/// </summary>
+public sealed class DepartmentsState(IDepartmentEditor editor, ILogger logger) : LookupTableState<DepartmentRow, DepartmentDetail>(editor, logger)
+{
+    protected override string SavedText => "Departments saved.";
+
+    protected override DepartmentRow CreateRow() => new();
+
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}?";
+}
+
 public sealed class LocationRow : LookupTableRow<LocationDetail>
 {
     private bool _isActive = true;

@@ -21,6 +21,12 @@ public interface ICategoryEditor : ILookupTableEditor<CategoryDetail>;
 /// </summary>
 public interface ILocationEditor : ILookupTableEditor<LocationDetail>;
 
+/// <summary>
+/// Settings → Departments (docs/adr/0026): who asks the warehouse for stock. One nothing names is deleted; one a requisition
+/// names is taken out of use instead, so its history keeps it.
+/// </summary>
+public interface IDepartmentEditor : ILookupTableEditor<DepartmentDetail>;
+
 /// <summary>Settings → Stores.</summary>
 public interface IStoresSettingsEditor
 {
@@ -159,6 +165,43 @@ internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository
         IsDefault = item.IsDefault,
         Sublocations = [.. item.Sublocations.Select(name => new Sublocation { LocationId = item.Id, Name = name })],
     };
+}
+
+/// <inheritdoc cref="IDepartmentEditor"/>
+internal sealed class DepartmentEditor(IUnitOfWork unitOfWork, IDepartmentRepository departments, ICurrentUser current, IChangeFeed changes)
+    : LookupTableEditor<DepartmentDetail>(unitOfWork, current, changes, ChangeArea.Departments, "department"), IDepartmentEditor
+{
+    /// <summary>Why a department a form names can't be deleted.</summary>
+    public static string InUseText(string name) => $"{name} is named on a requisition, so it can't be deleted: untick Active to take it out of use.";
+
+    protected override async Task<IReadOnlyList<DepartmentDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
+        [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))];
+
+    protected override int IdOf(DepartmentDetail item) => item.Id;
+
+    protected override string NameOf(DepartmentDetail item) => item.Name;
+
+    protected override DepartmentDetail Normalize(DepartmentDetail item) => item with
+    {
+        Name = TextRules.Required(item.Name, Department.NameMaxLength, "the department's name"),
+    };
+
+    protected override async Task EnsureCanDeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (await departments.IsUsedAsync(id, cancellationToken))
+        {
+            var name = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == id)?.Name ?? "The department";
+            throw new BusinessRuleException(InUseText(name));
+        }
+    }
+
+    protected override Task AddOneAsync(DepartmentDetail item, CancellationToken cancellationToken) =>
+        departments.AddAsync(new Department { Name = item.Name, IsActive = item.IsActive }, cancellationToken);
+
+    protected override Task UpdateOneAsync(DepartmentDetail item, CancellationToken cancellationToken) =>
+        departments.UpdateAsync(new Department { Id = item.Id, Name = item.Name, IsActive = item.IsActive }, cancellationToken);
+
+    protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => departments.DeleteAsync(id, cancellationToken);
 }
 
 /// <inheritdoc cref="IStoresSettingsEditor"/>

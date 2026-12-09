@@ -3,10 +3,11 @@
 ## At a glance
 
 - **What it is:** the raw-materials stores (warehouse) system of Tinapayan Festival Bakeshoppe. Stock comes in from
-  suppliers and goes out by issuance to production, not by sales: **receive** (stock up), production files a
-  **requisition**, a supervisor **approves** it, the warehouse **releases** it (stock down), unused material is
-  **returned** (stock up). Around that: the item master with its units, suppliers and their catalogs, purchase orders
-  and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of locations, by lot and expiry.
+  suppliers and goes out by issuance to the departments (production, the store, the kitchen…), not by sales: **receive**
+  (stock up), a department files a **requisition**, a supervisor **approves** it, the warehouse **releases** it (stock
+  down), unused material is **returned** (stock up). Around that: the item master with its units, suppliers and their
+  catalogs, purchase orders and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of
+  locations, by lot and expiry.
 - **How it runs:** client and server (ADR 0002). **MMS Server**, an ASP.NET Core Windows service on the PC that holds
   PostgreSQL 19, is the only thing that touches the database. **The MMS app**, a .NET MAUI Blazor Hybrid window on .NET
   11 with Syncfusion Blazor screens, runs on every PC and reaches the server over HTTPS with a pinned certificate
@@ -99,6 +100,8 @@ and last changed them and when.
   one typed on a line is added). Exactly one location is the shop's default, and active. A location that holds stock
   can't be taken out of use; one nothing refers to can be deleted. A new form starts at the user's own default location
   (My Account), else the shop's (inFlow's personal default ahead of the system's).
+- **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
+  can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
   date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
 
@@ -119,7 +122,7 @@ and last changed them and when.
 - **`StockLevel`**: the quantity of an item's lot at a location and sublocation (`''` for none), standard units, never
   below 0.
 - **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,
-  Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, job order reference, the form's type,
+  Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, department (ADR 0026), the form's type,
   id and number, user, remarks.
 - **`StockPoster`** is the only writer of both (Stock Posting, below).
 
@@ -133,9 +136,9 @@ changes.
 | `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a confirmed price above the approved total goes back for approval) → Partly Received → Received, or Closed Short; Cancelled before any receipt | none |
 | `Receipt` | RR | Posted; against a placed purchase order or none; each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
 | `SupplierReturn` | RTV | Posted, from lots received, with a reason | − SupplierReturn |
-| `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Carries TinapayanBMS's job order reference and an issue-from location | none |
+| `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Names the department asking (ADR 0026) and an issue-from location | none |
 | `Release` | MIS | Posted against an approved requisition; who received it, by name | − Release |
-| `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that job order reference less earlier returns | + StoresReturn |
+| `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that department less earlier returns | + StoresReturn |
 | `Wastage` | WR | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on approving |
 | `StockAdjustment` | ADJ | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line On Hand, New Qty and Difference, Before kept as it was on approving; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
 | `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Approve) or Cancelled; added by item or by location, a line per lot at its place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |

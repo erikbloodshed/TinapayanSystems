@@ -18,8 +18,8 @@ public sealed class Release
 
     public DateOnly ReleasedOn { get; set; }
 
-    /// <summary>The requisition's job order, kept on the release and its movements.</summary>
-    public string JobOrder { get; set; } = string.Empty;
+    /// <summary>The requisition's department, kept on the release and its movements.</summary>
+    public int DepartmentId { get; set; }
 
     /// <summary>Who took the materials from the warehouse, by name.</summary>
     public string ReceivedBy { get; set; } = string.Empty;
@@ -57,7 +57,7 @@ public sealed class ReleaseLine
 }
 
 /// <summary>
-/// A return to stores, RTS (docs/adr/0024): what production didn't use, back to the lot and place it was released from;
+/// A return to stores, RTS (docs/adr/0024): what a department didn't use, back to the lot and place it was released from;
 /// never more than was released on a line, less what came back before. A draft until posted, then never changed.
 /// </summary>
 public sealed class StoresReturn
@@ -73,8 +73,8 @@ public sealed class StoresReturn
 
     public DateOnly ReturnedOn { get; set; }
 
-    /// <summary>The job order the materials were released to.</summary>
-    public string JobOrder { get; set; } = string.Empty;
+    /// <summary>The department the materials were released to.</summary>
+    public int DepartmentId { get; set; }
 
     public string? Remarks { get; set; }
 

@@ -2,7 +2,7 @@ using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
-/// <summary>A list Settings keeps (units, categories, locations): read whole, and each row added, changed or deleted.</summary>
+/// <summary>A list Settings keeps (units, categories, locations, departments): read whole, and each row added, changed or deleted.</summary>
 public interface IListRepository<T>
     where T : class
 {
@@ -19,6 +19,13 @@ public interface IListRepository<T>
 public interface IUnitOfMeasureRepository : IListRepository<UnitOfMeasure>;
 
 public interface ICategoryRepository : IListRepository<ItemCategory>;
+
+/// <summary>The departments that ask for stock (docs/adr/0026).</summary>
+public interface IDepartmentRepository : IListRepository<Department>
+{
+    /// <summary>Whether a requisition, a release, a return or a movement names the department.</summary>
+    Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
+}
 
 /// <summary>The locations, each with its sublocations (written whole with it).</summary>
 public interface ILocationRepository : IListRepository<Location>

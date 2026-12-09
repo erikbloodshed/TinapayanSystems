@@ -51,7 +51,6 @@ public sealed class StockMovement
 {
     public const int FormTypeMaxLength = 4;
     public const int FormNumberMaxLength = 20;
-    public const int JobOrderMaxLength = 50;
     public const int RemarksMaxLength = 300;
 
     public long Id { get; set; }
@@ -74,8 +73,8 @@ public sealed class StockMovement
 
     public string? ToSublocation { get; set; }
 
-    /// <summary>BMS's job order reference, on a release or a return from production.</summary>
-    public string? JobOrder { get; set; }
+    /// <summary>The department, on a release or a return to stores (docs/adr/0026).</summary>
+    public int? DepartmentId { get; set; }
 
     /// <summary>The form's series: RR, MIS, RTS…</summary>
     public string FormType { get; set; } = string.Empty;

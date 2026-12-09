@@ -84,7 +84,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
                 FromSublocation = posting.From?.Sublocation,
                 ToLocationId = posting.To?.LocationId,
                 ToSublocation = posting.To?.Sublocation,
-                JobOrder = posting.JobOrder,
+                DepartmentId = posting.DepartmentId,
                 FormType = posting.FormType,
                 FormId = posting.FormId,
                 FormNumber = posting.FormNumber,

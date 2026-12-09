@@ -24,8 +24,12 @@ public static class RequisitionRules
     {
         ArgumentNullException.ThrowIfNull(requisition);
         ArgumentNullException.ThrowIfNull(items);
-        requisition.JobOrder = TextRules.Required(requisition.JobOrder, Requisition.JobOrderMaxLength, "the job order it's for");
         requisition.Remarks = TextRules.Optional(requisition.Remarks, Requisition.RemarksMaxLength, "the remarks");
+        if (requisition.DepartmentId <= 0)
+        {
+            throw new BusinessRuleException("Pick the department asking for it.");
+        }
+
         if (requisition.IssueFromLocationId <= 0)
         {
             throw new BusinessRuleException("Pick where it's released from.");

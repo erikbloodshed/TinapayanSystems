@@ -35,6 +35,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0023](0023-lots-and-expiry.md) | Lots and expiry, released earliest expiry first | Accepted 2026-12-08 |
 | [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08 |
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08 |
+| [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 
 ## Writing one
 

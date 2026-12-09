@@ -33,6 +33,7 @@ public static class UseCaseRegistration
         services.AddScoped<IUnitOfMeasureEditor, UnitOfMeasureEditor>();
         services.AddScoped<ICategoryEditor, CategoryEditor>();
         services.AddScoped<ILocationEditor, LocationEditor>();
+        services.AddScoped<IDepartmentEditor, DepartmentEditor>();
         services.AddScoped<IStoresSettingsEditor, StoresSettingsEditor>();
         services.AddScoped<IPrintSettingsEditor, PrintSettingsEditor>();
         services.AddScoped<ISupplierEditor, SupplierEditor>();

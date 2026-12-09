@@ -32,6 +32,11 @@ public sealed class LocationEditorClient(ServerConnection server)
     : LookupTableClient<LocationDetail>(server, "/api/v1/settings/locations", WireJson.Default.IReadOnlyListLocationDetail, WireJson.Default.LookupTableChangesLocationDetail),
       ILocationEditor;
 
+/// <summary>IDepartmentEditor over the wire: <c>/api/v1/settings/departments</c>.</summary>
+public sealed class DepartmentEditorClient(ServerConnection server)
+    : LookupTableClient<DepartmentDetail>(server, "/api/v1/settings/departments", WireJson.Default.IReadOnlyListDepartmentDetail, WireJson.Default.LookupTableChangesDepartmentDetail),
+      IDepartmentEditor;
+
 /// <summary>IStoresSettingsEditor over the wire: <c>/api/v1/settings/stores</c>.</summary>
 public sealed class StoresSettingsEditorClient(ServerConnection server) : IStoresSettingsEditor
 {

@@ -38,17 +38,16 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder.Property(m => m.Type).HasConversion<string>().HasMaxLength(20);
         builder.Property(m => m.FromSublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(m => m.ToSublocation).HasMaxLength(Sublocation.NameMaxLength);
-        builder.Property(m => m.JobOrder).HasMaxLength(StockMovement.JobOrderMaxLength);
         builder.Property(m => m.FormType).HasMaxLength(StockMovement.FormTypeMaxLength);
         builder.Property(m => m.FormNumber).HasMaxLength(StockMovement.FormNumberMaxLength);
         builder.Property(m => m.Remarks).HasMaxLength(StockMovement.RemarksMaxLength);
         builder.HasIndex(m => new { m.ItemId, m.OccurredAt });
-        builder.HasIndex(m => m.JobOrder);
         builder.HasOne<Item>().WithMany().HasForeignKey(m => m.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLot>().WithMany().HasForeignKey(m => m.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(m => m.FromLocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(m => m.ToLocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Department>().WithMany().HasForeignKey(m => m.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable(table =>
         {
             table.HasCheckConstraint("CK_StockMovements_Quantity", "quantity > 0");

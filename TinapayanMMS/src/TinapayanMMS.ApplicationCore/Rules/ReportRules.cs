@@ -9,8 +9,8 @@ public sealed record LotBalance(int ItemId, int LotId, string LotNumber, DateOnl
 /// <summary>A movement on an item's stock card: what came in or went out of the warehouse, and the item's balance after it.</summary>
 public sealed record CardLine(ReportMovement Movement, decimal In, decimal Out, decimal Balance);
 
-/// <summary>What a job order took: released less returned, in standard units.</summary>
-public sealed record JobOrderUse(string JobOrder, int ItemId, decimal Released, decimal Returned)
+/// <summary>What a department took: released less returned, in standard units.</summary>
+public sealed record DepartmentUse(string Department, int ItemId, decimal Released, decimal Returned)
 {
     public decimal Consumed => Released - Returned;
 }
@@ -77,16 +77,16 @@ public static class ReportRules
         return (opening ?? balance, lines);
     }
 
-    /// <summary>What each job order took of each item: its releases, less what came back to stores.</summary>
-    public static IReadOnlyList<JobOrderUse> Consumption(IEnumerable<ReportMovement> movements) =>
+    /// <summary>What each department took of each item: its releases, less what came back to stores.</summary>
+    public static IReadOnlyList<DepartmentUse> Consumption(IEnumerable<ReportMovement> movements) =>
         [.. movements
-            .Where(m => m.JobOrder is { Length: > 0 } && m.Type is StockMovementType.Release or StockMovementType.StoresReturn)
-            .GroupBy(m => (JobOrder: m.JobOrder!.ToUpperInvariant(), m.ItemId))
-            .Select(g => new JobOrderUse(
-                g.First().JobOrder!, g.Key.ItemId,
+            .Where(m => m.Department is { Length: > 0 } && m.Type is StockMovementType.Release or StockMovementType.StoresReturn)
+            .GroupBy(m => (Department: m.Department!.ToUpperInvariant(), m.ItemId))
+            .Select(g => new DepartmentUse(
+                g.First().Department!, g.Key.ItemId,
                 g.Where(m => m.Type == StockMovementType.Release).Sum(m => m.Quantity),
                 g.Where(m => m.Type == StockMovementType.StoresReturn).Sum(m => m.Quantity)))
-            .OrderBy(u => u.JobOrder, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.ItemId)];
+            .OrderBy(u => u.Department, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.ItemId)];
 
     /// <summary>
     /// What's still to come of a purchase order's line: what was ordered less what's come in, while the order is on order

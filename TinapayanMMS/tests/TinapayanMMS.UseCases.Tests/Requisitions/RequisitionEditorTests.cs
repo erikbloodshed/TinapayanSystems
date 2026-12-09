@@ -13,7 +13,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Requisitions;
 
-/// <summary>Requisitions (docs/adr/0024): raised by production, approved or rejected by someone else with the right.</summary>
+/// <summary>Requisitions (docs/adr/0024): raised for a department, approved or rejected by someone else with the right.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -88,25 +88,37 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     }
 
     [Test]
-    public async Task A_requisition_names_its_job_order_and_a_draft_is_deleted()
+    public async Task A_requisition_names_a_department_in_use_and_a_draft_is_deleted()
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
         using var _ = w.Supervisor;
+        var retired = await SeedDepartmentAsync("Utilities", isActive: false);
+        var editor = UseCase<IRequisitionEditor>(requester);
 
-        var noJobOrder = () => UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 1m) with { JobOrder = " " }, null), Cancellation);
-        await noJobOrder.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the job order it's for.");
-        var id = await UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 1m), null), Cancellation);
-        await UseCase<IRequisitionEditor>(requester).DeleteAsync(id, Cancellation);
+        var noDepartment = () => editor.SaveAsync(new RequisitionSaveRequest(Draft(w, 1m) with { DepartmentId = 0 }, null), Cancellation);
+        var outOfUse = () => editor.SaveAsync(new RequisitionSaveRequest(Draft(w, 1m) with { DepartmentId = retired }, null), Cancellation);
+        await noDepartment.Should().ThrowAsync<BusinessRuleException>().WithMessage("Pick the department asking for it.");
+        await outOfUse.Should().ThrowAsync<BusinessRuleException>().WithMessage("Utilities is out of use (Settings → Departments): pick another.");
+        var id = await editor.SaveAsync(new RequisitionSaveRequest(Draft(w, 1m), null), Cancellation);
+        (await UseCase<IRequisitionQueries>(requester).ListAsync(Cancellation)).Single().Department.Should().Be("Production");
+        await UseCase<IDepartmentEditor>(requester).SaveAsync(new([], [new DepartmentDetail(w.Production, "Production", false)], []), Cancellation);
+        var stillNamed = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
+        await editor.SaveAsync(new RequisitionSaveRequest(stillNamed with { Remarks = "Kept on its department" }, stillNamed.UpdatedAt), Cancellation);
+        var deleting = () => UseCase<IDepartmentEditor>(requester).SaveAsync(new([], [], [w.Production]), Cancellation);
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production is named on a requisition, so it can't be deleted: untick Active to take it out of use.");
+        await editor.DeleteAsync(id, Cancellation);
+        await UseCase<IDepartmentEditor>(requester).SaveAsync(new([], [], [w.Production, retired]), Cancellation);
 
         (await UseCase<IRequisitionQueries>(requester).ListAsync(Cancellation)).Should().BeEmpty();
+        (await UseCase<IDepartmentEditor>(requester).GetAllAsync(Cancellation)).Should().BeEmpty("a department nothing names is deleted");
     }
 
     private static RequisitionDetail Draft(World w, decimal kilos) => new(
-        0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), " PS-2026-0012 ", Location.WarehouseId, null, null, 0, null, null, null, null,
+        0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null, null, null,
         [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]);
 
-    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, int Kg, int Flour, int Mills);
+    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, int Kg, int Flour, int Mills, int Production);
 
     private async Task<World> WorldAsync()
     {
@@ -124,6 +136,6 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new UseCases.Suppliers.SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
-        return new World(requester, supervisor, kg, flour, mills);
+        return new World(requester, supervisor, kg, flour, mills, await SeedDepartmentAsync("Production"));
     }
 }

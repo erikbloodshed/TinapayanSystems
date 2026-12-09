@@ -10,7 +10,7 @@ namespace TinapayanMMS.Presentation.Requisitions;
 
 /// <summary>
 /// The Requisitions view: the material requisitions in a list by step beside a strip of tabs, each a requisition's form
-/// (RequisitionForm), as Purchase Orders has them. The search finds a job order's requisitions by its reference.
+/// (RequisitionForm), as Purchase Orders has them. The search finds a department's requisitions by its name.
 /// </summary>
 public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IFormsListHost
 {
@@ -50,7 +50,7 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
 
     public IReadOnlyList<RequisitionSummary> Summaries { get; private set; } = [];
 
-    public RequisitionChoices Choices { get; private set; } = new([], [], []);
+    public RequisitionChoices Choices { get; private set; } = new([], [], [], []);
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 
@@ -84,7 +84,7 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
         _ => DoneFolder,
     };
 
-    // Its job order first, so a search by the reference finds it; then when it's needed and who asked.
+    // Its department first, so a search by the name finds it; then when it's needed and who asked.
     private static FormListEntry EntryOf(RequisitionSummary r)
     {
         var step = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.Released or RequisitionStatus.ClosedShort or RequisitionStatus.Cancelled
@@ -93,7 +93,7 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
         return new(
             r.Id,
             r.Number ?? "Draft",
-            $"{r.JobOrder} · needed {r.NeededOn.ToString("MMM d", CultureInfo.CurrentCulture)}{(r.CreatedBy is { } by ? $" · {by}" : null)}{step}",
+            $"{r.Department} · needed {r.NeededOn.ToString("MMM d", CultureInfo.CurrentCulture)}{(r.CreatedBy is { } by ? $" · {by}" : null)}{step}",
             FolderOf(r.Status),
             $"{r.RequestedOn:yyyy-MM-dd}/{r.Number}/{r.Id:D9}",
             r.UpdatedAt,

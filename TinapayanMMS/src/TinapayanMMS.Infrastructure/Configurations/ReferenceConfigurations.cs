@@ -38,6 +38,15 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
     }
 }
 
+public sealed class DepartmentConfiguration : IEntityTypeConfiguration<Department>
+{
+    public void Configure(EntityTypeBuilder<Department> builder)
+    {
+        builder.Property(d => d.Name).HasMaxLength(Department.NameMaxLength);
+        builder.HasIndex(d => d.Name).IsUnique();
+    }
+}
+
 public sealed class SublocationConfiguration : IEntityTypeConfiguration<Sublocation>
 {
     public void Configure(EntityTypeBuilder<Sublocation> builder)

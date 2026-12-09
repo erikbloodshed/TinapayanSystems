@@ -23,7 +23,7 @@ public partial class StockMovementEntityType
             typeof(StockMovement),
             baseEntityType,
             propertyCount: 16,
-            foreignKeyCount: 5,
+            foreignKeyCount: 6,
             unnamedIndexCount: 6,
             keyCount: 1);
 
@@ -37,6 +37,15 @@ public partial class StockMovementEntityType
             sentinel: 0L);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var departmentId = runtimeEntityType.AddProperty(
+            "DepartmentId",
+            typeof(int?),
+            propertyInfo: typeof(StockMovement).GetProperty("DepartmentId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StockMovement).GetField("<DepartmentId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        departmentId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        departmentId.AddAnnotation("Relational:ColumnName", "department_id");
 
         var formId = runtimeEntityType.AddProperty(
             "FormId",
@@ -92,16 +101,6 @@ public partial class StockMovementEntityType
             sentinel: 0);
         itemId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         itemId.AddAnnotation("Relational:ColumnName", "item_id");
-
-        var jobOrder = runtimeEntityType.AddProperty(
-            "JobOrder",
-            typeof(string),
-            propertyInfo: typeof(StockMovement).GetProperty("JobOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockMovement).GetField("<JobOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 50);
-        jobOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        jobOrder.AddAnnotation("Relational:ColumnName", "job_order");
 
         var lotId = runtimeEntityType.AddProperty(
             "LotId",
@@ -188,12 +187,12 @@ public partial class StockMovementEntityType
         key.AddAnnotation("Relational:Name", "pk_stock_movements");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { fromLocationId });
-        index.AddAnnotation("Relational:Name", "ix_stock_movements_from_location_id");
+            new[] { departmentId });
+        index.AddAnnotation("Relational:Name", "ix_stock_movements_department_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { jobOrder });
-        index0.AddAnnotation("Relational:Name", "ix_stock_movements_job_order");
+            new[] { fromLocationId });
+        index0.AddAnnotation("Relational:Name", "ix_stock_movements_from_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
             new[] { lotId });
@@ -216,6 +215,17 @@ public partial class StockMovementEntityType
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_movements_departments_department_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("FromLocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -225,7 +235,7 @@ public partial class StockMovementEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ItemId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -237,7 +247,7 @@ public partial class StockMovementEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -249,7 +259,7 @@ public partial class StockMovementEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ToLocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -260,7 +270,7 @@ public partial class StockMovementEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey6(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

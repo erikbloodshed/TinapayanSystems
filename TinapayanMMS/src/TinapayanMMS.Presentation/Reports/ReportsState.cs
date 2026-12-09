@@ -18,7 +18,7 @@ public sealed class ReportsState : ScreenState, IDisposable
 {
     public const string StockOnHandTitle = "Stock on Hand";
     public const string StockCardTitle = "Stock Card";
-    public const string ConsumptionTitle = "Consumption per Job Order";
+    public const string ConsumptionTitle = "Consumption per Department";
     public const string LowStockTitle = "Low Stock";
     public const string ExpiringTitle = "Expiring";
     public const string OrderStatusTitle = "Purchase Order Status";

@@ -19,7 +19,7 @@ level per product and place beside an append-only log, both written by one class
   **never below 0**.
 - **`StockMovement`** is the append-only log: when, the type (Receipt, SupplierReturn, Release, StoresReturn, Wastage,
   Adjustment, Count, Transfer, Opening), item, lot, quantity above 0, a From place (empty when stock came from outside)
-  and a To place (empty when it left), the job order reference on a Release or StoresReturn, the form's type, id and
+  and a To place (empty when it left), the department on a Release or StoresReturn (ADR 0026), the form's type, id and
   number, the user, and remarks. Nothing changes or deletes a movement.
 - **`StockPoster` (Infrastructure) is the only writer of levels and movements.** It runs in the saving use case's own
   transaction; locks the items' rows `FOR UPDATE` in id order, so two postings of one item wait for each other and two

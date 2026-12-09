@@ -32,6 +32,7 @@ public static class DatabaseHost
         services.AddSingleton<IUnitOfMeasureRepository, UnitOfMeasureRepository>();
         services.AddSingleton<ICategoryRepository, CategoryRepository>();
         services.AddSingleton<ILocationRepository, LocationRepository>();
+        services.AddSingleton<IDepartmentRepository, DepartmentRepository>();
         services.AddSingleton<IStoresSettingsRepository, StoresSettingsRepository>();
         services.AddSingleton<IPrintSettingsRepository, PrintSettingsRepository>();
         services.AddSingleton<ISupplierRepository, SupplierRepository>();

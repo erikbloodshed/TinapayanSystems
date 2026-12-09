@@ -7,9 +7,9 @@ using TinapayanMMS.UseCases.Changes;
 namespace TinapayanMMS.UseCases.Settings;
 
 /// <summary>
-/// One of Settings' tables (units, categories, locations): read whole by anyone signed in, the forms picking from it; saved
-/// as a table's changes in one transaction by someone with Settings' Edit right. TinapayanRMS's, with the rights and the
-/// live change.
+/// One of Settings' tables (units, categories, locations, departments): read whole by anyone signed in, the forms picking
+/// from it; saved as a table's changes in one transaction by someone with Settings' Edit right. TinapayanRMS's, with the
+/// rights and the live change.
 /// </summary>
 public interface ILookupTableEditor<TItem>
     where TItem : class

@@ -81,7 +81,7 @@
                                     <GridColumn Field="@nameof(StockCardRow.Balance)" HeaderText="Balance" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(StockCardRow.From)" HeaderText="From" Width="140" />
                                     <GridColumn Field="@nameof(StockCardRow.To)" HeaderText="To" Width="140" />
-                                    <GridColumn Field="@nameof(StockCardRow.JobOrder)" HeaderText="Job Order" Width="130" />
+                                    <GridColumn Field="@nameof(StockCardRow.Department)" HeaderText="Department" Width="130" />
                                 </GridColumns>
                             </SfGrid>
                         </SelfDrawn>
@@ -98,7 +98,7 @@
                             <label class="report-field">To <DateField ID="report-use-to" Value="State!.ConsumptionTo" ValueChanged="d => State!.ConsumptionTo = d ?? State!.ConsumptionTo" /></label>
                             @ExportButtons(ReportsState.ConsumptionTitle)
                         </div>
-                        <p class="caption">What each job order took of each item between the two days: what was released to it, less what came back to stores. Filter by job order from the funnel in its heading.</p>
+                        <p class="caption">What each department took of each item between the two days: what was released to it, less what came back to stores. Filter by department from the funnel in its heading.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_consumption" ID="report-consumption" TValue="ConsumptionRow" DataSource="State!.Consumption" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -107,7 +107,7 @@
                                             OnActionComplete="e => SaveAsync(_consumption, ConsumptionKey, e.RequestType)" />
                                 <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                                 <GridColumns>
-                                    <GridColumn Field="@nameof(ConsumptionRow.JobOrder)" HeaderText="Job Order" Width="140" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Department)" HeaderText="Department" Width="140" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Item)" HeaderText="Item" Width="240" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Released)" HeaderText="Released" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />

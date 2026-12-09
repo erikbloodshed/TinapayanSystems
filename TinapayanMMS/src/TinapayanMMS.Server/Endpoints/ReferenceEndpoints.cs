@@ -4,7 +4,7 @@ using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Settings' lists (units, categories, locations, Stores) and the suppliers (docs/plan/server.md).</summary>
+/// <summary>Settings' lists (units, categories, locations, departments, Stores) and the suppliers (docs/plan/server.md).</summary>
 internal static class ReferenceEndpoints
 {
     public static IEndpointRouteBuilder MapReferenceData(this IEndpointRouteBuilder endpoints)
@@ -13,6 +13,7 @@ internal static class ReferenceEndpoints
         MapTable<IUnitOfMeasureEditor, UnitOfMeasureDetail>(settings, "/units");
         MapTable<ICategoryEditor, CategoryDetail>(settings, "/categories");
         MapTable<ILocationEditor, LocationDetail>(settings, "/locations");
+        MapTable<IDepartmentEditor, DepartmentDetail>(settings, "/departments");
         settings.MapGet("/stores", (IStoresSettingsEditor editor, CancellationToken ct) => editor.GetAsync(ct));
         settings.MapPut("/stores", async (StoresSettingsDetail detail, IStoresSettingsEditor editor, CancellationToken ct) =>
         {

@@ -44,9 +44,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await UseCase<IPurchaseOrderEditor>(keeper).CloseShortAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
         var lot = (await UseCase<IStockControlQueries>(keeper).GetChoicesAsync(Cancellation)).Lots.Single().LotId;
 
-        // 30 kg released to PS-2026-0012, and 2 kg of it back.
+        // 30 kg released to Production, and 2 kg of it back.
         var requisition = await UseCase<IRequisitionEditor>(keeper).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, Today, Today, "PS-2026-0012", Location.WarehouseId, null, null, 0, null, null, null, null,
+            0, null, RequisitionStatus.Draft, Today, Today, w.Production, Location.WarehouseId, null, null, 0, null, null, null, null,
             [new RequisitionLineDetail(0, w.Flour, w.Kg, 30m)]), null), Cancellation);
         var submitted = await UseCase<IRequisitionQueries>(keeper).GetAsync(requisition, Cancellation);
         await UseCase<IRequisitionEditor>(manager).ApproveAsync(new RequisitionApproval(requisition, submitted.UpdatedAt, []), Cancellation);
@@ -55,7 +55,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             [.. plan.Lines.Single().Proposed.Select(p => new ReleasePick(plan.Lines.Single().RequisitionLineId, p.LotId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
         var stillOut = (await UseCase<IStoresReturnQueries>(keeper).GetChoicesAsync(Cancellation)).Lines.Single();
         await UseCase<IStoresReturnEditor>(keeper).PostAsync(new StoresReturnSaveRequest(new StoresReturnDetail(
-            0, null, ReceiptStatus.Draft, Today, "PS-2026-0012", null, null, null, null, [new StoresReturnLineDetail(stillOut.ReleaseLineId, 2m)]), null), Cancellation);
+            0, null, ReceiptStatus.Draft, Today, w.Production, null, null, null, null, [new StoresReturnLineDetail(stillOut.ReleaseLineId, 2m)]), null), Cancellation);
 
         // 1 kg wasted, a count that finds 45.5 kg of the 46, and 10 kg moved to Chiller/B2.
         var wastage = await UseCase<IStockAdjustmentEditor>(keeper).SubmitAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
@@ -85,10 +85,11 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             .Should().BeEquivalentTo([("L1", "Warehouse/A1", 35.5m, "kg", "1.42 sk"), ("L1", "Chiller/B2", 10m, "kg", "0.4 sk")]);
         yesterday.Should().BeEmpty("nothing had come in yet");
         (card.Opening, card.Closing, card.Unit).Should().Be((0m, 45.5m, "kg"));
+        card.Lines.Select(l => l.Department).Should().Equal(null, "Production", "Production", null, null, null);
         card.Lines.Select(l => (l.Type, l.Balance)).Should().Equal(
             (StockMovementType.Receipt, 75m), (StockMovementType.Release, 45m), (StockMovementType.StoresReturn, 47m), (StockMovementType.Wastage, 46m),
             (StockMovementType.Count, 45.5m), (StockMovementType.Transfer, 45.5m));
-        consumed.Single().Should().Match<ConsumptionRow>(c => c.JobOrder == "PS-2026-0012" && c.Released == 30m && c.Returned == 2m && c.Consumed == 28m);
+        consumed.Single().Should().Match<ConsumptionRow>(c => c.Department == "Production" && c.Released == 30m && c.Returned == 2m && c.Consumed == 28m);
         lowWhileOnOrder.Single().Should().Match<LowStockRow>(r => r.OnHand == 75m && r.OnOrder == 25m && r.ReorderPoint == 80m && r.Supplier == "Mills Co");
         low.Single().Should().Match<LowStockRow>(r => r.Code == "F1" && r.OnHand == 45.5m && r.OnOrder == 0m, "45.5 kg is at or below the 80 kg reorder point");
         orders.Single().Should().Match<OrderStatusRow>(
@@ -120,7 +121,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private static async Task<DateTime?> SavedAtAsync(ServiceProvider user, int order) =>
         (await UseCase<IPurchaseOrderQueries>(user).GetAsync(order, Cancellation)).UpdatedAt;
 
-    private sealed record World(ServiceProvider Keeper, ServiceProvider Manager, int Kg, int Sack, int Flour, int Mills, int Chiller);
+    private sealed record World(ServiceProvider Keeper, ServiceProvider Manager, int Kg, int Sack, int Flour, int Mills, int Chiller, int Production);
 
     // The keeper raises everything; the manager approves it, and has no right to the reports.
     private async Task<World> WorldAsync()
@@ -144,6 +145,6 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", true, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
-        return new World(keeper, manager, kg, sack, flour, mills, chiller);
+        return new World(keeper, manager, kg, sack, flour, mills, chiller, await SeedDepartmentAsync("Production"));
     }
 }

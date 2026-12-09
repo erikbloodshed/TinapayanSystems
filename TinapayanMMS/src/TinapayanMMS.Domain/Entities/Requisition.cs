@@ -3,14 +3,13 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// A material requisition, MRS (the Requisitions screen, docs/adr/0024): production asks the warehouse for materials for one
-/// of TinapayanBMS's job orders, named by its reference as typed. A draft until submitted, which numbers it; approved, each
+/// A material requisition, MRS (the Requisitions screen, docs/adr/0024): a department (production, the store, the kitchen,
+/// docs/adr/0026) asks the warehouse for stock. A draft until submitted, which numbers it; approved, each
 /// line's quantity at most what was asked, or rejected with why, by someone with the Approve right who didn't raise it;
 /// then released (Phase 9), in part or in full, or closed short; or cancelled before anything is released.
 /// </summary>
 public sealed class Requisition
 {
-    public const int JobOrderMaxLength = 50;
     public const int ReasonMaxLength = 300;
     public const int RemarksMaxLength = 500;
 
@@ -26,8 +25,8 @@ public sealed class Requisition
     /// <summary>The day production needs it: a release takes only lots still in date then (docs/adr/0023).</summary>
     public DateOnly NeededOn { get; set; }
 
-    /// <summary>TinapayanBMS's job order reference, as typed: PS-2026-0012.</summary>
-    public string JobOrder { get; set; } = string.Empty;
+    /// <summary>The department asking for it (Settings → Departments).</summary>
+    public int DepartmentId { get; set; }
 
     /// <summary>Where it's released from, as a rule: a release looks there first.</summary>
     public int IssueFromLocationId { get; set; }

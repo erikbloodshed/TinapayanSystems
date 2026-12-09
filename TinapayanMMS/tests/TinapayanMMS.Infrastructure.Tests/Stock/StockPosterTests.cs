@@ -34,11 +34,12 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     public async Task Movements_add_up_to_the_levels_and_a_new_sublocation_is_remembered()
     {
         var (user, flour, lot) = await SeedAsync();
+        var production = await SeedDepartmentAsync("Production");
         var poster = new StockPoster(CreateDbContextFactory());
 
         await poster.PostAsync([In(flour, lot, 25m), In(flour, lot, 25m)], user.Id, Cancellation);
         await poster.PostAsync([new StockPosting(StockMovementType.Transfer, flour, lot, 20m, A1, new StockPlace(Location.WarehouseId, "B2"), "ST", 1, "ST-2026-0001")], user.Id, Cancellation);
-        await poster.PostAsync([new StockPosting(StockMovementType.Release, flour, lot, 5m, new StockPlace(Location.WarehouseId, "b2"), null, "MIS", 1, "MIS-2026-0001", "PS-2026-0012")], user.Id, Cancellation);
+        await poster.PostAsync([new StockPosting(StockMovementType.Release, flour, lot, 5m, new StockPlace(Location.WarehouseId, "b2"), null, "MIS", 1, "MIS-2026-0001", production)], user.Id, Cancellation);
 
         await using var dbContext = CreateDbContext();
         var movements = await dbContext.StockMovements.ToListAsync(Cancellation);
@@ -46,7 +47,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         (await LevelsAsync()).Sum().Should().Be(net).And.Be(45m);
         (await LevelsAsync()).Should().BeEquivalentTo([30m, 15m]);
         (await dbContext.Set<Sublocation>().OrderBy(s => s.Name).Select(s => s.Name).ToListAsync(Cancellation)).Should().Equal("A1", "B2");
-        movements.Single(m => m.Type == StockMovementType.Release).JobOrder.Should().Be("PS-2026-0012");
+        movements.Single(m => m.Type == StockMovementType.Release).DepartmentId.Should().Be(production);
     }
 
     [Test]

@@ -7,9 +7,9 @@
 <PageTitle>@(State!.Form?.Number ?? "Requisitions") · TinapayanMMS</PageTitle>
 
 @* The Requisitions view: the material requisitions in a list by step beside a strip of tabs, a requisition open in each
-   (RequisitionFormView), as Purchase Orders has them. The search finds a job order's requisitions by its reference. *@
+   (RequisitionFormView), as Purchase Orders has them. The search finds a department's requisitions by its name. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Requisitions" NewTooltip="New Requisition" CanEdit="_canEdit" SearchHint="Search by number or job order" />
+    <FormsListCard List="State!.List" Title="Requisitions" NewTooltip="New Requisition" CanEdit="_canEdit" SearchHint="Search by number or department" />
 
     <div class="record-details">
         <RecordTabStrip TForm="RequisitionForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Requisitions open" />
@@ -21,7 +21,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No requisition is open. Pick one in the list, or start a new one for a job order.</p>
+                <p>No requisition is open. Pick one in the list, or start a new one for a department.</p>
                 @if (_canEdit)
                 {
                     <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Requisition" />

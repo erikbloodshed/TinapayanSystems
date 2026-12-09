@@ -8,11 +8,11 @@ public sealed record StockPlace(int LocationId, string Sublocation);
 
 /// <summary>
 /// One movement to post (docs/adr/0022): an item's lot, how much (above 0, standard units), from a place (none: from
-/// outside) to a place (none: it left), by which form.
+/// outside) to a place (none: it left), by which form; a release and a return to stores name the department.
 /// </summary>
 public sealed record StockPosting(
     StockMovementType Type, int ItemId, int LotId, decimal Quantity, StockPlace? From, StockPlace? To,
-    string FormType, int FormId, string FormNumber, string? JobOrder = null, string? Remarks = null);
+    string FormType, int FormId, string FormNumber, int? DepartmentId = null, string? Remarks = null);
 
 /// <summary>
 /// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction: it locks the items'
@@ -38,7 +38,7 @@ public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnl
 /// <summary>A movement of an item, as its stock card lists it, with the form that made it.</summary>
 public sealed record ItemMovement(
     long Id, DateTime OccurredAt, StockMovementType Type, string LotNumber, decimal Quantity, string? From, string? To,
-    string FormType, int FormId, string FormNumber, string? JobOrder, string UserName);
+    string FormType, int FormId, string FormNumber, string? Department, string UserName);
 
 /// <summary>Stock as the screens read it.</summary>
 public interface IStockReads

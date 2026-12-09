@@ -24,7 +24,7 @@ public partial class RequisitionEntityType
             baseEntityType,
             propertyCount: 13,
             navigationCount: 1,
-            foreignKeyCount: 3,
+            foreignKeyCount: 4,
             unnamedIndexCount: 6,
             keyCount: 1);
 
@@ -67,6 +67,15 @@ public partial class RequisitionEntityType
         createdByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         createdByUserId.AddAnnotation("Relational:ColumnName", "created_by_user_id");
 
+        var departmentId = runtimeEntityType.AddProperty(
+            "DepartmentId",
+            typeof(int),
+            propertyInfo: typeof(Requisition).GetProperty("DepartmentId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Requisition).GetField("<DepartmentId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        departmentId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        departmentId.AddAnnotation("Relational:ColumnName", "department_id");
+
         var issueFromLocationId = runtimeEntityType.AddProperty(
             "IssueFromLocationId",
             typeof(int),
@@ -75,15 +84,6 @@ public partial class RequisitionEntityType
             sentinel: 0);
         issueFromLocationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         issueFromLocationId.AddAnnotation("Relational:ColumnName", "issue_from_location_id");
-
-        var jobOrder = runtimeEntityType.AddProperty(
-            "JobOrder",
-            typeof(string),
-            propertyInfo: typeof(Requisition).GetProperty("JobOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Requisition).GetField("<JobOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-        jobOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        jobOrder.AddAnnotation("Relational:ColumnName", "job_order");
 
         var neededOn = runtimeEntityType.AddProperty(
             "NeededOn",
@@ -168,12 +168,12 @@ public partial class RequisitionEntityType
         index0.AddAnnotation("Relational:Name", "ix_requisitions_created_by_user_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { issueFromLocationId });
-        index1.AddAnnotation("Relational:Name", "ix_requisitions_issue_from_location_id");
+            new[] { departmentId });
+        index1.AddAnnotation("Relational:Name", "ix_requisitions_department_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { jobOrder });
-        index2.AddAnnotation("Relational:Name", "ix_requisitions_job_order");
+            new[] { issueFromLocationId });
+        index2.AddAnnotation("Relational:Name", "ix_requisitions_issue_from_location_id");
 
         var index3 = runtimeEntityType.AddIndex(
             new[] { number },
@@ -211,6 +211,18 @@ public partial class RequisitionEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict,
+            required: true);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_requisitions_departments_department_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("IssueFromLocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

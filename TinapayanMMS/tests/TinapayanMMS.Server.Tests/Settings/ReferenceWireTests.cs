@@ -22,11 +22,13 @@ public class ReferenceWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         await On<ICategoryEditor>(pc).SaveAsync(new([new CategoryDetail(0, "Flour", "FLR-####")], [], []), Cancellation);
         var warehouse = (await On<ILocationEditor>(pc).GetAllAsync(Cancellation)).Single();
         await On<ILocationEditor>(pc).SaveAsync(new([], [warehouse with { Sublocations = ["A1"] }], []), Cancellation);
+        await On<IDepartmentEditor>(pc).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
         await On<IStoresSettingsEditor>(pc).SaveAsync(new StoresSettingsDetail(10), Cancellation);
 
         (await On<IUnitOfMeasureEditor>(pc).GetAllAsync(Cancellation)).Single().Abbreviation.Should().Be("kg");
         (await On<ICategoryEditor>(pc).GetAllAsync(Cancellation)).Single().CodeFormat.Should().Be("FLR-####");
         (await On<ILocationEditor>(pc).GetAllAsync(Cancellation)).Single().Sublocations.Should().Equal("A1");
+        (await On<IDepartmentEditor>(pc).GetAllAsync(Cancellation)).Single().Should().Match<DepartmentDetail>(d => d.Name == "Production" && d.IsActive);
         (await On<IStoresSettingsEditor>(pc).GetAsync(Cancellation)).NearExpiryDays.Should().Be(10);
     }
 

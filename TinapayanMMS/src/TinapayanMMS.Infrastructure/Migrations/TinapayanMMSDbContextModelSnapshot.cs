@@ -16,14 +16,14 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209092430_AddLocationAddressAndDefaults";
+    public override string LastMigrationId => "20261209124009_ReplaceJobOrderWithDepartment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -161,6 +161,36 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_CountSheetLines_Quantities", "(snapshot IS NULL OR snapshot >= 0) AND (counted IS NULL OR counted >= 0)");
                     });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Department", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_departments");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_departments_name");
+
+                b.ToTable("departments");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.FormSeries", b =>
@@ -869,12 +899,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<string>("JobOrder")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("job_order")
-                    .UseCollation("case_insensitive");
+                b.Property<int>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
 
                 b.Property<string>("Number")
                     .IsRequired()
@@ -915,8 +942,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_releases");
 
-                b.HasIndex("JobOrder")
-                    .HasDatabaseName("ix_releases_job_order");
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_releases_department_id");
 
                 b.HasIndex("Number")
                     .IsUnique()
@@ -1021,16 +1048,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("created_by_user_id");
 
+                b.Property<int>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
+
                 b.Property<int>("IssueFromLocationId")
                     .HasColumnType("integer")
                     .HasColumnName("issue_from_location_id");
-
-                b.Property<string>("JobOrder")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("job_order")
-                    .UseCollation("case_insensitive");
 
                 b.Property<DateOnly>("NeededOn")
                     .HasColumnType("date")
@@ -1077,11 +1101,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedByUserId")
                     .HasDatabaseName("ix_requisitions_created_by_user_id");
 
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_requisitions_department_id");
+
                 b.HasIndex("IssueFromLocationId")
                     .HasDatabaseName("ix_requisitions_issue_from_location_id");
-
-                b.HasIndex("JobOrder")
-                    .HasDatabaseName("ix_requisitions_job_order");
 
                 b.HasIndex("Number")
                     .IsUnique()
@@ -1485,6 +1509,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
+
                 b.Property<int>("FormId")
                     .HasColumnType("integer")
                     .HasColumnName("form_id");
@@ -1516,12 +1544,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
                     .HasColumnName("item_id");
-
-                b.Property<string>("JobOrder")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("job_order")
-                    .UseCollation("case_insensitive");
 
                 b.Property<int>("LotId")
                     .HasColumnType("integer")
@@ -1565,11 +1587,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_stock_movements");
 
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_stock_movements_department_id");
+
                 b.HasIndex("FromLocationId")
                     .HasDatabaseName("ix_stock_movements_from_location_id");
-
-                b.HasIndex("JobOrder")
-                    .HasDatabaseName("ix_stock_movements_job_order");
 
                 b.HasIndex("LotId")
                     .HasDatabaseName("ix_stock_movements_lot_id");
@@ -1743,12 +1765,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("created_by_user_id");
 
-                b.Property<string>("JobOrder")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("job_order")
-                    .UseCollation("case_insensitive");
+                b.Property<int>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
 
                 b.Property<string>("Number")
                     .HasMaxLength(20)
@@ -1790,8 +1809,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedByUserId")
                     .HasDatabaseName("ix_stores_returns_created_by_user_id");
 
-                b.HasIndex("JobOrder")
-                    .HasDatabaseName("ix_stores_returns_job_order");
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_stores_returns_department_id");
 
                 b.HasIndex("Number")
                     .IsUnique()
@@ -2618,6 +2637,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Release", b =>
             {
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_releases_departments_department_id");
+
                 b.HasOne("TinapayanMMS.Domain.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("PostedByUserId")
@@ -2685,6 +2711,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_requisitions_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_requisitions_departments_department_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
                     .WithMany()
@@ -2806,6 +2839,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockMovement", b =>
             {
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_movements_departments_department_id");
+
                 b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
                     .WithMany()
                     .HasForeignKey("FromLocationId")
@@ -2902,6 +2941,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stores_returns_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stores_returns_departments_department_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.User", null)
                     .WithMany()

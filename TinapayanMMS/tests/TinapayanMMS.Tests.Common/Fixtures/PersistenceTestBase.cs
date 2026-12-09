@@ -57,6 +57,16 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         return user;
     }
 
+    /// <summary>A department saved straight to the database (docs/adr/0026); its id.</summary>
+    protected async Task<int> SeedDepartmentAsync(string name, bool isActive = true)
+    {
+        var department = new Department { Name = name, IsActive = isActive };
+        await using var dbContext = CreateDbContext();
+        dbContext.Departments.Add(department);
+        await dbContext.SaveChangesAsync(Cancellation);
+        return department.Id;
+    }
+
     protected static UserAccessRight Right(AccessArea area, bool view = true, bool edit = false, bool approve = false) =>
         new() { Area = area, CanView = view, CanEdit = edit, CanApprove = approve };
 

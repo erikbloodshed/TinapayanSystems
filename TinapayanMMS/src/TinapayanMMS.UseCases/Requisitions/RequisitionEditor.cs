@@ -9,9 +9,10 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Requisitions;
 
-/// <summary>A requisition as the Requisitions screen lists it.</summary>
+/// <summary>A requisition as the Requisitions screen lists it, with the department asking, by name.</summary>
 public sealed record RequisitionSummary(
-    int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, string JobOrder, int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt);
+    int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, int DepartmentId, string Department, int CreatedByUserId, string? CreatedBy,
+    DateTime? UpdatedAt);
 
 /// <summary>A requisition's line: its id (0 for a new one), the item, a unit of its own, what's asked; then approved and released.</summary>
 public sealed record RequisitionLineDetail(
@@ -20,7 +21,7 @@ public sealed record RequisitionLineDetail(
 
 /// <summary>A requisition as its form edits it.</summary>
 public sealed record RequisitionDetail(
-    int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, string JobOrder, int IssueFromLocationId, string? Remarks,
+    int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, int DepartmentId, int IssueFromLocationId, string? Remarks,
     string? Reason, int CreatedByUserId, string? CreatedBy, string? ApprovedBy, DateTime? ApprovedAt, DateTime? UpdatedAt, IReadOnlyList<RequisitionLineDetail> Lines);
 
 /// <summary>A requisition's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
@@ -36,7 +37,8 @@ public sealed record ApprovedLine(int LineId, decimal Quantity);
 public sealed record RequisitionApproval(int Id, DateTime? OpenedSavedAt, IReadOnlyList<ApprovedLine> Lines);
 
 /// <summary>What a requisition's form picks from.</summary>
-public sealed record RequisitionChoices(IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations);
+public sealed record RequisitionChoices(
+    IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<DepartmentDetail> Departments);
 
 /// <summary>The Requisitions screen's reads, with Requisitions' View right.</summary>
 public interface IRequisitionQueries
@@ -72,8 +74,8 @@ public interface IRequisitionEditor
 
 /// <inheritdoc cref="IRequisitionQueries"/>
 internal sealed class RequisitionQueries(
-    IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations, IUserRepository users,
-    ICurrentUser current) : IRequisitionQueries
+    IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations,
+    IDepartmentRepository departments, IUserRepository users, ICurrentUser current) : IRequisitionQueries
 {
     public const string GoneText = "That requisition isn't there any more. It may have been deleted on another PC.";
 
@@ -81,8 +83,10 @@ internal sealed class RequisitionQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Requisitions);
         var names = (await users.ListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.FullName);
+        var asking = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
         return [.. (await requisitions.ListAsync(cancellationToken)).Select(r => new RequisitionSummary(
-            r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.JobOrder, r.CreatedByUserId, names.GetValueOrDefault(r.CreatedByUserId), r.UpdatedAt))];
+            r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), r.CreatedByUserId,
+            names.GetValueOrDefault(r.CreatedByUserId), r.UpdatedAt))];
     }
 
     public async Task<RequisitionDetail> GetAsync(int id, CancellationToken cancellationToken)
@@ -102,14 +106,15 @@ internal sealed class RequisitionQueries(
                 i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
-            [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)]);
+            [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
+            [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))]);
     }
 }
 
 /// <inheritdoc cref="IRequisitionEditor"/>
 internal sealed class RequisitionEditor(
-    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IItemRepository items, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes,
-    TimeProvider clock) : IRequisitionEditor
+    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IItemRepository items, IDepartmentRepository departments, IFormNumberSource numbers,
+    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IRequisitionEditor
 {
     public async Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken)
     {
@@ -249,9 +254,10 @@ internal sealed class RequisitionEditor(
         var typed = RequisitionMapping.Entity(request.Requisition);
         typed.CreatedByUserId = userId;
         typed.Status = RequisitionStatus.Draft;
+        Requisition? stored = null;
         if (typed.Id != 0)
         {
-            var stored = await requisitions.FindAsync(typed.Id, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
+            stored = await requisitions.FindAsync(typed.Id, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
             SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft requisition", stored.UpdatedAt, request.OpenedSavedAt);
             if (!RequisitionRules.CanEditLines(stored.Status))
             {
@@ -267,8 +273,20 @@ internal sealed class RequisitionEditor(
         }
 
         RequisitionRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
+        await EnsureDepartmentAsync(typed.DepartmentId, stored?.DepartmentId, cancellationToken);
         await requisitions.SaveAsync(typed, cancellationToken);
         return typed;
+    }
+
+    // The department asking: one of the list, and in use, unless it's the one the requisition already names.
+    private async Task EnsureDepartmentAsync(int departmentId, int? storedId, CancellationToken cancellationToken)
+    {
+        var department = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == departmentId)
+            ?? throw new BusinessRuleException("That department isn't there any more. It may have been deleted on another PC: pick another.");
+        if (!department.IsActive && departmentId != storedId)
+        {
+            throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): pick another.");
+        }
     }
 
     internal static string Words(RequisitionStatus status) => status switch
@@ -283,7 +301,7 @@ internal sealed class RequisitionEditor(
 internal static class RequisitionMapping
 {
     public static RequisitionDetail Detail(Requisition r, string? createdBy, string? approvedBy) => new(
-        r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.JobOrder, r.IssueFromLocationId, r.Remarks, r.Reason, r.CreatedByUserId, createdBy, approvedBy, r.ApprovedAt,
+        r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.DepartmentId, r.IssueFromLocationId, r.Remarks, r.Reason, r.CreatedByUserId, createdBy, approvedBy, r.ApprovedAt,
         r.UpdatedAt,
         [.. r.Lines.Select(l => new RequisitionLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.ApprovedQuantity, l.UomFactor, l.StandardQuantity, l.ApprovedStandardQuantity, l.ReleasedStandardQuantity))]);
@@ -293,7 +311,7 @@ internal static class RequisitionMapping
         Id = d.Id,
         RequestedOn = d.RequestedOn,
         NeededOn = d.NeededOn,
-        JobOrder = d.JobOrder,
+        DepartmentId = d.DepartmentId,
         IssueFromLocationId = d.IssueFromLocationId,
         Remarks = d.Remarks,
         Lines = [.. d.Lines.Select(l => new RequisitionLine { Id = l.Id, ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity })],

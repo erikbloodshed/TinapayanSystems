@@ -12,6 +12,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
   item's units; the app turns it into the standard unit for you, and keeps what you typed.
 - **Locations** are where stock is kept (the Warehouse, the Chiller, the Freezer), and **sublocations** the shelf or
   bin within one.
+- **Departments** ask the warehouse for stock: production, the store, the kitchen, packaging, utilities. Each
+  requisition names the department asking, and the releases and returns keep it.
 - **Lots.** Every delivery's material is kept as a lot, with its expiry date. Materials are released earliest expiry
   first, and nothing past its date is ever released.
 - **Forms.** Everything that moves stock is a numbered form: a receipt (RR), a release (MIS), a return (RTS), a wastage
@@ -83,6 +85,16 @@ The places stock is kept, each with its **Sublocations** (a shelf, a bin), a com
 - **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
   another is the default. A location that an item, a form or stock uses can't be deleted, so its history stays whole:
   untick **Active** to take it out of use. Anyone whose own default it was starts at the shop's default again.
+
+### Departments
+
+The departments that ask the warehouse for stock: Production, Store, Kitchen, Packaging, Utilities, and any other. None
+is there to start with: add yours before the first requisition. Type into the last row to add one, then click **Save**.
+Each needs a name of its own. A requisition names the department asking, and its releases and returns keep it.
+
+- **Remove** and **Save** delete a department no requisition names yet. One that's named can't be deleted, so its
+  history stays whole: untick **Active** to take it out of use. A department out of use isn't offered on a new
+  requisition; the requisitions that already name it keep it.
 
 ### Stores
 
@@ -196,7 +208,7 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
 - **Stock**: its lots on hand, each at its place, earliest expiry first, and the total. A lot within the near-expiry days
   (Settings → Stores) shows orange; one past its date shows red.
 - **Stock Card**: every movement of its stock, oldest first, with what came in, what went out and the balance after it.
-  Click a form's number to open it.
+  A release or a return shows the department it went to or came back from. Click a form's number to open it.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
   isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
   takes the picked row out.
@@ -279,15 +291,15 @@ draft for each supplier opens, to check and submit.
 
 ## 8. Requisitions
 
-Production asks the warehouse for materials with a requisition. Click **Requisitions** on the bar down the left. They're
-listed by step: **Drafts**, **To Approve**, **Rejected**, **To Release** (approved, and partly released) and **Done**
-(released, closed short or cancelled). Search by number or by job order. Click one to open it, or **+** for a new one.
+A department (production, the store, the kitchen, packaging, utilities) asks the warehouse for materials with a
+requisition. Click **Requisitions** on the bar down the left. They're listed by step: **Drafts**, **To Approve**,
+**Rejected**, **To Release** (approved, and partly released) and **Done** (released, closed short or cancelled). Search
+by number or by department. Click one to open it, or **+** for a new one.
 
-- **A new requisition**: the **Job Order** it's for (TinapayanBMS's reference, such as PS-2026-0012), the day it's
-  **Asked**, the day it's **Needed**, and where it's issued from (**Issue From**: your own default location to start with,
-else the shop's). Then a line
-  for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say); switch to another of
-  its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
+- **A new requisition**: the **Department** asking for it (from Settings → Departments), the day it's **Asked**, the day
+  it's **Needed**, and where it's issued from (**Issue From**: your own default location to start with, else the
+  shop's). Then a line for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say);
+  switch to another of its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
 - **Submit** asks for its approval and numbers it (MRS-2026-0001). Someone with the right to approve requisitions, other
   than you, opens it (the clipboard in the title bar counts what waits for them), types in the **Approved** column how much
   of each line is approved (what was asked, to start with, and never more), then clicks **Approve**. Or **Reject** it,
@@ -305,13 +317,13 @@ past its date on the day, is refused, saying which.
 
 ## 9. Returns
 
-What production didn't use comes back with a return. Click **Returns** on the bar down the left; they're listed as
-**Drafts** and **Posted**, and searched by number or job order.
+What a department didn't use comes back with a return. Click **Returns** on the bar down the left; they're listed as
+**Drafts** and **Posted**, and searched by number or department.
 
-- **A new return**: the day it's **Returned**, the **Job Order** the materials went to, and any remarks. Then a line for
-  each lot coming back: pick one of the job order's releases (each shows its item, lot, place, and how much is still
-  out), and type how much comes back, in the item's standard unit. Switching the job order takes away another job
-  order's lines.
+- **A new return**: the day it's **Returned**, the **Department** the materials went to (those with something still
+  out), and any remarks. Then a line for each lot coming back: pick one of the department's releases (each shows its
+  item, lot, place, and how much is still out), and type how much comes back, in the item's standard unit. Switching
+  the department takes away another department's lines.
 - **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the lot and
   place they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
 
@@ -354,8 +366,8 @@ Order Status, its order).
 - **Stock Card**: pick an item and two days. Every movement between them, with the balance after each, and the balance
   before the first day (**Opening**) and after the last (**Closing**). A transfer moves stock within the warehouse, so the
   balance stays as it was.
-- **Consumption per Job Order**: what each job order took of each item between two days: what was released to it, less
-  what came back to stores.
+- **Consumption per Department**: what each department took of each item between two days: what was released to it,
+  less what came back to stores.
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
 - **Expiring**: the lots with stock past their expiry, or within Settings → Stores' near-expiry days, soonest first.

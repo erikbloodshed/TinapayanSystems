@@ -9,31 +9,31 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Returns;
 
-/// <summary>A return to stores as the Returns screen lists it.</summary>
-public sealed record StoresReturnSummary(int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, string JobOrder, DateTime? UpdatedAt);
+/// <summary>A return to stores as the Returns screen lists it, with the department it comes back from, by name.</summary>
+public sealed record StoresReturnSummary(int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int DepartmentId, string Department, DateTime? UpdatedAt);
 
 /// <summary>A return's line: how much of a release's line comes back, in standard units, to the lot and place it left.</summary>
 public sealed record StoresReturnLineDetail(int ReleaseLineId, decimal Quantity);
 
 /// <summary>A return to stores as its form edits it.</summary>
 public sealed record StoresReturnDetail(
-    int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, string JobOrder, string? Remarks, string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt,
+    int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int DepartmentId, string? Remarks, string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt,
     IReadOnlyList<StoresReturnLineDetail> Lines);
 
 public sealed record StoresReturnSaveRequest(StoresReturnDetail Return, DateTime? OpenedSavedAt);
 
 /// <summary>
-/// A release's line that can come back: the release, its job order, the item, lot and place, what was released and what
+/// A release's line that can come back: the release, its department, the item, lot and place, what was released and what
 /// posted returns have brought back, in standard units.
 /// </summary>
 public sealed record ReturnableLine(
-    int ReleaseLineId, string ReleaseNumber, DateOnly ReleasedOn, string JobOrder, int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate,
+    int ReleaseLineId, string ReleaseNumber, DateOnly ReleasedOn, int DepartmentId, string Department, int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate,
     int LocationId, string Location, string Sublocation, decimal Released, decimal Returned)
 {
     public decimal StillOut => Released - Returned;
 }
 
-/// <summary>What a return's form picks from: the items, their units, and every release line, by job order.</summary>
+/// <summary>What a return's form picks from: the items, their units, and every release line, by department.</summary>
 public sealed record StoresReturnChoices(IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<ReturnableLine> Lines);
 
 /// <summary>The Returns screen's reads, with Returns' View right.</summary>
@@ -60,14 +60,16 @@ public interface IStoresReturnEditor
 /// <inheritdoc cref="IStoresReturnQueries"/>
 internal sealed class StoresReturnQueries(
     IStoresReturnRepository returns, IReleaseRepository releases, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations,
-    IStockReads stock, IUserRepository users, ICurrentUser current) : IStoresReturnQueries
+    IDepartmentRepository departments, IStockReads stock, IUserRepository users, ICurrentUser current) : IStoresReturnQueries
 {
     public const string GoneText = "That return isn't there any more. It may have been deleted on another PC.";
 
     public async Task<IReadOnlyList<StoresReturnSummary>> ListAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Returns);
-        return [.. (await returns.ListAsync(cancellationToken)).Select(r => new StoresReturnSummary(r.Id, r.Number, r.Status, r.ReturnedOn, r.JobOrder, r.UpdatedAt))];
+        var from = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
+        return [.. (await returns.ListAsync(cancellationToken)).Select(r => new StoresReturnSummary(
+            r.Id, r.Number, r.Status, r.ReturnedOn, r.DepartmentId, from.GetValueOrDefault(r.DepartmentId, "?"), r.UpdatedAt))];
     }
 
     public async Task<StoresReturnDetail> GetAsync(int id, CancellationToken cancellationToken)
@@ -76,7 +78,7 @@ internal sealed class StoresReturnQueries(
         var found = await returns.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
         var postedBy = found.PostedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
         return new(
-            found.Id, found.Number, found.Status, found.ReturnedOn, found.JobOrder, found.Remarks, postedBy, found.PostedAt, found.UpdatedAt,
+            found.Id, found.Number, found.Status, found.ReturnedOn, found.DepartmentId, found.Remarks, postedBy, found.PostedAt, found.UpdatedAt,
             [.. found.Lines.Select(l => new StoresReturnLineDetail(l.ReleaseLineId, l.Quantity))]);
     }
 
@@ -88,27 +90,29 @@ internal sealed class StoresReturnQueries(
                 i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
-            await ReturnableAsync(returns, releases, locations, stock, cancellationToken));
+            await ReturnableAsync(returns, releases, locations, departments, stock, cancellationToken));
     }
 
     /// <summary>Every release's lines, with what posted returns have brought back of each.</summary>
     internal static async Task<IReadOnlyList<ReturnableLine>> ReturnableAsync(
-        IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IStockReads stock, CancellationToken cancellationToken)
+        IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments, IStockReads stock,
+        CancellationToken cancellationToken)
     {
         var all = await releases.ListAsync(cancellationToken);
         var returned = await returns.ReturnedAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
+        var asking = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
         var lots = await stock.LotsByIdAsync([.. all.SelectMany(r => r.Lines).Select(l => l.LotId).Distinct()], cancellationToken);
         return [.. all.SelectMany(r => r.Lines.OrderBy(l => l.SortOrder).Select(l => new ReturnableLine(
-            l.Id, r.Number, r.ReleasedOn, r.JobOrder, l.ItemId, l.LotId, lots.TryGetValue(l.LotId, out var lot) ? lot.LotNumber : "?", lot?.ExpiryDate,
+            l.Id, r.Number, r.ReleasedOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), l.ItemId, l.LotId, lots.TryGetValue(l.LotId, out var lot) ? lot.LotNumber : "?", lot?.ExpiryDate,
             l.LocationId, places.GetValueOrDefault(l.LocationId, "?"), l.Sublocation, l.Quantity, returned.GetValueOrDefault(l.Id))))];
     }
 }
 
 /// <inheritdoc cref="IStoresReturnEditor"/>
 internal sealed class StoresReturnEditor(
-    IUnitOfWork unitOfWork, IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IStockReads lots,
-    IItemRepository items, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStoresReturnEditor
+    IUnitOfWork unitOfWork, IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments,
+    IStockReads lots, IItemRepository items, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStoresReturnEditor
 {
     public const string PostedText = "A posted return never changes. Put a mistake right with a release or an adjustment.";
 
@@ -138,7 +142,7 @@ internal sealed class StoresReturnEditor(
                 await stock.PostAsync(
                     [.. found.Lines.Select(l => new StockPosting(
                         StockMovementType.StoresReturn, l.ItemId, l.LotId, l.Quantity, null, new StockPlace(l.LocationId, l.Sublocation),
-                        FormNumbers.StoresReturns, found.Id, found.Number, found.JobOrder, found.Remarks))],
+                        FormNumbers.StoresReturns, found.Id, found.Number, found.DepartmentId, found.Remarks))],
                     user.Id,
                     cancellationToken);
                 return (found.Id, found.Lines.Select(l => l.ItemId).Distinct().ToList());
@@ -173,7 +177,7 @@ internal sealed class StoresReturnEditor(
         changes.Published(ChangeArea.Returns, id);
     }
 
-    // The return as typed: a job order, then lines of that job order's releases, none bringing back more than is still out.
+    // The return as typed: a department, then lines of that department's releases, none bringing back more than is still out.
     private async Task<StoresReturn> PrepareAsync(StoresReturnSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var d = request.Return;
@@ -181,16 +185,21 @@ internal sealed class StoresReturnEditor(
         {
             Id = d.Id,
             ReturnedOn = d.ReturnedOn,
-            JobOrder = TextRules.Required(d.JobOrder, Requisition.JobOrderMaxLength, "the job order it comes back from"),
+            DepartmentId = d.DepartmentId,
             Remarks = TextRules.Optional(d.Remarks, StoresReturn.RemarksMaxLength, "the remarks"),
             CreatedByUserId = userId,
         };
+        if (found.DepartmentId <= 0)
+        {
+            throw new BusinessRuleException("Pick the department it comes back from.");
+        }
+
         if (d.Lines.Count == 0)
         {
             throw new BusinessRuleException("A return needs a line: what comes back.");
         }
 
-        found.Lines = await LinesAsync(d, found.JobOrder, cancellationToken);
+        found.Lines = await LinesAsync(d, found.DepartmentId, cancellationToken);
 
         if (found.Id != 0)
         {
@@ -208,22 +217,22 @@ internal sealed class StoresReturnEditor(
         return found;
     }
 
-    // The lines as typed, each from one of the job order's releases, none bringing back more of a release's line than is still out.
-    private async Task<List<StoresReturnLine>> LinesAsync(StoresReturnDetail d, string jobOrder, CancellationToken cancellationToken)
+    // The lines as typed, each from one of the department's releases, none bringing back more of a release's line than is still out.
+    private async Task<List<StoresReturnLine>> LinesAsync(StoresReturnDetail d, int departmentId, CancellationToken cancellationToken)
     {
         var lines = new List<StoresReturnLine>();
-        var returnable = (await StoresReturnQueries.ReturnableAsync(returns, releases, locations, lots, cancellationToken)).ToDictionary(l => l.ReleaseLineId);
+        var returnable = (await StoresReturnQueries.ReturnableAsync(returns, releases, locations, departments, lots, cancellationToken)).ToDictionary(l => l.ReleaseLineId);
         var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
         foreach (var (line, i) in d.Lines.Select((l, i) => (l, i + 1)))
         {
             if (!returnable.TryGetValue(line.ReleaseLineId, out var released))
             {
-                throw new BusinessRuleException($"Line {i}: pick what comes back, from one of the job order's releases.");
+                throw new BusinessRuleException($"Line {i}: pick what comes back, from one of the department's releases.");
             }
 
-            if (!string.Equals(released.JobOrder, jobOrder, StringComparison.OrdinalIgnoreCase))
+            if (released.DepartmentId != departmentId)
             {
-                throw new BusinessRuleException($"Line {i}: {released.ReleaseNumber} went to {released.JobOrder}, not {jobOrder}.");
+                throw new BusinessRuleException($"Line {i}: {released.ReleaseNumber} went to {released.Department}, not the department this return comes back from.");
             }
 
             var quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);

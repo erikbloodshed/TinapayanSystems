@@ -5,11 +5,12 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Returns;
+using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Returns;
 
-/// <summary>A return's line, typed straight into its table: one of the job order's release lines, and how much of it comes back.</summary>
+/// <summary>A return's line, typed straight into its table: one of the department's release lines, and how much of it comes back.</summary>
 public sealed class StoresReturnLineRow : ObservableRow
 {
     private ReturnableLine? _released;
@@ -28,7 +29,7 @@ public sealed class StoresReturnLineRow : ObservableRow
 
 public sealed record StoresReturnLineSnapshot(int? ReleaseLineId, decimal? Quantity);
 
-public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn, string? JobOrder, string Remarks, IReadOnlyList<StoresReturnLineSnapshot> Lines)
+public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn, int? DepartmentId, string Remarks, IReadOnlyList<StoresReturnLineSnapshot> Lines)
     : IFormSnapshot<StoresReturnFormSnapshot>
 {
     private static readonly StoresReturnLineSnapshot[] NoLines = [];
@@ -38,8 +39,8 @@ public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn
 }
 
 /// <summary>
-/// One tab of the Returns view: a return to stores' form with its own undo: the job order the materials went to, then its
-/// lines typed straight into a table, each one of that job order's release lines and how much of it comes back. Save keeps
+/// One tab of the Returns view: a return to stores' form with its own undo: the department the materials went to, then its
+/// lines typed straight into a table, each one of that department's release lines and how much of it comes back. Save keeps
 /// a draft; Post numbers it (RTS) and brings its lines back into stock, to the lot and place they left; it only shows after
 /// (docs/adr/0024).
 /// </summary>
@@ -159,18 +160,18 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
         }
     }
 
-    private string? _jobOrder;
+    private DepartmentDetail? _department;
 
-    /// <summary>The job order the materials were released to: its release lines are what the lines pick from.</summary>
-    public string? JobOrder
+    /// <summary>The department the materials were released to: its release lines are what the lines pick from.</summary>
+    public DepartmentDetail? Department
     {
-        get => _jobOrder;
+        get => _department;
         set
         {
-            if (RaiseAndSetIfChanged(ref _jobOrder, value) && !IsBusyApplying)
+            if (RaiseAndSetIfChanged(ref _department, value) && !IsBusyApplying)
             {
-                // Another job order's lines don't come back on this one.
-                foreach (var row in Lines.Where(l => l.Released is { } r && !string.Equals(r.JobOrder, value, StringComparison.OrdinalIgnoreCase)).ToList())
+                // Another department's lines don't come back on this one.
+                foreach (var row in Lines.Where(l => l.Released is { } r && r.DepartmentId != value?.Id).ToList())
                 {
                     Lines.Remove(row);
                 }
@@ -182,10 +183,14 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
 
     public string Remarks { get => _remarks; set => RaiseAndSetIfChanged(ref _remarks, value ?? string.Empty); }
 
-    /// <summary>The job orders with something released and still out, and the return's own.</summary>
-    public IEnumerable<string> JobOrders =>
-        Choices.Lines.Where(l => l.StillOut > 0m || string.Equals(l.JobOrder, JobOrder, StringComparison.OrdinalIgnoreCase))
-            .Select(l => l.JobOrder).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal);
+    /// <summary>The departments with something released and still out, and the return's own, by name.</summary>
+    public IEnumerable<DepartmentDetail> Departments =>
+        Choices.Lines.Where(l => l.StillOut > 0m || l.DepartmentId == Department?.Id)
+            .Select(l => new DepartmentDetail(l.DepartmentId, l.Department, true)).Distinct().OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase);
+
+    // The department a release line went to, as the picker lists it: the return's own may have nothing still out.
+    private DepartmentDetail? DepartmentOf(int? id) =>
+        Choices.Lines.FirstOrDefault(l => l.DepartmentId == id) is { } line ? new DepartmentDetail(line.DepartmentId, line.Department, true) : null;
 
     public ObservableCollection<StoresReturnLineRow> Lines { get; } = [];
 
@@ -195,9 +200,9 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
 
     public StoresReturnLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The job order's release lines with something still out; the line's own too.</summary>
+    /// <summary>The department's release lines with something still out; the line's own too.</summary>
     public IEnumerable<ReturnableLine> ReleasedFor(StoresReturnLineRow row) => Choices.Lines.Where(l =>
-        l == row.Released || (string.Equals(l.JobOrder, JobOrder, StringComparison.OrdinalIgnoreCase) && l.StillOut > 0m));
+        l == row.Released || (l.DepartmentId == Department?.Id && l.StillOut > 0m));
 
     /// <summary>A release line as the picker shows it: "MIS-2026-0001 · Flour · L1 · Warehouse/A1 · 30 kg out".</summary>
     public string ReleasedText(ReturnableLine line) => string.Join(
@@ -247,7 +252,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
             Show(new StoresReturnFormSnapshot(
-                detail.Id, detail.ReturnedOn, detail.JobOrder, detail.Remarks ?? string.Empty,
+                detail.Id, detail.ReturnedOn, detail.DepartmentId, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StoresReturnLineSnapshot(l.ReleaseLineId, l.Quantity))]));
         });
         AreDetailsReady = true;
@@ -292,7 +297,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
         EditingId = s.EditingId;
         _returnedOn = s.ReturnedOn;
         RaisePropertyChanged(nameof(ReturnedOnValue));
-        JobOrder = s.JobOrder;
+        Department = DepartmentOf(s.DepartmentId);
         Remarks = s.Remarks;
         Lines.Clear();
         foreach (var line in s.Lines)
@@ -316,7 +321,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
     public StoresReturnFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override StoresReturnFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _returnedOn, JobOrder, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _returnedOn, Department?.Id, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(StoresReturnFormSnapshot snapshot, StoresReturnFormSnapshot? settledThen)
     {
@@ -348,7 +353,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
 
     private StoresReturnSaveRequest Request() => new(
         new StoresReturnDetail(
-            EditingId, null, ReceiptStatus.Draft, _returnedOn, JobOrder ?? string.Empty, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, null, null,
+            EditingId, null, ReceiptStatus.Draft, _returnedOn, Department?.Id ?? 0, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new StoresReturnLineDetail(l.Released?.ReleaseLineId ?? 0, l.Quantity ?? 0m))]),
         SavedVersionToSend);
 
@@ -388,6 +393,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
 
     internal void TakeLoad(Load load)
     {
+        Department = Department is { } d ? DepartmentOf(d.Id) ?? d : null;
         foreach (var row in Lines)
         {
             row.Released = row.Released is { } r ? Choices.Lines.FirstOrDefault(x => x.ReleaseLineId == r.ReleaseLineId) ?? r : null;
@@ -472,7 +478,7 @@ public sealed class StoresReturnsState : RecordViewState<StoresReturnForm>, IFor
     private static FormListEntry EntryOf(StoresReturnSummary r) => new(
         r.Id,
         r.Number ?? "Draft",
-        $"{r.ReturnedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {r.JobOrder}",
+        $"{r.ReturnedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {r.Department}",
         r.Status == ReceiptStatus.Draft ? DraftsFolder : PostedFolder,
         $"{r.ReturnedOn:yyyy-MM-dd}/{r.Number}/{r.Id:D9}",
         r.UpdatedAt,

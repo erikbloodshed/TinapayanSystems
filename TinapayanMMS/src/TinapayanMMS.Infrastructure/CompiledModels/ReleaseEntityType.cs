@@ -23,7 +23,7 @@ public partial class ReleaseEntityType
             baseEntityType,
             propertyCount: 9,
             navigationCount: 1,
-            foreignKeyCount: 2,
+            foreignKeyCount: 3,
             unnamedIndexCount: 4,
             keyCount: 1);
 
@@ -38,14 +38,14 @@ public partial class ReleaseEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
 
-        var jobOrder = runtimeEntityType.AddProperty(
-            "JobOrder",
-            typeof(string),
-            propertyInfo: typeof(Release).GetProperty("JobOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Release).GetField("<JobOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-        jobOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        jobOrder.AddAnnotation("Relational:ColumnName", "job_order");
+        var departmentId = runtimeEntityType.AddProperty(
+            "DepartmentId",
+            typeof(int),
+            propertyInfo: typeof(Release).GetProperty("DepartmentId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Release).GetField("<DepartmentId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        departmentId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        departmentId.AddAnnotation("Relational:ColumnName", "department_id");
 
         var number = runtimeEntityType.AddProperty(
             "Number",
@@ -118,8 +118,8 @@ public partial class ReleaseEntityType
         key.AddAnnotation("Relational:Name", "pk_releases");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { jobOrder });
-        index.AddAnnotation("Relational:Name", "ix_releases_job_order");
+            new[] { departmentId });
+        index.AddAnnotation("Relational:Name", "ix_releases_department_id");
 
         var index0 = runtimeEntityType.AddIndex(
             new[] { number },
@@ -139,6 +139,18 @@ public partial class ReleaseEntityType
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict,
+            required: true);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_releases_departments_department_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PostedByUserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -149,7 +161,7 @@ public partial class ReleaseEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("RequisitionId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

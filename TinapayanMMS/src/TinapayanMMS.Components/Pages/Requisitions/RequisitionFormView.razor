@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Requisitions view: the requisition's buttons (those its step and the user's rights allow), its figures,
-   its header (the job order, when it's needed, where it's released from), then its lines typed straight into, as
+   its header (the department asking, when it's needed, where it's released from), then its lines typed straight into, as
    TinapayanRMS's tables are. On a submitted one, the approver types each line's approved quantity before Approve; on an
    approved one, Release opens the Release panel under the lines. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -74,15 +74,17 @@
         }
 
         <div class="header-fields">
-            <label class="form-label" for="mrs-job-order">Job Order</label>
-            <TextField ID="mrs-job-order" @bind-Value="State!.JobOrder" ReadOnly="!State!.CanEditLines" CssClass="field-narrow-pick" Tooltip="TinapayanBMS's job order reference: PS-2026-0012" />
+            <label class="form-label" for="mrs-department">Department</label>
+            <PickField TItem="DepartmentDetail" ID="mrs-department" Items="State!.Departments" Value="State!.Department" ValueChanged="v => State!.Department = v"
+                       TextOf="d => d.Name" Disabled="!State!.CanEditLines" CssClass="field-narrow-pick"
+                       Tooltip="The department asking for it: production, the store, the kitchen (Settings → Departments)" />
 
             <label class="form-label" for="mrs-requested">Asked</label>
             <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines" />
 
             <label class="form-label" for="mrs-needed">Needed</label>
             <DateField ID="mrs-needed" Value="State!.NeededOnValue" ValueChanged="d => State!.NeededOnValue = d" ReadOnly="!State!.CanEditLines"
-                       Tooltip="When production needs it: a release takes only lots still in date then" />
+                       Tooltip="When the department needs it: a release takes only lots still in date then" />
 
             <label class="form-label" for="mrs-issue-from">Issue From</label>
             <PickField TItem="LocationDetail" ID="mrs-issue-from" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.IssueFrom)" Value="State!.IssueFrom"

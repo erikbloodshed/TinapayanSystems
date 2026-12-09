@@ -18,7 +18,7 @@ public class ReportRulesTests
             Move(Day1, StockMovementType.Receipt, lot: 1, from: null, to: "Warehouse/A1", 75m),
             Move(Day1.AddHours(1), StockMovementType.Transfer, lot: 1, from: "Warehouse/A1", to: "Chiller/B2", 10m),
             Move(Day1.AddHours(2), StockMovementType.Receipt, lot: 2, from: null, to: "Warehouse/A1", 5m, expiry: new DateOnly(2027, 1, 1)),
-            Move(Day1.AddHours(3), StockMovementType.Release, lot: 2, from: "Warehouse/A1", to: null, 5m, jobOrder: "PS-1"),
+            Move(Day1.AddHours(3), StockMovementType.Release, lot: 2, from: "Warehouse/A1", to: null, 5m, department: "Production"),
         ];
 
         ReportRules.OnHand(movements).Select(b => (b.LotNumber, b.Place, b.Quantity)).Should().Equal(("L1", "Chiller/B2", 10m), ("L1", "Warehouse/A1", 65m));
@@ -31,9 +31,9 @@ public class ReportRulesTests
         ReportMovement[] movements =
         [
             Move(Day1, StockMovementType.Receipt, lot: 1, from: null, to: "Warehouse/A1", 75m),
-            Move(Day1.AddDays(1), StockMovementType.Release, lot: 1, from: "Warehouse/A1", to: null, 30m, jobOrder: "PS-1"),
+            Move(Day1.AddDays(1), StockMovementType.Release, lot: 1, from: "Warehouse/A1", to: null, 30m, department: "Production"),
             Move(Day1.AddDays(1).AddHours(1), StockMovementType.Transfer, lot: 1, from: "Warehouse/A1", to: "Chiller/B2", 10m),
-            Move(Day1.AddDays(2), StockMovementType.StoresReturn, lot: 1, from: null, to: "Warehouse/A1", 2m, jobOrder: "ps-1"),
+            Move(Day1.AddDays(2), StockMovementType.StoresReturn, lot: 1, from: null, to: "Warehouse/A1", 2m, department: "production"),
         ];
 
         var (opening, lines) = ReportRules.Card(movements, Day1.Date.AddDays(1));
@@ -42,7 +42,7 @@ public class ReportRulesTests
         opening.Should().Be(75m);
         lines.Select(l => (l.In, l.Out, l.Balance)).Should().Equal((0m, 30m, 45m), (0m, 0m, 45m), (2m, 0m, 47m));
         (noneSince, none.Count).Should().Be((47m, 0));
-        ReportRules.Consumption(movements).Single().Should().Match<JobOrderUse>(u => u.JobOrder == "PS-1" && u.Released == 30m && u.Returned == 2m && u.Consumed == 28m);
+        ReportRules.Consumption(movements).Single().Should().Match<DepartmentUse>(u => u.Department == "Production" && u.Released == 30m && u.Returned == 2m && u.Consumed == 28m);
         await Task.CompletedTask;
     }
 
@@ -78,6 +78,6 @@ public class ReportRulesTests
     }
 
     private static ReportMovement Move(
-        DateTime at, StockMovementType type, int lot, string? from, string? to, decimal quantity, DateOnly? expiry = null, string? jobOrder = null) =>
-        new(at, type, 1, lot, $"L{lot}", expiry, from, to, quantity, "X-1", jobOrder);
+        DateTime at, StockMovementType type, int lot, string? from, string? to, decimal quantity, DateOnly? expiry = null, string? department = null) =>
+        new(at, type, 1, lot, $"L{lot}", expiry, from, to, quantity, "X-1", department);
 }

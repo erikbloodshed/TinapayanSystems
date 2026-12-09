@@ -58,6 +58,7 @@ public static class ClientRegistration
         services.AddSingleton<IUnitOfMeasureEditor, UnitOfMeasureEditorClient>();
         services.AddSingleton<ICategoryEditor, CategoryEditorClient>();
         services.AddSingleton<ILocationEditor, LocationEditorClient>();
+        services.AddSingleton<IDepartmentEditor, DepartmentEditorClient>();
         services.AddSingleton<IStoresSettingsEditor, StoresSettingsEditorClient>();
         services.AddSingleton<IPrintSettingsEditor, PrintSettingsEditorClient>();
         services.AddSingleton<ISupplierEditor, SupplierEditorClient>();

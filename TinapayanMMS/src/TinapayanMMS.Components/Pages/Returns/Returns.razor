@@ -9,7 +9,7 @@
 @* The Returns view (RTS): what production didn't use, back to the lot and place it was released from; the returns in a
    list by step beside a strip of tabs, a return open in each, as Returns to Supplier has them. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search by number or job order" />
+    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search by number or department" />
 
     <div class="record-details">
         <RecordTabStrip TForm="StoresReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />

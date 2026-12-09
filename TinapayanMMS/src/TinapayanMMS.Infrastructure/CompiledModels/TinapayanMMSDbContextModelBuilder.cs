@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("da9be699-0880-4ebc-a63e-d798b9ef7c68"), entityTypeCount: 36)
+        : base(skipDetectChanges: false, modelId: new Guid("bcd27b91-3baf-4ce6-9446-8a5cb834a7d0"), entityTypeCount: 37)
     {
     }
 
@@ -20,6 +20,7 @@ public partial class TinapayanMMSDbContextModel
     {
         var countSheet = CountSheetEntityType.Create(this);
         var countSheetLine = CountSheetLineEntityType.Create(this);
+        var department = DepartmentEntityType.Create(this);
         var formSeries = FormSeriesEntityType.Create(this);
         var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
@@ -84,8 +85,9 @@ public partial class TinapayanMMSDbContextModel
         ReceiptLineEntityType.CreateForeignKey4(receiptLine, purchaseOrderLine);
         ReceiptLineEntityType.CreateForeignKey5(receiptLine, receipt);
         ReceiptLineEntityType.CreateForeignKey6(receiptLine, unitOfMeasure);
-        ReleaseEntityType.CreateForeignKey1(release, user);
-        ReleaseEntityType.CreateForeignKey2(release, requisition);
+        ReleaseEntityType.CreateForeignKey1(release, department);
+        ReleaseEntityType.CreateForeignKey2(release, user);
+        ReleaseEntityType.CreateForeignKey3(release, requisition);
         ReleaseLineEntityType.CreateForeignKey1(releaseLine, item);
         ReleaseLineEntityType.CreateForeignKey2(releaseLine, location);
         ReleaseLineEntityType.CreateForeignKey3(releaseLine, stockLot);
@@ -93,7 +95,8 @@ public partial class TinapayanMMSDbContextModel
         ReleaseLineEntityType.CreateForeignKey5(releaseLine, requisitionLine);
         RequisitionEntityType.CreateForeignKey1(requisition, user);
         RequisitionEntityType.CreateForeignKey2(requisition, user);
-        RequisitionEntityType.CreateForeignKey3(requisition, location);
+        RequisitionEntityType.CreateForeignKey3(requisition, department);
+        RequisitionEntityType.CreateForeignKey4(requisition, location);
         RequisitionLineEntityType.CreateForeignKey1(requisitionLine, item);
         RequisitionLineEntityType.CreateForeignKey2(requisitionLine, requisition);
         RequisitionLineEntityType.CreateForeignKey3(requisitionLine, unitOfMeasure);
@@ -108,11 +111,12 @@ public partial class TinapayanMMSDbContextModel
         StockLevelEntityType.CreateForeignKey3(stockLevel, stockLot);
         StockLotEntityType.CreateForeignKey1(stockLot, item);
         StockLotEntityType.CreateForeignKey2(stockLot, supplier);
-        StockMovementEntityType.CreateForeignKey1(stockMovement, location);
-        StockMovementEntityType.CreateForeignKey2(stockMovement, item);
-        StockMovementEntityType.CreateForeignKey3(stockMovement, stockLot);
-        StockMovementEntityType.CreateForeignKey4(stockMovement, location);
-        StockMovementEntityType.CreateForeignKey5(stockMovement, user);
+        StockMovementEntityType.CreateForeignKey1(stockMovement, department);
+        StockMovementEntityType.CreateForeignKey2(stockMovement, location);
+        StockMovementEntityType.CreateForeignKey3(stockMovement, item);
+        StockMovementEntityType.CreateForeignKey4(stockMovement, stockLot);
+        StockMovementEntityType.CreateForeignKey5(stockMovement, location);
+        StockMovementEntityType.CreateForeignKey6(stockMovement, user);
         StockTransferEntityType.CreateForeignKey1(stockTransfer, user);
         StockTransferEntityType.CreateForeignKey2(stockTransfer, user);
         StockTransferLineEntityType.CreateForeignKey1(stockTransferLine, location);
@@ -121,7 +125,8 @@ public partial class TinapayanMMSDbContextModel
         StockTransferLineEntityType.CreateForeignKey4(stockTransferLine, stockTransfer);
         StockTransferLineEntityType.CreateForeignKey5(stockTransferLine, location);
         StoresReturnEntityType.CreateForeignKey1(storesReturn, user);
-        StoresReturnEntityType.CreateForeignKey2(storesReturn, user);
+        StoresReturnEntityType.CreateForeignKey2(storesReturn, department);
+        StoresReturnEntityType.CreateForeignKey3(storesReturn, user);
         StoresReturnLineEntityType.CreateForeignKey1(storesReturnLine, item);
         StoresReturnLineEntityType.CreateForeignKey2(storesReturnLine, location);
         StoresReturnLineEntityType.CreateForeignKey3(storesReturnLine, stockLot);
@@ -144,6 +149,7 @@ public partial class TinapayanMMSDbContextModel
 
         CountSheetEntityType.CreateAnnotations(countSheet);
         CountSheetLineEntityType.CreateAnnotations(countSheetLine);
+        DepartmentEntityType.CreateAnnotations(department);
         FormSeriesEntityType.CreateAnnotations(formSeries);
         ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
@@ -181,7 +187,7 @@ public partial class TinapayanMMSDbContextModel
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
-        AddAnnotation("ProductVersion", "11.0.0");
+        AddAnnotation("ProductVersion", "11.0.1");
         AddAnnotation("Relational:MaxIdentifierLength", 63);
     }
 }

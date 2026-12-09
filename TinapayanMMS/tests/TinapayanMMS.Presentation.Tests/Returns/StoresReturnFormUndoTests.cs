@@ -12,14 +12,14 @@ using TinapayanMMS.UseCases.Settings;
 namespace TinapayanMMS.Presentation.Tests.Returns;
 
 /// <summary>
-/// A return to stores' form and its undo history, by CsCheck's random sequences with no database: the job order switched
+/// A return to stores' form and its undo history, by CsCheck's random sequences with no database: the department switched
 /// (taking another's lines away), lines picked from its releases, quantities typed, lines taken out, Undo and Redo, beside
 /// a model of the history.
 /// </summary>
 public class StoresReturnFormUndoTests
 {
     private static readonly Gen<Step> Steps = Gen.OneOf<Step>(
-        Gen.Int[0, 1].Select(j => (Step)new PickJobOrder(j)),
+        Gen.Int[0, 1].Select(d => (Step)new PickDepartment(d)),
         Gen.Select(Gen.Int[0, 2], Gen.Int[1, 4]).Select((l, q) => (Step)new AddLine(l, q)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 4]).Select((r, q) => (Step)new TypeQuantity(r, q)),
         Gen.Int[0, 3].Select(r => (Step)new RemoveLine(r)),
@@ -55,7 +55,7 @@ public class StoresReturnFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Lines.Should().OnlyContain(l => l.Released == null || l.Released.JobOrder == form.JobOrder, "a line comes back on its own job order");
+                form.Lines.Should().OnlyContain(l => l.Released == null || l.Released.DepartmentId == form.Department!.Id, "a line comes back from its own department");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -65,8 +65,8 @@ public class StoresReturnFormUndoTests
     {
         switch (step)
         {
-            case PickJobOrder(var j):
-                form.JobOrder = InMemoryReturns.JobOrders[j];
+            case PickDepartment(var d):
+                form.Department = form.Departments.Single(x => x.Id == d + 1);
                 break;
             case AddLine(var l, var quantity):
                 var row = form.NewLine();
@@ -99,7 +99,7 @@ public class StoresReturnFormUndoTests
 
     private abstract record Step;
 
-    private sealed record PickJobOrder(int JobOrder) : Step;
+    private sealed record PickDepartment(int Department) : Step;
 
     private sealed record AddLine(int Line, int Quantity) : Step;
 
@@ -111,11 +111,9 @@ public class StoresReturnFormUndoTests
 
     private sealed record Redo : Step;
 
-    /// <summary>Returns' use cases with nothing saved: flour and sugar released to two job orders.</summary>
+    /// <summary>Returns' use cases with nothing saved: flour and sugar released to two departments.</summary>
     private sealed class InMemoryReturns : IStoresReturnQueries, IStoresReturnEditor
     {
-        public static readonly string[] JobOrders = ["PS-2026-0012", "PS-2026-0013"];
-
         private static readonly StoresReturnChoices All = new(
             [
                 new ReceivingItemChoice(1, "F1", "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
@@ -123,9 +121,9 @@ public class StoresReturnFormUndoTests
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg")],
             [
-                new ReturnableLine(1, "MIS-2026-0001", new DateOnly(2026, 12, 9), JobOrders[0], 1, 1, "L1", null, 1, "Warehouse", "A1", 30m, 0m),
-                new ReturnableLine(2, "MIS-2026-0001", new DateOnly(2026, 12, 9), JobOrders[0], 2, 2, "S1", null, 1, "Warehouse", string.Empty, 10m, 2m),
-                new ReturnableLine(3, "MIS-2026-0002", new DateOnly(2026, 12, 9), JobOrders[1], 1, 1, "L1", null, 1, "Warehouse", "A1", 20m, 0m),
+                new ReturnableLine(1, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 1, 1, "L1", null, 1, "Warehouse", "A1", 30m, 0m),
+                new ReturnableLine(2, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 2, 2, "S1", null, 1, "Warehouse", string.Empty, 10m, 2m),
+                new ReturnableLine(3, "MIS-2026-0002", new DateOnly(2026, 12, 9), 2, "Kitchen", 1, 1, "L1", null, 1, "Warehouse", "A1", 20m, 0m),
             ]);
 
         public Task<IReadOnlyList<StoresReturnSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StoresReturnSummary>>([]);

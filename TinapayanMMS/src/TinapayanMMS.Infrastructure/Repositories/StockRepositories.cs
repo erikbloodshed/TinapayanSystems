@@ -59,6 +59,8 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                 from fromLocation in sources.DefaultIfEmpty()
                 join target in dbContext.Locations on movement.ToLocationId equals target.Id into targets
                 from toLocation in targets.DefaultIfEmpty()
+                join asking in dbContext.Departments on movement.DepartmentId equals asking.Id into askers
+                from department in askers.DefaultIfEmpty()
                 where movement.ItemId == itemId
                 orderby movement.Id
                 select new
@@ -66,12 +68,12 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                     movement.Id, movement.OccurredAt, movement.Type, lot.LotNumber, movement.Quantity,
                     From = fromLocation == null ? null : fromLocation.Name, movement.FromSublocation,
                     To = toLocation == null ? null : toLocation.Name, movement.ToSublocation,
-                    movement.FormType, movement.FormId, movement.FormNumber, movement.JobOrder, user.FullName,
+                    movement.FormType, movement.FormId, movement.FormNumber, Department = department == null ? null : department.Name, user.FullName,
                 })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(r => new ItemMovement(
             r.Id, r.OccurredAt, r.Type, r.LotNumber, r.Quantity, Place(r.From, r.FromSublocation), Place(r.To, r.ToSublocation),
-            r.FormType, r.FormId, r.FormNumber, r.JobOrder, r.FullName))];
+            r.FormType, r.FormId, r.FormNumber, r.Department, r.FullName))];
     }
 
     public async Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken)

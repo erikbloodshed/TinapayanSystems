@@ -21,6 +21,9 @@ internal static class LocationDetails
         location.Id, location.Name, location.IsActive, [.. location.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)], location.Address, location.IsDefault);
 }
 
+/// <summary>A department as Settings lists and saves it, and a requisition picks from it (docs/adr/0026).</summary>
+public sealed record DepartmentDetail(int Id, string Name, bool IsActive);
+
 /// <summary>Settings → Stores.</summary>
 public sealed record StoresSettingsDetail(int NearExpiryDays);
 

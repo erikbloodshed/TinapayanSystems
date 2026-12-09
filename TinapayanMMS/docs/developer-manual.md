@@ -8,7 +8,7 @@ How TinapayanMMS is built and how to work on it, for a developer who knows C# bu
 
 | Document | Written for | What it covers |
 |---|---|---|
-| `docs/user-manual.md` | The warehouse's and production's staff | Each screen and the everyday jobs |
+| `docs/user-manual.md` | The warehouse's and the departments' staff | Each screen and the everyday jobs |
 | `docs/developer-manual.md` | Developers | Setting up, the solution, the patterns, testing, common changes |
 | `PLAN.md` and `docs/plan/` | Developers and Claude Code | The design, the build plan and its log |
 | `docs/adr/` | Developers | Why it's built as it is |
@@ -176,11 +176,13 @@ adds its count to `ApprovalsWaiting`, which the title bar's badge shows (`Approv
 **A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
 (`ServiceRegistrationTests` checks every one is).
 
-**A list Settings keeps** (units, categories, locations) is a table typed straight into, as TinapayanRMS's are: its
+**A list Settings keeps** (units, categories, locations, departments) is a table typed straight into, as TinapayanRMS's are: its
 editor derives from `LookupTableEditor<TItem>` (UseCases/Settings: rights, the names apart, one transaction, one live
 change), its client from `LookupTableClient<TItem>`, its endpoints come from `MapTable`, its screen state derives from
 `LookupTableState<TRow, TItem>` with a `LookupTableRow<TItem>`, and its tab is a `LookupTable` with the columns. Its
-records are small ones of UseCases' own, not the entities.
+records are small ones of UseCases' own, not the entities. One a form names is checked before it's deleted, so the
+refusal names it: `ListRepository.IsReferencedAsync` finds every table with a Restrict foreign key to it in the model
+(the locations' and the departments' `IsUsedAsync`).
 
 ## 6. Conventions
 

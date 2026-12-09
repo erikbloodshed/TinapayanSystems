@@ -11,7 +11,7 @@
         <table class="sheet-table stock-table">
             <thead>
                 <tr>
-                    <th>When</th><th>What</th><th>Form</th><th>Lot</th><th>From</th><th>To</th><th>Job Order</th>
+                    <th>When</th><th>What</th><th>Form</th><th>Lot</th><th>From</th><th>To</th><th>Department</th>
                     <th class="col-number">In</th><th class="col-number">Out</th><th class="col-number">Balance</th><th>By</th>
                 </tr>
             </thead>
@@ -25,7 +25,7 @@
                         <td>@line.LotNumber</td>
                         <td>@line.From</td>
                         <td>@line.To</td>
-                        <td>@line.JobOrder</td>
+                        <td>@line.Department</td>
                         <td class="col-number">@(line.In == 0m ? null : ItemStockTab.Quantity(line.In))</td>
                         <td class="col-number">@(line.Out == 0m ? null : ItemStockTab.Quantity(line.Out))</td>
                         <td class="col-number">@ItemStockTab.Quantity(line.Balance) @State.StockUnit</td>

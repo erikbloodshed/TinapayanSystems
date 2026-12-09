@@ -50,6 +50,7 @@ public static class ServiceRegistration
         services.AddScoped<UnitsOfMeasureState>();
         services.AddScoped<CategoriesState>();
         services.AddScoped<LocationsState>();
+        services.AddScoped<DepartmentsState>();
         services.AddScoped<StoresState>();
         services.AddScoped<SuppliersState>();
         services.AddScoped<ItemsState>();

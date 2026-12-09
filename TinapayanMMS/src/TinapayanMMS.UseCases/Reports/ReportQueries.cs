@@ -16,13 +16,13 @@ public sealed record StockOnHandRow(
 /// <summary>A movement on the Stock Card, with the balance after it.</summary>
 public sealed record StockCardRow(
     DateTime OccurredAt, StockMovementType Type, string FormNumber, string LotNumber, decimal In, decimal Out, decimal Balance, string? From,
-    string? To, string? JobOrder, string What);
+    string? To, string? Department, string What);
 
 /// <summary>An item's Stock Card between two days: the balance before the first, the movements, the balance after the last.</summary>
 public sealed record StockCardReport(decimal Opening, IReadOnlyList<StockCardRow> Lines, decimal Closing, string Unit);
 
-/// <summary>What a job order took of an item between two days.</summary>
-public sealed record ConsumptionRow(string JobOrder, int ItemId, string Code, string Item, decimal Released, decimal Returned, decimal Consumed, string Unit);
+/// <summary>What a department took of an item between two days.</summary>
+public sealed record ConsumptionRow(string Department, int ItemId, string Code, string Item, decimal Released, decimal Returned, decimal Consumed, string Unit);
 
 /// <summary>An item at or below its reorder point, with what's on order for it.</summary>
 public sealed record LowStockRow(
@@ -52,7 +52,7 @@ public interface IReportQueries
 
     Task<StockCardReport> StockCardAsync(int itemId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
-    /// <summary>Released less returned per job order and item, between the two days, both included.</summary>
+    /// <summary>Released less returned per department and item, between the two days, both included.</summary>
     Task<IReadOnlyList<ConsumptionRow>> ConsumptionAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken);
@@ -101,7 +101,7 @@ internal sealed class ReportQueries(
             opening,
             [.. lines.Select(l => new StockCardRow(
                 l.Movement.OccurredAt, l.Movement.Type, l.Movement.FormNumber, l.Movement.LotNumber, l.In, l.Out, l.Balance, l.Movement.From, l.Movement.To,
-                l.Movement.JobOrder, ReportRules.Words(l.Movement.Type)))],
+                l.Movement.Department, ReportRules.Words(l.Movement.Type)))],
             lines.Count == 0 ? opening : lines[^1].Balance,
             item.Unit);
     }
@@ -115,7 +115,7 @@ internal sealed class ReportQueries(
         return [.. ReportRules.Consumption(movements).Select(u =>
         {
             var item = items[u.ItemId];
-            return new ConsumptionRow(u.JobOrder, item.Id, item.Code, item.Name, u.Released, u.Returned, u.Consumed, item.Unit);
+            return new ConsumptionRow(u.Department, item.Id, item.Code, item.Name, u.Released, u.Returned, u.Consumed, item.Unit);
         })];
     }
 

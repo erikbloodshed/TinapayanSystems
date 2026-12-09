@@ -51,7 +51,7 @@ public sealed record RequisitionLineSnapshot(int LineId, int? ItemId, int? UnitI
 
 /// <summary>A requisition's form as one undo step holds it.</summary>
 public sealed record RequisitionFormSnapshot(
-    int EditingId, DateOnly RequestedOn, DateOnly NeededOn, string JobOrder, int? IssueFromLocationId, string Remarks, IReadOnlyList<RequisitionLineSnapshot> Lines)
+    int EditingId, DateOnly RequestedOn, DateOnly NeededOn, int? DepartmentId, int? IssueFromLocationId, string Remarks, IReadOnlyList<RequisitionLineSnapshot> Lines)
     : IFormSnapshot<RequisitionFormSnapshot>
 {
     private static readonly RequisitionLineSnapshot[] NoLines = [];
@@ -277,10 +277,13 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         }
     }
 
-    private string _jobOrder = string.Empty;
+    private DepartmentDetail? _department;
 
-    /// <summary>TinapayanBMS's job order reference, as typed: PS-2026-0012.</summary>
-    public string JobOrder { get => _jobOrder; set => RaiseAndSetIfChanged(ref _jobOrder, value ?? string.Empty); }
+    /// <summary>The department asking for it (Settings → Departments).</summary>
+    public DepartmentDetail? Department { get => _department; set => RaiseAndSetIfChanged(ref _department, value); }
+
+    /// <summary>The departments in use, and the requisition's own.</summary>
+    public IEnumerable<DepartmentDetail> Departments => Choices.Departments.Where(d => d.IsActive || d.Id == Department?.Id);
 
     private LocationDetail? _issueFrom;
 
@@ -374,7 +377,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new RequisitionFormSnapshot(0, _view.Today, _view.Today, string.Empty, _user.StartingLocation(Choices.Locations)?.Id ?? 0, string.Empty, []), []);
+            Show(new RequisitionFormSnapshot(0, _view.Today, _view.Today, null, _user.StartingLocation(Choices.Locations)?.Id ?? 0, string.Empty, []), []);
         });
         AreDetailsReady = true;
         History.MarkClean();
@@ -385,7 +388,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     }
 
     private static RequisitionFormSnapshot ToSnapshot(RequisitionDetail d) => new(
-        d.Id, d.RequestedOn, d.NeededOn, d.JobOrder, d.IssueFromLocationId, d.Remarks ?? string.Empty,
+        d.Id, d.RequestedOn, d.NeededOn, d.DepartmentId, d.IssueFromLocationId, d.Remarks ?? string.Empty,
         [.. d.Lines.Select(l => new RequisitionLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity))]);
 
     private void Show(RequisitionFormSnapshot s, IReadOnlyList<RequisitionLineDetail> saved)
@@ -395,7 +398,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         _neededOn = s.NeededOn;
         RaisePropertyChanged(nameof(RequestedOnValue));
         RaisePropertyChanged(nameof(NeededOnValue));
-        JobOrder = s.JobOrder;
+        Department = Choices.Departments.FirstOrDefault(d => d.Id == s.DepartmentId);
         IssueFrom = Choices.Locations.FirstOrDefault(l => l.Id == s.IssueFromLocationId);
         Remarks = s.Remarks;
         Lines.Clear();
@@ -441,7 +444,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     public RequisitionFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override RequisitionFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _requestedOn, _neededOn, JobOrder, IssueFrom?.Id, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _requestedOn, _neededOn, Department?.Id, IssueFrom?.Id, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(RequisitionFormSnapshot snapshot, RequisitionFormSnapshot? settledThen)
     {
@@ -473,7 +476,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
 
     private RequisitionSaveRequest Request() => new(
         new RequisitionDetail(
-            EditingId, null, Status, _requestedOn, _neededOn, JobOrder.Trim(), IssueFrom?.Id ?? 0, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(),
+            EditingId, null, Status, _requestedOn, _neededOn, Department?.Id ?? 0, IssueFrom?.Id ?? 0, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(),
             null, 0, null, null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new RequisitionLineDetail(l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m))]),
         SavedVersionToSend);
@@ -538,6 +541,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
 
     internal void TakeLoad(Load load)
     {
+        Department = Department is { } d ? Choices.Departments.FirstOrDefault(x => x.Id == d.Id) : null;
         IssueFrom = IssueFrom is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
         foreach (var row in Lines)
         {
