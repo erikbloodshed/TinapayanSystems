@@ -1,8 +1,48 @@
 @page "/returns"
 @page "/returns/{Id:int}"
+@page "/returns/new/{Number:int}"
+@inherits RecordViewBase<StoresReturnsState, StoresReturnForm>
+@inject CurrentUserState CurrentUser
 
-<NotHereYet Title="Returns" Phase="9" />
+<PageTitle>@(State!.Form?.Number ?? "Returns") · TinapayanMMS</PageTitle>
+
+@* The Returns view (RTS): what production didn't use, back to the lot and place it was released from; the returns in a
+   list by step beside a strip of tabs, a return open in each, as Returns to Supplier has them. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search by number or job order" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="StoresReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
+
+        @if (State!.Form is { } form)
+        {
+            <StoresReturnFormView @key="form" Form="form" CanEdit="_canEdit" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No return is open. Pick one in the list, or start a new one for materials production didn't use.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Return" />
+                }
+            </section>
+        }
+    </div>
+</div>
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "returns";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Returns, ChangeArea.Releases, ChangeArea.Items];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.Returns);
+        base.OnInitialized();
+    }
 }

@@ -1,0 +1,94 @@
+@inherits FormBase<StoresReturnForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Returns view: the return's header (the day, the job order the materials went to, remarks), then its lines
+   typed straight into, each one of that job order's release lines (its item, lot and place) and how much comes back, in
+   the item's standard unit. A posted return only shows. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (Editable)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with no number and nothing back in stock yet." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: numbers it and brings its lines back into stock. It can't change after." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the draft (asks first)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
+            </div>
+            <div class="figure-tile @(State!.IsPosted ? "tile-teal" : "tile-yellow")">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@(State!.IsPosted ? "Posted" : "Draft")</div>
+            </div>
+            @if (State!.PostedText is { } posted)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Posted</div>
+                    <div class="figure-value figure-small">@posted</div>
+                </div>
+            }
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="rts-date">Returned</label>
+            <DateField ID="rts-date" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" ReadOnly="!Editable" />
+
+            <label class="form-label" for="rts-job-order">Job Order</label>
+            <PickField TItem="string" ID="rts-job-order" Items="State!.JobOrders" Value="State!.JobOrder" ValueChanged="v => State!.JobOrder = v" TextOf="j => j"
+                       Disabled="!Editable" CssClass="field-narrow-pick" Tooltip="The job order the materials were released to" />
+
+            <label class="form-label" for="rts-remarks">Remarks</label>
+            <TextField ID="rts-remarks" @bind-Value="State!.Remarks" ReadOnly="!Editable" CssClass="field" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            <div class="table-card-lines">
+                <LineGrid TRow="StoresReturnLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th data-title="One of the job order's release lines: its item, lot and place, and how much is still out.">Released</th>
+                        <th class="col-number" data-title="How much comes back, in the item's standard unit.">Quantity</th>
+                        <th class="col-unit">Unit</th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReturnableLine" Items="State!.ReleasedFor(row)" TextOf="State!.ReleasedText" CssClass="cell-field" Deferred="true" PopupWidth="460px"
+                                       Value="row.Released" ValueChanged="@(Cells.Of(row, nameof(StoresReturnLineRow.Released), static (StoresReturnLineRow r, ReturnableLine? v) => r.Released = v))" />
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StoresReturnLineRow.Quantity), static (StoresReturnLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-text muted">@State!.UnitOf(row.Released?.ItemId)</td>
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (Editable)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    private bool Editable => CanEdit && !State!.IsPosted;
+}

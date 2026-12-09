@@ -1622,3 +1622,29 @@ input.e-input {
 .line-grid td.col-number {
     text-align: right;
 }
+
+/* A requisition's Release panel, under its lines in their card: its table's narrow columns, and the totals of what's
+   picked as a plain list. */
+.release-panel {
+    margin-top: 12px;
+}
+
+.release-lines .line-grid th.col-number,
+.release-lines .line-grid th.col-unit {
+    width: 72px;
+}
+
+.release-lines .line-grid th.col-item {
+    width: 220px;
+}
+
+.release-lines .line-grid th.col-flag {
+    width: 90px;
+}
+
+.release-totals {
+    margin: 8px 0 4px;
+    padding-left: 18px;
+    font-size: 0.85rem;
+}
+

@@ -5,10 +5,15 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Requisitions;
+using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Returns;
+using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Settings;
 
@@ -91,23 +96,78 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         lineView.List.Tree.Folder(RequisitionsState.RejectedFolder).Children.Should().ContainSingle();
     });
 
+    [Test]
+    public Task The_release_panel_proposes_the_earliest_expiry_first_and_posting_it_shows_what_was_released_and_a_return_brings_some_back() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var requester = w.Requester;
+        using var supervisor = w.Supervisor;
+        var bag = (await UseCase<IRequisitionQueries>(requester).GetChoicesAsync(Cancellation)).Units.Single(u => u.Abbreviation == "bag").Id;
+        var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, new DateOnly(2026, 12, 9), new DateOnly(2026, 12, 10), "PS-2026-0012", Location.WarehouseId, null, null, 0, null, null, null, null,
+            [new RequisitionLineDetail(0, w.Flour, bag, 4m)]), null), Cancellation);
+        var submitted = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
+        await UseCase<IRequisitionEditor>(supervisor).ApproveAsync(new RequisitionApproval(id, submitted.UpdatedAt, []), Cancellation);
+        using var view = await ViewAsync(requester, w.RequesterUser);
+        view.OpenRecord(id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady && view.Form.EditingId == id);
+        var form = view.Form!;
+
+        form.CanRelease.Should().BeTrue();
+        await form.ReleaseCommand.ExecuteAsync();
+        await form.Release.WhenIdleAsync();
+        form.Release.Rows.Select(r => (r.Lot!.LotNumber, r.Quantity)).Should().Equal(("SOON", (decimal?)80m), ("LATE", (decimal?)20m));
+        form.Release.Totals.Single().Should().Be(("Flour: 100 kg to release, 100 kg picked", false));
+        form.Release.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
+        form.Release.ReceivedBy = "Juan";
+        await form.Release.PostCommand.ExecuteAsync();
+        await form.WhenIdleAsync();
+
+        form.Release.ErrorMessage.Should().BeNull();
+        (form.IsReleasing, form.Status, form.SuccessMessage).Should().Be((false, RequisitionStatus.Released, "MIS-2026-0001 is posted: its lots are out of stock."));
+        form.ReleasedTextOf(form.Lines.Single()).Should().Be("4", "4 bags of 25 kg");
+
+        using var returns = new StoresReturnsState(UseCase<IStoresReturnQueries>(requester), UseCase<IStoresReturnEditor>(requester), Clock, Logger);
+        returns.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
+        await returns.LoadCommand.ExecuteAsync();
+        await returns.List.NewFormCommand.ExecuteAsync();
+        var back = returns.Form!;
+        back.JobOrders.Should().Equal("PS-2026-0012");
+        back.JobOrder = "PS-2026-0012";
+        var row = back.NewLine();
+        row.Released = back.ReleasedFor(row).Single(l => l.LotNumber == "LATE");
+        row.Quantity = 5m;
+        back.Lines.Add(row);
+        back.ReleasedText(row.Released).Should().Be("MIS-2026-0001 · Flour · LATE · Warehouse/A1 · 20 kg out");
+        await back.PostCommand.ExecuteAsync();
+
+        back.ErrorMessage.Should().BeNull();
+        back.Number.Should().Be("RTS-2026-0001");
+        (await UseCase<IStockQueries>(requester).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(45m, "140 received, 100 released, 5 back");
+    });
+
     private static async Task<RequisitionsState> ViewAsync(ServiceProvider services, SignedInUser user)
     {
         var current = new CurrentUserState();
         current.Set(user);
-        var view = new RequisitionsState(UseCase<IRequisitionQueries>(services), UseCase<IRequisitionEditor>(services), current, Clock, Logger);
+        var view = new RequisitionsState(
+            UseCase<IRequisitionQueries>(services), UseCase<IRequisitionEditor>(services), new Releasing(UseCase<IReleaseQueries>(services), UseCase<IReleaseEditor>(services), Logger), current,
+            Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();
         return view;
     }
 
-    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, SignedInUser RequesterUser, SignedInUser SupervisorUser);
+    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, SignedInUser RequesterUser, SignedInUser SupervisorUser, int Flour);
 
     private async Task<World> WorldAsync()
     {
         var requesterUser = await SeedUserAsync("requester", rights:
-            [Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Requisitions, edit: true, approve: true)]);
+        [
+            Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
+            Right(AccessArea.Requisitions, edit: true, approve: true), Right(AccessArea.Releases, edit: true), Right(AccessArea.Returns, edit: true),
+        ]);
         var supervisorUser = await SeedUserAsync("supervisor", rights: [Right(AccessArea.Requisitions, approve: true)]);
         // The real clock, as Purchase Orders' tests: a save on one PC must show as saved since on the other.
         var requester = UseCasesAs(requesterUser);
@@ -115,9 +175,16 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         await UseCase<IUnitOfMeasureEditor>(requester).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "bag", "bag")], [], []), Cancellation);
         var units = await UseCase<IUnitOfMeasureEditor>(requester).GetAllAsync(Cancellation);
         var (kg, bag) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "bag").Id);
-        await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
-        return new World(requester, supervisor, Signed(requesterUser), Signed(supervisorUser));
+        var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
+            0, "F1", "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+        var mills = await UseCase<ISupplierEditor>(requester).SaveAsync(
+            new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        await UseCase<IReceiptEditor>(requester).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), mills, null, null, null, null, null,
+        [
+            new ReceiptLineDetail(flour, kg, 60m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null),
+            new ReceiptLineDetail(flour, kg, 80m, "SOON", new DateOnly(2027, 1, 1), Location.WarehouseId, "A1", null, false, null),
+        ]), null), Cancellation);
+        return new World(requester, supervisor, Signed(requesterUser), Signed(supervisorUser), flour);
     }
 
     private static SignedInUser Signed(User user) =>

@@ -22,15 +22,18 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
 
     private readonly IRequisitionQueries _queries;
     private readonly IRequisitionEditor _editor;
+    private readonly Releasing _releasing;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public RequisitionsState(IRequisitionQueries queries, IRequisitionEditor editor, CurrentUserState user, TimeProvider clock, ILogger logger)
+    public RequisitionsState(
+        IRequisitionQueries queries, IRequisitionEditor editor, Releasing releasing, CurrentUserState user, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
         _editor = editor;
+        _releasing = releasing;
         _user = user;
         _clock = clock;
         _logger = logger;
@@ -60,6 +63,9 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
     protected override Trees.RecordList ViewList => List;
 
     protected override RequisitionForm NewForm() => new(this, _queries, _editor, _user, _logger);
+
+    /// <summary>A form's Release panel.</summary>
+    internal ReleaseState NewRelease(RequisitionForm form) => _releasing.For(form);
 
     /// <summary>A step in words: "Partly released".</summary>
     public static string StepText(RequisitionStatus status) => status switch

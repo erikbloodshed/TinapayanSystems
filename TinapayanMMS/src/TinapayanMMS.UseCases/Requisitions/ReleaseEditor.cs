@@ -1,0 +1,198 @@
+using System.Globalization;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Changes;
+
+namespace TinapayanMMS.UseCases.Requisitions;
+
+/// <summary>A lot proposed for a requisition's line: how much to take from it, in standard units, and whether it's elsewhere.</summary>
+public sealed record ProposedPick(int LotId, int LocationId, string Sublocation, decimal Quantity, bool IsElsewhere);
+
+/// <summary>
+/// A requisition's line as a release sees it: what's still to be released, in standard units; every lot of its item with
+/// stock, at its place; and the lots proposed, earliest expiry first (ReleaseRules.ProposeLots).
+/// </summary>
+public sealed record ReleasePlanLine(
+    int RequisitionLineId, int ItemId, int UnitId, decimal UomFactor, decimal Remaining, IReadOnlyList<LotAtPlace> Lots, IReadOnlyList<ProposedPick> Proposed);
+
+/// <summary>A release as a requisition's form lists it.</summary>
+public sealed record ReleaseSummary(int Id, string Number, DateOnly ReleasedOn, string ReceivedBy, string? PostedBy);
+
+/// <summary>What a release of a requisition starts from: its lines still to be released, and the releases before.</summary>
+public sealed record ReleasePlan(int RequisitionId, DateTime? SavedAt, IReadOnlyList<ReleasePlanLine> Lines, IReadOnlyList<ReleaseSummary> Earlier);
+
+/// <summary>A release's line: how much of a lot at a place, in standard units, against a requisition's line.</summary>
+public sealed record ReleasePick(int RequisitionLineId, int LotId, int LocationId, string Sublocation, decimal Quantity);
+
+/// <summary>A release to post: the requisition as the form opened it (SavedVersionRules), who took the materials, and its lines.</summary>
+public sealed record ReleaseRequest(
+    int RequisitionId, DateTime? OpenedSavedAt, DateOnly ReleasedOn, string ReceivedBy, string? Remarks, IReadOnlyList<ReleasePick> Lines);
+
+/// <summary>A requisition's releases, with Releases' View right.</summary>
+public interface IReleaseQueries
+{
+    Task<ReleasePlan> GetPlanAsync(int requisitionId, CancellationToken cancellationToken);
+}
+
+/// <summary>Posting a release, MIS (docs/adr/0024), with Releases' Edit right.</summary>
+public interface IReleaseEditor
+{
+    /// <summary>
+    /// Posts it at once: numbered MIS-YYYY-####, its lots taken out of stock with the requisition's job order (StockPoster,
+    /// refused below 0), and counted against the requisition's lines, which become partly released or released. Its id.
+    /// </summary>
+    Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IReleaseQueries"/>
+internal sealed class ReleaseQueries(
+    IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads stock, IUserRepository users, ICurrentUser current)
+    : IReleaseQueries
+{
+    public async Task<ReleasePlan> GetPlanAsync(int requisitionId, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Releases);
+        var found = await requisitions.FindAsync(requisitionId, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
+        var defaults = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.DefaultSublocation);
+        var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.ItemId);
+        var names = (await users.ListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.FullName);
+        var open = RequisitionRules.IsOpen(found.Status);
+        return new(
+            found.Id,
+            found.UpdatedAt,
+            [.. found.Lines.Where(l => open && RequisitionRules.Remaining(l) > 0m).Select(l =>
+            {
+                var remaining = RequisitionRules.Remaining(l);
+                var itemLots = lots[l.ItemId].ToList();
+                var proposed = ReleaseRules.ProposeLots(itemLots, found.IssueFromLocationId, defaults.GetValueOrDefault(l.ItemId, string.Empty), found.NeededOn, remaining);
+                return new ReleasePlanLine(
+                    l.Id, l.ItemId, l.UnitId, l.UomFactor, remaining, itemLots,
+                    [.. proposed.Select(p => new ProposedPick(p.Lot.LotId, p.Lot.LocationId, p.Lot.Sublocation, p.Quantity, p.IsElsewhere))]);
+            })],
+            [.. (await releases.OfRequisitionAsync(requisitionId, cancellationToken)).Select(r =>
+                new ReleaseSummary(r.Id, r.Number, r.ReleasedOn, r.ReceivedBy, names.GetValueOrDefault(r.PostedByUserId)))]);
+    }
+}
+
+/// <inheritdoc cref="IReleaseEditor"/>
+internal sealed class ReleaseEditor(
+    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads lots, IStockPoster stock,
+    IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IReleaseEditor
+{
+    public async Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken)
+    {
+        var user = current.User;
+        AccessRules.EnsureCanEdit(user, AccessArea.Releases);
+        var receivedBy = TextRules.Required(request.ReceivedBy, Release.ReceivedByMaxLength, "who received the materials");
+        var remarks = TextRules.Optional(request.Remarks, Release.RemarksMaxLength, "the remarks");
+        if (request.Lines.Count == 0)
+        {
+            throw new BusinessRuleException("A release needs a line: a lot to take.");
+        }
+
+        var (id, itemIds) = await unitOfWork.RunAsync(() => ReleaseAsync(request, user.Id, receivedBy, remarks, cancellationToken), cancellationToken);
+        changes.Published(ChangeArea.Releases, id);
+        changes.Published(ChangeArea.Requisitions, request.RequisitionId);
+        changes.Published(ChangeArea.Stock, 0);
+        foreach (var itemId in itemIds)
+        {
+            changes.Published(ChangeArea.Items, itemId);
+        }
+
+        return id;
+    }
+
+    // Under the requisition's lock: the release numbered and added, its lots taken out of stock, the requisition's lines counted.
+    private async Task<(int Id, List<int> ItemIds)> ReleaseAsync(
+        ReleaseRequest request, int userId, string receivedBy, string? remarks, CancellationToken cancellationToken)
+    {
+        await requisitions.LockAsync(request.RequisitionId, cancellationToken);
+        var found = await requisitions.FindAsync(request.RequisitionId, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
+        var number = found.Number ?? "The requisition";
+        SavedVersionRules.EnsureNotSavedSince(number, found.UpdatedAt, request.OpenedSavedAt);
+        if (!RequisitionRules.IsOpen(found.Status))
+        {
+            throw new BusinessRuleException($"{number} is {RequisitionEditor.Words(found.Status)}, so nothing is released against it.");
+        }
+
+        var release = new Release
+        {
+            RequisitionId = found.Id,
+            ReleasedOn = request.ReleasedOn,
+            JobOrder = found.JobOrder,
+            ReceivedBy = receivedBy,
+            Remarks = remarks,
+            PostedByUserId = userId,
+            PostedAt = clock.GetLocalNow().DateTime,
+            Lines = await LinesAsync(request, found, cancellationToken),
+        };
+        release.Number = await numbers.TakeNumberAsync(FormNumbers.Releases, release.ReleasedOn.Year, cancellationToken);
+        await releases.AddAsync(release, cancellationToken);
+        await TakeOutAsync(release, userId, cancellationToken);
+        foreach (var line in found.Lines)
+        {
+            line.ReleasedStandardQuantity += release.Lines.Where(l => l.RequisitionLineId == line.Id).Sum(l => l.Quantity);
+        }
+
+        found.Status = RequisitionRules.StatusAfterReleasing(found.Lines);
+        await requisitions.SaveAsync(found, cancellationToken);
+        return (release.Id, release.Lines.Select(l => l.ItemId).Distinct().ToList());
+    }
+
+    private Task TakeOutAsync(Release release, int userId, CancellationToken cancellationToken) => stock.PostAsync(
+        [.. release.Lines.Select(l => new StockPosting(
+            StockMovementType.Release, l.ItemId, l.LotId, l.Quantity, new StockPlace(l.LocationId, l.Sublocation), null,
+            FormNumbers.Releases, release.Id, release.Number, release.JobOrder, release.Remarks))],
+        userId,
+        cancellationToken);
+
+    // The lines as asked, each a lot of its requisition line's item at a place with stock, in date on the day, no line
+    // taking more than is still to be released. StockPoster refuses one that takes a place below 0.
+    private async Task<List<ReleaseLine>> LinesAsync(ReleaseRequest request, Requisition found, CancellationToken cancellationToken)
+    {
+        var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
+        var atPlaces = await lots.AllLotsAsync(cancellationToken);
+        var lines = new List<ReleaseLine>();
+        foreach (var (pick, i) in request.Lines.Select((p, i) => (p, i + 1)))
+        {
+            var line = found.Lines.FirstOrDefault(l => l.Id == pick.RequisitionLineId)
+                ?? throw new BusinessRuleException($"Line {i}: that line isn't on {found.Number}. Open it again.");
+            var name = names.GetValueOrDefault(line.ItemId, "the item");
+            var sublocation = pick.Sublocation ?? string.Empty;
+            var lot = atPlaces.FirstOrDefault(l => l.LotId == pick.LotId && l.ItemId == line.ItemId && l.LocationId == pick.LocationId
+                    && string.Equals(l.Sublocation, sublocation, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BusinessRuleException($"Line {i}: that lot of {name} has nothing left at that place. Pick another.");
+            if (!ReleaseRules.IsInDate(lot.ExpiryDate, request.ReleasedOn))
+            {
+                throw new BusinessRuleException(
+                    $"Line {i}: lot {lot.LotNumber} of {name} expired on {lot.ExpiryDate!.Value.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}. Pick another lot.");
+            }
+
+            var quantity = Math.Round(pick.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+            if (quantity <= 0m || quantity > ItemRules.MaxQuantity)
+            {
+                throw new BusinessRuleException($"Line {i}: type how much of {name} is taken, above 0.");
+            }
+
+            lines.Add(new ReleaseLine
+            {
+                SortOrder = i, RequisitionLineId = line.Id, ItemId = line.ItemId, LotId = lot.LotId, LocationId = lot.LocationId, Sublocation = lot.Sublocation, Quantity = quantity,
+            });
+        }
+
+        foreach (var line in found.Lines)
+        {
+            var taken = lines.Where(l => l.RequisitionLineId == line.Id).Sum(l => l.Quantity);
+            if (taken > RequisitionRules.Remaining(line))
+            {
+                throw new BusinessRuleException(
+                    $"{names.GetValueOrDefault(line.ItemId, "An item")}: {taken:#,0.####} is more than the {RequisitionRules.Remaining(line):#,0.####} still to be released.");
+            }
+        }
+
+        return lines;
+    }
+}

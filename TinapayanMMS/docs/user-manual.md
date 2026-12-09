@@ -240,6 +240,26 @@ listed by step: **Drafts**, **To Approve**, **Rejected**, **To Release** (approv
   than you, opens it (the clipboard in the title bar counts what waits for them), types in the **Approved** column how much
   of each line is approved (what was asked, to start with, and never more), then clicks **Approve**. Or **Reject** it,
   saying why: a rejected requisition is changed and submitted again.
-- **An approved requisition** waits to be released (Releases, in a later version). **Close Short** one whose rest won't be
-  released, saying why; **Cancel** one nothing has been released against.
+- **An approved requisition** waits to be released. **Close Short** one whose rest won't be released, saying why;
+  **Cancel** one nothing has been released against.
+
+**Releasing** (with the right to release): open an approved requisition and click **Release**. Under its lines, the lots
+to take are proposed: only lots still in date on the day it's needed, from where it's issued from first (the earliest
+expiry first), then from anywhere else, marked **Elsewhere**. Change a lot or a quantity, add or remove a row, and check
+the total under the table: it's in orange while less is picked than is still to come. Type who **Received** the
+materials, then **Post Release**: it's numbered (MIS-2026-0001), the lots leave stock at once, and the requisition shows as
+partly released, or released once everything has gone. Release again later for the rest. A lot with too little left, or
+past its date on the day, is refused, saying which.
+
+## 9. Returns
+
+What production didn't use comes back with a return. Click **Returns** on the bar down the left; they're listed as
+**Drafts** and **Posted**, and searched by number or job order.
+
+- **A new return**: the day it's **Returned**, the **Job Order** the materials went to, and any remarks. Then a line for
+  each lot coming back: pick one of the job order's releases (each shows its item, lot, place, and how much is still
+  out), and type how much comes back, in the item's standard unit. Switching the job order takes away another job
+  order's lines.
+- **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the lot and
+  place they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
 

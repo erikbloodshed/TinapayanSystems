@@ -13,6 +13,7 @@ using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
@@ -65,6 +66,10 @@ public static class ClientRegistration
         services.AddSingleton<ISupplierReturnEditor, SupplierReturnEditorClient>();
         services.AddSingleton<IRequisitionQueries, RequisitionQueriesClient>();
         services.AddSingleton<IRequisitionEditor, RequisitionEditorClient>();
+        services.AddSingleton<IReleaseQueries, ReleaseQueriesClient>();
+        services.AddSingleton<IReleaseEditor, ReleaseEditorClient>();
+        services.AddSingleton<IStoresReturnQueries, StoresReturnQueriesClient>();
+        services.AddSingleton<IStoresReturnEditor, StoresReturnEditorClient>();
         return services;
     }
 }

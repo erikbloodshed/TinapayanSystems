@@ -94,7 +94,7 @@ public class RequisitionFormUndoTests
         var requisitions = new InMemoryRequisitions();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "requester", "Requester", false, [new AreaRight(AccessArea.Requisitions, true, true, false)]));
-        var view = new RequisitionsState(requisitions, requisitions, user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new RequisitionsState(requisitions, requisitions, new Releasing(requisitions, requisitions, new LoggerConfiguration().CreateLogger()), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;
@@ -117,7 +117,7 @@ public class RequisitionFormUndoTests
     private sealed record Redo : Step;
 
     /// <summary>Requisitions' use cases with nothing saved: flour issued in bags, sugar in kilograms.</summary>
-    private sealed class InMemoryRequisitions : IRequisitionQueries, IRequisitionEditor
+    private sealed class InMemoryRequisitions : IRequisitionQueries, IRequisitionEditor, IReleaseQueries, IReleaseEditor
     {
         private static readonly RequisitionChoices All = new(
             [
@@ -146,5 +146,9 @@ public class RequisitionFormUndoTests
         public Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<ReleasePlan> GetPlanAsync(int requisitionId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

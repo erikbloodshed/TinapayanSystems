@@ -72,7 +72,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
-        nameof(CanEditLines), nameof(CanDecide), nameof(ShowsApproved),
+        nameof(CanEditLines), nameof(CanDecide), nameof(ShowsApproved), nameof(CanRelease),
     ];
 
     private readonly RequisitionsState _view;
@@ -85,6 +85,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     internal RequisitionForm(RequisitionsState view, IRequisitionQueries queries, IRequisitionEditor editor, CurrentUserState user, ILogger logger)
         : base(logger)
     {
+        Release = view.NewRelease(this);
         _view = view;
         _queries = queries;
         _editor = editor;
@@ -122,6 +123,42 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && Number is null && CanEdit);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && CanEditLines);
+        ReleaseCommand = new ScreenCommand(StartReleaseAsync, () => CanRelease && !IsReleasing);
+    }
+
+    /// <summary>The Release panel: the lots proposed for what's still to be released, posted as a release.</summary>
+    public ReleaseState Release { get; }
+
+    /// <summary>Opens the Release panel, its lots proposed afresh.</summary>
+    public ScreenCommand ReleaseCommand { get; }
+
+    private bool _isReleasing;
+
+    /// <summary>Whether the Release panel shows.</summary>
+    public bool IsReleasing { get => _isReleasing; private set => RaiseAndSetIfChanged(ref _isReleasing, value); }
+
+    /// <summary>
+    /// Whether the signed-in user may release against it: Releases' Edit right, an approved requisition with something left,
+    /// nothing typed.
+    /// </summary>
+    public bool CanRelease => AreDetailsReady && !History.IsDirty && RequisitionRules.IsOpen(Status) && _user.CanEdit(AccessArea.Releases);
+
+    internal DateOnly Today => _view.Today;
+
+    public void CloseRelease() => IsReleasing = false;
+
+    private async Task StartReleaseAsync()
+    {
+        IsReleasing = true;
+        await Release.LoadCommand.ExecuteAsync();
+    }
+
+    // A release posted from the panel: the panel closes, and the requisition shows what it took.
+    internal async Task ReleasedAsync(string? number)
+    {
+        IsReleasing = false;
+        await ShowSavedAsync(EditingId);
+        SuccessMessage = $"{number ?? "The release"} is posted: its lots are out of stock.";
     }
 
     public RequisitionChoices Choices => _view.Choices;
@@ -303,6 +340,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         if (detail.Id != EditingId)
         {
             FormVersion++;
+            IsReleasing = false;
         }
 
         _saved = detail;

@@ -33,6 +33,10 @@ internal static class Columns
         [typeof(SupplierReturnLine)] = ["id", "supplier_return_id", "sort_order", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(Requisition)] = ["id", "number", "status", "requested_on", "needed_on", "job_order", "issue_from_location_id", "remarks", "created_by_user_id", "approved_by_user_id", "approved_at", "reason", "updated_at"],
         [typeof(RequisitionLine)] = ["id", "requisition_id", "sort_order", "item_id", "unit_id", "uom_factor", "quantity", "standard_quantity", "approved_quantity", "approved_standard_quantity", "released_standard_quantity"],
+        [typeof(Release)] = ["id", "number", "requisition_id", "released_on", "job_order", "received_by", "remarks", "posted_by_user_id", "posted_at"],
+        [typeof(ReleaseLine)] = ["id", "release_id", "sort_order", "requisition_line_id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
+        [typeof(StoresReturn)] = ["id", "number", "status", "returned_on", "job_order", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(StoresReturnLine)] = ["id", "stores_return_id", "sort_order", "release_line_id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 

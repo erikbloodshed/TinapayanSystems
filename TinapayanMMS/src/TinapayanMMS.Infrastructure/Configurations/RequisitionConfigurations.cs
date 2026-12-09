@@ -36,3 +36,63 @@ public sealed class RequisitionLineConfiguration : IEntityTypeConfiguration<Requ
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(l => l.UnitId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
+{
+    public void Configure(EntityTypeBuilder<Release> builder)
+    {
+        builder.ToTable("releases");
+        builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
+        builder.HasIndex(r => r.Number).IsUnique();
+        builder.Property(r => r.JobOrder).HasMaxLength(Requisition.JobOrderMaxLength);
+        builder.HasIndex(r => r.JobOrder);
+        builder.Property(r => r.ReceivedBy).HasMaxLength(Release.ReceivedByMaxLength);
+        builder.Property(r => r.Remarks).HasMaxLength(Release.RemarksMaxLength);
+        builder.HasOne<Requisition>().WithMany().HasForeignKey(r => r.RequisitionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.ReleaseId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class ReleaseLineConfiguration : IEntityTypeConfiguration<ReleaseLine>
+{
+    public void Configure(EntityTypeBuilder<ReleaseLine> builder)
+    {
+        builder.ToTable("release_lines", table => table.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0"));
+        builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.HasOne<RequisitionLine>().WithMany().HasForeignKey(l => l.RequisitionLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class StoresReturnConfiguration : IEntityTypeConfiguration<StoresReturn>
+{
+    public void Configure(EntityTypeBuilder<StoresReturn> builder)
+    {
+        builder.ToTable("stores_returns");
+        builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
+        builder.HasIndex(r => r.Number).IsUnique();
+        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.JobOrder).HasMaxLength(Requisition.JobOrderMaxLength);
+        builder.HasIndex(r => r.JobOrder);
+        builder.Property(r => r.Remarks).HasMaxLength(StoresReturn.RemarksMaxLength);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.StoresReturnId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class StoresReturnLineConfiguration : IEntityTypeConfiguration<StoresReturnLine>
+{
+    public void Configure(EntityTypeBuilder<StoresReturnLine> builder)
+    {
+        builder.ToTable("stores_return_lines", table => table.HasCheckConstraint("CK_StoresReturnLines_Quantity", "quantity > 0"));
+        builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.HasOne<ReleaseLine>().WithMany().HasForeignKey(l => l.ReleaseLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

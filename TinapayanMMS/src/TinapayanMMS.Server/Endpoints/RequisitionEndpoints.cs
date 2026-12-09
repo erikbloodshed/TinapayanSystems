@@ -1,9 +1,10 @@
 using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>The requisitions (docs/plan/server.md).</summary>
+/// <summary>The requisitions, their releases, and the returns to stores (docs/plan/server.md).</summary>
 internal static class RequisitionEndpoints
 {
     public static IEndpointRouteBuilder MapRequisitions(this IEndpointRouteBuilder endpoints)
@@ -23,6 +24,21 @@ internal static class RequisitionEndpoints
         MapStep(group, "/close-short", (editor, step, ct) => editor.CloseShortAsync(step, ct));
         MapStep(group, "/cancel", (editor, step, ct) => editor.CancelAsync(step, ct));
         group.MapDelete("/{id:int}", async (int id, IRequisitionEditor editor, CancellationToken ct) =>
+        {
+            await editor.DeleteAsync(id, ct);
+            return Results.NoContent();
+        });
+        var releases = endpoints.MapGroup("/api/v1/releases").RequireAuthorization();
+        releases.MapGet("/plan/{requisitionId:int}", (int requisitionId, IReleaseQueries queries, CancellationToken ct) => queries.GetPlanAsync(requisitionId, ct));
+        releases.MapPost("/", async (ReleaseRequest request, IReleaseEditor editor, CancellationToken ct) => new IdResult(await editor.PostAsync(request, ct)));
+
+        var returns = endpoints.MapGroup("/api/v1/returns").RequireAuthorization();
+        returns.MapGet("/", (IStoresReturnQueries queries, CancellationToken ct) => queries.ListAsync(ct));
+        returns.MapGet("/{id:int}", (int id, IStoresReturnQueries queries, CancellationToken ct) => queries.GetAsync(id, ct));
+        returns.MapGet("/choices", (IStoresReturnQueries queries, CancellationToken ct) => queries.GetChoicesAsync(ct));
+        returns.MapPost("/", async (StoresReturnSaveRequest request, IStoresReturnEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
+        returns.MapPost("/post", async (StoresReturnSaveRequest request, IStoresReturnEditor editor, CancellationToken ct) => new IdResult(await editor.PostAsync(request, ct)));
+        returns.MapDelete("/{id:int}", async (int id, IStoresReturnEditor editor, CancellationToken ct) =>
         {
             await editor.DeleteAsync(id, ct);
             return Results.NoContent();

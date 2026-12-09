@@ -60,6 +60,9 @@ public interface IStockReads
 
     /// <summary>Whether any stock is at the location: it then stays in use (docs/adr/0022).</summary>
     Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken);
+
+    /// <summary>The lots named, stock or none: a return to stores names the lots its releases took.</summary>
+    Task<IReadOnlyDictionary<int, StockLot>> LotsByIdAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
 }
 
 /// <summary>The receiving reports.</summary>
@@ -123,6 +126,40 @@ public interface IRequisitionRepository
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Locks the requisition's row until the transaction ends (FOR UPDATE): a release takes it first, so two releases of
+    /// one requisition at once can't both take its remainder.
+    /// </summary>
+    Task LockAsync(int id, CancellationToken cancellationToken);
+
     /// <summary>What approved requisitions haven't taken yet, of each item, in standard units: Reorder Stock counts it.</summary>
     Task<IReadOnlyDictionary<int, decimal>> CommittedAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>The releases: posted at once, never changed after.</summary>
+public interface IReleaseRepository
+{
+    Task<IReadOnlyList<Release>> ListAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Release>> OfRequisitionAsync(int requisitionId, CancellationToken cancellationToken);
+
+    Task<int> AddAsync(Release release, CancellationToken cancellationToken);
+
+    /// <summary>Locks release lines' rows until the transaction ends: two returns of one line at once can't both bring back its rest.</summary>
+    Task LockLinesAsync(IReadOnlyCollection<int> releaseLineIds, CancellationToken cancellationToken);
+}
+
+/// <summary>The returns to stores, each written with its lines.</summary>
+public interface IStoresReturnRepository
+{
+    Task<IReadOnlyList<StoresReturn>> ListAsync(CancellationToken cancellationToken);
+
+    Task<StoresReturn?> FindAsync(int id, CancellationToken cancellationToken);
+
+    Task<int> SaveAsync(StoresReturn storesReturn, CancellationToken cancellationToken);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>What posted returns have brought back of each release line, in standard units.</summary>
+    Task<IReadOnlyDictionary<int, decimal>> ReturnedAsync(CancellationToken cancellationToken);
 }

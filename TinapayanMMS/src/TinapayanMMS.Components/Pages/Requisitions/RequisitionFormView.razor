@@ -5,7 +5,8 @@
 
 @* One tab of the Requisitions view: the requisition's buttons (those its step and the user's rights allow), its figures,
    its header (the job order, when it's needed, where it's released from), then its lines typed straight into, as
-   TinapayanRMS's tables are. On a submitted one, the approver types each line's approved quantity before Approve. *@
+   TinapayanRMS's tables are. On a submitted one, the approver types each line's approved quantity before Approve; on an
+   approved one, Release opens the Release panel under the lines. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -23,6 +24,10 @@
                 {
                     <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" Tooltip="Approve: each line at its Approved quantity." />
                     <CommandButton Command="State!.RejectCommand" Icon="AppIcon.Cancel" Label="Reject" Tooltip="Reject: sends it back, with why." />
+                }
+                @if (State!.CanRelease)
+                {
+                    <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Requisitions" Label="Release" Primary="true" Tooltip="Release: the lots proposed for what's still to come, to post as a release (MIS)." />
                 }
                 @if (State!.CanEdit && State!.Status is Domain.Enums.RequisitionStatus.Approved or Domain.Enums.RequisitionStatus.PartlyReleased)
                 {
@@ -132,6 +137,10 @@
             <FormRow Label="Remarks" For="mrs-remarks">
                 <TextField ID="mrs-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.CanEditLines" />
             </FormRow>
+            @if (State!.IsReleasing)
+            {
+                <ReleasePanel Release="State!.Release" OnClose="State!.CloseRelease" />
+            }
         </div>
     </section>
 </CascadingValue>
