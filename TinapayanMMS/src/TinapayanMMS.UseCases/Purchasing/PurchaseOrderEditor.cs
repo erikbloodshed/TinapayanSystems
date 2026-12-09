@@ -396,7 +396,8 @@ internal sealed class PurchaseOrderEditor(
 }
 
 /// <inheritdoc cref="IApprovalQueries"/>
-internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, IRequisitionRepository requisitions, ICurrentUser current) : IApprovalQueries
+internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IStockAdjustmentRepository adjustments, ICurrentUser current)
+    : IApprovalQueries
 {
     public async Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken)
     {
@@ -407,7 +408,11 @@ internal sealed class ApprovalQueries(IPurchaseOrderRepository orders, IRequisit
         var waitingRequisitions = AccessRules.CanApprove(user, AccessArea.Requisitions)
             ? (await requisitions.ListAsync(cancellationToken)).Count(r => r.Status == RequisitionStatus.Submitted && r.CreatedByUserId != user.Id)
             : 0;
-        return new(purchaseOrders, waitingRequisitions);
+        var waitingAdjustments = AccessRules.CanApprove(user, AccessArea.StockControl)
+            ? (await adjustments.ListAsync(cancellationToken)).Where(a => a.Status == AdjustmentStatus.Submitted && a.CreatedByUserId != user.Id).ToList()
+            : [];
+        return new(
+            purchaseOrders, waitingRequisitions, waitingAdjustments.Count(a => a.Kind == AdjustmentKind.Wastage), waitingAdjustments.Count(a => a.Kind == AdjustmentKind.Adjustment));
     }
 }
 

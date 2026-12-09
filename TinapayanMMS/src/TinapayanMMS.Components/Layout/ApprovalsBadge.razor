@@ -18,8 +18,11 @@
     {
         get
         {
-            var waiting = new[] { Count(Approvals.Waiting.PurchaseOrders, "purchase order"), Count(Approvals.Waiting.Requisitions, "requisition") }.OfType<string>().ToList();
-            return $"{string.Join(" and ", waiting)} {(Approvals.Waiting.Total == 1 ? "waits" : "wait")} for your approval";
+            var w = Approvals.Waiting;
+            var waiting = new[] { Count(w.PurchaseOrders, "purchase order"), Count(w.Requisitions, "requisition"), Count(w.Wastage, "wastage report"), Count(w.Adjustments, "adjustment") }
+                .OfType<string>().ToList();
+            var listed = waiting.Count > 1 ? $"{string.Join(", ", waiting[..^1])} and {waiting[^1]}" : waiting.Single();
+            return $"{listed} {(w.Total == 1 ? "waits" : "wait")} for your approval";
         }
     }
 
@@ -38,8 +41,14 @@
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
-    // Where the first of what waits is: purchase orders, then requisitions.
-    private void Open() => Navigation.NavigateTo(Approvals.Waiting.PurchaseOrders > 0 ? "purchase-orders" : "requisitions");
+    // Where the first of what waits is: purchase orders, requisitions, wastage, then adjustments.
+    private void Open() => Navigation.NavigateTo(Approvals.Waiting switch
+    {
+        { PurchaseOrders: > 0 } => "purchase-orders",
+        { Requisitions: > 0 } => "requisitions",
+        { Wastage: > 0 } => "stock-control/wastage",
+        _ => "stock-control/adjustments",
+    });
 
     public void Dispose() => Approvals.PropertyChanged -= OnChanged;
 }

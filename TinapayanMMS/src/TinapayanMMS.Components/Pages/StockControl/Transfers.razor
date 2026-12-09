@@ -1,0 +1,51 @@
+@page "/stock-control/transfers"
+@page "/stock-control/transfers/{Id:int}"
+@page "/stock-control/transfers/new/{Number:int}"
+@inherits RecordViewBase<StockTransfersState, StockTransferForm>
+@inject CurrentUserState CurrentUser
+
+<PageTitle>@(State!.Form?.Number ?? "Transfers") · TinapayanMMS</PageTitle>
+
+@* The Transfers view (ST): the transfers in a list by step (Drafts, Posted) beside a strip of tabs, one open in each. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Transfers" NewTooltip="New Transfer" CanEdit="_canEdit">
+        <Toolbar>
+            <StockControlViews Showing="stock-control/transfers" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="StockTransferForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Transfers open" />
+
+        @if (State!.Form is { } form)
+        {
+            <StockTransferFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No transfer is open. Pick one in the list, or start a new one to move lots to another place.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Transfer" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "stock-control/transfers";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.StockControl);
+        base.OnInitialized();
+    }
+}

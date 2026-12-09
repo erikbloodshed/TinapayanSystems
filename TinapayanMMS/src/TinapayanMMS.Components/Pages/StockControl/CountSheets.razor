@@ -1,0 +1,51 @@
+@page "/stock-control/counts"
+@page "/stock-control/counts/{Id:int}"
+@page "/stock-control/counts/new/{Number:int}"
+@inherits RecordViewBase<CountSheetsState, CountSheetForm>
+@inject CurrentUserState CurrentUser
+
+<PageTitle>@(State!.Form?.Number ?? "Count Sheets") · TinapayanMMS</PageTitle>
+
+@* The Count Sheets view (CS): the sheets in a list by step (Open, Counting, Done) beside a strip of tabs, one open in each. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Count Sheets" NewTooltip="New Count Sheet" CanEdit="_canEdit">
+        <Toolbar>
+            <StockControlViews Showing="stock-control/counts" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="CountSheetForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Count Sheets open" />
+
+        @if (State!.Form is { } form)
+        {
+            <CountSheetFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No count sheet is open. Pick one in the list, or start a new one to count the shelves.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Count Sheet" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "stock-control/counts";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.StockControl);
+        base.OnInitialized();
+    }
+}

@@ -47,3 +47,39 @@ public enum RequisitionStatus
     ClosedShort,
     Cancelled,
 }
+
+/// <summary>Which form a stock adjustment is: a wastage report (WR) or an adjustment (ADJ) (docs/adr/0024).</summary>
+public enum AdjustmentKind
+{
+    Wastage,
+    Adjustment,
+}
+
+/// <summary>A wastage report's or adjustment's step: approving it posts it.</summary>
+public enum AdjustmentStatus
+{
+    Draft,
+    Submitted,
+    Posted,
+    Declined,
+}
+
+/// <summary>Why stock was wasted.</summary>
+public enum WastageReason
+{
+    Expired,
+    Damaged,
+    Spoiled,
+    Spilled,
+    Pests,
+    Other,
+}
+
+/// <summary>A count sheet's step: open while it's set up, in progress once its snapshot is taken, then completed or cancelled.</summary>
+public enum CountSheetStatus
+{
+    Open,
+    InProgress,
+    Completed,
+    Cancelled,
+}

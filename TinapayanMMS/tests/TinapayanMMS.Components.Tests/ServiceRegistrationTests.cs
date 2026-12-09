@@ -48,13 +48,27 @@ public class ServiceRegistrationTests
         var registered = typeof(ServiceRegistration).Assembly.GetReferencedAssemblies()
             .Select(System.Reflection.Assembly.Load)
             .SelectMany(a => a.GetExportedTypes())
-            .Where(t => t is { IsClass: true, IsAbstract: false } && t.BaseType is { IsGenericType: true } b && b.GetGenericTypeDefinition() == typeof(Presentation.Shared.RecordViewState<>))
+            .Where(t => t is { IsClass: true, IsAbstract: false } && IsRecordView(t))
             .ToList();
 
         var asked = context.Services.GetServices<Presentation.Shared.IOpenForms>().Select(v => v.GetType()).ToList();
 
         registered.Should().NotBeEmpty();
         asked.Should().BeEquivalentTo(registered, "a record view whose tabs aren't asked about lets the window close over their unsaved changes");
+    }
+
+    // A record view, directly or through a base of its own (the Wastage and Adjustments views share one).
+    private static bool IsRecordView(Type type)
+    {
+        for (var b = type.BaseType; b is not null; b = b.BaseType)
+        {
+            if (b.IsGenericType && b.GetGenericTypeDefinition() == typeof(Presentation.Shared.RecordViewState<>))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [Test]

@@ -1,0 +1,134 @@
+@inherits FormBase<CountSheetForm>
+@using TinapayanMMS.Domain.Enums
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Count Sheets view: the sheet's buttons for its step, its figures and header; while it's open, Add by
+   Item and Add by Location fill its lines, one per lot at its place; once started, each line shows what was expected and
+   its count is typed straight into the table. Complete posts the differences. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (State!.IsEditable)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps the lines, and the counts typed so far." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                }
+                @if (State!.IsOpen && State!.CanEdit)
+                {
+                    <CommandButton Command="State!.StartCommand" Icon="AppIcon.Apply" Label="Start Count" Primary="true" Tooltip="Start Count: what's on hand now becomes each line's expected quantity (asks first)." />
+                }
+                @if (State!.Status == CountSheetStatus.InProgress && State!.CanComplete)
+                {
+                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Complete: each counted line's difference goes into or out of stock (asks first)." />
+                }
+                @if (State!.IsEditable && State!.EditingId != 0)
+                {
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="Cancel Count: nothing it counted goes into stock (asks first)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
+            </div>
+            <div class="figure-tile @(State!.Status == CountSheetStatus.Completed ? "tile-teal" : "tile-yellow")">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@State!.StatusText</div>
+            </div>
+            @if (State!.StartedText is { } started)
+            {
+                <div class="figure-tile tile-sky">
+                    <div class="figure-label">Started</div>
+                    <div class="figure-value figure-small">@started</div>
+                </div>
+            }
+            @if (State!.CompletedText is { } completed)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Completed</div>
+                    <div class="figure-value figure-small">@completed</div>
+                </div>
+            }
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="cs-date">Counted</label>
+            <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
+
+            <label class="form-label" for="cs-remarks">Remarks</label>
+            <TextField ID="cs-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field" Tooltip="What's counted: the month-end count, the chiller" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            @if (State!.IsOpen && State!.CanEdit)
+            {
+                @* What Add by Item and Add by Location add: helpers, not saved, with no undo step of their own. *@
+                <CascadingValue Value="(IUndoRecorder?)null">
+                    <div class="header-fields line-helpers">
+                        <label class="form-label" for="cs-add-item">Item</label>
+                        <PickField TItem="ReceivingItemChoice" ID="cs-add-item" Items="State!.ItemsWithStock" TextOf="i => i.Name" AllowEmpty="true" CssClass="field-narrow-pick"
+                                   Value="State!.AddItem" ValueChanged="v => State!.AddItem = v" />
+                        <CommandButton Command="State!.AddByItemCommand" Icon="AppIcon.Add" Label="Add by Item" />
+
+                        <label class="form-label" for="cs-add-location">Location</label>
+                        <PickField TItem="LocationDetail" ID="cs-add-location" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
+                                   Value="State!.AddLocation" ValueChanged="v => State!.AddLocation = v" />
+                        <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
+                    </div>
+                </CascadingValue>
+            }
+            <div class="table-card-lines count-lines">
+                <LineGrid TRow="CountSheetLineRow" Items="State!.Lines" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th class="col-item">Item</th>
+                        <th class="col-lot">Lot</th>
+                        <th class="col-date">Expiry</th>
+                        <th class="col-location">Place</th>
+                        @if (State!.IsCounting)
+                        {
+                            <th class="col-number" data-title="On hand when the count started.">Expected</th>
+                            <th class="col-number" data-title="What's on the shelf, in the item's standard unit.">Counted</th>
+                            <th class="col-number" data-title="Counted less expected: what completing the count posts.">Difference</th>
+                        }
+                        <th class="col-unit">Unit</th>
+                    </Header>
+                    <Row Context="row">
+                        <td class="cell-text">@(row.Item?.Name ?? "?")</td>
+                        <td class="cell-text">@row.Lot.LotNumber</td>
+                        <td class="cell-text muted">@(row.Lot.ExpiryDate?.ToString("MMM d, yyyy") ?? "")</td>
+                        <td class="cell-text">@CountSheetForm.PlaceOf(row.Lot)</td>
+                        @if (State!.IsCounting)
+                        {
+                            <td class="cell-text muted col-number">@(row.Snapshot?.ToString("#,0.####") ?? "")</td>
+                            <td><NumberField TValue="decimal?" Value="row.Counted" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Counted), static (CountSheetLineRow r, decimal? v) => r.Counted = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                            <td class="cell-text col-number @(row.Difference < 0 ? "expiry-near" : "")">@(row.Difference?.ToString("+#,0.####;-#,0.####;0") ?? "")</td>
+                        }
+                        <td class="cell-text muted">@State!.UnitOf(row.Lot.ItemId)</td>
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (State!.IsOpen && State!.CanEdit)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+}

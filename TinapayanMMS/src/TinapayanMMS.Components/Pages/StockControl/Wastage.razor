@@ -1,0 +1,51 @@
+@page "/stock-control/wastage"
+@page "/stock-control/wastage/{Id:int}"
+@page "/stock-control/wastage/new/{Number:int}"
+@inherits RecordViewBase<WastageState, StockAdjustmentForm>
+@inject CurrentUserState CurrentUser
+
+<PageTitle>@(State!.Form?.Number ?? "Wastage") · TinapayanMMS</PageTitle>
+
+@* The Wastage view (WR): the wastage reports in a list by step (Drafts, To Approve, Done) beside a strip of tabs, one open in each. A report leaves stock once someone else approves it. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Wastage" NewTooltip="New Wastage Report" CanEdit="_canEdit">
+        <Toolbar>
+            <StockControlViews Showing="stock-control/wastage" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="StockAdjustmentForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Wastage open" />
+
+        @if (State!.Form is { } form)
+        {
+            <StockAdjustmentFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No wastage report is open. Pick one in the list, or start a new one for stock spoiled, spilled or past its date.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Wastage Report" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "stock-control/wastage";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.StockControl);
+        base.OnInitialized();
+    }
+}

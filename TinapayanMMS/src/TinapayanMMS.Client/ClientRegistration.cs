@@ -7,6 +7,7 @@ using TinapayanMMS.Client.Purchasing;
 using TinapayanMMS.Client.Requisitions;
 using TinapayanMMS.Client.Settings;
 using TinapayanMMS.Client.Stock;
+using TinapayanMMS.Client.StockControl;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
@@ -17,6 +18,7 @@ using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Client;
@@ -70,6 +72,13 @@ public static class ClientRegistration
         services.AddSingleton<IReleaseEditor, ReleaseEditorClient>();
         services.AddSingleton<IStoresReturnQueries, StoresReturnQueriesClient>();
         services.AddSingleton<IStoresReturnEditor, StoresReturnEditorClient>();
+        services.AddSingleton<IStockControlQueries, StockControlQueriesClient>();
+        services.AddSingleton<IStockAdjustmentQueries, StockAdjustmentQueriesClient>();
+        services.AddSingleton<IStockAdjustmentEditor, StockAdjustmentEditorClient>();
+        services.AddSingleton<ICountSheetQueries, CountSheetQueriesClient>();
+        services.AddSingleton<ICountSheetEditor, CountSheetEditorClient>();
+        services.AddSingleton<IStockTransferQueries, StockTransferQueriesClient>();
+        services.AddSingleton<IStockTransferEditor, StockTransferEditorClient>();
         return services;
     }
 }

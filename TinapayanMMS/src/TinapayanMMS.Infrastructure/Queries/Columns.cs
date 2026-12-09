@@ -37,6 +37,12 @@ internal static class Columns
         [typeof(ReleaseLine)] = ["id", "release_id", "sort_order", "requisition_line_id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(StoresReturn)] = ["id", "number", "status", "returned_on", "job_order", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
         [typeof(StoresReturnLine)] = ["id", "stores_return_id", "sort_order", "release_line_id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
+        [typeof(StockAdjustment)] = ["id", "kind", "number", "status", "adjusted_on", "remarks", "reason", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(StockAdjustmentLine)] = ["id", "stock_adjustment_id", "sort_order", "item_id", "lot_id", "lot_number", "expiry_date", "location_id", "sublocation", "before", "change", "wastage_reason"],
+        [typeof(CountSheet)] = ["id", "number", "status", "counted_on", "remarks", "created_by_user_id", "started_at", "completed_by_user_id", "completed_at", "updated_at"],
+        [typeof(CountSheetLine)] = ["id", "count_sheet_id", "sort_order", "item_id", "lot_id", "location_id", "sublocation", "snapshot", "counted"],
+        [typeof(StockTransfer)] = ["id", "number", "status", "transferred_on", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
+        [typeof(StockTransferLine)] = ["id", "stock_transfer_id", "sort_order", "item_id", "lot_id", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "quantity"],
         [typeof(Supplier)] = ["id", "name", "contact_person", "phone", "email", "address", "tin", "terms", "lead_time_days", "remarks", "is_active", "updated_at"],
     };
 

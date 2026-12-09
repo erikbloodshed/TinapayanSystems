@@ -1,0 +1,346 @@
+using AwesomeAssertions;
+using CsCheck;
+using Serilog;
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.Presentation.StockControl;
+using TinapayanMMS.Presentation.Tests.Fixtures;
+using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.StockControl;
+
+namespace TinapayanMMS.Presentation.Tests.StockControl;
+
+/// <summary>
+/// Stock Control's forms and their undo histories, by CsCheck's random sequences with no database: an adjustment's lines
+/// (a lot picked or a new lot typed, the new quantity or the difference), a transfer's (Add by Location, where each goes),
+/// and a count sheet's (Add by Item, Add by Location, lines taken out), with Undo and Redo, beside a model of the history.
+/// </summary>
+public class StockControlFormUndoTests
+{
+    private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
+
+    private static readonly Gen<AdjustmentStep> AdjustmentSteps = Gen.OneOf<AdjustmentStep>(
+        Gen.Select(Gen.Int[0, 2], Gen.Int[0, 60]).Select((l, q) => (AdjustmentStep)new PickLot(l, q)),
+        Gen.Select(Gen.Int[0, 1], Gen.Int[1, 9]).Select((i, q) => (AdjustmentStep)new NewLot(i, q)),
+        Gen.Select(Gen.Int[0, 3], Gen.Int[-5, 5]).Select((r, d) => (AdjustmentStep)new TypeDifference(r, d)),
+        Gen.Int[0, 3].Select(r => (AdjustmentStep)new RemoveAdjustmentLine(r)),
+        Gen.Const<AdjustmentStep>(new UndoAdjustment()),
+        Gen.Const<AdjustmentStep>(new RedoAdjustment()));
+
+    private static readonly Gen<TransferStep> TransferSteps = Gen.OneOf<TransferStep>(
+        Gen.Int[0, 1].Select(l => (TransferStep)new AddByLocation(l)),
+        Gen.Select(Gen.Int[0, 3], Gen.Int[0, 1]).Select((r, l) => (TransferStep)new SendTo(r, l)),
+        Gen.Select(Gen.Int[0, 3], Gen.Int[0, 30]).Select((r, q) => (TransferStep)new TypeTransferQuantity(r, q)),
+        Gen.Int[0, 3].Select(r => (TransferStep)new RemoveTransferLine(r)),
+        Gen.Const<TransferStep>(new UndoTransfer()),
+        Gen.Const<TransferStep>(new RedoTransfer()));
+
+    private static readonly Gen<CountStep> CountSteps = Gen.OneOf<CountStep>(
+        Gen.Int[0, 1].Select(i => (CountStep)new AddItem(i)),
+        Gen.Int[0, 1].Select(l => (CountStep)new AddLocation(l)),
+        Gen.Int[0, 3].Select(r => (CountStep)new RemoveCountLine(r)),
+        Gen.Const<CountStep>(new UndoCount()),
+        Gen.Const<CountStep>(new RedoCount()));
+
+    [Test]
+    public Task An_adjustment_stands_where_its_history_does() => UiThread.RunAsync(() =>
+    {
+        AdjustmentSteps.Array[0, 40].Sample(steps =>
+        {
+            using var view = new AdjustmentsState(new StockAdjustmentServices(Stand.In, Stand.In, Stand.In), Keeper(), Clock(), Logger);
+            Open(view, () => view.List.NewInList());
+            var form = view.Form!;
+            var model = new UndoModel<StockAdjustmentFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
+            foreach (var step in steps)
+            {
+                var before = form.Snapshot();
+                if (step is UndoAdjustment)
+                {
+                    model.Undone(form.TryUndo());
+                }
+                else if (step is RedoAdjustment)
+                {
+                    model.Redone(form.TryRedo());
+                }
+                else
+                {
+                    Edit(form, () => Apply(form, step));
+                    model.Edited(before, form.Snapshot());
+                }
+
+                model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
+                form.Lines.Should().OnlyContain(l => l.After == null || l.After == l.OnHand + l.Change, "the new quantity is what's on hand and the difference");
+            }
+        }, threads: 1, iter: 200);
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task A_transfer_stands_where_its_history_does() => UiThread.RunAsync(() =>
+    {
+        TransferSteps.Array[0, 40].Sample(steps =>
+        {
+            using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, Clock(), Logger);
+            Open(view, () => view.List.NewInList());
+            var form = view.Form!;
+            var model = new UndoModel<StockTransferFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
+            foreach (var step in steps)
+            {
+                var before = form.Snapshot();
+                if (step is UndoTransfer)
+                {
+                    model.Undone(form.TryUndo());
+                }
+                else if (step is RedoTransfer)
+                {
+                    model.Redone(form.TryRedo());
+                }
+                else
+                {
+                    Edit(form, () => Apply(form, step));
+                    model.Edited(before, form.Snapshot());
+                }
+
+                model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
+                form.Lines.Select(l => l.Lot).Where(l => l is not null).Should().OnlyHaveUniqueItems("Add by Location skips a lot already on a line");
+            }
+        }, threads: 1, iter: 200);
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task A_count_sheet_stands_where_its_history_does_with_one_line_per_lot_and_place() => UiThread.RunAsync(() =>
+    {
+        CountSteps.Array[0, 40].Sample(steps =>
+        {
+            using var view = new CountSheetsState(Stand.In, Stand.In, Stand.In, Keeper(), Clock(), Logger);
+            Open(view, () => view.List.NewInList());
+            var form = view.Form!;
+            var model = new UndoModel<CountSheetFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
+            foreach (var step in steps)
+            {
+                var before = form.Snapshot();
+                if (step is UndoCount)
+                {
+                    model.Undone(form.TryUndo());
+                }
+                else if (step is RedoCount)
+                {
+                    model.Redone(form.TryRedo());
+                }
+                else
+                {
+                    Edit(form, () => Apply(form, step));
+                    model.Edited(before, form.Snapshot());
+                }
+
+                model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
+                form.Lines.Select(l => l.Lot).Should().OnlyHaveUniqueItems("a lot at its place is counted on one line");
+            }
+        }, threads: 1, iter: 200);
+        return Task.CompletedTask;
+    });
+
+    private static void Edit(IUndoRecorder recorder, Action edit)
+    {
+        recorder.BeginUndoStep();
+        edit();
+        recorder.EndUndoStep();
+    }
+
+    private static void Open(RecordViewState<StockAdjustmentForm> view, Action startNew)
+    {
+        view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
+        startNew();
+    }
+
+    private static void Open(RecordViewState<StockTransferForm> view, Action startNew)
+    {
+        view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
+        startNew();
+    }
+
+    private static void Open(RecordViewState<CountSheetForm> view, Action startNew)
+    {
+        view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
+        startNew();
+    }
+
+    private static void Apply(StockAdjustmentForm form, AdjustmentStep step)
+    {
+        switch (step)
+        {
+            case PickLot(var l, var after):
+                var row = form.NewLine();
+                row.Item = Stand.Choices.Items[0];
+                row.Lot = form.LotsFor(row).ToList()[l % form.LotsFor(row).Count()];
+                row.After = after;
+                form.Lines.Add(row);
+                break;
+            case NewLot(var i, var quantity):
+                var found = form.NewLine();
+                found.Item = Stand.Choices.Items[i];
+                found.LotNumber = "FOUND";
+                found.Location = Stand.Choices.Locations[1];
+                found.Change = quantity;
+                form.Lines.Add(found);
+                break;
+            case TypeDifference(var r, var difference) when r < form.Lines.Count:
+                form.Lines[r].Change = difference == 0 ? null : difference;
+                break;
+            case RemoveAdjustmentLine(var r) when r < form.Lines.Count:
+                form.Lines.RemoveAt(r);
+                break;
+        }
+    }
+
+    private static void Apply(StockTransferForm form, TransferStep step)
+    {
+        switch (step)
+        {
+            case AddByLocation(var l):
+                form.From = Stand.Choices.Locations[l];
+                form.To = Stand.Choices.Locations[1 - l];
+                form.AddByLocationCommand.ExecuteAsync();
+                break;
+            case SendTo(var r, var l) when r < form.Lines.Count:
+                form.Lines[r].To = Stand.Choices.Locations[l];
+                break;
+            case TypeTransferQuantity(var r, var quantity) when r < form.Lines.Count:
+                form.Lines[r].Quantity = quantity == 0 ? null : quantity;
+                break;
+            case RemoveTransferLine(var r) when r < form.Lines.Count:
+                form.Lines.RemoveAt(r);
+                break;
+        }
+    }
+
+    private static void Apply(CountSheetForm form, CountStep step)
+    {
+        switch (step)
+        {
+            case AddItem(var i):
+                form.AddItem = Stand.Choices.Items[i];
+                form.AddByItemCommand.ExecuteAsync();
+                break;
+            case AddLocation(var l):
+                form.AddLocation = Stand.Choices.Locations[l];
+                form.AddByLocationCommand.ExecuteAsync();
+                break;
+            case RemoveCountLine(var r) when r < form.Lines.Count:
+                form.Lines.RemoveAt(r);
+                break;
+        }
+    }
+
+    private static CurrentUserState Keeper()
+    {
+        var user = new CurrentUserState();
+        user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.StockControl, true, true, false)]));
+        return user;
+    }
+
+    private static TestClock Clock() => new(new DateTime(2026, 12, 9));
+
+    private abstract record AdjustmentStep;
+
+    private sealed record PickLot(int Lot, int After) : AdjustmentStep;
+
+    private sealed record NewLot(int Item, int Quantity) : AdjustmentStep;
+
+    private sealed record TypeDifference(int Row, int Difference) : AdjustmentStep;
+
+    private sealed record RemoveAdjustmentLine(int Row) : AdjustmentStep;
+
+    private sealed record UndoAdjustment : AdjustmentStep;
+
+    private sealed record RedoAdjustment : AdjustmentStep;
+
+    private abstract record TransferStep;
+
+    private sealed record AddByLocation(int From) : TransferStep;
+
+    private sealed record SendTo(int Row, int Location) : TransferStep;
+
+    private sealed record TypeTransferQuantity(int Row, int Quantity) : TransferStep;
+
+    private sealed record RemoveTransferLine(int Row) : TransferStep;
+
+    private sealed record UndoTransfer : TransferStep;
+
+    private sealed record RedoTransfer : TransferStep;
+
+    private abstract record CountStep;
+
+    private sealed record AddItem(int Item) : CountStep;
+
+    private sealed record AddLocation(int Location) : CountStep;
+
+    private sealed record RemoveCountLine(int Row) : CountStep;
+
+    private sealed record UndoCount : CountStep;
+
+    private sealed record RedoCount : CountStep;
+
+    /// <summary>Stock Control's use cases with nothing saved: flour in three lots across two places, sugar in one.</summary>
+    private sealed class Stand :
+        IStockControlQueries, IStockAdjustmentQueries, IStockAdjustmentEditor, IStockTransferQueries, IStockTransferEditor, ICountSheetQueries, ICountSheetEditor
+    {
+        public static readonly Stand In = new();
+
+        public static readonly StockControlChoices Choices = new(
+            [
+                new ReceivingItemChoice(1, "F1", "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
+                new ReceivingItemChoice(2, "S1", "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
+            ],
+            [new UnitOfMeasureDetail(1, "kilogram", "kg")],
+            [new LocationDetail(1, "Warehouse", true, ["A1", "B2"]), new LocationDetail(2, "Chiller", true, ["C1"])],
+            [
+                new LotAtPlace(1, 1, "L1", new DateOnly(2027, 3, 1), new DateOnly(2026, 12, 1), 1, "Warehouse", "A1", 30m),
+                new LotAtPlace(1, 2, "L2", new DateOnly(2027, 1, 15), new DateOnly(2026, 12, 2), 1, "Warehouse", "B2", 20m),
+                new LotAtPlace(1, 3, "L3", new DateOnly(2027, 2, 1), new DateOnly(2026, 12, 3), 2, "Chiller", "C1", 15m),
+                new LotAtPlace(2, 4, "S1", null, new DateOnly(2026, 12, 3), 1, "Warehouse", string.Empty, 10m),
+            ]);
+
+        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(Choices);
+
+        public Task<IReadOnlyList<StockAdjustmentSummary>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockAdjustmentSummary>>([]);
+
+        Task<StockAdjustmentDetail> IStockAdjustmentQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task<int> SubmitAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task ApproveAsync(StockAdjustmentStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task DeclineAsync(StockAdjustmentStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        Task<IReadOnlyList<StockTransferSummary>> IStockTransferQueries.ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockTransferSummary>>([]);
+
+        Task<StockTransferDetail> IStockTransferQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> SaveAsync(StockTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task<int> PostAsync(StockTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        Task<IReadOnlyList<CountSheetSummary>> ICountSheetQueries.ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<CountSheetSummary>>([]);
+
+        Task<CountSheetDetail> ICountSheetQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+
+        public Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

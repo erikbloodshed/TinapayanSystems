@@ -263,3 +263,29 @@ What production didn't use comes back with a return. Click **Returns** on the ba
 - **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the lot and
   place they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
 
+## 10. Stock Control
+
+Click **Stock Control** on the bar down the left. It has four views, switched by the buttons above each list:
+**Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms by step; click one to open it, or **+**
+for a new one. Every change to stock here is in the item's standard unit (kg, say).
+
+- **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the lot at its
+  place (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,
+  Pests or Other. **Submit** numbers it (WR-2026-0001) and asks for its approval. Someone with the right to approve stock
+  control, other than you, opens it and clicks **Approve**: the wasted stock leaves at once. Or **Decline** it, saying why.
+- **Adjustments** set a lot's quantity right. Pick the lot at its place, then type the **New Qty** or the **Difference**
+  (each fills the other in). For stock found that no lot holds, or opening stock, type a **New Lot** (and its expiry, if
+  the item tracks expiry) and where it is, instead of picking a lot: a new lot only brings stock in. It's submitted
+  (ADJ-2026-0001) and approved or declined as wastage is, and posted on approving.
+- **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every lot of an item, wherever it is) or
+  **Add by Location** (every lot at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much of
+  each lot the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
+  beside it. Releases and returns may go on while you count: only the difference from the moment the count started is
+  applied. **Complete** (with the right to approve stock control) applies each counted line's difference; a line left blank
+  changes nothing. **Cancel Count** drops a sheet that won't be finished.
+- **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
+  then **Add by Location** to bring every lot at the From place, or add lines one at a time. Type how much of each moves.
+  **Post** numbers it (ST-2026-0001) and moves it at once.
+
+A posted form never changes: correct one with another form. Nothing may leave stock beyond what a lot holds at its place;
+the refusal says which lot, where, and how much is there.

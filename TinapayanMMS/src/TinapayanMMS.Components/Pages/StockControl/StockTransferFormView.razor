@@ -1,0 +1,123 @@
+@inherits FormBase<StockTransferForm>
+@inject CurrentUserState CurrentUser
+@using TinapayanMMS.ApplicationCore.Interfaces
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Transfers view: the transfer's header (the day, remarks), From and To to help with the lines (From
+   narrows the lots and Add by Location brings all of them; To is where each new line goes), then its lines typed straight
+   into, each a lot at its place, where it goes and how much. A posted transfer only shows. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (Editable)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with no number and nothing moved yet." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: numbers it and moves its lots. It can't change after." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the draft (asks first)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
+            </div>
+            <div class="figure-tile @(State!.IsPosted ? "tile-teal" : "tile-yellow")">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@(State!.IsPosted ? "Posted" : "Draft")</div>
+            </div>
+            @if (State!.PostedText is { } posted)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Posted</div>
+                    <div class="figure-value figure-small">@posted</div>
+                </div>
+            }
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="st-date">Transferred</label>
+            <DateField ID="st-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!Editable" />
+
+            <label class="form-label" for="st-remarks">Remarks</label>
+            <TextField ID="st-remarks" @bind-Value="State!.Remarks" ReadOnly="!Editable" CssClass="field" Tooltip="Why it moves: to the chiller, closer to production" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            @if (Editable)
+            {
+                @* From and To are helpers, not saved: no undo step of their own. *@
+                <CascadingValue Value="(IUndoRecorder?)null">
+                    <div class="header-fields line-helpers">
+                        <label class="form-label" for="st-from">From</label>
+                        <PickField TItem="LocationDetail" ID="st-from" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
+                                   Value="State!.From" ValueChanged="v => State!.From = v" Tooltip="Narrows each line's lots to this location; Add by Location brings all of them" />
+                        <TextField ID="st-from-shelf" @bind-Value="State!.FromSublocation" CssClass="field-shelf" Tooltip="Only this shelf, for Add by Location" />
+                        <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
+
+                        <label class="form-label" for="st-to">To</label>
+                        <PickField TItem="LocationDetail" ID="st-to" Items="State!.LocationsFor(State!.To)" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
+                                   Value="State!.To" ValueChanged="v => State!.To = v" Tooltip="Where each new line goes" />
+                        <TextField ID="st-to-shelf" @bind-Value="State!.ToSublocation" CssClass="field-shelf" Tooltip="The shelf each new line goes to" />
+                    </div>
+                </CascadingValue>
+            }
+            <div class="table-card-lines transfer-lines">
+                <LineGrid TRow="StockTransferLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th class="col-item">Item</th>
+                        <th class="col-lot-place" data-title="One of the item's lots with stock, at the place it moves from.">Lot and Place</th>
+                        <th class="col-location" data-title="Where it goes.">To</th>
+                        <th class="col-sublocation">Shelf</th>
+                        <th class="col-number" data-title="How much moves, in the item's standard unit.">Quantity</th>
+                        <th class="col-unit">Unit</th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Item), static (StockTransferLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td>
+                            <PickField TItem="LotAtPlace" Items="State!.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="380px"
+                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Lot), static (StockTransferLineRow r, LotAtPlace? v) => r.Lot = v))" />
+                        </td>
+                        <td>
+                            <PickField TItem="LocationDetail" Items="State!.LocationsFor(row.To)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                       Value="row.To" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.To), static (StockTransferLineRow r, LocationDetail? v) => r.To = v))" />
+                        </td>
+                        <td><TextField Value="@row.ToSublocation" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.ToSublocation), static (StockTransferLineRow r, string v) => r.ToSublocation = v))" CssClass="cell-field"
+                                       Tooltip="@(row.To is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Quantity), static (StockTransferLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (Editable)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    private bool Editable => CurrentUser.CanEdit(AccessArea.StockControl) && !State!.IsPosted;
+}

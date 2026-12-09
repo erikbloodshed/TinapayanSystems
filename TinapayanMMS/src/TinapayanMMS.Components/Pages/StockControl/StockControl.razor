@@ -1,8 +1,8 @@
 @page "/stock-control"
-@page "/stock-control/{Id:int}"
+@inject NavigationManager Navigation
 
-<NotHereYet Title="Stock Control" Phase="10" />
+@* Stock Control on the bar down the left: opens its first view, Wastage. *@
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    protected override void OnInitialized() => Navigation.NavigateTo("stock-control/wastage", replace: true);
 }

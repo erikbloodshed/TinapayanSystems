@@ -8,6 +8,7 @@ using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.UseCases;
@@ -49,6 +50,13 @@ public static class UseCaseRegistration
         services.AddScoped<IReleaseEditor, ReleaseEditor>();
         services.AddScoped<IStoresReturnQueries, StoresReturnQueries>();
         services.AddScoped<IStoresReturnEditor, StoresReturnEditor>();
+        services.AddScoped<IStockControlQueries, StockControlQueries>();
+        services.AddScoped<IStockAdjustmentQueries, StockAdjustmentQueries>();
+        services.AddScoped<IStockAdjustmentEditor, StockAdjustmentEditor>();
+        services.AddScoped<ICountSheetQueries, CountSheetQueries>();
+        services.AddScoped<ICountSheetEditor, CountSheetEditor>();
+        services.AddScoped<IStockTransferQueries, StockTransferQueries>();
+        services.AddScoped<IStockTransferEditor, StockTransferEditor>();
         return services;
     }
 }

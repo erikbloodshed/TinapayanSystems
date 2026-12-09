@@ -1648,3 +1648,81 @@ input.e-input {
     font-size: 0.85rem;
 }
 
+
+/* Stock Control's tables: wastage, adjustments (with a new lot's cells), count sheets and transfers, their narrow columns
+   sized. */
+/* Item takes what the others leave; a lot at its place is wide enough for "L1 · Warehouse/A1 · 50 kg". */
+.wastage-lines .line-grid th.col-lot-place,
+.adjustment-lines .line-grid th.col-lot-place,
+.transfer-lines .line-grid th.col-lot-place {
+    width: 280px;
+}
+
+.adjustment-lines .line-grid {
+    min-width: 1500px;
+}
+
+.wastage-lines .line-grid th.col-number,
+.adjustment-lines .line-grid th.col-number,
+.count-lines .line-grid th.col-number,
+.transfer-lines .line-grid th.col-number {
+    width: 96px;
+}
+
+.wastage-lines .line-grid th.col-unit,
+.adjustment-lines .line-grid th.col-unit,
+.count-lines .line-grid th.col-unit,
+.transfer-lines .line-grid th.col-unit {
+    width: 64px;
+}
+
+.adjustment-lines .line-grid th.col-lot,
+.count-lines .line-grid th.col-lot,
+.adjustment-lines .line-grid th.col-location,
+.transfer-lines .line-grid th.col-location {
+    width: 120px;
+}
+
+/* A count sheet's table fits beside the list with nothing to scroll: its columns narrower than the forms' typed ones. */
+.count-lines .line-grid th.col-lot {
+    width: 90px;
+}
+
+.count-lines .line-grid th.col-date {
+    width: 100px;
+}
+
+.count-lines .line-grid th.col-location {
+    width: 140px;
+}
+
+.count-lines .line-grid th.col-number {
+    width: 76px;
+}
+
+.count-lines .line-grid th.col-unit {
+    width: 48px;
+}
+
+.adjustment-lines .line-grid th.col-date,
+.count-lines .line-grid th.col-date {
+    width: 130px;
+}
+
+.adjustment-lines .line-grid th.col-sublocation,
+.transfer-lines .line-grid th.col-sublocation {
+    width: 80px;
+}
+
+.wastage-lines .line-grid th.col-reason {
+    width: 130px;
+}
+
+/* The helpers above a table's lines (Add by Item, Add by Location, From and To): a row of their own, not saved. */
+.line-helpers {
+    margin-bottom: 10px;
+}
+
+.line-helpers > .field-shelf {
+    width: 80px;
+}

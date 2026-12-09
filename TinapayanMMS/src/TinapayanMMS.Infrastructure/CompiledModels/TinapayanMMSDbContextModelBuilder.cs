@@ -12,12 +12,14 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("97baed5f-2f37-40b2-8373-a812b8382b65"), entityTypeCount: 29)
+        : base(skipDetectChanges: false, modelId: new Guid("80397656-67b5-4194-b0c3-b2e279accb59"), entityTypeCount: 35)
     {
     }
 
     partial void Initialize()
     {
+        var countSheet = CountSheetEntityType.Create(this);
+        var countSheetLine = CountSheetLineEntityType.Create(this);
         var formSeries = FormSeriesEntityType.Create(this);
         var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
@@ -32,9 +34,13 @@ public partial class TinapayanMMSDbContextModel
         var requisitionLine = RequisitionLineEntityType.Create(this);
         var rmsSettings = RmsSettingsEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
+        var stockAdjustment = StockAdjustmentEntityType.Create(this);
+        var stockAdjustmentLine = StockAdjustmentLineEntityType.Create(this);
         var stockLevel = StockLevelEntityType.Create(this);
         var stockLot = StockLotEntityType.Create(this);
         var stockMovement = StockMovementEntityType.Create(this);
+        var stockTransfer = StockTransferEntityType.Create(this);
+        var stockTransferLine = StockTransferLineEntityType.Create(this);
         var storesReturn = StoresReturnEntityType.Create(this);
         var storesReturnLine = StoresReturnLineEntityType.Create(this);
         var storesSettings = StoresSettingsEntityType.Create(this);
@@ -48,6 +54,12 @@ public partial class TinapayanMMSDbContextModel
         var userAccessRight = UserAccessRightEntityType.Create(this);
         var userSession = UserSessionEntityType.Create(this);
 
+        CountSheetEntityType.CreateForeignKey1(countSheet, user);
+        CountSheetEntityType.CreateForeignKey2(countSheet, user);
+        CountSheetLineEntityType.CreateForeignKey1(countSheetLine, countSheet);
+        CountSheetLineEntityType.CreateForeignKey2(countSheetLine, item);
+        CountSheetLineEntityType.CreateForeignKey3(countSheetLine, location);
+        CountSheetLineEntityType.CreateForeignKey4(countSheetLine, stockLot);
         ItemEntityType.CreateForeignKey1(item, itemCategory);
         ItemEntityType.CreateForeignKey2(item, location);
         ItemEntityType.CreateForeignKey3(item, unitOfMeasure);
@@ -84,6 +96,12 @@ public partial class TinapayanMMSDbContextModel
         RequisitionLineEntityType.CreateForeignKey1(requisitionLine, item);
         RequisitionLineEntityType.CreateForeignKey2(requisitionLine, requisition);
         RequisitionLineEntityType.CreateForeignKey3(requisitionLine, unitOfMeasure);
+        StockAdjustmentEntityType.CreateForeignKey1(stockAdjustment, user);
+        StockAdjustmentEntityType.CreateForeignKey2(stockAdjustment, user);
+        StockAdjustmentLineEntityType.CreateForeignKey1(stockAdjustmentLine, item);
+        StockAdjustmentLineEntityType.CreateForeignKey2(stockAdjustmentLine, location);
+        StockAdjustmentLineEntityType.CreateForeignKey3(stockAdjustmentLine, stockLot);
+        StockAdjustmentLineEntityType.CreateForeignKey4(stockAdjustmentLine, stockAdjustment);
         StockLevelEntityType.CreateForeignKey1(stockLevel, item);
         StockLevelEntityType.CreateForeignKey2(stockLevel, location);
         StockLevelEntityType.CreateForeignKey3(stockLevel, stockLot);
@@ -94,6 +112,13 @@ public partial class TinapayanMMSDbContextModel
         StockMovementEntityType.CreateForeignKey3(stockMovement, stockLot);
         StockMovementEntityType.CreateForeignKey4(stockMovement, location);
         StockMovementEntityType.CreateForeignKey5(stockMovement, user);
+        StockTransferEntityType.CreateForeignKey1(stockTransfer, user);
+        StockTransferEntityType.CreateForeignKey2(stockTransfer, user);
+        StockTransferLineEntityType.CreateForeignKey1(stockTransferLine, location);
+        StockTransferLineEntityType.CreateForeignKey2(stockTransferLine, item);
+        StockTransferLineEntityType.CreateForeignKey3(stockTransferLine, stockLot);
+        StockTransferLineEntityType.CreateForeignKey4(stockTransferLine, stockTransfer);
+        StockTransferLineEntityType.CreateForeignKey5(stockTransferLine, location);
         StoresReturnEntityType.CreateForeignKey1(storesReturn, user);
         StoresReturnEntityType.CreateForeignKey2(storesReturn, user);
         StoresReturnLineEntityType.CreateForeignKey1(storesReturnLine, item);
@@ -115,6 +140,8 @@ public partial class TinapayanMMSDbContextModel
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);
 
+        CountSheetEntityType.CreateAnnotations(countSheet);
+        CountSheetLineEntityType.CreateAnnotations(countSheetLine);
         FormSeriesEntityType.CreateAnnotations(formSeries);
         ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
@@ -129,9 +156,13 @@ public partial class TinapayanMMSDbContextModel
         RequisitionLineEntityType.CreateAnnotations(requisitionLine);
         RmsSettingsEntityType.CreateAnnotations(rmsSettings);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
+        StockAdjustmentEntityType.CreateAnnotations(stockAdjustment);
+        StockAdjustmentLineEntityType.CreateAnnotations(stockAdjustmentLine);
         StockLevelEntityType.CreateAnnotations(stockLevel);
         StockLotEntityType.CreateAnnotations(stockLot);
         StockMovementEntityType.CreateAnnotations(stockMovement);
+        StockTransferEntityType.CreateAnnotations(stockTransfer);
+        StockTransferLineEntityType.CreateAnnotations(stockTransferLine);
         StoresReturnEntityType.CreateAnnotations(storesReturn);
         StoresReturnLineEntityType.CreateAnnotations(storesReturnLine);
         StoresSettingsEntityType.CreateAnnotations(storesSettings);

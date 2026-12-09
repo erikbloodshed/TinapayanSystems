@@ -1,0 +1,168 @@
+@inherits FormBase<StockAdjustmentForm>
+@inject Prompts Prompts
+@using TinapayanMMS.ApplicationCore.Interfaces
+@using TinapayanMMS.Domain.Enums
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Wastage or Adjustments view: the form's buttons (those its step and the user's rights allow), its
+   figures, its header, then its lines typed straight into. A wastage line is a lot at its place, how much was wasted and
+   why; an adjustment's line is a lot at its place, or a new lot (its number, expiry and place typed), and its new quantity
+   or the difference. Someone else with Stock Control's Approve right approves it, which posts it, or declines it. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                @if (State!.IsEditable)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with nothing in or out of stock yet." />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
+                }
+                @if (State!.CanDecide)
+                {
+                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" Tooltip="Approve: posts it, each line into or out of stock." />
+                    <CommandButton Command="State!.DeclineCommand" Icon="AppIcon.Cancel" Label="Decline" Tooltip="Decline: nothing changes in stock (asks why)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+            </div>
+            <div class="figure-tile @(State!.Status == AdjustmentStatus.Posted ? "tile-teal" : "tile-yellow")">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@State!.StatusText</div>
+            </div>
+            @if (State!.DecidedText is { } decided)
+            {
+                <div class="figure-tile tile-teal">
+                    <div class="figure-label">@(State!.Status == AdjustmentStatus.Declined ? "Declined" : "Approved")</div>
+                    <div class="figure-value figure-small">@decided</div>
+                </div>
+            }
+            @if (State!.RaisedText is { } raised)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Raised By</div>
+                    <div class="figure-value figure-small">@raised</div>
+                </div>
+            }
+        </div>
+        @if (State!.Reason is { } reason)
+        {
+            <p class="form-reason">@reason</p>
+        }
+
+        <div class="header-fields">
+            <label class="form-label" for="adj-date">@(State!.IsWastage ? "Wasted" : "Adjusted")</label>
+            <DateField ID="adj-date" Value="State!.AdjustedOnValue" ValueChanged="d => State!.AdjustedOnValue = d" ReadOnly="!State!.IsEditable" />
+
+            <label class="form-label" for="adj-remarks">Remarks</label>
+            <TextField ID="adj-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field"
+                       Tooltip="@(State!.IsWastage ? "What happened: a torn sack, the chiller off overnight" : "Why: a recount, stock found on another shelf, opening stock")" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        <div class="tab-card">
+            <h2 class="section-header">Lines</h2>
+            <div class="table-card-lines @(State!.IsWastage ? "wastage-lines" : "adjustment-lines")">
+                <LineGrid TRow="StockAdjustmentLineRow" Items="State!.Lines" NewItem="@(State!.IsEditable ? State!.NewLine : null)" ReadOnly="!State!.IsEditable" @bind-SelectedItem="State!.SelectedLine">
+                    <Header>
+                        <th class="col-item">Item</th>
+                        <th class="col-lot-place" data-title="@LotTitle">Lot and Place</th>
+                        @if (!State!.IsWastage)
+                        {
+                            <th class="col-lot" data-title="A new lot's number.">New Lot</th>
+                            <th class="col-date" data-title="A new lot's expiry: needed for an item that expires.">Expiry</th>
+                            <th class="col-location" data-title="Where a new lot is.">Location</th>
+                            <th class="col-sublocation">Shelf</th>
+                        }
+                        <th class="col-number" data-title="What's on hand at the lot and place now.">On Hand</th>
+                        @if (State!.IsWastage)
+                        {
+                            <th class="col-number" data-title="How much was wasted, in the item's standard unit.">Wasted</th>
+                            <th class="col-unit">Unit</th>
+                            <th class="col-reason">Reason</th>
+                        }
+                        else
+                        {
+                            <th class="col-number" data-title="What there is now, counted: the difference is worked out.">New Qty</th>
+                            <th class="col-number" data-title="What goes in (above 0) or out (below 0), in the item's standard unit.">Difference</th>
+                            <th class="col-unit">Unit</th>
+                        }
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Item), static (StockAdjustmentLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td>
+                            <PickField TItem="LotAtPlace" Items="State!.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="380px" AllowEmpty="@(!State!.IsWastage)"
+                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Lot), static (StockAdjustmentLineRow r, LotAtPlace? v) => r.Lot = v))" />
+                        </td>
+                        @if (!State!.IsWastage)
+                        {
+                            <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.LotNumber), static (StockAdjustmentLineRow r, string v) => r.LotNumber = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewLot)" CssClass="cell-field" /></td>
+                            <td><DateField Value="row.Expiry" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Expiry), static (StockAdjustmentLineRow r, DateOnly? v) => r.Expiry = v))" AllowEmpty="true" ReadOnly="@(!State!.IsEditable || !row.IsNewLot || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                            <td>
+                                <PickField TItem="LocationDetail" Items="State!.LocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(!row.IsNewLot)"
+                                           Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Location), static (StockAdjustmentLineRow r, LocationDetail? v) => r.Location = v))" />
+                            </td>
+                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Sublocation), static (StockAdjustmentLineRow r, string v) => r.Sublocation = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewLot)" CssClass="cell-field" /></td>
+                        }
+                        <td class="cell-text muted col-number">@row.OnHand.ToString("#,0.####")</td>
+                        @if (State!.IsWastage)
+                        {
+                            <td><NumberField TValue="decimal?" Value="row.Wasted" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Wasted), static (StockAdjustmentLineRow r, decimal? v) => r.Wasted = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                            <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
+                            <td>
+                                <PickField TItem="WastageReason?" Items="Reasons" TextOf="r => r?.ToString() ?? string.Empty" CssClass="cell-field" Deferred="true"
+                                           Value="row.Reason" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Reason), static (StockAdjustmentLineRow r, WastageReason? v) => r.Reason = v))" />
+                            </td>
+                        }
+                        else
+                        {
+                            <td><NumberField TValue="decimal?" Value="row.After" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.After), static (StockAdjustmentLineRow r, decimal? v) => r.After = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                            <td><NumberField TValue="decimal?" Value="row.Change" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Change), static (StockAdjustmentLineRow r, decimal? v) => r.Change = v))" Format="+#,0.####;-#,0.####;0" CssClass="cell-field" /></td>
+                            <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
+                        }
+                    </Row>
+                </LineGrid>
+            </div>
+            @if (State!.IsEditable)
+            {
+                <div class="button-row form-extra">
+                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                </div>
+            }
+        </div>
+    </section>
+</CascadingValue>
+
+@code {
+    private static readonly WastageReason?[] Reasons = [.. StockAdjustmentForm.Reasons.Select(r => (WastageReason?)r)];
+
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    private string LotTitle => State!.IsWastage
+        ? "One of the item's lots with stock, at its place."
+        : "One of the item's lots with stock, at its place. Leave it empty for a new lot: stock found, or opening stock.";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
+    }
+}

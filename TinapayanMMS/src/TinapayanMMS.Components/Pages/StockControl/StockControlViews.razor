@@ -1,0 +1,23 @@
+@inject NavigationManager Navigation
+
+@* The toolbar of each Stock Control view: a button for each of the others (Wastage, Adjustments, Count Sheets,
+   Transfers), as Receiving links its Returns to Supplier. *@
+@foreach (var view in Views.Where(v => v.Address != Showing))
+{
+    <ActionButton Icon="view.Icon" Tooltip="@view.Tooltip" Flat="true" OnClick="@(() => Navigation.NavigateTo(view.Address))" />
+}
+
+@code {
+    private sealed record View(string Address, AppIcon Icon, string Tooltip);
+
+    private static readonly View[] Views =
+    [
+        new("stock-control/wastage", AppIcon.Warning, "Wastage: stock spoiled, spilled or past its date (WR)"),
+        new("stock-control/adjustments", AppIcon.Edit, "Adjustments: stock put right, lot by lot (ADJ)"),
+        new("stock-control/counts", AppIcon.Calculate, "Count Sheets: a count of the shelves, posted as its differences (CS)"),
+        new("stock-control/transfers", AppIcon.Move, "Transfers: lots moved from one place to another (ST)"),
+    ];
+
+    /// <summary>The view showing, left out.</summary>
+    [Parameter, EditorRequired] public string Showing { get; set; } = null!;
+}
