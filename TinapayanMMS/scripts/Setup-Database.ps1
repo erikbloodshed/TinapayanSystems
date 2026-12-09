@@ -110,6 +110,17 @@ function Test-PasswordLine {
 
 if ((Invoke-AsPostgres "SELECT count(*) FROM pg_roles WHERE rolname = '$Role'") -eq '1') {
     Write-Host "The role $Role is there already: its password stays as it is."
+    # The service's own file (Setup-Server.ps1) on a PC where this Windows user already has the role's password, as a
+    # developer's PC does: it's taken from this user's own pgpass.conf, and checked below, rather than asked for.
+    $ownFile = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
+    $own = if (-not (Test-PasswordLine) -and $PgPassFile -ne [IO.Path]::GetFullPath($ownFile) -and (Test-Path -LiteralPath $ownFile)) {
+        Get-Content -LiteralPath $ownFile | Where-Object { $_ -match "^($([regex]::Escape($Server))|\*):($Port|\*):\*:$([regex]::Escape($Role)):(.+)$" } |
+            ForEach-Object { $Matches[3] } | Select-Object -First 1
+    }
+    if ($own) {
+        Set-PasswordLine $own
+        Write-Host "Put $Role's password, from $ownFile, in $PgPassFile."
+    }
     if (-not (Test-PasswordLine)) {
         $secure = Read-Host "Type $Role's password (it's in pgpass.conf of the Windows user who first ran this)" -AsSecureString
         $typed = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
