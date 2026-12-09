@@ -10,6 +10,7 @@ using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Receiving;
+using TinapayanMMS.Presentation.Reports;
 using TinapayanMMS.Presentation.Requisitions;
 using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.Settings;
@@ -52,6 +53,7 @@ public static class ServiceRegistration
         services.AddScoped<ItemsState>();
         services.AddScoped<RmsImportState>();
         services.AddScoped<RmsSettingsState>();
+        services.AddScoped<DataState>();
         services.AddScoped<ReceivingState>();
         services.AddScoped<SupplierReturnsState>();
         services.AddScoped<PurchaseOrdersState>();
@@ -63,6 +65,7 @@ public static class ServiceRegistration
         services.AddScoped<AdjustmentsState>();
         services.AddScoped<CountSheetsState>();
         services.AddScoped<StockTransfersState>();
+        services.AddScoped<ReportsState>();
         services.AddScoped<ApprovalsState>();
 
         // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).

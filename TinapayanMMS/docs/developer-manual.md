@@ -107,14 +107,25 @@ card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
 (items, receiving, stock), `PurchasingWireJson` (purchase orders, Reorder Stock, the approvals waiting, returns to the
-supplier), `RequisitionsWireJson` (requisitions, releases and returns to stores) and `StockControlWireJson` (wastage,
-adjustments, count sheets and transfers), each kept under its coupling limit;
+supplier), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
+adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Data's CSV),
+each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number
 comes from `IFormNumberSource`.
 
 **A posted form that takes from something open locks it first** (FOR UPDATE, in the save's transaction): a release locks
 its requisition (`IRequisitionRepository.LockAsync`), a return to stores its release lines, so two at once can't both take
 the same remainder. Stock itself is guarded by `StockPoster`'s lock on the items.
+
+**The reports fold the movement log** (`ReportRules`, over `IReportReads`): stock on hand as of a day is every movement
+before its end, each taking its quantity from its From place and adding it to its To place, so no report reads
+`stock_levels`, and a report of an earlier day reads the stock as it was. A day crosses the wire as `yyyy-MM-dd` in the
+address.
+
+**Settings → Data's CSV crosses the wire as text** (`CsvText`, `DataImportRequest`): the app reads and writes the files,
+MMS Server parses them (`CsvFormat`, TinapayanHub's) and imports items and suppliers through `IItemEditor` and
+`ISupplierEditor`, so their rules hold. Opening stock (`OpeningStock`) is posted as one adjustment of Opening movements,
+the administrator's import its own approval, and only once every line reads right.
 
 **Two record views may share a state class**: Wastage and Adjustments are `WastageState` and `AdjustmentsState`, each a
 `StockAdjustmentsState` for its `AdjustmentKind`, with the services they share in one `StockAdjustmentServices` record

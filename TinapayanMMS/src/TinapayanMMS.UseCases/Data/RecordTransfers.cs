@@ -1,0 +1,142 @@
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
+
+namespace TinapayanMMS.UseCases.Data;
+
+/// <summary>
+/// Items and suppliers as CSV, out and in. An import goes through the Items and Suppliers screens' own saves, so their
+/// rules hold: an item is found by its code, else its name, and a supplier by its name; a column the file leaves out
+/// changes nothing; a new item with no code takes its category's next.
+/// </summary>
+internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, ISupplierEditor suppliers)
+{
+    private static readonly string[] ItemColumns =
+    [
+        "Code", "Name", "Description", "Category", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
+        "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation", "Tracks Expiry", "Shelf Life Days",
+        "Remarks", "Active",
+    ];
+
+    private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Remarks", "Active"];
+
+    public async Task<string> ExportItemsAsync(CancellationToken cancellationToken)
+    {
+        var choices = await itemQueries.GetChoicesAsync(cancellationToken);
+        List<string[]> rows = [ItemColumns];
+        foreach (var summary in (await itemQueries.ListAsync(cancellationToken)).OrderBy(i => i.Code, StringComparer.OrdinalIgnoreCase))
+        {
+            var i = await itemQueries.GetAsync(summary.Id, cancellationToken);
+            rows.Add(
+            [
+                i.Code, i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), UnitOf(choices.Units, i.StandardUnitId),
+                UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
+                CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
+                choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation, CsvLines.YesOrNo(i.TracksExpiry),
+                CsvLines.Number(i.ShelfLifeDays), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
+            ]);
+        }
+
+        return CsvLines.Write(rows);
+    }
+
+    public async Task<string> ExportSuppliersAsync(CancellationToken cancellationToken) => CsvLines.Write(
+    [
+        SupplierColumns,
+        .. (await suppliers.ListAsync(cancellationToken)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => (string[])
+        [
+            s.Name, s.ContactPerson ?? string.Empty, s.Phone ?? string.Empty, s.Email ?? string.Empty, s.Address ?? string.Empty, s.Tin ?? string.Empty,
+            s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
+        ]),
+    ]);
+
+    public async Task<ImportResult> ImportItemsAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
+    {
+        var choices = await itemQueries.GetChoicesAsync(cancellationToken);
+        var known = (await itemQueries.ListAsync(cancellationToken)).ToList();
+        return await CsvLines.EachLineAsync(lines, async line =>
+        {
+            var code = line.Value("Code") ?? string.Empty;
+            var name = line.Required("Name");
+            var found = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
+                ?? known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+            var item = found is null
+                ? new ItemDetail(0, code, name, null, null, 0, null, null, null, null, null, null, null, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null, [])
+                : await itemQueries.GetAsync(found.Id, cancellationToken);
+            item = item with { Name = name };
+            line.Apply("Code", v => item = item with { Code = v.Length == 0 ? item.Code : v });
+            line.Apply("Description", v => item = item with { Description = Text(v) });
+            line.Apply("Category", v => item = item with { CategoryId = v.Length == 0 ? null : IdOf(choices.Categories, v, "category") });
+            line.Apply("Standard Unit", v => item = item with { StandardUnitId = UnitIdOf(choices.Units, v) ?? 0 });
+            line.Apply("Purchasing Unit", v => item = item with { PurchasingUnitId = UnitIdOf(choices.Units, v) });
+            line.Apply("Purchasing Factor", v => item = item with { PurchasingFactor = CsvLine.OptionalFigure("Purchasing Factor", v) });
+            line.Apply("Issuing Unit", v => item = item with { IssuingUnitId = UnitIdOf(choices.Units, v) });
+            line.Apply("Issuing Factor", v => item = item with { IssuingFactor = CsvLine.OptionalFigure("Issuing Factor", v) });
+            line.Apply("Reorder Point", v => item = item with { ReorderPoint = CsvLine.OptionalFigure("Reorder Point", v) });
+            line.Apply("Reorder Quantity", v => item = item with { ReorderQuantity = CsvLine.OptionalFigure("Reorder Quantity", v) });
+            line.Apply("Preferred Supplier", v => item = item with { PreferredSupplierId = v.Length == 0 ? null : IdOf(choices.Suppliers, v, "supplier") });
+            line.Apply("Default Location", v => item = item with
+            {
+                DefaultLocationId = v.Length == 0 ? null
+                    : choices.Locations.FirstOrDefault(l => string.Equals(l.Name, v, StringComparison.OrdinalIgnoreCase))?.Id
+                        ?? throw new BusinessRuleException($"There's no location {v}."),
+            });
+            line.Apply("Default Sublocation", v => item = item with { DefaultSublocation = v });
+            line.Apply("Tracks Expiry", v => item = item with { TracksExpiry = CsvLine.YesOrNo("Tracks Expiry", v) });
+            line.Apply("Shelf Life Days", v => item = item with { ShelfLifeDays = CsvLine.OptionalFigure("Shelf Life Days", v) is { } d ? (int)d : null });
+            line.Apply("Remarks", v => item = item with { Remarks = Text(v) });
+            line.Apply("Active", v => item = item with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
+            if (item.StandardUnitId == 0)
+            {
+                throw new BusinessRuleException($"{name} is new, so name its Standard Unit.");
+            }
+
+            var id = await items.SaveAsync(new ItemSaveRequest(item, item.UpdatedAt), cancellationToken);
+            known.RemoveAll(i => i.Id == id);
+            var saved = await itemQueries.GetAsync(id, cancellationToken);
+            known.Add(new ItemSummary(id, saved.Code, saved.Name, saved.CategoryId, saved.IsActive, saved.RmsMaterialId, saved.UpdatedAt));
+            return found is null;
+        });
+    }
+
+    public async Task<ImportResult> ImportSuppliersAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
+    {
+        var known = (await suppliers.ListAsync(cancellationToken)).ToList();
+        return await CsvLines.EachLineAsync(lines, async line =>
+        {
+            var name = line.Required("Name");
+            var found = known.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            var supplier = (found ?? new SupplierDetail(0, name, null, null, null, null, null, null, null, null, true, null)) with { Name = name };
+            line.Apply("Contact Person", v => supplier = supplier with { ContactPerson = Text(v) });
+            line.Apply("Phone", v => supplier = supplier with { Phone = Text(v) });
+            line.Apply("Email", v => supplier = supplier with { Email = Text(v) });
+            line.Apply("Address", v => supplier = supplier with { Address = Text(v) });
+            line.Apply("TIN", v => supplier = supplier with { Tin = Text(v) });
+            line.Apply("Terms", v => supplier = supplier with { Terms = Text(v) });
+            line.Apply("Lead Time Days", v => supplier = supplier with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
+            line.Apply("Remarks", v => supplier = supplier with { Remarks = Text(v) });
+            line.Apply("Active", v => supplier = supplier with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
+            var id = await suppliers.SaveAsync(new SupplierSaveRequest(supplier, supplier.UpdatedAt), cancellationToken);
+            known.RemoveAll(s => s.Id == id);
+            known.Add(supplier with { Id = id });
+            return found is null;
+        });
+    }
+
+    private static string? Text(string value) => value.Length == 0 ? null : value;
+
+    private static string NameOf(IReadOnlyList<Choice> choices, int? id) => choices.FirstOrDefault(c => c.Id == id)?.Name ?? string.Empty;
+
+    private static string UnitOf(IReadOnlyList<UnitOfMeasureDetail> units, int? id) => units.FirstOrDefault(u => u.Id == id)?.Abbreviation ?? string.Empty;
+
+    private static int IdOf(IReadOnlyList<Choice> choices, string name, string what) =>
+        choices.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Id ?? throw new BusinessRuleException($"There's no {what} {name}.");
+
+    // A unit by its abbreviation or its name; none for an empty column.
+    private static int? UnitIdOf(IReadOnlyList<UnitOfMeasureDetail> units, string text) =>
+        text.Length == 0 ? null
+        : units.FirstOrDefault(u => string.Equals(u.Abbreviation, text, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, text, StringComparison.OrdinalIgnoreCase))?.Id
+            ?? throw new BusinessRuleException($"There's no unit {text}. Add it in Settings → Units of Measure first.");
+}

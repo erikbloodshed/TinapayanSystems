@@ -64,6 +64,8 @@ public static class ServerHost
             json.SerializerOptions.TypeInfoResolverChain.Insert(2, PurchasingWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(3, RequisitionsWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(4, StockControlWireJson.Default);
+            json.SerializerOptions.TypeInfoResolverChain.Insert(5, ReportsWireJson.Default);
+            json.SerializerOptions.TypeInfoResolverChain.Insert(6, DataWireJson.Default);
         });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);
@@ -100,6 +102,8 @@ public static class ServerHost
         app.MapPurchasing();
         app.MapRequisitions();
         app.MapStockControl();
+        app.MapReports();
+        app.MapData();
         app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }

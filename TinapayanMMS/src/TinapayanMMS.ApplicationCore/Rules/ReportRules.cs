@@ -1,0 +1,130 @@
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Domain.Enums;
+
+namespace TinapayanMMS.ApplicationCore.Rules;
+
+/// <summary>A lot's stock at a place, as the movements up to a moment leave it.</summary>
+public sealed record LotBalance(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, string Place, decimal Quantity);
+
+/// <summary>A movement on an item's stock card: what came in or went out of the warehouse, and the item's balance after it.</summary>
+public sealed record CardLine(ReportMovement Movement, decimal In, decimal Out, decimal Balance);
+
+/// <summary>What a job order took: released less returned, in standard units.</summary>
+public sealed record JobOrderUse(string JobOrder, int ItemId, decimal Released, decimal Returned)
+{
+    public decimal Consumed => Released - Returned;
+}
+
+/// <summary>
+/// The reports' figures, folded from the movement log, so a report as of any day reads what the stock was then
+/// (docs/adr/0022): each movement takes its quantity from its From place and adds it to its To place.
+/// </summary>
+public static class ReportRules
+{
+    /// <summary>Every lot at every place the movements leave stock at, by item, earliest expiry first.</summary>
+    public static IReadOnlyList<LotBalance> OnHand(IEnumerable<ReportMovement> movements)
+    {
+        Dictionary<(int LotId, string Place), (ReportMovement First, decimal Quantity)> balances = [];
+        foreach (var m in movements)
+        {
+            if (m.From is { } from)
+            {
+                Add(balances, m, from, -m.Quantity);
+            }
+
+            if (m.To is { } to)
+            {
+                Add(balances, m, to, m.Quantity);
+            }
+        }
+
+        return [.. balances
+            .Where(b => b.Value.Quantity != 0m)
+            .Select(b => new LotBalance(b.Value.First.ItemId, b.Key.LotId, b.Value.First.LotNumber, b.Value.First.ExpiryDate, b.Key.Place, b.Value.Quantity))
+            .OrderBy(b => b.ItemId).ThenBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.LotNumber, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(b => b.Place, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// An item's stock card from <paramref name="from"/>: the balance before it, then each movement since. A transfer moves
+    /// stock within the warehouse, in at one place and out at another, so the balance stays as it was.
+    /// </summary>
+    public static (decimal Opening, IReadOnlyList<CardLine> Lines) Card(IEnumerable<ReportMovement> movements, DateTime from)
+    {
+        var balance = 0m;
+        decimal? opening = null;
+        List<CardLine> lines = [];
+        foreach (var m in movements.OrderBy(m => m.OccurredAt))
+        {
+            if (m.OccurredAt >= from)
+            {
+                opening ??= balance;
+            }
+
+            var (into, outOf) = (m.From, m.To) switch
+            {
+                (null, _) => (m.Quantity, 0m),
+                (_, null) => (0m, m.Quantity),
+                _ => (0m, 0m),
+            };
+            balance += into - outOf;
+            if (m.OccurredAt >= from)
+            {
+                lines.Add(new(m, into, outOf, balance));
+            }
+        }
+
+        return (opening ?? balance, lines);
+    }
+
+    /// <summary>What each job order took of each item: its releases, less what came back to stores.</summary>
+    public static IReadOnlyList<JobOrderUse> Consumption(IEnumerable<ReportMovement> movements) =>
+        [.. movements
+            .Where(m => m.JobOrder is { Length: > 0 } && m.Type is StockMovementType.Release or StockMovementType.StoresReturn)
+            .GroupBy(m => (JobOrder: m.JobOrder!.ToUpperInvariant(), m.ItemId))
+            .Select(g => new JobOrderUse(
+                g.First().JobOrder!, g.Key.ItemId,
+                g.Where(m => m.Type == StockMovementType.Release).Sum(m => m.Quantity),
+                g.Where(m => m.Type == StockMovementType.StoresReturn).Sum(m => m.Quantity)))
+            .OrderBy(u => u.JobOrder, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.ItemId)];
+
+    /// <summary>
+    /// What's still to come of a purchase order's line: what was ordered less what's come in, while the order is on order
+    /// (submitted, approved, placed or partly received); nothing once it's received, closed short, cancelled or declined.
+    /// </summary>
+    public static decimal StillToCome(PurchaseOrderStatus status, decimal ordered, decimal received) =>
+        status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived
+            ? Math.Max(ordered - received, 0m)
+            : 0m;
+
+    /// <summary>What a movement was, as the Stock Card says it ("Return to stores").</summary>
+    public static string Words(StockMovementType type) => type switch
+    {
+        StockMovementType.SupplierReturn => "Return to supplier",
+        StockMovementType.StoresReturn => "Return to stores",
+        _ => type.ToString(),
+    };
+
+    /// <summary>A purchase order's step as Purchase Order Status says it ("Partly received").</summary>
+    public static string Words(PurchaseOrderStatus status) => status switch
+    {
+        PurchaseOrderStatus.PartlyReceived => "Partly received",
+        PurchaseOrderStatus.ClosedShort => "Closed short",
+        _ => status.ToString(),
+    };
+
+    /// <summary>Whether an item is low: it has a reorder point, and its stock on hand is at or below it.</summary>
+    public static bool IsLow(decimal onHand, decimal? reorderPoint) => reorderPoint is { } point && onHand <= point;
+
+    /// <summary>"4 sacks" for 100 kg of an item bought by the 25 kg sack, to 2 decimals; empty without a purchasing unit.</summary>
+    public static string InPurchasingUnits(decimal quantity, string? unit, decimal? factor) =>
+        unit is null || factor is not > 0m
+            ? string.Empty
+            : $"{Math.Round(quantity / factor.Value, 2, MidpointRounding.AwayFromZero).ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture)} {unit}";
+
+    private static void Add(Dictionary<(int, string), (ReportMovement, decimal)> balances, ReportMovement m, string place, decimal change)
+    {
+        var key = (m.LotId, place);
+        balances[key] = balances.TryGetValue(key, out var was) ? (was.Item1, was.Item2 + change) : (m, change);
+    }
+}

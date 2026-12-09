@@ -102,6 +102,23 @@ Where TinapayanRMS's Recipe API is, for **Import from TinapayanRMS** on the Item
 PC's name, and :5290) and its **Key**. The key is kept on the server and never shown again: type a new one to replace it.
 **Test** asks the Recipe API whether it's there; click **Save** first if you changed anything.
 
+### Data (administrators only)
+
+Items, suppliers and stock as CSV files, which Excel opens and saves. **Export** saves a list; change it in Excel and
+**Import** it again, or import a list of your own. A file's columns are read by the names in its first row, in any order:
+a column it leaves out changes nothing.
+
+- **Items**: found by **Code**, else by **Name**; a new one is added. Units are named by their abbreviation or name (add
+  them in Units of Measure first), and the category, preferred supplier and default location by name. A new item needs
+  its **Standard Unit**, and a code unless its category gives one.
+- **Suppliers**: found by **Name**.
+- **Stock**: Export saves what's on hand by lot and place. Import brings in **opening stock**: a line for each lot at
+  its place (**Code** or **Item**, **Lot**, **Expiry**, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it
+  isn't the item's standard one). It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
+
+An import says what it added and changed, and lists each line it refused, with why. The rest of an Items or Suppliers file
+still goes in; a Stock file posts nothing until every line is right.
+
 ### Server (administrators only)
 
 - **Signed In**: who is signed in, on which PC, and when they were last active. **End** signs that window out at its next
@@ -289,3 +306,23 @@ for a new one. Every change to stock here is in the item's standard unit (kg, sa
 
 A posted form never changes: correct one with another form. Nothing may leave stock beyond what a lot holds at its place;
 the refusal says which lot, where, and how much is there.
+
+## 11. Reports
+
+Click **Reports** on the bar down the left. Each report is a tab, worked out from every movement of stock, so a report as
+of an earlier day shows the stock as it was then. Click a heading to sort, and its funnel to filter. **Excel** and **CSV**
+save the table as it's shown, in its order and with its filters. Double-click a row to open its item (or, in Purchase
+Order Status, its order).
+
+- **Stock on Hand**: every lot at every place at the end of the day picked under **As of**, in the item's standard unit,
+  and in its purchasing unit when it has one (**Bought In**).
+- **Stock Card**: pick an item and two days. Every movement between them, with the balance after each, and the balance
+  before the first day (**Opening**) and after the last (**Closing**). A transfer moves stock within the warehouse, so the
+  balance stays as it was.
+- **Consumption per Job Order**: what each job order took of each item between two days: what was released to it, less
+  what came back to stores.
+- **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
+  the orders.
+- **Expiring**: the lots with stock past their expiry, or within Settings → Stores' near-expiry days, soonest first.
+- **Purchase Order Status**: every line of every order past its draft: ordered, received, and still to come while it's
+  on order.

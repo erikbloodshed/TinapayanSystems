@@ -1,0 +1,70 @@
+@using System.Reactive
+@using System.Text
+@using TinapayanMMS.UseCases.Data
+@inherits ScreenBase<DataState>
+@inject IFileDialogs Dialogs
+
+@* Settings → Data, an administrator's: items, suppliers and stock as CSV files, which Excel opens and saves. A file's
+   columns are read by the names in its header row, whatever their order or capitals; a column it leaves out changes
+   nothing. Each export's columns are the ones its import reads, so a file exported, changed and imported again works. *@
+<section class="card fixed-card data-card">
+    <h2 class="section-header">Data</h2>
+    <p class="caption">
+        Export a list to change it in Excel or keep it; import one to add records or change them. Items are found by their
+        Code, else their Name, and suppliers by their Name. Stock exports what's on hand by lot and place; an imported Stock
+        file is opening stock (Code or Item, Lot, Expiry, Location, Sublocation, Quantity, Unit), posted as one adjustment
+        once every line reads right.
+    </p>
+    <table class="sheet-table data-table">
+        <tbody>
+            @foreach (var kind in Enum.GetValues<DataKind>())
+            {
+                <tr @key="kind">
+                    <th>@DataState.TitleOf(kind)</th>
+                    <td>
+                        <ActionButton Icon="AppIcon.Download" Label="Export" Tooltip="@($"Saves the {DataState.TitleOf(kind).ToLowerInvariant()} as a CSV file")"
+                                      OnClick="() => Commands.Run(State!.ExportCommand, kind)" />
+                        <ActionButton Icon="AppIcon.Upload" Label="Import" Tooltip="@($"Reads a CSV file of {DataState.TitleOf(kind).ToLowerInvariant()}")"
+                                      OnClick="() => Commands.Run(State!.ImportCommand, kind)" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (State!.Problems.Count > 0)
+    {
+        <h3 class="section-header">Lines refused</h3>
+        <ul class="import-problems">
+            @foreach (var problem in State!.Problems)
+            {
+                <li>@problem</li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    protected override ScreenCommand? LoadCommand => null;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // With a byte order mark, so Excel reads the text as UTF-8.
+        AddSubscription(State!.SaveFile.RegisterHandler(async interaction =>
+        {
+            var path = await Dialogs.ChooseSaveFileAsync(interaction.Input.FileName, "CSV file");
+            if (path is not null)
+            {
+                await File.WriteAllTextAsync(path, interaction.Input.Text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            }
+
+            interaction.SetOutput(path);
+        }));
+        AddSubscription(State!.OpenFile.RegisterHandler(async interaction =>
+        {
+            var path = await Dialogs.ChooseFileToOpenAsync([".csv"], "CSV file");
+            interaction.SetOutput(path is null ? null : await File.ReadAllTextAsync(path));
+        }));
+    }
+}

@@ -12,4 +12,8 @@ public static class GridExports
     /// </summary>
     public static async Task<byte[]> WorkbookAsync<TRow>(SfGrid<TRow> grid, ExcelExportProperties properties) =>
         (await grid.ExportToExcelAsync(asMemoryStream: true, properties)).ToArray();
+
+    /// <summary>The table as CSV, as it's shown, read as <see cref="WorkbookAsync"/> reads its workbook.</summary>
+    public static async Task<byte[]> CsvAsync<TRow>(SfGrid<TRow> grid, ExcelExportProperties properties) =>
+        (await grid.ExportToCsvAsync(asMemoryStream: true, properties)).ToArray();
 }

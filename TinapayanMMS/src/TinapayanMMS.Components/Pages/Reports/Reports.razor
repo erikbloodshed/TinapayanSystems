@@ -1,8 +1,321 @@
 @page "/reports"
-@page "/reports/{Id:int}"
+@inherits ScreenBase<ReportsState>
+@inject TinapayanMMS.ApplicationCore.Interfaces.IViewStateStore ViewState
+@inject IFileDialogs Dialogs
+@inject NavigationManager Navigation
 
-<NotHereYet Title="Reports" Phase="11" />
+<PageTitle>Reports · TinapayanMMS</PageTitle>
+
+@* Reports: six tables in tabs, each worked out on the server from the movement log, so a report as of any day reads the
+   stock as it was then. Each sorts by a click on a heading and filters from the funnel in it; Export saves the table as
+   it's shown, in its order and with its filters, as an Excel workbook or as CSV, where Windows' Save dialog says. Each
+   table's filters, sort and columns are as they were left (GridLayouts). A double-click on an item's row opens the item;
+   on a purchase order's line, the order. A tab's table is built the first time its tab is shown (ContentLoad.Demand). *@
+<section class="card tabs-card report-card">
+    <SfTab LoadOn="ContentLoad.Demand" CssClass="details-tabs report-tabs">
+        <TabItems>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.StockOnHandTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.StockOnHandTitle</h2>
+                            <label class="report-field">As of <DateField ID="report-as-of" Value="State!.AsOf" ValueChanged="d => State!.AsOf = d ?? State!.AsOf" /></label>
+                            @ExportButtons(ReportsState.StockOnHandTitle)
+                        </div>
+                        <p class="caption">Every lot at every place at the end of the day picked, in the item's standard unit, and in its purchasing unit when it has one. Double-click a row to open its item.</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_stockOnHand" ID="report-stock-on-hand" TValue="StockOnHandRow" DataSource="State!.StockOnHand" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="StockOnHandRow" OnRecordDoubleClick="e => OpenItem(e.RowData?.ItemId)" Created="() => RestoreAsync(_stockOnHand, StockOnHandKey)"
+                                            OnActionComplete="e => SaveAsync(_stockOnHand, StockOnHandKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(StockOnHandRow.Code)" HeaderText="Code" Width="100" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.Item)" HeaderText="Item" Width="240" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.Category)" HeaderText="Category" Width="140" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.LotNumber)" HeaderText="Lot" Width="120" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.ExpiryDate)" HeaderText="Expiry" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.Place)" HeaderText="Place" Width="160" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.Quantity)" HeaderText="Quantity" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockOnHandRow.InPurchasingUnits)" HeaderText="Bought In" Width="120" AllowFiltering="false" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.StockCardTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.StockCardTitle</h2>
+                            <span class="report-field report-item">
+                                <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                                    <PickField TItem="ReportItemChoice" ID="report-card-item" Items="State!.Items" Value="CardItem" ValueChanged="v => State!.CardItemId = v?.Id"
+                                               TextOf="i => i.Name + ' ' + i.Code" Placeholder="Pick an item" AllowEmpty="true" />
+                                </CascadingValue>
+                            </span>
+                            <label class="report-field">From <DateField ID="report-card-from" Value="State!.CardFrom" ValueChanged="d => State!.CardFrom = d ?? State!.CardFrom" /></label>
+                            <label class="report-field">To <DateField ID="report-card-to" Value="State!.CardTo" ValueChanged="d => State!.CardTo = d ?? State!.CardTo" /></label>
+                            @ExportButtons(ReportsState.StockCardTitle)
+                        </div>
+                        <p class="caption">Every movement of the item between the two days, each with the item's balance after it. A transfer moves stock within the warehouse, so it leaves the balance as it was. @State!.CardSummary</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_stockCard" ID="report-stock-card" TValue="StockCardRow" DataSource="State!.StockCard" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="StockCardRow" Created="() => RestoreAsync(_stockCard, StockCardKey)" OnActionComplete="e => SaveAsync(_stockCard, StockCardKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(StockCardRow.OccurredAt)" HeaderText="When" Type="ColumnType.DateTime" Format="MMM d, yyyy h:mm tt" Width="170" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockCardRow.What)" HeaderText="What" Width="140" />
+                                    <GridColumn Field="@nameof(StockCardRow.FormNumber)" HeaderText="Form" Width="130" />
+                                    <GridColumn Field="@nameof(StockCardRow.LotNumber)" HeaderText="Lot" Width="110" />
+                                    <GridColumn Field="@nameof(StockCardRow.In)" HeaderText="In" Format="#,0.####" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockCardRow.Out)" HeaderText="Out" Format="#,0.####" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockCardRow.Balance)" HeaderText="Balance" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(StockCardRow.From)" HeaderText="From" Width="140" />
+                                    <GridColumn Field="@nameof(StockCardRow.To)" HeaderText="To" Width="140" />
+                                    <GridColumn Field="@nameof(StockCardRow.JobOrder)" HeaderText="Job Order" Width="130" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.ConsumptionTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.ConsumptionTitle</h2>
+                            <label class="report-field">From <DateField ID="report-use-from" Value="State!.ConsumptionFrom" ValueChanged="d => State!.ConsumptionFrom = d ?? State!.ConsumptionFrom" /></label>
+                            <label class="report-field">To <DateField ID="report-use-to" Value="State!.ConsumptionTo" ValueChanged="d => State!.ConsumptionTo = d ?? State!.ConsumptionTo" /></label>
+                            @ExportButtons(ReportsState.ConsumptionTitle)
+                        </div>
+                        <p class="caption">What each job order took of each item between the two days: what was released to it, less what came back to stores. Filter by job order from the funnel in its heading.</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_consumption" ID="report-consumption" TValue="ConsumptionRow" DataSource="State!.Consumption" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="ConsumptionRow" OnRecordDoubleClick="e => OpenItem(e.RowData?.ItemId)" Created="() => RestoreAsync(_consumption, ConsumptionKey)"
+                                            OnActionComplete="e => SaveAsync(_consumption, ConsumptionKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(ConsumptionRow.JobOrder)" HeaderText="Job Order" Width="140" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Code)" HeaderText="Code" Width="100" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Item)" HeaderText="Item" Width="240" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Released)" HeaderText="Released" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Returned)" HeaderText="Returned" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Consumed)" HeaderText="Consumed" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.LowStockTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.LowStockTitle</h2>
+                            @ExportButtons(ReportsState.LowStockTitle)
+                        </div>
+                        <p class="caption">The active items whose stock on hand is at or below their reorder point, with what's on order for them. Purchase Orders' Reorder Stock makes the orders. Double-click a row to open its item.</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_lowStock" ID="report-low-stock" TValue="LowStockRow" DataSource="State!.LowStock" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="LowStockRow" OnRecordDoubleClick="e => OpenItem(e.RowData?.ItemId)" Created="() => RestoreAsync(_lowStock, LowStockKey)"
+                                            OnActionComplete="e => SaveAsync(_lowStock, LowStockKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(LowStockRow.Code)" HeaderText="Code" Width="100" />
+                                    <GridColumn Field="@nameof(LowStockRow.Item)" HeaderText="Item" Width="240" />
+                                    <GridColumn Field="@nameof(LowStockRow.Category)" HeaderText="Category" Width="140" />
+                                    <GridColumn Field="@nameof(LowStockRow.OnHand)" HeaderText="On Hand" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(LowStockRow.OnOrder)" HeaderText="On Order" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(LowStockRow.ReorderPoint)" HeaderText="Reorder Point" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(LowStockRow.ReorderQuantity)" HeaderText="Reorder Qty" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(LowStockRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(LowStockRow.Supplier)" HeaderText="Supplier" Width="180" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.ExpiringTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.ExpiringTitle</h2>
+                            @ExportButtons(ReportsState.ExpiringTitle)
+                        </div>
+                        <p class="caption">The lots with stock that are past their expiry, or within Settings → Stores' near-expiry days of it, soonest first. Days Left is below 0 for a lot past its date. Double-click a row to open its item.</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_expiring" ID="report-expiring" TValue="ExpiringRow" DataSource="State!.Expiring" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="ExpiringRow" OnRecordDoubleClick="e => OpenItem(e.RowData?.ItemId)" Created="() => RestoreAsync(_expiring, ExpiringKey)"
+                                            OnActionComplete="e => SaveAsync(_expiring, ExpiringKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(ExpiringRow.Code)" HeaderText="Code" Width="100" />
+                                    <GridColumn Field="@nameof(ExpiringRow.Item)" HeaderText="Item" Width="240" />
+                                    <GridColumn Field="@nameof(ExpiringRow.LotNumber)" HeaderText="Lot" Width="120" />
+                                    <GridColumn Field="@nameof(ExpiringRow.ExpiryDate)" HeaderText="Expiry" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ExpiringRow.DaysLeft)" HeaderText="Days Left" Format="N0" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ExpiringRow.StateText)" HeaderText="State" Width="120" />
+                                    <GridColumn Field="@nameof(ExpiringRow.Place)" HeaderText="Place" Width="160" />
+                                    <GridColumn Field="@nameof(ExpiringRow.Quantity)" HeaderText="Quantity" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ExpiringRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+            <TabItem>
+                <ChildContent><TabHeader Text="@ReportsState.OrderStatusTitle" /></ChildContent>
+                <ContentTemplate>
+                    <div class="report">
+                        <div class="report-heading">
+                            <h2 class="section-header">@ReportsState.OrderStatusTitle</h2>
+                            @ExportButtons(ReportsState.OrderStatusTitle)
+                        </div>
+                        <p class="caption">Every line of every purchase order past its draft, newest first: what was ordered, what's come in, and what's still to come while it's on order, in the item's standard unit. Double-click a line to open its order.</p>
+                        <SelfDrawn>
+                            <SfGrid @ref="_orderStatus" ID="report-order-status" TValue="OrderStatusRow" DataSource="State!.OrderStatus" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
+                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
+                                <GridEvents TValue="OrderStatusRow" OnRecordDoubleClick="OpenOrder" Created="() => RestoreAsync(_orderStatus, OrderStatusKey)"
+                                            OnActionComplete="e => SaveAsync(_orderStatus, OrderStatusKey, e.RequestType)" />
+                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(OrderStatusRow.Number)" HeaderText="Order" Width="130" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Supplier)" HeaderText="Supplier" Width="180" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.OrderedOn)" HeaderText="Ordered" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.ExpectedOn)" HeaderText="Expected" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Step)" HeaderText="Step" Width="130" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Code)" HeaderText="Code" Width="100" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Item)" HeaderText="Item" Width="220" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Ordered)" HeaderText="Ordered" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Received)" HeaderText="Received" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Remaining)" HeaderText="To Come" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(OrderStatusRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />
+                                </GridColumns>
+                            </SfGrid>
+                        </SelfDrawn>
+                    </div>
+                </ContentTemplate>
+            </TabItem>
+        </TabItems>
+    </SfTab>
+</section>
 
 @code {
-    [Parameter] public int? Id { get; set; }
+    private const string StockOnHandKey = "Reports.StockOnHand";
+    private const string StockCardKey = "Reports.StockCard";
+    private const string ConsumptionKey = "Reports.Consumption";
+    private const string LowStockKey = "Reports.LowStock";
+    private const string ExpiringKey = "Reports.Expiring";
+    private const string OrderStatusKey = "Reports.OrderStatus";
+
+    private SfGrid<StockOnHandRow>? _stockOnHand;
+    private SfGrid<StockCardRow>? _stockCard;
+    private SfGrid<ConsumptionRow>? _consumption;
+    private SfGrid<LowStockRow>? _lowStock;
+    private SfGrid<ExpiringRow>? _expiring;
+    private SfGrid<OrderStatusRow>? _orderStatus;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    // Whatever moves stock, or changes what the reports name, reads them again.
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+    [
+        ChangeArea.Stock, ChangeArea.Items, ChangeArea.Categories, ChangeArea.UnitsOfMeasure, ChangeArea.Locations, ChangeArea.Suppliers,
+        ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.StoresSettings,
+    ];
+
+    private ReportItemChoice? CardItem => State!.Items.FirstOrDefault(i => i.Id == State.CardItemId);
+
+    // Export to Excel and Export to CSV, for the table titled.
+    private RenderFragment ExportButtons(string title) =>
+        @<div class="button-row report-buttons">
+            <ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Tooltip="Saves this table to Excel as shown: its order and filters." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: false))" />
+            <ActionButton Icon="AppIcon.Download" Label="CSV" Tooltip="Saves this table as a CSV file, as shown." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: true))" />
+        </div>;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // The table titled, as it's shown, under "<title> yyyy-MM-dd.xlsx" (or .csv), where the Save dialog says. The grid
+        // writes the file itself, as it shows the table.
+        AddSubscription(State!.Export.RegisterHandler(async interaction =>
+        {
+            var export = interaction.Input;
+            var fileName = $"{export.Title} {DateTime.Today:yyyy-MM-dd}.{(export.AsCsv ? "csv" : "xlsx")}";
+            var path = await Dialogs.ChooseSaveFileAsync(fileName, export.AsCsv ? "CSV file" : ExcelWorkbook.Kind);
+            var content = path is null ? null : export.Title switch
+            {
+                ReportsState.StockOnHandTitle => await FileOfAsync(_stockOnHand, fileName, export.AsCsv),
+                ReportsState.StockCardTitle => await FileOfAsync(_stockCard, fileName, export.AsCsv),
+                ReportsState.ConsumptionTitle => await FileOfAsync(_consumption, fileName, export.AsCsv),
+                ReportsState.LowStockTitle => await FileOfAsync(_lowStock, fileName, export.AsCsv),
+                ReportsState.ExpiringTitle => await FileOfAsync(_expiring, fileName, export.AsCsv),
+                ReportsState.OrderStatusTitle => await FileOfAsync(_orderStatus, fileName, export.AsCsv),
+                _ => null,
+            };
+            if (path is null || content is null)
+            {
+                interaction.SetOutput(null);
+                return;
+            }
+
+            await File.WriteAllBytesAsync(path, content);
+            interaction.SetOutput(path);
+        }));
+    }
+
+    // The grid's own export, the table as it's shown (GridExports); null for a tab not opened yet.
+    private static async Task<byte[]?> FileOfAsync<TRow>(SfGrid<TRow>? grid, string fileName, bool asCsv)
+    {
+        if (grid is null)
+        {
+            return null;
+        }
+
+        var properties = new ExcelExportProperties { FileName = fileName };
+        return asCsv ? await GridExports.CsvAsync(grid, properties) : await GridExports.WorkbookAsync(grid, properties);
+    }
+
+    private Task RestoreAsync<TRow>(SfGrid<TRow>? grid, string key) => GridLayouts.RestoreAsync(grid, ViewState, key);
+
+    private Task SaveAsync<TRow>(SfGrid<TRow>? grid, string key, Syncfusion.Blazor.Grids.Action action) =>
+        GridLayouts.SaveAfterAsync(grid, ViewState, key, action);
+
+    private void OpenItem(int? itemId)
+    {
+        if (itemId is { } id)
+        {
+            Navigation.NavigateTo(FormattableString.Invariant($"items/{id}"));
+        }
+    }
+
+    private void OpenOrder(RecordDoubleClickEventArgs<OrderStatusRow> args)
+    {
+        if (args.RowData is { } row)
+        {
+            Navigation.NavigateTo(FormattableString.Invariant($"purchase-orders/{row.PurchaseOrderId}"));
+        }
+    }
 }

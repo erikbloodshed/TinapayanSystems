@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Data;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Rms;
@@ -51,6 +53,10 @@ public static class UseCaseRegistration
         services.AddScoped<IStoresReturnQueries, StoresReturnQueries>();
         services.AddScoped<IStoresReturnEditor, StoresReturnEditor>();
         services.AddScoped<IStockControlQueries, StockControlQueries>();
+        services.AddScoped<IReportQueries, ReportQueries>();
+        services.AddScoped<RecordTransfers>();
+        services.AddScoped<OpeningStock>();
+        services.AddScoped<IDataTransfer, DataTransfer>();
         services.AddScoped<IStockAdjustmentQueries, StockAdjustmentQueries>();
         services.AddScoped<IStockAdjustmentEditor, StockAdjustmentEditor>();
         services.AddScoped<ICountSheetQueries, CountSheetQueries>();

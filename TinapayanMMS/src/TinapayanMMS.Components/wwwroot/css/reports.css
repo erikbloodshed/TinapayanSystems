@@ -42,6 +42,26 @@
     width: 240px;
 }
 
+/* What a report is for, beside its title: a day, or an item and two days. The title keeps the left, the rest the right. */
+.report-heading .section-header {
+    margin-right: auto;
+}
+
+.report-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.report-field .e-date-wrapper {
+    width: 150px;
+}
+
+.report-item {
+    width: 280px;
+}
+
 /* The Price Simulator's tag filter: the picker sets its own width in its style attribute (100%), which would push the
    buttons beside it into each other. */
 .report-heading .simulator-tag-filter {

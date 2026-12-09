@@ -1,0 +1,33 @@
+namespace TinapayanMMS.UseCases.Data;
+
+/// <summary>What Settings → Data imports and exports.</summary>
+public enum DataKind
+{
+    /// <summary>The items, with their units, reorder figures, preferred supplier and default place.</summary>
+    Items,
+
+    Suppliers,
+
+    /// <summary>Exported: the stock on hand by lot and place. Imported: opening stock, posted as one adjustment.</summary>
+    Stock,
+}
+
+/// <summary>A file's text, as CSV.</summary>
+public sealed record CsvText(string Text);
+
+/// <summary>A CSV file to import, as the kind of data it holds.</summary>
+public sealed record DataImportRequest(DataKind Kind, string Csv);
+
+/// <summary>
+/// What an import did: how many records it added and updated, and each line it refused, with its number and why. Opening
+/// stock is posted whole or not at all: with a line refused, nothing is posted and <paramref name="Added"/> is 0.
+/// </summary>
+public sealed record ImportResult(int Added, int Updated, IReadOnlyList<string> Problems, string? FormNumber = null);
+
+/// <summary>Settings → Data, for administrators: CSV files in and out, their columns read by the header's names.</summary>
+public interface IDataTransfer
+{
+    Task<CsvText> ExportAsync(DataKind kind, CancellationToken cancellationToken);
+
+    Task<ImportResult> ImportAsync(DataImportRequest request, CancellationToken cancellationToken);
+}
