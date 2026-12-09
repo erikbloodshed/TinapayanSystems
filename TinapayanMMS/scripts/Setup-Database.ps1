@@ -34,6 +34,16 @@
 .PARAMETER PostgresBin
     PostgreSQL's bin folder, with psql and pg_restore. Defaults to PostgreSQL 19's.
 
+.PARAMETER PostgresPassword
+    The postgres superuser's password, for a run nobody watches (the MSI's Server feature, through Setup-Server.ps1).
+    Without it, it's read from this user's pgpass.conf, or psql asks.
+
+.PARAMETER RolePassword
+    The role's password, when the role is there already and -PgPassFile hasn't got it: for a run nobody watches.
+
+.PARAMETER NonInteractive
+    Asks nothing: a password it needs and wasn't given stops it, saying which.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\Setup-Database.ps1 -Backup E:\Backups\tinapayanmms_20261124_000512_auto.backup
 #>
@@ -45,7 +55,10 @@ param(
     [string]$Server = 'localhost',
     [int]$Port = 5432,
     [string]$PgPassFile = (Join-Path $env:APPDATA 'postgresql\pgpass.conf'),
-    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin'
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
+    [string]$PostgresPassword,
+    [string]$RolePassword,
+    [switch]$NonInteractive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,10 +93,29 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
 }
 
 function Invoke-AsPostgres([string]$Sql) {
-    # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
-    $result = & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
-    if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE) running: $Sql" }
-    $result
+    if (-not $PostgresPassword -and -not $NonInteractive) {
+        # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
+        $result = & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
+        if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE) running: $Sql" }
+        return $result
+    }
+
+    # Nobody to ask: the password given, never a prompt.
+    $previous = $env:PGPASSWORD
+    try {
+        if ($PostgresPassword) { $env:PGPASSWORD = $PostgresPassword }
+        $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', 'postgres', '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql)
+    }
+    finally {
+        $env:PGPASSWORD = $previous
+    }
+    if ($run.ExitCode -ne 0) {
+        if (($run.Output -join ' ') -match 'password authentication failed|no password supplied') {
+            throw "PostgreSQL refused the password given for its postgres account. Check it (it was chosen when PostgreSQL was installed), then try again."
+        }
+        throw "psql as postgres failed: $($run.Output -join ' ')"
+    }
+    $run.Output
 }
 
 function Invoke-AsRole([string]$Sql) {
@@ -117,9 +149,17 @@ if ((Invoke-AsPostgres "SELECT count(*) FROM pg_roles WHERE rolname = '$Role'") 
         Get-Content -LiteralPath $ownFile | Where-Object { $_ -match "^($([regex]::Escape($Server))|\*):($Port|\*):\*:$([regex]::Escape($Role)):(.+)$" } |
             ForEach-Object { $Matches[3] } | Select-Object -First 1
     }
-    if ($own) {
+    if ($RolePassword) {
+        if ($RolePassword -match '[:\\]') { throw "A password with : or \ in it needs escaping in pgpass.conf: add $Role's line to $PgPassFile by hand." }
+        Set-PasswordLine $RolePassword
+        Write-Host "Put the $Role password given in $PgPassFile."
+    }
+    elseif ($own) {
         Set-PasswordLine $own
         Write-Host "Put $Role's password, from $ownFile, in $PgPassFile."
+    }
+    if (-not (Test-PasswordLine) -and $NonInteractive) {
+        throw "The PostgreSQL account $Role is there already, and MMS Server doesn't have its password. Type it in the installer's box for it (it's in pgpass.conf of the Windows user who set it up), then install again."
     }
     if (-not (Test-PasswordLine)) {
         $secure = Read-Host "Type $Role's password (it's in pgpass.conf of the Windows user who first ran this)" -AsSecureString
@@ -149,6 +189,9 @@ try {
     Invoke-AsRole 'SELECT 1' | Out-Null
 }
 catch {
+    if ($RolePassword) {
+        throw "PostgreSQL refused the password given for its $Role account. Check it (it's in pgpass.conf of the Windows user who set it up), then try again."
+    }
     throw "$Role couldn't sign in to PostgreSQL with the password in $PgPassFile. Put the right one in its line, then run this again. ($($_.Exception.Message))"
 }
 Write-Host "$Role signs in to PostgreSQL with the password in $PgPassFile."

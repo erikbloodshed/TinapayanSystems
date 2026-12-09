@@ -2,8 +2,14 @@
 @inherits ScreenBase<ServerState>
 
 @* Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where, how long a sign-in lasts and
-   when an idle window locks, and the server's backups. *@
+   when an idle window locks, the server certificate's fingerprint, and the server's backups. *@
 <div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Certificate</h2>
+        <p class="caption">The fingerprint of MMS Server's certificate, as this PC trusts it. Each PC shows the server's the first time it connects: trust it only if it's the same as this.</p>
+        <p class="sign-in-fingerprint" id="server-fingerprint">@(State!.Fingerprint ?? "None trusted on this PC yet.")</p>
+    </section>
+
     <section class="card fixed-card">
         <h2 class="section-header">Signed In</h2>
         <p class="caption">Who is signed in to MMS Server at @State!.ServerName, and on which PC. Ending a sign-in locks that window at its next step.</p>

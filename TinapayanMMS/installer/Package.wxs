@@ -2,8 +2,9 @@
      with Start menu and Desktop shortcuts for everyone, and on the PC that holds the database, MMS Server as a Windows
      service in Program Files\TinapayanMMS\Server (the Server feature). Each user's own view state, log and web view
      folder stay in %LocalAppData%\TinapayanMMS\Maui, which the MSI never touches. The MSI never touches the database
-     either: MMS Server brings it up to its version as it starts, after a Before update backup. Setup-Server.ps1, run once
-     after the Server feature's first install, gives the service its database role, its settings and its certificate. -->
+     either: MMS Server brings it up to its version as it starts, after a Before update backup. The Server feature's first
+     install sets MMS Server up too (Setup-Server.ps1, with the PostgreSQL page's passwords): its account in PostgreSQL,
+     its settings, its certificate and the firewall rule. -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall"
      xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx"
@@ -34,6 +35,10 @@
     <UI>
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ServerDlg" Order="2" Condition="NOT Installed" />
       <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="ServerDlg" Order="3" Condition="NOT Installed" />
+      <!-- With MMS Server ticked and not set up yet (SERVERCONFIGURED, below), the PostgreSQL page comes between the
+           features and Install, on a first install and on Change alike. -->
+      <Publish Dialog="CustomizeDlg" Control="Next" Event="NewDialog" Value="PostgresDlg" Order="4" Condition="(&amp;Server = 3) AND NOT SERVERCONFIGURED" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="PostgresDlg" Order="4" Condition="(&amp;Server = 3) AND NOT SERVERCONFIGURED" />
 
       <Dialog Id="ServerDlg" Width="370" Height="270" Title="[ProductName] Setup">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
@@ -49,7 +54,7 @@
         <Control Id="FingerprintLabel" Type="Text" X="20" Y="140" Width="330" Height="15" Text="&amp;Certificate fingerprint (optional):" />
         <Control Id="FingerprintEdit" Type="Edit" X="20" Y="156" Width="320" Height="18" Property="SERVERFINGERPRINT" Text="{100}" />
         <Control Id="FingerprintHint" Type="Text" X="20" Y="180" Width="330" Height="45" NoPrefix="yes"
-                 Text="Setup-Server.ps1 prints it on the server's PC. Left blank, the app shows the fingerprint the first time it connects, for an administrator to compare before it's trusted." />
+                 Text="It's in the app's Settings → Server on the server's PC. Left blank, the app shows the fingerprint the first time it connects, for an administrator to compare before it's trusted." />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="WelcomeDlg" />
         </Control>
@@ -61,6 +66,43 @@
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
           <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Dialog Id="PostgresDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}PostgreSQL" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="MMS Server's own account in this PC's PostgreSQL." />
+        <Control Id="Explanation" Type="Text" X="20" Y="52" Width="330" Height="40" NoPrefix="yes"
+                 Text="The installer sets MMS Server up in PostgreSQL 19: its own account, its certificate, and the firewall rule. It needs the password of PostgreSQL's postgres account, the one chosen when PostgreSQL was installed. It isn't kept." />
+        <Control Id="PostgresLabel" Type="Text" X="20" Y="96" Width="330" Height="15" Text="&amp;postgres account's password:" />
+        <Control Id="PostgresEdit" Type="Edit" X="20" Y="112" Width="320" Height="18" Property="POSTGRESPASSWORD" Password="yes" Text="{128}" />
+        <Control Id="RoleLabel" Type="Text" X="20" Y="142" Width="330" Height="15" Text="&amp;tinapayanmms account's password (only if it's there already):" />
+        <Control Id="RoleEdit" Type="Edit" X="20" Y="158" Width="320" Height="18" Property="ROLEPASSWORD" Password="yes" Text="{128}" />
+        <Control Id="RoleHint" Type="Text" X="20" Y="182" Width="330" Height="45" NoPrefix="yes"
+                 Text="Leave it empty on a new server. Where PostgreSQL already has a tinapayanmms account (a developer's PC), type its password: it's in the pgpass.conf of the Windows user who set it up." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="CustomizeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="POSTGRES_PROBLEM" Value="{}" Order="1" />
+          <Publish Property="POSTGRES_PROBLEM" Value="Type the password of PostgreSQL's postgres account." Order="2" Condition="NOT POSTGRESPASSWORD" />
+          <Publish Property="POSTGRES_PROBLEM" Value="A password here can't hold a double quote (&quot;). Change it in PostgreSQL, or set MMS Server up with Setup-Server.ps1 instead." Order="3"
+                   Condition="POSTGRESPASSWORD &gt;&lt; QUOTE_CHARACTER OR ROLEPASSWORD &gt;&lt; QUOTE_CHARACTER" />
+          <Publish Event="SpawnDialog" Value="PostgresProblemDlg" Order="4" Condition="POSTGRES_PROBLEM" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="5" Condition="NOT POSTGRES_PROBLEM" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Dialog Id="PostgresProblemDlg" Width="260" Height="85" Title="[ProductName] Setup" NoMinimize="yes">
+        <Control Id="Message" Type="Text" X="48" Y="15" Width="194" Height="40" NoPrefix="yes" Text="[POSTGRES_PROBLEM]" />
+        <Control Id="Icon" Type="Icon" X="15" Y="15" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="WixUI_Ico_Exclam" />
+        <Control Id="OK" Type="PushButton" X="102" Y="59" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
         </Control>
       </Dialog>
       <Dialog Id="ServerAddressDlg" Width="260" Height="85" Title="[ProductName] Setup" NoMinimize="yes">
@@ -149,16 +191,36 @@
         </ServiceInstall>
         <ServiceControl Id="StopServer" Name="TinapayanMMSServer" Stop="both" Remove="uninstall" Wait="yes" />
       </Component>
-      <!-- Started only once Setup-Server.ps1 has given the server its settings (SERVERCONFIGURED: its server.json is
-           there): before that it has no database password and stops at once, which Windows Installer takes for a failed
-           install (error 1920, "sufficient privileges") and rolls the whole install back (2026-12-09). A first install
-           leaves it stopped for Setup-Server.ps1 to start; an update starts the new one, which brings the database up to
-           its version. -->
+      <!-- Started here only once the server has its settings (SERVERCONFIGURED: its server.json is there): before that it
+           has no database password and stops at once, which Windows Installer takes for a failed install (error 1920,
+           "sufficient privileges") and rolls the whole install back (2026-12-09). A first install's setup (SetupServer,
+           below) starts it; an update starts the new one, which brings the database up to its version. -->
       <Component Id="ServerStart" Condition="SERVERCONFIGURED">
         <RegistryValue Root="HKLM" Key="Software\TinapayanMMS" Name="ServerStartsOnInstall" Type="integer" Value="1" KeyPath="yes" />
         <ServiceControl Id="StartServer" Name="TinapayanMMSServer" Start="install" Wait="no" />
       </Component>
     </DirectoryRef>
+    <!-- The PostgreSQL page's passwords (also msiexec /i <msi> ADDLOCAL=ALL POSTGRESPASSWORD=...): hidden from the
+         installer's log, and passed only to the setup below, never kept. -->
+    <Property Id="POSTGRESPASSWORD" Hidden="yes" Secure="yes" />
+    <Property Id="ROLEPASSWORD" Hidden="yes" Secure="yes" />
+    <Property Id="QUOTE_CHARACTER" Value="&quot;" />
+
+    <!-- MMS Server's setup, on the install that first puts it on this PC: Setup-Server.ps1 -FromInstaller, as SYSTEM, after
+         the service is installed (its virtual account exists from then), with the page's passwords wrapped in = signs
+         (Setup-Server.ps1 unwraps them). It makes the tinapayanmms account (or takes its password), the service's settings,
+         its certificate and the firewall rule, and starts the service; what it did is in
+         %ProgramData%\TinapayanMMS\Server\setup.log, the passwords taken out. A refusal (a wrong password) fails the install,
+         which is rolled back; the script is safe to run again, from the installer or by hand. Its command line, which holds
+         the passwords, is kept out of the log (HideTarget). -->
+    <CustomAction Id="SetSetupServer" Property="SetupServer" HideTarget="yes"
+                  Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[SCRIPTSFOLDER]Setup-Server.ps1&quot; -FromInstaller -ServerExe &quot;[SERVERFOLDER]TinapayanMMS.Server.exe&quot; -PostgresBin &quot;[POSTGRESQL19]\bin&quot; -PostgresPassword &quot;=[POSTGRESPASSWORD]=&quot; -RolePassword &quot;=[ROLEPASSWORD]=&quot;" />
+    <CustomAction Id="SetupServer" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="SetSetupServer" Before="SetupServer" Condition="(&amp;Server = 3) AND NOT SERVERCONFIGURED" />
+      <Custom Action="SetupServer" After="InstallServices" Condition="(&amp;Server = 3) AND NOT SERVERCONFIGURED" />
+    </InstallExecuteSequence>
+
     <Property Id="SERVERCONFIGURED">
       <DirectorySearch Id="ServerDataFolder" Path="[CommonAppDataFolder]TinapayanMMS\Server" Depth="0">
         <FileSearch Id="ServerSettingsFile" Name="server.json" />
@@ -213,7 +275,7 @@
     <!-- Only on the PC that holds the database, so off unless asked for (Level 2, over the default INSTALLLEVEL of 1):
          ticked on the features page, or msiexec /i <msi> ADDLOCAL=ALL. An update keeps it as it was. -->
     <Feature Id="Server" Title="MMS Server" Level="2"
-             Description="Only on the PC that holds the database (PostgreSQL 19): MMS Server, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64). Run Setup-Server.ps1 once after its first install.">
+             Description="Only on the PC that holds the database (PostgreSQL 19): MMS Server, as a Windows service. Needs the ASP.NET Core Runtime 11 (x64). Its first install sets it up in PostgreSQL, with the postgres account's password.">
       <ComponentGroupRef Id="ServerFiles" />
       <ComponentRef Id="ServerService" />
       <ComponentRef Id="ServerStart" />

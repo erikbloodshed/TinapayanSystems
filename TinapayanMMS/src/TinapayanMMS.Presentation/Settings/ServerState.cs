@@ -33,6 +33,9 @@ public sealed class ServerState : ScreenState
 
     public string ServerName => _server.ServerName;
 
+    /// <summary>The server certificate's fingerprint this PC trusts, for the other PCs to compare theirs with.</summary>
+    public string? Fingerprint => _server.TrustedFingerprint;
+
     private IReadOnlyList<SessionInfo> _sessions = [];
 
     public IReadOnlyList<SessionInfo> Sessions

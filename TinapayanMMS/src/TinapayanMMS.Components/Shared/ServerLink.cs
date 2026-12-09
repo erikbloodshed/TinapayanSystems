@@ -22,6 +22,8 @@ public sealed class ServerLink : IServerLink, IDisposable
 
     public string ServerName => _options.Name;
 
+    public string? TrustedFingerprint => _trust.TrustedFingerprint(_options.Address);
+
     public void Trust(string fingerprint) => _trust.Trust(_options.Address, fingerprint);
 
     private void OnEnded() => SessionEnded?.Invoke();

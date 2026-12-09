@@ -10,6 +10,9 @@ public interface IServerLink
     /// <summary>The server's PC, as the screens name it.</summary>
     string ServerName { get; }
 
+    /// <summary>The fingerprint of the server's certificate this PC trusts (pinned at install, or trusted on its first connection); null for none yet.</summary>
+    string? TrustedFingerprint { get; }
+
     /// <summary>Pins <paramref name="fingerprint"/> as the server's certificate on this PC.</summary>
     void Trust(string fingerprint);
 

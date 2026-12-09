@@ -24,13 +24,33 @@
 
 .PARAMETER Port
     The port MMS Server listens on. Defaults to 5292.
+
+.PARAMETER PostgresBin
+    PostgreSQL's bin folder, with psql. Defaults to PostgreSQL 19's.
+
+.PARAMETER PostgresPassword
+    The postgres superuser's password. Without it, Setup-Database.ps1 reads it from this user's pgpass.conf, or psql asks.
+
+.PARAMETER RolePassword
+    The tinapayanmms role's password, when the role is there already and the service hasn't got it.
+
+.PARAMETER FromInstaller
+    Run by the MSI's Server feature, as SYSTEM, with nobody to ask (installer\Package.wxs): the passwords come wrapped in
+    = signs (=secret=), so a command line keeps one that starts with - or ends with a backslash; a password it needs and
+    wasn't given stops it, saying which; and what it does is written to setup.log in the server's folder, the passwords
+    taken out.
 #>
 [CmdletBinding()]
 param(
     [string]$ServerExe = (Join-Path $env:ProgramFiles 'TinapayanMMS\Server\TinapayanMMS.Server.exe'),
     [int]$Port = 5292,
     [string]$Database = 'tinapayanmms',
-    [string]$Role = 'tinapayanmms'
+    [string]$Role = 'tinapayanmms',
+    [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
+    [string]$PostgresPassword,
+    [string]$RolePassword,
+    [switch]$FromInstaller,
+    [switch]$NonInteractive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,8 +69,35 @@ $folder = Join-Path $env:ProgramData 'TinapayanMMS\Server'
 $passFile = Join-Path $folder 'pgpass.conf'
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 
+if ($FromInstaller) {
+    # The installer's passwords, unwrapped (=secret= is secret, == is none), then the setup itself, run in this process
+    # (no command line of its own) with nothing to ask, written to setup.log as nobody watches it. The log's header holds
+    # the installer's command line, so each password is taken out of it before it's left.
+    $unwrap = { param($wrapped) if ($wrapped -match '^=(.*)=$') { $Matches[1] } else { $wrapped } }
+    $postgres = & $unwrap $PostgresPassword
+    $rolePassword = & $unwrap $RolePassword
+    $log = Join-Path $folder 'setup.log'
+    Start-Transcript -LiteralPath $log -Force | Out-Null
+    try {
+        & $PSCommandPath -ServerExe $ServerExe -Port $Port -Database $Database -Role $Role -PostgresBin $PostgresBin `
+            -PostgresPassword $postgres -RolePassword $rolePassword -NonInteractive
+    }
+    finally {
+        Stop-Transcript | Out-Null
+        $text = [IO.File]::ReadAllText($log)
+        foreach ($secret in @($PostgresPassword, $RolePassword, $postgres, $rolePassword) | Where-Object { $_ -and $_ -ne '==' }) {
+            $text = $text.Replace($secret, '*****')
+        }
+        [IO.File]::WriteAllText($log, $text)
+    }
+    return
+}
+
 # 1. The role, its password in the service's own file, and the server's settings naming it.
-& (Join-Path $PSScriptRoot 'Setup-Database.ps1') -Database $Database -Role $Role -PgPassFile $passFile
+$databaseSetup = @{ Database = $Database; Role = $Role; PgPassFile = $passFile; PostgresBin = $PostgresBin; NonInteractive = [bool]$NonInteractive }
+if ($PostgresPassword) { $databaseSetup.PostgresPassword = $PostgresPassword }
+if ($RolePassword) { $databaseSetup.RolePassword = $RolePassword }
+& (Join-Path $PSScriptRoot 'Setup-Database.ps1') @databaseSetup
 $settings = @{
     ConnectionStrings = @{ Default = "Host=localhost;Database=$Database;Username=$Role;Passfile=$passFile" }
     Server = @{ DataFolder = $folder }
