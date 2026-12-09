@@ -16,7 +16,7 @@ namespace TinapayanMMS.Components.Shared;
 /// What every screen does with its state: shows its ErrorMessage and
 /// SuccessMessage as toasts (<see cref="Notices"/>), answers its ConfirmDelete and ConfirmUnsavedChanges with a dialog
 /// (<see cref="Confirmations"/>), runs its load each time the screen is opened, and draws
-/// itself again whenever the screen state, one of its parts (the Products screen's Costing, say), one of their lists or one
+/// itself again whenever the screen state, one of its parts (the Items screen's Stock tab, say), one of their lists or one
 /// of their commands changes. The screen state is injected, the page's own (they're scoped). The lists and commands are
 /// watched as well as the properties, since a grid's rows or a button's enabled state change without a property of the
 /// screen state changing. However many of them change together, the screen is drawn once for them all
@@ -225,7 +225,7 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
             ]);
     });
 
-    // Every screen state, part and row is in one of these, the namespace of its folder (TinapayanMMS.Presentation.Products).
+    // Every screen state, part and row is in one of these, the namespace of its folder (TinapayanMMS.Presentation.Items).
     private const string PresentationNamespaces = "TinapayanMMS.Presentation.";
 
     private static readonly ConcurrentDictionary<Type, Watched> WatchedTypes = new();

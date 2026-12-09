@@ -26,7 +26,7 @@
     // A cursor taken away before the box is used (typed or clicked in), in its first moments, with no click of the user's
     // since it showed, isn't the box being left: whatever started the naming can take it as it closes, a drop-down (New's
     // arrow) or the dialog asking about unsaved changes, a moment after the box has it. The box takes it back
-    // (tinapayan.takeFocusBack). Counted as left, it had saved "New product" there and then, the name a new row starts
+    // (tinapayan.takeFocusBack). Counted as left, it had saved "New item" there and then, the name a new row starts
     // with. A click anywhere since it showed (another row picked) is the user moving on, and the box closes at once: taken
     // back then too, it had stayed open on the old row while the new one was picked.
     private readonly System.Diagnostics.Stopwatch _shown = new();
@@ -99,7 +99,7 @@
 
         // Left holding what it started with, it's an Esc, but the cursor stays where it went. A rename's is the name the row
         // has; a new row's is what a new one is called until it's named, which a click on the form or on another row isn't
-        // asking for: given back, it had saved a product called "New product" there and then. Enter still names it so.
+        // asking for: given back, it had saved an item called "New item" there and then. Enter still names it so.
         if (string.Equals(_text, InitialText, StringComparison.Ordinal))
         {
             await OnCancel.InvokeAsync();

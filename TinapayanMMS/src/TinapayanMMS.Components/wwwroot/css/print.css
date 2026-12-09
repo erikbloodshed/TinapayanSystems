@@ -252,7 +252,7 @@
     margin: 8px 0 4px;
 }
 
-/* Each figure centred in its tile, as the Products header's tiles are. */
+/* Each figure centred in its tile, as a form's header tiles are. */
 .print-figures > div {
     flex: 1;
     display: flex;

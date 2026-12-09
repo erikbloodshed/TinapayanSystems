@@ -136,7 +136,7 @@ changes.
 | `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that job order reference less earlier returns | + StoresReturn |
 | `Wastage` | WR | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on approving |
 | `StockAdjustment` | ADJ | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line On Hand, New Qty and Difference, Before kept as it was on approving; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Approve) or Cancelled; added by item or by location, a line per lot at its place; printed with or without the system quantity (Phase 12) | ± Count: counted less the snapshot, a line left uncounted moving nothing |
+| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Approve) or Cancelled; added by item or by location, a line per lot at its place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
 | `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every lot at the From place | Transfer |
 
 ## Syncfusion UI Framework

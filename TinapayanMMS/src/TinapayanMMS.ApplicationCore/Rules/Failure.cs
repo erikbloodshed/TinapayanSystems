@@ -120,7 +120,7 @@ public readonly record struct Failure(string Text, bool IsRejection)
         _ => new($"The database reported a problem: {FirstLine(MessageText(server))}", IsRejection: false),
     };
 
-    /// <summary>Which unique index refused it, by its name: ix_products_name, ix_units_of_measure_abbreviation, or another.</summary>
+    /// <summary>Which unique index refused it, by its name: ix_items_name, ix_units_of_measure_abbreviation, or another.</summary>
     private static string DuplicateText(string? index) =>
         index?.EndsWith("_name", StringComparison.OrdinalIgnoreCase) == true ? DuplicateNameText
         : index?.EndsWith("_abbreviation", StringComparison.OrdinalIgnoreCase) == true ? "That abbreviation is already in use."

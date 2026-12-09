@@ -413,7 +413,7 @@ html, body {
     min-height: 0;
 }
 
-/* A table typed straight into filling its tab, its buttons under it (Settings' Product Categories): the lines scroll. */
+/* A table typed straight into filling its tab, its buttons under it (Settings' Categories): the lines scroll. */
 
 .table-card {
     flex: 1;
@@ -436,7 +436,7 @@ html, body {
     z-index: 1;
 }
 
-/* A tick in a table's cell (Roles' Product-owned and Into other sections), in the middle. */
+/* A tick in a table's cell (a table's Yes or No), in the middle. */
 .line-grid th.col-tick,
 .line-grid td.cell-tick {
     text-align: center;
@@ -742,7 +742,7 @@ html, body {
     font-weight: 600;
 }
 
-/* Cards of their own width that wrap in a narrow window (Costing Defaults). */
+/* Cards of their own width that wrap in a narrow window (Settings' cards). */
 
 .card-wrap {
     display: flex;
@@ -861,7 +861,7 @@ textarea.e-input,
     font-weight: normal;
 }
 
-/* A tab strip (SfTab: a raw material's and a product's details): Fluent's 44px, and 10px a side, where Tailwind's 48px
+/* A tab strip (SfTab: an item's details): Fluent's 44px, and 10px a side, where Tailwind's 48px
    and 12px took the tabs' content 4px and every tab 4px wider. The tab picked keeps Tailwind's 1px sides. */
 .e-tab .e-tab-header,
 .e-tab .e-tab-header .e-toolbar-items {
@@ -986,7 +986,7 @@ input.e-input {
     padding-bottom: 0;
 }
 
-/* A list with checkboxes (SfMultiSelect, the Print dialog's Print list): what it shows, the products ticked or its
+/* A list with checkboxes (SfMultiSelect, the Print dialog's Print list): what it shows, the items ticked or its
    placeholder, kept the theme's 28px line inside the box, so it sat lower than a picker's text beside it. */
 .e-multiselect.e-input-group .e-multi-select-wrapper {
     min-height: 0;
@@ -1021,7 +1021,7 @@ input.e-input {
     padding-bottom: 0;
 }
 
-/* A box of tags (SfMultiSelect in Box mode: Extra Info's Tags, the Products list's Add Tags and Remove Tags): at least
+/* A box of tags (SfMultiSelect in Box mode: a list of tags): at least
    three lines of chips tall, and taller as more wrap, where every box is held to --control-height and the theme's 28px
    lines cropped the second. Its chips sit 4px apart and 4px in from its border (2px each side, and 2px of the box's
    own), each line 26px, the box at least 3 × 26 + 4 inside its 1px border; the text typed sits on a chip's line. */

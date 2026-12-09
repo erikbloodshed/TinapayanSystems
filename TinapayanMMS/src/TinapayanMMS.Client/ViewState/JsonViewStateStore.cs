@@ -5,7 +5,7 @@ namespace TinapayanMMS.Client.ViewState;
 
 /// <summary>
 /// IViewStateStore as one small JSON file: an object of string lists by key, read once and written whole on each write.
-/// Reads and writes take a lock, since the Products list writes from a background thread once its folders settle. A file
+/// Reads and writes take a lock, since the Items list writes from a background thread once its folders settle. A file
 /// that's missing, unreadable or malformed reads as empty, and a write that fails is dropped: the file only ever holds
 /// conveniences, and none of them is worth an error.
 /// </summary>

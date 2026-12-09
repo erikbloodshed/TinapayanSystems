@@ -175,7 +175,7 @@ public abstract class RecordViewState<TForm> : ScreenState, IOpenForms, IRecordS
     /// <summary>Keeps <paramref name="tab"/> open: a double-click on it, or on its record in the list. It's no longer the preview tab.</summary>
     public void Keep(RecordTab<TForm> tab) => tab.IsPreview = false;
 
-    /// <summary>Shows the tab numbered <paramref name="number"/>, the one a new record's address names (sub-recipes/new/3), if it's still open.</summary>
+    /// <summary>Shows the tab numbered <paramref name="number"/>, the one a new record's address names (receiving/new/3), if it's still open.</summary>
     public void ShowNumbered(int number)
     {
         if (Tabs.Numbered(number) is { } tab)

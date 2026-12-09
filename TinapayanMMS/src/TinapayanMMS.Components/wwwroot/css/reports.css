@@ -1,4 +1,5 @@
-/* Reports and the Price Simulator: tables that fill their cards, under a heading with its commands. */
+/* Reports: a card of tabs that fills the page, each tab a report (Pages/Reports/Reports.razor): a heading with what it's
+   for and its commands, a caption, and a table that fills the rest. */
 
 .report-card {
     flex: 1;
@@ -22,6 +23,7 @@
     min-height: 0;
 }
 
+/* The title keeps the left; what the report is for (a day, or an item and two days) and its buttons the right. */
 .report-heading {
     display: flex;
     align-items: center;
@@ -32,19 +34,11 @@
 
 .report-heading .section-header {
     margin: 0;
+    margin-right: auto;
 }
 
 .report-heading .button-row {
     align-items: center;
-}
-
-.report-filter {
-    width: 240px;
-}
-
-/* What a report is for, beside its title: a day, or an item and two days. The title keeps the left, the rest the right. */
-.report-heading .section-header {
-    margin-right: auto;
 }
 
 .report-field {
@@ -60,62 +54,4 @@
 
 .report-item {
     width: 280px;
-}
-
-/* The Price Simulator's tag filter: the picker sets its own width in its style attribute (100%), which would push the
-   buttons beside it into each other. */
-.report-heading .simulator-tag-filter {
-    width: 200px !important;
-    flex: none;
-}
-
-.report-heading .button-row .e-checkbox-wrapper .e-label {
-    white-space: nowrap;
-}
-
-.stacked-cards {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.simulator-top {
-    flex: none;
-    display: flex;
-    gap: 4px;
-    min-height: 0;
-}
-
-.simulator-scenarios {
-    flex: 0 0 360px;
-}
-
-.simulator-changes {
-    flex: 1;
-    min-width: 0;
-}
-
-.simulator-products {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-}
-
-.scenario-table tbody tr {
-    cursor: pointer;
-}
-
-.scenario-table tbody tr.selected {
-    background: var(--accent-soft);
-}
-
-.scenario-table .col-date {
-    width: 170px;
-}
-
-.scroll-box {
-    max-height: 190px;
-    overflow: auto;
 }

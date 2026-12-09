@@ -1,4 +1,4 @@
-/* The record screens (Raw Materials, Sub-Recipes, Products): a folder tree beside the picked record's header and its
+/* The record screens (Items, Receiving, Purchase Orders and the other forms): a folder tree beside the picked record's header and its
    tabs, the fields and line tables they're edited in, and the cards inside the tabs. */
 
 /* ---- Tile colours: the palette's washes. ---- */
@@ -182,7 +182,7 @@
     margin-bottom: 8px;
 }
 
-/* The Products list's search, under its buttons: what it looks in, then the box, as wide as what's left. */
+/* The Items list's search, under its buttons: what it looks in, then the box, as wide as what's left. */
 .list-filter-row {
     display: flex;
     gap: 6px;
@@ -331,7 +331,7 @@
     box-shadow: 0 1px 3px rgba(76, 79, 105, 0.2);
 }
 
-/* The rows being dragged, and the rows cut (Products' Cut, Ctrl+X) until they're pasted, faded as in File Explorer. */
+/* The rows being dragged, and the rows cut (a cut, Ctrl+X) until they're pasted, faded as in File Explorer. */
 .tree-row.dragging > *,
 .tree-row.cut > * {
     opacity: 0.5;
@@ -434,7 +434,7 @@
     gap: 8px 12px;
 }
 
-/* No title (each record's tab shows its name): the buttons keep to the right, after Products' badges, and where the row
+/* No title (each record's tab shows its name): the buttons keep to the right, after a form's badges, and where the row
    is too narrow for them all, the last ones wrap to a line of their own, rather than push the page wider than the window. */
 .header-title-row > .button-row {
     margin-left: auto;
@@ -872,7 +872,7 @@
     color: var(--muted-foreground);
 }
 
-/* Beside the list's heading (Raw Materials, Sub-Recipes), the search takes what the heading leaves, as wide as the
+/* Beside the list's heading (Items, Receiving), the search takes what the heading leaves, as wide as the
    card allows beside each heading. */
 .list-heading .list-search {
     flex: 1 1 0;

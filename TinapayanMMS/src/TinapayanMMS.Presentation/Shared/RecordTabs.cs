@@ -48,7 +48,7 @@ public sealed class RecordTab<TForm> : ObservableState
     public TForm Form { get; }
 
     /// <summary>
-    /// The tab's own number, unique in its view: a new record's address carries it (sub-recipes/new/3), and it stays the
+    /// The tab's own number, unique in its view: a new record's address carries it (receiving/new/3), and it stays the
     /// tab's once the record is saved, so going back to that address finds the tab.
     /// </summary>
     public int Number { get; }

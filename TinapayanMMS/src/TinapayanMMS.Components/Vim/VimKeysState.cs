@@ -14,7 +14,7 @@ public sealed record VimCommandResult(string? Message = null, string? Url = null
 /// The Vim keys for one page the window loads: whether they're on (the Windows user's choice, kept with the view state
 /// and changed in Settings → Keyboard), and the screen on show, which the command line's <c>:w</c>, <c>:new</c>, <c>:delete</c>,
 /// <c>:e name</c> and <c>:revert</c> run on: each screen says it's
-/// showing (ScreenBase) and that it's gone. A screen state shown over another (the Print dialog's products, over Products)
+/// showing (ScreenBase) and that it's gone. A screen state shown over another (the Print dialog, over a form)
 /// is on show until it goes, and then the one under it is again. While Settings is open none is: its tabs have nothing these
 /// commands run on, and the record under it can't be seen.
 /// </summary>

@@ -4,9 +4,6 @@ TinapayanMMS keeps the warehouse's raw materials: what comes in from suppliers, 
 released to it and what comes back, and what's on each shelf, by lot and expiry. This manual explains each screen and
 how to do the everyday jobs. It doesn't assume any technical knowledge.
 
-> **The app is being built a part at a time.** This manual describes what's in the app now; each part is added here as
-> it arrives.
-
 ## 1. Key ideas
 
 - **Items** are the materials the warehouse keeps: flour, sugar, butter, eggs, packaging. Each has a code and a name.

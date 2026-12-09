@@ -3,7 +3,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* A list of records filed in folders: the Raw Materials, Sub-Recipes and Products lists (docs/plan/maui-app.md,
+@* A list of records filed in folders: the Items, Receiving and Purchase Orders lists (docs/plan/maui-app.md,
    "How it's built"). The screen state owns everything: the folders and their rows (each tree's Roots and
    Children), whether each folder is open (IsExpanded, kept through a refresh and between visits), and the rows picked
    (SelectedTreeNodes, which this changes as rows are clicked: alone, or with Ctrl or Shift). Clicking a folder opens or
@@ -11,7 +11,7 @@
    saves at once: with the pointer, by app.js's watchTreeDrag, which scrolls the list as the pointer nears its top or
    bottom, since the Windows web view doesn't hand the browser's own drag and drop back to the page. A right-click opens
    the menu for the row, or for the list in its empty space; F2, Del, Ctrl+X and Ctrl+V do what the row's menu shows
-   beside them, Esc what the screen gives it (Products: forgets what was cut), Enter opens or closes a folder, and the
+   beside them, Esc what the screen gives it (Items: forgets a rename half typed), Enter opens or closes a folder, and the
    arrows move through the rows. Where the screen says (RenamesOnSecondClick), a slow second click on the row picked does
    what F2 does, as in File Explorer. A row picked from elsewhere (a Save, Back) has its folders opened and is scrolled
    into view. *@

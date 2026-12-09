@@ -106,7 +106,7 @@
     [Parameter] public Func<TRow>? NewItem { get; set; }
 
     /// <summary>
-    /// Whether a row has nothing typed in it yet, where the screen itself changes the draft (a composite's Products table
+    /// Whether a row has nothing typed in it yet, where the screen itself changes the draft (a form's lines
     /// prices its add row as costs arrive): a draft still blank after a change doesn't join the lines.
     /// </summary>
     [Parameter] public Func<TRow, bool>? IsBlank { get; set; }

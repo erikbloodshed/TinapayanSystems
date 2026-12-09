@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Presentation.Shared;
 
 /// <summary>
-/// A screen of records with a list and a form (Raw Materials, Sub-Recipes, Products): what the Vim command line
+/// A screen of records with a list and a form (Items, Receiving, Purchase Orders and the other forms): what the Vim command line
 /// (<c>:w</c>, <c>:new</c>, <c>:delete</c>, <c>:e name</c>) runs, on the screen
 /// showing (VimKeysState, which each screen tells as it shows and goes).
 /// </summary>

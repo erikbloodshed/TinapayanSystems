@@ -6,7 +6,7 @@
    undo, a load) shows once it's left. When another record takes the form's place under the cursor
    (IUndoRecorder.FormVersion), the box is given up: what's typed into it is no longer passed on, and a fresh box, without
    the cursor, is drawn in its place with the record's own text. With Rows over 1 it's a box of that many lines, which
-   Enter breaks (a product's description). *@
+   Enter breaks (an item's remarks). *@
 <span class="e-input-group field @CssClass @(Rows > 1 ? "e-multi-line-input" : "") @(ReadOnly ? "e-disabled read-only-field" : "")" data-title="@Tooltip">
     @if (Rows > 1)
     {

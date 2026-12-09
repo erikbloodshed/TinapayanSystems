@@ -27,7 +27,7 @@
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
       <uap:VisualElements
         DisplayName="$placeholder$"
-        Description="Recipe and costing for Tinapayan Festival Bakeshoppe"
+        Description="The raw-materials stores of Tinapayan Festival Bakeshoppe"
         Square150x150Logo="$placeholder$.png"
         Square44x44Logo="$placeholder$.png"
         BackgroundColor="transparent">
