@@ -73,8 +73,20 @@ ADR 0030.
 database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the
 installed `server.json`), the certificate and its fingerprint, the firewall rules for port 5292 on the local
 subnet (TCP for HTTPS, UDP for setup's question), and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
-service and the firewall rule, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
-the passwords its PostgreSQL page asked for, so the server is running when the install ends. The script then writes
-`ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that the server is set
-up, so it doesn't ask for the passwords again: the installer's pages can't read the server's folder. Run by hand, the script does
-the same, asking for what it needs.
+service and the firewall rules, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
+the postgres password setup or its PostgreSQL page was given, so the server is running when the install ends. The
+script then writes `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that
+the server is set up, so it doesn't ask again: the installer's pages can't read the server's folder. It writes the
+certificate's fingerprint there too (`ServerCertificateFingerprint`), for setup's last page.
+
+- **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in
+  `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf`, for Administrators and SYSTEM alone (`PostgresPasswordKept` in
+  HKLM); where setup installs PostgreSQL, it makes the password and keeps it there before PostgreSQL is installed. The
+  scripts read that file when they're given none. The service never reads it.
+- **The `tinapayanmms` role's password** is made with the role. Where the role is there already, it's taken from the
+  installing user's own `pgpass.conf` (a developer's PC), or else, run by the installer, the role gets a new one
+  (`Setup-Database.ps1 -ResetUnknownRolePassword`), which the script says.
+- **PostgreSQL's port** is the one given (`-PostgresPort`, setup's `POSTGRESPORT`), or the one PostgreSQL's registry
+  names if something listens there, or 5432; `server.json`'s connection names it when it isn't 5432.
+
+Run by hand, the script does the same, asking for what it needs.

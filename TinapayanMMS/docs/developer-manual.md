@@ -62,16 +62,24 @@ Server (Release) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>
 app, with a Server page whose address and fingerprint go into `installation.ini` beside the app (`[Server] Address=`,
 `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; they're remembered in
 `HKLM\Software\TinapayanMMS` for the next update. Its **Server** feature (off unless ticked) is MMS Server as the service
-`TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rule on 5292), checking for the ASP.NET
-Core Runtime and PostgreSQL 19. Its first install sets the server up too: a PostgreSQL page asks for the `postgres`
-password (and the `tinapayanmms` role's, when it's there already), and the deferred action `SetupServer`
-(`WixQuietExec64`, as SYSTEM, after `InstallServices`) runs `Setup-Server.ps1 -FromInstaller`, which asks nothing, writes
-`setup.log` with the passwords scrubbed, and starts the service. The passwords are `MsiHiddenProperties`, and the action's
+`TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rules on 5292: TCP, and UDP for setup's
+question, ADR 0030), checking for the ASP.NET Core Runtime and PostgreSQL 19. Its first install sets the server up too: a
+PostgreSQL page asks for the `postgres` password, unless it's kept on the PC already (`POSTGRESPASSWORDKEPT`), and the
+deferred action `SetupServer` (`WixQuietExec64`, as SYSTEM, after `InstallServices`) runs `Setup-Server.ps1
+-FromInstaller`, which asks nothing, writes `setup.log` with the passwords scrubbed, and starts the service. It uses the
+password given and keeps it, or else the kept one, in `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf` (Administrators
+and SYSTEM alone, `PostgresPasswordKept` in HKLM, ADR 0029); it takes the `tinapayanmms` role's password from
+`ROLEPASSWORD` (setup reads it from the installing user's own `pgpass.conf`), or else gives the role a new one
+(`-ResetUnknownRolePassword`); it finds PostgreSQL's port (`POSTGRESPORT`, or the registry's port if something listens
+there, or 5432) and names it in `server.json` when it isn't 5432; and it writes the certificate's fingerprint to HKLM
+(`ServerCertificateFingerprint`), for setup's last page. The passwords are `MsiHiddenProperties`, and the action's
 command line is hidden too; they're passed wrapped in `=` signs, so any password survives the command line but one with
 a `"`, which the page refuses. A later install skips both and starts the service itself: `SERVERCONFIGURED` is the
 `ServerConfigured` value `Setup-Server.ps1` writes in `HKLM\Software\TinapayanMMS` beside `server.json`, since the
 installer's pages, run without administrator rights, can't read the server's folder. An uninstall leaves it, as it leaves
-`server.json`. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
+`server.json` and the kept password. `SERVERSETUP=1` sets the server up again where it was (setup passes it when it
+installs PostgreSQL again under a server set up before), and holds `ServerStart` back until it has. A fingerprint
+installed is kept for the same address only. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
 `DA828E82-35A7-4A48-B7F7-9ED54684B7B9`, for good. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs
 a per-user copy from source and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores
 the newest Before update backup over the database (the updated one kept aside) and, with `-Msi`, installs the older MSI.

@@ -9,16 +9,19 @@
 
       1. Runs Setup-Database.ps1 for the role tinapayanmms, its password going in the service's own password file,
          %ProgramData%\TinapayanMMS\Server\pgpass.conf, and writes the server's settings beside it (server.json): the
-         database's connection, which names that file.
+         database's connection, which names that file, and PostgreSQL's port when it isn't 5432. A postgres password given
+         is kept for the next time, as setup keeps the one it makes (%ProgramData%\TinapayanMMS\Postgres\pgpass.conf,
+         for administrators alone, docs/adr/0029), so it's never asked again on this PC.
       2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder.
       3. Makes the server's certificate there (docs/adr/0003), and prints its fingerprint: each PC compares it with the
-         one it's shown before trusting the server.
+         one it's shown before trusting the server. Setup shows it too, from HKLM\Software\TinapayanMMS.
       4. Opens port 5292 to the local subnet on private networks (Windows Firewall rules): TCP for HTTPS, and UDP for
          setup's question on the network, which the service answers (docs/adr/0030).
       5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account.
 
-    The MSI's Server feature runs it on its first install (-FromInstaller), with the passwords its PostgreSQL page asked
-    for. Run it by hand to set a server up again, or one installed some other way. What's there already is kept.
+    The MSI's Server feature runs it on its first install (-FromInstaller), with the postgres password setup or its
+    PostgreSQL page was given, or none when setup keeps one. Run it by hand to set a server up again, or one installed
+    some other way. What's there already is kept.
 
 .PARAMETER ServerExe
     MMS Server's executable. Defaults to the installed one, Program Files\TinapayanMMS\Server\TinapayanMMS.Server.exe.
@@ -29,8 +32,12 @@
 .PARAMETER PostgresBin
     PostgreSQL's bin folder, with psql. Defaults to PostgreSQL 19's.
 
+.PARAMETER PostgresPort
+    The port PostgreSQL 19 listens on. Without it, the one its installation names if something listens there, or else 5432.
+
 .PARAMETER PostgresPassword
-    The postgres superuser's password. Without it, Setup-Database.ps1 reads it from this user's pgpass.conf, or psql asks.
+    The postgres superuser's password. Without it, Setup-Database.ps1 reads the one setup keeps, or this user's
+    pgpass.conf, or psql asks. One given is kept, for administrators alone.
 
 .PARAMETER RolePassword
     The tinapayanmms role's password, when the role is there already and the service hasn't got it.
@@ -38,8 +45,8 @@
 .PARAMETER FromInstaller
     Run by the MSI's Server feature, as SYSTEM, with nobody to ask (installer\Package.wxs): the passwords come wrapped in
     = signs (=secret=), so a command line keeps one that starts with - or ends with a backslash; a password it needs and
-    wasn't given stops it, saying which; and what it does is written to setup.log in the server's folder, the passwords
-    taken out.
+    wasn't given stops it, saying which, but for the tinapayanmms role's, which it gives a new one; and what it does is
+    written to setup.log in the server's folder, the passwords taken out.
 #>
 [CmdletBinding()]
 param(
@@ -48,9 +55,11 @@ param(
     [string]$Database = 'tinapayanmms',
     [string]$Role = 'tinapayanmms',
     [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
+    [int]$PostgresPort,
     [string]$PostgresPassword,
     [string]$RolePassword,
     [switch]$FromInstaller,
+    [switch]$ResetUnknownRolePassword,
     [switch]$NonInteractive
 )
 
@@ -81,7 +90,7 @@ if ($FromInstaller) {
     Start-Transcript -LiteralPath $log -Force | Out-Null
     try {
         & $PSCommandPath -ServerExe $ServerExe -Port $Port -Database $Database -Role $Role -PostgresBin $PostgresBin `
-            -PostgresPassword $postgres -RolePassword $rolePassword -NonInteractive
+            -PostgresPort $PostgresPort -PostgresPassword $postgres -RolePassword $rolePassword -ResetUnknownRolePassword -NonInteractive
     }
     finally {
         Stop-Transcript | Out-Null
@@ -94,28 +103,62 @@ if ($FromInstaller) {
     return
 }
 
+# PostgreSQL's port: the one given (setup knows it: it installed PostgreSQL there, or checked the password there), or
+# else the one its installation names, if something listens there, or else 5432. The two can differ: postgresql.conf's
+# port can be changed without the registry knowing.
+if (-not $PostgresPort) {
+    $registered = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\PostgreSQL\Services\postgresql-x64-19' -Name Port -ErrorAction SilentlyContinue).Port
+    $PostgresPort = 5432
+    foreach ($candidate in @($registered, 5432) | Where-Object { $_ } | Select-Object -Unique) {
+        $probe = [Net.Sockets.TcpClient]::new()
+        try {
+            if ($probe.ConnectAsync('localhost', [int]$candidate).Wait(2000) -and $probe.Connected) { $PostgresPort = [int]$candidate; break }
+        }
+        catch { }
+        finally { $probe.Dispose() }
+    }
+}
+Write-Host "PostgreSQL 19 is on port $PostgresPort."
+
 # 1. The role, its password in the service's own file, and the server's settings naming it.
-$databaseSetup = @{ Database = $Database; Role = $Role; PgPassFile = $passFile; PostgresBin = $PostgresBin; NonInteractive = [bool]$NonInteractive }
+$databaseSetup = @{ Database = $Database; Role = $Role; Port = $PostgresPort; PgPassFile = $passFile; PostgresBin = $PostgresBin; NonInteractive = [bool]$NonInteractive }
 if ($PostgresPassword) { $databaseSetup.PostgresPassword = $PostgresPassword }
 if ($RolePassword) { $databaseSetup.RolePassword = $RolePassword }
+if ($ResetUnknownRolePassword) { $databaseSetup.ResetUnknownRolePassword = $true }
 & (Join-Path $PSScriptRoot 'Setup-Database.ps1') @databaseSetup
+$connection = "Host=localhost;$(if ($PostgresPort -ne 5432) { "Port=$PostgresPort;" })Database=$Database;Username=$Role;Passfile=$passFile"
 $settings = @{
-    ConnectionStrings = @{ Default = "Host=localhost;Database=$Database;Username=$Role;Passfile=$passFile" }
+    ConnectionStrings = @{ Default = $connection }
     Server = @{ DataFolder = $folder }
 } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $folder 'server.json'), $settings)
-# The MSI's sign that the server is set up (SERVERCONFIGURED), where its pages can read it: they can't read this folder.
+# The MSI's sign that the server is set up (SERVERCONFIGURED), where its pages and setup's can read it: they can't read
+# this folder.
 $installKey = 'HKLM:\Software\TinapayanMMS'
 if (-not (Test-Path -LiteralPath $installKey)) { New-Item -Path $installKey | Out-Null }
 New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType DWord -Value 1 -Force | Out-Null
+
+# The postgres password given, kept for the next setup, as setup keeps the one it makes: for administrators and SYSTEM
+# alone, its line for any port (this PC has one PostgreSQL 19), so nothing on this PC asks for it again (docs/adr/0029).
+if ($PostgresPassword) {
+    $keptFolder = Join-Path $env:ProgramData 'TinapayanMMS\Postgres'
+    New-Item -ItemType Directory -Force -Path $keptFolder | Out-Null
+    & icacls $keptFolder /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE) { throw "Couldn't set who may read $keptFolder ($LASTEXITCODE)." }
+    $escaped = $PostgresPassword.Replace('\', '\\').Replace(':', '\:')
+    [IO.File]::WriteAllText((Join-Path $keptFolder 'pgpass.conf'), "localhost:*:*:postgres:$escaped`r`n", [Text.Encoding]::ASCII)
+    New-ItemProperty -LiteralPath $installKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
+    Write-Host "Kept the postgres password in $keptFolder, for this PC's administrators."
+}
 
 # 2. Only the service, SYSTEM and Administrators can read what's in the folder: the role's password and the certificate's key.
 & icacls $folder /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "NT SERVICE\$($serviceName):(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE) { throw "Couldn't set who may read $folder ($LASTEXITCODE)." }
 
-# 3. The certificate, made by the server itself, and its fingerprint.
+# 3. The certificate, made by the server itself, and its fingerprint, which setup's last page shows from HKLM.
 $fingerprint = & $ServerExe --fingerprint "--Server:DataFolder=$folder"
 if ($LASTEXITCODE) { throw "MMS Server couldn't make its certificate ($LASTEXITCODE)." }
+New-ItemProperty -LiteralPath $installKey -Name ServerCertificateFingerprint -PropertyType String -Value "$fingerprint".Trim() -Force | Out-Null
 
 # 4. The firewall rules: the server's port, from the shop's own network only, TCP for HTTPS and UDP for setup's question.
 #    The MSI's Server feature makes ones of the same display names, which are kept.
