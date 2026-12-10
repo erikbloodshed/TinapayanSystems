@@ -69,14 +69,16 @@ ADR 0030.
 
 ## Setting it up
 
-`Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms` role and
-database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the
-installed `server.json`), the certificate and its fingerprint, the firewall rules for port 5292 on the local
-subnet (TCP for HTTPS, UDP for setup's question), and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
+`Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms`
+role and database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read
+after the installed `server.json`), the certificate and its fingerprint, the firewall rules for port 5292 on the local
+subnet (TCP for HTTPS, UDP for setup's question), and the service itself. On the server's PC, setup
+(`TinapayanMMS-Setup.exe`, ADR 0029) installs the ASP.NET Core Runtime 11 and PostgreSQL 19 where they're missing, then
+the MSI with its Server feature. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
 service and the firewall rules, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
-the postgres password setup or its PostgreSQL page was given, so the server is running when the install ends. The
-script then writes `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that
-the server is set up, so it doesn't ask again: the installer's pages can't read the server's folder. It writes the
+the postgres password setup or its PostgreSQL page was given, so the server is running when the install ends. The script
+then writes `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that the
+server is set up, so it doesn't ask again: the installer's pages can't read the server's folder. It writes the
 certificate's fingerprint there too (`ServerCertificateFingerprint`), for setup's last page.
 
 - **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in

@@ -36,7 +36,8 @@
     same or higher.
 
 .PARAMETER NoOffline
-    Builds the setup that downloads its prerequisites alone, not the offline one (about 420 MB).
+    Builds the setup that downloads its prerequisites alone, not the offline one (about 510 MB, and a 280 MB download
+    for WebView2's full installer).
 
 .PARAMETER UpdatePrerequisites
     Rewrites installer\Bundle\prerequisites.json with .NET 11's latest runtimes (from Microsoft's release notes) and the

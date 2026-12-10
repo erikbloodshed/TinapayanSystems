@@ -37,7 +37,7 @@ pwsh -File scripts/Reset-Password.ps1 -UserName <user>                          
 pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
-pwsh -File scripts/Build-Installer.ps1                                           # the MSI (Client and Server features), into artifacts/installer
+pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, its -Offline.exe and the MSI inside, into artifacts/installer
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 
@@ -83,6 +83,9 @@ gh run list --branch main --limit 3                                             
   - `Server`: endpoints, sessions, `ChangesHub`. `Client`: each use case over HTTPS. Neither is referenced by the other.
   - `Presentation`: the screens' states, no MAUI, Blazor or Syncfusion. `Components`: the screens, the app's composition
     root, never referencing Infrastructure. `Maui`: the window.
+  - `installer/`: `Setup.Core`, setup's state and rules (.NET Standard 2.0, no WPF), and `Setup`, its window (WPF on .NET
+    Framework 4.7.2, Burn's bootstrapper application), in the slnx; the bundle (`installer/Bundle`) and the MSI are built
+    by Build-Installer alone (ADR 0029).
 - **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, lot, location and sublocation,
   in the standard unit, never below 0; a posted form never changes (ADR 0024).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make

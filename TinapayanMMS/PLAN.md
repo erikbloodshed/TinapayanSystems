@@ -45,7 +45,9 @@
   `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`Directory.Packages.props`), `AnalysisLevel`
   `latest-recommended`, warnings as errors in CI, BannedApiAnalyzers (`BannedSymbols.txt`).
-- **Installer:** a WiX 5 MSI with two features, Client and Server.
+- **Installer:** `TinapayanMMS-Setup.exe`, a WiX 5 Burn bundle with a window of our own (WPF on .NET Framework 4.7.2,
+  ADR 0029) that installs WebView2, the .NET 11 runtimes and PostgreSQL 19 with pgAdmin where a PC lacks them, then the
+  WiX 5 MSI with its two features, Client and Server; an offline setup carries everything.
 
 ## Solution Structure
 
@@ -61,9 +63,13 @@ src/
   TinapayanMMS.Presentation     — screen states: one folder per screen, Shared/, Trees/, App/
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
+installer/
+  TinapayanMMS.Setup.Core       — setup's state and rules (.NET Standard 2.0): SetupState, SetupPlanRules, the server's search and check, PostgreSQL's install
+  TinapayanMMS.Setup            — setup's window (WPF, .NET Framework 4.7.2): Burn's bootstrapper application, the pages, PostgresStep
+  Bundle/                       — the Burn bundle and prerequisites.json; Package.wxs and the rest — the MSI (neither in the slnx)
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
-  Components.Tests (Architecture/) · PageScripts.Tests · Tests.Common (fixtures)
+  Components.Tests (Architecture/) · PageScripts.Tests · Setup.Tests · Tests.Common (fixtures)
 ```
 
 **Each folder is its own namespace, and files are grouped by kind, a screen's by screen.**
@@ -175,7 +181,10 @@ scripts of only the components listed in `syncfusion.js`.
   right), and come back as the same exceptions.
 - **Sessions**: a sign-in gives a token, sent with every call, kept hashed by the server. An idle app locks and asks for
   the password again.
-- **The certificate**: self-signed, made at setup, its fingerprint pinned by each PC (ADR 0003).
+- **The certificate**: self-signed, made at setup, its fingerprint pinned by each PC (ADR 0003); setup checks it and
+  offers to pin it as it installs a workstation.
+- **Finding the server**: MMS Server answers setup's question on UDP 5292 on the shop's network (ADR 0030); trust still
+  comes from the fingerprint.
 - **Live changes**: `ChangesHub` (`/hubs/changes`) tells every signed-in app what changed; the screens reload it.
 - **The database is updated by the server** as it starts, after a Before-update backup.
 - `docs/plan/server.md` has the rest.

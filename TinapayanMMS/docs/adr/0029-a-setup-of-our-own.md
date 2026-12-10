@@ -58,7 +58,8 @@ our own can be anything.
   installed by hand.
 - The setup is code of ours: a WPF project on .NET Framework, outside .NET 11, with its own tests. WiX 5.0.2's BA API is
   what it's built on, as WiX's SDK already is the MSI's.
-- Building the setups downloads the prerequisites once, about 160 MB, and the offline setup is about 420 MB.
+- Building the setups downloads the prerequisites once, about 440 MB (the WebView2 Runtime's full installer, for the
+  offline setup, is 280 MB of it). The usual setup is about 85 MB, the offline one about 510 MB.
 - The setup isn't signed: Windows SmartScreen may warn about one downloaded from the internet. Copied from a USB stick
   or a shared folder, it doesn't.
 - The postgres password is kept on the server's PC, readable by its administrators, as `pgpass.conf` keeps the

@@ -27,6 +27,16 @@ certificate authority and no public name for the server, so a certificate from a
 - A replaced certificate stops every PC until it's pinned again, which is the point.
 - One more step at setup. The fingerprint is shown in Settings → Server, so an administrator can always check it.
 
+## Amended 2026-12-10: setup checks the server and offers to pin it
+
+With setup (ADR 0029), a workstation's install finds MMS Server on the shop's network (ADR 0030) or takes its typed
+address, and checks it there and then: it reads the certificate's fingerprint off the server's HTTPS answer and shows it,
+with **Trust this certificate** ticked, to compare with the server's PC's. Kept ticked, the fingerprint goes into
+`installation.ini` as the MSI's Server page put it, and the app connects without asking; unticked, the app asks at its
+first connection, as before. The fingerprint is still what's trusted, never the answer to setup's question on the
+network: setup only saves typing it, and an administrator still compares it. The server's PC's setup shows its own
+address and fingerprint at the end, to give the other PCs.
+
 ## Rejected
 
 - **Plain HTTP on a trusted network** (TinapayanRMS's ADR 0019). Passwords would cross the network as text.

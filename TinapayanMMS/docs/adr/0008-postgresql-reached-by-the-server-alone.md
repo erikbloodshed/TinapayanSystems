@@ -26,6 +26,15 @@ set up how EF Core and Npgsql are used with it; MMS uses it the same way, from t
 - One database server for the shop's apps, and one way of using it.
 - Only the server's PC needs PostgreSQL's tools.
 
+## Amended 2026-12-10: setup installs PostgreSQL where it's missing
+
+PostgreSQL 19 no longer has to be installed by hand on the server's PC. Setup (ADR 0029) installs it where it's missing,
+with EDB's installer run unattended: the server, pgAdmin and the command-line tools (Stack Builder left out), on 5432,
+or the first free port after it if something has 5432, which then goes into `server.json`'s connection. The postgres
+password is one setup makes, kept for the PC's administrators in `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf` and
+shown once at the end. PostgreSQL stays when TinapayanMMS is uninstalled, and the data with it. Where PostgreSQL 19 is
+there already, setup uses it as it is.
+
 ## Rejected
 
 - **A database per PC, synchronised.** Stock is one count; two copies of it would disagree.
