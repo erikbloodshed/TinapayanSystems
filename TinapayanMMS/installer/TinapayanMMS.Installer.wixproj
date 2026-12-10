@@ -24,9 +24,9 @@
     <SuppressIces>ICE03;ICE38;ICE43;ICE57;ICE61</SuppressIces>
   </PropertyGroup>
 
-  <!-- The setup's bundle and window are projects of their own (Bundle/, TinapayanMMS.Setup*/, docs/adr/0029). -->
+  <!-- The setup's projects are projects of their own (TinapayanMMS.Setup*/, docs/adr/0031). -->
   <ItemGroup>
-    <Compile Remove="Bundle\**;TinapayanMMS.Setup*\**" />
+    <Compile Remove="TinapayanMMS.Setup*\**" />
   </ItemGroup>
 
   <ItemGroup>

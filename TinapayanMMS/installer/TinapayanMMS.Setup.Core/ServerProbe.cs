@@ -1,5 +1,5 @@
-using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TinapayanMMS.Setup.Core;
 
@@ -35,7 +35,7 @@ public static class ServerProbe
                 return ServerCheck.Failed(address, $"Something at {address} answered, but not as MMS Server does.");
             }
 
-            var status = Read(await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false));
+            var status = Read(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
             return status?.App == "TinapayanMMS" && fingerprint is not null
                 ? new ServerCheck(address, ServerCheck.NameIn(address), status.Version, fingerprint, null)
                 : ServerCheck.Failed(address, $"Something at {address} answered, but it isn't MMS Server.");
@@ -62,26 +62,19 @@ public static class ServerProbe
     {
         try
         {
-            using var stream = new MemoryStream(json);
-            return new DataContractJsonSerializer(typeof(StatusAnswer)).ReadObject(stream) as StatusAnswer;
+            return JsonSerializer.Deserialize(json, StatusJson.Default.StatusAnswer);
         }
-        catch (SerializationException)
+        catch (JsonException)
         {
             return null;
         }
     }
-
-    /// <summary>MMS Server's <c>/status</c> (ServerStatus, in UseCases): which app, its version, its wire's version.</summary>
-    [DataContract]
-    private sealed class StatusAnswer
-    {
-        [DataMember(Name = "app")]
-        public string? App { get; set; }
-
-        [DataMember(Name = "version")]
-        public string? Version { get; set; }
-
-        [DataMember(Name = "apiVersion")]
-        public int ApiVersion { get; set; }
-    }
 }
+
+/// <summary>MMS Server's <c>/status</c> (ServerStatus, in UseCases): which app, its version, its wire's version.</summary>
+internal sealed record StatusAnswer(string? App, string? Version, int ApiVersion);
+
+/// <summary>The JSON of <see cref="StatusAnswer"/>, made as it's built: setup is compiled ahead of time (docs/adr/0031).</summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(StatusAnswer))]
+internal sealed partial class StatusJson : JsonSerializerContext;

@@ -46,10 +46,10 @@ public static class DiscoveryMessage
         {
             if (line.StartsWith("pc=", StringComparison.Ordinal) && IsPcName(line.Substring(3)))
             {
-                pc = line.Substring(3);
+                pc = line[3..];
             }
             else if (line.StartsWith("port=", StringComparison.Ordinal)
-                     && int.TryParse(line.Substring(5), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+                     && int.TryParse(line.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
                      && number is > 0 and < 65536)
             {
                 port = number;

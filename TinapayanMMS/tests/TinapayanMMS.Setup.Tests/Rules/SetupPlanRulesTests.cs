@@ -4,8 +4,8 @@ using TinapayanMMS.Setup.Core;
 namespace TinapayanMMS.Setup.Tests.Rules;
 
 /// <summary>
-/// SetupPlanRules: what a PC lacks for its role, when the postgres password is asked, made or kept (docs/adr/0029's
-/// table, a test a row), and the bundle's variables the MSI's properties come from.
+/// SetupPlanRules: what a PC lacks for its role, and when the postgres password is asked, made or kept (docs/adr/0029's
+/// table, a test a row, which ADR 0031 keeps).
 /// </summary>
 public class SetupPlanRulesTests
 {
@@ -81,62 +81,6 @@ public class SetupPlanRulesTests
     }
 
     [Test]
-    public void A_first_server_install_passes_the_made_password_to_PostgreSQLs_install_only()
-    {
-        var variables = Variables(Bare, new SetupChoices { Action = SetupAction.Install, Role = PcRole.Server, PostgresPassword = "Made", PostgresPort = 5433 });
-
-        variables[SetupPlanRules.RoleVariable].Should().Be("Server");
-        variables[SetupPlanRules.ServerAddressVariable].Should().Be(ServerAddressRules.OnThisPc);
-        variables[SetupPlanRules.PostgresInstallPasswordVariable].Should().Be("Made");
-        variables[SetupPlanRules.PostgresPasswordVariable].Should().BeEmpty();
-        variables[SetupPlanRules.PostgresPortVariable].Should().Be("5433");
-        variables[SetupPlanRules.ServerSetupVariable].Should().BeEmpty();
-    }
-
-    [Test]
-    public void A_typed_password_goes_to_the_MSI_with_the_port_it_answered_on()
-    {
-        var variables = Variables(WithPostgres, new SetupChoices { Action = SetupAction.Install, Role = PcRole.Server, PostgresPassword = "Typed", PostgresPort = 5432 });
-
-        variables[SetupPlanRules.PostgresPasswordVariable].Should().Be("Typed");
-        variables[SetupPlanRules.PostgresInstallPasswordVariable].Should().BeEmpty();
-        variables[SetupPlanRules.PostgresPortVariable].Should().Be("5432");
-    }
-
-    [Test]
-    public void Passwords_are_secret_variables()
-    {
-        var secret = SetupPlanRules.Variables(Bare, new SetupChoices { Action = SetupAction.Install, Role = PcRole.Server })
-            .Where(variable => variable.Secret).Select(variable => variable.Name);
-
-        secret.Should().BeEquivalentTo(SetupPlanRules.PostgresPasswordVariable, SetupPlanRules.PostgresInstallPasswordVariable, SetupPlanRules.RolePasswordVariable);
-    }
-
-    [Test]
-    public void An_update_leaves_the_address_and_fingerprint_to_the_MSI_which_keeps_them()
-    {
-        var installed = WithPostgres with { InstalledVersion = "1.0.33", ServerAddress = "https://office-pc:5292" };
-
-        var variables = Variables(installed, new SetupChoices { Action = SetupAction.Update });
-
-        variables[SetupPlanRules.RoleVariable].Should().Be("Workstation");
-        variables[SetupPlanRules.ServerAddressVariable].Should().BeEmpty();
-        variables[SetupPlanRules.ServerFingerprintVariable].Should().BeEmpty();
-        variables[SetupPlanRules.RolePasswordVariable].Should().BeEmpty();
-    }
-
-    [Test]
-    public void A_server_reinstalling_PostgreSQL_on_an_update_is_set_up_again_with_the_kept_password()
-    {
-        var installed = Bare with { InstalledVersion = "1.0.33", HasServer = true, ServerConfigured = true, PostgresPasswordKept = true };
-
-        var variables = Variables(installed, new SetupChoices { Action = SetupAction.Update, PostgresPort = 5432 });
-
-        variables[SetupPlanRules.ServerSetupVariable].Should().Be("1");
-        variables[SetupPlanRules.PostgresInstallPasswordVariable].Should().BeEmpty();
-    }
-
-    [Test]
     public void Only_an_install_an_update_or_adding_the_server_installs_prerequisites()
     {
         var needs = SetupPlanRules.Needs(Bare, PcRole.Server);
@@ -147,6 +91,4 @@ public class SetupPlanRulesTests
         SetupPlanRules.InstallsPrerequisite(SetupPlanRules.Needs(WithPostgres, PcRole.Server), SetupAction.Install, SetupPackages.PostgreSql).Should().BeFalse();
     }
 
-    private static Dictionary<string, string> Variables(Machine machine, SetupChoices choices) =>
-        SetupPlanRules.Variables(machine, choices).ToDictionary(variable => variable.Name, variable => variable.Value);
 }

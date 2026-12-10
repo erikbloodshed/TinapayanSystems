@@ -31,7 +31,6 @@ their own account (ADR 0004), and every app hears of every change as it's made (
   its password in `%APPDATA%\postgresql\pgpass.conf`.
 - `dotnet-ef` 11 as a global tool (`dotnet tool install --global dotnet-ef --version 11.0.0`).
 - The `SYNCFUSION_LICENSE_KEY` user environment variable.
-- Internet the first time `Build-Installer.ps1` runs: it downloads setup's prerequisites once, about 440 MB.
 
 ## 3. Getting started
 
@@ -58,29 +57,24 @@ answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog a
 (`answer-dialog.ps1`: the dialog found by its window handle, its File name box set and its Save/Open button pressed by
 window messages, as UI Automation doesn't reach them across the broker's process).
 
-**The setup** (ADR 0029): `pwsh -File scripts/Build-Installer.ps1` builds the MSI (below), then
-`TinapayanMMS-Setup-1.0.<commits>.exe` in `artifacts/installer`, or with `-Offline` `-Offline.exe` in its place (a second
-run for both). It downloads
-the prerequisites `installer/Bundle/prerequisites.json` names into `artifacts/installer/prerequisites`, once, each
-checked by its SHA-512 or SHA-256 (WebView2's, whose addresses serve the latest, by Microsoft's signature);
-`-UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites that file from .NET's release metadata and EDB's `.sha256`, to
-review and commit. The bundle (`installer/Bundle`, WiX 5 Burn, not in the slnx) chains WebView2, the .NET Runtime 11,
-the ASP.NET Core Runtime 11 and PostgreSQL 19, all permanent, then the MSI; the offline one carries them, the usual one
-downloads what a PC lacks. Its window, Burn's bootstrapper application, is `installer/TinapayanMMS.Setup` (WPF on .NET
-Framework 4.7.2, so it runs before .NET 11 is there): `SetupApplication` turns Burn's events into calls on `SetupState`
-and back. The state and its rules are `installer/TinapayanMMS.Setup.Core` (.NET Standard 2.0, no WPF), tested by
-`Setup.Tests` over a fake engine, PC and network: the pages, `SetupPlanRules` (the PC's role and what's on it give the
-packages, the MSI's features and properties, and whether the postgres password is asked, kept or made), the server's
-search (`ServerFinder`, ADR 0030) and check (`ServerProbe`). PostgreSQL's package is setup's own exe run as
-`--install-postgres` (`PostgresStep`): elevated, it keeps the password as `Setup-Server.ps1` does, then runs EDB's
-installer unattended (`PostgresInstallRules`), logging to `%TEMP%\TinapayanMMS-PostgreSql.log` without the password.
-Burn's log is `%TEMP%\TinapayanMMS-Setup_*.log`; its hidden variables (`PostgresPassword`, `PostgresInstallPassword`,
-`RolePassword`) show as `*****`. To look at setup's pages, run the built setup on a PC with TinapayanMMS (its Update
-page) and cancel: Windows is asked for nothing before Install. The bundle's upgrade code is
-`AFA5B595-B30E-4491-997D-1B7C602CEFC2`, for good.
+**The setup** (ADR 0031, Phase 16) is becoming a terminal program, `TinapayanMMS-Setup.exe`, with a rollback of its
+own, in place of the MSI. Its rules are `installer/TinapayanMMS.Setup.Core` (.NET 11, ready for NativeAOT, no console
+UI): `SetupFlow`, what it asks on a PC and what's chosen in the end (from `SetupPlanRules`: what a role lacks, and whether
+the postgres password is asked, made or kept); `InstallPlanRules`, the steps of each install in their order; and
+`Transactions/`, the transaction they run in. `TransactionRunner` writes each step's way back (`UndoAction`s, data that
+puts itself back, written as JSON) to a write-ahead journal before the step changes anything, then runs it; a failure
+or a cancel puts back every step begun, last first; once all are done it commits, and drops what each step said to
+drop (`CommitAction`s). A setup that finds the journal, after a power cut or a closed window, finishes it
+(`RecoverAsync`): putting back an install stopped part-way, or cleaning up one that was done. `Setup.Tests` fails and
+cuts the power at every point a clean install passes, on real folders and files, and checks the PC is as it was before,
+or as the install leaves it (`TransactionTests`, with CsCheck cutting a rollback short again and again). Its terminal
+program, its Windows steps and Build-Installer's part follow in Phase 16; until then `Build-Installer.ps1` builds the
+MSI alone. `installer/prerequisites.json` lists the prerequisites setup will install where a PC lacks them, and
+`Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites it from .NET's release metadata and EDB's
+`.sha256`, to review and commit.
 
-**The MSI** (`installer/`, WiX 5, not in the slnx): `Build-Installer.ps1` publishes the app and MMS Server (Release, the
-setup's version) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`, which setup carries. Its **Client** feature is the
+**The MSI** (`installer/`, WiX 5, not in the slnx): `pwsh -File scripts/Build-Installer.ps1` publishes the app and MMS
+Server (Release, the MSI's version) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`. Its **Client** feature is the
 app, with a Server page whose address and fingerprint go into `installation.ini` beside the app (`[Server] Address=`,
 `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; they're remembered in
 `HKLM\Software\TinapayanMMS` for the next update. Its **Server** feature (off unless ticked) is MMS Server as the service
@@ -104,8 +98,8 @@ installs PostgreSQL again under a server set up before), and holds `ServerStart`
 installed is kept for the same address only. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
 `DA828E82-35A7-4A48-B7F7-9ED54684B7B9`, for good. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs
 a per-user copy from source and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores
-the newest Before update backup over the database (the updated one kept aside) and, with `-Setup`, uninstalls the
-setup and installs the older one (`-Msi`: an older MSI, for a version from before setup).
+the newest Before update backup over the database (the updated one kept aside) and, with `-Msi`, installs the older
+MSI.
 
 ## 4. The solution
 
@@ -120,8 +114,7 @@ setup and installs the older one (`-Msi`: an older MSI, for a version from befor
 | `src/TinapayanMMS.Presentation` | The screens' states (`ObservableState`, `ScreenCommand`), with no UI framework |
 | `src/TinapayanMMS.Components` | The screens (Razor, Syncfusion), the layout, the Vim keys, `ServiceRegistration` |
 | `src/TinapayanMMS.Maui` | The window that hosts the screens |
-| `installer/TinapayanMMS.Setup.Core` | Setup's state and rules: its pages, what to install, the server's search and check |
-| `installer/TinapayanMMS.Setup` | Setup's window (WPF, .NET Framework 4.7.2), Burn's bootstrapper application |
+| `installer/TinapayanMMS.Setup.Core` | Setup's rules, what it asks and plans, the server's search and check, its transaction |
 
 The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
 and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"

@@ -44,8 +44,8 @@ public static class PostgresCheck
             }
 
             // PostgreSQL answered and refused: in English, or in the words of the language it was installed in.
-            if (errors.IndexOf("password authentication failed", StringComparison.OrdinalIgnoreCase) >= 0
-                || errors.IndexOf("FATAL", StringComparison.Ordinal) >= 0)
+            if (errors.Contains("password authentication failed", StringComparison.OrdinalIgnoreCase)
+                || errors.Contains("FATAL", StringComparison.Ordinal))
             {
                 refused = "PostgreSQL refused that password. It's the one chosen for the postgres account when PostgreSQL was installed.";
             }
@@ -75,8 +75,9 @@ public static class PostgresCheck
         var exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         process.Exited += (_, _) => exited.TrySetResult(true);
         process.Start();
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
+        // Read to psql's end whatever happens: a cancel ends the wait below, not the reads.
+        var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
         using (ct.Register(() => exited.TrySetCanceled()))
         {
             await exited.Task.ConfigureAwait(false);

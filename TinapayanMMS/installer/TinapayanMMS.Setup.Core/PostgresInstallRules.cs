@@ -26,15 +26,6 @@ public static class PostgresInstallRules
         + " --serverport " + port.ToString(CultureInfo.InvariantCulture)
         + " --superpassword \"" + password + new string('\\', password.Length - password.TrimEnd('\\').Length) + "\"";
 
-    /// <summary>
-    /// A password as setup's own --install-postgres step is given it on its command line, between = signs, so one that
-    /// starts with - or ends with a backslash comes through whole; <see cref="Unwrapped"/> takes them off.
-    /// </summary>
-    public static string Wrapped(string password) => "=" + password + "=";
-
-    public static string Unwrapped(string wrapped) =>
-        wrapped.Length >= 2 && wrapped[0] == '=' && wrapped[wrapped.Length - 1] == '=' ? wrapped.Substring(1, wrapped.Length - 2) : wrapped;
-
     /// <summary>The kept file's line: any port, as this PC has one PostgreSQL 19, whatever port it's on.</summary>
     public static string KeptLine(string password) => PgPassRules.Line("localhost", "*", "*", "postgres", password);
 
@@ -43,7 +34,7 @@ public static class PostgresInstallRules
     /// or Setup-Server.ps1 whole on a command line.
     /// </summary>
     public static string? PasswordProblem(string password) =>
-        password.IndexOf('"') >= 0
+        password.Contains('"', StringComparison.Ordinal)
             ? "A password here can't hold a double quote (\"). Change it in PostgreSQL first, or set MMS Server up with Setup-Server.ps1."
             : null;
 }

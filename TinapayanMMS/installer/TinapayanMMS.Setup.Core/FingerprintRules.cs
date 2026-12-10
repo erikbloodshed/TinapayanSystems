@@ -5,16 +5,13 @@ namespace TinapayanMMS.Setup.Core;
 
 /// <summary>
 /// A certificate's fingerprint as MMS shows and pins it (docs/adr/0003): its SHA-256, as upper-case hex pairs joined by
-/// colons. ApplicationCore's FingerprintRules on .NET Standard, which the setup's window runs on: SetupFindsTheServerTests
-/// checks the two agree on MMS Server's own certificate.
+/// colons. ApplicationCore's FingerprintRules again, as setup references none of the app's layers:
+/// SetupFindsTheServerTests checks the two agree on MMS Server's own certificate.
 /// </summary>
 public static class FingerprintRules
 {
-    public static string Of(byte[] rawCertificate)
-    {
-        using var sha256 = SHA256.Create();
-        return string.Join(":", sha256.ComputeHash(rawCertificate).Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
-    }
+    public static string Of(byte[] rawCertificate) =>
+        string.Join(":", SHA256.HashData(rawCertificate).Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
 
     /// <summary>Whether two fingerprints are the same, however they were typed: colons, spaces and case aside.</summary>
     public static bool Same(string? first, string? second) =>

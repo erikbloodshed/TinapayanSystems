@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The setup's rules and its state's flows (installer/TinapayanMMS.Setup.Core, docs/adr/0029), over a fake Burn and a fake
-       PC: Burn exists only in a running setup. Finding and checking MMS Server is tested against the server itself, in
-       Server.Tests (SetupFindsTheServerTests). -->
+  <!-- Setup's rules, what it asks and plans, and its transaction (installer/TinapayanMMS.Setup.Core, docs/adr/0031): the
+       transaction on real folders, files and registry, with only what needs an administrator and changes the PC faked
+       (ADR 0014). Finding and checking MMS Server is tested against the server itself, in Server.Tests
+       (SetupFindsTheServerTests). -->
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
     <ProjectReference Include="..\..\installer\TinapayanMMS.Setup.Core\TinapayanMMS.Setup.Core.csproj" />
   </ItemGroup>
 </Project>

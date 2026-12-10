@@ -35,7 +35,7 @@ public static class ServerAddressRules
             return false;
         }
 
-        var withScheme = text.IndexOf("://", StringComparison.Ordinal) >= 0 ? text : "https://" + text;
+        var withScheme = text.Contains("://", StringComparison.Ordinal) ? text : "https://" + text;
         if (!Uri.TryCreate(withScheme, UriKind.Absolute, out var uri)
             || !string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase)
             || uri.Host.Length == 0

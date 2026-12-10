@@ -1,6 +1,6 @@
 namespace TinapayanMMS.Setup.Core;
 
-/// <summary>What setup does to the PC, chosen on its pages or given on its command line.</summary>
+/// <summary>What setup does to the PC, chosen as it asks or given on its command line.</summary>
 public enum SetupAction
 {
     /// <summary>A first install.</summary>
@@ -58,7 +58,7 @@ public sealed record SetupNeeds(
     PasswordSource Password,
     bool SetupServerAgain)
 {
-    /// <summary>Whether a page asks for the password.</summary>
+    /// <summary>Whether setup asks for the password.</summary>
     public bool AsksPassword => Password is PasswordSource.Ask or PasswordSource.AskUnchecked;
 
     /// <summary>The prerequisites missing, in the order they're installed.</summary>
@@ -71,48 +71,12 @@ public sealed record SetupNeeds(
     ];
 }
 
-/// <summary>What was chosen on setup's pages (or its command line), for <see cref="SetupPlanRules.Variables"/>.</summary>
-public sealed record SetupChoices
-{
-    public SetupAction Action { get; init; }
-
-    public PcRole Role { get; init; }
-
-    /// <summary>The address the app reaches MMS Server at; on the server's PC, its own.</summary>
-    public string? ServerAddress { get; init; }
-
-    /// <summary>The server certificate's fingerprint the app trusts from the start, or null for it to ask.</summary>
-    public string? ServerFingerprint { get; init; }
-
-    /// <summary>The postgres password typed, or the one setup made.</summary>
-    public string? PostgresPassword { get; init; }
-
-    /// <summary>The port PostgreSQL is installed on, or the one it was found answering on.</summary>
-    public int? PostgresPort { get; init; }
-
-    /// <summary>The tinapayanmms role's password from the installing user's own pgpass.conf, if it has it.</summary>
-    public string? RolePassword { get; init; }
-}
-
-/// <summary>A variable of the setup's bundle (installer/Bundle/Bundle.wxs). A secret one is hidden from Burn's log.</summary>
-public sealed record SetupVariable(string Name, string Value, bool Secret = false);
-
 /// <summary>
-/// What setup does, from what the PC has and what was chosen (docs/adr/0029): the packages it installs, whether the
-/// postgres password is asked, made or kept, and the bundle's variables, which become the MSI's properties.
+/// What setup does, from what the PC has and what was chosen (docs/adr/0029, 0031): the prerequisites it installs, and
+/// whether the postgres password is asked, made or kept.
 /// </summary>
 public static class SetupPlanRules
 {
-    // The bundle's variables (installer/Bundle/Bundle.wxs).
-    public const string RoleVariable = "Role";
-    public const string ServerAddressVariable = "ServerAddress";
-    public const string ServerFingerprintVariable = "ServerFingerprint";
-    public const string PostgresPasswordVariable = "PostgresPassword";
-    public const string PostgresInstallPasswordVariable = "PostgresInstallPassword";
-    public const string PostgresPortVariable = "PostgresPort";
-    public const string RolePasswordVariable = "RolePassword";
-    public const string ServerSetupVariable = "ServerSetup";
-
     /// <summary>What the PC lacks to be <paramref name="role"/>, and where postgres's password comes from.</summary>
     public static SetupNeeds Needs(Machine machine, PcRole role)
     {
@@ -153,35 +117,4 @@ public static class SetupPlanRules
     /// </summary>
     public static bool InstallsPrerequisite(SetupNeeds needs, SetupAction action, string packageId) =>
         action is SetupAction.Install or SetupAction.Update or SetupAction.AddServer && needs.Prerequisites.Contains(packageId);
-
-    /// <summary>The bundle's variables for the action: an empty one leaves the MSI's property as it would be without it.</summary>
-    public static IReadOnlyList<SetupVariable> Variables(Machine machine, SetupChoices choices)
-    {
-        var role = RoleAfter(machine, choices.Action, choices.Role);
-        var needs = Needs(machine, role);
-        var server = role == PcRole.Server;
-
-        // The address: the one chosen, the server's own on its PC, or else the one installed, which the MSI keeps.
-        var address = choices.ServerAddress
-            ?? (server && choices.Action is SetupAction.Install or SetupAction.AddServer ? ServerAddressRules.OnThisPc : null);
-        var fingerprint = address is null ? null : choices.ServerFingerprint;
-
-        var installing = needs.PostgreSql && choices.Action is SetupAction.Install or SetupAction.Update or SetupAction.AddServer;
-        var typedForMsi = needs.Password == PasswordSource.Ask ? choices.PostgresPassword : null;
-        var forPostgresInstall = installing && needs.Password is PasswordSource.Generate or PasswordSource.AskUnchecked
-            ? choices.PostgresPassword
-            : null;
-
-        return
-        [
-            new SetupVariable(RoleVariable, role.ToString()),
-            new SetupVariable(ServerAddressVariable, address ?? ""),
-            new SetupVariable(ServerFingerprintVariable, fingerprint ?? ""),
-            new SetupVariable(PostgresPasswordVariable, typedForMsi ?? "", Secret: true),
-            new SetupVariable(PostgresInstallPasswordVariable, forPostgresInstall ?? "", Secret: true),
-            new SetupVariable(PostgresPortVariable, choices.PostgresPort is { } port && (installing || typedForMsi is not null) ? port.ToString(System.Globalization.CultureInfo.InvariantCulture) : ""),
-            new SetupVariable(RolePasswordVariable, server ? choices.RolePassword ?? "" : "", Secret: true),
-            new SetupVariable(ServerSetupVariable, installing && needs.SetupServerAgain ? "1" : ""),
-        ];
-    }
 }

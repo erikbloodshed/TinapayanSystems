@@ -434,43 +434,21 @@ Order Status, its order).
 
 ## 12. Installing and updating
 
-Your administrator installs TinapayanMMS on each PC with its setup, `TinapayanMMS-Setup-1.0.<n>.exe`. Setup installs
-whatever the PC lacks, downloading it: Microsoft Edge WebView2 and the .NET 11 runtimes, and on the server's PC
-PostgreSQL 19 with pgAdmin. `TinapayanMMS-Setup-1.0.<n>-Offline.exe` carries all of them, for a PC with no internet.
-Neither is signed yet, so Windows may warn before its first run on a PC: choose **More info**, then **Run anyway**.
-Setup asks Windows for an administrator when it starts installing, not before.
+Your administrator installs TinapayanMMS on each PC from its installer (`TinapayanMMS-1.0.<n>-x64.msi`).
 
-- **The server's PC first** (the office PC, which keeps the shop's data): on **What is this PC in the shop?**, choose
-  **The server's PC**. **Ready** lists what setup downloads and installs, each with its size, and **Install** does it.
-  Setup gives PostgreSQL's **postgres** account a password it makes, then installs the app and MMS Server, which starts
-  as a Windows service with the PC. The last page shows:
-  - the server's address and its certificate's fingerprint, for the other PCs, with **Copy** (the app shows the
-    fingerprint in **Settings → Server** too);
-  - the postgres password, behind **Show** and **Copy**, for pgAdmin. It's kept on the PC for its administrators alone
-    (`%ProgramData%\TinapayanMMS\Postgres\pgpass.conf`), so no later setup on the PC asks for it;
-  - a warning if Windows takes the PC's network for a Public one, which keeps the other PCs out: set it to Private in
-    **Settings → Network & internet**.
-
-  Where PostgreSQL 19 was installed before, by someone else, setup asks for its postgres password once, and checks it
-  there and then.
-- **Then each workstation**: choose **A workstation**. Setup looks for MMS Server on the shop's network and lists the
-  one it finds (OFFICE-PC, MMS Server 1.0.40), or type the server's PC's name (office-pc) and choose **Check**. It
-  shows the server's certificate fingerprint: compare it with the server's PC's, and leave **Trust this certificate**
-  ticked so the app connects without asking. Untick it and the app shows the fingerprint the first time it connects
-  (§2). If the server doesn't answer, setup says what to check, and **Install anyway** installs with the address as
-  typed. The app goes in Program Files, with shortcuts in the Start menu and on the Desktop for every Windows user.
-- **An update** is the newer setup, opened the same way. Its one page, **Update**, keeps the PC as it was (its role and
-  the server's address) and asks nothing. MMS Server backs the data up before it brings it up to the new version. It
-  updates a TinapayanMMS installed with the older installer (`TinapayanMMS-1.0.<n>-x64.msi`) too.
-- **Setup again**, or **Modify** in **Settings → Apps**, offers to make a workstation the server's PC, to stop being the
-  server's PC (the shop's data stays), to change the server's address, to repair TinapayanMMS, or to uninstall it.
-- **Uninstalling** removes the app, and MMS Server on the server's PC. PostgreSQL, pgAdmin, .NET and the shop's data
-  stay, so installing again later asks for nothing.
-- **For IT**: `TinapayanMMS-Setup-1.0.<n>.exe /passive Role=Server`, or `/passive Role=Workstation
-  ServerAddress=office-pc ServerFingerprint=<fingerprint>`, installs showing only its progress; `/quiet` shows nothing;
-  `/layout <folder>` downloads everything into a folder for an offline install; `/?` lists them all. Setup's log is
-  `%TEMP%\TinapayanMMS-Setup_<date and time>.log`. The MSI inside it still installs on its own (`msiexec`), without the
-  downloads.
-- **If an update goes wrong**, `Undo-Update.ps1` (in the Scripts folder, on the server's PC, as an administrator) puts
-  the data back as it was before the update and keeps the updated data aside. With `-Setup <older setup>` it installs
-  the older version too, or with `-Msi <older installer>` for a version from before setup.
+- **On every PC**: open the installer. Its **MMS Server** page asks where the server is: https://, the office PC's name,
+  and :5292 (https://office-pc:5292). The certificate's fingerprint is optional there: without it, the app shows it the
+  first time it connects, for comparing (§2). The app goes in Program Files, with shortcuts in the Start menu and on the
+  Desktop for every Windows user. The PC needs the .NET 11 Runtime, which the installer checks for.
+- **On the office PC** (the one with PostgreSQL 19), tick **MMS Server** on the features page too. The next page,
+  **PostgreSQL**, asks for the password of PostgreSQL's **postgres** account, chosen when PostgreSQL was installed. The
+  installer sets MMS Server up with it (its account, its certificate, the firewall rules), and it starts as a Windows
+  service with the PC. The password is kept on the PC for its administrators alone
+  (`%ProgramData%\TinapayanMMS\Postgres`), so no later install, update or reinstall on it asks again. A wrong one stops
+  the install, saying so; nothing is left installed, so open it again with the right one. Write down the certificate's
+  fingerprint from the app's **Settings → Server** on this PC: the other PCs compare theirs with it.
+- **An update** is the newer installer, opened the same way: it keeps the server address and the features as they were.
+  MMS Server backs the data up before it brings it up to the new version.
+- **If an update goes wrong**, `Undo-Update.ps1` (in the same Scripts folder, on the office PC, as an administrator) puts
+  the data back as it was before the update and keeps the updated data aside; with `-Msi <older installer>` it installs
+  the older version too.

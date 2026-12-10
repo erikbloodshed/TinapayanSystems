@@ -1,20 +1,13 @@
 <#
 .SYNOPSIS
-    Builds TinapayanMMS's setup, TinapayanMMS-Setup-<version>.exe (or, with -Offline, -Offline.exe), and the MSI
-    inside it.
+    Builds TinapayanMMS's MSI: the app (Client) and MMS Server (Server), per machine into Program Files. The terminal setup
+    takes its place in Phase 16d (docs/adr/0031).
 
 .DESCRIPTION
     Publishes the app (src\TinapayanMMS.Maui, Release: framework-dependent ReadyToRun, unpackaged, with the Windows App
     SDK in its folder, as Install-TinapayanMMS.ps1 does) to artifacts\installer\app, and MMS Server (src\
     TinapayanMMS.Server, Release, its version the setup's) to artifacts\installer\server, then builds
     installer\TinapayanMMS.Installer.wixproj over them (WiX 5) into artifacts\installer\TinapayanMMS-<version>-x64.msi.
-
-    Then the setup (docs/adr/0029): the prerequisites installer\Bundle\prerequisites.json names, downloaded once into
-    artifacts\installer\prerequisites and each checked (its SHA-512 or SHA-256 there; Microsoft's signature for WebView2's,
-    whose addresses serve the latest), setup's window (installer\TinapayanMMS.Setup, Release), and the bundle
-    (installer\Bundle): TinapayanMMS-Setup-<version>.exe, which downloads the prerequisites a PC lacks, or with -Offline
-    TinapayanMMS-Setup-<version>-Offline.exe, which carries them all. Either is unsigned, so Windows' SmartScreen warns
-    before the first run on a PC (More info, then Run anyway).
 
     Its Server page asks for MMS Server's address (and, optionally, its certificate's fingerprint), which go into the
     installation.ini beside the app. MMS Server is a feature of its own, installed only when ticked on the features page
@@ -32,17 +25,11 @@
     change its features or remove it from Settings > Apps.
 
 .PARAMETER Version
-    The MSI's and the setup's version, three numbers. Defaults to the app's ApplicationDisplayVersion (1.0) and the commit
-    count, so each commit's setup replaces the last one's. An MSI replaces an installed copy only when its version is the
-    same or higher.
-
-.PARAMETER Offline
-    Builds the offline setup, TinapayanMMS-Setup-<version>-Offline.exe, in place of the usual one: every prerequisite
-    inside, for a PC with no internet (about 510 MB, and a 280 MB download the first time, WebView2's full installer).
-    Run the script once without it and once with it for both.
+    The MSI's version, three numbers. Defaults to the app's ApplicationDisplayVersion (1.0) and the commit count, so each
+    commit's MSI replaces the last one's. An MSI replaces an installed copy only when its version is the same or higher.
 
 .PARAMETER UpdatePrerequisites
-    Rewrites installer\Bundle\prerequisites.json with .NET 11's latest runtimes (from Microsoft's release notes) and the
+    Rewrites installer\prerequisites.json, the prerequisites the terminal setup installs where a PC lacks them, with .NET 11's latest runtimes (from Microsoft's release notes) and the
     PostgreSQL build -PostgresVersion names (its SHA-256 from EDB), then stops: review the change, commit it, and build.
 
 .PARAMETER PostgresVersion
@@ -52,7 +39,6 @@
 param(
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
     [string]$Version,
-    [switch]$Offline,
     [switch]$UpdatePrerequisites,
     [ValidatePattern('^19\.\d+-\d+$')]
     [string]$PostgresVersion
@@ -66,10 +52,7 @@ $artifacts = Join-Path $repo 'artifacts\installer'
 $published = Join-Path $artifacts 'app'
 $serverProject = Join-Path $repo 'src\TinapayanMMS.Server\TinapayanMMS.Server.csproj'
 $serverPublished = Join-Path $artifacts 'server'
-$prerequisitesFile = Join-Path $repo 'installer\Bundle\prerequisites.json'
-$prerequisitesDir = Join-Path $artifacts 'prerequisites'
-$setupProject = Join-Path $repo 'installer\TinapayanMMS.Setup\TinapayanMMS.Setup.csproj'
-$bundleProject = Join-Path $repo 'installer\Bundle\TinapayanMMS.Bundle.wixproj'
+$prerequisitesFile = Join-Path $repo 'installer\prerequisites.json'
 $ProgressPreference = 'SilentlyContinue'
 
 if ($UpdatePrerequisites) {
@@ -151,67 +134,3 @@ $built = Join-Path $repo 'installer\bin\Release\TinapayanMMS.msi'
 $msi = Join-Path $artifacts "TinapayanMMS-$Version-x64.msi"
 Copy-Item -LiteralPath $built -Destination $msi -Force
 Write-Host "Built $msi ($([Math]::Round((Get-Item -LiteralPath $msi).Length / 1MB)) MB)."
-
-# The prerequisites, each downloaded once and checked before it's used: a file that fails its check is downloaded again,
-# and one that fails again stops the build.
-function Test-Prerequisite($Item, [string]$File) {
-    if (-not (Test-Path -LiteralPath $File)) { return $false }
-    if ($Item.sha512) { return (Get-FileHash -LiteralPath $File -Algorithm SHA512).Hash -eq $Item.sha512.ToUpperInvariant() }
-    if ($Item.sha256) { return (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -eq $Item.sha256.ToUpperInvariant() }
-    $signature = Get-AuthenticodeSignature -LiteralPath $File
-    $signature.Status -eq 'Valid' -and $signature.SignerCertificate.Subject -match "(^|, )O=$([regex]::Escape($Item.signer))(,|$)"
-}
-New-Item -ItemType Directory -Force -Path $prerequisitesDir | Out-Null
-$prerequisites = @{}
-foreach ($item in (Get-Content -LiteralPath $prerequisitesFile -Raw | ConvertFrom-Json).prerequisites) {
-    $prerequisites[$item.id] = $item
-    # WebView2's bootstrapper goes in the usual setup, its full installer in the offline one.
-    if ($item.id -eq $(if ($Offline) { 'WebView2' } else { 'WebView2Offline' })) { continue }
-    $file = Join-Path $prerequisitesDir $item.file
-    if (-not (Test-Prerequisite $item $file)) {
-        Write-Host "Downloading $($item.name) $($item.version)..."
-        Invoke-WebRequest -Uri $item.url -OutFile $file -UseBasicParsing
-        if (-not (Test-Prerequisite $item $file)) {
-            Remove-Item -LiteralPath $file -Force
-            throw "$($item.file), from $($item.url), isn't the file prerequisites.json names (its hash or signature). Nothing was built from it."
-        }
-    }
-}
-
-# Their names and addresses, for the bundle's preprocessor.
-$bundleWork = Join-Path $artifacts 'bundle'
-New-Item -ItemType Directory -Force -Path $bundleWork | Out-Null
-$include = Join-Path $bundleWork 'prerequisites.wxi'
-$defines = [ordered]@{
-    WebView2BootstrapperFile = $prerequisites.WebView2.file
-    WebView2OfflineFile = $prerequisites.WebView2Offline.file
-    DotNetRuntimeFile = $prerequisites.DotNetRuntime.file
-    DotNetRuntimeUrl = $prerequisites.DotNetRuntime.url
-    AspNetCoreRuntimeFile = $prerequisites.AspNetCoreRuntime.file
-    AspNetCoreRuntimeUrl = $prerequisites.AspNetCoreRuntime.url
-    PostgreSqlFile = $prerequisites.PostgreSql.file
-    PostgreSqlUrl = $prerequisites.PostgreSql.url
-}
-$lines = @('<?xml version="1.0" encoding="utf-8"?>', '<!-- Written by scripts\Build-Installer.ps1 from installer\Bundle\prerequisites.json. -->', '<Include>')
-$lines += $defines.GetEnumerator() | ForEach-Object { "  <?define $($_.Key) = `"$($_.Value)`" ?>" }
-$lines += '</Include>'
-[IO.File]::WriteAllLines($include, [string[]]$lines)
-
-Write-Host "Building setup's window..."
-dotnet build $setupProject --configuration Release --nologo "-p:Version=$Version"
-if ($LASTEXITCODE -ne 0) {
-    throw "Building setup's window failed with exit code $LASTEXITCODE."
-}
-$setupDir = Join-Path $repo 'installer\TinapayanMMS.Setup\bin\Release\net472'
-
-$name = "TinapayanMMS-Setup-$Version$(if ($Offline) { '-Offline' })"
-Write-Host "Building $name.exe..."
-dotnet build $bundleProject --configuration Release --nologo --no-incremental "-p:OutputName=$name" `
-    "-p:Offline=$("$([bool]$Offline)".ToLowerInvariant())" "-p:ProductVersion=$Version" "-p:SetupDir=$setupDir\" "-p:MsiFile=$built" `
-    "-p:PrerequisitesDir=$prerequisitesDir\" "-p:PrerequisitesInclude=$include"
-if ($LASTEXITCODE -ne 0) {
-    throw "Building $name.exe failed with exit code $LASTEXITCODE."
-}
-$setup = Join-Path $artifacts "$name.exe"
-Copy-Item -LiteralPath (Join-Path $repo "installer\Bundle\bin\Release\$name.exe") -Destination $setup -Force
-Write-Host "Built $setup ($([Math]::Round((Get-Item -LiteralPath $setup).Length / 1MB)) MB)."

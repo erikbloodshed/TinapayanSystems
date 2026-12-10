@@ -15,7 +15,7 @@ public class LayerTests
     /// The projects each project under src and installer may reference (TinapayanMMS. left off). A project not here fails:
     /// a new project is a new place in the layers, decided in an ADR first. Components is the app's composition root and
     /// Server the server's: only the server sees Infrastructure and the use cases' implementations together (docs/adr/0002).
-    /// The setup is apart from both (docs/adr/0029): its window, Setup, over its state and rules, Setup.Core.
+    /// The setup is apart from both (docs/adr/0031): its terminal program, Setup, over its rules and transaction, Setup.Core.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -85,7 +85,7 @@ public class LayerTests
         (Codebase.Client, [.. UiFrameworks, .. ScreenLibraries, .. DatabaseLibraries]),
         (Codebase.Presentation, [.. UiFrameworks, .. DatabaseLibraries]),
         (Codebase.Components, DatabaseLibraries),
-        (Codebase.SetupCore, [.. UiFrameworks, .. WindowsDesktop, .. ScreenLibraries, .. DatabaseLibraries]),
+        (Codebase.SetupCore, [.. UiFrameworks, .. WindowsDesktop, .. ScreenLibraries, .. DatabaseLibraries, "Spectre.Console"]),
     ];
 
     private static string[] DatabaseLibraries => ["TinapayanMMS.Infrastructure", "Microsoft.EntityFrameworkCore", "Npgsql", "Dapper"];

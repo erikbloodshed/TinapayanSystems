@@ -45,9 +45,9 @@
   `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`Directory.Packages.props`), `AnalysisLevel`
   `latest-recommended`, warnings as errors in CI, BannedApiAnalyzers (`BannedSymbols.txt`).
-- **Installer:** `TinapayanMMS-Setup.exe`, a WiX 5 Burn bundle with a window of our own (WPF on .NET Framework 4.7.2,
-  ADR 0029) that installs WebView2, the .NET 11 runtimes and PostgreSQL 19 with pgAdmin where a PC lacks them, then the
-  WiX 5 MSI with its two features, Client and Server; an offline setup carries everything.
+- **Installer:** `TinapayanMMS-Setup.exe`, a terminal program of our own (.NET 11, NativeAOT, Spectre.Console) that
+  installs what a PC lacks and rolls everything back on a failure, the shop's database included (ADR 0031), being built
+  in Phase 16; until it's done, the WiX 5 MSI with its two features, Client and Server.
 
 ## Solution Structure
 
@@ -64,9 +64,8 @@ src/
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
 installer/
-  TinapayanMMS.Setup.Core       — setup's state and rules (.NET Standard 2.0): SetupState, SetupPlanRules, the server's search and check, PostgreSQL's install
-  TinapayanMMS.Setup            — setup's window (WPF, .NET Framework 4.7.2): Burn's bootstrapper application, the pages, PostgresStep
-  Bundle/                       — the Burn bundle and prerequisites.json; Package.wxs and the rest — the MSI (neither in the slnx)
+  TinapayanMMS.Setup.Core       — setup's rules and transaction (.NET 11, NativeAOT-ready): SetupFlow, SetupPlanRules, InstallPlanRules, Transactions/ (the journal, undo and recovery), the server's search and check
+  prerequisites.json            — what setup installs where a PC lacks it; Package.wxs and the rest — the MSI, until the terminal setup (not in the slnx)
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
   Components.Tests (Architecture/) · PageScripts.Tests · Setup.Tests · Tests.Common (fixtures)

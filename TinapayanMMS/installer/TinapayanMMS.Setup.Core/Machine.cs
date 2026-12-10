@@ -1,8 +1,8 @@
 namespace TinapayanMMS.Setup.Core;
 
 /// <summary>
-/// What setup found on this PC before asking anything (docs/adr/0029): Burn's searches (installer/Bundle/Bundle.wxs) and
-/// what it detected of the packages, read without administrator rights.
+/// What setup found on this PC before asking anything (docs/adr/0031): what's installed of TinapayanMMS and its
+/// prerequisites, and what an earlier setup left in the registry.
 /// </summary>
 public sealed record Machine
 {
@@ -12,8 +12,14 @@ public sealed record Machine
     /// <summary>TinapayanMMS's version installed, by a setup or by the MSI alone, or null when it isn't installed.</summary>
     public string? InstalledVersion { get; init; }
 
-    /// <summary>This setup is the one installed: run again, or from Apps &amp; features' Change.</summary>
+    /// <summary>This setup is the one installed (its Apps &amp; features entry): run again, or from that entry's Modify.</summary>
     public bool SetupInstalled { get; init; }
+
+    /// <summary>
+    /// The product code of TinapayanMMS's MSI, where an installer from before this setup put it there: setup takes its
+    /// place once, putting it back from Windows' copy of it if anything fails.
+    /// </summary>
+    public string? MsiProductCode { get; init; }
 
     /// <summary>MMS Server's Windows service is on this PC, whatever installed it.</summary>
     public bool HasServer { get; init; }
@@ -48,9 +54,6 @@ public sealed record Machine
     /// <summary>This PC's name, which the other PCs reach MMS Server by.</summary>
     public string ComputerName { get; init; } = "";
 
-    /// <summary>The packages setup carries or downloads, by their id in the bundle (<see cref="SetupPackages"/>).</summary>
-    public IReadOnlyDictionary<string, PackageSize> Packages { get; init; } = new Dictionary<string, PackageSize>();
-
     public bool PostgresInstalled => PostgresFolder is { Length: > 0 };
 
     /// <summary>The role installed: the server's PC is the one with MMS Server's service.</summary>
@@ -62,6 +65,3 @@ public sealed record Machine
             ? mine.CompareTo(setup)
             : -1;
 }
-
-/// <summary>A package's size, and whether setup carries it or downloads it.</summary>
-public sealed record PackageSize(long Bytes, bool Included);

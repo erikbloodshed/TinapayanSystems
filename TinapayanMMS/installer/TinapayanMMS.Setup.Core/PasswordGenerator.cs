@@ -13,26 +13,6 @@ public static class PasswordGenerator
 
     public const int Length = 32;
 
-    public static string New()
-    {
-        // A byte at or over the largest multiple of the alphabet's size is drawn again, so every character is as likely.
-        var limit = 256 - (256 % Alphabet.Length);
-        var password = new char[Length];
-        var bytes = new byte[Length * 2];
-        using var random = RandomNumberGenerator.Create();
-        var filled = 0;
-        while (filled < Length)
-        {
-            random.GetBytes(bytes);
-            foreach (var b in bytes)
-            {
-                if (b < limit && filled < Length)
-                {
-                    password[filled++] = Alphabet[b % Alphabet.Length];
-                }
-            }
-        }
-
-        return new string(password);
-    }
+    /// <summary>Each character drawn from the alphabet with the same chance, by the system's cryptographic generator.</summary>
+    public static string New() => RandomNumberGenerator.GetString(Alphabet, Length);
 }

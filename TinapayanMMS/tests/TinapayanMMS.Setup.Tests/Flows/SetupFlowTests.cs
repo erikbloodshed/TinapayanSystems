@@ -1,0 +1,313 @@
+using AwesomeAssertions;
+using TinapayanMMS.Setup.Core;
+
+namespace TinapayanMMS.Setup.Tests.Flows;
+
+/// <summary>
+/// SetupFlow: what setup asks on a PC, from what's installed there, and what's chosen in the end (docs/adr/0029, 0031):
+/// a workstation finds its server and trusts it, the server's PC is asked the postgres password only where someone else
+/// installed PostgreSQL, an update asks nothing, a run for IT takes its answers from the command line.
+/// </summary>
+public class SetupFlowTests
+{
+    private static readonly ServerCheck Office = new("https://office-pc:5292", "OFFICE-PC", "1.0.40", "AA:BB:CC", null);
+
+    private static readonly SetupAnswers Workstation = new() { Role = PcRole.Workstation };
+
+    private static readonly SetupAnswers ServersPc = new() { Role = PcRole.Server };
+
+    [Test]
+    public void A_workstation_finds_the_shops_server_and_trusts_its_certificate()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Start.Should().Be(SetupStart.FirstInstall);
+        flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Role);
+        flow.Next(Workstation).Should().Be(SetupQuestion.Server);
+        var found = flow.OnlyServer([Office]);
+        found.Should().Be(Office);
+        flow.OnlyServer([Office, Office with { Name = "BACK-PC", Address = "https://back-pc:5292" }]).Should().BeNull("two answered: it's asked which");
+        var answers = Workstation with { Server = found };
+        flow.Next(answers).Should().Be(SetupQuestion.Confirm);
+        flow.Next(answers with { Confirmed = true }).Should().BeNull();
+
+        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+
+        choices.ServerAddress.Should().Be("https://office-pc:5292");
+        choices.ServerFingerprint.Should().Be("AA:BB:CC");
+        choices.PasswordSource.Should().Be(PasswordSource.None);
+    }
+
+    [Test]
+    public void A_server_that_doesnt_answer_is_taken_only_when_asked()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var silent = ServerCheck.Failed("https://shop-pc:5292", "No MMS Server answered at https://shop-pc:5292.");
+
+        flow.Next(Workstation with { Server = silent }).Should().Be(SetupQuestion.Server);
+        flow.Next(Workstation with { Server = silent, InstallAnyway = true }).Should().Be(SetupQuestion.Confirm);
+        flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost(), InstallIdentity.Shop)
+            .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://shop-pc:5292" && choices.ServerFingerprint == null);
+    }
+
+    [Test]
+    public void A_certificate_left_untrusted_is_left_for_the_app_to_ask_at_its_first_sign_in()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Choose(Workstation with { Server = Office, TrustCertificate = false }, new FakeHost(), InstallIdentity.Shop)
+            .ServerFingerprint.Should().BeNull();
+    }
+
+    [Test]
+    public void A_server_of_another_version_is_noted()
+    {
+        var flow = new SetupFlow(Machines.Bare with { SetupVersion = "1.0.41" }, uninstall: false);
+
+        flow.VersionNote(Office).Should().Contain("older than this setup's 1.0.41");
+        flow.VersionNote(Office with { Version = "1.0.41" }).Should().BeNull();
+        flow.VersionNote(Office with { Version = "1.0.50" }).Should().Contain("install version 1.0.50's setup here instead");
+    }
+
+    [Test]
+    public void The_server_PC_without_PostgreSQL_is_asked_nothing_and_gets_a_password_made_for_it()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Next(ServersPc).Should().Be(SetupQuestion.Confirm);
+        var choices = flow.Choose(ServersPc, new FakeHost(), InstallIdentity.Shop);
+
+        choices.PasswordSource.Should().Be(PasswordSource.Generate);
+        choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length);
+        choices.PostgresPort.Should().Be(5432);
+        choices.ServerAddress.Should().Be("https://localhost:5292");
+    }
+
+    [Test]
+    public void PostgreSQL_gets_the_next_port_when_5432_is_taken_and_none_when_all_are()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Choose(ServersPc, new FakeHost { Taken = [5432] }, InstallIdentity.Shop).PostgresPort.Should().Be(5433);
+        flow.Choose(ServersPc, new FakeHost { Taken = [.. Enumerable.Range(5432, 68)] }, InstallIdentity.Shop).NoPortForPostgres.Should().BeTrue();
+    }
+
+    [Test]
+    public void The_server_PC_with_someone_elses_PostgreSQL_is_asked_its_password_once_and_has_it_checked()
+    {
+        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false);
+
+        flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
+        flow.Next(ServersPc with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it's checked before it's taken");
+        var answers = ServersPc with { PostgresPassword = "typed", PostgresPort = 5432 };
+        flow.Next(answers).Should().Be(SetupQuestion.Confirm);
+
+        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        choices.PasswordSource.Should().Be(PasswordSource.Ask);
+        choices.PostgresPassword.Should().Be("typed");
+        choices.PostgresPort.Should().Be(5432);
+    }
+
+    [Test]
+    public void A_password_PostgreSQLs_data_left_behind_holds_is_asked_and_checked_only_once_it_is_installed_again()
+    {
+        var flow = new SetupFlow(Machines.Bare with { PostgresDataLeft = true }, uninstall: false);
+
+        flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
+        flow.Next(ServersPc with { PostgresPassword = "old" }).Should().Be(SetupQuestion.Confirm);
+    }
+
+    [Test]
+    public void Another_server_on_the_network_is_noted_when_this_PC_is_to_be_the_server()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.OtherServerNote(PcRole.Server, [Office]).Should().Contain("MMS Server already answers on OFFICE-PC");
+        flow.OtherServerNote(PcRole.Workstation, [Office]).Should().BeNull();
+        flow.OtherServerNote(PcRole.Server, [Office with { Name = "SHOP-PC" }]).Should().BeNull("this PC is SHOP-PC");
+    }
+
+    [Test]
+    public void An_update_of_the_server_PC_asks_nothing_and_keeps_its_role()
+    {
+        var flow = new SetupFlow(Machines.InstalledServer, uninstall: false);
+
+        flow.Start.Should().Be(SetupStart.Update);
+        flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
+        flow.RoleAfter(new SetupAnswers()).Should().Be(PcRole.Server);
+        flow.UpdateText.Should().Contain("updates it to 1.0.40").And.Contain("MMS Server and the shop's data");
+    }
+
+    [Test]
+    public void Setup_run_again_offers_what_it_can_change()
+    {
+        new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false).ChangeOptions
+            .Should().Equal(SetupAction.AddServer, SetupAction.ChangeAddress, SetupAction.Repair, SetupAction.Uninstall);
+        new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: false).ChangeOptions
+            .Should().Equal(SetupAction.RemoveServer, SetupAction.Repair, SetupAction.Uninstall);
+        SetupFlow.Describe(SetupAction.RemoveServer).Title.Should().Be("Stop being the server's PC");
+    }
+
+    [Test]
+    public void A_workstation_made_the_server_gets_PostgreSQL_with_a_made_password()
+    {
+        var flow = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        var answers = new SetupAnswers { Change = SetupAction.AddServer };
+
+        flow.Next(answers).Should().Be(SetupQuestion.Confirm);
+        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        choices.PasswordSource.Should().Be(PasswordSource.Generate);
+        choices.ServerAddress.Should().Be("https://localhost:5292");
+    }
+
+    [Test]
+    public void A_workstation_pointed_at_another_server_has_it_checked_first()
+    {
+        var flow = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        var answers = new SetupAnswers { Change = SetupAction.ChangeAddress };
+
+        flow.Next(answers).Should().Be(SetupQuestion.Server);
+        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost(), InstallIdentity.Shop)
+            .ServerAddress.Should().Be("https://shop-pc:5292");
+    }
+
+    [Test]
+    public void The_server_PC_given_up_points_its_app_at_the_new_server_and_never_at_itself()
+    {
+        var flow = new SetupFlow(Machines.InstalledServer with { SetupInstalled = true, ServerAddress = "https://localhost:5292" }, uninstall: false);
+        var answers = new SetupAnswers { Change = SetupAction.RemoveServer };
+
+        flow.Next(answers).Should().Be(SetupQuestion.Server);
+        var choices = flow.Choose(answers with { Server = Office }, new FakeHost(), InstallIdentity.Shop);
+        flow.RoleAfter(answers).Should().Be(PcRole.Workstation);
+        choices.ServerAddress.Should().Be("https://office-pc:5292");
+        choices.ServerFingerprint.Should().Be("AA:BB:CC");
+    }
+
+    [Test]
+    public void An_update_keeps_the_address_and_its_fingerprint_and_another_address_keeps_neither()
+    {
+        var installed = Machines.InstalledWorkstation with { ServerFingerprint = "11:22" };
+
+        new SetupFlow(installed, uninstall: false).Choose(new SetupAnswers(), new FakeHost(), InstallIdentity.Shop)
+            .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://office-pc:5292" && choices.ServerFingerprint == "11:22");
+    }
+
+    [Test]
+    public void A_newer_TinapayanMMS_installed_is_left_alone()
+    {
+        var flow = new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.52" }, uninstall: false);
+
+        flow.Start.Should().Be(SetupStart.Newer);
+        flow.Next(new SetupAnswers()).Should().BeNull();
+        flow.NewerText.Should().Contain("1.0.52 is installed on this PC, newer than this setup's 1.0.40");
+    }
+
+    [Test]
+    public void A_test_copy_of_the_server_reaches_itself_on_its_own_port()
+    {
+        new SetupFlow(Machines.Bare, uninstall: false).Choose(ServersPc, new FakeHost(), InstallIdentity.ForTest("Test"))
+            .ServerAddress.Should().Be("https://localhost:5296");
+    }
+
+    [Test]
+    public void A_run_for_IT_installs_the_server_PC_with_nothing_given_where_setup_installs_PostgreSQL()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out var answers).Should().BeNull();
+        answers.Role.Should().Be(PcRole.Server);
+        flow.Next(answers).Should().BeNull();
+    }
+
+    [Test]
+    public void A_run_for_IT_takes_a_workstations_server_and_fingerprint_and_stops_without_them()
+    {
+        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+
+        flow.Unattended(new UnattendedRequest(false, false, "workstation", null, null, null), out _)
+            .Should().Contain("A workstation needs MMS Server's address");
+        flow.Unattended(new UnattendedRequest(false, false, "workstation", "office-pc", "AA:BB", null), out var answers).Should().BeNull();
+        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        choices.ServerAddress.Should().Be("https://office-pc:5292");
+        choices.ServerFingerprint.Should().Be("AA:BB");
+        flow.Unattended(new UnattendedRequest(false, false, "cashier", null, null, null), out _).Should().Contain("isn't a role");
+    }
+
+    [Test]
+    public void A_run_for_IT_on_someone_elses_PostgreSQL_needs_its_password_given()
+    {
+        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false);
+
+        flow.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out _).Should().Contain("--postgres-password");
+        flow.Unattended(new UnattendedRequest(false, false, "server", null, null, "se\"cret"), out _).Should().Contain("double quote");
+        flow.Unattended(new UnattendedRequest(false, false, "server", null, null, "secret"), out var answers).Should().BeNull();
+        answers.PostgresPassword.Should().Be("secret");
+    }
+
+    [Test]
+    public void A_run_for_IT_updates_asking_nothing_and_a_role_given_to_an_installed_setup_changes_it()
+    {
+        new SetupFlow(Machines.InstalledServer, uninstall: false).Unattended(new UnattendedRequest(false, false, null, null, null, null), out var update)
+            .Should().BeNull();
+        new SetupFlow(Machines.InstalledServer, uninstall: false).Action(update).Should().Be(SetupAction.Update);
+
+        var installed = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        installed.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out var addServer).Should().BeNull();
+        installed.Action(addServer).Should().Be(SetupAction.AddServer);
+        installed.Unattended(new UnattendedRequest(false, true, null, null, null, null), out var repair).Should().BeNull();
+        installed.Action(repair).Should().Be(SetupAction.Repair);
+    }
+
+    [Test]
+    public void A_run_for_IT_uninstalls_needing_nothing()
+    {
+        var flow = new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: true);
+
+        flow.Unattended(new UnattendedRequest(true, false, null, null, null, null), out var answers).Should().BeNull();
+        flow.Action(answers).Should().Be(SetupAction.Uninstall);
+    }
+}
+
+/// <summary>The PCs setup's tests start from.</summary>
+internal static class Machines
+{
+    public static Machine Bare { get; } = new() { SetupVersion = "1.0.40", ComputerName = "SHOP-PC" };
+
+    public static Machine WithPostgres { get; } = Bare with
+    {
+        DotNetRuntime = true,
+        AspNetCoreRuntime = true,
+        WebView2 = true,
+        PostgresFolder = @"C:\Program Files\PostgreSQL\19",
+        PostgresRegisteredPort = 5432,
+    };
+
+    public static Machine InstalledWorkstation { get; } = Bare with
+    {
+        DotNetRuntime = true,
+        WebView2 = true,
+        InstalledVersion = "1.0.33",
+        ServerAddress = "https://office-pc:5292",
+    };
+
+    public static Machine InstalledServer { get; } = WithPostgres with
+    {
+        InstalledVersion = "1.0.33",
+        HasServer = true,
+        ServerConfigured = true,
+        ServerAddress = "https://localhost:5292",
+    };
+}
+
+/// <summary>This PC as setup asks it: the ports something listens on.</summary>
+internal sealed class FakeHost : ISetupHost
+{
+    public IReadOnlyCollection<int> Taken { get; init; } = [];
+
+    public bool IsPortFree(int port) => !Taken.Contains(port);
+
+    public bool OnPublicNetwork() => false;
+
+    public string? OwnRolePassword() => null;
+}

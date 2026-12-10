@@ -85,8 +85,6 @@ public class PostgresRulesTests
     public void A_password_ending_in_a_backslash_keeps_its_closing_quote()
     {
         PostgresInstallRules.InstallerArguments(5432, @"pa\ss\").Should().EndWith(@"--superpassword ""pa\ss\\""");
-        PostgresInstallRules.Unwrapped(PostgresInstallRules.Wrapped(@"-x\")).Should().Be(@"-x\");
-        PostgresInstallRules.Unwrapped("plain").Should().Be("plain");
     }
 
     [Test]
