@@ -80,3 +80,10 @@ public sealed class ServerSettingsClient(ServerConnection server) : IServerSetti
     public async Task<string> BackUpNowAsync(CancellationToken cancellationToken) =>
         (await server.PostAsync("/api/v1/server/backups", new TextResult(string.Empty), WireJson.Default.TextResult, WireJson.Default.TextResult, cancellationToken)).Text;
 }
+
+/// <summary>IMasterReset over the wire: <c>/api/v1/server/reset</c>.</summary>
+public sealed class MasterResetClient(ServerConnection server) : IMasterReset
+{
+    public async Task<string> ResetAsync(MasterResetRequest request, CancellationToken cancellationToken) =>
+        (await server.PostAsync("/api/v1/server/reset", request, WireJson.Default.MasterResetRequest, WireJson.Default.TextResult, cancellationToken)).Text;
+}

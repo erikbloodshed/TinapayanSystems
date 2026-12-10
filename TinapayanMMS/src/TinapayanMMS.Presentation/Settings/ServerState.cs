@@ -8,21 +8,47 @@ namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
 /// Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where (ending a sign-in), how long a
-/// sign-in lasts and when a window locks itself, and the server's backups.
+/// sign-in lasts and when a window locks itself, the server's backups, and the master reset (docs/adr/0028).
 /// </summary>
 public sealed class ServerState : ScreenState
 {
     private readonly IServerSettings _settings;
     private readonly IServerLink _server;
+    private readonly IMasterReset _reset;
+    private readonly ResetAnnouncer _announcer;
 
-    public ServerState(IServerSettings settings, IServerLink server, ILogger logger)
+    public ServerState(IServerSettings settings, IServerLink server, IMasterReset reset, ResetAnnouncer announcer, ILogger logger)
         : base(logger)
     {
         _settings = settings;
         _server = server;
+        _reset = reset;
+        _announcer = announcer;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         SaveSecurityCommand = new ScreenCommand(() => RunSafelyAsync(SaveSecurityAsync));
         BackUpCommand = new ScreenCommand(() => RunSafelyAsync(BackUpAsync));
+        ResetCommand = new ScreenCommand(() => RunSafelyAsync(ResetAsync));
+    }
+
+    /// <summary>The master reset; it runs once at a time, and the window loads afresh once it's done (ResetAnnouncer).</summary>
+    public ScreenCommand ResetCommand { get; }
+
+    private string _resetWord = string.Empty;
+
+    /// <summary>The word typed to say a master reset is meant: RESET.</summary>
+    public string ResetWord
+    {
+        get => _resetWord;
+        set => RaiseAndSetIfChanged(ref _resetWord, value ?? string.Empty);
+    }
+
+    private string _resetPassword = string.Empty;
+
+    /// <summary>The administrator's own password, asked again for a master reset; cleared after each try.</summary>
+    public string ResetPassword
+    {
+        get => _resetPassword;
+        set => RaiseAndSetIfChanged(ref _resetPassword, value ?? string.Empty);
     }
 
     public ScreenCommand LoadCommand { get; }
@@ -94,5 +120,21 @@ public sealed class ServerState : ScreenState
         var file = await _settings.BackUpNowAsync(CancellationToken.None);
         Backups = await _settings.ListBackupsAsync(CancellationToken.None);
         SuccessMessage = $"Backed up, as {file}.";
+    }
+
+    private async Task ResetAsync()
+    {
+        string file;
+        try
+        {
+            file = await _reset.ResetAsync(new MasterResetRequest(ResetPassword, ResetWord), CancellationToken.None);
+        }
+        finally
+        {
+            ResetPassword = string.Empty;
+        }
+
+        ResetWord = string.Empty;
+        _announcer.Announce($"MMS is reset: everything is as on the day it was installed, but your account. How it was before is backed up on the server's PC, as {file}.");
     }
 }

@@ -156,6 +156,12 @@ MMS Server parses them (`CsvFormat`, TinapayanHub's) and imports items and suppl
 `ISupplierEditor`, so their rules hold. Opening stock (`OpeningStock`) is posted as one adjustment of Opening movements,
 the administrator's import its own approval, and only once every line reads right.
 
+**Settings → Server's Master Reset** (ADR 0028, `IMasterReset`) backs up first, then `DatabaseReset` empties every table
+of the EF model, both in one unit of work holding the writes' lock, but `users`, `user_access_rights` and `user_sessions`, which keep the administrator
+who asked and their sign-in. A new table is emptied with no change there; a new seed row (`HasData`) must be put back
+there as the Warehouse is (`LocationConfiguration.Warehouse`), since the compiled model carries no seed data. A required
+link from a kept table to an emptied one stops the reset. `MasterResetTests` fills the tables and checks every one.
+
 **Find** (`IQuickFindQueries`, over `IFindReads`) reads every item, supplier and numbered form the user may view, each
 with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
 Presentation (`FormPrintouts`, one per form, from the form as it shows; `GridPrints` for a report's grid as it's shown)

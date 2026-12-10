@@ -124,6 +124,28 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
+    public async Task A_master_reset_backs_up_first_keeps_the_administrator_signed_in_and_ends_everyone_elses_sign_in()
+    {
+        await SeedUserAsync("admin", isAdministrator: true);
+        await SeedUserAsync("ben");
+        using var office = NewPc();
+        using var line = NewPc();
+        await On<ISignIn>(office).SignInAsync(new SignInRequest("admin", TestPassword, "OFFICE"), Cancellation);
+        await On<ISignIn>(line).SignInAsync(new SignInRequest("ben", TestPassword, "LINE"), Cancellation);
+        var reset = On<IMasterReset>(office);
+
+        var wrong = () => reset.ResetAsync(new MasterResetRequest("not it at all", "RESET"), Cancellation);
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Your password isn't right.");
+        var file = await reset.ResetAsync(new MasterResetRequest(TestPassword, "RESET"), Cancellation);
+        var bensReading = () => On<IMyAccount>(line).GetAsync(Cancellation);
+
+        file.Should().EndWith("before-reset.backup");
+        (await On<IServerSettings>(office).ListBackupsAsync(Cancellation)).Select(b => b.Name).Should().Contain(file);
+        (await On<IServerSettings>(office).ListSessionsAsync(Cancellation)).Should().ContainSingle(s => s.IsYours, "this window stays signed in");
+        await bensReading.Should().ThrowAsync<NotSignedInException>();
+    }
+
+    [Test]
     public async Task The_server_settings_go_and_come_back()
     {
         await SeedUserAsync("admin", isAdministrator: true);

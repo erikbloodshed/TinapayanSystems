@@ -55,6 +55,7 @@ public static class ClientRegistration
         services.AddSingleton<IMyAccount, MyAccountClient>();
         services.AddSingleton<IUserEditor, UserEditorClient>();
         services.AddSingleton<IServerSettings, ServerSettingsClient>();
+        services.AddSingleton<IMasterReset, MasterResetClient>();
         services.AddSingleton<IUnitOfMeasureEditor, UnitOfMeasureEditorClient>();
         services.AddSingleton<ICategoryEditor, CategoryEditorClient>();
         services.AddSingleton<ILocationEditor, LocationEditorClient>();

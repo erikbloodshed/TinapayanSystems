@@ -177,6 +177,13 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
   a window locks itself (0 for never). Click **Save**.
 - **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
   the office PC.
+- **Master Reset**: puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
+  goes, with every unit, category, location, department and other user, and every setting goes back to its default
+  (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is
+  signed out and can't sign in again until you add them. Type **RESET** in capitals and your password, then click
+  **Reset Everything**. MMS Server backs the data up first (a `before-reset` backup in **Backups**) and resets nothing
+  if it can't. If the reset was a mistake, that backup brings everything back: on the office PC, with MMS Server
+  stopped and its database dropped, `scripts\Setup-Database.ps1 -Backup <the backup>` restores it.
 
 ## 4. Items
 

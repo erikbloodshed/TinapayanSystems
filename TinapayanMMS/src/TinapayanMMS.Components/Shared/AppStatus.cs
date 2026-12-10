@@ -32,7 +32,7 @@ public sealed class AppStatus
     /// </summary>
     public bool CopyFolderReminderClosed { get; private set; }
 
-    /// <summary>Raised on whichever thread finished a restore. The window's page reloads, and its notices say what was restored.</summary>
+    /// <summary>Raised on whichever thread finished a restore or a master reset. The window's page reloads, and its notices say what was done.</summary>
     public event Action? Restored;
 
     /// <summary>Raised when a warning appears or goes, on whichever thread changed it: the window shows the banner again.</summary>

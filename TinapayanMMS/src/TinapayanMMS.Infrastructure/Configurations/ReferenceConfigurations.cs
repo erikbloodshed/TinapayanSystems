@@ -28,13 +28,17 @@ public sealed class ItemCategoryConfiguration : IEntityTypeConfiguration<ItemCat
 
 public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
 {
+    /// <summary>The location a new database starts with, as its migration seeds it and a master reset puts it back.</summary>
+    public static Location Warehouse() =>
+        new() { Id = Location.WarehouseId, Name = "Warehouse", Address = string.Empty, IsActive = true, IsDefault = true };
+
     public void Configure(EntityTypeBuilder<Location> builder)
     {
         builder.Property(l => l.Name).HasMaxLength(Location.NameMaxLength);
         builder.HasIndex(l => l.Name).IsUnique();
         builder.Property(l => l.Address).HasMaxLength(Location.AddressMaxLength);
         builder.HasMany(l => l.Sublocations).WithOne().HasForeignKey(s => s.LocationId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasData(new Location { Id = Location.WarehouseId, Name = "Warehouse", Address = string.Empty, IsActive = true, IsDefault = true });
+        builder.HasData(Warehouse());
     }
 }
 

@@ -3,7 +3,7 @@ using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Settings → Server (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups.</summary>
+/// <summary>Settings → Server (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups, the master reset.</summary>
 internal static class ServerEndpoints
 {
     public static IEndpointRouteBuilder MapServerSettings(this IEndpointRouteBuilder endpoints)
@@ -23,6 +23,7 @@ internal static class ServerEndpoints
         });
         server.MapGet("/backups", (IServerSettings settings, CancellationToken ct) => settings.ListBackupsAsync(ct));
         server.MapPost("/backups", async (IServerSettings settings, CancellationToken ct) => new TextResult(await settings.BackUpNowAsync(ct)));
+        server.MapPost("/reset", async (MasterResetRequest request, IMasterReset reset, CancellationToken ct) => new TextResult(await reset.ResetAsync(request, ct)));
         return endpoints;
     }
 }

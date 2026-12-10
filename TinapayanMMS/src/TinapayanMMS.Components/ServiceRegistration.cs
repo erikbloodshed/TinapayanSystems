@@ -47,6 +47,7 @@ public static class ServiceRegistration
         services.AddScoped<MyAccountState>();
         services.AddScoped<UsersState>();
         services.AddScoped<ServerState>();
+        services.AddScoped<ResetAnnouncer>();
         services.AddScoped<UnitsOfMeasureState>();
         services.AddScoped<CategoriesState>();
         services.AddScoped<LocationsState>();

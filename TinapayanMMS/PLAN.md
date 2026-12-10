@@ -97,10 +97,11 @@ and last changed them and when.
   (ADR 0027), remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
   and factor, the item's purchasing unit when blank), their last price per pack, lead time.
-- **`Location`** ("Warehouse" seeded, as the default) with its address, and **`Sublocation`** (suggestions per location;
-  one typed on a line is added). Exactly one location is the shop's default, and active. A location that holds stock
-  can't be taken out of use; one nothing refers to can be deleted. A new form starts at the user's own default location
-  (My Account), else the shop's (inFlow's personal default ahead of the system's).
+- **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
+  **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the shop's
+  default, and active. A location that holds stock can't be taken out of use; one nothing refers to can be deleted. A
+  new form starts at the user's own default location (My Account), else the shop's (inFlow's personal default ahead of
+  the system's).
 - **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
   can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),

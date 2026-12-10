@@ -2,7 +2,8 @@
 @inherits ScreenBase<ServerState>
 
 @* Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where, how long a sign-in lasts and
-   when an idle window locks, the server certificate's fingerprint, and the server's backups. *@
+   when an idle window locks, the server certificate's fingerprint, the server's backups, and the master reset (docs/adr/0028).
+   The reset's boxes are drawn afresh after each try, the password cleared. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Certificate</h2>
@@ -73,10 +74,58 @@
             </tbody>
         </table>
     </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Master Reset</h2>
+        <p class="caption">Puts MMS back as it was the day it was installed: every item, supplier, purchase order, receipt, requisition, release, return, count, stock level and lot goes, with every unit, category, location, department and other user, and every setting goes back to its default. Your own account stays, and this window stays signed in; every other is signed out. MMS Server backs the database up first, as Backups lists, and resets nothing if it can't.</p>
+        <div @key="_attempt">
+            <FormRow Label="Type RESET" For="reset-word">
+                <TextField ID="reset-word" Value="@State!.ResetWord" ValueChanged="v => Typed(() => State!.ResetWord = v)" CssClass="field-narrow" />
+            </FormRow>
+            <FormRow Label="Your Password" For="reset-password">
+                <TextField ID="reset-password" Password="true" Value="@State!.ResetPassword" ValueChanged="v => Typed(() => State!.ResetPassword = v)"
+                           OnEnter="ResetAsync" CssClass="field-narrow" />
+            </FormRow>
+        </div>
+        <div class="button-row form-extra">
+            <ActionButton Label="Reset Everything" Icon="AppIcon.Warning" OnClick="ResetAsync" Disabled="_busy" />
+        </div>
+    </section>
 </div>
 
 @code {
+    private bool _busy;
+    private int _attempt;
+
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    // Enter in the password box comes here too: a reset under way isn't asked for again.
+    private async Task ResetAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await State!.ResetCommand.ExecuteAsync();
+        }
+        finally
+        {
+            _busy = false;
+            _attempt++;
+        }
+    }
+
+    private void Typed(Action set)
+    {
+        if (!_busy)
+        {
+            set();
+        }
+    }
 
     protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.ServerSettings, ChangeArea.Users];
 }

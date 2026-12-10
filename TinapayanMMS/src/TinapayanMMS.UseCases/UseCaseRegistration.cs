@@ -30,6 +30,7 @@ public static class UseCaseRegistration
         services.AddScoped<IMyAccount, MyAccount>();
         services.AddScoped<IUserEditor, UserEditor>();
         services.AddScoped<IServerSettings, ServerSettings>();
+        services.AddScoped<IMasterReset, MasterReset>();
         services.AddScoped<IUnitOfMeasureEditor, UnitOfMeasureEditor>();
         services.AddScoped<ICategoryEditor, CategoryEditor>();
         services.AddScoped<ILocationEditor, LocationEditor>();

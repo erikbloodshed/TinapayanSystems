@@ -37,6 +37,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08 |
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10 |
+| [0028](0028-master-reset.md) | A master reset: everything back as on the day MMS was installed, but the administrator who asks | Accepted 2026-12-10 |
 
 ## Writing one
 

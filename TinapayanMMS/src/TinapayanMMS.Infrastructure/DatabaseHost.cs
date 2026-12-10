@@ -38,6 +38,7 @@ public static class DatabaseHost
         services.AddSingleton<ISupplierRepository, SupplierRepository>();
         services.AddSingleton<IItemRepository, ItemRepository>();
         services.AddSingleton<IRmsSettingsRepository, RmsSettingsRepository>();
+        services.AddSingleton<IDatabaseReset, DatabaseReset>();
         services.AddSingleton<IStockPoster, StockPoster>();
         services.AddSingleton<IStockReads, StockReads>();
         services.AddSingleton<IReportReads, ReportReads>();

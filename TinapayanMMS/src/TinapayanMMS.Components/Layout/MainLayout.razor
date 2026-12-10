@@ -13,6 +13,7 @@
 @inject IServerLink Server
 @inject PrintPreviews Previews
 @inject SignInState SignIn
+@inject ResetAnnouncer Resets
 
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
@@ -89,6 +90,7 @@
         Lock.Changed += OnLockChanged;
         Server.SessionEnded += OnSessionEnded;
         SignIn.SwitchedUser += OnSwitchedUser;
+        Resets.Announced += OnReset;
 
         // No move to another address while locked: Back, Forward, a mouse's back button, a link.
         _navigationGuard = Navigation.RegisterLocationChangingHandler(context =>
@@ -162,8 +164,11 @@
     // Another user signed in over the locked window: every screen is built afresh for them.
     private void OnSwitchedUser() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
 
-    // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
+    // A restore or a master reset replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
     // first screen: Settings was open over another one, whose address may name a record the restored data doesn't have.
+    // A master reset (docs/adr/0028) is told as a restore is: the page loads afresh and its notice says what was done.
+    private void OnReset(string message) => Status.AnnounceRestore(message);
+
     private void OnRestored() => InvokeAsync(() => Navigation.NavigateTo("", forceLoad: true)).Forget(Logger);
 
     public async ValueTask DisposeAsync()
@@ -177,6 +182,7 @@
         Lock.Changed -= OnLockChanged;
         Server.SessionEnded -= OnSessionEnded;
         SignIn.SwitchedUser -= OnSwitchedUser;
+        Resets.Announced -= OnReset;
         _navigationGuard?.Dispose();
         await _activity.StopAsync();
         _self?.Dispose();
