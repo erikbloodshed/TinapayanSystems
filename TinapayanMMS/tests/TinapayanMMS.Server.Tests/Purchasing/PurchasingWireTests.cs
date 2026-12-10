@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
@@ -76,8 +77,21 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var declined = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(otherId, declined.UpdatedAt, "Fine"), Cancellation);
         var third = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(otherDraft with { Id = 0 }, null), Cancellation);
-        await On<IPurchaseOrderEditor>(buyer).DeleteAsync(third, Cancellation);
+        await On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(third, (await On<IPurchaseOrderQueries>(buyer).GetAsync(third, Cancellation)).UpdatedAt), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().HaveCount(2);
+
+        // A numbered order is an administrator's to delete, and only while nothing has come against it.
+        await SeedUserAsync("admin", isAdministrator: true);
+        using var admin = NewPc();
+        await On<ISignIn>(admin).SignInAsync(new SignInRequest("admin", TestPassword, "SERVER"), Cancellation);
+        var cancelledAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation)).UpdatedAt;
+        var buyers = () => On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
+        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
+        var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
+        var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
+        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("RR-2026-0001 came against PO-2026-0001, so it's kept.", "closed short, there's nothing more to do with it");
+        await On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
+        (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0001");
     }
 
     [Test]

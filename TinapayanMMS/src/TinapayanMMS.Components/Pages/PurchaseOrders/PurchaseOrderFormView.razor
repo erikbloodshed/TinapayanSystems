@@ -26,7 +26,10 @@
                 @if (State!.CanEditLines)
                 {
                     <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
+                }
+                @if (State!.CanEditLines || State!.IsAdministrator)
+                {
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: a draft never submitted; an administrator can also delete an order nothing has come against (asks first)." />
                 }
                 @if (State!.CanDecide)
                 {

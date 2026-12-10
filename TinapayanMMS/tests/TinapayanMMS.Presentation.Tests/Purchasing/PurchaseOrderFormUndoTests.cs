@@ -199,7 +199,7 @@ public class PurchaseOrderFormUndoTests
 
         public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<int>>([]);
 

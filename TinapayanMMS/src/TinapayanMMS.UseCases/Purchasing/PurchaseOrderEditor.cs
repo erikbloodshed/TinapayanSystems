@@ -45,8 +45,12 @@ public interface IPurchaseOrderEditor
     /// <summary>Cancels an order nothing has come against.</summary>
     Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a draft never submitted.</summary>
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
+    /// <summary>
+    /// Deletes a draft never submitted, or, an administrator's alone, a numbered order at any step that no receipt has
+    /// been posted against, with the lines typed on its Receive tab. Its number isn't used again. Refused when it's been
+    /// saved since <see cref="PurchaseOrderStep.OpenedSavedAt"/>: a buyer may have placed it meanwhile.
+    /// </summary>
+    Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
     /// <summary>Make Purchase Orders: a draft per supplier with its lines; their ids.</summary>
     Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken);
@@ -222,20 +226,26 @@ internal sealed class PurchaseOrderEditor(
             }
         }, cancellationToken: cancellationToken);
 
-    public Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
-        StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", order =>
+    public async Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<int> dropped = [];
+        await StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", async order =>
         {
             order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
             order.Status = PurchaseOrderStatus.ClosedShort;
-            return DropReceiveDraftAsync(order.Id, cancellationToken);
+            dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
         }, cancellationToken: cancellationToken);
+        PublishDropped(dropped);
+    }
 
-    public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
-        StepAsync(
+    public async Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<int> dropped = [];
+        await StepAsync(
             step,
             [.. Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanCancel)],
             "raised and nothing come against it",
-            order =>
+            async order =>
             {
                 if (order.Lines.Any(l => l.ReceivedStandardQuantity > 0m))
                 {
@@ -244,27 +254,68 @@ internal sealed class PurchaseOrderEditor(
 
                 order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
                 order.Status = PurchaseOrderStatus.Cancelled;
-                return DropReceiveDraftAsync(order.Id, cancellationToken);
+                dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
             },
             cancellationToken: cancellationToken);
+        PublishDropped(dropped);
+    }
 
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    // The draft receipts an order's step let go of, gone from Receiving's lists too.
+    private void PublishDropped(IReadOnlyList<int> receiptIds)
     {
+        foreach (var receiptId in receiptIds)
+        {
+            changes.Published(ChangeArea.Receiving, receiptId);
+        }
+    }
+
+    public async Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
+    {
+        var id = step.Id;
         AccessRules.EnsureCanEdit(current.User, AccessArea.PurchaseOrders);
-        await unitOfWork.RunAsync(
+        var drafts = await unitOfWork.RunAsync(
             async () =>
             {
+                // Locked first, as receiving on it is: a Receive posting on another PC ends before this looks, or finds it gone.
+                await orders.LockAsync(id, cancellationToken);
                 var stored = await orders.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
+                SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft order", stored.UpdatedAt, step.OpenedSavedAt);
                 if (stored.Number is not null)
                 {
-                    throw new BusinessRuleException($"{stored.Number} has been submitted, so it's kept: cancel it instead.");
+                    EnsureCanDeleteNumbered(stored, await receipts.OfOrderAsync(id, cancellationToken));
                 }
 
+                // The Receive tab's draft points at the order's lines: it goes first. A return needs something received,
+                // so an order that can go has no return draft.
+                var dropped = await DropReceiveDraftAsync(id, cancellationToken);
                 await orders.DeleteAsync(id, cancellationToken);
-                return true;
+                return dropped;
             },
             cancellationToken);
         changes.Published(ChangeArea.PurchaseOrders, id);
+        PublishDropped(drafts);
+    }
+
+    // A numbered order goes only at an administrator's hand, and only while no receipt has been posted against it: a
+    // posted form never changes (docs/adr/0024), and the order it names stays with it (docs/adr/0027).
+    private void EnsureCanDeleteNumbered(PurchaseOrder order, IReadOnlyList<Receipt> receiptsOfOrder)
+    {
+        if (!current.User.IsAdministrator)
+        {
+            throw new BusinessRuleException($"{order.Number} has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
+        }
+
+        if (receiptsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).Select(r => r.Number).ToList() is { Count: > 0 } posted)
+        {
+            // What can still be done with it instead: Cancel only while nothing was accepted, and nothing once it's closed.
+            var instead = order.Status switch
+            {
+                PurchaseOrderStatus.Placed when order.Lines.All(l => l.ReceivedStandardQuantity == 0m) => ": close it short or cancel it instead",
+                PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => ": close it short instead",
+                _ => string.Empty,
+            };
+            throw new BusinessRuleException($"{string.Join(" and ", posted)} came against {order.Number}, so it's kept{instead}.");
+        }
     }
 
     public async Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken)
@@ -412,12 +463,16 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // An order that won't take goods any more lets go of its Receive tab's draft.
-    private async Task DropReceiveDraftAsync(int orderId, CancellationToken cancellationToken)
+    // The ids of the order's draft receipts, each deleted.
+    private async Task<IReadOnlyList<int>> DropReceiveDraftAsync(int orderId, CancellationToken cancellationToken)
     {
-        foreach (var draft in (await receipts.OfOrderAsync(orderId, cancellationToken)).Where(r => r.Status == ReceiptStatus.Draft))
+        var drafts = (await receipts.OfOrderAsync(orderId, cancellationToken)).Where(r => r.Status == ReceiptStatus.Draft).Select(r => r.Id).ToList();
+        foreach (var draft in drafts)
         {
-            await receipts.DeleteAsync(draft.Id, cancellationToken);
+            await receipts.DeleteAsync(draft, cancellationToken);
         }
+
+        return drafts;
     }
 
     // A location to receive into is an active one, or the one the order already names.

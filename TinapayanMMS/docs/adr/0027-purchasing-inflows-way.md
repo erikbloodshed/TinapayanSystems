@@ -49,6 +49,23 @@ side: stock leaves the warehouse only by releases to the departments.
   Settings → Stores row reads 0% VAT until it's set.
 - The app and MMS Server must be the same version: the order's records change on the wire.
 
+## Amended 2026-12-10: an administrator deletes an order nothing has come against
+
+The owner: "Approve purchase order can be deleted by the administrator account". Asked how far that goes, they chose
+any order not yet received. A numbered order used to be kept whatever happened to it, so it could only be cancelled.
+Now an **administrator** can delete one at any step (Submitted, Declined, Approved, Placed, Closed Short, Cancelled)
+while **no receipt has been posted against it**. A posted receipt keeps it, even one whose lines were all rejected:
+a posted form never changes (ADR 0024), and the order it names stays with it. A return needs something received, so an
+order that can go has no return.
+- **The Receive tab's draft goes with it**, first, since its lines point at the order's.
+- **The order's row is locked first**, as receiving on it does, so a Receive posting on another PC finishes before the
+  check or finds the order gone. Delete sends the order as it was opened (a step, `POST /purchase-orders/delete`), and
+  one saved since is refused, as every other step is: a buyer may have placed it meanwhile.
+- **The refusal says what's left to do**: close it short or cancel it while it's placed and nothing was accepted, close
+  it short once something was, nothing once it's closed.
+- **Its number isn't used again**: the series keeps counting, and the list shows the gap.
+- Everyone else still deletes only a draft never submitted.
+
 ## Rejected
 
 - **Receiving on Receiving, started from the order.** Two forms for one purchase, the one the owner asked to change.

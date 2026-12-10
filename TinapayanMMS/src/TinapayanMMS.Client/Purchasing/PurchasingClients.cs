@@ -40,8 +40,7 @@ public sealed class PurchaseOrderEditorClient(ServerConnection server) : IPurcha
 
     public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("cancel", step, cancellationToken);
 
-    public Task DeleteAsync(int id, CancellationToken cancellationToken) =>
-        server.DeleteAsync(FormattableString.Invariant($"/api/v1/purchase-orders/{id}"), cancellationToken);
+    public Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("delete", step, cancellationToken);
 
     public Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken) =>
         server.PostAsync("/api/v1/purchase-orders/make", request, PurchasingWireJson.Default.MakeOrdersRequest, PurchasingWireJson.Default.IReadOnlyListInt32, cancellationToken);

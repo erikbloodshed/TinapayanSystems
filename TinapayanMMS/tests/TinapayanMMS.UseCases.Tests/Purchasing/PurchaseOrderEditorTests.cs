@@ -5,6 +5,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
@@ -291,7 +292,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (declined.Status, declined.Reason).Should().Be((PurchaseOrderStatus.Declined, "Too many"));
         (again.Number, again.Status, again.Lines.Single().StandardQuantity).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted, 50m));
         (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Status.Should().Be(PurchaseOrderStatus.Cancelled);
-        var deleting = () => UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(id, Cancellation);
+        var deleting = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id)), Cancellation);
         await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 has been submitted, so it's kept*");
     }
 
@@ -364,6 +365,49 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         (await stock.GetAsync(placed.Id, Cancellation)).Returnable.Single().Left.Should().Be(40m);
+    }
+
+    [Test]
+    public async Task An_administrator_deletes_a_numbered_order_at_any_step_while_no_receipt_has_been_posted_against_it()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var manager = w.Manager;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        var editor = UseCase<IPurchaseOrderEditor>(admin);
+        var approved = await SubmittedAsync(w);
+        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
+        var placed = await PlacedAsync(w);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        await stock.SaveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 1m), placed.UpdatedAt), Cancellation);
+        var draftId = (await stock.GetAsync(placed.Id, Cancellation)).ReceiveDraft!.Id;
+        var cancelled = await SubmittedAsync(w);
+        await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(cancelled, await SavedAtAsync(buyer, cancelled), "Bought elsewhere"), Cancellation);
+        var rejected = await PlacedAsync(w);
+        var allRejected = Receipt(w, null, rejected.Lines.Single().Id, 1m) is var receipt
+            ? receipt with { Lines = [receipt.Lines.Single() with { IsRejected = true, RejectReason = "Wet" }] }
+            : null;
+        (await stock.ReceiveAsync(new PurchaseOrderStockRequest(rejected.Id, allRejected, rejected.UpdatedAt), Cancellation)).Should().Be("RR-2026-0001");
+
+        var buyers = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
+        await buyers.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("PO-2026-0001 has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
+        var stale = async () => await editor.DeleteAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt), Cancellation);
+        await stale.Should().ThrowAsync<BusinessRuleException>("its Receive tab was saved since it was opened");
+        await editor.DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
+        await editor.DeleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        await editor.DeleteAsync(new PurchaseOrderStep(cancelled, await SavedAtAsync(buyer, cancelled)), Cancellation);
+        var received = async () => await editor.DeleteAsync(new PurchaseOrderStep(rejected.Id, await SavedAtAsync(buyer, rejected.Id)), Cancellation);
+
+        await received.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("RR-2026-0001 came against PO-2026-0004, so it's kept: close it short or cancel it instead.", "a posted receipt never changes, rejected or not");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0004");
+        await using (var db = CreateDbContext())
+        {
+            (await db.Receipts.Select(r => r.Number).ToListAsync(Cancellation)).Should().Equal(["RR-2026-0001"], "the Receive tab's draft went with its order");
+        }
+
+        admin.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.PurchaseOrders, placed.Id), (ChangeArea.Receiving, draftId)]);
     }
 
     private static SupplierReturnDetail OnOrder(int orderId, ReturnableLot lot, decimal quantity, string? reason = "Wet sacks") => new(

@@ -59,6 +59,27 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         (buyerView.Form.Status, buyerView.Form.CanConfirmPrices).Should().Be((PurchaseOrderStatus.Approved, true));
         buyerView.List.Tree.Folder(PurchaseOrdersState.ApprovedFolder).Children.Should().ContainSingle();
+        buyerView.Form.DeleteCommand.CanExecute().Should().BeFalse("only an administrator deletes a numbered order");
+
+        var adminUser = await SeedUserAsync("admin", isAdministrator: true);
+        using var admin = UseCasesAs(adminUser);
+        using var adminView = await ViewAsync(admin, Signed(adminUser));
+        adminView.OpenRecord(form.EditingId);
+        await Settle.UntilAsync(adminView.Form!, () => adminView.Form!.AreDetailsReady && adminView.Form.EditingId == form.EditingId);
+        string? asked = null;
+        using var _ = adminView.ConfirmDelete.RegisterHandler(question =>
+        {
+            asked = question.Input;
+            question.SetOutput(true);
+        });
+        var adminForm = adminView.Form!;
+        adminForm.DeleteCommand.CanExecute().Should().BeTrue("nothing has come against it");
+        await adminForm.DeleteCommand.ExecuteAsync();
+        adminForm.ErrorMessage.Should().BeNull();
+
+        asked.Should().Be("Delete PO-2026-0001? It goes for good, with any lines typed on its Receive tab, and its number isn't used again. This can't be undone.");
+        adminView.List.VisibleEntries.Should().BeEmpty("the order is gone, and its folder with it");
+        adminView.ErrorMessage.Should().BeNull();
     });
 
     [Test]
@@ -146,6 +167,15 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come: if it won't, Close Short the order.");
         (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
+        var adminUser = await SeedUserAsync("admin", isAdministrator: true);
+        using (var admin = UseCasesAs(adminUser))
+        using (var adminView = await ViewAsync(admin, Signed(adminUser)))
+        {
+            adminView.OpenRecord(form.EditingId);
+            await Settle.UntilAsync(adminView.Form!, () => adminView.Form!.AreDetailsReady && adminView.Form.Received.Count > 0);
+            adminView.Form!.DeleteCommand.CanExecute().Should().BeFalse("goods have come against it, so even an administrator keeps it");
+        }
+
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(view, () => view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Count == 1);
         ((FormLeafNode)view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Single()).Entry.Caption.Should().EndWith("Mills Co · 75% received");

@@ -304,8 +304,9 @@ Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "Â
   - **Amount**: the quantity times the price, less the discount.
 
   The figures above the lines add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
-  **VAT** at Settings â†’ Stores' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft; **Delete**
-  deletes a draft never submitted. **Copy** starts a new draft with the order's supplier, place and lines, dated today.
+  **VAT** at Settings â†’ Stores' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft;
+  **Delete** deletes a draft never submitted (an administrator can delete more: see below). **Copy** starts a new
+  draft with the order's supplier, place and lines, dated today.
 - **Submit** asks for its approval and numbers it (PO-2026-0001). Someone with the right to approve purchase orders, other
   than you, then **Approves** it or **Declines** it, saying why. A declined order is changed and submitted again.
 - **An approved order**: confirm its prices and discounts with the supplier, typing any that changed. A line whose price
@@ -335,6 +336,9 @@ Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "Â
     A return doesn't make the order still to come again: for a replacement, copy the order or receive it with no order.
 - **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against. Either
   lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
+- **An administrator can Delete any order nothing has come against**, at any step, approved, placed or cancelled
+  included, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
+  it, even if all of it was rejected, it's kept: close it short or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
 haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last

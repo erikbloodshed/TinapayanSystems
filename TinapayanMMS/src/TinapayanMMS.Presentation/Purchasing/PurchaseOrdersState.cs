@@ -173,8 +173,17 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         return true;
     }
 
+    // A numbered order is an administrator's to delete (docs/adr/0027): the question names it, and what goes with it.
     internal Task DeleteAsync(int id, PurchaseOrderForm? asker) =>
-        DeleteRecordAsync(id, asker, "Delete this draft purchase order? This can't be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(
+            id,
+            asker,
+            asker is { EditingId: var editing, Number: { } number } && editing == id
+                ? $"Delete {number}? It goes for good, with any lines typed on its Receive tab, and its number isn't used again. This can't be undone."
+                : "Delete this draft purchase order? This can't be undone.",
+            () => _editor.DeleteAsync(
+                asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new PurchaseOrderStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(o => o.Id == id)?.UpdatedAt)),
+                CancellationToken.None));
 
     private PurchaseOrderFormSnapshot? _copying;
 

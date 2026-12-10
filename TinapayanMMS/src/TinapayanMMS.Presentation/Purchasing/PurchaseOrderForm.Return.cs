@@ -29,6 +29,18 @@ public sealed partial class PurchaseOrderForm
     // The tabs as last read, to tell what's been typed on each since.
     private PurchaseOrderStock? _savedStock;
 
+    // Whether an administrator may delete it (docs/adr/0027): nothing came against it. Before it's placed nothing can
+    // have; once it has been, its receipts are read with it (LoadDetails) and none shows on its Receive tab.
+    private bool NothingHasCome =>
+        AreDetailsReady && _saved is { } saved && saved.Lines.All(l => l.ReceivedStandardQuantity == 0m)
+        && (!PurchaseOrderRules.HasBeenPlaced(saved.Status) || _savedStock is { Received.Count: 0 });
+
+    /// <summary>Whether the signed-in user is an administrator, who sees Delete at every step (docs/adr/0027).</summary>
+    public bool IsAdministrator => _user.IsAdministrator;
+
+    /// <summary>What a Delete sends: the order as this form opened it, so one saved since is refused.</summary>
+    internal PurchaseOrderStep DeleteStep => new(EditingId, SavedVersionToSend);
+
     public ScreenCommand ReturnCommand { get; private set; } = null!;
 
     public ScreenCommand RemoveReturnLineCommand { get; private set; } = null!;

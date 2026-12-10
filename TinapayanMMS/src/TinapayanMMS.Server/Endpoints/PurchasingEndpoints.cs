@@ -21,11 +21,7 @@ internal static class PurchasingEndpoints
         MapStep(orders, "/place", (editor, step, ct) => editor.PlaceAsync(step, ct));
         MapStep(orders, "/close-short", (editor, step, ct) => editor.CloseShortAsync(step, ct));
         MapStep(orders, "/cancel", (editor, step, ct) => editor.CancelAsync(step, ct));
-        orders.MapDelete("/{id:int}", async (int id, IPurchaseOrderEditor editor, CancellationToken ct) =>
-        {
-            await editor.DeleteAsync(id, ct);
-            return Results.NoContent();
-        });
+        MapStep(orders, "/delete", (editor, step, ct) => editor.DeleteAsync(step, ct));
         orders.MapGet("/{id:int}/stock", (int id, IPurchaseOrderStockEditor editor, CancellationToken ct) => editor.GetAsync(id, ct));
         orders.MapPost("/drafts", async (PurchaseOrderStockRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
         {
