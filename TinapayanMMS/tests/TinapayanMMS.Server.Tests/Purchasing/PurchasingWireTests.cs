@@ -47,6 +47,15 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var approved = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
         var placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        var oneSack = new ReceiptDetail(0, null, ReceiptStatus.Draft, placed.OrderedOn, mills, "DR-1", null, null, null, null,
+            [new ReceiptLineDetail(flour, sack, 1m, string.Empty, null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]);
+        await On<IPurchaseOrderStockEditor>(buyer).SaveReceiveAsync(new PurchaseOrderReceiveRequest(id, oneSack, placed.UpdatedAt), Cancellation);
+        var draftSaved = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).ReceiveDraft!.Lines.Single().UnitPrice.Should().Be(1125m);
+        var number = await On<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderReceiveRequest(id, oneSack, draftSaved.UpdatedAt), Cancellation);
+        number.Should().Be("RR-2026-0001");
+        (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Received.Single().Should().Match<ReceivedOrderLine>(l => l.Number == "RR-2026-0001" && l.Quantity == 1m);
+        placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CloseShortAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(

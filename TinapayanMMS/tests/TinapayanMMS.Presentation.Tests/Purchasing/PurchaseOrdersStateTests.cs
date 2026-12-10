@@ -12,7 +12,6 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -104,7 +103,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Reorder_stock_makes_a_draft_that_opens_and_a_receipt_filled_from_the_placed_order_counts_against_it() => UiThread.RunAsync(async () =>
+    public Task Reorder_stock_makes_a_draft_that_opens_and_once_placed_its_Receive_tab_brings_part_of_it_in() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -126,21 +125,26 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
 
-        using var receiving = new ReceivingState(UseCase<IReceiptQueries>(buyer), UseCase<IReceiptEditor>(buyer), new CurrentUserState(), Clock, Logger);
-        receiving.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
-        await receiving.LoadCommand.ExecuteAsync();
-        await receiving.List.NewFormCommand.ExecuteAsync();
-        var receipt = receiving.Form!;
-        receipt.PurchaseOrder = receipt.OpenOrders.Single();
-        receipt.Supplier!.Name.Should().Be("Mills Co");
-        await receipt.FillFromOrderCommand.ExecuteAsync();
-        receipt.Lines.Single().Should().Match<ReceiptLineRow>(l => l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId != null);
-        receipt.Lines.Single().Quantity = 3m;
-        await receipt.PostCommand.ExecuteAsync();
+        await view.LoadCommand.ExecuteAsync();
+        var form = view.Form;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Placed);
+        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveTabText).Should().Be((true, true, "Receive (0%)"));
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(l =>
+            l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId == form.Lines.Single().LineId && l.Location!.Id == Location.WarehouseId);
+        await form.UndoCommand.ExecuteAsync();
+        form.ReceiveLines.Should().BeEmpty("Auto Fill is a step in the form's undo");
+        await form.RedoCommand.ExecuteAsync();
+        form.ReceiveLines.Single().Quantity = 3m;
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (form.HasUnsavedChanges, form.ReceiveLines.Single().Quantity).Should().Be((false, (decimal?)3m), "the draft is read back as saved");
+        await form.ReceiveCommand.ExecuteAsync();
 
-        receipt.ErrorMessage.Should().BeNull();
-        receipt.OrderNumber.Should().Be("PO-2026-0001");
-        (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Status.Should().Be(PurchaseOrderStatus.PartlyReceived);
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come.");
+        (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
+        form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
     });
 
@@ -148,7 +152,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var current = new CurrentUserState();
         current.Set(user);
-        var view = new PurchaseOrdersState(UseCase<IPurchaseOrderQueries>(services), UseCase<IPurchaseOrderEditor>(services), current, Clock, Logger);
+        var view = new PurchaseOrdersState(
+            UseCase<IPurchaseOrderQueries>(services), UseCase<IPurchaseOrderEditor>(services), UseCase<IPurchaseOrderStockEditor>(services), current, Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();

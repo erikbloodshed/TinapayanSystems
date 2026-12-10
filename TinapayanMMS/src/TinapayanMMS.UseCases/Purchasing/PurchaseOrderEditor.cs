@@ -154,7 +154,7 @@ internal sealed class PurchaseOrderQueries(
 
 /// <inheritdoc cref="IPurchaseOrderEditor"/>
 internal sealed class PurchaseOrderEditor(
-    IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IItemRepository items, ISupplierRepository suppliers, ILocationRepository locations,
+    IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IReceiptRepository receipts, IItemRepository items, ISupplierRepository suppliers, ILocationRepository locations,
     IStoresSettingsRepository settings, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
@@ -227,7 +227,7 @@ internal sealed class PurchaseOrderEditor(
         {
             order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
             order.Status = PurchaseOrderStatus.ClosedShort;
-            return Task.CompletedTask;
+            return DropReceiveDraftAsync(order.Id, cancellationToken);
         }, cancellationToken: cancellationToken);
 
     public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
@@ -244,7 +244,7 @@ internal sealed class PurchaseOrderEditor(
 
                 order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
                 order.Status = PurchaseOrderStatus.Cancelled;
-                return Task.CompletedTask;
+                return DropReceiveDraftAsync(order.Id, cancellationToken);
             },
             cancellationToken: cancellationToken);
 
@@ -331,6 +331,7 @@ internal sealed class PurchaseOrderEditor(
         await unitOfWork.RunAsync(
             async () =>
             {
+                await orders.LockAsync(step.Id, cancellationToken);
                 var order = await orders.FindAsync(step.Id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
                 SavedVersionRules.EnsureNotSavedSince(order.Number ?? "the draft order", order.UpdatedAt, step.OpenedSavedAt);
                 if (!from.Contains(order.Status))
@@ -410,7 +411,15 @@ internal sealed class PurchaseOrderEditor(
         return stored;
     }
 
-    // Where it's received into is one of the shop's locations.
+    // An order that won't take goods any more lets go of its Receive tab's draft.
+    private async Task DropReceiveDraftAsync(int orderId, CancellationToken cancellationToken)
+    {
+        foreach (var draft in (await receipts.OfOrderAsync(orderId, cancellationToken)).Where(r => r.Status == ReceiptStatus.Draft))
+        {
+            await receipts.DeleteAsync(draft.Id, cancellationToken);
+        }
+    }
+
     // A location to receive into is an active one, or the one the order already names.
     private async Task EnsureLocationAsync(int? locationId, int? storedLocationId, CancellationToken cancellationToken)
     {

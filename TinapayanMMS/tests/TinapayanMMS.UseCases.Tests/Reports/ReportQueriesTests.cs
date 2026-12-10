@@ -37,9 +37,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order)), Cancellation);
         await UseCase<IPurchaseOrderEditor>(keeper).PlaceAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order)), Cancellation);
         var placed = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(order, Cancellation);
-        await UseCase<IReceiptEditor>(keeper).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)],
-            order), null), Cancellation);
+        await UseCase<IPurchaseOrderStockEditor>(keeper).ReceiveAsync(new PurchaseOrderReceiveRequest(order, new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [new ReceiptLineDetail(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]),
+            placed.UpdatedAt), Cancellation);
         var lowWhileOnOrder = await UseCase<IReportQueries>(keeper).LowStockAsync(Cancellation);
         await UseCase<IPurchaseOrderEditor>(keeper).CloseShortAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
         var lot = (await UseCase<IStockControlQueries>(keeper).GetChoicesAsync(Cancellation)).Lots.Single().LotId;

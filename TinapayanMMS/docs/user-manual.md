@@ -248,13 +248,13 @@ has them: change them on the item. Seeing suppliers needs the Suppliers right's 
 
 ## 6. Receiving
 
-Click **Receiving** on the bar down the left to record what comes in from a supplier: a receiving report (RR). The reports
-are listed down the left in **Drafts** and **Posted**, newest first; search by number, date or supplier. Click one to open
-it in a tab, or **+** for a new one.
+Click **Receiving** on the bar down the left to record what comes in from a supplier with no purchase order: a receiving
+report (RR). Goods against a purchase order are received on the order's **Receive** tab instead (7. Purchase Orders); the
+reports that made are listed here too, each with a link to its order. The reports are listed down the left in **Drafts**
+and **Posted**, newest first; search by number, date or supplier. Click one to open it in a tab, or **+** for a new one.
 
-- At the top: the day it was **Received**, the **Supplier**, the **Purchase Order** it came against, if any (only the
-  supplier's placed orders show), and their **Reference** (their delivery receipt or invoice number). **Fill from Order**,
-  under the lines, adds a line for each of the order's items still to come; change a quantity to what actually came.
+- At the top: the day it was **Received**, the **Supplier**, and their **Reference** (their delivery receipt or invoice
+  number). A report made on an order shows its **Purchase Order**: click it to open the order.
 - **Lines**, typed straight into the table: type into the last row to add one, Tab from cell to cell.
   - **Item**: pick it, and the line starts in its purchasing unit (a sack), at its default place, its expiry suggested
     from its shelf life.
@@ -268,8 +268,7 @@ it in a tab, or **+** for a new one.
   - **Rejected**, with a **Reason**: a line rejected on arrival doesn't come into stock.
 - **Save** keeps it as a draft: no number, nothing in stock yet. **Delete** deletes a draft.
 - **Post** asks first, then numbers it (RR-2026-0001) and brings its accepted lines into stock, each as a lot. The items'
-  last supplier becomes this one. Against an order, what came counts against it, and the order shows as partly received,
-  or received once everything has come. A posted receipt never changes: a mistake is put right by a return to the
+  last supplier becomes this one. A posted receipt never changes: a mistake is put right by a return to the
   supplier or an adjustment.
 
 **Returns to Supplier** (the arrow above Receiving's list) sends stock back: the day, the supplier and why, then a line
@@ -302,8 +301,21 @@ cancelled). Click one to open it, or **+** for a new one.
   than you, then **Approves** it or **Declines** it, saying why. A declined order is changed and submitted again.
 - **An approved order**: confirm its prices and discounts with the supplier, typing any that changed. A line whose price
   after discount comes to more than the one approved sends the order back for approval; a lower one doesn't. **Place** it once it's ordered: the supplier's catalog takes its prices before discount, and
-  deliveries can be received against it (Receiving).
-- **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against.
+  deliveries can be received on its Receive tab.
+- **Receive** a placed order's goods on its **Receive** tab, under the lines (the tab says how much has come: Receive
+  (40%)). It needs Receiving's Edit right.
+  - **Received** lists what has come, receipt by receipt (click a number to open the RR), rejected lines greyed.
+  - **To Receive**: the day the goods came, the supplier's **Reference**, then a line for each lot that came. **Auto
+    Fill** adds a line for each order line with what's still to come, in its unit, received into the order's place (else
+    the item's), with its expiry from its shelf life; change a quantity to what actually came, type the lot, or add a
+    line yourself and pick its **Order Line**. An item that came in two lots is two lines. Tick **Rejected**, with a
+    reason, for what's sent back at the door: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays placed).
+  - **Save** keeps the lines to receive for later. **Receive** asks first, then posts them as a receiving report
+    (RR-2026-0001): the accepted lines come into stock, each line priced at its order line's price after discount, and
+    the order shows as partly received, or received once everything has come. The tab is then empty for the next
+    delivery. More than is still to come is refused: receive what's over on Receiving, as a delivery with no order.
+- **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against. Either
+  lets go of the lines waiting on its Receive tab.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
 haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last

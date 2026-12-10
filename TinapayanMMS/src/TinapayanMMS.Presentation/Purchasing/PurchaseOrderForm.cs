@@ -24,27 +24,31 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// Each line has its discount and VAT, and the order its Subtotal, Discount, VAT and Total (docs/adr/0027); Copy starts a
 /// new order like it.
 /// </summary>
-public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
+public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
         nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide), nameof(TaxRate), nameof(Totals),
+        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(CanReceive), nameof(ReceiveTabText), nameof(Received),
     ];
 
     private readonly PurchaseOrdersState _view;
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
+    private readonly IPurchaseOrderStockEditor _stock;
     private readonly CurrentUserState _user;
     private readonly BehaviorSubject<PurchaseOrderSummary?> _picks = new(null);
     private PurchaseOrderDetail? _saved;
 
-    internal PurchaseOrderForm(PurchaseOrdersState view, IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, CurrentUserState user, ILogger logger)
+    internal PurchaseOrderForm(
+        PurchaseOrdersState view, IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, IPurchaseOrderStockEditor stock, CurrentUserState user, ILogger logger)
         : base(logger)
     {
         _view = view;
         _queries = queries;
         _editor = editor;
+        _stock = stock;
         _user = user;
         NewLine = () => Watched(new PurchaseOrderLineRow { IsTaxable = IsSupplierTaxed });
         PropertyChanged += (_, e) =>
@@ -64,7 +68,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         };
         LoadLatest(_picks, LoadDetailsAsync);
 
-        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices));
+        InitReceive();
+        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices || CanReceive));
         SubmitCommand = new ScreenCommand(() => RunSafelyAsync(SubmitAsync), () => AreDetailsReady && CanEditLines);
         ApproveCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"Approve {Number}?", () => StepAsync(_editor.ApproveAsync, null, "approved")), () => CanDecide);
@@ -280,7 +285,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     public IEnumerable<ReceivingItemChoice> ItemsFor(PurchaseOrderLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
 
     /// <summary>Goods can have come against it: placed, or since.</summary>
-    public bool ShowsReceived => Status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
+    public bool ShowsReceived => PurchaseOrderRules.HasBeenPlaced(Status);
 
     /// <summary>What's come in against a line, in its own unit: "3 of 4".</summary>
     public string ReceivedTextOf(PurchaseOrderLineRow row) =>
@@ -306,12 +311,19 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
             return;
         }
 
-        var detail = await _queries.GetAsync(order.Id, cancellationToken);
+        var (detail, stock) = await FetchAsync(order.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        LoadIntoForm(detail);
+        LoadIntoForm(detail, stock);
     }
 
-    private void LoadIntoForm(PurchaseOrderDetail detail)
+    // The order, and what's come against it once it's placed.
+    private async Task<(PurchaseOrderDetail Detail, PurchaseOrderStock? Stock)> FetchAsync(int id, CancellationToken cancellationToken)
+    {
+        var detail = await _queries.GetAsync(id, cancellationToken);
+        return (detail, PurchaseOrderRules.HasBeenPlaced(detail.Status) ? await _stock.GetAsync(id, cancellationToken) : null);
+    }
+
+    private void LoadIntoForm(PurchaseOrderDetail detail, PurchaseOrderStock? stock)
     {
         if (detail.Id != EditingId)
         {
@@ -319,11 +331,12 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         }
 
         _saved = detail;
+        _received = stock?.Received ?? [];
         ApplyRestore(() =>
         {
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
-            Show(ToSnapshot(detail), detail.Lines);
+            Show(ToSnapshot(detail) with { Receive = ReceiveSnapshotOf(detail, stock) }, detail.Lines);
         });
         AreDetailsReady = true;
         History.Clear();
@@ -367,7 +380,11 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     {
         StartNew();
         ApplyRestore(() => Show(
-            copy with { EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })] },
+            copy with
+            {
+                EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
+                Receive = null,
+            },
             []));
         History.RefreshDirty();
     }
@@ -406,6 +423,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         }
 
         SelectedLine = null;
+        ShowReceive(s.Receive);
         RaiseTotalsChanged();
     }
 
@@ -497,7 +515,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference);
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
+            CaptureReceive());
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -505,7 +524,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
     }
 
-    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0);
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0 || CanReceive);
 
     protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
 
@@ -519,7 +538,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     {
         if (EditingId != 0)
         {
-            LoadIntoForm(await _queries.GetAsync(EditingId, CancellationToken.None));
+            var (detail, stock) = await FetchAsync(EditingId, CancellationToken.None);
+            LoadIntoForm(detail, stock);
         }
         else
         {
@@ -540,6 +560,12 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     {
         if (!AreDetailsReady)
         {
+            return;
+        }
+
+        if (CanReceive)
+        {
+            await SaveReceiveAsync();
             return;
         }
 
@@ -573,9 +599,9 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     private async Task ShowSavedAsync(int id)
     {
         await LoadCommand.ExecuteAsync();
-        var detail = await _queries.GetAsync(id, CancellationToken.None);
+        var (detail, stock) = await FetchAsync(id, CancellationToken.None);
         SelectedId = id;
-        LoadIntoForm(detail);
+        LoadIntoForm(detail, stock);
     }
 
     internal sealed class Load
@@ -597,6 +623,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
             row.Unit = row.Unit is { } u ? Choices.Units.FirstOrDefault(x => x.Id == u.Id) : null;
         }
 
+        TakeReceiveLoad();
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
         load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
         RaisePropertyChanged(nameof(CanDecide));
@@ -608,7 +635,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     {
         if (load.SavedSince && SelectedId is { } id)
         {
-            LoadIntoForm(await _queries.GetAsync(id, CancellationToken.None));
+            var (detail, stock) = await FetchAsync(id, CancellationToken.None);
+            LoadIntoForm(detail, stock);
         }
 
         OpenRecordAskedFor();

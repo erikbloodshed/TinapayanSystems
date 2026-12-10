@@ -130,8 +130,7 @@ public class ReceiptFormUndoTests
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "sack", "sk")],
             [new LocationDetail(1, "Warehouse", true, [])],
-            [new Choice(1, "Mills Co", true)],
-            []);
+            [new Choice(1, "Mills Co", true)]);
 
         public Task<IReadOnlyList<ReceiptSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ReceiptSummary>>([]);
 

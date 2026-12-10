@@ -99,6 +99,12 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         return rows.ToDictionary(r => r.ItemId, r => r.Quantity);
     }
 
+    public async Task LockAsync(int id, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT id FROM purchase_orders WHERE id = {id} FOR UPDATE", cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

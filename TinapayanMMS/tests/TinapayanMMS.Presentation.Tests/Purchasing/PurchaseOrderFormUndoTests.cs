@@ -124,7 +124,7 @@ public class PurchaseOrderFormUndoTests
         var orders = new InMemoryOrders();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "buyer", "Buyer", false, [new AreaRight(AccessArea.PurchaseOrders, true, true, false)]));
-        var view = new PurchaseOrdersState(orders, orders, user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new PurchaseOrdersState(orders, orders, orders, user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;
@@ -162,7 +162,7 @@ public class PurchaseOrderFormUndoTests
     /// Purchasing's use cases with nothing saved: flour bought in sacks, sugar, two suppliers, one with a price and the other
     /// registered for VAT, two places, sugar's price last ordered at, and VAT at 12%.
     /// </summary>
-    private sealed class InMemoryOrders : IPurchaseOrderQueries, IPurchaseOrderEditor
+    private sealed class InMemoryOrders : IPurchaseOrderQueries, IPurchaseOrderEditor, IPurchaseOrderStockEditor
     {
         private static readonly PurchasingChoices All = new(
             [
@@ -202,5 +202,11 @@ public class PurchaseOrderFormUndoTests
         public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<int>>([]);
+
+        Task<PurchaseOrderStock> IPurchaseOrderStockEditor.GetAsync(int orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task SaveReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<string> ReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) => Task.FromResult("RR-2026-0001");
     }
 }

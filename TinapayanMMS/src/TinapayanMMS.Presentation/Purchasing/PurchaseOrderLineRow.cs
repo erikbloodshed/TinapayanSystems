@@ -1,4 +1,5 @@
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
@@ -100,11 +101,24 @@ public sealed record PurchaseOrderLineSnapshot(
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(
     int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
-    int? LocationId = null, string SupplierReference = "")
+    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null)
     : IFormSnapshot<PurchaseOrderFormSnapshot>
 {
     private static readonly PurchaseOrderLineSnapshot[] NoLines = [];
 
     public bool ShowsSameAs(PurchaseOrderFormSnapshot other) =>
+        this with { Lines = NoLines, Receive = null } == other with { Lines = NoLines, Receive = null } && Lines.SequenceEqual(other.Lines)
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive));
+}
+
+/// <summary>
+/// An order's Receive tab as an undo step holds it (docs/adr/0027): the day the goods came, the supplier's reference, and
+/// the lines to receive, each naming its order line; none while the order isn't placed.
+/// </summary>
+public sealed record PurchaseOrderReceiveSnapshot(DateOnly ReceivedOn, string Reference, IReadOnlyList<ReceiptLineSnapshot> Lines)
+{
+    private static readonly ReceiptLineSnapshot[] NoLines = [];
+
+    public bool ShowsSameAs(PurchaseOrderReceiveSnapshot other) =>
         this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
 }

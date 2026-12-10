@@ -15,6 +15,8 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(PurchaseOrderDetail))]
 [JsonSerializable(typeof(PurchaseOrderSaveRequest))]
 [JsonSerializable(typeof(PurchaseOrderStep))]
+[JsonSerializable(typeof(PurchaseOrderStock))]
+[JsonSerializable(typeof(PurchaseOrderReceiveRequest))]
 [JsonSerializable(typeof(PurchasingChoices))]
 [JsonSerializable(typeof(IReadOnlyList<ReorderLine>))]
 [JsonSerializable(typeof(MakeOrdersRequest))]

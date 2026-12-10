@@ -46,7 +46,8 @@ internal sealed class ReceiptQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Receiving);
         var names = (await suppliers.ListAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
-        return [.. (await receipts.ListAsync(cancellationToken)).Select(r =>
+        // An order's draft is its Receive tab's, not a report of its own until it's posted.
+        return [.. (await receipts.ListAsync(cancellationToken)).Where(r => r.Status == ReceiptStatus.Posted || r.PurchaseOrderId is null).Select(r =>
             new ReceiptSummary(r.Id, r.Number, r.Status, r.ReceivedOn, r.SupplierId, names.GetValueOrDefault(r.SupplierId, "?"), r.Reference, r.UpdatedAt))];
     }
 
@@ -68,21 +69,19 @@ internal sealed class ReceiptQueries(
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
-            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))],
-            [.. (await orders.ListAsync(cancellationToken)).Where(o => PurchaseOrderRules.IsOpen(o.Status)).Select(o => new OpenPurchaseOrder(
-                o.Id, o.Number!, o.SupplierId,
-                [.. o.Lines.OrderBy(l => l.SortOrder).Where(l => PurchaseOrderRules.Remaining(l) > 0m)
-                    .Select(l => new OpenOrderLine(l.Id, l.ItemId, l.UnitId, l.UomFactor, Math.Round(PurchaseOrderRules.Remaining(l) / l.UomFactor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero)))]))]);
+            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))]);
     }
 }
 
 /// <inheritdoc cref="IReceiptEditor"/>
 internal sealed class ReceiptEditor(
-    IUnitOfWork unitOfWork, IReceiptRepository receipts, IItemRepository items, IPurchaseOrderRepository orders, IFormNumberSource numbers, IStockPoster stock,
-    ICurrentUser current, IChangeFeed changes, TimeProvider clock)
+    IUnitOfWork unitOfWork, IReceiptRepository receipts, IItemRepository items, ReceiptPosting posting, ICurrentUser current, IChangeFeed changes)
     : IReceiptEditor
 {
     public const string PostedText = "A posted receipt never changes. Put a mistake right with a return to the supplier or an adjustment.";
+
+    /// <summary>What a receipt against a purchase order is refused here: it's received on the order (docs/adr/0027).</summary>
+    public const string OnTheOrderText = "Goods against a purchase order are received on its Receive tab. Open the order to receive them.";
 
     public async Task<int> SaveAsync(ReceiptSaveRequest request, CancellationToken cancellationToken)
     {
@@ -97,57 +96,16 @@ internal sealed class ReceiptEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Receiving);
-        var (id, itemIds, orderId) = await unitOfWork.RunAsync(
+        var (id, itemIds) = await unitOfWork.RunAsync(
             async () =>
             {
                 var receipt = await PrepareAsync(request, user.Id, cancellationToken);
-                var order = await OpenOrderOfAsync(receipt, cancellationToken);
-                receipt.Number = await numbers.TakeNumberAsync(FormNumbers.Receipts, receipt.ReceivedOn.Year, cancellationToken);
-                receipt.Status = ReceiptStatus.Posted;
-                receipt.PostedByUserId = user.Id;
-                receipt.PostedAt = clock.GetLocalNow().DateTime;
-                await receipts.SaveAsync(receipt, cancellationToken);
-
-                var accepted = receipt.Lines.Where(l => !l.IsRejected).ToList();
-                List<StockPosting> postings = [];
-                foreach (var line in accepted)
-                {
-                    if (line.LotNumber.Length == 0)
-                    {
-                        line.LotNumber = $"{receipt.Number}/{line.SortOrder}";
-                    }
-
-                    line.LotId = await stock.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, receipt.ReceivedOn, receipt.SupplierId, cancellationToken);
-                    postings.Add(new StockPosting(
-                        StockMovementType.Receipt, line.ItemId, line.LotId.Value, line.StandardQuantity, null, new StockPlace(line.LocationId, line.Sublocation),
-                        FormNumbers.Receipts, receipt.Id, receipt.Number));
-                }
-
-                await receipts.SetLineLotsAsync([.. accepted.Select(l => (l.Id, l.LotId!.Value, l.LotNumber))], cancellationToken);
-                await stock.PostAsync(postings, user.Id, cancellationToken);
-                await receipts.SetLastSupplierAsync(accepted.Select(l => l.ItemId), receipt.SupplierId, cancellationToken);
-                if (order is not null)
-                {
-                    // What came in counts against the order's lines; the order is partly received, or received in full.
-                    foreach (var line in accepted.Where(l => l.PurchaseOrderLineId is not null))
-                    {
-                        order.Lines.Single(l => l.Id == line.PurchaseOrderLineId).ReceivedStandardQuantity += line.StandardQuantity;
-                    }
-
-                    order.Status = PurchaseOrderRules.StatusAfterReceiving(order.Lines);
-                    await orders.SaveAsync(order, cancellationToken);
-                }
-
-                return (receipt.Id, accepted.Select(l => l.ItemId).Distinct().ToList(), order?.Id);
+                var itemIds = await posting.PostAsync(receipt, null, user.Id, cancellationToken);
+                return (receipt.Id, itemIds);
             },
             cancellationToken);
         changes.Published(ChangeArea.Receiving, id);
         changes.Published(ChangeArea.Stock, 0);
-        if (orderId is { } placed)
-        {
-            changes.Published(ChangeArea.PurchaseOrders, placed);
-        }
-
         foreach (var itemId in itemIds)
         {
             changes.Published(ChangeArea.Items, itemId);
@@ -168,6 +126,11 @@ internal sealed class ReceiptEditor(
                     throw new BusinessRuleException(PostedText);
                 }
 
+                if (stored.PurchaseOrderId is not null)
+                {
+                    throw new BusinessRuleException(OnTheOrderText);
+                }
+
                 await receipts.DeleteAsync(id, cancellationToken);
                 return true;
             },
@@ -175,42 +138,15 @@ internal sealed class ReceiptEditor(
         changes.Published(ChangeArea.Receiving, id);
     }
 
-    // The placed order the receipt is against, its lines among the order's and its supplier the order's; none for a receipt with none.
-    private async Task<PurchaseOrder?> OpenOrderOfAsync(Receipt receipt, CancellationToken cancellationToken)
-    {
-        if (receipt.PurchaseOrderId is not { } orderId)
-        {
-            if (receipt.Lines.Any(l => l.PurchaseOrderLineId is not null))
-            {
-                throw new BusinessRuleException("A line names a purchase order the receipt isn't against.");
-            }
-
-            return null;
-        }
-
-        var order = await orders.FindAsync(orderId, cancellationToken) ?? throw new BusinessRuleException("That purchase order isn't there any more.");
-        if (!PurchaseOrderRules.IsOpen(order.Status))
-        {
-            throw new BusinessRuleException($"{order.Number} isn't placed, or has come in already: nothing more comes against it.");
-        }
-
-        if (order.SupplierId != receipt.SupplierId)
-        {
-            throw new BusinessRuleException($"{order.Number} is with another supplier.");
-        }
-
-        if (receipt.Lines.Any(l => l.PurchaseOrderLineId is { } lineId && order.Lines.All(o => o.Id != lineId)))
-        {
-            throw new BusinessRuleException($"A line names a line that isn't on {order.Number}.");
-        }
-
-        return order;
-    }
-
     // The receipt as typed, checked against the one saved (a draft, as the form opened it) and saved as a draft.
     private async Task<Receipt> PrepareAsync(ReceiptSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var receipt = ReceiptMapping.Entity(request.Receipt);
+        if (receipt.PurchaseOrderId is not null || receipt.Lines.Any(l => l.PurchaseOrderLineId is not null))
+        {
+            throw new BusinessRuleException(OnTheOrderText);
+        }
+
         receipt.Status = ReceiptStatus.Draft;
         receipt.Number = null;
         receipt.CreatedByUserId = userId;
@@ -222,14 +158,67 @@ internal sealed class ReceiptEditor(
                 throw new BusinessRuleException(PostedText);
             }
 
+            if (stored.PurchaseOrderId is not null)
+            {
+                throw new BusinessRuleException(OnTheOrderText);
+            }
+
             SavedVersionRules.EnsureNotSavedSince(ReceiptMapping.Title(stored), stored.UpdatedAt, request.OpenedSavedAt);
             receipt.CreatedByUserId = stored.CreatedByUserId;
         }
 
         ReceiptRules.Normalize(receipt, await ReceivingItems.OfAsync(items, receipt.Lines.Select(l => l.ItemId), cancellationToken));
-        await OpenOrderOfAsync(receipt, cancellationToken);
         await receipts.SaveAsync(receipt, cancellationToken);
         return receipt;
+    }
+}
+
+/// <summary>
+/// A receipt posted (docs/adr/0024, 0027): numbered, its accepted lines brought into stock each as a lot (one with no lot
+/// number named after the receipt and line), its items' last supplier set; against an order, what came counted against
+/// the order's lines, and the order partly received or received. Receiving's Post and an order's Receive share it.
+/// </summary>
+internal sealed class ReceiptPosting(IReceiptRepository receipts, IPurchaseOrderRepository orders, IFormNumberSource numbers, IStockPoster stock, TimeProvider clock)
+{
+    /// <summary>Posts <paramref name="receipt"/>, saved as a draft; the items that came in.</summary>
+    public async Task<IReadOnlyList<int>> PostAsync(Receipt receipt, PurchaseOrder? order, int userId, CancellationToken cancellationToken)
+    {
+        receipt.Number = await numbers.TakeNumberAsync(FormNumbers.Receipts, receipt.ReceivedOn.Year, cancellationToken);
+        receipt.Status = ReceiptStatus.Posted;
+        receipt.PostedByUserId = userId;
+        receipt.PostedAt = clock.GetLocalNow().DateTime;
+        await receipts.SaveAsync(receipt, cancellationToken);
+
+        var accepted = receipt.Lines.Where(l => !l.IsRejected).ToList();
+        List<StockPosting> postings = [];
+        foreach (var line in accepted)
+        {
+            if (line.LotNumber.Length == 0)
+            {
+                line.LotNumber = $"{receipt.Number}/{line.SortOrder}";
+            }
+
+            line.LotId = await stock.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, receipt.ReceivedOn, receipt.SupplierId, cancellationToken);
+            postings.Add(new StockPosting(
+                StockMovementType.Receipt, line.ItemId, line.LotId.Value, line.StandardQuantity, null, new StockPlace(line.LocationId, line.Sublocation),
+                FormNumbers.Receipts, receipt.Id, receipt.Number));
+        }
+
+        await receipts.SetLineLotsAsync([.. accepted.Select(l => (l.Id, l.LotId!.Value, l.LotNumber))], cancellationToken);
+        await stock.PostAsync(postings, userId, cancellationToken);
+        await receipts.SetLastSupplierAsync(accepted.Select(l => l.ItemId), receipt.SupplierId, cancellationToken);
+        if (order is not null)
+        {
+            foreach (var line in accepted.Where(l => l.PurchaseOrderLineId is not null))
+            {
+                order.Lines.Single(l => l.Id == line.PurchaseOrderLineId).ReceivedStandardQuantity += line.StandardQuantity;
+            }
+
+            order.Status = PurchaseOrderRules.StatusAfterReceiving(order.Lines);
+            await orders.SaveAsync(order, cancellationToken);
+        }
+
+        return [.. accepted.Select(l => l.ItemId).Distinct()];
     }
 }
 
@@ -269,7 +258,7 @@ internal static class ReceiptMapping
     public static ReceiptDetail Detail(Receipt r, string? postedBy) => new(
         r.Id, r.Number, r.Status, r.ReceivedOn, r.SupplierId, r.Reference, r.Remarks, postedBy, r.PostedAt, r.UpdatedAt,
         [.. r.Lines.Select(l => new ReceiptLineDetail(
-            l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason, l.UomFactor, l.StandardQuantity, l.PurchaseOrderLineId))],
+            l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason, l.UomFactor, l.StandardQuantity, l.PurchaseOrderLineId, l.UnitPrice))],
         r.PurchaseOrderId);
 
     public static Receipt Entity(ReceiptDetail d) => new()

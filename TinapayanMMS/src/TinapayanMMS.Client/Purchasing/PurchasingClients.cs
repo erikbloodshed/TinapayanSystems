@@ -50,6 +50,19 @@ public sealed class PurchaseOrderEditorClient(ServerConnection server) : IPurcha
         server.PostAsync($"/api/v1/purchase-orders/{path}", step, PurchasingWireJson.Default.PurchaseOrderStep, cancellationToken);
 }
 
+/// <summary>IPurchaseOrderStockEditor over the wire: an order's Receive tab, <c>/api/v1/purchase-orders</c>.</summary>
+public sealed class PurchaseOrderStockEditorClient(ServerConnection server) : IPurchaseOrderStockEditor
+{
+    public Task<PurchaseOrderStock> GetAsync(int orderId, CancellationToken cancellationToken) =>
+        server.GetAsync(FormattableString.Invariant($"/api/v1/purchase-orders/{orderId}/stock"), PurchasingWireJson.Default.PurchaseOrderStock, cancellationToken);
+
+    public Task SaveReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/purchase-orders/receive-draft", request, PurchasingWireJson.Default.PurchaseOrderReceiveRequest, cancellationToken);
+
+    public async Task<string> ReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) =>
+        (await server.PostAsync("/api/v1/purchase-orders/receive", request, PurchasingWireJson.Default.PurchaseOrderReceiveRequest, PurchasingWireJson.Default.TextResult, cancellationToken)).Text;
+}
+
 /// <summary>IApprovalQueries over the wire: <c>/api/v1/approvals</c>.</summary>
 public sealed class ApprovalQueriesClient(ServerConnection server) : IApprovalQueries
 {

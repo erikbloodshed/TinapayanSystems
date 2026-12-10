@@ -39,11 +39,27 @@ public static class PurchaseOrderRules
         status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed;
 
     /// <summary>The step what has come in leaves a placed order at: received once every line has come in full.</summary>
-    public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines) =>
-        lines.All(l => l.ReceivedStandardQuantity >= l.StandardQuantity) ? PurchaseOrderStatus.Received : PurchaseOrderStatus.PartlyReceived;
+    public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines)
+    {
+        var all = lines.ToList();
+        return all.All(l => l.ReceivedStandardQuantity >= l.StandardQuantity) ? PurchaseOrderStatus.Received
+            : all.All(l => l.ReceivedStandardQuantity == 0m) ? PurchaseOrderStatus.Placed
+            : PurchaseOrderStatus.PartlyReceived;
+    }
 
     /// <summary>What's still to come on a line, in standard units; none once it's come in full.</summary>
-    public static decimal Remaining(PurchaseOrderLine line) => Math.Max(0m, line.StandardQuantity - line.ReceivedStandardQuantity);
+    public static decimal Remaining(PurchaseOrderLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return Remaining(line.StandardQuantity, line.ReceivedStandardQuantity);
+    }
+
+    /// <summary>What's still to come of <paramref name="ordered"/> standard units once <paramref name="received"/> have.</summary>
+    public static decimal Remaining(decimal ordered, decimal received) => Math.Max(0m, ordered - received);
+
+    /// <summary>Whether it has been placed: goods can have come against it.</summary>
+    public static bool HasBeenPlaced(PurchaseOrderStatus status) =>
+        status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
 
     /// <summary>Trims and checks <paramref name="order"/>, its lines in order, as ReceiptRules does a receipt's.</summary>
     public static void Normalize(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items)

@@ -24,15 +24,18 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
+    private readonly IPurchaseOrderStockEditor _stock;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public PurchaseOrdersState(IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, CurrentUserState user, TimeProvider clock, ILogger logger)
+    public PurchaseOrdersState(
+        IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, IPurchaseOrderStockEditor stock, CurrentUserState user, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
         _editor = editor;
+        _stock = stock;
         _user = user;
         _clock = clock;
         _logger = logger;
@@ -64,7 +67,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     protected override Trees.RecordList ViewList => List;
 
-    protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _user, _logger);
+    protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 
     /// <summary>A step in words: "Partly received".</summary>
     public static string StepText(PurchaseOrderStatus status) => status switch

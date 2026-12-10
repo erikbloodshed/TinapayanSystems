@@ -1,0 +1,111 @@
+@* A purchase order's Receive tab (PurchaseOrderFormView, docs/adr/0027): what has come, receipt by receipt, then the
+   goods to receive now, typed straight into as Receiving's lines are, each naming the order's line it brings in. Auto
+   Fill adds a line for each order line with what's still to come; Save keeps them, Receive posts them as an RR. *@
+<div class="tab-card">
+    @if (State.Received.Count > 0)
+    {
+        <h2 class="section-header">Received</h2>
+        <table class="sheet-table received-lines">
+                <thead>
+                    <tr>
+                        <th>Receipt</th>
+                        <th class="col-date">Received</th>
+                        <th>Item</th>
+                        <th class="number-column">Quantity</th>
+                        <th class="col-lot">Lot</th>
+                        <th class="col-date">Expiry</th>
+                        <th>Put Away</th>
+                        <th>Rejected</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in State.Received)
+                    {
+                        var (item, quantity, place) = State.ReceivedTextOf(line);
+                        <tr @key="line.ReceiptLineId" class="@(line.IsRejected ? "muted" : "")">
+                            <td><a href="receiving/@line.ReceiptId">@line.Number</a></td>
+                            <td>@line.ReceivedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td>@item</td>
+                            <td class="number-column">@quantity</td>
+                            <td>@line.LotNumber</td>
+                            <td>@line.ExpiryDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td>@place</td>
+                            <td>@(line.IsRejected ? line.RejectReason ?? "Yes" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+        </table>
+    }
+
+    @if (State.CanReceive)
+    {
+        <h2 class="section-header">To Receive</h2>
+        <div class="header-fields">
+            <label class="form-label" for="po-received-on">Received</label>
+            <DateField ID="po-received-on" Value="State.ReceivedOnValue" ValueChanged="d => State.ReceivedOnValue = d" />
+
+            <label class="form-label" for="po-receive-reference">Reference</label>
+            <TextField ID="po-receive-reference" @bind-Value="State.ReceiveReference" CssClass="field" Tooltip="The supplier's delivery receipt or invoice number" />
+        </div>
+        <div class="table-card-lines receipt-lines">
+            <LineGrid TRow="ReceiptLineRow" Items="State.ReceiveLines" NewItem="State.NewReceiveLine" @bind-SelectedItem="State.SelectedReceiveLine">
+                <Header>
+                    <th data-title="The order's line it brings in.">Order Line</th>
+                    <th class="col-number">Quantity</th>
+                    <th class="col-unit" data-title="One of the item's units: the order line's to start with.">Unit</th>
+                    <th class="col-number" data-title="What the line comes to in the item's standard unit, as stock keeps it.">Standard</th>
+                    <th class="col-lot" data-title="The supplier's lot number. Leave it empty and receiving names the lot after the receipt and line.">Lot</th>
+                    <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
+                    <th class="col-location">Location</th>
+                    <th class="col-sublocation">Sublocation</th>
+                    <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
+                    <th class="col-check" data-title="Rejected on arrival: it doesn't come into stock, and stays to come on the order.">Rejected</th>
+                    <th class="col-reason" data-title="Why it was rejected, for the supplier.">Reason</th>
+                </Header>
+                <Row Context="row">
+                    <td>
+                        <PickField TItem="OrderLineChoice" Items="State.OrderLineChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                   Value="State.OrderLineOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.OrderLineId), static (ReceiptLineRow r, OrderLineChoice? v) => r.OrderLineId = v?.LineId))" />
+                    </td>
+                    <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Quantity), static (ReceiptLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                    <td>
+                        <PickField TItem="UnitOfMeasureDetail" Items="State.ReceiveUnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px"
+                                   Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Unit), static (ReceiptLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                            <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                        </PickField>
+                    </td>
+                    <td class="cell-text muted col-number">@State.ReceiveStandardTextOf(row)</td>
+                    <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.LotNumber), static (ReceiptLineRow r, string v) => r.LotNumber = v))" CssClass="cell-field" /></td>
+                    <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ExpiryDate), static (ReceiptLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true" ReadOnly="@(row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                    <td>
+                        <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                   Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Location), static (ReceiptLineRow r, LocationDetail? v) => r.Location = v))" />
+                    </td>
+                    <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Sublocation), static (ReceiptLineRow r, string v) => r.Sublocation = v))" CssClass="cell-field"
+                                   Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                    <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Temperature), static (ReceiptLineRow r, decimal? v) => r.Temperature = v))" Format="0.#" CssClass="cell-field" /></td>
+                    <td class="col-check"><SfCheckBox Checked="row.IsRejected" CheckedChanged="@(Cells.Of(row, nameof(ReceiptLineRow.IsRejected), static (ReceiptLineRow r, bool v) => r.IsRejected = v))" /></td>
+                    <td><TextField Value="@row.RejectReason" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.RejectReason), static (ReceiptLineRow r, string v) => r.RejectReason = v))" ReadOnly="@(!row.IsRejected)" CssClass="cell-field" /></td>
+                </Row>
+            </LineGrid>
+        </div>
+        <div class="button-row form-extra">
+            <CommandButton Command="State.RemoveReceiveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <CommandButton Command="State.AutoFillCommand" Icon="AppIcon.Download" Label="Auto Fill" Tooltip="A line for each of the order's lines still to come, what's left of it" />
+            <CommandButton Command="State.ReceiveCommand" Icon="AppIcon.Apply" Label="Receive" Primary="true"
+                           Tooltip="Receive: posts these lines as a receiving report and brings the accepted ones into stock. It can't change after." />
+        </div>
+    }
+    else if (State.Received.Count == 0)
+    {
+        <p class="caption">Nothing has come against it yet.</p>
+    }
+</div>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
+}

@@ -22,7 +22,7 @@ public partial class ReceiptLineEntityType
             "TinapayanMMS.Domain.Entities.ReceiptLine",
             typeof(ReceiptLine),
             baseEntityType,
-            propertyCount: 17,
+            propertyCount: 18,
             foreignKeyCount: 6,
             unnamedIndexCount: 6,
             keyCount: 1);
@@ -179,6 +179,17 @@ public partial class ReceiptLineEntityType
             sentinel: 0);
         unitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         unitId.AddAnnotation("Relational:ColumnName", "unit_id");
+
+        var unitPrice = runtimeEntityType.AddProperty(
+            "UnitPrice",
+            typeof(decimal?),
+            propertyInfo: typeof(ReceiptLine).GetProperty("UnitPrice", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ReceiptLine).GetField("<UnitPrice>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        unitPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        unitPrice.AddAnnotation("Relational:ColumnName", "unit_price");
 
         var uomFactor = runtimeEntityType.AddProperty(
             "UomFactor",

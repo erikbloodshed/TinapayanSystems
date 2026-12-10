@@ -1086,3 +1086,13 @@
     font-size: 12px;
     color: var(--muted-foreground);
 }
+
+.header-fields > .form-link {
+    white-space: nowrap;
+}
+
+/* An order's Receive tab: what has come, as wide as the tab, apart from what's to receive. */
+.received-lines {
+    width: 100%;
+    margin-bottom: 16px;
+}

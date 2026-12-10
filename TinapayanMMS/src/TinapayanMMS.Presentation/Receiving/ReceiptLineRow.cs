@@ -79,7 +79,7 @@ public sealed record ReceiptLineSnapshot(
 
 /// <summary>A receipt's form as one undo step holds it: which receipt, its header and its lines in order.</summary>
 public sealed record ReceiptFormSnapshot(
-    int EditingId, DateOnly ReceivedOn, int? SupplierId, string Reference, string Remarks, IReadOnlyList<ReceiptLineSnapshot> Lines, int? PurchaseOrderId = null)
+    int EditingId, DateOnly ReceivedOn, int? SupplierId, string Reference, string Remarks, IReadOnlyList<ReceiptLineSnapshot> Lines)
     : IFormSnapshot<ReceiptFormSnapshot>
 {
     private static readonly ReceiptLineSnapshot[] NoLines = [];

@@ -71,6 +71,7 @@ public static class ClientRegistration
         services.AddSingleton<IStockQueries, StockQueriesClient>();
         services.AddSingleton<IPurchaseOrderQueries, PurchaseOrderQueriesClient>();
         services.AddSingleton<IPurchaseOrderEditor, PurchaseOrderEditorClient>();
+        services.AddSingleton<IPurchaseOrderStockEditor, PurchaseOrderStockEditorClient>();
         services.AddSingleton<IApprovalQueries, ApprovalQueriesClient>();
         services.AddSingleton<ISupplierReturnQueries, SupplierReturnQueriesClient>();
         services.AddSingleton<ISupplierReturnEditor, SupplierReturnEditorClient>();

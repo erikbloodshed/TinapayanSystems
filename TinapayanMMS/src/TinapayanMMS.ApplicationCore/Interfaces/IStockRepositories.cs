@@ -83,6 +83,9 @@ public interface IReceiptRepository
 
     /// <summary>The items' last supplier, set as a receipt is posted.</summary>
     Task SetLastSupplierAsync(IEnumerable<int> itemIds, int supplierId, CancellationToken cancellationToken);
+
+    /// <summary>The receipts against a purchase order, its draft among them, each with its lines in order; oldest first.</summary>
+    Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
 }
 
 /// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>
@@ -105,6 +108,12 @@ public interface IPurchaseOrderRepository
     /// order; a line given free passed over.
     /// </summary>
     Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks the order's row until the transaction ends (FOR UPDATE): its steps and receiving on it take it first, so two
+    /// receipts at once can't both count against what's still to come (docs/adr/0027).
+    /// </summary>
+    Task LockAsync(int id, CancellationToken cancellationToken);
 }
 
 /// <summary>The returns to suppliers.</summary>

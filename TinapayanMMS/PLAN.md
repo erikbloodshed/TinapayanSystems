@@ -135,7 +135,7 @@ changes.
 | Form | Series | Steps | Stock |
 |---|---|---|---|
 | `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a line's price after discount confirmed above the approved one goes back for approval) → Partly Received → Received, or Closed Short; Cancelled before any receipt. Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate kept from Submit (ADR 0027) | none |
-| `Receipt` | RR | Posted; against a placed purchase order or none; each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
+| `Receipt` | RR | Posted; with no order on Receiving, or made on a placed purchase order's Receive tab (at most one draft an order, each line naming its order line, never more accepted than is still to come, priced at the order line's price after discount: ADR 0027); each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
 | `SupplierReturn` | RTV | Posted, from lots received, with a reason | − SupplierReturn |
 | `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Names the department asking (ADR 0026) and an issue-from location | none |
 | `Release` | MIS | Posted against an approved requisition; who received it, by name | − Release |
