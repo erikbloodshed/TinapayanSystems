@@ -5,14 +5,14 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <!-- EF Core, which Npgsql.EntityFrameworkCore.PostgreSQL and EFCore.NamingConventions build on: each asks for EF Core
          [11.0.0, 12.0.0), so move them together within a major release, and dotnet-ef with them. -->
-    <EFCoreVersion>11.0.0</EFCoreVersion>
+    <EFCoreVersion>11.0.1</EFCoreVersion>
     <!-- Microsoft.Extensions.* ships with the .NET runtime: keep it on the same release. -->
-    <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
     <!-- MAUI's packages (Controls, BlazorWebView): MAUI ships as these, and the maui-windows workload only builds with them,
-         so they can be ahead of it (11.0.10 over the 11.0.0 workload). Keep both on the same release. -->
-    <MauiPackagesVersion>11.0.10</MauiPackagesVersion>
+         so they can be ahead of it (11.0.20 over the 11.0.0 workload). Keep both on the same release. -->
+    <MauiPackagesVersion>11.0.20</MauiPackagesVersion>
     <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
-    <SyncfusionVersion>35.2.15</SyncfusionVersion>
+    <SyncfusionVersion>35.2.17</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
     <PackageVersion Include="Dapper" Version="2.1.100" />
@@ -37,9 +37,14 @@
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
   <ItemGroup Label="Transitive pins">
-    <!-- MAUI's BlazorWebView asks for the runtime's own release, 11.0.0 with MAUI 11.0.x: this keeps Blazor's web view on the
+    <!-- MAUI's BlazorWebView asks for the runtime's own release, 11.0.1 with MAUI 11.0.20: this keeps Blazor's web view on the
          runtime's (MicrosoftExtensionsVersion) when a later MAUI trails it. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- EF Core itself, which Npgsql's provider and EFCore.NamingConventions ask for at 11.0.0 or later: the Design package,
+         the one asking for EFCoreVersion, is private to Infrastructure, so a project above it would get 11.0.0 beside
+         Infrastructure's EFCoreVersion, and EF Core's assembly version moves with each patch (MSB3277, CS1705). -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EFCoreVersion)" />
   </ItemGroup>
   <ItemGroup Label="Syncfusion">
     <PackageVersion Include="Syncfusion.Blazor.Buttons" Version="$(SyncfusionVersion)" />
@@ -86,13 +91,13 @@
     <!-- PageScripts.Tests drives the Edge installed (ADR 0020): a new version drives a newer Edge, so check it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.90.5): move them together. It does
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.91.0): move them together. It does
          nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
     <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures library needs): the TUnit
          package would add its own assertions beside AwesomeAssertions. Move both together. -->
-    <PackageVersion Include="TUnit.Core" Version="1.90.5" />
-    <PackageVersion Include="TUnit.Engine" Version="1.90.5" />
+    <PackageVersion Include="TUnit.Core" Version="1.91.0" />
+    <PackageVersion Include="TUnit.Engine" Version="1.91.0" />
   </ItemGroup>
 </Project>
