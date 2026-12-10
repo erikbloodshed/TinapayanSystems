@@ -186,7 +186,8 @@ scripts of only the components listed in `syncfusion.js`.
 - **Finding the server**: MMS Server answers setup's question on UDP 5292 on the shop's network (ADR 0030); trust still
   comes from the fingerprint.
 - **Live changes**: `ChangesHub` (`/hubs/changes`) tells every signed-in app what changed; the screens reload it.
-- **The database is updated by the server** as it starts, after a Before-update backup.
+- **The database is updated by the server** as it starts, after a Before-update backup; setup does it first
+  (`--update-database`) and puts it back if the update fails (ADR 0031).
 - `docs/plan/server.md` has the rest.
 
 ## Stock Posting

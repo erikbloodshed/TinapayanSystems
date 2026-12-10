@@ -12,7 +12,7 @@ public sealed class DatabaseUpdater(IDbContextFactory<TinapayanMMSDbContext> dbC
     public const string TooNewText =
         "The database has updates this MMS Server doesn't know: a newer MMS Server has updated it. Install that version.";
 
-    public async Task<IReadOnlyList<string>> EnsureUpToDateAsync(CancellationToken cancellationToken)
+    public async Task<DatabaseUpdate> EnsureUpToDateAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var database = dbContext.Database;
@@ -22,7 +22,7 @@ public sealed class DatabaseUpdater(IDbContextFactory<TinapayanMMSDbContext> dbC
         if (!await database.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken))
         {
             await database.MigrateAsync(cancellationToken);
-            return known;
+            return new DatabaseUpdate(known, BackupPath: null);
         }
 
         List<string> applied = [.. await database.GetAppliedMigrationsAsync(cancellationToken)];
@@ -34,16 +34,12 @@ public sealed class DatabaseUpdater(IDbContextFactory<TinapayanMMSDbContext> dbC
         List<string> pending = [.. known.Except(applied, StringComparer.Ordinal)];
         if (pending.Count == 0)
         {
-            return [];
+            return new DatabaseUpdate([], BackupPath: null);
         }
 
         // A database with data in it is backed up first; an empty one, made by hand to put MMS in, has nothing to lose.
-        if (applied.Count > 0)
-        {
-            await backups.BackUpAsync("before-update", cancellationToken);
-        }
-
+        var backup = applied.Count > 0 ? await backups.BackUpAsync("before-update", cancellationToken) : null;
         await database.MigrateAsync(cancellationToken);
-        return pending;
+        return new DatabaseUpdate(pending, backup);
     }
 }

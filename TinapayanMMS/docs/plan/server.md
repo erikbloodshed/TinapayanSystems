@@ -11,14 +11,20 @@ ADR 0030.
   starting with Windows; in development, as a console app (`dotnet run --project src/TinapayanMMS.Server`).
 - **The only thing that connects to PostgreSQL** (ADR 0008), as the `tinapayanmms` role on localhost.
 - **Its settings, certificate, log and the service's `pgpass.conf`** live in `%ProgramData%\TinapayanMMS\Server`,
-  readable only by the service's account and Administrators. Its backups go to `%ProgramData%\TinapayanMMS\Backups`.
+  readable only by the service's account and Administrators. Its backups go beside that folder, to
+  `%ProgramData%\TinapayanMMS\Backups`, kept the same way, as each is the whole database (ADR 0031). A server given
+  its data folder (`--Server:DataFolder`, or `Server__DataFolder`) reads that folder's `server.json`, never the shop's,
+  and keeps its backups beside it; one run by hand keeps them in the developer's `%LocalAppData%\TinapayanMMS\Backups`.
+  `Backups:Folder` puts them anywhere else.
 
 ## Starting
 
 1. It reads its settings, and the certificate (made at setup; in development, made on first run in the developer's
    `%LocalAppData%\TinapayanMMS\Server-dev`).
 2. It brings the database up to date: on a database behind its migrations, a Before-update backup first, then the
-   migrations; a database a newer server has updated is refused, and the server stops, saying so in its log.
+   migrations; a database a newer server has updated is refused, and the server stops, saying so in its log. Setup does
+   this first (`--update-database`, below), as Windows waits only about 30 seconds for a service to start, so the
+   service finds nothing left to do.
 3. It listens.
 
 ## The endpoints
@@ -60,10 +66,14 @@ ADR 0030.
   system's choosing). A port another program holds is logged as a warning, and setup finds the server by its address.
 - Windows Firewall lets UDP 5292 in from the local subnet on private networks, beside the TCP rule.
 
-## Its two commands
+## Its three commands
 
 - `TinapayanMMS.Server.exe --fingerprint` prints the certificate's fingerprint, making the certificate first if there's
   none, and stops.
+- `TinapayanMMS.Server.exe --update-database` brings the database up to date as starting does (a Before-update backup
+  first), prints the backup's path and each update applied, and stops; a database a newer server has updated stops it
+  with exit code 1. Setup runs it, as an administrator and with the service stopped, before it starts the service
+  (ADR 0031).
 - `TinapayanMMS.Server.exe --reset-password <user>` gives the user the password on its standard input's first line, makes
   them active again and ends their sign-ins (`Reset-Password.ps1`).
 
@@ -72,13 +82,14 @@ ADR 0030.
 `Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms`
 role and database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read
 after the installed `server.json`), the certificate and its fingerprint, the firewall rules for port 5292 on the local
-subnet (TCP for HTTPS, UDP for setup's question), and the service itself. On the server's PC, setup
-(`TinapayanMMS-Setup.exe`, ADR 0029) installs the ASP.NET Core Runtime 11 and PostgreSQL 19 where they're missing, then
-the MSI with its Server feature. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
-service and the firewall rules, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
-the postgres password setup or its PostgreSQL page was given, so the server is running when the install ends. The script
-then writes `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that the
-server is set up, so it doesn't ask again: the installer's pages can't read the server's folder. It writes the
+subnet (TCP for HTTPS, UDP for setup's question), the backups folder kept for the service and Administrators, and the
+service itself, started (but with `-NoStart`, which setup passes: it updates the database first). On the server's PC,
+setup (`TinapayanMMS-Setup.exe`, ADR 0029) installs the ASP.NET Core Runtime 11 and PostgreSQL 19 where they're missing,
+then the MSI with its Server feature. The MSI's Server feature (`installer/Package.wxs`) installs the server's files,
+the service and the firewall rules, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM)
+with the postgres password setup or its PostgreSQL page was given, so the server is running when the install ends. The
+script then writes `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that
+the server is set up, so it doesn't ask again: the installer's pages can't read the server's folder. It writes the
 certificate's fingerprint there too (`ServerCertificateFingerprint`), for setup's last page.
 
 - **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in

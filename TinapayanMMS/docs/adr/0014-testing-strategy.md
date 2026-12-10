@@ -30,6 +30,15 @@ only a window has. MMS adds a network between the screens and the use cases, whi
 
 - The suite needs PostgreSQL, on the PC and in CI (ADR 0017).
 
+## Amended 2026-12-10: setup's tests fake what needs an administrator
+
+Setup (ADR 0031) changes the PC itself: a Windows service, firewall rules, an MSI's removal and a startup task, each
+needing an administrator and each leaving the PC changed. `Setup.Tests` fakes those four, and only those, as only a
+window is faked elsewhere. Folders, the registry (under the test's own `HKEY_CURRENT_USER` key) and PostgreSQL (the
+project's own database) are real. The rollback is tested by failing each step in turn and comparing what's left with
+what was there before. The four fakes are checked against the real thing on a test copy of the server on a developer's
+PC (`--test-instance`), never the shop's.
+
 ## Rejected
 
 - **Mocking the use cases under the screens.** A mock agrees with whatever the screen expects; the real ones on a real

@@ -176,7 +176,8 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
 - **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
   a window locks itself (0 for never). Click **Save**.
 - **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
-  the office PC.
+  the office PC, in %ProgramData%\TinapayanMMS\Backups, which only its administrators can open: each one is the whole
+  shop's data.
 - **Master Reset**: puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
   goes, with every unit, category, location, department and other user, and every setting goes back to its default
   (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is

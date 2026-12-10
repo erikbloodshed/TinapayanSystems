@@ -24,12 +24,24 @@ namespace TinapayanMMS.Server;
 /// </summary>
 public static class ServerHost
 {
+    /// <summary>The shop's server folder, where Setup-Server.ps1 puts the service's settings, password file and certificate.</summary>
+    public static string ServiceDataFolder { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server");
+
     /// <summary>Where the server keeps its certificate and log: ProgramData's for the service, the developer's own otherwise.</summary>
     public static string DataFolder(IConfiguration configuration) =>
         configuration["Server:DataFolder"]
         ?? (WindowsServiceHelpers.IsWindowsService()
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server")
+            ? ServiceDataFolder
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TinapayanMMS", "Server-dev"));
+
+    /// <summary>
+    /// Where the backups go: Backups:Folder, or else beside the data folder, so the service's are
+    /// %ProgramData%\TinapayanMMS\Backups, which only the service and administrators can reach (Setup-Server.ps1), and a
+    /// server run by hand keeps its own in the developer's folder, apart from the shop's.
+    /// </summary>
+    public static string BackupsFolder(IConfiguration configuration) =>
+        configuration["Backups:Folder"] ?? Path.GetFullPath(Path.Combine(DataFolder(configuration), "..", "Backups"));
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
@@ -42,10 +54,10 @@ public static class ServerHost
         builder.Configuration.AddJsonFile("server.json", optional: true);
 
         // The PC's own settings, which Setup-Server.ps1 writes beside the certificate: the database's connection, with the
-        // service's own password file.
-        builder.Configuration.AddJsonFile(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server", "server.json"),
-            optional: true);
+        // service's own password file. A run given its data folder (setup's, or a test copy of the server, docs/adr/0031)
+        // reads that folder's, never the shop's.
+        var givenDataFolder = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(args).Build()["Server:DataFolder"];
+        builder.Configuration.AddJsonFile(Path.Combine(givenDataFolder ?? ServiceDataFolder, "server.json"), optional: true);
 
         // What a run sets for itself (ConnectionStrings__Default, --Server:DataFolder) wins over both files.
         builder.Configuration.AddEnvironmentVariables();
@@ -73,7 +85,7 @@ public static class ServerHost
         services.AddTinapayanMMSDatabase(builder.Configuration);
         services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
             provider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanMMSDbContext>>(),
-            builder.Configuration["Backups:Folder"] ?? DatabaseBackups.DefaultFolder,
+            BackupsFolder(builder.Configuration),
             builder.Configuration["Backups:ToolsFolder"]));
         services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
         services.AddTinapayanMMSUseCases();

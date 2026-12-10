@@ -1,11 +1,12 @@
 # 0029. A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks
 
-**Status:** Accepted, 2026-12-10, the owner: "please improve the installation process of this app … similar to those
-professional apps. One thing I like is the script downloading and installing .net runtime and postgresql if another pc
-doesn't have it. additionally, if the app exist on the pc, the password for postgres will never be ask again." Offered
-three ways, they chose a setup window of our own; asked how PostgreSQL's password is set when setup installs it, they
-chose one setup makes and keeps; and they took every extra offered: finding the server on the network (ADR 0030), an
-offline setup too, and pgAdmin with PostgreSQL.
+**Status:** Superseded on 2026-12-10 by ADR 0031 (a terminal setup with its own rollback, no WiX), but for its rules on
+the postgres password, which stand. Accepted, 2026-12-10, the owner: "please improve the installation process of this
+app … similar to those professional apps. One thing I like is the script downloading and installing .net runtime and
+postgresql if another pc doesn't have it. additionally, if the app exist on the pc, the password for postgres will never
+be ask again." Offered three ways, they chose a setup window of our own; asked how PostgreSQL's password is set when
+setup installs it, they chose one setup makes and keeps; and they took every extra offered: finding the server on the
+network (ADR 0030), an offline setup too, and pgAdmin with PostgreSQL.
 
 ## Context
 

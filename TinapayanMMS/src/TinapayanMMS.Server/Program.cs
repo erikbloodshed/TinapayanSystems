@@ -31,14 +31,50 @@ if (Array.IndexOf(args, "--reset-password") is var reset and >= 0)
 }
 
 var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TinapayanMMS.Server");
+
+// --update-database brings the database up to this build, says what it did, and stops: setup runs it before it starts
+// the service (docs/adr/0031), as Windows waits only about 30 seconds for a service to start, and a backup and the
+// updates can take longer. A database a newer server has updated stops it with exit code 1.
+if (args.Contains("--update-database"))
+{
+    try
+    {
+        var update = await app.Services.GetRequiredService<IDatabaseUpdater>().EnsureUpToDateAsync(CancellationToken.None);
+        if (update.BackupPath is { } backup)
+        {
+            Console.WriteLine($"Backed the database up to {backup}");
+        }
+
+        foreach (var applied in update.Applied)
+        {
+            Console.WriteLine($"Applied {applied}");
+        }
+
+        Console.WriteLine(update.Applied.Count == 0 ? "The database is up to date." : $"The database is up to date: {update.Applied.Count} updates applied.");
+        if (update.Applied.Count > 0)
+        {
+            var updates = string.Join(", ", update.Applied);
+            ServerLog.DatabaseUpdated(log, update.Applied.Count, updates);
+        }
+    }
+    catch (BusinessRuleException refused)
+    {
+        await Console.Error.WriteLineAsync(refused.Message);
+        Environment.ExitCode = 1;
+    }
+
+    return;
+}
+
 ServerLog.Starting(log, fingerprint);
 
-// The database is brought up to this build before anything is served: made, or backed up and migrated.
-var applied = await app.Services.GetRequiredService<IDatabaseUpdater>().EnsureUpToDateAsync(CancellationToken.None);
-if (applied.Count > 0)
+// The database is brought up to this build before anything is served: made, or backed up and migrated. After setup's
+// --update-database there's nothing left to do here.
+var startUpdate = await app.Services.GetRequiredService<IDatabaseUpdater>().EnsureUpToDateAsync(CancellationToken.None);
+if (startUpdate.Applied.Count > 0)
 {
-    var updates = string.Join(", ", applied);
-    ServerLog.DatabaseUpdated(log, applied.Count, updates);
+    var updates = string.Join(", ", startUpdate.Applied);
+    ServerLog.DatabaseUpdated(log, startUpdate.Applied.Count, updates);
 }
 
 await app.RunAsync();

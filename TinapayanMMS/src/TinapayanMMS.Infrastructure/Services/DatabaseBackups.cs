@@ -23,10 +23,6 @@ public sealed class DatabaseBackups : IDatabaseBackups
         _clock = clock ?? TimeProvider.System;
     }
 
-    /// <summary>Where the server keeps its backups unless server.json says otherwise.</summary>
-    public static string DefaultFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Backups");
-
     public string Folder { get; }
 
     public async Task<string> BackUpAsync(string reason, CancellationToken cancellationToken)

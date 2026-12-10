@@ -23,7 +23,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0011](0011-mutable-observable-screen-state.md) | Mutable, observable screen state | Accepted 2026-12-08 |
 | [0012](0012-a-load-repoints-a-draft.md) | A load re-points a draft; it doesn't merge saves made elsewhere | Accepted 2026-12-08 |
 | [0013](0013-quality-gates.md) | Quality gates the build enforces, reading method bodies | Accepted 2026-12-08 |
-| [0014](0014-testing-strategy.md) | Testing strategy | Accepted 2026-12-08 |
+| [0014](0014-testing-strategy.md) | Testing strategy | Accepted 2026-12-08, amended 2026-12-10 |
 | [0015](0015-tunit-on-microsoft-testing-platform.md) | TUnit on Microsoft.Testing.Platform | Accepted 2026-12-08 |
 | [0016](0016-page-scripts-tested-in-headless-edge.md) | The page scripts are tested in headless Edge | Accepted 2026-12-08 |
 | [0017](0017-ci-on-github-changes-straight-to-main.md) | CI on GitHub, changes straight to main | Accepted 2026-12-08 |
@@ -38,8 +38,9 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10 |
 | [0028](0028-master-reset.md) | A master reset: everything back as on the day MMS was installed, but the administrator who asks | Accepted 2026-12-10 |
-| [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Accepted 2026-12-10 |
+| [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Superseded by 0031 on 2026-12-10, but for the postgres password |
 | [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
+| [0031](0031-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-10 |
 
 ## Writing one
 

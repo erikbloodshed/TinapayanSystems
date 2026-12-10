@@ -12,12 +12,14 @@
          database's connection, which names that file, and PostgreSQL's port when it isn't 5432. A postgres password given
          is kept for the next time, as setup keeps the one it makes (%ProgramData%\TinapayanMMS\Postgres\pgpass.conf,
          for administrators alone, docs/adr/0029), so it's never asked again on this PC.
-      2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder.
+      2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder, and the
+         backups folder, %ProgramData%\TinapayanMMS\Backups: each backup is the whole database (docs/adr/0031).
       3. Makes the server's certificate there (docs/adr/0003), and prints its fingerprint: each PC compares it with the
          one it's shown before trusting the server. Setup shows it too, from HKLM\Software\TinapayanMMS.
       4. Opens port 5292 to the local subnet on private networks (Windows Firewall rules): TCP for HTTPS, and UDP for
          setup's question on the network, which the service answers (docs/adr/0030).
-      5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account.
+      5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account
+         (with -NoStart, it's left for setup to start once the database is up to date).
 
     The MSI's Server feature runs it on its first install (-FromInstaller), with the postgres password setup or its
     PostgreSQL page was given, or none when setup keeps one. Run it by hand to set a server up again, or one installed
@@ -42,6 +44,10 @@
 .PARAMETER RolePassword
     The tinapayanmms role's password, when the role is there already and the service hasn't got it.
 
+.PARAMETER NoStart
+    Leaves the service stopped: setup brings the database up to date itself (TinapayanMMS.Server.exe --update-database),
+    then starts it (docs/adr/0031).
+
 .PARAMETER FromInstaller
     Run by the MSI's Server feature, as SYSTEM, with nobody to ask (installer\Package.wxs): the passwords come wrapped in
     = signs (=secret=), so a command line keeps one that starts with - or ends with a backslash; a password it needs and
@@ -60,7 +66,8 @@ param(
     [string]$RolePassword,
     [switch]$FromInstaller,
     [switch]$ResetUnknownRolePassword,
-    [switch]$NonInteractive
+    [switch]$NonInteractive,
+    [switch]$NoStart
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,7 +97,8 @@ if ($FromInstaller) {
     Start-Transcript -LiteralPath $log -Force | Out-Null
     try {
         & $PSCommandPath -ServerExe $ServerExe -Port $Port -Database $Database -Role $Role -PostgresBin $PostgresBin `
-            -PostgresPort $PostgresPort -PostgresPassword $postgres -RolePassword $rolePassword -ResetUnknownRolePassword -NonInteractive
+            -PostgresPort $PostgresPort -PostgresPassword $postgres -RolePassword $rolePassword -ResetUnknownRolePassword -NonInteractive `
+            -NoStart:$NoStart
     }
     finally {
         Stop-Transcript | Out-Null
@@ -154,6 +162,12 @@ if ($PostgresPassword) {
 # 2. Only the service, SYSTEM and Administrators can read what's in the folder: the role's password and the certificate's key.
 & icacls $folder /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "NT SERVICE\$($serviceName):(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE) { throw "Couldn't set who may read $folder ($LASTEXITCODE)." }
+#    The backups the same way, the ones there already included: each is the whole database, which no other Windows user
+#    of this PC may read, nor add a file among them for Undo-Update.ps1 to restore.
+$backups = Join-Path $env:ProgramData 'TinapayanMMS\Backups'
+New-Item -ItemType Directory -Force -Path $backups | Out-Null
+& icacls $backups /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "NT SERVICE\$($serviceName):(OI)(CI)M" | Out-Null
+if ($LASTEXITCODE) { throw "Couldn't set who may read $backups ($LASTEXITCODE)." }
 
 # 3. The certificate, made by the server itself, and its fingerprint, which setup's last page shows from HKLM.
 $fingerprint = & $ServerExe --fingerprint "--Server:DataFolder=$folder"
@@ -181,8 +195,13 @@ if (-not (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
     & sc.exe description $serviceName 'MMS Server: the TinapayanMMS app on every PC reaches its database through it.' | Out-Null
 }
 
-Start-Service -Name $serviceName
-Write-Host "MMS Server is running on port $Port."
+if ($NoStart) {
+    Write-Host 'MMS Server is set up, and left stopped for setup to start once the database is up to date.'
+}
+else {
+    Start-Service -Name $serviceName
+    Write-Host "MMS Server is running on port $Port."
+}
 Write-Host ''
 Write-Host "Its certificate's fingerprint, for each PC to compare before trusting it:"
 Write-Host "    $fingerprint"
