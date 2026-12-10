@@ -175,13 +175,18 @@
          the file a service runs. It runs as its own virtual account, NT SERVICE\TinapayanMMSServer, which Setup-Server.ps1
          gives its data folder, %ProgramData%\TinapayanMMS\Server, to read: its settings, the role's password and the
          certificate. It starts at boot, and again a minute after it stops on a failure. An update stops it before its
-         files are replaced. The firewall rule lets the local subnet reach its port, on private networks only. -->
+         files are replaced. The firewall rules let the local subnet reach its port, on private networks only: TCP for
+         HTTPS, UDP for setup's question (docs/adr/0030). -->
     <DirectoryRef Id="SERVERFOLDER">
       <Component Id="ServerService">
         <File Id="ServerExe" Source="$(var.ServerPublishDir)TinapayanMMS.Server.exe" KeyPath="yes">
           <fire:FirewallException Id="ServerFirewall" Name="TinapayanMMS Server" Port="5292" Protocol="tcp"
                                   Scope="localSubnet" Profile="private"
                                   Description="Lets the TinapayanMMS app on the shop's other PCs reach MMS Server." />
+          <!-- Setup's question on the shop's network, which MMS Server answers (docs/adr/0030). -->
+          <fire:FirewallException Id="ServerDiscoveryFirewall" Name="TinapayanMMS Server (setup finding it)" Port="5292" Protocol="udp"
+                                  Scope="localSubnet" Profile="private"
+                                  Description="Lets TinapayanMMS's setup on the shop's other PCs find MMS Server." />
         </File>
         <ServiceInstall Id="ServerService" Name="TinapayanMMSServer" DisplayName="TinapayanMMS Server"
                         Description="MMS Server: the TinapayanMMS app on every PC reaches its database through it, on port 5292."

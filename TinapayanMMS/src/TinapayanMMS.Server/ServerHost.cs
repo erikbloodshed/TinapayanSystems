@@ -6,6 +6,7 @@ using TinapayanMMS.Infrastructure;
 using TinapayanMMS.Infrastructure.Services;
 using TinapayanMMS.Server.Certificates;
 using TinapayanMMS.Server.Changes;
+using TinapayanMMS.Server.Discovery;
 using TinapayanMMS.Server.Endpoints;
 using TinapayanMMS.Server.Errors;
 using TinapayanMMS.Server.Sessions;
@@ -82,6 +83,10 @@ public static class ServerHost
         services.AddAuthorization();
         services.AddSignalR().AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddSingleton<IChangeFeed, HubChangeFeed>();
+
+        // Setup's question on the shop's network, answered by the service (docs/adr/0030).
+        services.AddSingleton<DiscoveryResponder>();
+        services.AddHostedService(provider => provider.GetRequiredService<DiscoveryResponder>());
 
         var app = builder.Build();
         app.UseApiErrors();

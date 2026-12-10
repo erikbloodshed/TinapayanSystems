@@ -1,7 +1,8 @@
 # MMS Server
 
 Part of [PLAN.md](../../PLAN.md), the project guide: MMS Server as it's designed. Why the app is client and server is
-ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0005.
+ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0005; answering setup on the network,
+ADR 0030.
 
 ## What it is
 
@@ -48,6 +49,17 @@ ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0
 - A use case publishes each change it commits (`IChangeFeed.Published(area, id)`); the server's feed sends it to every
   signed-in connection to `ChangesHub` as `Changed(area, id)`. It never sends the record.
 
+## Who's there
+
+- **The service answers setup's question on UDP port 5292** (`Discovery/DiscoveryResponder`, ADR 0030), so a
+  workstation's setup lists it by its PC's name. The question is 256 bytes starting `TinapayanMMS?1`; the answer,
+  `TinapayanMMS!1`, the PC's name and the HTTPS port, is smaller; anything else goes unanswered. Setup then checks the
+  server at `/status` over HTTPS, which gives its version and certificate: the broadcast is never trusted.
+- Run as anything but the service (`dotnet run`, the tests) it answers nothing, unless `Server:Discovery:Enabled` is
+  true; `Server:Discovery:Port` and `Server:Discovery:Address` move it (the tests use 127.0.0.1 and a port of the
+  system's choosing). A port another program holds is logged as a warning, and setup finds the server by its address.
+- Windows Firewall lets UDP 5292 in from the local subnet on private networks, beside the TCP rule.
+
 ## Its two commands
 
 - `TinapayanMMS.Server.exe --fingerprint` prints the certificate's fingerprint, making the certificate first if there's
@@ -59,8 +71,8 @@ ADR 0002; the certificate, ADR 0003; accounts, ADR 0004; the live changes, ADR 0
 
 `Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19: the `tinapayanmms` role and
 database, the service's `pgpass.conf` and its settings (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the
-installed `server.json`), the certificate and its fingerprint, the firewall rule for port 5292 on the local
-subnet, and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
+installed `server.json`), the certificate and its fingerprint, the firewall rules for port 5292 on the local
+subnet (TCP for HTTPS, UDP for setup's question), and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
 service and the firewall rule, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
 the passwords its PostgreSQL page asked for, so the server is running when the install ends. The script then writes
 `ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that the server is set

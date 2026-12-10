@@ -8,5 +8,7 @@
     <ProjectReference Include="..\..\src\TinapayanMMS.Server\TinapayanMMS.Server.csproj" />
     <ProjectReference Include="..\..\src\TinapayanMMS.Client\TinapayanMMS.Client.csproj" />
     <ProjectReference Include="..\TinapayanMMS.Tests.Common\TinapayanMMS.Tests.Common.csproj" />
+    <!-- Setup's finding and checking of MMS Server, against the server itself (Discovery/SetupFindsTheServerTests). -->
+    <ProjectReference Include="..\..\installer\TinapayanMMS.Setup.Core\TinapayanMMS.Setup.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,8 @@
       2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder.
       3. Makes the server's certificate there (docs/adr/0003), and prints its fingerprint: each PC compares it with the
          one it's shown before trusting the server.
-      4. Opens TCP port 5292 to the local subnet on private networks (a Windows Firewall rule).
+      4. Opens port 5292 to the local subnet on private networks (Windows Firewall rules): TCP for HTTPS, and UDP for
+         setup's question on the network, which the service answers (docs/adr/0030).
       5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account.
 
     The MSI's Server feature runs it on its first install (-FromInstaller), with the passwords its PostgreSQL page asked
@@ -116,12 +117,18 @@ if ($LASTEXITCODE) { throw "Couldn't set who may read $folder ($LASTEXITCODE)." 
 $fingerprint = & $ServerExe --fingerprint "--Server:DataFolder=$folder"
 if ($LASTEXITCODE) { throw "MMS Server couldn't make its certificate ($LASTEXITCODE)." }
 
-# 4. The firewall rule: the server's port, from the shop's own network only. The MSI's Server feature makes one of the same
-#    display name, which is kept.
+# 4. The firewall rules: the server's port, from the shop's own network only, TCP for HTTPS and UDP for setup's question.
+#    The MSI's Server feature makes ones of the same display names, which are kept.
 if (-not (Get-NetFirewallRule -Name $serviceName -ErrorAction SilentlyContinue) -and
     -not (Get-NetFirewallRule -DisplayName 'TinapayanMMS Server' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name $serviceName -DisplayName 'TinapayanMMS Server' -Direction Inbound -Protocol TCP -LocalPort $Port `
         -RemoteAddress LocalSubnet -Profile Private -Action Allow | Out-Null
+}
+$discoveryRule = "$($serviceName)Discovery"
+if (-not (Get-NetFirewallRule -Name $discoveryRule -ErrorAction SilentlyContinue) -and
+    -not (Get-NetFirewallRule -DisplayName 'TinapayanMMS Server (setup finding it)' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -Name $discoveryRule -DisplayName 'TinapayanMMS Server (setup finding it)' -Direction Inbound -Protocol UDP `
+        -LocalPort $Port -RemoteAddress LocalSubnet -Profile Private -Action Allow | Out-Null
 }
 
 # 5. The service, by its own virtual account, starting with Windows.
