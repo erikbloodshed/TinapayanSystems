@@ -57,21 +57,28 @@ answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog a
 (`answer-dialog.ps1`: the dialog found by its window handle, its File name box set and its Save/Open button pressed by
 window messages, as UI Automation doesn't reach them across the broker's process).
 
-**The setup** (ADR 0031, Phase 16) is becoming a terminal program, `TinapayanMMS-Setup.exe`, with a rollback of its
-own, in place of the MSI. Its rules are `installer/TinapayanMMS.Setup.Core` (.NET 11, ready for NativeAOT, no console
-UI): `SetupFlow`, what it asks on a PC and what's chosen in the end (from `SetupPlanRules`: what a role lacks, and whether
+**The setup** (ADR 0031, Phase 16) is becoming a terminal program, `TinapayanMMS-Setup.exe`, with a rollback of its own,
+in place of the MSI. Its rules are `installer/TinapayanMMS.Setup.Core` (.NET 11, ready for NativeAOT, no console UI):
+`SetupFlow`, what it asks on a PC and what's chosen in the end (from `SetupPlanRules`: what a role lacks, and whether
 the postgres password is asked, made or kept); `InstallPlanRules`, the steps of each install in their order; and
 `Transactions/`, the transaction they run in. `TransactionRunner` writes each step's way back (`UndoAction`s, data that
-puts itself back, written as JSON) to a write-ahead journal before the step changes anything, then runs it; a failure
-or a cancel puts back every step begun, last first; once all are done it commits, and drops what each step said to
-drop (`CommitAction`s). A setup that finds the journal, after a power cut or a closed window, finishes it
-(`RecoverAsync`): putting back an install stopped part-way, or cleaning up one that was done. `Setup.Tests` fails and
-cuts the power at every point a clean install passes, on real folders and files, and checks the PC is as it was before,
-or as the install leaves it (`TransactionTests`, with CsCheck cutting a rollback short again and again). Its terminal
-program, its Windows steps and Build-Installer's part follow in Phase 16; until then `Build-Installer.ps1` builds the
-MSI alone. `installer/prerequisites.json` lists the prerequisites setup will install where a PC lacks them, and
-`Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites it from .NET's release metadata and EDB's
-`.sha256`, to review and commit.
+puts itself back, written as JSON) to a write-ahead journal before the step changes anything, then runs it; a failure or
+a cancel puts back every step begun, last first; once all are done it commits, and drops what each step said to drop
+(`CommitAction`s). A setup that finds the journal, after a power cut or a closed window, finishes it (`RecoverAsync`):
+putting back an install stopped part-way, or cleaning up one that was done. `Setup.Tests` fails and cuts the power at
+every point a clean install passes, on real folders and files, and checks the PC is as it was before, or as the install
+leaves it (`TransactionTests`, with CsCheck cutting a rollback short again and again). `Windows/` has the steps that
+change the PC: the registry (`RegistryKeyStep`, a key put back exactly, every value's kind), MMS Server's service
+(through advapi32), its firewall rules (netsh), the MSI an older installer left (removed through msiexec, put back from
+Windows' own copy of it), the shop's database copied aside before an update (`CopyDatabaseStep`, `CREATE DATABASE …
+TEMPLATE` through psql, put back by renames), folders kept for Administrators and SYSTEM (`Folders`), shortcuts (the
+shell's ShellLink, through COM interfaces generated as it's built) and Restart Manager's list of what holds a file; each
+behind `WindowsPorts`, which the tests fake for the service, the firewall and Windows Installer alone (ADR 0014).
+`Payloads/` is what setup carries: the app, MMS Server and the scripts zipped onto setup's own exe, every file's SHA-256
+in its manifest and the zip's at its end. Its terminal program and Build-Installer's part follow in Phase 16; until then
+`Build-Installer.ps1` builds the MSI alone. `installer/prerequisites.json` lists the prerequisites setup will install
+where a PC lacks them, and `Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites it from .NET's
+release metadata and EDB's `.sha256`, to review and commit.
 
 **The MSI** (`installer/`, WiX 5, not in the slnx): `pwsh -File scripts/Build-Installer.ps1` publishes the app and MMS
 Server (Release, the MSI's version) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`. Its **Client** feature is the
