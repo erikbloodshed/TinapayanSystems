@@ -30,8 +30,9 @@ our own can be anything.
   prerequisites are permanent: an uninstall leaves them, and PostgreSQL's data with them. Their versions, addresses and
   hashes are in `installer/Bundle/prerequisites.json`, which `Build-Installer.ps1 -UpdatePrerequisites` rewrites.
 - **Two setups from one source**: the usual one (the MSI inside, the prerequisites downloaded when missing), and
-  `-Offline.exe` with every prerequisite inside, the WebView2 Runtime's full installer among them, for a PC without
-  internet. `setup.exe /layout <folder>` also makes an offline copy.
+  `-Offline.exe` (`Build-Installer.ps1 -Offline`, a build of its own) with every prerequisite inside, the WebView2
+  Runtime's full installer among them, for a PC without internet. `setup.exe /layout <folder>` also makes an offline
+  copy.
 - **Its window is ours**: a WPF bootstrapper application on .NET Framework 4.7.2, which every Windows the app supports
   has (Windows 10 1809 ships it), so it runs before anything is installed. It has the app's look (ADR 0007's Catppuccin
   Latte with its Mauve accent, its icon and title bar), asks whether the PC is a workstation or the server's PC, finds

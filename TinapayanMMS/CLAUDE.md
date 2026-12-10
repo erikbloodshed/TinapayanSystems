@@ -37,7 +37,7 @@ pwsh -File scripts/Reset-Password.ps1 -UserName <user>                          
 pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
-pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, its -Offline.exe and the MSI inside, into artifacts/installer
+pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe and the MSI inside, into artifacts/installer (-Offline: the offline setup instead)
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 

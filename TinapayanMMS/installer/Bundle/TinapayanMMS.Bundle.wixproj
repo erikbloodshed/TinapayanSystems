@@ -1,6 +1,7 @@
 <!-- TinapayanMMS-Setup.exe (docs/adr/0029), a Burn bundle: setup's window (installer/TinapayanMMS.Setup), the
-     prerequisites a PC lacks (Prerequisites.wxs) and the MSI. Built by scripts\Build-Installer.ps1 after the MSI, twice:
-     a setup that downloads the prerequisites it needs (Offline=false), and one that carries them all (Offline=true). It
+     prerequisites a PC lacks (Prerequisites.wxs) and the MSI. Built by scripts\Build-Installer.ps1 after the MSI, as
+     a setup that downloads the prerequisites it needs (Offline=false), or with its -Offline one that carries them all
+     (Offline=true). It
      passes SetupDir (the window's Release build), MsiFile, PrerequisitesDir (the files prerequisites.json names, checked)
      and PrerequisitesInclude (their names and addresses, as preprocessor variables). It isn't in TinapayanMMS.slnx, as
      the MSI isn't. -->

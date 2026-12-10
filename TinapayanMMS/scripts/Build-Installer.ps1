@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Builds TinapayanMMS's setup, TinapayanMMS-Setup-<version>.exe (and -Offline.exe), and the MSI inside it.
+    Builds TinapayanMMS's setup, TinapayanMMS-Setup-<version>.exe (or, with -Offline, -Offline.exe), and the MSI
+    inside it.
 
 .DESCRIPTION
     Publishes the app (src\TinapayanMMS.Maui, Release: framework-dependent ReadyToRun, unpackaged, with the Windows App
@@ -11,8 +12,8 @@
     Then the setup (docs/adr/0029): the prerequisites installer\Bundle\prerequisites.json names, downloaded once into
     artifacts\installer\prerequisites and each checked (its SHA-512 or SHA-256 there; Microsoft's signature for WebView2's,
     whose addresses serve the latest), setup's window (installer\TinapayanMMS.Setup, Release), and the bundle
-    (installer\Bundle) twice: TinapayanMMS-Setup-<version>.exe, which downloads the prerequisites a PC lacks, and
-    TinapayanMMS-Setup-<version>-Offline.exe, which carries them all. Both are unsigned, so Windows' SmartScreen warns
+    (installer\Bundle): TinapayanMMS-Setup-<version>.exe, which downloads the prerequisites a PC lacks, or with -Offline
+    TinapayanMMS-Setup-<version>-Offline.exe, which carries them all. Either is unsigned, so Windows' SmartScreen warns
     before the first run on a PC (More info, then Run anyway).
 
     Its Server page asks for MMS Server's address (and, optionally, its certificate's fingerprint), which go into the
@@ -35,9 +36,10 @@
     count, so each commit's setup replaces the last one's. An MSI replaces an installed copy only when its version is the
     same or higher.
 
-.PARAMETER NoOffline
-    Builds the setup that downloads its prerequisites alone, not the offline one (about 510 MB, and a 280 MB download
-    for WebView2's full installer).
+.PARAMETER Offline
+    Builds the offline setup, TinapayanMMS-Setup-<version>-Offline.exe, in place of the usual one: every prerequisite
+    inside, for a PC with no internet (about 510 MB, and a 280 MB download the first time, WebView2's full installer).
+    Run the script once without it and once with it for both.
 
 .PARAMETER UpdatePrerequisites
     Rewrites installer\Bundle\prerequisites.json with .NET 11's latest runtimes (from Microsoft's release notes) and the
@@ -50,7 +52,7 @@
 param(
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
     [string]$Version,
-    [switch]$NoOffline,
+    [switch]$Offline,
     [switch]$UpdatePrerequisites,
     [ValidatePattern('^19\.\d+-\d+$')]
     [string]$PostgresVersion
@@ -163,7 +165,8 @@ New-Item -ItemType Directory -Force -Path $prerequisitesDir | Out-Null
 $prerequisites = @{}
 foreach ($item in (Get-Content -LiteralPath $prerequisitesFile -Raw | ConvertFrom-Json).prerequisites) {
     $prerequisites[$item.id] = $item
-    if ($NoOffline -and $item.id -eq 'WebView2Offline') { continue }
+    # WebView2's bootstrapper goes in the usual setup, its full installer in the offline one.
+    if ($item.id -eq $(if ($Offline) { 'WebView2' } else { 'WebView2Offline' })) { continue }
     $file = Join-Path $prerequisitesDir $item.file
     if (-not (Test-Prerequisite $item $file)) {
         Write-Host "Downloading $($item.name) $($item.version)..."
@@ -201,16 +204,14 @@ if ($LASTEXITCODE -ne 0) {
 }
 $setupDir = Join-Path $repo 'installer\TinapayanMMS.Setup\bin\Release\net472'
 
-foreach ($offline in @($false) + @(if (-not $NoOffline) { $true })) {
-    $name = "TinapayanMMS-Setup-$Version$(if ($offline) { '-Offline' })"
-    Write-Host "Building $name.exe..."
-    dotnet build $bundleProject --configuration Release --nologo --no-incremental "-p:OutputName=$name" `
-        "-p:Offline=$("$offline".ToLowerInvariant())" "-p:ProductVersion=$Version" "-p:SetupDir=$setupDir\" "-p:MsiFile=$built" `
-        "-p:PrerequisitesDir=$prerequisitesDir\" "-p:PrerequisitesInclude=$include"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Building $name.exe failed with exit code $LASTEXITCODE."
-    }
-    $setup = Join-Path $artifacts "$name.exe"
-    Copy-Item -LiteralPath (Join-Path $repo "installer\Bundle\bin\Release\$name.exe") -Destination $setup -Force
-    Write-Host "Built $setup ($([Math]::Round((Get-Item -LiteralPath $setup).Length / 1MB)) MB)."
+$name = "TinapayanMMS-Setup-$Version$(if ($Offline) { '-Offline' })"
+Write-Host "Building $name.exe..."
+dotnet build $bundleProject --configuration Release --nologo --no-incremental "-p:OutputName=$name" `
+    "-p:Offline=$("$([bool]$Offline)".ToLowerInvariant())" "-p:ProductVersion=$Version" "-p:SetupDir=$setupDir\" "-p:MsiFile=$built" `
+    "-p:PrerequisitesDir=$prerequisitesDir\" "-p:PrerequisitesInclude=$include"
+if ($LASTEXITCODE -ne 0) {
+    throw "Building $name.exe failed with exit code $LASTEXITCODE."
 }
+$setup = Join-Path $artifacts "$name.exe"
+Copy-Item -LiteralPath (Join-Path $repo "installer\Bundle\bin\Release\$name.exe") -Destination $setup -Force
+Write-Host "Built $setup ($([Math]::Round((Get-Item -LiteralPath $setup).Length / 1MB)) MB)."

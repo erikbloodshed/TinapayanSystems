@@ -59,7 +59,8 @@ answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog a
 window messages, as UI Automation doesn't reach them across the broker's process).
 
 **The setup** (ADR 0029): `pwsh -File scripts/Build-Installer.ps1` builds the MSI (below), then
-`TinapayanMMS-Setup-1.0.<commits>.exe` and `-Offline.exe` (`-NoOffline` skips it) in `artifacts/installer`. It downloads
+`TinapayanMMS-Setup-1.0.<commits>.exe` in `artifacts/installer`, or with `-Offline` `-Offline.exe` in its place (a second
+run for both). It downloads
 the prerequisites `installer/Bundle/prerequisites.json` names into `artifacts/installer/prerequisites`, once, each
 checked by its SHA-512 or SHA-256 (WebView2's, whose addresses serve the latest, by Microsoft's signature);
 `-UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites that file from .NET's release metadata and EDB's `.sha256`, to
