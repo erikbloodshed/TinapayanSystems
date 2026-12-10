@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Setup's window (docs/adr/0029): Burn's bootstrapper application in TinapayanMMS-Setup.exe (installer/Bundle), a WPF
+       window on the .NET Framework 4.7.2 every Windows the app supports has, so it runs before anything else is
+       installed. Its pages bind to Setup.Core's SetupState; the bundle's PostgreSql package runs it again with
+       the install-postgres switch. x64, as its native half (mbanative.dll) is. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>$(MSBuildThisFileDirectory)..\..\src\TinapayanMMS.Maui\Resources\AppIcon\tinapayan-mms-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.BootstrapperApplicationApi" />
+    <ProjectReference Include="..\TinapayanMMS.Setup.Core\TinapayanMMS.Setup.Core.csproj" />
+    <Resource Include="$(ApplicationIcon)" Link="AppIcon.ico" />
+  </ItemGroup>
+</Project>

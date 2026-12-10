@@ -322,30 +322,32 @@ public sealed partial class SetupState(IBurn burn, ISetupHost host, IServerLooku
         SetupPage.Server => "MMS Server",
         SetupPage.Postgres => "PostgreSQL",
         SetupPage.Progress => Action == SetupAction.Uninstall ? "Removing" : "Installing",
+        SetupPage.Done when Page == SetupPage.Failed => "Not finished",
         _ => page.ToString(),
     };
 
+    // The page, what it shows worked out before it's shown (the Ready page's port, the one server found picked), then
+    // its search started.
     private void GoTo(SetupPage page)
     {
         pageWork.Cancel();
         pageWork.Dispose();
         pageWork = new CancellationTokenSource();
         Page = page;
-        Changed();
         switch (page)
         {
-            case SetupPage.Role:
-                _ = SearchAsync();
-                break;
-            case SetupPage.Server when FoundServers.Count == 0:
-                _ = SearchAsync();
-                break;
-            case SetupPage.Server:
+            case SetupPage.Server when FoundServers.Count > 0:
                 PickOnlyServer();
                 break;
             case SetupPage.Ready:
                 ChoosePostgresPort();
                 break;
+        }
+
+        Changed();
+        if (page == SetupPage.Role || (page == SetupPage.Server && FoundServers.Count == 0))
+        {
+            _ = SearchAsync();
         }
     }
 

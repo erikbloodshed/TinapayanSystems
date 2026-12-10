@@ -31,6 +31,14 @@ public sealed partial class SetupState
 
     public int Percent { get; private set; }
 
+    /// <summary>The Progress page's title.</summary>
+    public string ProgressHeading => Action switch
+    {
+        SetupAction.Uninstall => "Removing TinapayanMMS",
+        SetupAction.Update => "Updating TinapayanMMS",
+        _ => "Installing TinapayanMMS",
+    };
+
     public string ProgressText { get; private set; } = "";
 
     /// <summary>Cancel was pressed while installing: Burn's next event is told to stop.</summary>
@@ -254,7 +262,7 @@ public sealed partial class SetupState
     {
         lastError = packageId switch
         {
-            SetupPackages.TinapayanMMS when RoleAfter == PcRole.Server =>
+            SetupPackages.TinapayanMMS when RoleAfter == PcRole.Server && Action != SetupAction.Uninstall =>
                 $"{message?.Trim()} If it happened setting MMS Server up, what it did is in %ProgramData%\\TinapayanMMS\\Server\\setup.log.",
             SetupPackages.PostgreSql => $"PostgreSQL 19 couldn't be installed. {message?.Trim()} Its installer's log is in %TEMP% (install-postgresql.log).",
             null => message?.Trim(),

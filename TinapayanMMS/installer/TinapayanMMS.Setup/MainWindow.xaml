@@ -1,0 +1,298 @@
+<!-- Setup's window (docs/adr/0029): its steps down the left, the page on the right, Back, Next and Cancel along the
+     bottom. Every page is SetupState's (Setup.Core), bound here; the code behind only passes on the buttons. -->
+<Window x:Class="TinapayanMMS.Setup.MainWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TinapayanMMS.Setup"
+        Title="TinapayanMMS Setup" Width="800" Height="580" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Icon="AppIcon.ico" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Theme.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <local:PageVisibility x:Key="PageVisibility" />
+      <local:Shown x:Key="Shown" />
+      <local:ChoiceText x:Key="ChoiceText" />
+      <local:NoteAlone x:Key="NoteAlone" />
+      <DataTemplate x:Key="Choice">
+        <StackPanel>
+          <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Converter={StaticResource ChoiceText}}" />
+          <TextBlock Style="{StaticResource CardText}" Text="{Binding Converter={StaticResource ChoiceText}, ConverterParameter=Detail}" />
+        </StackPanel>
+      </DataTemplate>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Grid Background="{StaticResource Base}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="210" />
+      <ColumnDefinition />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- The steps. -->
+    <Border Grid.RowSpan="2" Background="{StaticResource Mantle}" BorderBrush="{StaticResource Crust}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="22,26,16,20">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,28">
+          <Image Source="AppIcon.ico" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
+          <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="TinapayanMMS" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource Text}" />
+            <TextBlock Text="{Binding VersionText, StringFormat=Setup {0}}" Foreground="{StaticResource Subtext0}" />
+          </StackPanel>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Grid Width="18" Height="18" VerticalAlignment="Center">
+                  <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{StaticResource Surface1}" />
+                  <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource Green}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                </Grid>
+                <TextBlock x:Name="Name" Text="{Binding Name}" Margin="8,0,0,0" Foreground="{StaticResource Subtext0}" VerticalAlignment="Center" />
+              </StackPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Current}" Value="True">
+                  <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Mauve}" />
+                  <Setter TargetName="Dot" Property="Width" Value="12" />
+                  <Setter TargetName="Dot" Property="Height" Value="12" />
+                  <Setter TargetName="Name" Property="Foreground" Value="{StaticResource Text}" />
+                  <Setter TargetName="Name" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Passed}" Value="True">
+                  <Setter TargetName="Dot" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Name" Property="Foreground" Value="{StaticResource Text}" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Border>
+
+    <!-- The pages. -->
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="34,28,34,10">
+      <Grid>
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Detecting}">
+          <TextBlock Style="{StaticResource Heading}" Text="Getting ready" />
+          <TextBlock Style="{StaticResource Body}" Text="Setup is looking at what this PC has already…" />
+          <ProgressBar IsIndeterminate="True" Height="4" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Welcome}">
+          <TextBlock Style="{StaticResource Heading}" Text="{Binding VersionText, StringFormat=Welcome to TinapayanMMS {0}}" />
+          <TextBlock Style="{StaticResource Body}"
+                     Text="TinapayanMMS is the bakeshop's stores system: receiving, purchase orders, requisitions, releases and counts, by lot and expiry." />
+          <TextBlock Style="{StaticResource Body}"
+                     Text="Setup installs it, and whatever this PC needs for it that it hasn't got: .NET and, on the server's PC, PostgreSQL 19 with pgAdmin. It asks for an administrator once, when it installs." />
+          <TextBlock Style="{StaticResource Quiet}" Text="Press Next to choose what this PC is in the shop." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Role}">
+          <TextBlock Style="{StaticResource Heading}" Text="What is this PC in the shop?" />
+          <TextBlock Style="{StaticResource Body}" Text="A shop has one server's PC, which keeps the shop's data, and any number of workstations." />
+          <ListBox Style="{StaticResource Cards}" ItemsSource="{x:Static local:MainWindow.Roles}" SelectedItem="{Binding Role}"
+                   ItemTemplate="{StaticResource Choice}" AutomationProperties.Name="This PC's role" />
+          <Border Style="{StaticResource Note}" Visibility="{Binding OtherServerNote, Converter={StaticResource Shown}}">
+            <TextBlock Text="{Binding OtherServerNote}" TextWrapping="Wrap" Foreground="{StaticResource Yellow}" />
+          </Border>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Server}">
+          <TextBlock Style="{StaticResource Heading}" Text="Which MMS Server does this PC use?" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding SearchText}" />
+          <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,10" Visibility="{Binding Searching, Converter={StaticResource Shown}}" />
+          <ListBox Style="{StaticResource Cards}" ItemsSource="{Binding FoundServers}" SelectedItem="{Binding SelectedServer}" MaxHeight="150"
+                   AutomationProperties.Name="Servers found">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Label}" />
+                  <TextBlock Style="{StaticResource CardText}" Text="{Binding Address}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Content="Search again" HorizontalAlignment="Left" Margin="0,0,0,14" Click="OnSearchAgain" />
+          <TextBlock Style="{StaticResource Body}" Margin="0,0,0,4" Text="Or type the server's PC's name or address:" />
+          <DockPanel Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Content="Check" Margin="8,0,0,0" Click="OnCheckServer" />
+            <TextBox x:Name="Address" Text="{Binding TypedAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Server address" />
+          </DockPanel>
+          <TextBlock Style="{StaticResource Quiet}" Text="Checking the server…" Visibility="{Binding CheckingServer, Converter={StaticResource Shown}}" />
+          <Border Style="{StaticResource Panel}" Visibility="{Binding CheckedServer.Answered, Converter={StaticResource Shown}, FallbackValue=Collapsed}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="{Binding CheckedServer.Label, StringFormat=✓ {0} answered}" />
+              <TextBlock Style="{StaticResource CardText}" Text="Its certificate's fingerprint, as Settings → Server shows it on the server's PC:" />
+              <TextBox Style="{StaticResource Code}" Text="{Binding CheckedServer.Fingerprint, Mode=OneWay}" Margin="0,4,0,6" />
+              <CheckBox IsChecked="{Binding TrustCertificate}" Content="Trust this certificate (otherwise the app asks at its first sign-in)" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Note}" Visibility="{Binding VersionNote, Converter={StaticResource Shown}}">
+            <TextBlock Text="{Binding VersionNote}" TextWrapping="Wrap" Foreground="{StaticResource Yellow}" />
+          </Border>
+          <TextBlock Style="{StaticResource Problem}" Text="{Binding ServerProblem}" Visibility="{Binding ServerProblem, Converter={StaticResource Shown}}" />
+          <CheckBox IsChecked="{Binding InstallAnyway}" Content="Install anyway: the app will reach MMS Server at this address once it answers"
+                    Visibility="{Binding CheckedServer.Answered, Converter={StaticResource Shown}, ConverterParameter=Not, FallbackValue=Collapsed}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Postgres}">
+          <TextBlock Style="{StaticResource Heading}" Text="PostgreSQL's postgres password" />
+          <TextBlock Style="{StaticResource Body}"
+                     Text="PostgreSQL 19 was installed on this PC before. Setup needs the password of its postgres account, chosen when it was installed, to set MMS Server up in it." />
+          <TextBlock Style="{StaticResource Body}" Margin="0,0,0,4" Text="The postgres account's password:" />
+          <PasswordBox x:Name="PostgresBox" PasswordChanged="OnPostgresPasswordChanged" Margin="0,0,0,8" AutomationProperties.Name="postgres password" />
+          <TextBlock Style="{StaticResource Quiet}" Text="Checking it with PostgreSQL…" Visibility="{Binding CheckingPostgres, Converter={StaticResource Shown}}" />
+          <TextBlock Style="{StaticResource Problem}" Text="{Binding PostgresProblem}" Visibility="{Binding PostgresProblem, Converter={StaticResource Shown}}" />
+          <TextBlock Style="{StaticResource Quiet}" Visibility="{Binding PostgresUnchecked, Converter={StaticResource Shown}}"
+                     Text="PostgreSQL is installed again on the data it left, which keeps its old password: setup checks it as it installs." />
+          <TextBlock Style="{StaticResource Quiet}"
+                     Text="It's kept on this PC for its administrators alone (%ProgramData%\TinapayanMMS\Postgres), so no setup asks for it again." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Ready}">
+          <TextBlock Style="{StaticResource Heading}" Text="Ready" />
+          <TextBlock Style="{StaticResource Body}" Text="Setup will do this:" />
+          <Border Style="{StaticResource Panel}" Padding="16,4">
+            <ItemsControl ItemsSource="{Binding ReadyItems}" Focusable="False" AlternationCount="1000">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Row" BorderBrush="{StaticResource Crust}" BorderThickness="0,1,0,0" Padding="0,7">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource Text}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Detail}" Foreground="{StaticResource Subtext0}" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                      <Setter TargetName="Row" Property="BorderThickness" Value="0" />
+                    </Trigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <TextBlock Style="{StaticResource Quiet}" Margin="0,6,0,0" Text="Windows asks for an administrator when it starts." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Update}">
+          <TextBlock Style="{StaticResource Heading}" Text="{Binding VersionText, StringFormat=Update to TinapayanMMS {0}}" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding UpdateText}" />
+          <TextBlock Style="{StaticResource Quiet}"
+                     Text="On the server's PC, MMS Server backs the shop's data up before it brings it up to the new version." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Change}">
+          <TextBlock Style="{StaticResource Heading}" Text="Change TinapayanMMS" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding RoleNowText}" />
+          <ListBox Style="{StaticResource Cards}" ItemsSource="{Binding ChangeOptions}" SelectedItem="{Binding ChangeChoice}"
+                   ItemTemplate="{StaticResource Choice}" AutomationProperties.Name="What to change" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Uninstall}">
+          <TextBlock Style="{StaticResource Heading}" Text="Uninstall TinapayanMMS" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding RoleNowText}" />
+          <TextBlock Style="{StaticResource Body}"
+                     Text="Setup removes TinapayanMMS from this PC, and MMS Server with it on the server's PC. PostgreSQL, pgAdmin, .NET and the shop's data stay: installing TinapayanMMS again finds them as they were." />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Progress}">
+          <TextBlock Style="{StaticResource Heading}" Text="{Binding ProgressHeading}" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding ProgressText}" />
+          <ProgressBar Height="8" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+          <TextBlock Style="{StaticResource Quiet}" Margin="0,10,0,0" Text="{Binding Percent, StringFormat={}{0}%}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Done}">
+          <TextBlock Style="{StaticResource Heading}" Text="Done" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding DoneText}" />
+          <Border Style="{StaticResource Panel}" Visibility="{Binding AddressForOthers, Converter={StaticResource Shown}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="92" />
+                <ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy" Click="OnCopyServer" />
+                <TextBlock Style="{StaticResource CardTitle}" FontSize="13" VerticalAlignment="Center"
+                           Text="For the shop's other PCs, whose setup finds this server" />
+              </DockPanel>
+              <TextBlock Grid.Row="1" Style="{StaticResource CardText}" Margin="0" Text="Address" />
+              <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Code}" Text="{Binding AddressForOthers, Mode=OneWay}" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="2" Style="{StaticResource CardText}" Margin="0" Text="Fingerprint" />
+              <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Code}" Text="{Binding FingerprintForOthers, Mode=OneWay}" />
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Panel}" Visibility="{Binding GeneratedPostgresPassword, Converter={StaticResource Shown}}">
+            <StackPanel>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Copy" Margin="6,0,0,0" Click="OnCopyPassword" />
+                <Button x:Name="ShowPassword" DockPanel.Dock="Right" Style="{StaticResource Small}" Content="Show" Click="OnShowPassword" />
+                <TextBlock Style="{StaticResource CardTitle}" FontSize="13" VerticalAlignment="Center" Text="PostgreSQL's postgres password, for pgAdmin" />
+              </DockPanel>
+              <TextBox x:Name="PostgresShown" Style="{StaticResource Code}" Text="••••••••••••••••" Margin="0,6,0,2" />
+              <TextBlock Style="{StaticResource CardText}" Text="{Binding KeptPasswordNote}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource Quiet}" Text="{Binding KeptPasswordNote}">
+            <TextBlock.Visibility>
+              <MultiBinding Converter="{StaticResource NoteAlone}">
+                <Binding Path="KeptPasswordNote" />
+                <Binding Path="GeneratedPostgresPassword" />
+              </MultiBinding>
+            </TextBlock.Visibility>
+          </TextBlock>
+          <Border Style="{StaticResource Note}" Visibility="{Binding PublicNetwork, Converter={StaticResource Shown}}">
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Yellow}"
+                       Text="Windows takes this PC's network for a Public one, which keeps the shop's other PCs out. In Settings → Network &amp; internet, set it to Private." />
+          </Border>
+          <CheckBox IsChecked="{Binding OpenAppNow}" Content="Open TinapayanMMS now" Visibility="{Binding CanOpenApp, Converter={StaticResource Shown}}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Failed}">
+          <TextBlock Style="{StaticResource Heading}" Text="Setup didn't finish" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding FailureText}" />
+          <TextBlock Style="{StaticResource Body}" Visibility="{Binding LogFile, Converter={StaticResource Shown}}">
+            <Hyperlink Click="OnOpenLog">Open setup's log</Hyperlink>
+          </TextBlock>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=Newer}">
+          <TextBlock Style="{StaticResource Heading}" Text="A newer TinapayanMMS is installed" />
+          <TextBlock Style="{StaticResource Body}" Text="{Binding NewerText}" />
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+
+    <!-- The buttons. -->
+    <Border Grid.Row="1" Grid.Column="1" BorderBrush="{StaticResource Crust}" BorderThickness="0,1,0,0" Padding="34,12">
+      <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Back" IsEnabled="{Binding CanGoBack}" Click="OnBack" />
+        <Button Style="{StaticResource Primary}" Margin="8,0,0,0" IsEnabled="{Binding CanGoNext}" Click="OnNext" IsDefault="True"
+                AutomationProperties.Name="{Binding NextText}">
+          <StackPanel Orientation="Horizontal">
+            <Image x:Name="Shield" Width="16" Height="16" Margin="0,0,6,0" Visibility="{Binding StartsInstall, Converter={StaticResource Shown}}" />
+            <TextBlock Text="{Binding NextText}" />
+          </StackPanel>
+        </Button>
+        <Button Content="Cancel" Margin="8,0,0,0" IsEnabled="{Binding CanCancel}" Click="OnCancel" IsCancel="True"
+                Visibility="{Binding CanCancel, Converter={StaticResource Shown}}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

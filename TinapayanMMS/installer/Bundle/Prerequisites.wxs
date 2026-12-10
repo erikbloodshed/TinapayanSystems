@@ -1,0 +1,62 @@
+<!-- What TinapayanMMS needs that a PC may lack, in the order it's installed (docs/adr/0029). Each is permanent: an
+     uninstall of TinapayanMMS leaves it, as other programs may use it. Setup decides which are installed (Setup.Core's
+     SetupPlanRules); each one's detection is here. The files and their addresses come from prerequisites.json, through
+     the include Build-Installer.ps1 writes: Offline=true carries them all in the setup; otherwise the setup downloads the
+     ones a PC lacks, checked against their hashes. WebView2's bootstrapper (2 MB, which downloads WebView2) is in the
+     online setup; its whole installer is in the offline one. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <?include $(var.PrerequisitesInclude) ?>
+  <?if $(var.Offline) = true ?>
+    <?define Compressed = yes ?>
+    <?define WebView2File = $(var.WebView2OfflineFile) ?>
+  <?else?>
+    <?define Compressed = no ?>
+    <?define WebView2File = $(var.WebView2BootstrapperFile) ?>
+  <?endif?>
+
+  <Fragment>
+    <!-- The window's WebView2, per machine or for the installing user. -->
+    <util:RegistrySearch Id="WebView2MachineSearch" Root="HKLM" Key="SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+                         Value="pv" Variable="WebView2MachineVersion" Bitness="always64" />
+    <util:RegistrySearch Id="WebView2UserSearch" Root="HKCU" Key="Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+                         Value="pv" Variable="WebView2UserVersion" />
+    <netfx:DotNetCoreSearch Id="DotNetRuntimeSearch" RuntimeType="core" Platform="x64" MajorVersion="11" Variable="DotNetRuntimeVersion" />
+    <netfx:DotNetCoreSearch Id="AspNetCoreRuntimeSearch" RuntimeType="aspnet" Platform="x64" MajorVersion="11" Variable="AspNetCoreRuntimeVersion" />
+
+    <PackageGroup Id="Prerequisites">
+      <ExePackage Id="WebView2" DisplayName="Microsoft Edge WebView2 Runtime" Permanent="yes" Cache="remove" PerMachine="yes" Vital="yes"
+                  DetectCondition="(WebView2MachineVersion AND WebView2MachineVersion &lt;&gt; &quot;0.0.0.0&quot;) OR (WebView2UserVersion AND WebView2UserVersion &lt;&gt; &quot;0.0.0.0&quot;)"
+                  InstallArguments="/silent /install">
+        <ExePackagePayload SourceFile="$(var.PrerequisitesDir)$(var.WebView2File)" />
+      </ExePackage>
+
+      <ExePackage Id="DotNetRuntime" DisplayName=".NET Runtime 11" Permanent="yes" Cache="remove" PerMachine="yes" Vital="yes"
+                  DetectCondition="DotNetRuntimeVersion" InstallArguments="/install /quiet /norestart">
+        <ExePackagePayload SourceFile="$(var.PrerequisitesDir)$(var.DotNetRuntimeFile)" Compressed="$(var.Compressed)"
+                           DownloadUrl="$(var.DotNetRuntimeUrl)" />
+      </ExePackage>
+
+      <ExePackage Id="AspNetCoreRuntime" DisplayName="ASP.NET Core Runtime 11" Permanent="yes" Cache="remove" PerMachine="yes" Vital="yes"
+                  DetectCondition="AspNetCoreRuntimeVersion" InstallArguments="/install /quiet /norestart">
+        <ExePackagePayload SourceFile="$(var.PrerequisitesDir)$(var.AspNetCoreRuntimeFile)" Compressed="$(var.Compressed)"
+                           DownloadUrl="$(var.AspNetCoreRuntimeUrl)" />
+      </ExePackage>
+
+      <!-- PostgreSQL 19 with pgAdmin, no Stack Builder: setup's own program again (TinapayanMMS.Setup's PostgresStep),
+           which keeps the postgres password for the PC's administrators, then runs EDB's installer beside it with no
+           window. The password, made by setup or typed, is wrapped in = signs; none means the one kept. -->
+      <ExePackage Id="PostgreSql" DisplayName="PostgreSQL 19 and pgAdmin" Permanent="yes" Cache="remove" PerMachine="yes" Vital="yes"
+                  DetectCondition="PostgresFolder"
+                  InstallArguments="--install-postgres --port [PostgresPort] --password &quot;=[PostgresInstallPassword]=&quot;">
+        <ExePackagePayload SourceFile="$(var.SetupDir)TinapayanMMS.Setup.exe" Name="TinapayanMMS.Setup.exe" />
+        <Payload SourceFile="$(var.SetupDir)TinapayanMMS.Setup.exe.config" Name="TinapayanMMS.Setup.exe.config" />
+        <Payload SourceFile="$(var.SetupDir)TinapayanMMS.Setup.Core.dll" Name="TinapayanMMS.Setup.Core.dll" />
+        <Payload SourceFile="$(var.PrerequisitesDir)$(var.PostgreSqlFile)" Name="$(var.PostgreSqlFile)" Compressed="$(var.Compressed)"
+                 DownloadUrl="$(var.PostgreSqlUrl)" />
+      </ExePackage>
+    </PackageGroup>
+  </Fragment>
+</Wix>

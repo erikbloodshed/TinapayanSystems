@@ -141,9 +141,12 @@ public class FirstInstallTests
         state.Detected(Machines.Bare, uninstall: false);
         await state.NextAsync();
         state.IsServerRole = true;
+        IReadOnlyList<ReadyItem> shown = [];
+        state.PropertyChanged += (_, _) => shown = state.ReadyItems;
         await state.NextAsync();
 
-        state.ReadyItems.Should().Contain(item => item.Detail == "PostgreSQL gets port 5433: something on this PC has 5432 already.");
+        shown.Should().Contain(item => item.Detail == "PostgreSQL gets port 5433: something on this PC has 5432 already.",
+            "the window reads the page's items when it's told the page changed");
         await state.NextAsync();
         burn[SetupPlanRules.PostgresPortVariable].Should().Be("5433");
     }

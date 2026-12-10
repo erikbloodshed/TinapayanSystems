@@ -63,8 +63,10 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Installer">
-    <!-- The MSI's WiX extensions, at the WiX SDK's version in global.json (msbuild-sdks): move them together. Held at 5.0.2,
-         the last WiX under the plain MS-RL licence, as TinapayanRMS's are. -->
+    <!-- The MSI's and the setup's WiX extensions, and the API setup's window is built on (docs/adr/0029), at the WiX SDK's
+         version in global.json (msbuild-sdks): move them together. Held at 5.0.2, the last WiX under the plain MS-RL
+         licence, as TinapayanRMS's are. -->
+    <PackageVersion Include="WixToolset.BootstrapperApplicationApi" Version="5.0.2" />
     <PackageVersion Include="WixToolset.Firewall.wixext" Version="5.0.2" />
     <PackageVersion Include="WixToolset.Heat" Version="5.0.2" />
     <PackageVersion Include="WixToolset.Netfx.wixext" Version="5.0.2" />

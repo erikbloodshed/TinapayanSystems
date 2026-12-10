@@ -82,6 +82,14 @@ public class PostgresRulesTests
     }
 
     [Test]
+    public void A_password_ending_in_a_backslash_keeps_its_closing_quote()
+    {
+        PostgresInstallRules.InstallerArguments(5432, @"pa\ss\").Should().EndWith(@"--superpassword ""pa\ss\\""");
+        PostgresInstallRules.Unwrapped(PostgresInstallRules.Wrapped(@"-x\")).Should().Be(@"-x\");
+        PostgresInstallRules.Unwrapped("plain").Should().Be("plain");
+    }
+
+    [Test]
     public void A_password_with_a_double_quote_is_refused()
     {
         PostgresInstallRules.PasswordProblem("se\"cret").Should().Contain("double quote");

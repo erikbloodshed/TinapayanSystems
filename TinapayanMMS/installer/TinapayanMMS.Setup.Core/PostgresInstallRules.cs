@@ -17,11 +17,23 @@ public static class PostgresInstallRules
     /// <summary>The value in HKLM\Software\TinapayanMMS that says it's kept.</summary>
     public const string KeptValue = "PostgresPasswordKept";
 
-    /// <summary>EDB's installer's command line, with nothing to ask and no window.</summary>
+    /// <summary>
+    /// EDB's installer's command line, with nothing to ask and no window. A password's backslashes at its end are doubled,
+    /// so the closing quote stays a quote (Windows' rule for a command line's arguments).
+    /// </summary>
     public static string InstallerArguments(int port, string password) =>
         "--mode unattended --unattendedmodeui none --install_runtimes 1 --disable-components stackbuilder"
         + " --serverport " + port.ToString(CultureInfo.InvariantCulture)
-        + " --superpassword \"" + password + "\"";
+        + " --superpassword \"" + password + new string('\\', password.Length - password.TrimEnd('\\').Length) + "\"";
+
+    /// <summary>
+    /// A password as setup's own --install-postgres step is given it on its command line, between = signs, so one that
+    /// starts with - or ends with a backslash comes through whole; <see cref="Unwrapped"/> takes them off.
+    /// </summary>
+    public static string Wrapped(string password) => "=" + password + "=";
+
+    public static string Unwrapped(string wrapped) =>
+        wrapped.Length >= 2 && wrapped[0] == '=' && wrapped[wrapped.Length - 1] == '=' ? wrapped.Substring(1, wrapped.Length - 2) : wrapped;
 
     /// <summary>The kept file's line: any port, as this PC has one PostgreSQL 19, whatever port it's on.</summary>
     public static string KeptLine(string password) => PgPassRules.Line("localhost", "*", "*", "postgres", password);

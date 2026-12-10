@@ -146,7 +146,7 @@ if ($PostgresPassword) {
     & icacls $keptFolder /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
     if ($LASTEXITCODE) { throw "Couldn't set who may read $keptFolder ($LASTEXITCODE)." }
     $escaped = $PostgresPassword.Replace('\', '\\').Replace(':', '\:')
-    [IO.File]::WriteAllText((Join-Path $keptFolder 'pgpass.conf'), "localhost:*:*:postgres:$escaped`r`n", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $keptFolder 'pgpass.conf'), "localhost:*:*:postgres:$escaped`r`n", [Text.UTF8Encoding]::new($false))
     New-ItemProperty -LiteralPath $installKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
     Write-Host "Kept the postgres password in $keptFolder, for this PC's administrators."
 }

@@ -1,0 +1,73 @@
+<!-- TinapayanMMS-Setup.exe (docs/adr/0029): setup's own window (TinapayanMMS.Setup.exe, Burn's bootstrapper application),
+     then what this PC lacks (Prerequisites.wxs), then TinapayanMMS.msi, with what setup's pages chose as its properties.
+     Apps & features shows this bundle alone: the MSI it installs is hidden there. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
+
+  <!-- The UpgradeCode is the setup's for good: a newer setup replaces the one installed. -->
+  <Bundle Name="TinapayanMMS"
+          Manufacturer="Tinapayan Festival Bakeshoppe"
+          Version="$(var.ProductVersion)"
+          UpgradeCode="AFA5B595-B30E-4491-997D-1B7C602CEFC2"
+          IconSourceFile="$(var.AppIconFile)">
+
+    <!-- %TEMP%\TinapayanMMS-Setup_<time>.log, which setup's Failed page opens. -->
+    <Log Prefix="TinapayanMMS-Setup" />
+
+    <BootstrapperApplication SourceFile="$(var.SetupDir)TinapayanMMS.Setup.exe">
+      <Payload SourceFile="$(var.SetupDir)TinapayanMMS.Setup.exe.config" />
+      <Payload SourceFile="$(var.SetupDir)TinapayanMMS.Setup.Core.dll" />
+      <Payload SourceFile="$(var.SetupDir)WixToolset.BootstrapperApplicationApi.dll" />
+      <Payload SourceFile="$(var.SetupDir)mbanative.dll" />
+    </BootstrapperApplication>
+
+    <!-- What setup's pages give the packages (Setup.Core's SetupPlanRules.Variables). The passwords are hidden, so Burn's
+         log shows ***** for them, in the MSI's and PostgreSQL's command lines too. -->
+    <Variable Name="Role" Value="Workstation" />
+    <Variable Name="ServerAddress" Value="" />
+    <Variable Name="ServerFingerprint" Value="" />
+    <Variable Name="PostgresPort" Value="" />
+    <Variable Name="ServerSetup" Value="" />
+    <Variable Name="PostgresPassword" Value="" Hidden="yes" />
+    <Variable Name="PostgresInstallPassword" Value="" Hidden="yes" />
+    <Variable Name="RolePassword" Value="" Hidden="yes" />
+
+    <!-- What's on this PC, read before setup's first page (TinapayanMMS.Setup's MachineReader). MMS Server's service tells
+         the server's PC, whatever installed it; HKLM\Software\TinapayanMMS holds what Setup-Server.ps1, setup and the MSI
+         wrote there. -->
+    <util:RegistrySearch Id="ServerServiceSearch" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\TinapayanMMSServer"
+                         Result="exists" Variable="ServerServiceInstalled" Bitness="always64" />
+    <util:RegistrySearch Id="ServerConfiguredSearch" Root="HKLM" Key="Software\TinapayanMMS" Value="ServerConfigured"
+                         Variable="ServerConfigured" Bitness="always64" />
+    <util:RegistrySearch Id="PostgresPasswordKeptSearch" Root="HKLM" Key="Software\TinapayanMMS" Value="PostgresPasswordKept"
+                         Variable="PostgresPasswordKept" Bitness="always64" />
+    <util:RegistrySearch Id="InstalledServerAddressSearch" Root="HKLM" Key="Software\TinapayanMMS" Value="ServerAddress"
+                         Variable="InstalledServerAddress" Bitness="always64" />
+    <util:RegistrySearch Id="InstalledServerFingerprintSearch" Root="HKLM" Key="Software\TinapayanMMS" Value="ServerFingerprint"
+                         Variable="InstalledServerFingerprint" Bitness="always64" />
+    <util:RegistrySearch Id="PostgresFolderSearch" Root="HKLM" Key="SOFTWARE\PostgreSQL\Installations\postgresql-x64-19"
+                         Value="Base Directory" Variable="PostgresFolder" Bitness="always64" />
+    <util:RegistrySearch Id="PostgresPortSearch" Root="HKLM" Key="SOFTWARE\PostgreSQL\Services\postgresql-x64-19"
+                         Value="Port" Variable="PostgresRegisteredPort" Bitness="always64" />
+    <!-- An uninstalled PostgreSQL leaves its data folder, whose postgres password still holds. -->
+    <util:DirectorySearch Id="PostgresDataSearch" Path="[ProgramFiles64Folder]PostgreSQL\19\data" Result="exists"
+                          Variable="PostgresDataLeft" />
+
+    <Chain>
+      <PackageGroupRef Id="Prerequisites" />
+
+      <!-- The app and, on the server's PC, its Server feature (setup sets the feature's state). Each property only when
+           setup set it: an empty one would wipe what the MSI remembers. -->
+      <MsiPackage Id="TinapayanMMS" SourceFile="$(var.MsiFile)" EnableFeatureSelection="yes" Vital="yes">
+        <MsiProperty Name="SERVERADDRESS" Value="[ServerAddress]" Condition="ServerAddress" />
+        <MsiProperty Name="SERVERFINGERPRINT" Value="[ServerFingerprint]" Condition="ServerFingerprint" />
+        <MsiProperty Name="POSTGRESPASSWORD" Value="[PostgresPassword]" Condition="PostgresPassword" />
+        <MsiProperty Name="ROLEPASSWORD" Value="[RolePassword]" Condition="RolePassword" />
+        <MsiProperty Name="POSTGRESPORT" Value="[PostgresPort]" Condition="PostgresPort" />
+        <MsiProperty Name="SERVERSETUP" Value="[ServerSetup]" Condition="ServerSetup" />
+      </MsiPackage>
+    </Chain>
+
+  </Bundle>
+</Wix>

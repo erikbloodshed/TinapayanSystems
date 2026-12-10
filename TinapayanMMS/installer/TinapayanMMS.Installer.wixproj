@@ -24,6 +24,11 @@
     <SuppressIces>ICE03;ICE38;ICE43;ICE57;ICE61</SuppressIces>
   </PropertyGroup>
 
+  <!-- The setup's bundle and window are projects of their own (Bundle/, TinapayanMMS.Setup*/, docs/adr/0029). -->
+  <ItemGroup>
+    <Compile Remove="Bundle\**;TinapayanMMS.Setup*\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="WixToolset.Firewall.wixext" />
     <PackageReference Include="WixToolset.Heat" />
