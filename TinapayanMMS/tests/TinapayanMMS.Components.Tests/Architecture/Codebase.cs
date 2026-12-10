@@ -17,6 +17,7 @@ internal static class Codebase
     public static readonly Assembly Client = System.Reflection.Assembly.Load("TinapayanMMS.Client");
     public static readonly Assembly Presentation = typeof(ScreenState).Assembly;
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
+    public static readonly Assembly SetupCore = System.Reflection.Assembly.Load("TinapayanMMS.Setup.Core");
 
     /// <summary>The layers below the screens, which hold no double and round with a named mode (docs/adr/0013).</summary>
     public static readonly Assembly[] BelowTheScreens = [Domain, ApplicationCore, Infrastructure, UseCases, Client, Presentation];

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The setup's state and rules (docs/adr/0029), as Presentation holds the screens': what this PC has and lacks, which
+       pages it takes, what's installed and with which settings, finding and checking MMS Server, and PostgreSQL's
+       password. No UI framework: TinapayanMMS.Setup is its window, and Setup.Tests tests it. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanMMS.Setup.Tests" />
+  </ItemGroup>
+</Project>

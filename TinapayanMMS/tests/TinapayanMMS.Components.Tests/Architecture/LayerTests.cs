@@ -12,9 +12,10 @@ namespace TinapayanMMS.Components.Tests.Architecture;
 public class LayerTests
 {
     /// <summary>
-    /// The projects each project under src may reference (TinapayanMMS. left off). A project not here fails: a new project
-    /// is a new place in the layers, decided in an ADR first. Components is the app's composition root and Server the
-    /// server's: only the server sees Infrastructure and the use cases' implementations together (docs/adr/0002).
+    /// The projects each project under src and installer may reference (TinapayanMMS. left off). A project not here fails:
+    /// a new project is a new place in the layers, decided in an ADR first. Components is the app's composition root and
+    /// Server the server's: only the server sees Infrastructure and the use cases' implementations together (docs/adr/0002).
+    /// The setup is apart from both (docs/adr/0029): its window, Setup, over its state and rules, Setup.Core.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -27,7 +28,12 @@ public class LayerTests
         ["Presentation"] = ["ApplicationCore", "UseCases"],
         ["Components"] = ["Presentation", "Client"],
         ["Maui"] = ["Components"],
+        ["Setup.Core"] = [],
+        ["Setup"] = ["Setup.Core"],
     };
+
+    /// <summary>The folders whose projects are in the layers: the app's and the server's, and the setup's.</summary>
+    private static readonly string[] ProjectFolders = ["src", "installer"];
 
     /// <summary>References the layers don't allow that are still there, each with what takes it away.</summary>
     private static readonly Dictionary<string, string> StillThere = new()
@@ -37,8 +43,8 @@ public class LayerTests
     [Test]
     public void Each_project_references_only_the_layers_it_may()
     {
-        var src = Path.Combine(Codebase.RepositoryRoot(), "src");
-        var references = Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
+        var references = ProjectFolders
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Codebase.RepositoryRoot(), folder), "*.csproj", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToDictionary(ShortName, file => XDocument.Load(file).Descendants("ProjectReference")
                 .Select(reference => ShortName(reference.Attribute("Include")!.Value.Replace('\\', Path.DirectorySeparatorChar)))
@@ -67,7 +73,8 @@ public class LayerTests
 
     /// <summary>
     /// What each layer must not use, by assembly name: no UI framework below Components, none of the screens' Rx or
-    /// DynamicData below Presentation, and nothing of the database's on the app's side of the wire (docs/adr/0002).
+    /// DynamicData below Presentation, nothing of the database's on the app's side of the wire (docs/adr/0002), and no
+    /// window under the setup's state and rules (docs/adr/0029).
     /// </summary>
     private static readonly (Assembly Layer, string[] Forbidden)[] Forbidden =
     [
@@ -78,6 +85,7 @@ public class LayerTests
         (Codebase.Client, [.. UiFrameworks, .. ScreenLibraries, .. DatabaseLibraries]),
         (Codebase.Presentation, [.. UiFrameworks, .. DatabaseLibraries]),
         (Codebase.Components, DatabaseLibraries),
+        (Codebase.SetupCore, [.. UiFrameworks, .. WindowsDesktop, .. ScreenLibraries, .. DatabaseLibraries]),
     ];
 
     private static string[] DatabaseLibraries => ["TinapayanMMS.Infrastructure", "Microsoft.EntityFrameworkCore", "Npgsql", "Dapper"];
@@ -85,6 +93,8 @@ public class LayerTests
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];
 
     private static string[] ScreenLibraries => ["System.Reactive", "DynamicData"];
+
+    private static string[] WindowsDesktop => ["PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "WixToolset"];
 
     [Test]
     public void The_layers_below_the_screens_use_no_UI_framework()

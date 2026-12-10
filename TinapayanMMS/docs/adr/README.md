@@ -38,6 +38,8 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10 |
 | [0028](0028-master-reset.md) | A master reset: everything back as on the day MMS was installed, but the administrator who asks | Accepted 2026-12-10 |
+| [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Accepted 2026-12-10 |
+| [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
 
 ## Writing one
 

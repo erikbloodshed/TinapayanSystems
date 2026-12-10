@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/TinapayanMMS.Setup.Core/TinapayanMMS.Setup.Core.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanMMS.ApplicationCore/TinapayanMMS.ApplicationCore.csproj" />
     <Project Path="src/TinapayanMMS.Client/TinapayanMMS.Client.csproj" />
@@ -17,6 +20,7 @@
     <Project Path="tests/TinapayanMMS.PageScripts.Tests/TinapayanMMS.PageScripts.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Presentation.Tests/TinapayanMMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Server.Tests/TinapayanMMS.Server.Tests.csproj" />
+    <Project Path="tests/TinapayanMMS.Setup.Tests/TinapayanMMS.Setup.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Tests.Common/TinapayanMMS.Tests.Common.csproj" />
     <Project Path="tests/TinapayanMMS.UseCases.Tests/TinapayanMMS.UseCases.Tests.csproj" />
   </Folder>
