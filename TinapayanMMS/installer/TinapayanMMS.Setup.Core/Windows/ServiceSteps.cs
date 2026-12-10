@@ -87,7 +87,11 @@ public sealed class StartServiceStep(string name, string title) : ITransactionSt
     public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
         Task.FromResult(StepChanges.UndoneBy(new ServiceRunningUndo(name, context.Windows.Services.State(name) == ServiceState.Running)));
 
-    public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct) => context.Windows.Services.StartAsync(name, ct);
+    public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
+    {
+        await context.Windows.Services.StartAsync(name, ct).ConfigureAwait(false);
+        context.Faults.At("service started");
+    }
 }
 
 /// <summary>A service left running, or stopped, as it was.</summary>

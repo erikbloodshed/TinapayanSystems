@@ -46,8 +46,8 @@
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`Directory.Packages.props`), `AnalysisLevel`
   `latest-recommended`, warnings as errors in CI, BannedApiAnalyzers (`BannedSymbols.txt`).
 - **Installer:** `TinapayanMMS-Setup.exe`, a terminal program of our own (.NET 11, NativeAOT, Spectre.Console) that
-  installs what a PC lacks and rolls everything back on a failure, the shop's database included (ADR 0031), being built
-  in Phase 16; until it's done, the WiX 5 MSI with its two features, Client and Server.
+  installs what a PC lacks and puts everything back on a failure, a cancel or a power cut, the shop's database included
+  (ADR 0031). No WiX.
 
 ## Solution Structure
 
@@ -64,8 +64,9 @@ src/
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
 installer/
-  TinapayanMMS.Setup.Core       — setup's rules and transaction (.NET 11, NativeAOT-ready): SetupFlow, SetupPlanRules, InstallPlanRules, Transactions/ (the journal, undo and recovery), the server's search and check
-  prerequisites.json            — what setup installs where a PC lacks it; Package.wxs and the rest — the MSI, until the terminal setup (not in the slnx)
+  TinapayanMMS.Setup.Core       — setup's rules and transaction (.NET 11, NativeAOT-ready): SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Transactions/ (the journal, undo and recovery), Windows/ (the steps that change the PC), Payloads/, the server's search and check
+  TinapayanMMS.Setup            — TinapayanMMS-Setup.exe: the terminal program (NativeAOT, Spectre.Console): SetupRun, Questions, Lifeline
+  prerequisites.json            — what setup installs where a PC lacks it
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
   Components.Tests (Architecture/) · PageScripts.Tests · Setup.Tests · Tests.Common (fixtures)

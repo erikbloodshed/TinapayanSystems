@@ -31,6 +31,7 @@ their own account (ADR 0004), and every app hears of every change as it's made (
   its password in `%APPDATA%\postgresql\pgpass.conf`.
 - `dotnet-ef` 11 as a global tool (`dotnet tool install --global dotnet-ef --version 11.0.0`).
 - The `SYNCFUSION_LICENSE_KEY` user environment variable.
+- For `Build-Installer.ps1`: Visual Studio's C++ tools ("Desktop development with C++"), NativeAOT's linker for setup.
 
 ## 3. Getting started
 
@@ -57,56 +58,48 @@ answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog a
 (`answer-dialog.ps1`: the dialog found by its window handle, its File name box set and its Save/Open button pressed by
 window messages, as UI Automation doesn't reach them across the broker's process).
 
-**The setup** (ADR 0031, Phase 16) is becoming a terminal program, `TinapayanMMS-Setup.exe`, with a rollback of its own,
-in place of the MSI. Its rules are `installer/TinapayanMMS.Setup.Core` (.NET 11, ready for NativeAOT, no console UI):
-`SetupFlow`, what it asks on a PC and what's chosen in the end (from `SetupPlanRules`: what a role lacks, and whether
-the postgres password is asked, made or kept); `InstallPlanRules`, the steps of each install in their order; and
-`Transactions/`, the transaction they run in. `TransactionRunner` writes each step's way back (`UndoAction`s, data that
-puts itself back, written as JSON) to a write-ahead journal before the step changes anything, then runs it; a failure or
-a cancel puts back every step begun, last first; once all are done it commits, and drops what each step said to drop
-(`CommitAction`s). A setup that finds the journal, after a power cut or a closed window, finishes it (`RecoverAsync`):
-putting back an install stopped part-way, or cleaning up one that was done. `Setup.Tests` fails and cuts the power at
-every point a clean install passes, on real folders and files, and checks the PC is as it was before, or as the install
-leaves it (`TransactionTests`, with CsCheck cutting a rollback short again and again). `Windows/` has the steps that
-change the PC: the registry (`RegistryKeyStep`, a key put back exactly, every value's kind), MMS Server's service
-(through advapi32), its firewall rules (netsh), the MSI an older installer left (removed through msiexec, put back from
-Windows' own copy of it), the shop's database copied aside before an update (`CopyDatabaseStep`, `CREATE DATABASE …
-TEMPLATE` through psql, put back by renames), folders kept for Administrators and SYSTEM (`Folders`), shortcuts (the
-shell's ShellLink, through COM interfaces generated as it's built) and Restart Manager's list of what holds a file; each
-behind `WindowsPorts`, which the tests fake for the service, the firewall and Windows Installer alone (ADR 0014).
-`Payloads/` is what setup carries: the app, MMS Server and the scripts zipped onto setup's own exe, every file's SHA-256
-in its manifest and the zip's at its end. Its terminal program and Build-Installer's part follow in Phase 16; until then
-`Build-Installer.ps1` builds the MSI alone. `installer/prerequisites.json` lists the prerequisites setup will install
-where a PC lacks them, and `Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` rewrites it from .NET's
-release metadata and EDB's `.sha256`, to review and commit.
+**The setup** (ADR 0031): `pwsh -File scripts/Build-Installer.ps1` publishes the app, MMS Server (Release, the setup's
+version) and setup itself (`installer/TinapayanMMS.Setup`, NativeAOT, about 9 MB), gathers the administrator's scripts
+and `installer/prerequisites.json`, and has setup append them to a copy of itself (`--pack`, run as the invoker, as setup
+otherwise asks for an administrator), into `artifacts/installer/TinapayanMMS-Setup-1.0.<commits>.exe`; `-Offline`
+downloads the prerequisites once, each checked, and carries them too. `-UpdatePrerequisites [-PostgresVersion 19.x-y]`
+rewrites `installer/prerequisites.json` from .NET's release metadata and EDB's `.sha256`, to review and commit.
 
-**The MSI** (`installer/`, WiX 5, not in the slnx): `pwsh -File scripts/Build-Installer.ps1` publishes the app and MMS
-Server (Release, the MSI's version) to `artifacts/installer` and builds `TinapayanMMS-1.0.<commits>-x64.msi`. Its **Client** feature is the
-app, with a Server page whose address and fingerprint go into `installation.ini` beside the app (`[Server] Address=`,
-`Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; they're remembered in
-`HKLM\Software\TinapayanMMS` for the next update. Its **Server** feature (off unless ticked) is MMS Server as the service
-`TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rules on 5292: TCP, and UDP for setup's
-question, ADR 0030), checking for the ASP.NET Core Runtime and PostgreSQL 19. Its first install sets the server up too: a
-PostgreSQL page asks for the `postgres` password, unless it's kept on the PC already (`POSTGRESPASSWORDKEPT`), and the
-deferred action `SetupServer` (`WixQuietExec64`, as SYSTEM, after `InstallServices`) runs `Setup-Server.ps1
--FromInstaller`, which asks nothing, writes `setup.log` with the passwords scrubbed, and starts the service. It uses the
-password given and keeps it, or else the kept one, in `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf` (Administrators
-and SYSTEM alone, `PostgresPasswordKept` in HKLM, ADR 0029); it takes the `tinapayanmms` role's password from
-`ROLEPASSWORD` (setup reads it from the installing user's own `pgpass.conf`), or else gives the role a new one
-(`-ResetUnknownRolePassword`); it finds PostgreSQL's port (`POSTGRESPORT`, or the registry's port if something listens
-there, or 5432) and names it in `server.json` when it isn't 5432; and it writes the certificate's fingerprint to HKLM
-(`ServerCertificateFingerprint`), for setup's last page. The passwords are `MsiHiddenProperties`, and the action's
-command line is hidden too; they're passed wrapped in `=` signs, so any password survives the command line but one with
-a `"`, which the page refuses. A later install skips both and starts the service itself: `SERVERCONFIGURED` is the
-`ServerConfigured` value `Setup-Server.ps1` writes in `HKLM\Software\TinapayanMMS` beside `server.json`, since the
-installer's pages, run without administrator rights, can't read the server's folder. An uninstall leaves it, as it leaves
-`server.json` and the kept password. `SERVERSETUP=1` sets the server up again where it was (setup passes it when it
-installs PostgreSQL again under a server set up before), and holds `ServerStart` back until it has. A fingerprint
-installed is kept for the same address only. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
-`DA828E82-35A7-4A48-B7F7-9ED54684B7B9`, for good. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs
-a per-user copy from source and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores
-the newest Before update backup over the database (the updated one kept aside) and, with `-Msi`, installs the older
-MSI.
+Setup is a terminal program over `installer/TinapayanMMS.Setup.Core` (.NET 11, NativeAOT-ready, no console UI): its
+rules (`SetupFlow`, what it asks and what's chosen in the end; `SetupPlanRules`, what a role lacks and when the postgres
+password is asked, made or kept; `InstallPlanRules`, the steps of each install in their order; `StepFactory`, the steps
+that do them, under an `InstallIdentity`'s names); `Transactions/`, the transaction they run in (`TransactionRunner`
+writes each step's way back, `UndoAction`s that put themselves back, to a write-ahead journal before the step changes
+anything; a failure or a cancel puts back every step begun, last first; a setup that finds the journal finishes it,
+`RecoverAsync`); `Windows/`, the steps that change the PC (the registry, MMS Server's service through advapi32, its
+firewall rules through netsh, the MSI an older installer left, removed through msiexec and put back from Windows' copy,
+the database copied aside before an update with `CREATE DATABASE … TEMPLATE` and put back by renames, MMS Server set up
+in PostgreSQL through `Setup-Database.ps1`, folders kept for Administrators and SYSTEM, shortcuts through the shell's
+ShellLink), behind `WindowsPorts`; and `Payloads/`, what setup carries (a zip on its own exe, every file's SHA-256 in its
+manifest). The exe (`SetupRun`) reads the PC (`MachineReader`), asks (`Questions`, Spectre.Console) or takes IT's
+switches, installs the prerequisites for good, then runs the transaction with a recovery task registered (`schtasks`,
+`--recover` as Windows starts) and the window's closing starting a recovery at once (`Lifeline`). Its log is in
+`%ProgramData%\TinapayanMMS\Setup\Logs`. `Setup.Tests` fails and cuts installs at every point, on real folders, files,
+registry and PostgreSQL, the service, firewall and Windows Installer faked (ADR 0014).
+
+**Trying setup for real** needs an administrator, and this PC's MMS Server is the shop's: `--test-instance Test` installs
+a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service TinapayanMMSServerTest on
+port 5296, the database `tinapayanmms_setuptest`, its own registry key, firewall rules and recovery task, no shortcuts),
+and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback.
+`scripts/Test-Setup.ps1`, in an administrator PowerShell, runs a test copy through an install, failures and power cuts at
+points across it, a repair and an uninstall, checking each time that the test copy is as it should be and the shop's
+MMS Server untouched.
+
+**What setup leaves on a PC**: the app in `Program Files\TinapayanMMS`, with `installation.ini` beside it (`[Server]
+Address=`, `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; MMS Server in its
+`Server` folder as the service `TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rules on
+5292: TCP, and UDP for setup's question, ADR 0030); `HKLM\Software\TinapayanMMS` (`ServerAddress`, `ServerFingerprint`,
+`ServerConfigured`, `ServerCertificateFingerprint`, `PostgresPasswordKept`); its entry in Apps & features, whose Modify
+and Uninstall run setup's copy of itself in `%ProgramData%\TinapayanMMS\Setup\<version>`. `Setup-Server.ps1` still sets
+a server up by hand. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs a per-user copy from source
+and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores the newest Before update
+backup over the database (the updated one kept aside) and, with `-Setup`, uninstalls setup's install and installs the
+older setup (`-Msi`: an older MSI, for a version from before setup).
 
 ## 4. The solution
 
@@ -122,6 +115,7 @@ MSI.
 | `src/TinapayanMMS.Components` | The screens (Razor, Syncfusion), the layout, the Vim keys, `ServiceRegistration` |
 | `src/TinapayanMMS.Maui` | The window that hosts the screens |
 | `installer/TinapayanMMS.Setup.Core` | Setup's rules, what it asks and plans, the server's search and check, its transaction |
+| `installer/TinapayanMMS.Setup` | `TinapayanMMS-Setup.exe`: the terminal program (NativeAOT, Spectre.Console) |
 
 The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
 and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"

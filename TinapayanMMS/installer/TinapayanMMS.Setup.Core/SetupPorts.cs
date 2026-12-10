@@ -6,9 +6,6 @@ public interface ISetupHost
     /// <summary>Whether nothing on this PC listens on a TCP port.</summary>
     bool IsPortFree(int port);
 
-    /// <summary>Whether a network this PC is on is a Public one in Windows, which keeps the other PCs out.</summary>
-    bool OnPublicNetwork();
-
     /// <summary>The tinapayanmms role's password in the installing user's own pgpass.conf, if they have it (a developer's PC).</summary>
     string? OwnRolePassword();
 }

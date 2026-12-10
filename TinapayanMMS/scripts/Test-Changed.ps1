@@ -114,7 +114,7 @@ if ($changed.Count -eq 0) {
 }
 
 $buildSettings = '^(Directory\.(Build|Packages)\.(props|targets)|(tests|installer)/Directory\.Build\.(props|targets)|global\.json|\.editorconfig|TinapayanMMS\.slnx|NuGet\.config)$'
-$readByNoTest = '^(docs/|scripts/|installer/(Package\.wxs|ServerFiles\.xslt|[^/]+\.wixproj|prerequisites\.json)|\.claude/|[^/]+\.md$|\.mcp\.json$|\.git(ignore|attributes)$|apm\.(yml|lock\.yaml)$|skills-lock\.json$)'
+$readByNoTest = '^(docs/|scripts/|installer/prerequisites\.json|\.claude/|[^/]+\.md$|\.mcp\.json$|\.git(ignore|attributes)$|apm\.(yml|lock\.yaml)$|skills-lock\.json$)'
 
 $touched = @{}          # project name -> the changed files in it
 $everything = @()       # why every test project runs, when one has to

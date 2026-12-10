@@ -47,7 +47,7 @@
 
 .PARAMETER ResetUnknownRolePassword
     When the role is there already and nobody's password file here has its password, gives it a new one as postgres,
-    rather than asking for it: setup's run (Setup-Server.ps1 -FromInstaller). A developer's tools that had the old one
+    rather than asking for it: setup's run (TinapayanMMS-Setup.exe). A developer's tools that had the old one
     must be given the new one, which this says.
 
 .PARAMETER NonInteractive

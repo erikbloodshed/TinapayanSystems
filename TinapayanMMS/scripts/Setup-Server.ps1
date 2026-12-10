@@ -21,9 +21,8 @@
       5. Installs and starts the Windows service TinapayanMMSServer, starting with Windows, run by its own virtual account
          (with -NoStart, it's left for setup to start once the database is up to date).
 
-    The MSI's Server feature runs it on its first install (-FromInstaller), with the postgres password setup or its
-    PostgreSQL page was given, or none when setup keeps one. Run it by hand to set a server up again, or one installed
-    some other way. What's there already is kept.
+    Setup (TinapayanMMS-Setup.exe, docs/adr/0031) sets the server up itself as it installs it; run this by hand to set a
+    server up again, or one installed some other way. What's there already is kept.
 
 .PARAMETER ServerExe
     MMS Server's executable. Defaults to the installed one, Program Files\TinapayanMMS\Server\TinapayanMMS.Server.exe.
@@ -45,14 +44,9 @@
     The tinapayanmms role's password, when the role is there already and the service hasn't got it.
 
 .PARAMETER NoStart
-    Leaves the service stopped: setup brings the database up to date itself (TinapayanMMS.Server.exe --update-database),
-    then starts it (docs/adr/0031).
+    Leaves the service stopped, for the database to be brought up to date first (TinapayanMMS.Server.exe
+    --update-database), as setup does (docs/adr/0031).
 
-.PARAMETER FromInstaller
-    Run by the MSI's Server feature, as SYSTEM, with nobody to ask (installer\Package.wxs): the passwords come wrapped in
-    = signs (=secret=), so a command line keeps one that starts with - or ends with a backslash; a password it needs and
-    wasn't given stops it, saying which, but for the tinapayanmms role's, which it gives a new one; and what it does is
-    written to setup.log in the server's folder, the passwords taken out.
 #>
 [CmdletBinding()]
 param(
@@ -64,7 +58,6 @@ param(
     [int]$PostgresPort,
     [string]$PostgresPassword,
     [string]$RolePassword,
-    [switch]$FromInstaller,
     [switch]$ResetUnknownRolePassword,
     [switch]$NonInteractive,
     [switch]$NoStart
@@ -85,31 +78,6 @@ $serviceName = 'TinapayanMMSServer'
 $folder = Join-Path $env:ProgramData 'TinapayanMMS\Server'
 $passFile = Join-Path $folder 'pgpass.conf'
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
-
-if ($FromInstaller) {
-    # The installer's passwords, unwrapped (=secret= is secret, == is none), then the setup itself, run in this process
-    # (no command line of its own) with nothing to ask, written to setup.log as nobody watches it. The log's header holds
-    # the installer's command line, so each password is taken out of it before it's left.
-    $unwrap = { param($wrapped) if ($wrapped -match '^=(.*)=$') { $Matches[1] } else { $wrapped } }
-    $postgres = & $unwrap $PostgresPassword
-    $rolePassword = & $unwrap $RolePassword
-    $log = Join-Path $folder 'setup.log'
-    Start-Transcript -LiteralPath $log -Force | Out-Null
-    try {
-        & $PSCommandPath -ServerExe $ServerExe -Port $Port -Database $Database -Role $Role -PostgresBin $PostgresBin `
-            -PostgresPort $PostgresPort -PostgresPassword $postgres -RolePassword $rolePassword -ResetUnknownRolePassword -NonInteractive `
-            -NoStart:$NoStart
-    }
-    finally {
-        Stop-Transcript | Out-Null
-        $text = [IO.File]::ReadAllText($log)
-        foreach ($secret in @($PostgresPassword, $RolePassword, $postgres, $rolePassword) | Where-Object { $_ -and $_ -ne '==' }) {
-            $text = $text.Replace($secret, '*****')
-        }
-        [IO.File]::WriteAllText($log, $text)
-    }
-    return
-}
 
 # PostgreSQL's port: the one given (setup knows it: it installed PostgreSQL there, or checked the password there), or
 # else the one its installation names, if something listens there, or else 5432. The two can differ: postgresql.conf's
@@ -140,8 +108,7 @@ $settings = @{
     Server = @{ DataFolder = $folder }
 } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $folder 'server.json'), $settings)
-# The MSI's sign that the server is set up (SERVERCONFIGURED), where its pages and setup's can read it: they can't read
-# this folder.
+# The sign that the server is set up, where setup reads it before it has an administrator's rights: it can't read this folder.
 $installKey = 'HKLM:\Software\TinapayanMMS'
 if (-not (Test-Path -LiteralPath $installKey)) { New-Item -Path $installKey | Out-Null }
 New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType DWord -Value 1 -Force | Out-Null
@@ -175,7 +142,7 @@ if ($LASTEXITCODE) { throw "MMS Server couldn't make its certificate ($LASTEXITC
 New-ItemProperty -LiteralPath $installKey -Name ServerCertificateFingerprint -PropertyType String -Value "$fingerprint".Trim() -Force | Out-Null
 
 # 4. The firewall rules: the server's port, from the shop's own network only, TCP for HTTPS and UDP for setup's question.
-#    The MSI's Server feature makes ones of the same display names, which are kept.
+#    Setup makes ones of the same display names, which are kept.
 if (-not (Get-NetFirewallRule -Name $serviceName -ErrorAction SilentlyContinue) -and
     -not (Get-NetFirewallRule -DisplayName 'TinapayanMMS Server' -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -Name $serviceName -DisplayName 'TinapayanMMS Server' -Direction Inbound -Protocol TCP -LocalPort $Port `

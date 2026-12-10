@@ -37,7 +37,8 @@ pwsh -File scripts/Reset-Password.ps1 -UserName <user>                          
 pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
-pwsh -File scripts/Build-Installer.ps1                                           # the MSI, into artifacts/installer, until the terminal setup (Phase 16)
+pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, the terminal setup, into artifacts/installer (-Offline: the offline one)
+pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy of setup's install, failed and cut, beside the shop's
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 
@@ -83,9 +84,9 @@ gh run list --branch main --limit 3                                             
   - `Server`: endpoints, sessions, `ChangesHub`. `Client`: each use case over HTTPS. Neither is referenced by the other.
   - `Presentation`: the screens' states, no MAUI, Blazor or Syncfusion. `Components`: the screens, the app's composition
     root, never referencing Infrastructure. `Maui`: the window.
-  - `installer/`: `Setup.Core` (.NET 11, NativeAOT-ready, no console UI), setup's rules, what it asks and plans, and its
-    transaction with rollback, in the slnx; `Setup`, the terminal program over it, comes in Phase 16d; the MSI is built
-    by Build-Installer alone (ADR 0031).
+  - `installer/`: `Setup.Core` (.NET 11, NativeAOT-ready, no console UI), setup's rules, what it asks and plans, its
+    transaction with rollback and the steps that change the PC; `Setup`, `TinapayanMMS-Setup.exe`, the terminal program
+    over it (NativeAOT, Spectre.Console) (ADR 0031). Building it needs Visual Studio's C++ tools.
 - **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, lot, location and sublocation,
   in the standard unit, never below 0; a posted form never changes (ADR 0024).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make

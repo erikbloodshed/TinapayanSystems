@@ -26,6 +26,13 @@ public static class PostgresInstallRules
         + " --serverport " + port.ToString(CultureInfo.InvariantCulture)
         + " --superpassword \"" + password + new string('\\', password.Length - password.TrimEnd('\\').Length) + "\"";
 
+    /// <summary>The same, one argument each, for a program run with its arguments as a list (which quotes each itself).</summary>
+    public static IReadOnlyList<string> InstallerArgumentList(int port, string password) =>
+    [
+        "--mode", "unattended", "--unattendedmodeui", "none", "--install_runtimes", "1", "--disable-components", "stackbuilder",
+        "--serverport", port.ToString(CultureInfo.InvariantCulture), "--superpassword", password,
+    ];
+
     /// <summary>The kept file's line: any port, as this PC has one PostgreSQL 19, whatever port it's on.</summary>
     public static string KeptLine(string password) => PgPassRules.Line("localhost", "*", "*", "postgres", password);
 

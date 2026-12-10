@@ -307,7 +307,5 @@ internal sealed class FakeHost : ISetupHost
 
     public bool IsPortFree(int port) => !Taken.Contains(port);
 
-    public bool OnPublicNetwork() => false;
-
     public string? OwnRolePassword() => null;
 }

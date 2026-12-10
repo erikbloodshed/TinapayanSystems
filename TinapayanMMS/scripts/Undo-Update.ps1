@@ -14,17 +14,21 @@
          aside, to <database>_before_undo_<date>_<time>, and kept: what was saved since the update is there, to copy back
          by hand if it's needed. The newest Before update backup of the database in the backups folder (or -Backup) is
          restored as the database, all or nothing. If it fails, the updated data gets its name back.
-      3. With -Msi, the installed TinapayanMMS (the MSI's, found by its upgrade code) is uninstalled, and the older MSI
-         installed, MMS Server with it where its service was, which starts the service again. Without it, it says how,
-         and leaves the service stopped: started, the newer version would update the data again. (The terminal setup,
-         docs/adr/0031, brings its own way back in Phase 16.)
+      3. With -Setup, the installed TinapayanMMS is uninstalled (by setup's own copy, as Apps & features would, and any
+         MSI from before setup too), and the older setup run with nothing to ask, as this PC was: the server's PC, which
+         starts the service again. -Msi does the same with an older version's MSI, for a version from before setup.
+         Without either, it says how, and leaves the service stopped: started, the newer version would update the data
+         again.
 
     It reaches PostgreSQL as the server's role, with the password in the service's own file,
     %ProgramData%\TinapayanMMS\Server\pgpass.conf (or this user's own pgpass.conf, without that file). Drop the database
     set aside once it's no longer needed (the last line says how).
 
+.PARAMETER Setup
+    The older version's setup (TinapayanMMS-Setup-<version>.exe), to install in place of the one installed.
+
 .PARAMETER Msi
-    The older version's MSI, to install in place of the one installed.
+    The older version's MSI, for a version from before setup (docs/adr/0031), to install in place of the one installed.
 
 .PARAMETER Backup
     The backup to put back. Defaults to the newest Before update backup of the database in -BackupsFolder.
@@ -44,6 +48,7 @@
 #>
 [CmdletBinding()]
 param(
+    [string]$Setup,
     [string]$Msi,
     [string]$Backup,
     [string]$Database = 'tinapayanmms',
@@ -57,8 +62,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The MSI's upgrade code (installer\Package.wxs): the app's for good, whatever its version.
+# The upgrade code of TinapayanMMS's MSI, which installed the versions before setup (docs/adr/0031).
 $upgradeCode = '{DA828E82-35A7-4A48-B7F7-9ED54684B7B9}'
+if ($Setup -and $Msi) {
+    throw 'Give -Setup or -Msi, not both: -Msi is for a version from before setup.'
+}
 
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
     throw 'A database or role name here is letters, digits and underscores.'
@@ -71,7 +79,10 @@ foreach ($tool in $psql, $pgRestore) {
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'This stops a Windows service (and installs an MSI with -Msi): open PowerShell as an administrator and run this again.'
+    throw 'This stops a Windows service (and installs the older version with -Setup or -Msi): open PowerShell as an administrator and run this again.'
+}
+if ($Setup) {
+    $Setup = (Resolve-Path -LiteralPath $Setup).Path
 }
 if ($Msi) {
     $Msi = (Resolve-Path -LiteralPath $Msi).Path
@@ -170,7 +181,7 @@ Write-Host "This puts back MMS Server's data as it was on $($takenAt.ToString('M
 Write-Host "  $Backup"
 Write-Host "Anything saved since then isn't in it. The data as it is now is kept aside, as the database $aside."
 Write-Host 'MMS Server is stopped first: the apps on every PC lose it until it''s back.'
-if ($Msi) { Write-Host "Then TinapayanMMS is uninstalled, and $Msi installed." }
+if ($Setup -or $Msi) { Write-Host "Then TinapayanMMS is uninstalled, and $($Setup + $Msi) installed." }
 if (-not $Force) {
     $answer = Read-Host 'Go ahead? (y/n)'
     if ($answer -notmatch '^(y|yes)$') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -223,17 +234,35 @@ Write-Host "Restored. The data is as it was on $($takenAt.ToString('MMMM d, yyyy
 # ---------------------------------------------------------------------------------------------------------------------
 # The app.
 
-# MMS Server's feature isn't installed unless asked for, and an uninstall then an install doesn't carry it over as an
-# update does: asked for again where its service was.
+# Where its service was, this is the server's PC: the older version is installed as one.
 $hasServer = [bool]$service
-if ($Msi) {
-    $features = if ($hasServer) { 'ADDLOCAL=ALL' } else { $null }
+$serverAddress = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanMMS' -ErrorAction SilentlyContinue).ServerAddress
+if ($Setup -or $Msi) {
+    # Setup's install, uninstalled by setup's own copy (its entry in Apps & features), which takes MMS Server's service with it.
+    $entry = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\TinapayanMMS' -ErrorAction SilentlyContinue
+    if ($entry -and $entry.PSObject.Properties['TinapayanMMSSetup']) {
+        Write-Host "Uninstalling TinapayanMMS $($entry.DisplayVersion)..."
+        $cached = ($entry.QuietUninstallString -split '"')[1]
+        $remove = Start-Process -FilePath $cached -ArgumentList '--uninstall', '--yes' -Wait -PassThru
+        if ($remove.ExitCode -ne 0) { throw "Uninstalling TinapayanMMS failed (setup's exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then run $($Setup + $Msi)." }
+    }
+    # An MSI installed on its own, as versions before setup were.
     $installer = New-Object -ComObject WindowsInstaller.Installer
     foreach ($product in @($installer.RelatedProducts($upgradeCode))) {
         Write-Host "Uninstalling TinapayanMMS ($product)..."
         $remove = Start-Process msiexec.exe -ArgumentList '/x', $product, '/passive', '/norestart' -Wait -PassThru
-        if ($remove.ExitCode -notin 0, 3010) { throw "Uninstalling TinapayanMMS failed (msiexec exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then open $Msi." }
+        if ($remove.ExitCode -notin 0, 3010) { throw "Uninstalling TinapayanMMS failed (msiexec exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then run $($Setup + $Msi)." }
     }
+}
+if ($Setup) {
+    $given = if ($hasServer) { @('--server') } else { @('--workstation', $serverAddress) }
+    Write-Host "Installing $Setup..."
+    $install = Start-Process -FilePath $Setup -ArgumentList (@($given) + '--yes') -Wait -PassThru
+    if ($install.ExitCode -notin 0, 3010) { throw "Installing $Setup failed (setup's exit code $($install.ExitCode)). The data is restored: run $Setup to install it." }
+    Write-Host 'Installed.'
+}
+elseif ($Msi) {
+    $features = if ($hasServer) { 'ADDLOCAL=ALL' } else { $null }
     Write-Host "Installing $Msi..."
     $install = Start-Process msiexec.exe -ArgumentList (@('/i', "`"$Msi`"", $features, '/passive', '/norestart') | Where-Object { $_ }) -Wait -PassThru
     if ($install.ExitCode -notin 0, 3010) { throw "Installing $Msi failed (msiexec exit code $($install.ExitCode)). The data is restored: open $Msi to install it." }
@@ -242,8 +271,8 @@ if ($Msi) {
 else {
     Write-Host ''
     Write-Host 'Now install the older version. MMS Server is left stopped: started, the newer version would update the data again.'
-    Write-Host '  Uninstall TinapayanMMS from Settings > Apps, then, in an administrator PowerShell, install the older MSI with'
-    Write-Host '  MMS Server: msiexec /i <the older msi> ADDLOCAL=ALL. Without ADDLOCAL=ALL the server is left out.'
+    Write-Host '  Uninstall TinapayanMMS from Settings > Apps, then run the older setup, in an administrator PowerShell, with'
+    Write-Host '  --server --yes. For a version from before setup, an MSI: msiexec /i <the older msi> ADDLOCAL=ALL.'
 }
 
 Write-Host ''
