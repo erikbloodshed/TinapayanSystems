@@ -27,13 +27,15 @@ internal static class PurchasingEndpoints
             return Results.NoContent();
         });
         orders.MapGet("/{id:int}/stock", (int id, IPurchaseOrderStockEditor editor, CancellationToken ct) => editor.GetAsync(id, ct));
-        orders.MapPost("/receive-draft", async (PurchaseOrderReceiveRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
+        orders.MapPost("/drafts", async (PurchaseOrderStockRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
         {
-            await editor.SaveReceiveAsync(request, ct);
+            await editor.SaveAsync(request, ct);
             return Results.NoContent();
         });
-        orders.MapPost("/receive", async (PurchaseOrderReceiveRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
+        orders.MapPost("/receive", async (PurchaseOrderStockRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
             new TextResult(await editor.ReceiveAsync(request, ct)));
+        orders.MapPost("/return", async (PurchaseOrderStockRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
+            new TextResult(await editor.ReturnAsync(request, ct)));
         orders.MapPost("/make", (MakeOrdersRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => editor.MakeOrdersAsync(request, ct));
         endpoints.MapGet("/api/v1/approvals", (IApprovalQueries queries, CancellationToken ct) => queries.GetWaitingAsync(ct)).RequireAuthorization();
 

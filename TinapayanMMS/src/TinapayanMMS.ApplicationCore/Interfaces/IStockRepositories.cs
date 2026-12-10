@@ -78,6 +78,12 @@ public interface IReceiptRepository
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Of <paramref name="lotIds"/>, the lots that came in only on purchase orders' lines, each with the numbers of the
+    /// orders it came on ("PO-2026-0001 and PO-2026-0002"): their goods go back on the order's Return tab (docs/adr/0027).
+    /// </summary>
+    Task<IReadOnlyDictionary<int, string>> LotsOnlyFromOrdersAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
+
     /// <summary>The lots the posted lines made, and their lot numbers as posted.</summary>
     Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken);
 
@@ -122,6 +128,15 @@ public interface ISupplierReturnRepository
     Task<IReadOnlyList<SupplierReturn>> ListAsync(CancellationToken cancellationToken);
 
     Task<SupplierReturn?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>The returns made on a purchase order's Return tab, drafts and posted, oldest first, each with its lines.</summary>
+    Task<IReadOnlyList<SupplierReturn>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What posted returns made with no order took back of each of <paramref name="lotIds"/>, in standard units: before
+    /// orders had a Return tab, an order's goods went back so.
+    /// </summary>
+    Task<IReadOnlyDictionary<int, decimal>> ReturnedWithNoOrderAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
 
     /// <summary>Adds a draft, or writes over the saved one, its lines whole; its id.</summary>
     Task<int> SaveAsync(SupplierReturn supplierReturn, CancellationToken cancellationToken);

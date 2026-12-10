@@ -18,7 +18,7 @@ public sealed record ReportMovement(
 /// <summary>A line of a purchase order past its draft, with its order's number, step and supplier.</summary>
 public sealed record ReportOrderLine(
     int PurchaseOrderId, string Number, PurchaseOrderStatus Status, DateOnly OrderedOn, DateOnly? ExpectedOn, string Supplier,
-    int ItemId, decimal StandardQuantity, decimal ReceivedStandardQuantity);
+    int ItemId, decimal StandardQuantity, decimal ReceivedStandardQuantity, decimal ReturnedStandardQuantity);
 
 /// <summary>What the reports read: every figure in them is worked out from these (ReportRules).</summary>
 public interface IReportReads

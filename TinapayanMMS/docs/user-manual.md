@@ -274,6 +274,8 @@ and **Posted**, newest first; search by number, date or supplier. Click one to o
 **Returns to Supplier** (the arrow above Receiving's list) sends stock back: the day, the supplier and why, then a line
 for each lot going back. Pick the item, then one of its lots at its place (each shows how much is there), and type how
 much goes back, in the item's standard unit. **Post** takes it out of stock (RTV-2026-0001); a posted return never changes.
+It's for stock bought without a purchase order: a lot that came only on orders goes back on its order's **Return** tab
+(7. Purchase Orders), and the returns made there are listed here too, each with a link to its order.
 
 ## 7. Purchase Orders
 
@@ -314,8 +316,18 @@ cancelled). Click one to open it, or **+** for a new one.
     (RR-2026-0001): the accepted lines come into stock, each line priced at its order line's price after discount, and
     the order shows as partly received, or received once everything has come. The tab is then empty for the next
     delivery. More than is still to come is refused: receive what's over on Receiving, as a delivery with no order.
+- **Return** goods that came on the order on its **Return** tab, next to Receive, once something has come. It needs
+  Receiving's Edit right.
+  - **Returned** lists what went back, return by return (click a number to open the RTV). The order's lines show it
+    too: Received reads "3 of 4, 1 back".
+  - **To Return**: the day it goes back and why, then a line for each lot going back. Pick the **Lot**: each of the
+    lots the order's receipts brought in, at each place it's at now, with how much of it can go back from there; it
+    starts with all of that, so change it to what goes. Returns count in the item's standard unit.
+  - **Save** keeps the lines with the Receive tab's. **Return** asks first, then posts them as a return to the supplier
+    (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has gone back of it, is refused.
+    A return doesn't make the order still to come again: for a replacement, copy the order or receive it with no order.
 - **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against. Either
-  lets go of the lines waiting on its Receive tab.
+  lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
 haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
@@ -405,8 +417,8 @@ Order Status, its order).
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
 - **Expiring**: the lots with stock past their expiry, or within Settings → Stores' near-expiry days, soonest first.
-- **Purchase Order Status**: every line of every order past its draft: ordered, received, and still to come while it's
-  on order.
+- **Purchase Order Status**: every line of every order past its draft: ordered, received, what of it went back on the
+  order's Return tab, and still to come while it's on order.
 
 ## 12. Installing and updating
 

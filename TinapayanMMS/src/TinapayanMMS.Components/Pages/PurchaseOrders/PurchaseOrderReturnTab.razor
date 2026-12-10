@@ -1,0 +1,88 @@
+@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027): what went back, return by return, then the goods
+   to send back now, each a lot one of the order's receipts brought in, picked at a place it's at. Save keeps them with the
+   Receive tab's, Return posts them as an RTV and takes them out of stock. *@
+<div class="tab-card">
+    @if (State.Returned.Count > 0)
+    {
+        <h2 class="section-header">Returned</h2>
+        <table class="sheet-table received-lines">
+            <thead>
+                <tr>
+                    <th>Return</th>
+                    <th class="col-date">Returned</th>
+                    <th>Item</th>
+                    <th class="number-column">Quantity</th>
+                    <th class="col-lot">Lot</th>
+                    <th>From</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in State.Returned)
+                {
+                    var (item, quantity, place) = State.ReturnedTextOf(line);
+                    <tr @key="line.ReturnLineId">
+                        <td><a href="receiving/returns/@line.ReturnId">@line.Number</a></td>
+                        <td>@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td>@item</td>
+                        <td class="number-column">@quantity</td>
+                        <td>@line.LotNumber</td>
+                        <td>@place</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (State.CanReturn)
+    {
+        <h2 class="section-header">To Return</h2>
+        <div class="header-fields">
+            <label class="form-label" for="po-returned-on">Returned</label>
+            <DateField ID="po-returned-on" Value="State.ReturnedOnValue" ValueChanged="d => State.ReturnedOnValue = d" />
+
+            <label class="form-label" for="po-return-reason">Reason</label>
+            <TextField ID="po-return-reason" @bind-Value="State.ReturnReason" CssClass="field" Tooltip="Why it goes back: wet sacks, the wrong item, past its date" />
+        </div>
+        <div class="table-card-lines return-lines">
+            <LineGrid TRow="PurchaseOrderReturnRow" Items="State.ReturnLines" NewItem="State.NewReturnLine" @bind-SelectedItem="State.SelectedReturnLine">
+                <Header>
+                    <th data-title="A lot the order's receipts brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
+                    <th class="col-number">Quantity</th>
+                    <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
+                </Header>
+                <Row Context="row">
+                    <td>
+                        <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px"
+                                   Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceiptLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
+                    </td>
+                    <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                    <td class="cell-text muted">@State.ReturnUnitOf(row)</td>
+                </Row>
+            </LineGrid>
+        </div>
+        <div class="button-row form-extra">
+            <CommandButton Command="State.RemoveReturnLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <CommandButton Command="State.ReturnCommand" Icon="AppIcon.Apply" Label="Return" Primary="true"
+                           Tooltip="Return: posts these lines as a return to the supplier and takes them out of stock. It can't change after." />
+        </div>
+    }
+    else if (State.Returned.Count == 0)
+    {
+        <p class="caption">Nothing of it can go back until something has come against it.</p>
+    }
+</div>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
+
+    // The place first, so the lot picked finds its place when its pick fills in how much.
+    private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
+    {
+        (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
+        row.ReceiptLineId = choice?.Lot.ReceiptLineId;
+    }
+}

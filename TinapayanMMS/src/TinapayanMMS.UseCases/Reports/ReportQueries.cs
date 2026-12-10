@@ -37,10 +37,13 @@ public sealed record ExpiringRow(
     public string StateText => State == ExpiryState.Expired ? "Expired" : "Near expiry";
 }
 
-/// <summary>A purchase order's line: what was ordered, what's come in, and what's still to come, in the standard unit.</summary>
+/// <summary>
+/// A purchase order's line: what was ordered, what's come in, what of it went back to the supplier, and what's still to
+/// come, in the standard unit.
+/// </summary>
 public sealed record OrderStatusRow(
     int PurchaseOrderId, string Number, string Supplier, DateOnly OrderedOn, DateOnly? ExpectedOn, PurchaseOrderStatus Status, int ItemId, string Code,
-    string Item, decimal Ordered, decimal Received, decimal Remaining, string Unit, string Step);
+    string Item, decimal Ordered, decimal Received, decimal Returned, decimal Remaining, string Unit, string Step);
 
 /// <summary>The Reports screen's tables, each worked out from the movement log (ReportRules), with Reports' View right.</summary>
 public interface IReportQueries
@@ -162,7 +165,7 @@ internal sealed class ReportQueries(
             var item = items[l.ItemId];
             return new OrderStatusRow(
                 l.PurchaseOrderId, l.Number, l.Supplier, l.OrderedOn, l.ExpectedOn, l.Status, item.Id, item.Code, item.Name, l.StandardQuantity,
-                l.ReceivedStandardQuantity, ReportRules.StillToCome(l.Status, l.StandardQuantity, l.ReceivedStandardQuantity), item.Unit,
+                l.ReceivedStandardQuantity, l.ReturnedStandardQuantity, ReportRules.StillToCome(l.Status, l.StandardQuantity, l.ReceivedStandardQuantity), item.Unit,
                 ReportRules.Words(l.Status));
         })];
     }

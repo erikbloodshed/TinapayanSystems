@@ -11,14 +11,34 @@ public sealed record ReceivedOrderLine(
     string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, bool IsRejected, string? RejectReason);
 
 /// <summary>
-/// What's come against a purchase order (docs/adr/0027): its Receive tab's draft, none until one is saved, and the lines
-/// its posted receipts brought in.
+/// A line a posted return made on the order took back, as its Return tab lists it: the return, the receipt line whose goods
+/// went back and the order line that brought them in, the lot, the place it went from, and how much, in standard units.
 /// </summary>
-public sealed record PurchaseOrderStock(ReceiptDetail? ReceiveDraft, IReadOnlyList<ReceivedOrderLine> Received);
+public sealed record ReturnedOrderLine(
+    int ReturnId, int ReturnLineId, string Number, DateOnly ReturnedOn, int ReceiptLineId, int PurchaseOrderLineId, int ItemId, string LotNumber,
+    int LocationId, string Sublocation, decimal Quantity);
 
 /// <summary>
-/// A Receive tab's Save or Receive: the order, and its draft as typed (its date, the supplier's reference, a line for each
-/// order line coming in). <paramref name="OpenedSavedAt"/> is the order's, as SavedVersionRules has it: saving the tab
-/// moves the order's saved version on.
+/// Goods of the order that can go back, as a Return line picks them: a receipt line's lot at a place it's at, what's on hand
+/// of it there, and what's left to go back of the receipt line, in standard units.
 /// </summary>
-public sealed record PurchaseOrderReceiveRequest(int OrderId, ReceiptDetail Receipt, DateTime? OpenedSavedAt);
+public sealed record ReturnableLot(
+    int ReceiptLineId, string ReceiptNumber, int PurchaseOrderLineId, int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate,
+    int LocationId, string Sublocation, decimal OnHand, decimal Left);
+
+/// <summary>
+/// What's come against a purchase order and gone back (docs/adr/0027): its Receive tab's draft, none until one is saved,
+/// the lines its posted receipts brought in; its Return tab's draft, the lines its posted returns took back, and the lots
+/// that can still go back.
+/// </summary>
+public sealed record PurchaseOrderStock(
+    ReceiptDetail? ReceiveDraft, IReadOnlyList<ReceivedOrderLine> Received, SupplierReturnDetail? ReturnDraft, IReadOnlyList<ReturnedOrderLine> Returned,
+    IReadOnlyList<ReturnableLot> Returnable);
+
+/// <summary>
+/// The Receive and Return tabs' Save, Receive or Return: the order, its Receive tab's draft as typed (its date, the
+/// supplier's reference, a line for each order line coming in) and its Return tab's (the day, why, a line for each lot going
+/// back), either left as saved when none. <paramref name="OpenedSavedAt"/> is the order's, as SavedVersionRules has it:
+/// saving the tabs moves the order's saved version on.
+/// </summary>
+public sealed record PurchaseOrderStockRequest(int OrderId, ReceiptDetail? Receipt, DateTime? OpenedSavedAt, SupplierReturnDetail? Return = null);

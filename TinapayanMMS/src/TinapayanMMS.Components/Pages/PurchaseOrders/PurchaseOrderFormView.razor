@@ -135,6 +135,10 @@
                         <ChildContent><TabHeader Text="@State!.ReceiveTabText" /></ChildContent>
                         <ContentTemplate><PurchaseOrderReceiveTab State="State!" /></ContentTemplate>
                     </TabItem>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Return" /></ChildContent>
+                        <ContentTemplate><PurchaseOrderReturnTab State="State!" /></ContentTemplate>
+                    </TabItem>
                 </TabItems>
             </SfTab>
         }
@@ -166,7 +170,7 @@
                             <th class="col-number" data-title="Its quantity times its price, less its discount; without VAT.">Amount</th>
                             @if (State!.ShowsReceived)
                             {
-                                <th class="col-number" data-title="What's come in against it, in the line's unit.">Received</th>
+                                <th class="col-number col-received" data-title="What's come in against it, in the line's unit, and what of it went back.">Received</th>
                             }
                         </Header>
                         <Row Context="row">
@@ -193,7 +197,7 @@
                             <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
                             @if (State!.ShowsReceived)
                             {
-                                <td class="cell-text muted col-number">@State!.ReceivedTextOf(row)</td>
+                                <td class="cell-text muted col-number col-received">@State!.ReceivedTextOf(row)</td>
                             }
                         </Row>
                     </LineGrid>

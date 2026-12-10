@@ -22,9 +22,9 @@ public partial class SupplierReturnLineEntityType
             "TinapayanMMS.Domain.Entities.SupplierReturnLine",
             typeof(SupplierReturnLine),
             baseEntityType,
-            propertyCount: 8,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 4,
+            propertyCount: 9,
+            foreignKeyCount: 5,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -76,6 +76,15 @@ public partial class SupplierReturnLineEntityType
         quantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         quantity.AddAnnotation("Relational:ColumnName", "quantity");
 
+        var receiptLineId = runtimeEntityType.AddProperty(
+            "ReceiptLineId",
+            typeof(int?),
+            propertyInfo: typeof(SupplierReturnLine).GetProperty("ReceiptLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierReturnLine).GetField("<ReceiptLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        receiptLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receiptLineId.AddAnnotation("Relational:ColumnName", "receipt_line_id");
+
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",
             typeof(int),
@@ -121,8 +130,12 @@ public partial class SupplierReturnLineEntityType
         index1.AddAnnotation("Relational:Name", "ix_supplier_return_lines_lot_id");
 
         var index2 = runtimeEntityType.AddIndex(
+            new[] { receiptLineId });
+        index2.AddAnnotation("Relational:Name", "ix_supplier_return_lines_receipt_line_id");
+
+        var index3 = runtimeEntityType.AddIndex(
             new[] { supplierReturnId });
-        index2.AddAnnotation("Relational:Name", "ix_supplier_return_lines_supplier_return_id");
+        index3.AddAnnotation("Relational:Name", "ix_supplier_return_lines_supplier_return_id");
 
         return runtimeEntityType;
     }
@@ -164,6 +177,17 @@ public partial class SupplierReturnLineEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReceiptLineId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_supplier_return_lines_receipt_lines_receipt_line_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierReturnId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

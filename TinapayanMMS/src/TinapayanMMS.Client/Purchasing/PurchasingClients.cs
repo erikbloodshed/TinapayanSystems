@@ -56,11 +56,14 @@ public sealed class PurchaseOrderStockEditorClient(ServerConnection server) : IP
     public Task<PurchaseOrderStock> GetAsync(int orderId, CancellationToken cancellationToken) =>
         server.GetAsync(FormattableString.Invariant($"/api/v1/purchase-orders/{orderId}/stock"), PurchasingWireJson.Default.PurchaseOrderStock, cancellationToken);
 
-    public Task SaveReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/purchase-orders/receive-draft", request, PurchasingWireJson.Default.PurchaseOrderReceiveRequest, cancellationToken);
+    public Task SaveAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/purchase-orders/drafts", request, PurchasingWireJson.Default.PurchaseOrderStockRequest, cancellationToken);
 
-    public async Task<string> ReceiveAsync(PurchaseOrderReceiveRequest request, CancellationToken cancellationToken) =>
-        (await server.PostAsync("/api/v1/purchase-orders/receive", request, PurchasingWireJson.Default.PurchaseOrderReceiveRequest, PurchasingWireJson.Default.TextResult, cancellationToken)).Text;
+    public async Task<string> ReceiveAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) =>
+        (await server.PostAsync("/api/v1/purchase-orders/receive", request, PurchasingWireJson.Default.PurchaseOrderStockRequest, PurchasingWireJson.Default.TextResult, cancellationToken)).Text;
+
+    public async Task<string> ReturnAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) =>
+        (await server.PostAsync("/api/v1/purchase-orders/return", request, PurchasingWireJson.Default.PurchaseOrderStockRequest, PurchasingWireJson.Default.TextResult, cancellationToken)).Text;
 }
 
 /// <summary>IApprovalQueries over the wire: <c>/api/v1/approvals</c>.</summary>

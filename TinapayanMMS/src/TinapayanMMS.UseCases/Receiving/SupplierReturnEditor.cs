@@ -12,13 +12,16 @@ namespace TinapayanMMS.UseCases.Receiving;
 /// <summary>A return to the supplier as the Returns to Supplier screen lists it.</summary>
 public sealed record SupplierReturnSummary(int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int SupplierId, string Supplier, DateTime? UpdatedAt);
 
-/// <summary>A return's line: a lot of an item at a place, and how much of it goes back, in standard units.</summary>
-public sealed record SupplierReturnLineDetail(int ItemId, int LotId, int LocationId, string Sublocation, decimal Quantity);
+/// <summary>
+/// A return's line: a lot of an item at a place, and how much of it goes back, in standard units; on a return made on a
+/// purchase order, the receipt line whose goods go back.
+/// </summary>
+public sealed record SupplierReturnLineDetail(int ItemId, int LotId, int LocationId, string Sublocation, decimal Quantity, int? ReceiptLineId = null);
 
-/// <summary>A return to the supplier as its form edits it.</summary>
+/// <summary>A return to the supplier as its form edits it; one made on a purchase order names it.</summary>
 public sealed record SupplierReturnDetail(
     int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int SupplierId, string? Reason, string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt,
-    IReadOnlyList<SupplierReturnLineDetail> Lines);
+    IReadOnlyList<SupplierReturnLineDetail> Lines, int? PurchaseOrderId = null, string? PurchaseOrderNumber = null);
 
 public sealed record SupplierReturnSaveRequest(SupplierReturnDetail Return, DateTime? OpenedSavedAt);
 
@@ -50,7 +53,7 @@ public interface ISupplierReturnEditor
 /// <inheritdoc cref="ISupplierReturnQueries"/>
 internal sealed class SupplierReturnQueries(
     ISupplierReturnRepository returns, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers, IStockReads stock,
-    IUserRepository users, ICurrentUser current) : ISupplierReturnQueries
+    IUserRepository users, IPurchaseOrderRepository orders, ICurrentUser current) : ISupplierReturnQueries
 {
     public const string GoneText = "That return isn't there any more. It may have been deleted on another PC.";
 
@@ -58,7 +61,7 @@ internal sealed class SupplierReturnQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Receiving);
         var names = (await suppliers.ListAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
-        return [.. (await returns.ListAsync(cancellationToken)).Select(r =>
+        return [.. (await returns.ListAsync(cancellationToken)).Where(r => r.Status == ReceiptStatus.Posted || r.PurchaseOrderId is null).Select(r =>
             new SupplierReturnSummary(r.Id, r.Number, r.Status, r.ReturnedOn, r.SupplierId, names.GetValueOrDefault(r.SupplierId, "?"), r.UpdatedAt))];
     }
 
@@ -67,9 +70,11 @@ internal sealed class SupplierReturnQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Receiving);
         var found = await returns.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
         var postedBy = found.PostedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
+        var order = found.PurchaseOrderId is { } orderId ? await orders.FindAsync(orderId, cancellationToken) : null;
         return new(
             found.Id, found.Number, found.Status, found.ReturnedOn, found.SupplierId, found.Reason, postedBy, found.PostedAt, found.UpdatedAt,
-            [.. found.Lines.Select(l => new SupplierReturnLineDetail(l.ItemId, l.LotId, l.LocationId, l.Sublocation, l.Quantity))]);
+            [.. found.Lines.Select(l => new SupplierReturnLineDetail(l.ItemId, l.LotId, l.LocationId, l.Sublocation, l.Quantity, l.ReceiptLineId))],
+            found.PurchaseOrderId, order?.Number);
     }
 
     public async Task<SupplierReturnChoices> GetChoicesAsync(CancellationToken cancellationToken)
@@ -87,10 +92,12 @@ internal sealed class SupplierReturnQueries(
 
 /// <inheritdoc cref="ISupplierReturnEditor"/>
 internal sealed class SupplierReturnEditor(
-    IUnitOfWork unitOfWork, ISupplierReturnRepository returns, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current, IChangeFeed changes,
-    TimeProvider clock) : ISupplierReturnEditor
+    IUnitOfWork unitOfWork, ISupplierReturnRepository returns, IReceiptRepository receipts, IFormNumberSource numbers, IStockPoster stock,
+    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : ISupplierReturnEditor
 {
     public const string PostedText = "A posted return never changes. Put a mistake right with an adjustment.";
+
+    public const string OnTheOrderText = "Goods sent back from a purchase order go on its Return tab. Open the order to return them.";
 
     public async Task<int> SaveAsync(SupplierReturnSaveRequest request, CancellationToken cancellationToken)
     {
@@ -145,6 +152,11 @@ internal sealed class SupplierReturnEditor(
                     throw new BusinessRuleException(PostedText);
                 }
 
+                if (stored.PurchaseOrderId is not null)
+                {
+                    throw new BusinessRuleException(OnTheOrderText);
+                }
+
                 await returns.DeleteAsync(id, cancellationToken);
                 return true;
             },
@@ -192,12 +204,25 @@ internal sealed class SupplierReturnEditor(
             line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         }
 
+        // A lot that came in only on purchase orders goes back on its order, so the order counts what went back.
+        var onOrders = await receipts.LotsOnlyFromOrdersAsync([.. found.Lines.Select(l => l.LotId).Distinct()], cancellationToken);
+        if (found.Lines.FirstOrDefault(l => onOrders.ContainsKey(l.LotId)) is { } ordered)
+        {
+            throw new BusinessRuleException(
+                $"Line {ordered.SortOrder}: that lot came on {onOrders[ordered.LotId]}. Send it back on the order's Return tab.");
+        }
+
         if (found.Id != 0)
         {
             var stored = await returns.FindAsync(found.Id, cancellationToken) ?? throw new BusinessRuleException(SupplierReturnQueries.GoneText);
             if (stored.Status != ReceiptStatus.Draft)
             {
                 throw new BusinessRuleException(PostedText);
+            }
+
+            if (stored.PurchaseOrderId is not null)
+            {
+                throw new BusinessRuleException(OnTheOrderText);
             }
 
             SavedVersionRules.EnsureNotSavedSince("the draft return", stored.UpdatedAt, request.OpenedSavedAt);

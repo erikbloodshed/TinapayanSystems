@@ -52,6 +52,12 @@
             <PickField TItem="Choice" ID="rtv-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
                        ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!Editable" CssClass="field" />
 
+            @if (State!.PurchaseOrderId is { } orderId)
+            {
+                <label class="form-label">Purchase Order</label>
+                <a class="form-link" href="purchase-orders/@orderId" data-title="Open the order whose goods went back: it was returned on its Return tab">@State!.OrderNumber</a>
+            }
+
             <label class="form-label" for="rtv-reason">Reason</label>
             <TextField ID="rtv-reason" @bind-Value="State!.Reason" ReadOnly="!Editable" CssClass="field" Tooltip="Why it goes back: wet sacks, the wrong item, past its date" />
         </div>

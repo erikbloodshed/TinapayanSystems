@@ -227,6 +227,7 @@ public sealed partial class PurchaseOrderForm
 
     private void TakeReceiveLoad()
     {
+        TakeReturnChoices();
         foreach (var row in ReceiveLines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
@@ -235,29 +236,21 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    private PurchaseOrderReceiveRequest ReceiveRequest() => new(
-        EditingId,
-        new ReceiptDetail(
-            0, null, ReceiptStatus.Draft, _receivedOn, _saved?.SupplierId ?? 0, Kept(ReceiveReference), null, null, null, null,
-            [.. ReceiveLines.Where(l => !l.IsBlank).Select(l => new ReceiptLineDetail(
-                l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.LotNumber.Trim(), l.ExpiryDate, l.Location?.Id ?? 0, l.Sublocation.Trim(), l.Temperature,
-                l.IsRejected, l.IsRejected ? Kept(l.RejectReason) : null, PurchaseOrderLineId: l.OrderLineId))],
-            EditingId),
-        SavedVersionToSend);
+    private ReceiptDetail ReceiptPart() => new(
+        0, null, ReceiptStatus.Draft, _receivedOn, _saved?.SupplierId ?? 0, Kept(ReceiveReference), null, null, null, null,
+        [.. ReceiveLines.Where(l => !l.IsBlank).Select(l => new ReceiptLineDetail(
+            l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.LotNumber.Trim(), l.ExpiryDate, l.Location?.Id ?? 0, l.Sublocation.Trim(), l.Temperature,
+            l.IsRejected, l.IsRejected ? Kept(l.RejectReason) : null, PurchaseOrderLineId: l.OrderLineId))],
+        EditingId);
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
 
-    private async Task SaveReceiveAsync()
-    {
-        await _stock.SaveReceiveAsync(ReceiveRequest(), CancellationToken.None);
-        await ShowSavedAsync(EditingId);
-        SuccessMessage = "What's to receive is saved.";
-    }
-
     private async Task ReceiveAsync()
     {
-        var number = await _stock.ReceiveAsync(ReceiveRequest(), CancellationToken.None);
+        var typed = ReturnChanged ? CaptureReturn() : null;
+        var number = await _stock.ReceiveAsync(StockRequest(returning: false), CancellationToken.None);
         await ShowSavedAsync(EditingId);
+        KeepTyped(null, typed);
         SuccessMessage = Status == PurchaseOrderStatus.Received
             ? $"{number} is posted: everything on {Number} has come."
             : $"{number} is posted. The rest of {Number} is still to come.";

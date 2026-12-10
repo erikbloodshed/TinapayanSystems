@@ -30,7 +30,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
         nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide), nameof(TaxRate), nameof(Totals),
-        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(CanReceive), nameof(ReceiveTabText), nameof(Received),
+        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(CanReceive), nameof(ReceiveTabText), nameof(Received), nameof(ShowsReturnTab), nameof(CanReturn),
+        nameof(Returned), nameof(ReturnLotChoices),
     ];
 
     private readonly PurchaseOrdersState _view;
@@ -69,7 +70,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         LoadLatest(_picks, LoadDetailsAsync);
 
         InitReceive();
-        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices || CanReceive));
+        InitReturn();
+        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices || CanReceive || CanReturn));
         SubmitCommand = new ScreenCommand(() => RunSafelyAsync(SubmitAsync), () => AreDetailsReady && CanEditLines);
         ApproveCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"Approve {Number}?", () => StepAsync(_editor.ApproveAsync, null, "approved")), () => CanDecide);
@@ -291,7 +293,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public string ReceivedTextOf(PurchaseOrderLineRow row) =>
         ShowsReceived
         && row is { Item: { } item, Unit: { } unit } && ReceiptLineRow.FactorOf(item, unit.Id) is > 0m and var factor
-            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}"
+            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}{BackTextOf(row, factor)}"
             : string.Empty;
 
     public void Pick(PurchaseOrderSummary order)
@@ -331,12 +333,12 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         }
 
         _saved = detail;
-        _received = stock?.Received ?? [];
+        TakeStock(stock);
         ApplyRestore(() =>
         {
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
-            Show(ToSnapshot(detail) with { Receive = ReceiveSnapshotOf(detail, stock) }, detail.Lines);
+            Show(ToSnapshot(detail) with { Receive = ReceiveSnapshotOf(detail, stock), Return = ReturnSnapshotOf(stock) }, detail.Lines);
         });
         AreDetailsReady = true;
         History.Clear();
@@ -383,7 +385,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             copy with
             {
                 EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
-                Receive = null,
+                Receive = null, Return = null,
             },
             []));
         History.RefreshDirty();
@@ -424,6 +426,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         SelectedLine = null;
         ShowReceive(s.Receive);
+        ShowReturn(s.Return);
         RaiseTotalsChanged();
     }
 
@@ -516,7 +519,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
         new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
-            CaptureReceive());
+            CaptureReceive(), CaptureReturn());
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -524,7 +527,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
     }
 
-    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0 || CanReceive);
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0 || CanReceive || CanReturn);
 
     protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
 
@@ -563,9 +566,9 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             return;
         }
 
-        if (CanReceive)
+        if (CanReceive || CanReturn)
         {
-            await SaveReceiveAsync();
+            await SaveStockAsync();
             return;
         }
 

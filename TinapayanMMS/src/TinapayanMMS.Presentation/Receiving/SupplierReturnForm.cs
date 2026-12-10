@@ -154,6 +154,11 @@ public sealed class SupplierReturnForm : RecordScreenState<SupplierReturnFormSna
 
     public string? Number => _saved?.Number;
 
+    /// <summary>The purchase order whose goods went back, on its Return tab (docs/adr/0027); none for stock bought without one.</summary>
+    public int? PurchaseOrderId => _saved?.PurchaseOrderId;
+
+    public string? OrderNumber => _saved?.PurchaseOrderNumber;
+
     public string? PostedText => _saved is { PostedAt: { } at, PostedBy: var by }
         ? $"{at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)} by {by}"
         : null;
@@ -286,6 +291,8 @@ public sealed class SupplierReturnForm : RecordScreenState<SupplierReturnFormSna
         _returnedOn = s.ReturnedOn;
         RaisePropertyChanged(nameof(ReturnedOnValue));
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
+        RaisePropertyChanged(nameof(PurchaseOrderId));
+        RaisePropertyChanged(nameof(OrderNumber));
         Reason = s.Reason;
         Lines.Clear();
         foreach (var line in s.Lines)

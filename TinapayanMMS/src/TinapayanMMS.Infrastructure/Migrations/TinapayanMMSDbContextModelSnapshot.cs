@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210030406_AddReceiptLinePrice";
+    public override string LastMigrationId => "20261210040456_AddReturnsOnPurchaseOrders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -685,6 +685,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("received_standard_quantity");
 
+                b.Property<decimal>("ReturnedStandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("returned_standard_quantity");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
@@ -725,6 +730,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_PurchaseOrderLines_Discount", "discount >= 0 AND (CASE WHEN is_discount_percent THEN discount <= 100 ELSE discount <= unit_price END)");
 
                         t.HasCheckConstraint("CK_PurchaseOrderLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND unit_price >= 0 AND received_standard_quantity >= 0");
+
+                        t.HasCheckConstraint("CK_PurchaseOrderLines_Returned", "returned_standard_quantity >= 0 AND returned_standard_quantity <= received_standard_quantity");
                     });
             });
 
@@ -2162,6 +2169,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("posted_by_user_id");
 
+                b.Property<int?>("PurchaseOrderId")
+                    .HasColumnType("integer")
+                    .HasColumnName("purchase_order_id");
+
                 b.Property<string>("Reason")
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
@@ -2199,6 +2210,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PostedByUserId")
                     .HasDatabaseName("ix_supplier_returns_posted_by_user_id");
 
+                b.HasIndex("PurchaseOrderId")
+                    .HasDatabaseName("ix_supplier_returns_purchase_order_id");
+
                 b.HasIndex("SupplierId")
                     .HasDatabaseName("ix_supplier_returns_supplier_id");
 
@@ -2234,6 +2248,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("quantity");
 
+                b.Property<int?>("ReceiptLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("receipt_line_id");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
                     .HasColumnName("sort_order");
@@ -2260,6 +2278,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LotId")
                     .HasDatabaseName("ix_supplier_return_lines_lot_id");
+
+                b.HasIndex("ReceiptLineId")
+                    .HasDatabaseName("ix_supplier_return_lines_receipt_line_id");
 
                 b.HasIndex("SupplierReturnId")
                     .HasDatabaseName("ix_supplier_return_lines_supplier_return_id");
@@ -3100,6 +3121,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_supplier_returns_users_posted_by_user_id");
 
+                b.HasOne("TinapayanMMS.Domain.Entities.PurchaseOrder", null)
+                    .WithMany()
+                    .HasForeignKey("PurchaseOrderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_supplier_returns_purchase_orders_purchase_order_id");
+
                 b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
                     .WithMany()
                     .HasForeignKey("SupplierId")
@@ -3130,6 +3157,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_supplier_return_lines_stock_lots_lot_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.ReceiptLine", null)
+                    .WithMany()
+                    .HasForeignKey("ReceiptLineId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_supplier_return_lines_receipt_lines_receipt_line_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.SupplierReturn", null)
                     .WithMany("Lines")

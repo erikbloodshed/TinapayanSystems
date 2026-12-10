@@ -139,6 +139,31 @@ public sealed class SupplierReturnRepository(IDbContextFactory<TinapayanMMSDbCon
         return found;
     }
 
+    public async Task<IReadOnlyList<SupplierReturn>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var found = await dbContext.SupplierReturns.AsNoTracking().Include(r => r.Lines).Where(r => r.PurchaseOrderId == purchaseOrderId)
+            .OrderBy(r => r.ReturnedOn).ThenBy(r => r.Id).ToListAsync(cancellationToken);
+        foreach (var supplierReturn in found)
+        {
+            supplierReturn.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        }
+
+        return found;
+    }
+
+    public async Task<IReadOnlyDictionary<int, decimal>> ReturnedWithNoOrderAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await (
+                from line in dbContext.Set<SupplierReturnLine>().AsNoTracking()
+                join supplierReturn in dbContext.SupplierReturns on line.SupplierReturnId equals supplierReturn.Id
+                where supplierReturn.Status == ReceiptStatus.Posted && line.ReceiptLineId == null && lotIds.Contains(line.LotId)
+                group line.Quantity by line.LotId into byLot
+                select new { LotId = byLot.Key, Quantity = byLot.Sum() })
+            .ToDictionaryAsync(l => l.LotId, l => l.Quantity, cancellationToken);
+    }
+
     public async Task<int> SaveAsync(SupplierReturn supplierReturn, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

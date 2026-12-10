@@ -159,6 +159,23 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
         return receipts;
     }
 
+    public async Task<IReadOnlyDictionary<int, string>> LotsOnlyFromOrdersAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        // A line that names no order line came with no order, whatever its receipt was against.
+        var came = await (
+                from line in dbContext.Set<ReceiptLine>().AsNoTracking()
+                join receipt in dbContext.Receipts on line.ReceiptId equals receipt.Id
+                where receipt.Status == ReceiptStatus.Posted && !line.IsRejected && line.LotId != null && lotIds.Contains(line.LotId.Value)
+                select new { LotId = line.LotId!.Value, OrderId = line.PurchaseOrderLineId == null ? null : receipt.PurchaseOrderId })
+            .ToListAsync(cancellationToken);
+        var onOrders = came.GroupBy(c => c.LotId).Where(g => g.All(c => c.OrderId is not null))
+            .ToDictionary(g => g.Key, g => g.Select(c => c.OrderId!.Value).Distinct().Order().ToList());
+        var orderIds = onOrders.Values.SelectMany(ids => ids).Distinct().ToList();
+        var numbers = await dbContext.PurchaseOrders.AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Number ?? string.Empty, cancellationToken);
+        return onOrders.ToDictionary(l => l.Key, l => string.Join(" and ", l.Value.Select(id => numbers.GetValueOrDefault(id, string.Empty))));
+    }
+
     public async Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

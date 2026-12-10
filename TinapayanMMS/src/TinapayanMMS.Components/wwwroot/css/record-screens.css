@@ -718,11 +718,24 @@
 
 /* A purchase order's lines: its many figures narrower, so the item keeps its room. */
 .order-lines .line-grid th.col-number {
-    width: 92px;
+    width: 80px;
 }
 
 .order-lines .line-grid th.col-unit {
-    width: 72px;
+    width: 64px;
+}
+
+.order-lines .line-grid th.col-code {
+    width: 84px;
+}
+
+/* What came of a line and what went back ("3 of 4, 1 back"): it wraps rather than squeeze the item. */
+.order-lines .line-grid th.col-received {
+    width: 84px;
+}
+
+.order-lines .line-grid td.col-received {
+    white-space: normal;
 }
 
 /* A heading too long for a number column's width. */

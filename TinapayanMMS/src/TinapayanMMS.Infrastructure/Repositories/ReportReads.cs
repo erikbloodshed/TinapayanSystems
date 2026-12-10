@@ -56,7 +56,7 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
                 orderby order.OrderedOn descending, order.Id descending, line.SortOrder
                 select new ReportOrderLine(
                     order.Id, order.Number!, order.Status, order.OrderedOn, order.ExpectedOn, supplier.Name, line.ItemId, line.StandardQuantity,
-                    line.ReceivedStandardQuantity))
+                    line.ReceivedStandardQuantity, line.ReturnedStandardQuantity))
             .ToListAsync(cancellationToken);
     }
 

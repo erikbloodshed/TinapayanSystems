@@ -35,6 +35,7 @@ public sealed class PurchaseOrderLineConfiguration : IEntityTypeConfiguration<Pu
         {
             table.HasCheckConstraint(
                 "CK_PurchaseOrderLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND unit_price >= 0 AND received_standard_quantity >= 0");
+            table.HasCheckConstraint("CK_PurchaseOrderLines_Returned", "returned_standard_quantity >= 0 AND returned_standard_quantity <= received_standard_quantity");
             table.HasCheckConstraint(
                 "CK_PurchaseOrderLines_Discount", "discount >= 0 AND (CASE WHEN is_discount_percent THEN discount <= 100 ELSE discount <= unit_price END)");
         });
@@ -50,6 +51,7 @@ public sealed class SupplierReturnConfiguration : IEntityTypeConfiguration<Suppl
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.Reason).HasMaxLength(SupplierReturn.ReasonMaxLength);
         builder.HasOne<Supplier>().WithMany().HasForeignKey(r => r.SupplierId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(r => r.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.SupplierReturnId).OnDelete(DeleteBehavior.Cascade);
@@ -65,6 +67,7 @@ public sealed class SupplierReturnLineConfiguration : IEntityTypeConfiguration<S
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ReceiptLine>().WithMany().HasForeignKey(l => l.ReceiptLineId).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable("supplier_return_lines", table => table.HasCheckConstraint("CK_SupplierReturnLines_Quantity", "quantity > 0"));
     }
 }

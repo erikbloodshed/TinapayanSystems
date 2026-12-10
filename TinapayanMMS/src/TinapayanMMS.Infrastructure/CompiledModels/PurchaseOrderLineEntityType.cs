@@ -22,7 +22,7 @@ public partial class PurchaseOrderLineEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrderLine",
             typeof(PurchaseOrderLine),
             baseEntityType,
-            propertyCount: 14,
+            propertyCount: 15,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -117,6 +117,17 @@ public partial class PurchaseOrderLineEntityType
             sentinel: 0m);
         receivedStandardQuantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         receivedStandardQuantity.AddAnnotation("Relational:ColumnName", "received_standard_quantity");
+
+        var returnedStandardQuantity = runtimeEntityType.AddProperty(
+            "ReturnedStandardQuantity",
+            typeof(decimal),
+            propertyInfo: typeof(PurchaseOrderLine).GetProperty("ReturnedStandardQuantity", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrderLine).GetField("<ReturnedStandardQuantity>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        returnedStandardQuantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        returnedStandardQuantity.AddAnnotation("Relational:ColumnName", "returned_standard_quantity");
 
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",

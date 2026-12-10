@@ -44,6 +44,7 @@ public static class UseCaseRegistration
         services.AddScoped<IReceiptQueries, ReceiptQueries>();
         services.AddScoped<IReceiptEditor, ReceiptEditor>();
         services.AddScoped<ReceiptPosting>();
+        services.AddScoped<PurchaseOrderReturns>();
         services.AddScoped<IStockQueries, StockQueries>();
         services.AddScoped<IPurchaseOrderQueries, PurchaseOrderQueries>();
         services.AddScoped<IPurchaseOrderEditor, PurchaseOrderEditor>();

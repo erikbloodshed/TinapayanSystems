@@ -91,6 +91,12 @@ public sealed class PurchaseOrderLine
 
     /// <summary>What the posted receipts brought in against it, in standard units.</summary>
     public decimal ReceivedStandardQuantity { get; set; }
+
+    /// <summary>
+    /// What went back to the supplier of what came, in standard units (docs/adr/0027): never more than came, and it doesn't
+    /// make the line still to come again.
+    /// </summary>
+    public decimal ReturnedStandardQuantity { get; set; }
 }
 
 /// <summary>A return to the supplier, RTV: stock taken back out of its lots, with why. A draft until posted (docs/adr/0024).</summary>
@@ -109,6 +115,9 @@ public sealed class SupplierReturn
     public int SupplierId { get; set; }
 
     public string? Reason { get; set; }
+
+    /// <summary>The purchase order whose goods go back, made on its Return tab; none for stock bought without one.</summary>
+    public int? PurchaseOrderId { get; set; }
 
     public int CreatedByUserId { get; set; }
 
@@ -139,4 +148,7 @@ public sealed class SupplierReturnLine
     public string Sublocation { get; set; } = string.Empty;
 
     public decimal Quantity { get; set; }
+
+    /// <summary>The order's receipt line whose goods go back, on a return made on a purchase order; none otherwise.</summary>
+    public int? ReceiptLineId { get; set; }
 }

@@ -101,14 +101,58 @@ public sealed record PurchaseOrderLineSnapshot(
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(
     int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
-    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null)
+    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, PurchaseOrderReturnSnapshot? Return = null)
     : IFormSnapshot<PurchaseOrderFormSnapshot>
 {
     private static readonly PurchaseOrderLineSnapshot[] NoLines = [];
 
     public bool ShowsSameAs(PurchaseOrderFormSnapshot other) =>
-        this with { Lines = NoLines, Receive = null } == other with { Lines = NoLines, Receive = null } && Lines.SequenceEqual(other.Lines)
-        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive));
+        this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null } && Lines.SequenceEqual(other.Lines)
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive))
+        && (Return is null ? other.Return is null : other.Return is not null && Return.ShowsSameAs(other.Return));
+}
+
+/// <summary>
+/// An order's Return tab as an undo step holds it (docs/adr/0027): the day the goods go back, why, and the lines going
+/// back; none until something has come against the order.
+/// </summary>
+public sealed record PurchaseOrderReturnSnapshot(DateOnly ReturnedOn, string Reason, IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
+{
+    private static readonly PurchaseOrderReturnLineSnapshot[] NoLines = [];
+
+    public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) =>
+        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+}
+
+/// <summary>A line going back as an undo step holds it: the receipt line whose goods go, the place they go from, and how much.</summary>
+public sealed record PurchaseOrderReturnLineSnapshot(int? ReceiptLineId, int LocationId, string Sublocation, decimal? Quantity);
+
+/// <summary>
+/// A line of an order's Return tab, typed straight into its table: the receipt line whose lot goes back, at a place it's at,
+/// and how much, in the item's standard unit.
+/// </summary>
+public sealed class PurchaseOrderReturnRow : ObservableRow
+{
+    private int? _receiptLineId;
+
+    public int? ReceiptLineId { get => _receiptLineId; set => RaiseAndSetIfChanged(ref _receiptLineId, value); }
+
+    private int _locationId;
+
+    public int LocationId { get => _locationId; set => RaiseAndSetIfChanged(ref _locationId, value); }
+
+    private string _sublocation = string.Empty;
+
+    public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
+
+    private decimal? _quantity;
+
+    public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+
+    /// <summary>Nothing picked or typed: a row left so is no line.</summary>
+    public bool IsBlank => ReceiptLineId is null && Quantity is null;
+
+    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(ReceiptLineId, LocationId, Sublocation, Quantity);
 }
 
 /// <summary>

@@ -103,7 +103,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Reorder_stock_makes_a_draft_that_opens_and_once_placed_its_Receive_tab_brings_part_of_it_in() => UiThread.RunAsync(async () =>
+    public Task Reorder_stock_makes_a_draft_that_opens_and_once_placed_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -146,6 +146,35 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
+
+        form.CanReturn.Should().BeTrue();
+        var lot = form.ReturnLotChoices.Single();
+        lot.Text.Should().Be("RR-2026-0001 · Flour · RR-2026-0001/1 · Warehouse (75 kg)");
+        var back = form.NewReturnLine();
+        form.ReturnLines.Add(back);
+        (back.LocationId, back.Sublocation) = (lot.Lot.LocationId, lot.Lot.Sublocation);
+        back.ReceiptLineId = lot.Lot.ReceiptLineId;
+        back.Quantity.Should().Be(75m, "a lot picked starts with all of it that can go back");
+        back.Quantity = 25m;
+        form.ReturnReason = "Wet sacks";
+        await form.ReturnCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("RTV-2026-0001 is posted: the goods are out of stock, back to the supplier.");
+        (form.Status, form.ReturnLines.Count, form.Returned.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, 0, 25m));
+        form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4, 1 back");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
+
+        var halfTyped = form.NewReturnLine();
+        form.ReturnLines.Add(halfTyped);
+        halfTyped.Quantity = 5m;
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.", "Save keeps both tabs as typed");
+        await form.AutoFillCommand.ExecuteAsync();
+        await form.ReceiveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull("a Return line half typed, never saved, doesn't stop Receive");
+        form.Status.Should().Be(PurchaseOrderStatus.Received);
+        (form.ReturnLines.Single().Quantity, form.HasUnsavedChanges).Should().Be(((decimal?)5m, true), "what's typed on the Return tab stays, still to save");
     });
 
     private static async Task<PurchaseOrdersState> ViewAsync(ServiceProvider services, SignedInUser user)
