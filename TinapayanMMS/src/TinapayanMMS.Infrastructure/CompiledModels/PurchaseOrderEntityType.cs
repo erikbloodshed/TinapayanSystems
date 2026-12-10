@@ -22,10 +22,10 @@ public partial class PurchaseOrderEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrder",
             typeof(PurchaseOrder),
             baseEntityType,
-            propertyCount: 12,
+            propertyCount: 15,
             navigationCount: 1,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 5,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -75,6 +75,15 @@ public partial class PurchaseOrderEntityType
             nullable: true);
         expectedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         expectedOn.AddAnnotation("Relational:ColumnName", "expected_on");
+
+        var locationId = runtimeEntityType.AddProperty(
+            "LocationId",
+            typeof(int?),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("LocationId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<LocationId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        locationId.AddAnnotation("Relational:ColumnName", "location_id");
 
         var number = runtimeEntityType.AddProperty(
             "Number",
@@ -135,6 +144,27 @@ public partial class PurchaseOrderEntityType
         supplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         supplierId.AddAnnotation("Relational:ColumnName", "supplier_id");
 
+        var supplierReference = runtimeEntityType.AddProperty(
+            "SupplierReference",
+            typeof(string),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("SupplierReference", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<SupplierReference>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 50);
+        supplierReference.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        supplierReference.AddAnnotation("Relational:ColumnName", "supplier_reference");
+
+        var taxRate = runtimeEntityType.AddProperty(
+            "TaxRate",
+            typeof(decimal),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("TaxRate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<TaxRate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        taxRate.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        taxRate.AddAnnotation("Relational:ColumnName", "tax_rate");
+
         var updatedAt = runtimeEntityType.AddProperty(
             "UpdatedAt",
             typeof(DateTime?),
@@ -159,17 +189,21 @@ public partial class PurchaseOrderEntityType
         index0.AddAnnotation("Relational:Name", "ix_purchase_orders_created_by_user_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { number },
-            unique: true);
-        index1.AddAnnotation("Relational:Name", "ix_purchase_orders_number");
+            new[] { locationId });
+        index1.AddAnnotation("Relational:Name", "ix_purchase_orders_location_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { status });
-        index2.AddAnnotation("Relational:Name", "ix_purchase_orders_status");
+            new[] { number },
+            unique: true);
+        index2.AddAnnotation("Relational:Name", "ix_purchase_orders_number");
 
         var index3 = runtimeEntityType.AddIndex(
+            new[] { status });
+        index3.AddAnnotation("Relational:Name", "ix_purchase_orders_status");
+
+        var index4 = runtimeEntityType.AddIndex(
             new[] { supplierId });
-        index3.AddAnnotation("Relational:Name", "ix_purchase_orders_supplier_id");
+        index4.AddAnnotation("Relational:Name", "ix_purchase_orders_supplier_id");
 
         return runtimeEntityType;
     }
@@ -198,6 +232,17 @@ public partial class PurchaseOrderEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LocationId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_purchase_orders_locations_location_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

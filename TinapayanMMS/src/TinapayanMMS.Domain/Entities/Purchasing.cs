@@ -5,12 +5,14 @@ namespace TinapayanMMS.Domain.Entities;
 /// <summary>
 /// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): a draft until submitted, which numbers it; approved or
 /// declined by someone with the Approve right who didn't raise it; placed with the supplier; then received, in part or in
-/// full, or closed short, or cancelled. A price confirmed above the one approved sends it back for approval.
+/// full, or closed short, or cancelled. A line's price after discount confirmed above the one approved sends it back for
+/// approval. Each line has its discount and says whether VAT is charged on it (docs/adr/0027).
 /// </summary>
 public sealed class PurchaseOrder
 {
     public const int ReasonMaxLength = 300;
     public const int RemarksMaxLength = 500;
+    public const int SupplierReferenceMaxLength = 50;
 
     public int Id { get; set; }
 
@@ -25,6 +27,15 @@ public sealed class PurchaseOrder
 
     /// <summary>When the delivery is expected.</summary>
     public DateOnly? ExpectedOn { get; set; }
+
+    /// <summary>Where its goods are received into, as its Receive tab starts each line; none leaves it to each item's own place.</summary>
+    public int? LocationId { get; set; }
+
+    /// <summary>The supplier's own number for it: their quotation or order number.</summary>
+    public string? SupplierReference { get; set; }
+
+    /// <summary>The VAT rate, a percentage, taken from Settings → Stores while its lines can change and kept from then on.</summary>
+    public decimal TaxRate { get; set; }
 
     public string? Remarks { get; set; }
 
@@ -42,7 +53,10 @@ public sealed class PurchaseOrder
     public List<PurchaseOrderLine> Lines { get; set; } = [];
 }
 
-/// <summary>A purchase order's line: an item in one of its units, the quantity and price, the price approved, and what came.</summary>
+/// <summary>
+/// A purchase order's line: an item in one of its units, the quantity and price, its discount and whether VAT is charged
+/// on it, the price approved, and what came.
+/// </summary>
 public sealed class PurchaseOrderLine
 {
     public int Id { get; set; }
@@ -61,10 +75,18 @@ public sealed class PurchaseOrderLine
 
     public decimal StandardQuantity { get; set; }
 
-    /// <summary>The price of one of the line's unit.</summary>
+    /// <summary>The price of one of the line's unit, before discount and without VAT.</summary>
     public decimal UnitPrice { get; set; }
 
-    /// <summary>The price as it was approved; a price confirmed above it goes back for approval.</summary>
+    /// <summary>The discount: a percentage of the price when <see cref="IsDiscountPercent"/>, else an amount off each unit.</summary>
+    public decimal Discount { get; set; }
+
+    public bool IsDiscountPercent { get; set; }
+
+    /// <summary>Whether VAT is charged on it: the supplier's registration to start with.</summary>
+    public bool IsTaxable { get; set; }
+
+    /// <summary>The price after discount as it was approved; one confirmed above it goes back for approval.</summary>
     public decimal? ApprovedUnitPrice { get; set; }
 
     /// <summary>What the posted receipts brought in against it, in standard units.</summary>

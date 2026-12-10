@@ -52,7 +52,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     public IReadOnlyList<PurchaseOrderSummary> Summaries { get; private set; } = [];
 
-    public PurchasingChoices Choices { get; private set; } = new([], [], [], []);
+    public PurchasingChoices Choices { get; private set; } = new([], [], [], [], [], [], [], 0m);
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 
@@ -167,6 +167,22 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     internal Task DeleteAsync(int id, PurchaseOrderForm? asker) =>
         DeleteRecordAsync(id, asker, "Delete this draft purchase order? This can't be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
 
+    private PurchaseOrderFormSnapshot? _copying;
+
+    /// <summary>Copy: a new draft like <paramref name="copy"/>, in the list's drafts as New does.</summary>
+    internal void StartCopyOf(PurchaseOrderFormSnapshot copy)
+    {
+        _copying = copy;
+        try
+        {
+            List.NewInList();
+        }
+        finally
+        {
+            _copying = null;
+        }
+    }
+
     /// <summary>The drafts Make Purchase Orders made, each opened in a tab of its own.</summary>
     internal async Task OpenMadeAsync(IReadOnlyList<int> ids)
     {
@@ -183,7 +199,17 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
+    void IFormsListHost.StartNew() => OpenDraft(form =>
+    {
+        if (_copying is { } copy)
+        {
+            form.StartCopyOf(copy);
+        }
+        else
+        {
+            form.StartNew();
+        }
+    });
 
     Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }

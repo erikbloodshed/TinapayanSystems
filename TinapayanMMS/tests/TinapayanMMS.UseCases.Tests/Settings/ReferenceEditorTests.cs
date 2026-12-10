@@ -163,7 +163,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task Stores_near_expiry_days_are_kept_within_a_year()
+    public async Task Stores_near_expiry_days_are_kept_within_a_year_and_the_VAT_rate_within_100_percent()
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
         var stores = UseCase<IStoresSettingsEditor>(services);
@@ -175,6 +175,12 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         defaults.NearExpiryDays.Should().Be(30);
         (await stores.GetAsync(Cancellation)).NearExpiryDays.Should().Be(14);
         await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Near expiry is from 0 to 365 days.");
+
+        defaults.TaxRate.Should().Be(12m, "a shop that's saved nothing charges 12% VAT");
+        await stores.SaveAsync(new StoresSettingsDetail(14, 0m), Cancellation);
+        (await stores.GetAsync(Cancellation)).TaxRate.Should().Be(0m, "a rate of 0 is kept, not read as the default");
+        var tooHigh = () => stores.SaveAsync(new StoresSettingsDetail(14, 100.5m), Cancellation);
+        await tooHigh.Should().ThrowAsync<BusinessRuleException>().WithMessage("The VAT rate is from 0 to 100%.");
     }
 
     private static LookupTableChanges<T> Changes<T>(IReadOnlyList<T>? added = null, IReadOnlyList<T>? updated = null, IReadOnlyList<int>? deleted = null)

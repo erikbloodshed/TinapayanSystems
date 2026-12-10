@@ -22,7 +22,7 @@ public partial class PurchaseOrderLineEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrderLine",
             typeof(PurchaseOrderLine),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 14,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -48,6 +48,35 @@ public partial class PurchaseOrderLineEntityType
             scale: 4);
         approvedUnitPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         approvedUnitPrice.AddAnnotation("Relational:ColumnName", "approved_unit_price");
+
+        var discount = runtimeEntityType.AddProperty(
+            "Discount",
+            typeof(decimal),
+            propertyInfo: typeof(PurchaseOrderLine).GetProperty("Discount", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrderLine).GetField("<Discount>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            precision: 18,
+            scale: 4,
+            sentinel: 0m);
+        discount.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        discount.AddAnnotation("Relational:ColumnName", "discount");
+
+        var isDiscountPercent = runtimeEntityType.AddProperty(
+            "IsDiscountPercent",
+            typeof(bool),
+            propertyInfo: typeof(PurchaseOrderLine).GetProperty("IsDiscountPercent", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrderLine).GetField("<IsDiscountPercent>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        isDiscountPercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        isDiscountPercent.AddAnnotation("Relational:ColumnName", "is_discount_percent");
+
+        var isTaxable = runtimeEntityType.AddProperty(
+            "IsTaxable",
+            typeof(bool),
+            propertyInfo: typeof(PurchaseOrderLine).GetProperty("IsTaxable", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrderLine).GetField("<IsTaxable>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        isTaxable.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        isTaxable.AddAnnotation("Relational:ColumnName", "is_taxable");
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",

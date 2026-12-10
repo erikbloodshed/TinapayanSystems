@@ -7,10 +7,10 @@ using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Suppliers;
 
-/// <summary>A supplier as the Suppliers screen lists and edits it.</summary>
+/// <summary>A supplier as the Suppliers screen lists and edits it; registered for VAT or not (docs/adr/0027).</summary>
 public sealed record SupplierDetail(
     int Id, string Name, string? ContactPerson, string? Phone, string? Email, string? Address, string? Tin, string? Terms,
-    int? LeadTimeDays, string? Remarks, bool IsActive, DateTime? UpdatedAt);
+    int? LeadTimeDays, string? Remarks, bool IsActive, DateTime? UpdatedAt, bool IsVatRegistered = false);
 
 /// <summary>A supplier's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record SupplierSaveRequest(SupplierDetail Supplier, DateTime? OpenedSavedAt);
@@ -49,6 +49,7 @@ internal sealed class SupplierEditor(IUnitOfWork unitOfWork, ISupplierRepository
             Terms = given.Terms,
             LeadTimeDays = given.LeadTimeDays,
             Remarks = given.Remarks,
+            IsVatRegistered = given.IsVatRegistered,
             IsActive = given.IsActive,
         };
         SupplierRules.Normalize(supplier);
@@ -75,5 +76,5 @@ internal sealed class SupplierEditor(IUnitOfWork unitOfWork, ISupplierRepository
     }
 
     private static SupplierDetail Detail(Supplier s) =>
-        new(s.Id, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address, s.Tin, s.Terms, s.LeadTimeDays, s.Remarks, s.IsActive, s.UpdatedAt);
+        new(s.Id, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address, s.Tin, s.Terms, s.LeadTimeDays, s.Remarks, s.IsActive, s.UpdatedAt, s.IsVatRegistered);
 }

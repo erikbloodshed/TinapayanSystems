@@ -20,7 +20,7 @@ public partial class SupplierEntityType
             "TinapayanMMS.Domain.Entities.Supplier",
             typeof(Supplier),
             baseEntityType,
-            propertyCount: 12,
+            propertyCount: 13,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -73,6 +73,15 @@ public partial class SupplierEntityType
             sentinel: false);
         isActive.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         isActive.AddAnnotation("Relational:ColumnName", "is_active");
+
+        var isVatRegistered = runtimeEntityType.AddProperty(
+            "IsVatRegistered",
+            typeof(bool),
+            propertyInfo: typeof(Supplier).GetProperty("IsVatRegistered", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Supplier).GetField("<IsVatRegistered>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        isVatRegistered.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        isVatRegistered.AddAnnotation("Relational:ColumnName", "is_vat_registered");
 
         var leadTimeDays = runtimeEntityType.AddProperty(
             "LeadTimeDays",

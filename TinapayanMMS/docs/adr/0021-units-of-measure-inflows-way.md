@@ -27,7 +27,8 @@ worth.
   unit. **A line can switch to any of the item's units**, and the picker says what each is worth: "sack (= 25 kg)".
 - **A line keeps what was typed**: its unit, the factor as it was then, and the quantity; and its standard quantity,
   rounded to 4 decimals with `MidpointRounding.AwayFromZero`. A factor changed later never rewrites an old line.
-  Switching a purchase order line's unit rescales its price (`UnitConversionRules.Rescale`, TinapayanHub's).
+  Switching a purchase order line's unit rescales its price, and a discount of an amount off each unit
+  (`UnitConversionRules.Rescale`, TinapayanHub's; ADR 0027).
 - **Stock levels and movements are always in standard units** (ADR 0022). A view of stock also shows the purchasing
   unit's worth: "100 kg (4 sacks)".
 

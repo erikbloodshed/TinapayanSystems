@@ -56,6 +56,9 @@
             <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State!.LeadTimeDays" ValueChanged="v => State!.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
                          ReadOnly="!_canEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
         </FormRow>
+        <FormRow Label="VAT">
+            <SfCheckBox @bind-Checked="State!.IsVatRegistered" Disabled="!_canEdit" Label="Registered: its order lines are taxed" />
+        </FormRow>
         <FormRow Label="Remarks" For="supplier-remarks">
             <TextField ID="supplier-remarks" Rows="3" Value="@State!.Remarks" ValueChanged="v => State!.Remarks = v" ReadOnly="!_canEdit" />
         </FormRow>

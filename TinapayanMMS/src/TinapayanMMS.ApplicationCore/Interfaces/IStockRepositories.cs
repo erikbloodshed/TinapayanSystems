@@ -99,6 +99,12 @@ public interface IPurchaseOrderRepository
 
     /// <summary>What's on order of each item, in standard units: submitted, approved and placed orders' lines not yet come.</summary>
     Task<IReadOnlyDictionary<int, decimal>> OnOrderAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Each item's line on the latest order placed with it (placed, received or closed short), the last such line on that
+    /// order; a line given free passed over.
+    /// </summary>
+    Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>The returns to suppliers.</summary>

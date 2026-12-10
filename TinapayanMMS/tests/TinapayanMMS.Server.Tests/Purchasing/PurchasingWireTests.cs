@@ -28,11 +28,21 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var due = (await On<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
         var made = await On<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(new MakeOrdersRequest([new MakeOrderLine(flour, mills, sack, due.Suggested, 1250m)]), Cancellation);
         var draft = await On<IPurchaseOrderQueries>(buyer).GetAsync(made.Single(), Cancellation);
-        var saved = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Remarks = "Rush" }, draft.UpdatedAt), Cancellation);
+        var saved = await On<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(
+                draft with
+                {
+                    Remarks = "Rush", SupplierReference = "Q-77", LocationId = Location.WarehouseId,
+                    Lines = [draft.Lines.Single() with { Discount = 10m, IsDiscountPercent = true, IsTaxable = true }],
+                },
+                draft.UpdatedAt),
+            Cancellation);
         draft = await On<IPurchaseOrderQueries>(buyer).GetAsync(saved, Cancellation);
         var id = await On<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(draft, draft.UpdatedAt), Cancellation);
         (await On<IApprovalQueries>(manager).GetWaitingAsync(Cancellation)).Total.Should().Be(1);
         var submitted = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
+        (submitted.SupplierReference, submitted.LocationId, submitted.TaxRate).Should().Be(("Q-77", (int?)Location.WarehouseId, 12m));
+        submitted.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
         await On<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
         var approved = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
@@ -40,7 +50,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await On<IPurchaseOrderEditor>(buyer).CloseShortAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
-            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 5000m);
+            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 5040m);
         (await On<IApprovalQueries>(manager).GetWaitingAsync(Cancellation)).Total.Should().Be(0);
 
         var other = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);

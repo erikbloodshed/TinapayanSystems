@@ -11,8 +11,9 @@ TinapayanRMS's.
 ## Decision
 
 - **Stock is counted in quantities only.** No cost on a level, a movement or a lot.
-- **Purchase orders carry prices**, since they're what's bought: an estimate, an approved total, a confirmed price.
-  A receipt line keeps its price for reference. Neither values the stock.
+- **Purchase orders carry prices**, since they're what's bought: an estimate, an approved total, a confirmed price,
+  with each line's discount and the VAT (ADR 0027). A receipt line keeps its price for reference. Neither values the
+  stock.
 - **No report shows stock's value.**
 
 ## Consequences

@@ -62,7 +62,11 @@ public sealed class StoresSettingsConfiguration : IEntityTypeConfiguration<Store
     public void Configure(EntityTypeBuilder<StoresSettings> builder)
     {
         builder.Property(s => s.Id).ValueGeneratedNever();
-        builder.ToTable(table => table.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365"));
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365");
+            table.HasCheckConstraint("CK_StoresSettings_TaxRate", "tax_rate BETWEEN 0 AND 100");
+        });
     }
 }
 

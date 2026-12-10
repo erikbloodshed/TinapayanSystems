@@ -17,7 +17,8 @@ namespace TinapayanMMS.Presentation.Tests.Purchasing;
 
 /// <summary>
 /// A purchase order's form and its undo history, by CsCheck's random sequences with no database: lines added, their
-/// quantities, units and prices typed, lines taken out, the supplier switched, Undo and Redo, beside a model of the history.
+/// quantities, units, prices and discounts typed, a discount made a percentage, VAT ticked, lines taken out, the supplier,
+/// place and supplier's reference changed, Undo and Redo, beside a model of the history.
 /// </summary>
 public class PurchaseOrderFormUndoTests
 {
@@ -28,6 +29,11 @@ public class PurchaseOrderFormUndoTests
         Gen.Int[0, 3].Select(r => (Step)new SwitchUnit(r)),
         Gen.Int[0, 3].Select(r => (Step)new RemoveLine(r)),
         Gen.Int[0, 1].Select(s => (Step)new PickSupplier(s)),
+        Gen.Select(Gen.Int[0, 3], Gen.Int[0, 3]).Select((r, d) => (Step)new TypeDiscount(r, d)),
+        Gen.Int[0, 3].Select(r => (Step)new FlipPercent(r)),
+        Gen.Int[0, 3].Select(r => (Step)new FlipTaxable(r)),
+        Gen.Int[0, 1].Select(l => (Step)new PickLocation(l)),
+        Gen.Int[0, 2].Select(t => (Step)new TypeReference(t)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -60,7 +66,9 @@ public class PurchaseOrderFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Total.Should().Be(form.Lines.Sum(l => l.Amount ?? 0m), "the total follows the lines");
+                var totals = form.Totals;
+                (totals.Subtotal - totals.Discount).Should().Be(form.Lines.Sum(l => l.Amount ?? 0m), "the amounts are the lines' after discount");
+                totals.Total.Should().Be(totals.Subtotal - totals.Discount + totals.Tax, "the total is the amounts with VAT");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -89,8 +97,24 @@ public class PurchaseOrderFormUndoTests
             case RemoveLine(var r) when r < form.Lines.Count:
                 form.Lines.RemoveAt(r);
                 break;
-            case PickSupplier(var s):
+            case PickSupplier(var s) when form.Supplier != form.Choices.Suppliers[s]:
                 form.Supplier = form.Choices.Suppliers[s];
+                form.Lines.Should().OnlyContain(l => l.IsTaxable == form.IsSupplierTaxed, "another supplier picked taxes the lines as it's registered");
+                break;
+            case TypeDiscount(var r, var discount) when r < form.Lines.Count:
+                form.Lines[r].Discount = discount == 0 ? null : discount * 5m;
+                break;
+            case FlipPercent(var r) when r < form.Lines.Count:
+                form.Lines[r].IsDiscountPercent = !form.Lines[r].IsDiscountPercent;
+                break;
+            case FlipTaxable(var r) when r < form.Lines.Count:
+                form.Lines[r].IsTaxable = !form.Lines[r].IsTaxable;
+                break;
+            case PickLocation(var l):
+                form.Location = form.Choices.Locations[l];
+                break;
+            case TypeReference(var t):
+                form.SupplierReference = t == 0 ? string.Empty : $"Q-{t}";
                 break;
         }
     }
@@ -120,11 +144,24 @@ public class PurchaseOrderFormUndoTests
 
     private sealed record PickSupplier(int Supplier) : Step;
 
+    private sealed record TypeDiscount(int Row, int Fives) : Step;
+
+    private sealed record FlipPercent(int Row) : Step;
+
+    private sealed record FlipTaxable(int Row) : Step;
+
+    private sealed record PickLocation(int Location) : Step;
+
+    private sealed record TypeReference(int Text) : Step;
+
     private sealed record Undo : Step;
 
     private sealed record Redo : Step;
 
-    /// <summary>Purchasing's use cases with nothing saved: flour bought in sacks, sugar, two suppliers, one with a price.</summary>
+    /// <summary>
+    /// Purchasing's use cases with nothing saved: flour bought in sacks, sugar, two suppliers, one with a price and the other
+    /// registered for VAT, two places, sugar's price last ordered at, and VAT at 12%.
+    /// </summary>
     private sealed class InMemoryOrders : IPurchaseOrderQueries, IPurchaseOrderEditor
     {
         private static readonly PurchasingChoices All = new(
@@ -134,7 +171,11 @@ public class PurchaseOrderFormUndoTests
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "sack", "sk")],
             [new Choice(1, "Mills Co", true), new Choice(2, "Sweet Co", true)],
-            [new CatalogPrice(1, 1, 1250m, 25m)]);
+            [new CatalogPrice(1, 1, 1250m, 25m, "MF-25")],
+            [new LocationDetail(1, "Warehouse", true, ["A1"]), new LocationDetail(2, "Bakery store", true, [])],
+            [2],
+            [new LastOrderedPrice(2, 68m)],
+            12m);
 
         public Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PurchaseOrderSummary>>([]);
 

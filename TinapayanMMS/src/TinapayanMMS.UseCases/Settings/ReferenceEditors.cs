@@ -212,7 +212,8 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
     public async Task<StoresSettingsDetail> GetAsync(CancellationToken cancellationToken)
     {
         _ = current.User;
-        return new((await settings.GetAsync(cancellationToken)).NearExpiryDays);
+        var stored = await settings.GetAsync(cancellationToken);
+        return new(stored.NearExpiryDays, stored.TaxRate);
     }
 
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
@@ -223,7 +224,13 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
             throw new BusinessRuleException($"Near expiry is from 0 to {MaxNearExpiryDays} days.");
         }
 
-        await settings.SaveAsync(new StoresSettings { NearExpiryDays = detail.NearExpiryDays }, cancellationToken);
+        if (detail.TaxRate is < 0m or > 100m)
+        {
+            throw new BusinessRuleException("The VAT rate is from 0 to 100%.");
+        }
+
+        var rate = Math.Round(detail.TaxRate, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        await settings.SaveAsync(new StoresSettings { NearExpiryDays = detail.NearExpiryDays, TaxRate = rate }, cancellationToken);
         changes.Published(ChangeArea.StoresSettings, StoresSettings.SingletonId);
     }
 }

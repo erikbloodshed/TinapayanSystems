@@ -31,6 +31,9 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
     private static readonly PurchaseOrderStatus[] OnOrderSteps =
         [PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved, PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived];
 
+    private static readonly PurchaseOrderStatus[] PlacedSteps =
+        [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived, PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort];
+
     public async Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -94,6 +97,22 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
                 select new { ItemId = byItem.Key, Quantity = byItem.Sum(l => l.StandardQuantity - l.ReceivedStandardQuantity) })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(r => r.ItemId, r => r.Quantity);
+    }
+
+    public async Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await (
+                from line in dbContext.Set<PurchaseOrderLine>()
+                join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
+                where PlacedSteps.Contains(order.Status) && line.UomFactor > 0m && line.UnitPrice > 0m
+                      && (line.IsDiscountPercent ? line.Discount < 100m : line.Discount < line.UnitPrice)
+                select new { Line = line, order.OrderedOn, OrderId = order.Id })
+            .GroupBy(x => x.Line.ItemId)
+            .Select(byItem => byItem.OrderByDescending(x => x.OrderedOn).ThenByDescending(x => x.OrderId).ThenByDescending(x => x.Line.SortOrder)
+                .Select(x => x.Line).First())
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
     }
 }
 

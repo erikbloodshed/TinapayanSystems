@@ -18,8 +18,8 @@ order before it's placed, a requisition before it's released, an adjustment befo
   adjustment, a count.
 - **Approval needs the area's Approve right and someone other than whoever raised the form**
   (`ApprovalRules.EnsureNotRaiser`), checked by the server:
-  - purchase orders: Submitted → Approved or Declined → Placed; a confirmed price above the approved one goes back for
-    approval;
+  - purchase orders: Submitted → Approved or Declined → Placed; a line's price after discount confirmed above the
+    approved one goes back for approval (ADR 0027), and the order's receipts and returns are made on its own tabs;
   - requisitions: Submitted → Approved, with an approved quantity at most what was asked, or Rejected with a reason;
   - adjustments: Submitted → Approved or Declined → Posted;
   - wastage: Recorded → Confirmed, which posts it;

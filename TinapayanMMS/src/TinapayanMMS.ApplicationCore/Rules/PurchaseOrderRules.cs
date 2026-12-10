@@ -8,6 +8,16 @@ public static class PurchaseOrderRules
 {
     public const decimal MaxPrice = 9_999_999_999m;
 
+    /// <summary>Refuses a delivery expected before the day it was ordered.</summary>
+    public static void EnsureExpectedAfterOrdered(PurchaseOrder order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        if (order.ExpectedOn is { } expected && expected < order.OrderedOn)
+        {
+            throw new BusinessRuleException("The delivery can't be expected before the order.");
+        }
+    }
+
     /// <summary>Whether its lines can still change as typed: a draft, or one declined.</summary>
     public static bool CanEditLines(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Declined;
 
@@ -17,8 +27,16 @@ public static class PurchaseOrderRules
     /// <summary>Whether goods can still come against it.</summary>
     public static bool IsOpen(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived;
 
-    /// <summary>Whether a confirmed price is above the one approved, which sends the order back for approval.</summary>
-    public static bool NeedsReapproval(IEnumerable<PurchaseOrderLine> lines) => lines.Any(l => l.ApprovedUnitPrice is { } approved && l.UnitPrice > approved);
+    /// <summary>
+    /// Whether a line's price after discount, as confirmed, is above the one approved, which sends the order back for
+    /// approval (docs/adr/0027). Each line on its own, so a price raised can't hide behind another lowered.
+    /// </summary>
+    public static bool NeedsReapproval(IEnumerable<PurchaseOrderLine> lines) =>
+        lines.Any(l => l.ApprovedUnitPrice is { } approved && PurchaseOrderTotals.NetUnitPrice(l) > approved);
+
+    /// <summary>Whether it can be cancelled: raised and not received into, nor closed.</summary>
+    public static bool CanCancel(PurchaseOrderStatus status) =>
+        status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed;
 
     /// <summary>The step what has come in leaves a placed order at: received once every line has come in full.</summary>
     public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines) =>
@@ -38,16 +56,13 @@ public static class PurchaseOrderRules
         }
 
         order.Remarks = TextRules.Optional(order.Remarks, PurchaseOrder.RemarksMaxLength, "the remarks");
+        order.SupplierReference = TextRules.Optional(order.SupplierReference, PurchaseOrder.SupplierReferenceMaxLength, "the supplier's reference");
         if (order.Lines.Count == 0)
         {
             throw new BusinessRuleException("A purchase order needs a line: the item to order.");
         }
 
-        if (order.ExpectedOn is { } expected && expected < order.OrderedOn)
-        {
-            throw new BusinessRuleException("The delivery can't be expected before the order.");
-        }
-
+        EnsureExpectedAfterOrdered(order);
         for (var i = 0; i < order.Lines.Count; i++)
         {
             var line = order.Lines[i];
@@ -68,26 +83,44 @@ public static class PurchaseOrderRules
                 throw new BusinessRuleException($"{at}: type how much of {item.Name} to order, above 0.");
             }
 
-            if (line.UnitPrice is < 0m or > MaxPrice)
-            {
-                throw new BusinessRuleException($"{at}: a price can't be below 0.");
-            }
-
             line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-            line.UnitPrice = Math.Round(line.UnitPrice, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
             line.UomFactor = factor;
             line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
-        }
-
-        if (order.Lines.GroupBy(l => l.ItemId).FirstOrDefault(g => g.Count() > 1) is { } twice)
-        {
-            throw new BusinessRuleException($"{items[twice.Key].Name} is on two lines. Put it on one.");
+            NormalizePrice(line, at);
         }
     }
 
-    /// <summary>The order's total: each line's quantity times its price, to the centavo, half away from zero.</summary>
-    public static decimal Total(IEnumerable<PurchaseOrderLine> lines) =>
-        Math.Round(lines.Sum(l => l.Quantity * l.UnitPrice), 2, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// Checks and rounds a line's price and discount: the price from 0, the discount from 0 to 100% or to the price. An item
+    /// may be on several lines (a free one, or at two prices).
+    /// </summary>
+    public static void NormalizePrice(PurchaseOrderLine line, string at)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.UnitPrice is < 0m)
+        {
+            throw new BusinessRuleException($"{at}: a price can't be below 0.");
+        }
+
+        if (line.UnitPrice is > MaxPrice)
+        {
+            throw new BusinessRuleException($"{at}: a price can't be above 9,999,999,999.");
+        }
+
+        line.UnitPrice = Math.Round(line.UnitPrice, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        line.Discount = Math.Round(line.Discount, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        if (line.Discount < 0m)
+        {
+            throw new BusinessRuleException($"{at}: a discount can't be below 0.");
+        }
+
+        if (line.IsDiscountPercent ? line.Discount > 100m : line.Discount > line.UnitPrice)
+        {
+            throw new BusinessRuleException(line.IsDiscountPercent
+                ? $"{at}: a discount can't be above 100%."
+                : $"{at}: a discount off each unit can't be above its price.");
+        }
+    }
 }
 
 /// <summary>Reorder Stock's figures for one item (TinapayanHub's ReorderSuggestions).</summary>

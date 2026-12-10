@@ -711,6 +711,20 @@
     width: 124px;
 }
 
+/* A supplier's code for the item, beside it. */
+.line-grid th.col-code {
+    width: 96px;
+}
+
+/* A purchase order's lines: its many figures narrower, so the item keeps its room. */
+.order-lines .line-grid th.col-number {
+    width: 92px;
+}
+
+.order-lines .line-grid th.col-unit {
+    width: 72px;
+}
+
 /* A heading too long for a number column's width. */
 .line-grid th.col-wide {
     width: 176px;

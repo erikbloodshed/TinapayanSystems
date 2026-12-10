@@ -40,6 +40,9 @@ public sealed class Supplier
 
     public string? Remarks { get; set; }
 
+    /// <summary>Registered for VAT: their purchase order lines are taxed to start with (docs/adr/0027).</summary>
+    public bool IsVatRegistered { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>When it was last saved, local time (SavedVersionRules).</summary>

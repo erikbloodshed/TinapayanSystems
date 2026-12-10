@@ -6,13 +6,17 @@
 
 @* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
    header, then its lines typed straight into, as TinapayanRMS's tables are. A draft or declined order is typed into; an
-   approved one's prices, expected day and remarks; the rest only show (docs/adr/0024). *@
+   approved one's prices and discounts, expected day, place and remarks; the rest only show (docs/adr/0024, 0027). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
                 <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
-                @if (State!.CanEditLines || State!.CanConfirmPrices)
+                @if (State!.CanEdit)
+                {
+                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new draft order with this one's supplier, place and lines, dated today." />
+                }
+                @if (State!.CanEditPrices)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as it's typed." />
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
@@ -37,7 +41,7 @@
                 {
                     <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't come (asks why)." />
                 }
-                @if (State!.CanEdit && State!.Status is not (Domain.Enums.PurchaseOrderStatus.Draft or Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort or Domain.Enums.PurchaseOrderStatus.Cancelled or Domain.Enums.PurchaseOrderStatus.PartlyReceived))
+                @if (State!.CanCancel)
                 {
                     <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel: nothing has come against it, and nothing will (asks why)." />
                 }
@@ -55,9 +59,25 @@
                 <div class="figure-label">Step</div>
                 <div class="figure-value">@State!.StatusText</div>
             </div>
+            @{ var totals = State!.Totals; }
+            <div class="figure-tile tile-sky">
+                <div class="figure-label">Subtotal</div>
+                <div class="figure-value">@totals.Subtotal.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
+            @if (totals.Discount != 0m)
+            {
+                <div class="figure-tile tile-green">
+                    <div class="figure-label">Discount</div>
+                    <div class="figure-value">@totals.Discount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+                </div>
+            }
+            <div class="figure-tile tile-flamingo">
+                <div class="figure-label">@State!.TaxText</div>
+                <div class="figure-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
             <div class="figure-tile tile-peach">
                 <div class="figure-label">Total</div>
-                <div class="figure-value">@State!.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+                <div class="figure-value">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
             </div>
             @if (State!.ApprovedText is { } approved)
             {
@@ -85,11 +105,20 @@
 
             <label class="form-label" for="po-supplier">Supplier</label>
             <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
-                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field" />
+                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field field-wide" />
 
             <label class="form-label" for="po-expected">Expected</label>
             <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
-                       ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" Tooltip="When the delivery is expected" />
+                       ReadOnly="@(!State!.CanEditPrices)" Tooltip="When the delivery is expected" />
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="po-location">Receive Into</label>
+            <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
+                       TextOf="l => l.Name" Disabled="!State!.CanEditPrices" CssClass="field" Tooltip="Where its goods are received into: each line's place to start with" />
+
+            <label class="form-label" for="po-reference">Supplier's Ref.</label>
+            <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditPrices" Tooltip="The supplier's own number for it: their quotation or order number" />
         </div>
     </section>
 
@@ -97,15 +126,22 @@
         <div class="tab-card">
             <h2 class="section-header">Lines</h2>
             <div class="table-card-lines order-lines">
-                <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)"
+                <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditPrices)"
                           @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th>Item</th>
+                        <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
                         <th class="col-number">Quantity</th>
                         <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
-                        <th class="col-number" data-title="The price of one of the line's unit: the supplier's last to start with.">Unit Price</th>
-                        <th class="col-number">Amount</th>
-                        <th class="col-number" data-title="What's come in against it, in the line's unit.">Received</th>
+                        <th class="col-number" data-title="The price of one of the line's unit, without VAT: the supplier's last to start with.">Unit Price</th>
+                        <th class="col-number" data-title="A percentage of the price when % is ticked, else an amount off each unit.">Discount</th>
+                        <th class="col-check" data-title="Ticked: the discount is a percentage of the price.">%</th>
+                        <th class="col-check" data-title="Ticked: VAT is charged on it. As the supplier is registered, to start with.">VAT</th>
+                        <th class="col-number" data-title="Its quantity times its price, less its discount; without VAT.">Amount</th>
+                        @if (State!.ShowsReceived)
+                        {
+                            <th class="col-number" data-title="What's come in against it, in the line's unit.">Received</th>
+                        }
                     </Header>
                     <Row Context="row">
                         <td>
@@ -114,6 +150,7 @@
                                 <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
                             </PickField>
                         </td>
+                        <td class="cell-text muted">@State!.SupplierCodeOf(row)</td>
                         <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
                         <td>
                             <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
@@ -122,9 +159,16 @@
                             </PickField>
                         </td>
                         <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
-                                         ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" CssClass="cell-field" /></td>
+                                         ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))" Format="#,0.####" Min="0"
+                                         ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
+                        <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditPrices" /></td>
+                        <td class="col-check"><SfCheckBox Checked="row.IsTaxable" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsTaxable), static (PurchaseOrderLineRow r, bool v) => r.IsTaxable = v))" Disabled="!State!.CanEditLines" /></td>
                         <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
-                        <td class="cell-text muted col-number">@State!.ReceivedTextOf(row)</td>
+                        @if (State!.ShowsReceived)
+                        {
+                            <td class="cell-text muted col-number">@State!.ReceivedTextOf(row)</td>
+                        }
                     </Row>
                 </LineGrid>
             </div>
@@ -135,7 +179,7 @@
                 </div>
             }
             <FormRow Label="Remarks" For="po-remarks">
-                <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditLines && !State!.CanConfirmPrices)" />
+                <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
             </FormRow>
         </div>
     </section>

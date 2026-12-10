@@ -140,6 +140,15 @@ public sealed class SuppliersState : ScreenState
         set => RaiseAndSetIfChanged(ref _remarks, value ?? string.Empty);
     }
 
+    private bool _isVatRegistered;
+
+    /// <summary>Registered for VAT: their purchase order lines are taxed to start with.</summary>
+    public bool IsVatRegistered
+    {
+        get => _isVatRegistered;
+        set => RaiseAndSetIfChanged(ref _isVatRegistered, value);
+    }
+
     private bool _isActive = true;
 
     public bool IsActive
@@ -173,6 +182,7 @@ public sealed class SuppliersState : ScreenState
         Terms = supplier.Terms ?? string.Empty;
         LeadTimeDays = supplier.LeadTimeDays;
         Remarks = supplier.Remarks ?? string.Empty;
+        IsVatRegistered = supplier.IsVatRegistered;
         IsActive = supplier.IsActive;
         Catalog = [];
         if (supplier.Id != 0)
@@ -191,7 +201,7 @@ public sealed class SuppliersState : ScreenState
     private SupplierDetail Typed(int id, DateTime? updatedAt) => new(
         id, Name.Trim(), Kept(ContactPerson), Kept(Phone), Kept(Email), Kept(Address), Kept(Tin), Kept(Terms),
         LeadTimeDays is { } days && days == decimal.Truncate(days) && days is >= -1 and <= 36500 ? (int)days : LeadTimeDays is null ? null : -1,
-        Kept(Remarks), IsActive, updatedAt);
+        Kept(Remarks), IsActive, updatedAt, IsVatRegistered);
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
 

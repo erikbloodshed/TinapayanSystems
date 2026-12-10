@@ -1,11 +1,15 @@
 @inherits ScreenBase<StoresState>
 
-@* Settings → Stores: the warehouse's own settings (docs/adr/0023). *@
+@* Settings → Stores: the warehouse's own settings (docs/adr/0023, 0027). *@
 <section class="card fixed-card">
     <h2 class="section-header">Stores</h2>
     <FormRow Label="Near Expiry" For="near-expiry">
         <NumberField ID="near-expiry" TValue="decimal?" Value="State!.NearExpiryDays" ValueChanged="v => State!.NearExpiryDays = v" Format="N0" Min="0" Max="365" Suffix="days"
                      Tooltip="A lot expiring within this many days shows in orange, and on the Expiring report" />
+    </FormRow>
+    <FormRow Label="VAT" For="tax-rate">
+        <NumberField ID="tax-rate" TValue="decimal?" Value="State!.TaxRate" ValueChanged="v => State!.TaxRate = v" Format="0.##" Min="0" Max="100" Suffix="%"
+                     Tooltip="The rate a purchase order's taxed lines are charged, on their amounts after discount. Prices are typed without it" />
     </FormRow>
     <div class="button-row form-extra">
         <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />

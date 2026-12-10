@@ -21,13 +21,15 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// a draft or declined one is typed into and submitted; a submitted one is approved or declined by someone else with the
 /// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
 /// one closed short; one nothing has come against cancelled. A reason is asked for (AskReason) where a step needs one.
+/// Each line has its discount and VAT, and the order its Subtotal, Discount, VAT and Total (docs/adr/0027); Copy starts a
+/// new order like it.
 /// </summary>
 public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
-        nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide),
+        nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide), nameof(TaxRate), nameof(Totals),
     ];
 
     private readonly PurchaseOrdersState _view;
@@ -44,7 +46,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         _queries = queries;
         _editor = editor;
         _user = user;
-        NewLine = () => Watched(new PurchaseOrderLineRow());
+        NewLine = () => Watched(new PurchaseOrderLineRow { IsTaxable = IsSupplierTaxed });
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle)))
@@ -76,9 +78,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
             () => !History.IsDirty && CanEdit && PurchaseOrderRules.IsOpen(Status));
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
-            () => !History.IsDirty && CanEdit
-                && Status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed
-                && Lines.All(l => l.Received == 0m));
+            () => !History.IsDirty && CanCancel);
+        CopyCommand = ScreenCommand.Of(() => _view.StartCopyOf(Snapshot()), () => AreDetailsReady && EditingId != 0 && _user.CanEdit(AccessArea.PurchaseOrders));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && Number is null && CanEdit);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && CanEditLines);
@@ -103,6 +104,9 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     public ScreenCommand CloseShortCommand { get; }
 
     public ScreenCommand CancelOrderCommand { get; }
+
+    /// <summary>Copy: a new draft order with this one's supplier, place and lines, dated today.</summary>
+    public ScreenCommand CopyCommand { get; }
 
     public ScreenCommand DeleteCommand { get; }
 
@@ -169,8 +173,14 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     /// <summary>Its lines, supplier and dates can be typed into: a draft or declined order, for someone with Edit.</summary>
     public bool CanEditLines => CanEdit && PurchaseOrderRules.CanEditLines(Status);
 
-    /// <summary>Its prices, expected day and remarks can be typed into: an approved order not placed yet.</summary>
+    /// <summary>Its prices, discounts, expected day, place and remarks can be typed into: an approved order not placed yet.</summary>
     public bool CanConfirmPrices => CanEdit && PurchaseOrderRules.CanConfirmPrices(Status);
+
+    /// <summary>Its header and its prices can be typed into, whatever else is locked.</summary>
+    public bool CanEditPrices => CanEditLines || CanConfirmPrices;
+
+    /// <summary>It can be cancelled: raised, nothing come against it, for someone with Edit.</summary>
+    public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
 
     /// <summary>The signed-in user may approve or decline it: Approve's right, a submitted order they didn't raise.</summary>
     public bool CanDecide => AreDetailsReady && !History.IsDirty && Status == PurchaseOrderStatus.Submitted
@@ -194,7 +204,39 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
 
     private Choice? _supplier;
 
-    public Choice? Supplier { get => _supplier; set => RaiseAndSetIfChanged(ref _supplier, value); }
+    /// <summary>The supplier; another picked sets each line's VAT as they're registered or not.</summary>
+    public Choice? Supplier
+    {
+        get => _supplier;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying)
+            {
+                foreach (var row in Lines)
+                {
+                    row.IsTaxable = IsSupplierTaxed;
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether the supplier picked is registered for VAT, which a new line is taxed as.</summary>
+    public bool IsSupplierTaxed => Supplier is { } s && Choices.VatRegisteredSupplierIds.Contains(s.Id);
+
+    private LocationDetail? _location;
+
+    // An item being picked sets its line's unit: that's not a switch of units to rescale the price by.
+    private bool _pickingItem;
+
+    /// <summary>Where its goods are received into: the user's own location to start with.</summary>
+    public LocationDetail? Location { get => _location; set => RaiseAndSetIfChanged(ref _location, value); }
+
+    public IEnumerable<LocationDetail> LocationChoices => Choices.Locations.Where(l => l.IsActive || l.Id == Location?.Id);
+
+    private string _supplierReference = string.Empty;
+
+    /// <summary>The supplier's own number for it: their quotation or order number.</summary>
+    public string SupplierReference { get => _supplierReference; set => RaiseAndSetIfChanged(ref _supplierReference, value ?? string.Empty); }
 
     private DateOnly? _expectedOn;
 
@@ -212,8 +254,23 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
 
     public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The order's total as typed.</summary>
-    public decimal Total => Math.Round(Lines.Sum(l => l.Amount ?? 0m), 2, MidpointRounding.AwayFromZero);
+    /// <summary>The VAT rate it's charged: Settings → Stores' while its lines can change, then the one it was submitted at.</summary>
+    public decimal TaxRate => _saved is { } saved && !PurchaseOrderRules.CanEditLines(saved.Status) ? saved.TaxRate : Choices.TaxRate;
+
+    /// <summary>Its Subtotal, Discount, VAT and Total as typed.</summary>
+    public OrderTotals Totals => PurchaseOrderTotals.Of(Lines.Where(l => !l.IsBlank).Select(l => l.Priced), TaxRate);
+
+    /// <summary>The order's total as typed, with its discounts and VAT.</summary>
+    public decimal Total => Totals.Total;
+
+    /// <summary>The VAT tile's label: "VAT 12%".</summary>
+    public string TaxText => $"VAT {TaxRate.ToString("0.##", CultureInfo.CurrentCulture)}%";
+
+    /// <summary>The supplier's own code for a line's item, from their catalog.</summary>
+    public string SupplierCodeOf(PurchaseOrderLineRow row) =>
+        Supplier is { } supplier && row.Item is { } item
+            ? Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id)?.SupplierCode ?? string.Empty
+            : string.Empty;
 
     public IReadOnlyList<UnitOfMeasureDetail> UnitsFor(PurchaseOrderLineRow row) => row.Item is not { } item
         ? []
@@ -222,9 +279,12 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
 
     public IEnumerable<ReceivingItemChoice> ItemsFor(PurchaseOrderLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
 
+    /// <summary>Goods can have come against it: placed, or since.</summary>
+    public bool ShowsReceived => Status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
+
     /// <summary>What's come in against a line, in its own unit: "3 of 4".</summary>
     public string ReceivedTextOf(PurchaseOrderLineRow row) =>
-        Status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort
+        ShowsReceived
         && row is { Item: { } item, Unit: { } unit } && ReceiptLineRow.FactorOf(item, unit.Id) is > 0m and var factor
             ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}"
             : string.Empty;
@@ -295,16 +355,28 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new PurchaseOrderFormSnapshot(0, _view.Today, null, null, string.Empty, []), []);
+            Show(new PurchaseOrderFormSnapshot(0, _view.Today, null, null, string.Empty, [], _user.StartingLocation(Choices.Locations)?.Id), []);
         });
         AreDetailsReady = true;
         History.MarkClean();
         RaiseSavedChanged();
     }
 
+    /// <summary>Copy: a new draft like <paramref name="copy"/>, dated today with no expected day or reference; unsaved.</summary>
+    internal void StartCopyOf(PurchaseOrderFormSnapshot copy)
+    {
+        StartNew();
+        ApplyRestore(() => Show(
+            copy with { EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })] },
+            []));
+        History.RefreshDirty();
+    }
+
     private static PurchaseOrderFormSnapshot ToSnapshot(PurchaseOrderDetail d) => new(
         d.Id, d.OrderedOn, d.SupplierId, d.ExpectedOn, d.Remarks ?? string.Empty,
-        [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice))]);
+        [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(
+            l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.Discount == 0m ? null : l.Discount, l.IsDiscountPercent, l.IsTaxable))],
+        d.LocationId, d.SupplierReference ?? string.Empty);
 
     private void Show(PurchaseOrderFormSnapshot s, IReadOnlyList<PurchaseOrderLineDetail> saved)
     {
@@ -313,6 +385,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         RaisePropertyChanged(nameof(OrderedOnValue));
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
         ExpectedOn = s.ExpectedOn;
+        Location = Choices.Locations.FirstOrDefault(l => l.Id == s.LocationId);
+        SupplierReference = s.SupplierReference;
         Remarks = s.Remarks;
         Lines.Clear();
         foreach (var line in s.Lines)
@@ -325,10 +399,19 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
                 Unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId),
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
+                Discount = line.Discount,
+                IsDiscountPercent = line.IsDiscountPercent,
+                IsTaxable = line.IsTaxable,
             }));
         }
 
         SelectedLine = null;
+        RaiseTotalsChanged();
+    }
+
+    private void RaiseTotalsChanged()
+    {
+        RaisePropertyChanged(nameof(Totals));
         RaisePropertyChanged(nameof(Total));
     }
 
@@ -338,37 +421,83 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         return row;
     }
 
-    // A line's item or unit picked starts its price at the supplier's last one, per one of its unit.
+    // A line's item picked starts it in its purchasing unit at the supplier's last price (else the price last ordered at);
+    // its unit switched rescales its price, and a discount off each unit, unless the supplier's catalog has the price.
     private void OnLineChanged(PurchaseOrderLineRow row, PropertyChangedEventArgs e)
     {
         if (!IsBusyApplying)
         {
             if (e.PropertyName == nameof(PurchaseOrderLineRow.Item) && row.Item is { } item)
             {
-                row.Unit = Choices.Units.FirstOrDefault(u => u.Id == (item.PurchasingUnitId ?? item.StandardUnitId));
+                // Another item: the last one's amount off each unit doesn't carry over, and its unit isn't rescaled from.
+                if (!row.IsDiscountPercent)
+                {
+                    row.Discount = null;
+                }
+
+                _pickingItem = true;
+                try
+                {
+                    row.Unit = Choices.Units.FirstOrDefault(u => u.Id == (item.PurchasingUnitId ?? item.StandardUnitId));
+                }
+                finally
+                {
+                    _pickingItem = false;
+                }
+
                 row.UnitPrice = PriceFor(item, row.Unit) ?? row.UnitPrice;
             }
-            else if (e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
+            else if (!_pickingItem && e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
             {
-                row.UnitPrice = PriceFor(picked, unit) ?? row.UnitPrice;
+                Rescale(row, picked, unit);
             }
         }
 
-        RaisePropertyChanged(nameof(Total));
+        RaiseTotalsChanged();
         History.RefreshDirty();
     }
 
-    /// <summary>The supplier's last price for the item, per one of <paramref name="unit"/>; none without one.</summary>
+    private void Rescale(PurchaseOrderLineRow row, ReceivingItemChoice item, UnitOfMeasureDetail unit)
+    {
+        var from = row.UnitBefore is { } before ? ReceiptLineRow.FactorOf(item, before.Id) : null;
+        var to = ReceiptLineRow.FactorOf(item, unit.Id);
+        if (CatalogPriceFor(item, unit) is { } catalog)
+        {
+            row.UnitPrice = catalog;
+        }
+        else if (from is { } f && to is { } t && row.UnitPrice is { } price)
+        {
+            row.UnitPrice = UnitConversionRules.Rescale(price, f, t);
+        }
+
+        if (from is { } fromFactor && to is { } toFactor && !row.IsDiscountPercent && row.Discount is { } off)
+        {
+            // Never more off than the price the catalog gave the new unit.
+            var rescaled = UnitConversionRules.Rescale(off, fromFactor, toFactor);
+            row.Discount = row.UnitPrice is { } newPrice && rescaled > newPrice ? newPrice : rescaled;
+        }
+    }
+
+    /// <summary>
+    /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else the price it was
+    /// last ordered at from anyone; none without either.
+    /// </summary>
     internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
+        CatalogPriceFor(item, unit) ?? (unit is not null && ReceiptLineRow.FactorOf(item, unit.Id) is { } factor
+            && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
+                ? UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor)
+                : null);
+
+    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
         Supplier is { } supplier && unit is not null && ReceiptLineRow.FactorOf(item, unit.Id) is { } factor
-        && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { } price
-            ? UnitConversionRules.Rescale(price.LastPrice, price.PackFactor, factor)
+        && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
+            ? UnitConversionRules.Rescale(price, entry.PackFactor, factor)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -376,7 +505,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
     }
 
-    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditLines || CanConfirmPrices || EditingId == 0);
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0);
 
     protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
 
@@ -401,7 +530,10 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     private PurchaseOrderSaveRequest Request() => new(
         new PurchaseOrderDetail(
             EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m))]),
+            [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(
+                l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
+                Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent, IsTaxable: l.IsTaxable))],
+            Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim()),
         SavedVersionToSend);
 
     private async Task SaveAsync()
@@ -458,6 +590,7 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
     internal void TakeLoad(Load load)
     {
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
+        Location = Location is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
         foreach (var row in Lines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
@@ -467,6 +600,8 @@ public sealed class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnaps
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
         load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
         RaisePropertyChanged(nameof(CanDecide));
+        RaisePropertyChanged(nameof(TaxRate));
+        RaiseTotalsChanged();
     }
 
     internal async Task EndLoadAsync(Load load)

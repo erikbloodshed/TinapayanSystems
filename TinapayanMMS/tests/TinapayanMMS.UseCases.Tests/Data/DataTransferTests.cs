@@ -44,7 +44,7 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
         items.Text.Should().StartWith("Code,Name,Description,Category,Standard Unit,").And.Contain("F1,Flour,,,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,Yes");
-        suppliers.Text.Should().Contain("Mills Co,,0917,,,,,3,,Yes");
+        suppliers.Text.Should().Contain("Mills Co,,0917,,,,,3,No,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));
         (await UseCase<IItemQueries>(admin).GetAsync(flour.Id, Cancellation)).Should().Match<ItemDetail>(
             i => i.Name == "Bread Flour" && i.PurchasingFactor == 25m && i.ReorderPoint == 80m && i.TracksExpiry && i.DefaultSublocation == "A1");

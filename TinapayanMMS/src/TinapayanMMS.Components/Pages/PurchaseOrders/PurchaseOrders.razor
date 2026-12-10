@@ -52,7 +52,8 @@
     protected override string AddressRoot => "purchase-orders";
 
     protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
-        [ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.UnitsOfMeasure, ChangeArea.Stock];
+        [ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.UnitsOfMeasure, ChangeArea.Stock,
+         ChangeArea.Locations, ChangeArea.StoresSettings];
 
     protected override void OnInitialized()
     {

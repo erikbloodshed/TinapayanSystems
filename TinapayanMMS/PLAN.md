@@ -93,7 +93,8 @@ and last changed them and when.
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020).
-- **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, remarks, active.
+- **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, VAT-registered
+  (ADR 0027), remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
   and factor, the item's purchasing unit when blank), their last price per pack, lead time.
 - **`Location`** ("Warehouse" seeded, as the default) with its address, and **`Sublocation`** (suggestions per location;
@@ -103,7 +104,7 @@ and last changed them and when.
 - **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
   can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
-  date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
+  the VAT rate (12%, ADR 0027), date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
 
 ### Units (ADR 0021)
 
@@ -133,7 +134,7 @@ changes.
 
 | Form | Series | Steps | Stock |
 |---|---|---|---|
-| `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a confirmed price above the approved total goes back for approval) → Partly Received → Received, or Closed Short; Cancelled before any receipt | none |
+| `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a line's price after discount confirmed above the approved one goes back for approval) → Partly Received → Received, or Closed Short; Cancelled before any receipt. Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate kept from Submit (ADR 0027) | none |
 | `Receipt` | RR | Posted; against a placed purchase order or none; each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
 | `SupplierReturn` | RTV | Posted, from lots received, with a reason | − SupplierReturn |
 | `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Names the department asking (ADR 0026) and an issue-from location | none |

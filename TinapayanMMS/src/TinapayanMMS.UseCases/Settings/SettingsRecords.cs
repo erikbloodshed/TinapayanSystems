@@ -25,7 +25,7 @@ internal static class LocationDetails
 public sealed record DepartmentDetail(int Id, string Name, bool IsActive);
 
 /// <summary>Settings → Stores.</summary>
-public sealed record StoresSettingsDetail(int NearExpiryDays);
+public sealed record StoresSettingsDetail(int NearExpiryDays, decimal TaxRate = StoresSettings.DefaultTaxRate);
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>
 public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)

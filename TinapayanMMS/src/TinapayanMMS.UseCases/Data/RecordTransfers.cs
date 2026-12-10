@@ -22,7 +22,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     private static readonly string[] CatalogColumns =
         ["Supplier", "Code", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
 
-    private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Remarks", "Active"];
+    private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "VAT Registered", "Remarks", "Active"];
 
     public async Task<string> ExportItemsAsync(CancellationToken cancellationToken)
     {
@@ -50,7 +50,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         .. (await suppliers.ListAsync(cancellationToken)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => (string[])
         [
             s.Name, s.ContactPerson ?? string.Empty, s.Phone ?? string.Empty, s.Email ?? string.Empty, s.Address ?? string.Empty, s.Tin ?? string.Empty,
-            s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
+            s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), CsvLines.YesOrNo(s.IsVatRegistered), s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
         ]),
     ]);
 
@@ -170,6 +170,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("TIN", v => supplier = supplier with { Tin = Text(v) });
             line.Apply("Terms", v => supplier = supplier with { Terms = Text(v) });
             line.Apply("Lead Time Days", v => supplier = supplier with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
+            line.Apply("VAT Registered", v => supplier = supplier with { IsVatRegistered = v.Length > 0 && CsvLine.YesOrNo("VAT Registered", v) });
             line.Apply("Remarks", v => supplier = supplier with { Remarks = Text(v) });
             line.Apply("Active", v => supplier = supplier with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
             var id = await suppliers.SaveAsync(new SupplierSaveRequest(supplier, supplier.UpdatedAt), cancellationToken);

@@ -101,6 +101,10 @@ Each needs a name of its own. A requisition names the department asking, and its
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
+**VAT**: the rate a purchase order's taxed lines are charged, on their amounts after discount (12% until it's saved).
+Prices on purchase orders are typed without it. An order keeps the rate it had when it was submitted, so changing it here
+changes only the orders still being typed. A database set up before VAT came reads 0% until the rate is saved here.
+
 ### Printing
 
 How every printout is laid out, on every PC: the forms' slips and the reports, printed or saved as a PDF. Saving needs the
@@ -152,7 +156,7 @@ a column it leaves out changes nothing.
   them in Units of Measure first), and the category, preferred supplier and default location by name (the shop's
   default location if none is given). A new item needs
   its **Standard Unit**, and a code unless its category gives one.
-- **Suppliers**: found by **Name**.
+- **Suppliers**: found by **Name**. **VAT Registered** is Yes or No.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
   **Item** name, **Supplier's Code**, **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time Days**. A row adds
   the supplier to the item's Suppliers tab, or changes what's there.
@@ -234,6 +238,7 @@ Supplier** to add one, then fill in what you know:
 - **TIN**: the supplier's tax identification number, printed on purchase orders. **Terms**, as the supplier says them:
   30 days, COD.
 - **Lead Time**: how many days a delivery usually takes after the order. Reorder Stock counts with it.
+- **VAT**: tick it for a supplier registered for VAT. Their purchase order lines are taxed to start with.
 - **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its receipts keep its name;
   tick **Show inactive** to see it in the list again.
 
@@ -277,14 +282,27 @@ Click **Purchase Orders** on the bar down the left. The orders are listed down t
 Approve**, **Declined**, **Approved**, **Placed** (and partly received), and **Done** (received, closed short or
 cancelled). Click one to open it, or **+** for a new one.
 
-- **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, then its lines. Picking a
-  line's item starts it in its purchasing unit at the supplier's last price; change the quantity, the unit or the price.
-  **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
+- **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
+  (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
+  number), then its lines, typed straight into the table:
+  - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
+    last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
+  - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
+  - **Quantity**, **Unit** and **Unit Price**, the price without VAT. Switching the unit works the price out for the new
+    one (a sack at 1,250 is 50 a kilogram).
+  - **Discount**: an amount off each unit, or, with **%** ticked, a percentage of the price. A line at 100% is given free.
+  - **VAT**: ticked when VAT is charged on the line, as the supplier is registered or not to start with. Picking another
+    supplier ticks or unticks every line to match it; untick a line the supplier doesn't charge VAT on.
+  - **Amount**: the quantity times the price, less the discount.
+
+  The figures above the lines add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
+  **VAT** at Settings → Stores' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft; **Delete**
+  deletes a draft never submitted. **Copy** starts a new draft with the order's supplier, place and lines, dated today.
 - **Submit** asks for its approval and numbers it (PO-2026-0001). Someone with the right to approve purchase orders, other
   than you, then **Approves** it or **Declines** it, saying why. A declined order is changed and submitted again.
-- **An approved order**: confirm its prices with the supplier, typing any that changed. A price above the one approved
-  sends it back for approval. **Place** it once it's ordered: the supplier's catalog takes its prices, and deliveries can
-  be received against it (Receiving).
+- **An approved order**: confirm its prices and discounts with the supplier, typing any that changed. A line whose price
+  after discount comes to more than the one approved sends the order back for approval; a lower one doesn't. **Place** it once it's ordered: the supplier's catalog takes its prices before discount, and
+  deliveries can be received against it (Receiving).
 - **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions

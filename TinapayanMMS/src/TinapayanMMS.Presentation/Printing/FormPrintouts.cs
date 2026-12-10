@@ -22,21 +22,36 @@ public static class FormPrintouts
     {
         ArgumentNullException.ThrowIfNull(form);
         var lines = form.Lines.Where(l => l.Item is not null).ToList();
+        var totals = form.Totals;
+        var discounted = totals.Discount != 0m;
         return Form(
             $"Purchase Order {form.Number}", form.Number, printedAt,
             [
-                new("Supplier", form.Supplier?.Name ?? ""), new("Ordered", Day(form.OrderedOnValue)), new("Expected", Day(form.ExpectedOn)),
-                new("Step", form.StatusText), new("Raised by", form.RaisedText ?? ""), new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
+                new("Supplier", form.Supplier?.Name ?? ""), new("Supplier's ref.", form.SupplierReference), new("Ordered", Day(form.OrderedOnValue)),
+                new("Expected", Day(form.ExpectedOn)), new("Receive into", form.Location?.Name ?? ""), new("Step", form.StatusText),
+                new("Raised by", form.RaisedText ?? ""), new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true), new("Amount", IsNumber: true)],
-                [.. lines.Select(l => Row(l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), Money(l.Amount)))])
+                [
+                    new("Item"), new("Supplier's code"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true),
+                    new("Discount", IsNumber: true), new("VAT"), new("Amount", IsNumber: true),
+                ],
+                [.. lines.Select(l => Row(
+                    l.Item!.Name, form.SupplierCodeOf(l), Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), DiscountText(l), l.IsTaxable ? "Yes" : "No",
+                    Money(l.Amount)))])
             {
-                Total = ["Total", "", "", "", Money(form.Total)],
+                Total = ["Total", "", "", "", "", "", "", Money(totals.Total)],
+                Note = (discounted ? $"Subtotal {Money(totals.Subtotal)} · Discount {Money(totals.Discount)} · " : $"Subtotal {Money(totals.Subtotal)} · ")
+                    + $"{form.TaxText} {Money(totals.Tax)}. Prices are without VAT.",
             },
             ["Prepared by", "Approved by"]);
     }
+
+    // A line's discount as typed: "10%", or the amount off each unit; blank for none.
+    private static string DiscountText(PurchaseOrderLineRow line) => line.Discount is not { } off || off == 0m
+        ? string.Empty
+        : line.IsDiscountPercent ? $"{off.ToString("0.####", CultureInfo.CurrentCulture)}%" : off.ToString("#,0.00##", CultureInfo.CurrentCulture);
 
     public static Printout Of(ReceiptForm form, DateTime printedAt)
     {

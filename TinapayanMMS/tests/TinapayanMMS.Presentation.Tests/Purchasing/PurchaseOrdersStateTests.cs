@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
@@ -58,6 +59,48 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         (buyerView.Form.Status, buyerView.Form.CanConfirmPrices).Should().Be((PurchaseOrderStatus.Approved, true));
         buyerView.List.Tree.Folder(PurchaseOrdersState.ApprovedFolder).Children.Should().ContainSingle();
+    });
+
+    [Test]
+    public Task A_VAT_registered_suppliers_line_is_taxed_discounted_and_saved_and_Copy_starts_a_new_draft_like_it() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var _ = w.Manager;
+        var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { IsVatRegistered = true }, mills.UpdatedAt), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        form.Location!.Id.Should().Be(Location.WarehouseId, "a new order is received into the shop's default place");
+        var line = form.NewLine();
+        line.Item = form.Choices.Items.Single();
+        form.Lines.Add(line);
+        form.Supplier = form.Choices.Suppliers.Single();
+        line.IsTaxable.Should().BeTrue("Mills Co is registered for VAT");
+        line.Quantity = 4m;
+        line.Discount = 50m;
+        line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "kg");
+        (line.UnitPrice, line.Discount).Should().Be(((decimal?)50m, (decimal?)2m), "a kilogram is a 25th of a sack, its discount off each unit too");
+        line.Item = null;
+        line.Item = form.Choices.Items.Single();
+        (line.Unit!.Abbreviation, line.UnitPrice, line.Discount).Should().Be(("sk", (decimal?)1250m, (decimal?)null),
+            "an item picked again starts at its own unit and price, and the amount off the last one doesn't carry over");
+        line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "sk");
+        line.Discount = 10m;
+        line.IsDiscountPercent = true;
+        form.Totals.Should().Be(new OrderTotals(5000m, 500m, 540m, 5040m));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(form.EditingId, Cancellation);
+        (saved.TaxRate, saved.LocationId, saved.Lines.Single().IsTaxable, saved.Lines.Single().Discount).Should().Be((12m, (int?)Location.WarehouseId, true, 10m));
+
+        await form.CopyCommand.ExecuteAsync();
+        var copy = view.Form!;
+        (copy.EditingId, copy.HasUnsavedChanges, copy.Supplier?.Name).Should().Be((0, true, "Mills Co"));
+        copy.Lines.Single().Should().Match<PurchaseOrderLineRow>(l => l.LineId == 0 && l.Quantity == 4m && l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
+        copy.Total.Should().Be(5040m);
     });
 
     [Test]
