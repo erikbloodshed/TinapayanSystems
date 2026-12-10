@@ -444,7 +444,7 @@ Your administrator installs TinapayanMMS on each PC from its installer (Tinapaya
   its second box empty unless PostgreSQL already has a **tinapayanmms** account; then type that account's password. The
   installer sets MMS Server up with them (its account, its certificate, the firewall rule), and it starts as a Windows
   service with the PC. The passwords aren't kept. A wrong one stops the install, saying which; nothing is left installed,
-  so open it again with the right one. Write down the certificate's fingerprint from the app's **Settings → Server** on
+  so open it again with the right one. A later update or reinstall on this PC doesn't ask again. Write down the certificate's fingerprint from the app's **Settings → Server** on
   this PC: the other PCs compare theirs with it.
 - **An update** is the newer installer, opened the same way: it keeps the server address and the features as they were.
   MMS Server backs the data up before it brings it up to the new version.

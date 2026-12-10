@@ -68,8 +68,10 @@ password (and the `tinapayanmms` role's, when it's there already), and the defer
 (`WixQuietExec64`, as SYSTEM, after `InstallServices`) runs `Setup-Server.ps1 -FromInstaller`, which asks nothing, writes
 `setup.log` with the passwords scrubbed, and starts the service. The passwords are `MsiHiddenProperties`, and the action's
 command line is hidden too; they're passed wrapped in `=` signs, so any password survives the command line but one with
-a `"`, which the page refuses. A later install skips both (`SERVERCONFIGURED`: `server.json` is there) and starts the
-service itself. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
+a `"`, which the page refuses. A later install skips both and starts the service itself: `SERVERCONFIGURED` is the
+`ServerConfigured` value `Setup-Server.ps1` writes in `HKLM\Software\TinapayanMMS` beside `server.json`, since the
+installer's pages, run without administrator rights, can't read the server's folder. An uninstall leaves it, as it leaves
+`server.json`. `Setup-Server.ps1` still sets a server up by hand. The upgrade code is
 `DA828E82-35A7-4A48-B7F7-9ED54684B7B9`, for good. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs
 a per-user copy from source and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores
 the newest Before update backup over the database (the updated one kept aside) and, with `-Msi`, installs the older MSI.

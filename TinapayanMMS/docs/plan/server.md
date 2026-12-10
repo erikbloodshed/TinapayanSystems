@@ -62,5 +62,7 @@ database, the service's `pgpass.conf` and its settings (`%ProgramData%\Tinapayan
 installed `server.json`), the certificate and its fingerprint, the firewall rule for port 5292 on the local
 subnet, and the service itself. The MSI's Server feature (`installer/Package.wxs`) installs the server's files, the
 service and the firewall rule, and on its first install runs Setup-Server.ps1 itself (`-FromInstaller`, as SYSTEM) with
-the passwords its PostgreSQL page asked for, so the server is running when the install ends. Run by hand, the script does
+the passwords its PostgreSQL page asked for, so the server is running when the install ends. The script then writes
+`ServerConfigured` in `HKLM\Software\TinapayanMMS`, which tells a later install (or a reinstall) that the server is set
+up, so it doesn't ask for the passwords again: the installer's pages can't read the server's folder. Run by hand, the script does
 the same, asking for what it needs.

@@ -103,6 +103,10 @@ $settings = @{
     Server = @{ DataFolder = $folder }
 } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $folder 'server.json'), $settings)
+# The MSI's sign that the server is set up (SERVERCONFIGURED), where its pages can read it: they can't read this folder.
+$installKey = 'HKLM:\Software\TinapayanMMS'
+if (-not (Test-Path -LiteralPath $installKey)) { New-Item -Path $installKey | Out-Null }
+New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType DWord -Value 1 -Force | Out-Null
 
 # 2. Only the service, SYSTEM and Administrators can read what's in the folder: the role's password and the certificate's key.
 & icacls $folder /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "NT SERVICE\$($serviceName):(OI)(CI)M" | Out-Null
