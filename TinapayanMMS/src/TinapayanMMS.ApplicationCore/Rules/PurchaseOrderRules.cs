@@ -47,6 +47,17 @@ public static class PurchaseOrderRules
             : PurchaseOrderStatus.PartlyReceived;
     }
 
+    /// <summary>
+    /// How much of an order has come, as a whole percent of what was ordered across its lines (standard units), each line
+    /// counted up to what it ordered: "40" of "Receive (40%)".
+    /// </summary>
+    public static decimal ReceivedPercent(IEnumerable<(decimal Ordered, decimal Received)> lines)
+    {
+        var all = lines.ToList();
+        var ordered = all.Sum(l => l.Ordered);
+        return ordered <= 0m ? 0m : Math.Round(all.Sum(l => Math.Min(l.Received, l.Ordered)) * 100m / ordered, 0, MidpointRounding.AwayFromZero);
+    }
+
     /// <summary>What's still to come on a line, in standard units; none once it's come in full.</summary>
     public static decimal Remaining(PurchaseOrderLine line)
     {

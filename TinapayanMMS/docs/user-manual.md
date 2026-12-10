@@ -280,8 +280,8 @@ It's for stock bought without a purchase order: a lot that came only on orders g
 ## 7. Purchase Orders
 
 Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Drafts**, **To
-Approve**, **Declined**, **Approved**, **Placed** (and partly received), and **Done** (received, closed short or
-cancelled). Click one to open it, or **+** for a new one.
+Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Received**, and
+**Closed** (closed short or cancelled). Click one to open it, or **+** for a new one.
 
 - **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order

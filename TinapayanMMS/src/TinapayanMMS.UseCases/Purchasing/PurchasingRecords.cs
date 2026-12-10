@@ -8,7 +8,7 @@ namespace TinapayanMMS.UseCases.Purchasing;
 /// <summary>A purchase order as the Purchase Orders screen lists it; its total with its discounts and VAT.</summary>
 public sealed record PurchaseOrderSummary(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, string Supplier, DateOnly? ExpectedOn, decimal Total,
-    int CreatedByUserId, DateTime? UpdatedAt);
+    int CreatedByUserId, DateTime? UpdatedAt, decimal ReceivedPercent = 0m);
 
 /// <summary>
 /// A purchase order's line: its id (0 for a new one), the item, a unit of its own, how many and at what price; its discount

@@ -74,7 +74,7 @@ internal sealed class PurchaseOrderQueries(
         return [.. (await orders.ListAsync(cancellationToken)).Select(o => new PurchaseOrderSummary(
             o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, names.GetValueOrDefault(o.SupplierId, "?"), o.ExpectedOn,
             PurchaseOrderTotals.Of(o.Lines.Select(PricedLine.Of), PurchaseOrderRules.CanEditLines(o.Status) ? rate : o.TaxRate).Total,
-            o.CreatedByUserId, o.UpdatedAt))];
+            o.CreatedByUserId, o.UpdatedAt, PurchaseOrderRules.ReceivedPercent(o.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity)))))];
     }
 
     public async Task<PurchaseOrderDetail> GetAsync(int id, CancellationToken cancellationToken)

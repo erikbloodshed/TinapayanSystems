@@ -73,6 +73,16 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
+    public async Task How_much_of_an_order_has_come_counts_each_line_up_to_what_it_ordered()
+    {
+        PurchaseOrderRules.ReceivedPercent([(100m, 75m), (100m, 5m)]).Should().Be(40m);
+        PurchaseOrderRules.ReceivedPercent([(100m, 150m), (100m, 0m)]).Should().Be(50m, "what came over a line doesn't count for another");
+        PurchaseOrderRules.ReceivedPercent([(3m, 1m)]).Should().Be(33m);
+        PurchaseOrderRules.ReceivedPercent([]).Should().Be(0m);
+        await Task.CompletedTask;
+    }
+
+    [Test]
     public async Task An_order_nothing_accepted_on_stays_placed()
     {
         PurchaseOrderLine Ordered(decimal received) => new() { StandardQuantity = 100m, ReceivedStandardQuantity = received };

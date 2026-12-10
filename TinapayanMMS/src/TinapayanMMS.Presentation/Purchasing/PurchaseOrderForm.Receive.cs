@@ -80,8 +80,8 @@ public sealed partial class PurchaseOrderForm
 
     /// <summary>The tab's caption: how much of the order has come, "Receive (40%)".</summary>
     public string ReceiveTabText =>
-        _saved is { } saved && saved.Lines.Sum(l => l.StandardQuantity) is > 0m and var ordered
-            ? $"Receive ({Math.Round(saved.Lines.Sum(l => Math.Min(l.ReceivedStandardQuantity, l.StandardQuantity)) * 100m / ordered, 0, MidpointRounding.AwayFromZero).ToString(CultureInfo.CurrentCulture)}%)"
+        _saved is { Lines.Count: > 0 } saved
+            ? $"Receive ({PurchaseOrderRules.ReceivedPercent(saved.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity))).ToString(CultureInfo.CurrentCulture)}%)"
             : "Receive";
 
     private int _selectedTab;
@@ -253,6 +253,6 @@ public sealed partial class PurchaseOrderForm
         KeepTyped(null, typed);
         SuccessMessage = Status == PurchaseOrderStatus.Received
             ? $"{number} is posted: everything on {Number} has come."
-            : $"{number} is posted. The rest of {Number} is still to come.";
+            : $"{number} is posted. The rest of {Number} is still to come: if it won't, Close Short the order.";
     }
 }

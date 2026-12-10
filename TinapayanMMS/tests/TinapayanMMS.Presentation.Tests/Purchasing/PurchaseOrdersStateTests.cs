@@ -5,6 +5,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Tests.Fixtures;
@@ -142,9 +143,14 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.ReceiveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come.");
+        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come: if it won't, Close Short the order.");
         (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
+        await view.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(view, () => view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Count == 1);
+        ((FormLeafNode)view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Single()).Entry.Caption.Should().EndWith("Mills Co · 75% received");
+        form = view.Form;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady);
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
 
         form.CanReturn.Should().BeTrue();
