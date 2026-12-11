@@ -88,7 +88,9 @@ if ($UpdatePrerequisites) {
 if (-not $Version) {
     $displayVersion = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.ApplicationDisplayVersion |
         Where-Object { $_ } | Select-Object -First 1
-    $commits = (git -C $repo rev-list --count HEAD).Trim()
+    # This app's commits only: the repository holds the shop's other systems too. --full-history counts merges as the
+    # count did before they were brought together, so a version never drops below one already installed.
+    $commits = (git -C $repo rev-list --count --full-history HEAD -- .).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $displayVersion) {
         throw 'Could not work out the version: pass -Version.'
     }
@@ -108,7 +110,7 @@ if (-not ((dotnet workload list 2>$null) -match '^\s*maui-windows\b')) {
     throw 'The maui-windows workload is not installed. In an administrator terminal: dotnet workload install maui-windows --skip-manifest-update'
 }
 
-if (git -C $repo status --porcelain) {
+if (git -C $repo status --porcelain -- .) {
     Write-Warning 'The working tree has changes not committed: the setup carries them, under the last commit''s version.'
 }
 

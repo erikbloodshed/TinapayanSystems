@@ -328,7 +328,7 @@ else {
     # Each side: its tree (the working tree, a folder, or a worktree checked out at the commit), and what to call it.
     function Resolve-Side([string]$Key, [string]$Spec) {
         if ($Spec -eq '' -and $Key -eq 'head') {
-            $uncommitted = @(& git -C $repo status --porcelain).Count
+            $uncommitted = @(& git -C $repo status --porcelain -- .).Count
             $name = if ($uncommitted -gt 0) { "the working tree ($uncommitted files not committed)" } else { "the working tree ($(& git -C $repo log -1 --format='%h %s'))" }
             return [pscustomobject]@{ Key = $Key; Tree = $repoAsCalled; Name = $name }
         }
@@ -349,7 +349,10 @@ else {
             & git -C $repo worktree add --detach --quiet $tree $sha
         }
         if ($LASTEXITCODE -ne 0) { throw "Couldn't check $Spec out in $tree." }
-        [pscustomobject]@{ Key = $Key; Tree = $tree; Name = "$Spec ($(& git -C $repo log -1 --format='%h %s' $sha))" }
+        # The worktree holds the whole repository, the shop's other systems too: the app is its folder in it.
+        $folder = (& git -C $repo rev-parse --show-prefix).Trim().TrimEnd('/')
+        $appTree = if ($folder) { Join-Path $tree $folder } else { $tree }
+        [pscustomobject]@{ Key = $Key; Tree = $appTree; Name = "$Spec ($(& git -C $repo log -1 --format='%h %s' $sha))" }
     }
 
     $sides = [ordered]@{ base = (Resolve-Side 'base' $Base); head = (Resolve-Side 'head' $Head) }

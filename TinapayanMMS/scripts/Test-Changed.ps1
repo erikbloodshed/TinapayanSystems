@@ -103,7 +103,8 @@ foreach ($file in Get-ChildItem (Join-Path $repo 'src'), (Join-Path $repo 'tests
     }
 }
 
-$changed = @(& git -C $repo diff --name-only $Since --)
+# --relative: only this app's files, named from its folder, as the repository holds the shop's other systems too.
+$changed = @(& git -C $repo diff --name-only --relative $Since --)
 if ($LASTEXITCODE -ne 0) {
     throw "git couldn't compare with '$Since'."
 }
