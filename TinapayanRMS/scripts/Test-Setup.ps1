@@ -77,11 +77,26 @@ function Invoke-Psql([string]$Sql) {
     & $psql -h localhost -U tinapayanrms -d postgres --no-password -At -c $Sql
 }
 
+# Whether the test copy's recovery task is there. schtasks says on its error output when it isn't, which Windows
+# PowerShell, with errors set to stop, takes for a failure of the script's own once redirected: read with errors let
+# through here, by its exit code alone.
+function Test-RecoveryTask {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        schtasks.exe /Query /TN "TinapayanRMS-$Name setup recovery" *> $null
+        $LASTEXITCODE -eq 0
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
 # What the test copy has on this PC, in one line.
 function Get-TestCopy {
     $rules = @(Get-NetFirewallRule -DisplayName "TinapayanRMS ($Name) Recipe API" -ErrorAction SilentlyContinue).Count
     $hasDatabase = (Invoke-Psql "SELECT count(*) FROM pg_database WHERE datname = '$database'") -eq '1'
-    $task = [bool](schtasks /Query /TN "TinapayanRMS-$Name setup recovery" 2>$null)
+    $task = Test-RecoveryTask
     "service:$([bool](Get-Service $service -ErrorAction SilentlyContinue)) folder:$(Test-Path $folder) staged:$(Test-Path "$folder.new") aside:$(Test-Path "$folder.rollback") " +
     "key:$(Test-Path $key) entry:$(Test-Path $entry) rules:$rules database:$hasDatabase task:$task"
 }
