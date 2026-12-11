@@ -102,7 +102,10 @@ version before the install is kept.
 - **The `tinapayanmms` role's password** is made with the role. Where the role is there already, it's taken from the
   installing user's own `pgpass.conf` (a developer's PC), or else, run by the installer, the role gets a new one
   (`Setup-Database.ps1 -ResetUnknownRolePassword`), which the script says.
-- **PostgreSQL's port** is the one given (`-PostgresPort`, setup's `POSTGRESPORT`), or the one PostgreSQL's registry
-  names if something listens there, or 5432; `server.json`'s connection names it when it isn't 5432.
+- **PostgreSQL's port** is 5432, its own, which `server.json`'s connection doesn't name (ADR 0008); `-PostgresPort`
+  gives another to a server set up by hand. Setup reads the port an installed PostgreSQL 19 listens on from its data
+  folder (`postmaster.pid`, else `postgresql.auto.conf` and `postgresql.conf`), never the registry's, which goes
+  stale, and stops before it changes anything where it isn't 5432, or where something else holds 5432 and setup would
+  install PostgreSQL there.
 
 Run by hand, the script does the same, asking for what it needs.

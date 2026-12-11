@@ -46,13 +46,13 @@ public sealed class KeepPostgresPasswordStep(string password, string title) : IT
 /// in HKLM that say it's set up. Undone by dropping the database and role it made (or giving the role back its old
 /// password), and putting the folders and registry back as they were.
 /// </summary>
-public sealed class SetUpServerStep(InstallIdentity identity, string staged, string postgresBin, int port, string title) : ITransactionStep
+public sealed class SetUpServerStep(InstallIdentity identity, string staged, string postgresBin, string title) : ITransactionStep
 {
     public string Title => title;
 
     private string Role => identity.Role;
 
-    private PostgresTarget Superuser => new(postgresBin, port, "postgres", MachineReader.KeptPasswordFile);
+    private PostgresTarget Superuser => new(postgresBin, PostgresPortRules.Default, "postgres", MachineReader.KeptPasswordFile);
 
     public async Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct)
     {
@@ -80,7 +80,7 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
         var passFile = Path.Combine(identity.ServerDataFolder, "pgpass.conf");
         var database = await programs.RunAsync(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
             ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(staged, "Scripts", "Setup-Database.ps1"),
-                "-Database", identity.Database, "-Role", Role, "-Port", port.ToString(CultureInfo.InvariantCulture), "-PgPassFile", passFile,
+                "-Database", identity.Database, "-Role", Role, "-Port", PostgresPortRules.Default.ToString(CultureInfo.InvariantCulture), "-PgPassFile", passFile,
                 "-PostgresBin", postgresBin, "-PostgresPassFile", MachineReader.KeptPasswordFile, "-NonInteractive", "-ResetUnknownRolePassword"],
             null, detail, ct).ConfigureAwait(false);
         if (database.ExitCode != 0)
@@ -89,7 +89,7 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
         }
 
         context.Faults.At("server database");
-        await File.WriteAllTextAsync(Path.Combine(identity.ServerDataFolder, "server.json"), ServerSettings.Json(identity, port), new UTF8Encoding(false), ct).ConfigureAwait(false);
+        await File.WriteAllTextAsync(Path.Combine(identity.ServerDataFolder, "server.json"), ServerSettings.Json(identity), new UTF8Encoding(false), ct).ConfigureAwait(false);
         Folders.Protect(identity.BackupsFolder, service: identity.ServiceName);
         var certificate = await programs.RunAsync(Path.Combine(staged, "Server", "TinapayanMMS.Server.exe"),
             ["--fingerprint", $"--Server:DataFolder={identity.ServerDataFolder}"], null, null, ct).ConfigureAwait(false);
@@ -105,13 +105,15 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
     }
 }
 
-/// <summary>MMS Server's settings in its data folder, as Setup-Server.ps1 writes them; a test copy's own port too.</summary>
+/// <summary>
+/// MMS Server's settings in its data folder, as Setup-Server.ps1 writes them: its database and role, reached on PostgreSQL's
+/// own port, which the connection doesn't name; a test copy's own port too.
+/// </summary>
 public static class ServerSettings
 {
-    public static string Json(InstallIdentity identity, int postgresPort)
+    public static string Json(InstallIdentity identity)
     {
-        var connection = $"Host=localhost;{(postgresPort == PostgresPortRules.Default ? "" : $"Port={postgresPort.ToString(CultureInfo.InvariantCulture)};")}" +
-                         $"Database={identity.Database};Username={identity.Role};Passfile={Path.Combine(identity.ServerDataFolder, "pgpass.conf")}";
+        var connection = $"Host=localhost;Database={identity.Database};Username={identity.Role};Passfile={Path.Combine(identity.ServerDataFolder, "pgpass.conf")}";
         using var buffer = new MemoryStream();
         using (var json = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
         {
@@ -144,21 +146,6 @@ public static class ServerSettings
         }
 
         return Encoding.UTF8.GetString(buffer.ToArray());
-    }
-
-    /// <summary>The port MMS Server reaches PostgreSQL on, from its settings; 5432 where they name none.</summary>
-    public static int PostgresPortOf(InstallIdentity identity)
-    {
-        var settings = Path.Combine(identity.ServerDataFolder, "server.json");
-        if (!File.Exists(settings))
-        {
-            return PostgresPortRules.Default;
-        }
-
-        using var document = JsonDocument.Parse(File.ReadAllText(settings));
-        var connection = document.RootElement.TryGetProperty("ConnectionStrings", out var strings) && strings.TryGetProperty("Default", out var value) ? value.GetString() : null;
-        var port = connection?.Split(';').Select(part => part.Split('=', 2)).FirstOrDefault(pair => pair.Length == 2 && pair[0].Trim().Equals("Port", StringComparison.OrdinalIgnoreCase));
-        return port is not null && int.TryParse(port[1], out var number) ? number : PostgresPortRules.Default;
     }
 }
 

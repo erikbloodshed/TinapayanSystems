@@ -52,8 +52,8 @@ public sealed record SetupAnswers
 
     public string? PostgresPassword { get; init; }
 
-    /// <summary>The port PostgreSQL answered the typed password on, once it's checked.</summary>
-    public int? PostgresPort { get; init; }
+    /// <summary>PostgreSQL took the typed password, on its port.</summary>
+    public bool PostgresPasswordChecked { get; init; }
 
     public bool Confirmed { get; init; }
 }
@@ -133,7 +133,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
         }
 
         if (AsksPostgresPassword(answers)
-            && (answers.PostgresPassword is not { Length: > 0 } || (Needs(answers).Password == PasswordSource.Ask && answers.PostgresPort is null)))
+            && (answers.PostgresPassword is not { Length: > 0 } || (Needs(answers).Password == PasswordSource.Ask && !answers.PostgresPasswordChecked)))
         {
             return SetupQuestion.PostgresPassword;
         }
@@ -258,8 +258,8 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
 
     /// <summary>
     /// What's chosen in the end, for the plan: the address the app reaches and the fingerprint it trusts, the postgres
-    /// password (made here where setup installs PostgreSQL), PostgreSQL's port, and the tinapayanmms role's password if the
-    /// installing user has it.
+    /// password (made here where setup installs PostgreSQL), whether PostgreSQL's port is taken where setup is to install
+    /// it, and the tinapayanmms role's password if the installing user has it.
     /// </summary>
     public InstallChoices Choose(SetupAnswers answers, ISetupHost host, InstallIdentity identity)
     {
@@ -277,7 +277,6 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
             ? answers.Server is { Answered: true } && answers.TrustCertificate ? answers.Server.Fingerprint : null
             : ServerAddressRules.Same(address, Machine.ServerAddress ?? "") ? Machine.ServerFingerprint : null;
 
-        var port = installsPostgres ? PostgresPortRules.Choose(host.IsPortFree) : answers.PostgresPort ?? Machine.PostgresRegisteredPort;
         return new InstallChoices
         {
             ServerAddress = address,
@@ -289,8 +288,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
                 PasswordSource.Ask or PasswordSource.AskUnchecked => answers.PostgresPassword,
                 _ => null,
             },
-            PostgresPort = port ?? PostgresPortRules.Default,
-            NoPortForPostgres = installsPostgres && port is null,
+            PostgresPortTaken = installsPostgres && !host.IsPortFree(PostgresPortRules.Default),
             RolePassword = server ? host.OwnRolePassword() : null,
         };
     }

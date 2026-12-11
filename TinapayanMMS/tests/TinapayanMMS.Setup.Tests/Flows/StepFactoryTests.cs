@@ -38,7 +38,7 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Role = PcRole.Server, PostgresPassword = "typed", PostgresPort = 5432 }, InstallIdentity.Shop);
+        var plan = Plan(machine, new SetupAnswers { Role = PcRole.Server, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop);
 
         var steps = StepFactory.Build(new StepInputs(plan, machine, InstallIdentity.Shop, payload, @"C:\setup.exe"));
 
@@ -54,7 +54,7 @@ public class StepFactoryTests : IDisposable
         using var payload = Payload();
         var test = InstallIdentity.ForTest("Test");
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Role = PcRole.Server, PostgresPassword = "typed", PostgresPort = 5432 }, test);
+        var plan = Plan(machine, new SetupAnswers { Role = PcRole.Server, PostgresPassword = "typed", PostgresPasswordChecked = true }, test);
 
         var steps = StepFactory.Build(new StepInputs(plan, machine, test, payload, @"C:\setup.exe"));
 
@@ -95,14 +95,14 @@ public class StepFactoryTests : IDisposable
     [Test]
     public void MMS_Servers_settings_name_its_database_and_a_test_copys_its_own_port()
     {
-        var shop = JsonElement.Parse(ServerSettings.Json(InstallIdentity.Shop, 5432));
+        var shop = JsonElement.Parse(ServerSettings.Json(InstallIdentity.Shop));
         shop.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
             .Should().Be($@"Host=localhost;Database=tinapayanmms;Username=tinapayanmms;Passfile={InstallIdentity.Shop.ServerDataFolder}\pgpass.conf");
         shop.TryGetProperty("Kestrel", out _).Should().BeFalse("the shop's port is the installed server.json's");
 
-        var test = JsonElement.Parse(ServerSettings.Json(InstallIdentity.ForTest("Test"), 5433));
+        var test = JsonElement.Parse(ServerSettings.Json(InstallIdentity.ForTest("Test")));
         test.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
-            .Should().Contain("Port=5433;Database=tinapayanmms_setuptest;Username=tinapayanmms_setuptest;", "a test copy has a role of its own, apart from the shop's");
+            .Should().StartWith("Host=localhost;Database=tinapayanmms_setuptest;Username=tinapayanmms_setuptest;", "a test copy has a role of its own, apart from the shop's, on PostgreSQL's own port");
         test.GetProperty("Kestrel").GetProperty("Endpoints").GetProperty("Https").GetProperty("Url").GetString().Should().Be("https://*:5296");
         test.GetProperty("Server").GetProperty("Discovery").GetProperty("Port").GetInt32().Should().Be(5296);
     }

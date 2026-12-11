@@ -142,7 +142,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         }
 
         Terminal.Line("PostgreSQL took it", "right");
-        return answers with { PostgresPassword = typed, PostgresPort = result.Port };
+        return answers with { PostgresPassword = typed, PostgresPasswordChecked = true };
     }
 
     private bool Confirm(SetupAnswers answers)
@@ -162,11 +162,6 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         if (plan.Choices.PasswordSource == PasswordSource.Generate && plan.Prerequisites.Any(step => step.Package == SetupPackages.PostgreSql))
         {
             Terminal.Note("Setup makes PostgreSQL's postgres password, keeps it for this PC's administrators, and shows it at the end.");
-        }
-
-        if (plan.Choices.PostgresPort != PostgresPortRules.Default && plan.Prerequisites.Any(step => step.Package == SetupPackages.PostgreSql))
-        {
-            Terminal.Note($"PostgreSQL gets port {plan.Choices.PostgresPort}: something on this PC has 5432 already.");
         }
 
         Terminal.Note("If anything fails, setup puts TinapayanMMS and the shop's data back as they were.");

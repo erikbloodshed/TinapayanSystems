@@ -34,7 +34,8 @@
     PostgreSQL's bin folder, with psql. Defaults to PostgreSQL 19's.
 
 .PARAMETER PostgresPort
-    The port PostgreSQL 19 listens on. Without it, the one its installation names if something listens there, or else 5432.
+    The port PostgreSQL 19 listens on. Defaults to 5432, PostgreSQL's own, which MMS Server reaches it on without naming
+    it, and setup installs it on (docs/adr/0031).
 
 .PARAMETER PostgresPassword
     The postgres superuser's password. Without it, Setup-Database.ps1 reads the one setup keeps, or this user's
@@ -79,21 +80,10 @@ $folder = Join-Path $env:ProgramData 'TinapayanMMS\Server'
 $passFile = Join-Path $folder 'pgpass.conf'
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 
-# PostgreSQL's port: the one given (setup knows it: it installed PostgreSQL there, or checked the password there), or
-# else the one its installation names, if something listens there, or else 5432. The two can differ: postgresql.conf's
-# port can be changed without the registry knowing.
-if (-not $PostgresPort) {
-    $registered = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\PostgreSQL\Services\postgresql-x64-19' -Name Port -ErrorAction SilentlyContinue).Port
-    $PostgresPort = 5432
-    foreach ($candidate in @($registered, 5432) | Where-Object { $_ } | Select-Object -Unique) {
-        $probe = [Net.Sockets.TcpClient]::new()
-        try {
-            if ($probe.ConnectAsync('localhost', [int]$candidate).Wait(2000) -and $probe.Connected) { $PostgresPort = [int]$candidate; break }
-        }
-        catch { }
-        finally { $probe.Dispose() }
-    }
-}
+# PostgreSQL's port: 5432, its own, unless one is given. Never the one its installation names in the registry, which
+# goes stale: EDB's installer writes it once, and a PostgreSQL moved to 5432 after (as a new major version is, put
+# beside the old one on 5433 first) still names 5433 there.
+if (-not $PostgresPort) { $PostgresPort = 5432 }
 Write-Host "PostgreSQL 19 is on port $PostgresPort."
 
 # 1. The role, its password in the service's own file, and the server's settings naming it.

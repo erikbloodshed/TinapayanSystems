@@ -32,5 +32,5 @@ public sealed class NetworkServerLookup : IServerLookup, IPostgresPasswordCheck
     public Task<ServerCheck> CheckAsync(string address, string? trusted, CancellationToken ct) => ServerProbe.CheckAsync(address, trusted, ct);
 
     public Task<PostgresCheckResult> CheckAsync(Machine machine, string password, CancellationToken ct) =>
-        PostgresCheck.CheckAsync(machine.PostgresFolder ?? "", machine.PostgresRegisteredPort, password, ct);
+        PostgresCheck.CheckAsync(machine.PostgresFolder ?? "", password, ct);
 }

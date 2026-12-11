@@ -127,6 +127,12 @@ function Remove-Leftovers {
     $problems
 }
 
+# What the last run's log says: setup writes one per run, in its own folder, the uninstall's temp copy too.
+function Get-LastLog {
+    $log = Get-ChildItem -LiteralPath (Join-Path $data 'Setup\Logs') -Filter 'setup-*.log' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+    if ($log) { Get-Content -LiteralPath $log.FullName -Raw } else { '' }
+}
+
 $results = [Collections.Generic.List[string]]::new()
 function Test-That([string]$What, [bool]$Ok, [string]$Seen = '') {
     $line = "$(if ($Ok) { 'PASS' } else { 'FAIL' })  $What$(if (-not $Ok -and $Seen) { "  (saw: $Seen)" })"
@@ -146,12 +152,14 @@ function Invoke-Uninstall([string[]]$Arguments) {
     $LASTEXITCODE
 }
 
-# A run failing at each point: ends 1603, and leaves the test copy as it was, answering as it did if it did.
+# A run failing at each point: failing there, by its log (not at something else on the way), ending 1603, and leaving
+# the test copy as it was, answering as it did if it did.
 function Test-Failing([string]$What, [scriptblock]$Run, [string[]]$Points, [string]$Before, [string]$Answers) {
     foreach ($point in $Points) {
         $code = & $Run @('--fail-after', $point)
+        $failedThere = (Get-LastLog).Contains("made to fail at `"$point`"")
         $left = Get-TestCopy
-        Test-That "$What failing at '$point' ends 1603 and leaves the test copy as it was" ($code -eq 1603 -and $left -eq $Before) "$code $left"
+        Test-That "$What failing at '$point' fails there, ends 1603 and leaves the test copy as it was" ($failedThere -and $code -eq 1603 -and $left -eq $Before) "failed there: $failedThere, $code $left"
         if ($Answers) {
             $answer = Wait-Answer $Answers
             Test-That "... answering as $Answers" ($answer -eq $Answers) $answer
@@ -163,8 +171,9 @@ function Test-Failing([string]$What, [scriptblock]$Run, [string[]]$Points, [stri
 function Test-PowerCut([string]$What, [scriptblock]$Run, [string[]]$Points, [string]$Before, [string]$Answers) {
     foreach ($point in $Points) {
         $null = & $Run @('--fail-after', $point, '--crash')
+        $cutThere = (Get-LastLog).Contains("made to stop dead at `"$point`"")
         $cut = Get-TestCopy
-        Test-That "a power cut in $What at '$point' leaves a recovery task" ($cut -match 'task:True') $cut
+        Test-That "a power cut in $What at '$point' stops it there and leaves a recovery task" ($cutThere -and $cut -match 'task:True') "stopped there: $cutThere, $cut"
         $code = Invoke-Setup @('--recover')
         $left = Get-TestCopy
         Test-That "... whose recovery puts the test copy back as it was" ($code -eq 0 -and $left -eq $Before) "$code $left"
@@ -199,8 +208,9 @@ Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $star
 $install = { param([string[]]$Extra) Invoke-Setup (@('--server') + $given + $Extra) }
 Test-Failing 'a first install' $install @('server database', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $nothing ''
 $code = & $install @('--fail-after', 'database copied')
+$saidSo = (Get-LastLog).Contains('which this run never reaches')
 $left = Get-TestCopy
-Test-That "a first install armed to fail where it never goes ('database copied': it has no data to copy) ends 87 and leaves nothing" ($code -eq 87 -and $left -eq $nothing) "$code $left"
+Test-That "a first install armed to fail where it never goes ('database copied': it has no data to copy) says so, ends 87 and leaves nothing" ($saidSo -and $code -eq 87 -and $left -eq $nothing) "said so: $saidSo, $code $left"
 Test-PowerCut 'a first install' $install @('server database', 'swap in', 'service started') $nothing ''
 
 # 2. The install.
@@ -211,40 +221,47 @@ Test-That 'the install ends 0, with everything there and no recovery task' ($cod
 $answer = Wait-Answer $version
 Test-That "... and the test copy answers as $version" ($answer -eq $version) $answer
 
-# 3. An update, setup taking the test copy for 1.0.0: failing, and cut short, each put back, the old version answering.
-Set-ItemProperty -LiteralPath $entry -Name DisplayVersion -Value '1.0.0'
-$older = Get-Installed '1.0.0'
-$update = { param([string[]]$Extra) Invoke-Setup $Extra }
-Test-Failing 'an update' $update @('database closed', 'database copied', 'swap aside', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $older $version
-Test-PowerCut 'an update' $update @('database copied', 'swap aside', 'service started') $older $version
-$code = & $update @()
-$left = Get-TestCopy
-Test-That "the update ends 0, its entry saying $version, its database's copy dropped" ($code -eq 0 -and $left -eq $installed) "$code $left"
-$answer = Wait-Answer $version
-Test-That '... answering' ($answer -eq $version) $answer
+# Without the install, there's nothing to update, repair or uninstall: what a run left is taken away below.
+if (-not (Test-Path -LiteralPath $entry)) {
+    Write-Host "The install failed, so the update, the repair and the uninstall weren't tried. Why is in setup's last log, in $data\Setup\Logs." -ForegroundColor Red
+    $results.Add('FAIL  the update, the repair and the uninstall, not tried')
+}
+else {
+    # 3. An update, setup taking the test copy for 1.0.0: failing, and cut short, each put back, the old version answering.
+    Set-ItemProperty -LiteralPath $entry -Name DisplayVersion -Value '1.0.0'
+    $older = Get-Installed '1.0.0'
+    $update = { param([string[]]$Extra) Invoke-Setup $Extra }
+    Test-Failing 'an update' $update @('database closed', 'database copied', 'swap aside', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $older $version
+    Test-PowerCut 'an update' $update @('database copied', 'swap aside', 'service started') $older $version
+    $code = & $update @()
+    $left = Get-TestCopy
+    Test-That "the update ends 0, its entry saying $version, its database's copy dropped" ($code -eq 0 -and $left -eq $installed) "$code $left"
+    $answer = Wait-Answer $version
+    Test-That '... answering' ($answer -eq $version) $answer
 
-# 4. A repair: failing, put back; done.
-$repair = { param([string[]]$Extra) Invoke-Setup (@('--repair') + $Extra) }
-Test-Failing 'a repair' $repair @('swap aside', 'service started') $installed $version
-$code = & $repair @()
-$left = Get-TestCopy
-Test-That 'a repair ends 0 and leaves the install as it was' ($code -eq 0 -and $left -eq $installed) "$code $left"
-$answer = Wait-Answer $version
-Test-That '... answering' ($answer -eq $version) $answer
+    # 4. A repair: failing, put back; done.
+    $repair = { param([string[]]$Extra) Invoke-Setup (@('--repair') + $Extra) }
+    Test-Failing 'a repair' $repair @('swap aside', 'service started') $installed $version
+    $code = & $repair @()
+    $left = Get-TestCopy
+    Test-That 'a repair ends 0 and leaves the install as it was' ($code -eq 0 -and $left -eq $installed) "$code $left"
+    $answer = Wait-Answer $version
+    Test-That '... answering' ($answer -eq $version) $answer
 
-# 5. The uninstall, as Apps & features runs it (from a copy of setup in the temp folder, which takes itself away):
-# failing, and cut short, each put back; then done, the data left, and setup's own copy gone a moment after.
-$tempCopies = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count
-$uninstall = { param([string[]]$Extra) Invoke-Uninstall $Extra }
-Test-Failing 'an uninstall' $uninstall @('remove aside') $installed $version
-Test-PowerCut 'an uninstall' $uninstall @('remove aside') $installed $version
-$code = & $uninstall @()
-$left = Get-TestCopy
-Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True role:True copies:0 task:False') "$code $left"
-Start-Sleep -Seconds 8
-$cachedLeft = Test-Path -LiteralPath (Join-Path $data "Setup\$version")
-$tempLeft = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count - $tempCopies
-Test-That '... setup''s own copy, and its copies in the temp folder, gone a moment after' (-not $cachedLeft -and $tempLeft -le 0) "own copy left: $cachedLeft, temp copies left: $tempLeft"
+    # 5. The uninstall, as Apps & features runs it (from a copy of setup in the temp folder, which takes itself away):
+    # failing, and cut short, each put back; then done, the data left, and setup's own copy gone a moment after.
+    $tempCopies = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count
+    $uninstall = { param([string[]]$Extra) Invoke-Uninstall $Extra }
+    Test-Failing 'an uninstall' $uninstall @('remove aside') $installed $version
+    Test-PowerCut 'an uninstall' $uninstall @('remove aside') $installed $version
+    $code = & $uninstall @()
+    $left = Get-TestCopy
+    Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True role:True copies:0 task:False') "$code $left"
+    Start-Sleep -Seconds 8
+    $cachedLeft = Test-Path -LiteralPath (Join-Path $data "Setup\$version")
+    $tempLeft = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count - $tempCopies
+    Test-That '... setup''s own copy, and its copies in the temp folder, gone a moment after' (-not $cachedLeft -and $tempLeft -le 0) "own copy left: $cachedLeft, temp copies left: $tempLeft"
+}
 
 # The shop's MMS Server, as it was.
 $after = Get-Shop

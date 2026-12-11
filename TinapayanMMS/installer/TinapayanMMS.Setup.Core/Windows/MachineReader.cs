@@ -41,7 +41,8 @@ public static class MachineReader
             ServerConfigured = IsOne(settings?.GetValue("ServerConfigured")),
             PostgresPasswordKept = IsOne(shop?.GetValue(PostgresInstallRules.KeptValue)) && File.Exists(KeptPasswordFile),
             PostgresFolder = postgresFolder is { Length: > 0 } && Directory.Exists(postgresFolder) ? postgresFolder : null,
-            PostgresRegisteredPort = PortOf(postgresService?.GetValue("Port")),
+            PostgresPort = PostgresPortRules.ListeningPort(DataFile(postgres, "postmaster.pid"), DataFile(postgres, "postgresql.auto.conf"),
+                DataFile(postgres, "postgresql.conf"), PortOf(postgresService?.GetValue("Port"))),
             PostgresDataLeft = postgresFolder is null && Directory.Exists(Path.Combine(programFiles, "PostgreSQL", "19", "data")),
             DotNetRuntime = HasSharedFramework(programFiles, "Microsoft.NETCore.App"),
             AspNetCoreRuntime = HasSharedFramework(programFiles, "Microsoft.AspNetCore.App"),
@@ -50,6 +51,26 @@ public static class MachineReader
             ServerFingerprint = settings?.GetValue("ServerFingerprint") as string,
             ComputerName = Environment.MachineName,
         };
+    }
+
+    // A file in PostgreSQL 19's data folder, read as the running server shares it, or null where it can't be.
+    private static string? DataFile(RegistryKey? installation, string name)
+    {
+        if (installation?.GetValue("Data Directory") is not string { Length: > 0 } data)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var file = new FileStream(Path.Combine(data, name), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            return reader.ReadToEnd();
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static bool IsOne(object? value) => value is int number ? number == 1 : value is string text && text == "1";

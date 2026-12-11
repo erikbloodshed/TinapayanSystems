@@ -80,9 +80,9 @@ internal sealed class SetupRun(SetupOptions options)
         }
 
         var plan = PlanFor(answers);
-        if (plan.Choices.NoPortForPostgres)
+        if (PostgresPortRules.ProblemFor(machine, plan) is { } problem)
         {
-            Terminal.End("PostgreSQL needs a port, and every one from 5432 to 5499 is taken on this PC. Nothing was changed.", failed: true);
+            Terminal.End($"{problem} Nothing was changed.", failed: true);
             return (null, machine, null, ExitCodes.Failed);
         }
 
@@ -201,7 +201,7 @@ internal sealed class SetupRun(SetupOptions options)
                 return null;
             }
 
-            answers = answers with { PostgresPort = result.Port };
+            answers = answers with { PostgresPasswordChecked = true };
         }
 
         return answers;
@@ -446,7 +446,7 @@ internal sealed class SetupRun(SetupOptions options)
         public Task<ServerCheck> CheckAsync(string address, string? trusted, CancellationToken ct) => ServerProbe.CheckAsync(address, trusted, ct);
 
         public Task<PostgresCheckResult> CheckAsync(Machine machine, string password, CancellationToken ct) =>
-            PostgresCheck.CheckAsync(machine.PostgresFolder ?? "", machine.PostgresRegisteredPort, password, ct);
+            PostgresCheck.CheckAsync(machine.PostgresFolder ?? "", password, ct);
     }
 
     /// <summary>This PC as setup asks it: its ports, and whether Windows takes its network for a Public one.</summary>

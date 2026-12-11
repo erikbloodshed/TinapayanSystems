@@ -104,7 +104,6 @@ public static class StepFactory
     {
         var (plan, machine, identity, _, _) = inputs;
         var postgresBin = Path.Combine(machine.PostgresFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL", "19"), "bin");
-        var postgresPort = File.Exists(Path.Combine(identity.ServerDataFolder, "server.json")) ? ServerSettings.PostgresPortOf(identity) : plan.Choices.PostgresPort;
         switch (step.Kind)
         {
             case StepKind.SetUpServer:
@@ -113,10 +112,10 @@ public static class StepFactory
                     yield return new KeepPostgresPasswordStep(typed, "Keeping the postgres password for this PC's administrators");
                 }
 
-                yield return new SetUpServerStep(identity, identity.StagedFolder, postgresBin, postgresPort, step.Title);
+                yield return new SetUpServerStep(identity, identity.StagedFolder, postgresBin, step.Title);
                 break;
             case StepKind.CopyDatabase:
-                yield return new CopyDatabaseStep(new PostgresTarget(postgresBin, postgresPort, identity.Role, Path.Combine(identity.ServerDataFolder, "pgpass.conf")),
+                yield return new CopyDatabaseStep(new PostgresTarget(postgresBin, PostgresPortRules.Default, identity.Role, Path.Combine(identity.ServerDataFolder, "pgpass.conf")),
                     identity.Database, step.Title);
                 break;
             case StepKind.UpdateDatabase:

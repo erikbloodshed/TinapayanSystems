@@ -70,14 +70,14 @@ public static partial class Prerequisites
 
     /// <summary>
     /// Runs the prerequisite's installer with nothing to ask: true when it wants Windows restarted. PostgreSQL's gets the
-    /// postgres password, kept on the PC first when setup made it (docs/adr/0029), and its port.
+    /// postgres password, kept on the PC first when setup made it (docs/adr/0029), and its port, 5432.
     /// </summary>
     public static async Task<bool> InstallAsync(string id, string installer, InstallChoices choices, WindowsPorts ports, CancellationToken ct)
     {
         IReadOnlyList<string> arguments = id switch
         {
             SetupPackages.WebView2 => ["/silent", "/install"],
-            SetupPackages.PostgreSql => PostgresInstallRules.InstallerArgumentList(choices.PostgresPort, PostgresPasswordFor(choices)),
+            SetupPackages.PostgreSql => PostgresInstallRules.InstallerArgumentList(PostgresPortRules.Default, PostgresPasswordFor(choices)),
             _ => ["/install", "/quiet", "/norestart"],
         };
         var result = await ports.Programs.RunAsync(installer, arguments, null, null, ct).ConfigureAwait(false);
@@ -101,7 +101,7 @@ public static partial class Prerequisites
             return password;
         }
 
-        return PgPassRules.PasswordOf(File.ReadAllLines(MachineReader.KeptPasswordFile), "localhost", choices.PostgresPort, "postgres", "postgres")
+        return PgPassRules.PasswordOf(File.ReadAllLines(MachineReader.KeptPasswordFile), "localhost", PostgresPortRules.Default, "postgres", "postgres")
                ?? throw new InvalidOperationException($"The postgres password isn't in {MachineReader.KeptPasswordFile}, where setup keeps it.");
     }
 

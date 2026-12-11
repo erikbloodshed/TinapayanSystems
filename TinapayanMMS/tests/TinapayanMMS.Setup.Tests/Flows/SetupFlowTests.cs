@@ -79,17 +79,30 @@ public class SetupFlowTests
 
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length);
-        choices.PostgresPort.Should().Be(5432);
+        choices.PostgresPortTaken.Should().BeFalse();
         choices.ServerAddress.Should().Be("https://localhost:5292");
     }
 
     [Test]
-    public void PostgreSQL_gets_the_next_port_when_5432_is_taken_and_none_when_all_are()
+    public void PostgreSQL_on_another_port_than_5432_or_5432_taken_where_it_would_go_stops_the_server_PCs_setup_before_it_starts()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        PortProblem(Machines.Bare, ServersPc, new FakeHost { Taken = [5432] }).Should().Be(PostgresPortRules.PortTakenText);
+        PortProblem(Machines.Bare, ServersPc, new FakeHost()).Should().BeNull();
+        PortProblem(Machines.WithPostgres with { PostgresPort = 5433 }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
+            .Should().Contain("listens on port 5433, but MMS Server reaches it on 5432");
+        PortProblem(Machines.WithPostgres with { PostgresPort = null }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
+            .Should().BeNull("a port that can't be told isn't held against it");
+        PortProblem(Machines.Bare, new SetupAnswers { Role = PcRole.Workstation, Server = new("https://office-pc:5292", "OFFICE-PC", "1.0.40", "AA", null) }, new FakeHost { Taken = [5432] })
+            .Should().BeNull("a workstation doesn't use PostgreSQL");
+        PortProblem(Machines.InstalledServer with { PostgresPort = 5433 }, new SetupAnswers(), new FakeHost(), uninstall: true)
+            .Should().BeNull("an uninstall doesn't reach PostgreSQL");
+    }
 
-        flow.Choose(ServersPc, new FakeHost { Taken = [5432] }, InstallIdentity.Shop).PostgresPort.Should().Be(5433);
-        flow.Choose(ServersPc, new FakeHost { Taken = [.. Enumerable.Range(5432, 68)] }, InstallIdentity.Shop).NoPortForPostgres.Should().BeTrue();
+    private static string? PortProblem(Machine machine, SetupAnswers answers, FakeHost host, bool uninstall = false)
+    {
+        var flow = new SetupFlow(machine, uninstall);
+        var plan = InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host, InstallIdentity.Shop), InstallIdentity.Shop);
+        return PostgresPortRules.ProblemFor(machine, plan);
     }
 
     [Test]
@@ -99,13 +112,12 @@ public class SetupFlowTests
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
         flow.Next(ServersPc with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it's checked before it's taken");
-        var answers = ServersPc with { PostgresPassword = "typed", PostgresPort = 5432 };
+        var answers = ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 
         var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
         choices.PasswordSource.Should().Be(PasswordSource.Ask);
         choices.PostgresPassword.Should().Be("typed");
-        choices.PostgresPort.Should().Be(5432);
     }
 
     [Test]
@@ -280,7 +292,7 @@ internal static class Machines
         AspNetCoreRuntime = true,
         WebView2 = true,
         PostgresFolder = @"C:\Program Files\PostgreSQL\19",
-        PostgresRegisteredPort = 5432,
+        PostgresPort = 5432,
     };
 
     public static Machine InstalledWorkstation { get; } = Bare with

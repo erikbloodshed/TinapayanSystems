@@ -14,11 +14,8 @@ public sealed record InstallChoices
     /// <summary>The postgres password setup made, or the one typed; null when it's kept, or none is needed.</summary>
     public string? PostgresPassword { get; init; }
 
-    /// <summary>The port PostgreSQL is installed on, or answered the typed password on.</summary>
-    public int PostgresPort { get; init; } = PostgresPortRules.Default;
-
-    /// <summary>Setup is to install PostgreSQL, and every port up to 5499 is taken on this PC.</summary>
-    public bool NoPortForPostgres { get; init; }
+    /// <summary>Setup is to install PostgreSQL, and something on this PC listens on its port, 5432, already.</summary>
+    public bool PostgresPortTaken { get; init; }
 
     /// <summary>The tinapayanmms role's password from the installing user's own pgpass.conf, if they have it.</summary>
     public string? RolePassword { get; init; }
