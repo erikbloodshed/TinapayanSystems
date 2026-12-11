@@ -1,0 +1,611 @@
+/* The record screens (Raw Materials, Sub-Assemblies, Products): a folder tree beside the picked record's header and its
+   tabs, the fields and line tables they're edited in, and the cards inside the tabs. */
+
+/* ---- Tile colours: the palette's washes. ---- */
+
+:root {
+    --tile-rosewater: #ebdcdc;
+    --tile-flamingo: #ebd9dc;
+    --tile-pink: #eed8ed;
+    --tile-mauve: #dacbf4;
+    --tile-peach: #f2d5c6;
+    --tile-yellow: #ecddca;
+    --tile-green: #cce1cd;
+    --tile-teal: #c4dee3;
+    --tile-sky: #c0e2f2;
+    --info-background: #e5dff4;    /* Latte Mauve, tint */
+    --info-foreground: #8136e3;    /* Latte Mauve, deep */
+    --warning-foreground: #915c13; /* Latte Yellow, deep */
+    --list-background: #ffffff;
+}
+
+/* ---- The list beside the picked record's header and tabs. ---- */
+
+.record-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 4px;
+}
+
+.record-details {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ---- A record view's tabs (Shared/RecordTabStrip), over the form of the one showing, as Visual Studio Code's editors:
+   a darker strip, the tab showing in the card's colour under a line of the accent, the preview tab's name in italics, and
+   a dot for unsaved changes where the ✕ is, the ✕ under the pointer. A tab's ✕ shows on the tab showing or under the
+   pointer. ---- */
+
+.record-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+    min-height: 30px;
+    padding: 4px 4px 0;
+    overflow-x: auto;
+    background: var(--card-border);
+    border-radius: 8px;
+}
+
+.record-tab {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 240px;
+    flex: none;
+    border-top: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+}
+
+.record-tab:hover {
+    background: var(--card-background);
+}
+
+.record-tab.active {
+    background: var(--card-background);
+    border-top-color: var(--color-sf-primary);
+    color: var(--heading-foreground);
+}
+
+.record-tab-link {
+    min-width: 0;
+    padding: 4px 4px 6px 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: inherit;
+    text-decoration: none;
+}
+
+.record-tab.preview .record-tab-link {
+    font-style: italic;
+}
+
+.record-tab-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: 10px;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.record-tab:not(.active):not(:hover):not(.dirty) .record-tab-close {
+    visibility: hidden;
+}
+
+.record-tab-close:hover,
+.record-tab-close:focus-visible {
+    background: rgba(76, 79, 105, 0.14);
+    opacity: 1;
+}
+
+.record-tab-dot {
+    display: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.record-tab.dirty .record-tab-close {
+    opacity: 0.85;
+}
+
+.record-tab.dirty .record-tab-dot {
+    display: block;
+}
+
+.record-tab.dirty .record-tab-close .glyph,
+.record-tab.dirty .record-tab-close:hover .record-tab-dot,
+.record-tab.dirty .record-tab-close:focus-visible .record-tab-dot {
+    display: none;
+}
+
+.record-tab.dirty .record-tab-close:hover .glyph,
+.record-tab.dirty .record-tab-close:focus-visible .glyph {
+    display: inline;
+}
+
+/* The view with no tab open: what to do, and New. */
+.empty-record {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted-foreground);
+}
+
+.tree-card {
+    width: 404px;
+    flex: none;
+}
+
+.list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.list-heading .section-header {
+    margin: 0;
+}
+
+.list-search {
+    width: 190px;
+}
+
+.list-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+/* ---- The folder tree. ---- */
+
+.folder-tree {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 4px 0;
+    outline: none;
+    user-select: none;
+}
+
+.folder-tree:focus-visible {
+    border-color: var(--color-sf-primary);
+}
+
+.tree-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding-right: 8px;
+    cursor: default;
+    white-space: nowrap;
+}
+
+.tree-row:hover {
+    background: var(--page-background);
+}
+
+.tree-row.selected {
+    background: var(--accent-soft);
+}
+
+.folder-tree:focus .tree-row.selected {
+    background: #b8dcf0;
+}
+
+.tree-row.drop-target {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+/* A row that can be dragged (app.js's watchTreeDrag) isn't text to select: a press moved on it drags it. */
+.tree-row[data-drag] {
+    user-select: none;
+}
+
+.folder-tree.dragging-rows,
+.folder-tree.dragging-rows .tree-row {
+    cursor: grabbing;
+}
+
+/* What follows the pointer while a list's rows are dragged (app.js's watchTreeDrag), as File Explorer's does: a
+   see-through copy of the row pressed, how many go with it, and where they'd go. It never takes the pointer. */
+.tree-drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 10000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.tree-drag-ghost-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 280px;
+    padding: 4px 10px;
+    background: var(--color-sf-primary-light);
+    border: 1px solid var(--color-sf-primary);
+    border-radius: 4px;
+    color: var(--heading-foreground);
+    font-size: 13px;
+    opacity: 0.75;
+    box-shadow: 0 2px 6px rgba(76, 79, 105, 0.25);
+    white-space: nowrap;
+}
+
+.tree-drag-ghost-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* How many rows go with it, on its corner, as File Explorer's count. */
+.tree-drag-ghost-count {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--color-sf-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.tree-drag-ghost-caption {
+    padding: 2px 8px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 3px;
+    color: var(--accent-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(76, 79, 105, 0.2);
+}
+
+/* The rows being dragged, and the rows cut (Products' Cut, Ctrl+X) until they're pasted, faded as in File Explorer. */
+.tree-row.dragging > *,
+.tree-row.cut > * {
+    opacity: 0.5;
+}
+
+.tree-row.top-level .tree-title {
+    font-weight: 600;
+}
+
+.tree-expander {
+    width: 14px;
+    font-size: 10px;
+    color: var(--muted-foreground);
+    flex: none;
+}
+
+.tree-glyph {
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+
+.tree-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tree-count {
+    color: var(--muted-foreground);
+}
+
+/* What a row adds after its title, at the row's far end: a group's use-by hours (GroupsListCard). TinapayanSMS's. */
+.tree-note {
+    margin-left: auto;
+    padding-left: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* A row's name typed in place (TreeNameBox): the box takes the rest of the row, inside its height, so the row doesn't jump. */
+.tree-name-box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.tree-name-box .e-input-group.tree-name-field {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+}
+
+.tree-name-box .e-input-group.tree-name-field input.e-input {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 4px;
+}
+
+.tree-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 200px;
+}
+
+.glyph.tree-menu-glyph {
+    width: 16px;
+    font-size: 14px;
+}
+
+.tree-menu-text {
+    flex: 1;
+}
+
+.tree-menu-gesture {
+    color: var(--muted-foreground);
+    margin-left: 24px;
+}
+
+/* ---- A record's header card: its title and commands, its figure tiles, then its fields row. ---- */
+
+.header-card {
+    padding: 12px;
+    flex: none;
+}
+
+.header-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+/* No title (each record's tab shows its name): the buttons keep to the right, after Products' badges, and where the row
+   is too narrow for them all, the last ones wrap to a line of their own, rather than push the page wider than the window. */
+.header-title-row > .button-row {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.section-divider {
+    height: 1px;
+    margin: 12px 0;
+    background: var(--card-border);
+}
+
+/* ---- The details tabs, their strip along the bottom, in a card of their own. ---- */
+
+/* ---- Fields: inputs that fill their place, numbers right-aligned. ---- */
+
+.field {
+    width: 100%;
+    min-width: 0;
+}
+
+/* The line that grows along the bottom of a box as it takes the cursor. The theme draws it on a wrapper with
+   e-input-focus, which only Syncfusion's own components give theirs (the pickers); the app's text and number boxes are
+   plain inputs in the same wrapper, so they ask for it by where the cursor is. Not on a box that can't be typed into. */
+.e-input-group.field:not(.read-only-field):focus-within::before,
+.e-input-group.field:not(.read-only-field):focus-within::after {
+    width: 50%;
+}
+
+.number-field input {
+    text-align: right;
+}
+
+.read-only-field input,
+.e-input-group.read-only-field {
+    background: var(--page-background);
+    color: var(--muted-foreground);
+}
+
+.field-suffix {
+    padding: 0 8px;
+    color: var(--muted-foreground);
+    align-self: center;
+}
+
+.warning-text {
+    color: var(--warning-foreground);
+}
+
+/* ---- Line tables: cells typed straight into, grid lines both ways. ---- */
+
+.line-grid {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--list-background);
+    table-layout: fixed;
+}
+
+/* The row is given the height, not its cells: a cell's height leaves out the grid lines, which then add to the row. */
+.line-grid tr {
+    height: var(--control-height);
+}
+
+.line-grid th,
+.line-grid td {
+    border: 1px solid var(--card-border);
+    padding: 0;
+}
+
+.line-grid th {
+    padding: 0 8px;
+    font-weight: 600;
+    text-align: left;
+    background: var(--card-background);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line-grid th.col-number {
+    text-align: right;
+}
+
+.line-grid th.col-number {
+    width: 124px;
+}
+
+.line-grid .row-header {
+    width: 24px;
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: 10px;
+    background: var(--card-background);
+}
+
+/* A line's row header drags it into order (app.js's watchLineDrag): by the pointer, so pressing it selects no text and a
+   touch drags rather than scrolls. */
+.line-grid td.row-header[data-drag] {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.line-grid.dragging-lines,
+.line-grid.dragging-lines td.row-header[data-drag] {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.line-grid .drag-handle {
+    visibility: hidden;
+}
+
+.line-grid tr:hover .drag-handle {
+    visibility: visible;
+}
+
+.line-grid tr.selected td {
+    background: var(--accent-soft);
+}
+
+/* Where the line dragged would go: a bar along the top of the line it's over when it goes up, the bottom when it goes
+   down. Inset shadows, so the rows don't move as the bar does. */
+.line-grid tr.drop-above td {
+    box-shadow: inset 0 2px 0 var(--color-sf-primary);
+}
+
+.line-grid tr.drop-below td {
+    box-shadow: inset 0 -2px 0 var(--color-sf-primary);
+}
+
+.line-grid tr.dragging-line td {
+    opacity: 0.5;
+}
+
+.line-grid tr.add-row td {
+    background: #fafbfc;
+}
+
+.line-grid .cell-number,
+.line-grid .cell-text {
+    padding: 0 8px;
+}
+
+.line-grid .cell-number {
+    text-align: right;
+}
+
+.line-grid .cell-field.e-input-group,
+.line-grid .cell-field.e-control-wrapper {
+    border: none !important;
+    border-radius: 0;
+    background: transparent;
+    height: calc(var(--control-height) - 1px);
+}
+
+.line-grid .cell-field input {
+    padding: 0 8px;
+}
+
+.line-grid .empty-row {
+    caption-side: bottom;
+    padding: 12px;
+    text-align: center;
+    color: var(--muted-foreground);
+    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-top: none;
+}
+
+/* ---- Unit Conversion Overview, Usage Example and Dependents. ---- */
+
+.prompt-message {
+    margin-top: 0;
+    color: var(--muted-foreground);
+}
+
+.list-heading .list-search {
+    width: 190px;
+    flex: none;
+}
+
+.list-heading .section-header {
+    white-space: nowrap;
+}
+
+/* An untouched add row shows nothing worked out: its figures are the draft's zeros. */
+.line-grid tr.add-row .cell-number,
+.line-grid tr.add-row .number-field input:not(:focus) {
+    color: transparent;
+}
+
+/* ---- Recipe and packaging line tables. ---- */
+
+.line-grid td.cell-check {
+    width: 34px;
+    text-align: center;
+}
+
+.line-grid th.col-group {
+    width: 180px;
+}
+
+/* Insert Line and Remove Line under a table of lines, at its right, as RMS's Sub-Recipes have them. */
+.line-buttons {
+    justify-content: flex-end;
+    margin-top: 8px;
+}

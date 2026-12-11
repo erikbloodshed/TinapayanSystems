@@ -1,0 +1,40 @@
+@page "/products"
+@page "/products/{Id:int}"
+@page "/products/new/{Number:int}"
+@inherits RecordViewBase<ProductsState, ProductForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Products") · TinapayanSMS</PageTitle>
+
+@* The Products view: what the shop sells, in a folder for each category, beside a strip of tabs, a product open in
+   each; under it, the form of the tab showing (ProductFormView). *@
+<div class="record-screen">
+    <RecordListCard TRecord="Product" List="State!.List" Title="Products" SearchPlaceholder="Search names, codes, categories" NewTooltip="New Product">
+        <Toolbar>
+            <PickField ID="products-show" TItem="Choice<bool>" Items="ProductsList.ShowChoices" TextOf="c => c.Text"
+                       Value="ProductsList.ShowChoices.FirstOrDefault(c => c.Value == State!.List.ShowInactive)"
+                       ValueChanged="c => { if (c is not null) State!.List.ShowInactive = c.Value; }"
+                       Tooltip="Which products show: the ones still sold, or all of them." />
+        </Toolbar>
+    </RecordListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Products open" />
+
+        @if (State!.Form is { } form)
+        {
+            <ProductFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No product is open. Pick one in the list, or press New Product.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "products";
+}

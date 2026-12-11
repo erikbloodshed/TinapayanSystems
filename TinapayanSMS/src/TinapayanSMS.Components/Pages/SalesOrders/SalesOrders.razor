@@ -1,0 +1,40 @@
+@page "/sales-orders"
+@page "/sales-orders/{Id:int}"
+@page "/sales-orders/new/{Number:int}"
+@inherits RecordViewBase<SalesOrdersState, SalesOrderForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Sales Orders") · TinapayanSMS</PageTitle>
+
+@* The Sales Orders view: the orders in a folder for each day they were taken, newest first, beside a strip of tabs, an
+   order open in each, new ones among them; under it, the form of the tab showing (SalesOrderFormView). *@
+<div class="record-screen">
+    <RecordListCard TRecord="SalesOrderSummary" List="State!.List" Title="Sales Orders" SearchPlaceholder="Search numbers, customers" NewTooltip="New Sales Order">
+        <Toolbar>
+            <PickField ID="orders-show" TItem="Choice<SalesOrderShow>" Items="SalesOrdersList.ShowChoices" TextOf="c => c.Text"
+                       Value="SalesOrdersList.ShowChoices.FirstOrDefault(c => c.Value == State!.List.Show)"
+                       ValueChanged="c => { if (c is not null) State!.List.Show = c.Value; }"
+                       Tooltip="Which orders show. Open: the drafts, and those confirmed and not yet completed." />
+        </Toolbar>
+    </RecordListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="SalesOrderForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Sales orders open" />
+
+        @if (State!.Form is { } form)
+        {
+            <SalesOrderFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No sales order is open. Pick one in the list, or press New Sales Order.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "sales-orders";
+}

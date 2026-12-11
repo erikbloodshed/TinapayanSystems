@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- The configuration and DI the app's host reads DatabaseHost from (IConfiguration, IServiceCollection), as TinapayanRMS's. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- installation.ini beside the installed app: the database's name and server (InstallationSettings). -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Ini" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TinapayanSMS.Domain\TinapayanSMS.Domain.csproj" />
+    <ProjectReference Include="..\TinapayanSMS.ApplicationCore\TinapayanSMS.ApplicationCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanSMS.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

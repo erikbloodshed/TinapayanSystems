@@ -1,0 +1,37 @@
+@typeparam TRow where TRow : LookupTableRow<TItem>
+@typeparam TItem where TItem : class
+
+@* One of Settings' tables typed straight into (LookupTableState): its card, a caption, the table with its add row, and
+   Remove, Discard Changes and Save under it. The tab gives its columns. As TinapayanRMS's. *@
+<section class="card table-card">
+    <h2 class="section-header">@Title</h2>
+    <p class="caption">@Caption</p>
+    <div class="table-card-lines">
+        <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row" />
+    </div>
+    <div class="button-row">
+        <CommandButton Command="State.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" Tooltip="@RemoveTooltip" />
+        <CommandButton Command="State.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard Changes" Tooltip="Puts every row back as last saved." />
+        <CommandButton Command="State.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+    </div>
+</section>
+
+@code {
+    // Made once, not on every drawing.
+    private EventCallback<TRow?> _pick;
+
+    [Parameter, EditorRequired] public LookupTableState<TRow, TItem> State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Caption { get; set; } = null!;
+
+    /// <summary>What Remove's tooltip says a removed row comes to on Save.</summary>
+    [Parameter, EditorRequired] public string RemoveTooltip { get; set; } = null!;
+
+    [Parameter, EditorRequired] public RenderFragment Header { get; set; } = null!;
+
+    [Parameter, EditorRequired] public RenderFragment<TRow> Row { get; set; } = null!;
+
+    protected override void OnInitialized() => _pick = EventCallback.Factory.Create<TRow?>(this, row => State.SelectedRow = row);
+}

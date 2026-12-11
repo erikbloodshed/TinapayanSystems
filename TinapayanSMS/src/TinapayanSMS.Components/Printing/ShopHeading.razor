@@ -1,0 +1,22 @@
+@inject PrintPage PageSetup
+
+@* The shop's name, address line and logo at the top of a printout's part, when Settings → Printing has any of them. *@
+@if (PageSetup.HasHeading)
+{
+    <header class="print-shop">
+        @if (PageSetup.LogoSource is { } logo)
+        {
+            <img class="print-shop-logo" src="@logo" alt="" />
+        }
+        <div class="print-shop-text">
+            @if (PageSetup.Settings.ShopName is { } name)
+            {
+                <div class="print-shop-name">@name</div>
+            }
+            @if (PageSetup.Settings.ShopAddress is { } address)
+            {
+                <div class="print-shop-address">@address</div>
+            }
+        </div>
+    </header>
+}

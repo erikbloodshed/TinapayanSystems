@@ -1,0 +1,76 @@
+@inherits FormBase<ProductForm>
+@inject Prompts Prompts
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Products view: a product the shop sells, its list price (VAT included) and unit, whether it's vatable,
+   and the TinapayanRMS product it's made as, which TinapayanBMS plans a confirmed order's lines by. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the product. Ctrl+S." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the product, after asking. One on a sales order can't be: untick Active instead." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="rule-fields">
+            @* The name, then the category, whose pick gives a new product its code below it. The category's list shows the
+               code each would give, as it lies over the Code box while it's open; a whole name typed closes it. *@
+            <FormRow Label="Name" For="product-name">
+                <TextField ID="product-name" @bind-Value="State!.Name" />
+            </FormRow>
+            <FormRow Label="Category" For="product-category">
+                <PickField ID="product-category" TItem="ProductCategory" Items="State!.Categories" TextField="Name"
+                           Value="State!.EditingCategory" ValueChanged="State!.CategoryPicker.Pick" AllowEmpty="true" CloseOnWholeName="true"
+                           OnArrive="State!.CategoryPicker.Begin" OnTyped="State!.CategoryPicker.Type" OnLeave="State!.CategoryPicker.CommitAsync"
+                           Placeholder="Uncategorized"
+                           Tooltip="The folder it's listed in, and what a new product's code is taken from. Type a name that isn't one yet to add it. Empty: Uncategorized.">
+                    <ItemTemplate Context="category">
+                        <span class="pick-item">
+                            <span>@category.Name</span>
+                            <span class="pick-item-note">@State!.CodeIfPicked(category)</span>
+                        </span>
+                    </ItemTemplate>
+                </PickField>
+            </FormRow>
+            <FormRow Label="Code" For="product-code">
+                <TextField ID="product-code" @bind-Value="State!.Code"
+                           Tooltip="Unique. A new product takes the next code of its category's code format (Settings → Products) as the category is picked; type over it for one of your own." />
+            </FormRow>
+            <FormRow Label="Unit" For="product-unit">
+                <TextField ID="product-unit" @bind-Value="State!.Unit" Placeholder="pc, box, tray" />
+            </FormRow>
+            <FormRow Label="List Price" For="product-price">
+                <NumberField ID="product-price" TValue="decimal" @bind-Value="State!.Price" Format="N2" Min="0"
+                             Tooltip="The price of one unit, VAT included where it's vatable. A customer with a price of their own pays that instead." />
+            </FormRow>
+            <FormRow Label="TinapayanRMS Product" For="product-rms">
+                <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1" Placeholder="None"
+                             Tooltip="The product's number in TinapayanRMS, which TinapayanBMS makes it by. Empty: not made by Production, and TinapayanBMS leaves it off." />
+            </FormRow>
+            <FormRow Label="Notes" For="product-notes">
+                <TextField ID="product-notes" @bind-Value="State!.Notes" />
+            </FormRow>
+        </div>
+        <SfCheckBox Label="Vatable: its price includes VAT" Checked="State!.IsVatable" CheckedChanged="(bool on) => Record(() => State!.IsVatable = on)" />
+        <SfCheckBox Label="Active: offered on a new sales order" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" CssClass="form-extra" />
+    </section>
+</CascadingValue>
+
+@code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // A name typed into the Category picker that isn't a category yet: asks whether to add it, and its code format.
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+    }
+
+    // A tick is one undo step, as a box's typing is.
+    private void Record(Action change) => ((IUndoRecorder)State!).AsUndoStep(change);
+}

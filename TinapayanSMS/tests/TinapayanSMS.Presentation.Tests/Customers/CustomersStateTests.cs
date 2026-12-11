@@ -1,0 +1,112 @@
+using AwesomeAssertions;
+using Serilog;
+using TinapayanSMS.Domain.Enums;
+using TinapayanSMS.Infrastructure.Repositories;
+using TinapayanSMS.Presentation.Customers;
+using TinapayanSMS.Presentation.Tests.Fixtures;
+using TinapayanSMS.Tests.Common.Fixtures;
+
+namespace TinapayanSMS.Presentation.Tests.Customers;
+
+/// <summary>
+/// The Customers view: a new customer's code the next after the highest, their own prices added at the product's list
+/// price and saved with them, and a save refused in words.
+/// </summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    [Test]
+    public Task The_blank_form_the_view_opens_on_offers_the_code_after_the_highest_once_the_list_is_read() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await OpenAsync();
+
+        var opened = (view.Form!.Code, view.Form!.HasUnsavedChanges);
+        await view.NewCommand.ExecuteAsync();
+
+        opened.Should().Be(("C-0003", false), "C-0001 and C-0002 are taken, though the form was made before the list was read");
+        view.Form!.Code.Should().Be("C-0003");
+    });
+
+    [Test]
+    public Task A_customers_own_price_starts_at_the_list_price_and_is_saved_with_them() => UiThread.RunAsync(async () =>
+    {
+        var (_, ensaymada, _, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        var form = view.Form!;
+        form.Name = "Panaderia de Manila";
+        form.Kind = CustomerKind.Business;
+        form.WithholdingTaxPercent = 1m;
+
+        // The add row, its product picked in its first cell: it joins the prices at the list price, typed over then.
+        var added = TypePrice(form, ensaymada.Id);
+        var listPrice = (added.ListPrice, added.Price);
+        added.Price = 32m;
+        await form.SaveCommand.ExecuteAsync();
+
+        listPrice.Should().Be((35m, 35m));
+        (form.ErrorMessage, form.SuccessMessage, form.TabTitle, form.HasUnsavedChanges).Should().Be(
+            ((string?)null, "Panaderia de Manila was saved.", "Panaderia de Manila", false));
+        (await new CustomerRepository(CreateDbContextFactory()).GetPricesAsync(form.EditingId, Cancellation))
+            .Select(p => (p.ProductId, p.Price)).Should().Equal((ensaymada.Id, 32m));
+    });
+
+    [Test]
+    public Task Picking_a_product_they_have_a_price_for_picks_that_line_and_the_add_row_stays_blank() => UiThread.RunAsync(async () =>
+    {
+        var (pandesal, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        view.OpenRecord(business.Id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
+        var form = view.Form!;
+
+        var again = TypePrice(form, pandesal.Id);
+
+        (again.HasProduct, form.Prices.Count, form.SelectedPrice?.ProductName, form.HasUnsavedChanges).Should().Be((false, 1, "Pandesal", false));
+        form.ErrorMessage.Should().StartWith("Pandesal has a price of theirs already");
+    });
+
+    [Test]
+    public Task A_customer_that_cant_be_saved_says_why_and_keeps_what_was_typed() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        var view = await OpenAsync();
+        var form = view.Form!;
+        form.Name = "Kainan sa Kanto";
+
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().StartWith("There's a customer named Kainan sa Kanto");
+        (form.EditingId, form.Name, form.HasUnsavedChanges).Should().Be((0, "Kainan sa Kanto", true));
+    });
+
+    /// <summary>
+    /// The prices table's add row given product <paramref name="productId"/> in its first cell, as LineGrid has it: the add
+    /// row is a blank price (NewPrice), which joins the prices the moment it changes.
+    /// </summary>
+    private static CustomerPriceRow TypePrice(CustomerForm form, int productId)
+    {
+        var price = form.NewPrice();
+        var joined = false;
+        price.PropertyChanged += (_, _) =>
+        {
+            if (!joined)
+            {
+                joined = true;
+                form.Prices.Add(price);
+            }
+        };
+        price.Pick(form.ProductChoices.Single(p => p.Id == productId));
+        return price;
+    }
+
+    private async Task<CustomersState> OpenAsync()
+    {
+        var factory = CreateDbContextFactory();
+        var view = new CustomersState(new CustomerRepository(factory), new ProductRepository(factory), new LoggerConfiguration().CreateLogger());
+        await view.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(view, () => view.List.Rows.Count > 0);
+        return view;
+    }
+}

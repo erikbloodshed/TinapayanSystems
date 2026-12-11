@@ -1,0 +1,60 @@
+<!-- The app's MSI, a per-machine install into Program Files (Package.wxs). Built from a publish of src\TinapayanSMS.Maui
+     and one of src\TinapayanSMS.SalesOrderApi by scripts\Build-Installer.ps1, which passes AppPublishDir,
+     SalesOrderApiPublishDir and ProductVersion. It isn't in TinapayanSMS.slnx: the publish needs the Syncfusion licence
+     key, which neither a solution build nor CI has. The WiX SDK's version is in global.json (msbuild-sdks), its
+     extensions' in Directory.Packages.props. As TinapayanRMS's, with the Sales Order API for its Recipe API. -->
+<Project Sdk="WixToolset.Sdk">
+  <PropertyGroup>
+    <OutputName>TinapayanSMS</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- 1.0 is the app's ApplicationDisplayVersion; the script adds the commit count. An MSI replaces an installed copy
+         only when its version is higher, or the same (Package.wxs, MajorUpgrade). -->
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <AppPublishDir>$([MSBuild]::EnsureTrailingSlash('$(AppPublishDir)'))</AppPublishDir>
+    <SalesOrderApiPublishDir>$([MSBuild]::EnsureTrailingSlash('$(SalesOrderApiPublishDir)'))</SalesOrderApiPublishDir>
+    <AppIconFile>$(MSBuildThisFileDirectory)..\src\TinapayanSMS.Maui\Resources\AppIcon\tinapayansms-icon.ico</AppIconFile>
+    <ScriptsDir>$(MSBuildThisFileDirectory)..\scripts\</ScriptsDir>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);AppPublishDir=$(AppPublishDir);SalesOrderApiPublishDir=$(SalesOrderApiPublishDir);AppIconFile=$(AppIconFile);ScriptsDir=$(ScriptsDir)</DefineConstants>
+    <!-- Windows Installer's checks that are wrong about this package, as TinapayanRMS's says:
+         - ICE03: the Windows App SDK's WinUI files carry languages older validation tables don't know.
+         - ICE38, ICE43, ICE57: they take the Start menu and the Desktop for the user's own folders; in a per-machine
+           package they're every user's, and the shortcuts' key paths are in HKLM.
+         - ICE61: MajorUpgrade replaces the same version on purpose (Package.wxs). -->
+    <SuppressIces>ICE03;ICE38;ICE43;ICE57;ICE61</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Firewall.wixext" />
+    <PackageReference Include="WixToolset.Heat" />
+    <PackageReference Include="WixToolset.Netfx.wixext" />
+    <PackageReference Include="WixToolset.UI.wixext" />
+    <PackageReference Include="WixToolset.Util.wixext" />
+  </ItemGroup>
+  <!-- Every file each publish made: the app's as the AppFiles component group, under INSTALLFOLDER, and the Sales Order
+       API's as SalesOrderApiFiles, under its SalesOrderApi folder, but for its .exe, which Package.wxs authors with the
+       service (SalesOrderApiFiles.xslt). Heat is deprecated from WiX 6 on, but 6 isn't free (Directory.Packages.props). -->
+  <ItemGroup>
+    <HarvestDirectory Include="$(AppPublishDir)">
+      <ComponentGroupName>AppFiles</ComponentGroupName>
+      <DirectoryRefId>INSTALLFOLDER</DirectoryRefId>
+      <PreprocessorVariable>var.AppPublishDir</PreprocessorVariable>
+      <SuppressRootDirectory>true</SuppressRootDirectory>
+      <SuppressCom>true</SuppressCom>
+      <SuppressRegistry>true</SuppressRegistry>
+    </HarvestDirectory>
+    <HarvestDirectory Include="$(SalesOrderApiPublishDir)">
+      <ComponentGroupName>SalesOrderApiFiles</ComponentGroupName>
+      <DirectoryRefId>SALESORDERAPIFOLDER</DirectoryRefId>
+      <PreprocessorVariable>var.SalesOrderApiPublishDir</PreprocessorVariable>
+      <SuppressRootDirectory>true</SuppressRootDirectory>
+      <SuppressCom>true</SuppressCom>
+      <SuppressRegistry>true</SuppressRegistry>
+      <Transforms>$(MSBuildThisFileDirectory)SalesOrderApiFiles.xslt</Transforms>
+    </HarvestDirectory>
+  </ItemGroup>
+  <Target Name="RequireAppPublish" BeforeTargets="HarvestDirectory" Condition="!Exists('$(AppPublishDir)TinapayanSMS.Maui.exe')">
+    <Error Text="No published app in '$(AppPublishDir)'. Build the MSI with scripts\Build-Installer.ps1, which publishes it first." />
+  </Target>
+  <Target Name="RequireSalesOrderApiPublish" BeforeTargets="HarvestDirectory" Condition="!Exists('$(SalesOrderApiPublishDir)TinapayanSMS.SalesOrderApi.exe')">
+    <Error Text="No published Sales Order API in '$(SalesOrderApiPublishDir)'. Build the MSI with scripts\Build-Installer.ps1, which publishes it first." />
+  </Target>
+</Project>

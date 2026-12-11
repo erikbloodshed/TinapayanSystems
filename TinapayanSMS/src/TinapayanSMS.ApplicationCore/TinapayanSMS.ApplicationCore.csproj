@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TinapayanSMS.Domain\TinapayanSMS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
