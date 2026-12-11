@@ -62,7 +62,7 @@ function Get-Answer([int]$Port, [string]$DataFolder) {
     try {
         $apiKey = (Get-Content -LiteralPath (Join-Path $DataFolder 'recipeapi.json') -Raw | ConvertFrom-Json).RecipeApi.Key
         $answer = Invoke-RestMethod "http://localhost:$Port/api/v1/status" -Headers @{ 'X-Api-Key' = $apiKey } -TimeoutSec 5
-        if ($answer.version) { $answer.version } else { 'answers, an earlier version' }
+        if ($answer.version) { $answer.version } else { 'an earlier version, which says none' }
     }
     catch { 'no answer' }
 }
@@ -108,9 +108,28 @@ function Test-That([string]$What, [bool]$Ok, [string]$Seen = '') {
     Write-Host $line -ForegroundColor $(if ($Ok) { 'Green' } else { 'Red' })
 }
 
+# Setup run as IT runs it, what it says shown and kept ($said) for the checks; its exit code returned. It writes UTF-8.
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$said = @()
 function Invoke-Setup([string[]]$Arguments) {
-    & $Setup @Arguments --yes --test-instance $Name | Out-Host
-    $LASTEXITCODE
+    $lines = @(& $Setup @Arguments --yes --test-instance $Name)
+    $code = $LASTEXITCODE
+    $lines | Out-Host
+    $script:said = $lines
+    $code
+}
+
+# Whether the last run got to the point it was made to fail or stop dead at: an exit code alone doesn't say, as setup
+# also ends with 1603 when it refuses the PC before it changes anything. A refusal stops the script, saying why, as
+# nothing after it could be tried either.
+function Test-Reached([string]$Point, [string]$How) {
+    $text = $said -join "`n"
+    if ($text.Contains("made to $How at `"$Point`"")) { return $true }
+    $refused = @($said | Where-Object { $_ -like '==>*' }) -join ' '
+    if ($text.Contains('Nothing was changed')) {
+        throw "Setup refused this PC before it changed anything, so nothing could be tried: $refused"
+    }
+    $false
 }
 
 # The postgres password, given where setup doesn't keep it yet; kept out of this script's output.
@@ -131,7 +150,7 @@ Test-That 'the test copy isn''t there to begin with' ($nothing -eq 'service:Fals
 # 1. An install failing at points across it, each put back.
 foreach ($point in 'reader role', 'settings written', 'swap in', 'registry DatabaseName', 'service started', 'recipe api answered') {
     $code = Invoke-Setup ($install + @('--fail-after', $point))
-    Test-That "an install failing at '$point' ends 1603" ($code -eq 1603) "$code"
+    Test-That "an install failing at '$point' gets there and ends 1603" ((Test-Reached $point 'fail') -and $code -eq 1603) "$code"
     $left = Get-TestCopy
     Test-That "... and leaves nothing" ($left -eq $nothing) $left
 }
@@ -139,7 +158,7 @@ foreach ($point in 'reader role', 'settings written', 'swap in', 'registry Datab
 # 2. Power cuts: setup stopped dead, the next setup (as Windows would start it) putting it back.
 foreach ($point in 'settings written', 'swap aside', 'service started') {
     $null = Invoke-Setup ($install + @('--fail-after', $point, '--crash'))
-    Test-That "a power cut at '$point' leaves a recovery task" ((Get-TestCopy) -match 'task:True') (Get-TestCopy)
+    Test-That "a power cut at '$point' gets there and leaves a recovery task" ((Test-Reached $point 'stop dead') -and (Get-TestCopy) -match 'task:True') (Get-TestCopy)
     $code = Invoke-Setup @('--recover')
     $left = Get-TestCopy
     Test-That "... which puts everything back" ($code -eq 0 -and $left -eq $nothing) "$code $left"
@@ -153,17 +172,22 @@ Test-That 'the install ends 0' ($code -eq 0) "$code"
 Test-That '... with everything there and no recovery task' ($installed -eq 'service:True folder:True staged:False aside:False key:True entry:True rules:1 database:True task:False') $installed
 Test-That "... and the test copy's Recipe API answers as $version" ((Get-Answer 5297 $testData) -eq $version) (Get-Answer 5297 $testData)
 $code = Invoke-Setup @('--repair', '--fail-after', 'service started')
-Test-That 'a repair failing ends 1603 and leaves the install as it was, answering' ($code -eq 1603 -and (Get-TestCopy) -eq $installed -and (Get-Answer 5297 $testData) -eq $version) "$code $(Get-TestCopy) $(Get-Answer 5297 $testData)"
+Test-That 'a repair failing gets there, ends 1603 and leaves the install as it was, answering' ((Test-Reached 'service started' 'fail') -and $code -eq 1603 -and (Get-TestCopy) -eq $installed -and (Get-Answer 5297 $testData) -eq $version) "$code $(Get-TestCopy) $(Get-Answer 5297 $testData)"
 $code = Invoke-Setup @('--repair')
 Test-That 'a repair ends 0, answering' ($code -eq 0 -and (Get-Answer 5297 $testData) -eq $version) "$code $(Get-Answer 5297 $testData)"
 
 # 4. The uninstall, as Apps & features runs it: the data stays.
-$quiet = (Get-ItemProperty -LiteralPath $entry).QuietUninstallString
-$cached = ($quiet -split '"')[1]
-& $cached --uninstall --yes --test-instance $Name | Out-Host
-$code = $LASTEXITCODE
-$left = Get-TestCopy
-Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False rules:0 database:True task:False') "$code $left"
+if (Test-Path -LiteralPath $entry) {
+    $quiet = (Get-ItemProperty -LiteralPath $entry).QuietUninstallString
+    $cached = ($quiet -split '"')[1]
+    & $cached --uninstall --yes --test-instance $Name | Out-Host
+    $code = $LASTEXITCODE
+    $left = Get-TestCopy
+    Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False rules:0 database:True task:False') "$code $left"
+}
+else {
+    Test-That 'the uninstall runs from Apps & features'' entry' $false 'there''s no entry: the install didn''t happen'
+}
 
 # The shop's Recipe API, as it was.
 $after = Get-Shop

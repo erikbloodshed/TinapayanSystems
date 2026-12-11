@@ -272,7 +272,7 @@ internal static class Machines
         AspNetCoreRuntime = true,
         WebView2 = true,
         PostgresFolder = @"C:\Program Files\PostgreSQL\19",
-        PostgresRegisteredPort = 5432,
+        PostgresPort = 5432,
     };
 
     /// <summary>The app installed by the MSI, its user set up by Setup-Database.ps1, without the Recipe API.</summary>

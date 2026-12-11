@@ -45,8 +45,8 @@ public sealed record Machine
     /// <summary>PostgreSQL 19's folder, or null when it isn't installed.</summary>
     public string? PostgresFolder { get; init; }
 
-    /// <summary>The port PostgreSQL 19's installation says it listens on.</summary>
-    public int? PostgresRegisteredPort { get; init; }
+    /// <summary>The port PostgreSQL 19 listens on (<see cref="PostgresPortRules.ListeningPort"/>), or null when it can't be told.</summary>
+    public int? PostgresPort { get; init; }
 
     /// <summary>PostgreSQL 19 isn't installed, but a data folder an uninstall left is: its old password still holds.</summary>
     public bool PostgresDataLeft { get; init; }

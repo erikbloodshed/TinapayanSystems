@@ -46,7 +46,7 @@ internal sealed class SetupRun(SetupOptions options)
         }
 
         var version = payload.Manifest.Version;
-        Terminal.Title($"TinapayanRMS Setup {version}{(identity.IsShop ? "" : $" — test copy \"{identity.Name}\"")}");
+        Terminal.Title($"TinapayanRMS Setup {version}{(identity.IsShop ? "" : $", test copy \"{identity.Name}\"")}");
         if (options.Layout is { } layout)
         {
             return await LayoutAsync(payload, layout);
@@ -95,7 +95,7 @@ internal sealed class SetupRun(SetupOptions options)
     // PostgreSQL on 5432 alone (docs/adr/0023): one installed on another port, or something else on 5432 where setup
     // would install it, stops setup before anything changes.
     private static string? PortProblem(Machine machine, InstallPlan plan) =>
-        machine.PostgresInstalled ? PostgresPortRules.RegisteredPortProblem(machine.PostgresRegisteredPort)
+        machine.PostgresInstalled ? PostgresPortRules.PortProblem(machine.PostgresPort)
         : plan.Choices.PostgresPortTaken ? PostgresPortRules.PortTakenText
         : null;
 

@@ -47,12 +47,34 @@ public static class MachineReader
             RolePasswordKnown = AppRole.IsKnownIn(AppRole.UserPassFile),
             PostgresPasswordKept = IsOne(shop?.GetValue(PostgresInstallRules.KeptValue)) && File.Exists(KeptPasswordFile),
             PostgresFolder = postgresFolder is { Length: > 0 } && Directory.Exists(postgresFolder) ? postgresFolder : null,
-            PostgresRegisteredPort = PortOf(postgresService?.GetValue("Port")),
+            PostgresPort = PostgresPortRules.ListeningPort(DataFile(postgres, "postmaster.pid"), DataFile(postgres, "postgresql.auto.conf"),
+                DataFile(postgres, "postgresql.conf"), PortOf(postgresService?.GetValue("Port"))),
             PostgresDataLeft = postgresFolder is null && Directory.Exists(Path.Combine(programFiles, "PostgreSQL", "19", "data")),
             DotNetRuntime = HasSharedFramework(programFiles, "Microsoft.NETCore.App"),
             AspNetCoreRuntime = HasSharedFramework(programFiles, "Microsoft.AspNetCore.App"),
             WebView2 = HasWebView2(machine, @"SOFTWARE\WOW6432Node\" + WebView2Client) || HasWebView2(user, @"Software\" + WebView2Client),
         };
+    }
+
+    // A file of PostgreSQL 19's data folder (its installation's Data Directory), or null where there's none or it can't be
+    // read; read while the server may have it open.
+    private static string? DataFile(RegistryKey? installation, string name)
+    {
+        if (installation?.GetValue("Data Directory") is not string { Length: > 0 } data)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var file = new FileStream(Path.Combine(data, name), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            return reader.ReadToEnd();
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static bool IsOne(object? value) => value is int number ? number == 1 : value is string text && text == "1";

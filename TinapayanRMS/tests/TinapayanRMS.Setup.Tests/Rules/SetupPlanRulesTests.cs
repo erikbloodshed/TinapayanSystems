@@ -18,7 +18,7 @@ public class SetupPlanRulesTests
         AspNetCoreRuntime = true,
         WebView2 = true,
         PostgresFolder = @"C:\Program Files\PostgreSQL\19",
-        PostgresRegisteredPort = 5432,
+        PostgresPort = 5432,
     };
 
     [Test]
