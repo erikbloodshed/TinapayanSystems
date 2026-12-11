@@ -132,7 +132,7 @@ internal sealed class SetupRun(SetupOptions options)
         }
 
         var steps = StepFactory.Build(new StepInputs(plan, machine, identity, payload, Environment.ProcessPath!, AppRole.UserPassFile));
-        var outcome = await TransactionAsync(runner, steps, version);
+        var outcome = await TransactionAsync(runner, steps, InstallPlanRules.Heading(plan.Action, machine), version);
         return EndWith(outcome, plan, version, answers, steps, restart);
     }
 
@@ -302,9 +302,9 @@ internal sealed class SetupRun(SetupOptions options)
 
     // Phase B: TinapayanRMS's own changes as one transaction, a recovery task and the window's closing watching over it,
     // and Ctrl+C asking it to stop at its next safe point and put everything back.
-    private async Task<TransactionOutcome> TransactionAsync(TransactionRunner runner, IReadOnlyList<ITransactionStep> steps, string version)
+    private async Task<TransactionOutcome> TransactionAsync(TransactionRunner runner, IReadOnlyList<ITransactionStep> steps, string heading, string version)
     {
-        Terminal.Part($"Installing TinapayanRMS {version}");
+        Terminal.Part(heading);
         var cached = CacheSetupStep.CachedExe(identity, version);
         await Lifeline.RegisterRecoveryAsync(identity, cached, options.InstanceArguments, ports);
         using var cancel = new CancellationTokenSource();
@@ -357,9 +357,9 @@ internal sealed class SetupRun(SetupOptions options)
                 Terminal.End("Stopped, and TinapayanRMS put back as it was. What was installed before it (such as .NET) stays.");
                 return ExitCodes.Cancelled;
             case TransactionResult.RolledBack:
-                Terminal.Problem($"{outcome.FailedStep}: {outcome.Failure?.Message}");
+                Terminal.Problem(outcome.Failure is FaultNotReachedException ? outcome.Failure.Message : $"{outcome.FailedStep}: {outcome.Failure?.Message}");
                 Terminal.End($"Setup didn't finish, and put TinapayanRMS and the shop's data back as they were. What it did is in {Terminal.LogFile}.", failed: true);
-                return ExitCodes.Failed;
+                return outcome.Failure is FaultNotReachedException ? ExitCodes.FaultNotReached : ExitCodes.Failed;
             default:
                 Terminal.Problem($"{outcome.FailedStep}: {outcome.Failure?.Message}");
                 Terminal.Problem($"Putting it back failed too: {outcome.RollbackFailure?.Message}");

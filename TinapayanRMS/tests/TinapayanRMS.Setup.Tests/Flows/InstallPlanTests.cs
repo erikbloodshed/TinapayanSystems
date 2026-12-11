@@ -19,6 +19,19 @@ public class InstallPlanTests
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);
 
     [Test]
+    public void Each_run_is_headed_by_what_it_does_to_TinapayanRMS()
+    {
+        InstallPlanRules.Heading(SetupAction.Install, Machines.Bare).Should().Be("Installing TinapayanRMS 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed).Should().Be("Updating TinapayanRMS 1.0.33 to 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed with { InstalledVersion = "1.0.40" })
+            .Should().Be("Taking over TinapayanRMS 1.0.40 from its MSI", "the MSI's own version isn't updated to itself");
+        InstallPlanRules.Heading(SetupAction.Repair, Machines.SetUp).Should().Be("Repairing TinapayanRMS 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Uninstall, Machines.SetUp).Should().Be("Removing TinapayanRMS 1.0.40",
+            "an uninstall headed \"Installing\" reads as the wrong thing happening");
+        InstallPlanRules.Heading(SetupAction.RemoveRecipeApi, Machines.SetUpWithApi).Should().Be("Taking the Recipe API off this PC");
+    }
+
+    [Test]
     public void A_PC_with_nothing_on_it_gets_every_prerequisite_then_PostgreSQL_and_the_Recipe_API_set_up_started_and_checked()
     {
         var plan = Plan(Machines.Bare, new SetupAnswers { Database = "tinapayanrms", RecipeApi = true });

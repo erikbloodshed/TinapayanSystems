@@ -67,6 +67,23 @@ public class TransactionTests
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_failure_or_power_cut_armed_where_no_step_goes_puts_the_PC_back_and_says_so(bool cut)
+    {
+        using var world = new InstallWorld();
+        var before = world.Snapshot();
+        var faults = cut ? new FaultPlan().CrashAt("database copied") : new FaultPlan().FailAt("database copied");
+
+        var outcome = await world.Runner(faults).RunAsync(world.Update(), Writer, null, Cancellation);
+
+        outcome.Result.Should().Be(TransactionResult.RolledBack, "a test that tested nothing mustn't leave an install it didn't mean to");
+        outcome.Failure.Should().BeOfType<FaultNotReachedException>().Which.Message.Should().Contain("\"database copied\"");
+        world.Snapshot().Should().Equal(before);
+        world.SetupLeftNothing.Should().BeTrue();
+    }
+
+    [Test]
     public async Task A_failure_in_the_cleanup_of_a_done_install_is_a_warning_and_the_install_stays()
     {
         var (_, points) = await CleanInstallAsync();
@@ -342,6 +359,8 @@ public class TransactionTests
     {
         private bool failed;
 
+        public string? NotReached => null;
+
         public void At(string point)
         {
             if (!failed && point == failure)
@@ -360,6 +379,8 @@ public class TransactionTests
     /// <summary>Fails at a point every time it's reached, besides what another plan does.</summary>
     private sealed class FailingTwice(IFaults inner, string always) : IFaults
     {
+        public string? NotReached => inner.NotReached;
+
         public void At(string point)
         {
             if (point == always)
@@ -374,6 +395,8 @@ public class TransactionTests
     /// <summary>Cancels the install as it reaches a point.</summary>
     private sealed class CancelAt(string point, CancellationTokenSource cancel) : IFaults
     {
+        public string? NotReached => null;
+
         public void At(string reached)
         {
             if (reached == point)

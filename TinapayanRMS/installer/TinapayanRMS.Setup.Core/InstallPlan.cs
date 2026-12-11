@@ -198,5 +198,17 @@ public static class InstallPlanRules
         }
     }
 
+    /// <summary>What the transaction is called as it runs, after "::": what it does to TinapayanRMS.</summary>
+    public static string Heading(SetupAction action, Machine machine) => action switch
+    {
+        SetupAction.Update when machine.InstalledComparedWithSetup() == 0 => $"Taking over TinapayanRMS {machine.SetupVersion} from its MSI",
+        SetupAction.Update =>$"Updating TinapayanRMS {machine.InstalledVersion} to {machine.SetupVersion}",
+        SetupAction.Repair => $"Repairing TinapayanRMS {machine.InstalledVersion}",
+        SetupAction.Uninstall => $"Removing TinapayanRMS {machine.InstalledVersion}",
+        SetupAction.AddRecipeApi => "Making this PC the Recipe API's",
+        SetupAction.RemoveRecipeApi => "Taking the Recipe API off this PC",
+        _ => $"Installing TinapayanRMS {machine.SetupVersion}",
+    };
+
     private static PlannedStep Step(StepKind kind, string title) => new(kind, title);
 }

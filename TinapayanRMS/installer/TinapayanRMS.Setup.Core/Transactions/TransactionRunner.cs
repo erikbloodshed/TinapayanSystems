@@ -98,6 +98,12 @@ public sealed class TransactionRunner(TransactionContext context, string journal
                 journal.Append(JournalEvent.StepDone, i, step.Title);
                 progress?.Report(new TransactionProgress(StepPhase.Done, i, steps.Count, step.Title));
             }
+
+            if (context.Faults.NotReached is { } unreached)
+            {
+                current = null;
+                throw new FaultNotReachedException(unreached);
+            }
         }
         catch (Exception failure) when (failure is not SimulatedCrashException)
         {
