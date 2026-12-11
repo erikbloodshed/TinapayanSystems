@@ -55,6 +55,7 @@ public class DatabaseNameRulesTests
     [Arguments("practice_restoring")]
     [Arguments("practice_replaced")]
     [Arguments("practice_proving")]
+    [Arguments("practice_setup_20261211_143005")]
     public void PostgreSQLs_own_names_and_the_backups_scratch_names_are_refused(string typed)
     {
         var take = () => DatabaseNameRules.NewName(typed, []);
@@ -97,6 +98,9 @@ public class DatabaseNameRulesTests
     {
         DatabaseNameRules.IsScratch("tinapayanrms_restoring").Should().BeTrue();
         DatabaseNameRules.IsScratch("tinapayanrms_proving").Should().BeTrue();
+        DatabaseNameRules.IsScratch("tinapayanrms_setup_20261211_143005").Should().BeTrue("setup's copy while it updates");
         DatabaseNameRules.IsScratch("tinapayanrms").Should().BeFalse();
+        DatabaseNameRules.IsScratch("tinapayanrms_setup").Should().BeFalse();
+        DatabaseNameRules.IsScratch("tinapayanrms_setup_2026121_1430055").Should().BeFalse();
     }
 }

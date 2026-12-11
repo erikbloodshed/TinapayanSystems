@@ -5,6 +5,8 @@
        exe, so the trimming and AOT analyzers check it as it's built. -->
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- LibraryImport's generated calls into Windows (services, Windows Installer, Restart Manager, the shell's links). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TinapayanRMS.Setup.Tests" />

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using TinapayanRMS.Setup.Core.Windows;
 
 namespace TinapayanRMS.Setup.Core.Transactions;
 
@@ -14,6 +15,15 @@ namespace TinapayanRMS.Setup.Core.Transactions;
 [JsonDerivedType(typeof(RestoreFileUndo), "restore-file")]
 [JsonDerivedType(typeof(DeleteFileUndo), "delete-file")]
 [JsonDerivedType(typeof(DeleteEmptyFolderUndo), "delete-empty-folder")]
+[JsonDerivedType(typeof(RestoreRegistryKeyUndo), "restore-registry-key")]
+[JsonDerivedType(typeof(RestoreFolderUndo), "restore-folder")]
+[JsonDerivedType(typeof(RestoreFolderProtectionUndo), "restore-folder-protection")]
+[JsonDerivedType(typeof(RestoreDatabaseCopyUndo), "restore-database-copy")]
+[JsonDerivedType(typeof(RestoreServiceUndo), "restore-service")]
+[JsonDerivedType(typeof(ServiceRunningUndo), "service-running")]
+[JsonDerivedType(typeof(RemoveFirewallRuleUndo), "remove-firewall-rule")]
+[JsonDerivedType(typeof(AddFirewallRuleUndo), "add-firewall-rule")]
+[JsonDerivedType(typeof(ReinstallMsiUndo), "reinstall-msi")]
 public abstract record UndoAction
 {
     /// <summary>What it puts back, in words, for the screen and the log.</summary>
@@ -28,6 +38,7 @@ public abstract record UndoAction
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(DeleteFolderCommit), "delete-folder")]
+[JsonDerivedType(typeof(DropDatabaseCommit), "drop-database")]
 public abstract record CommitAction
 {
     public abstract string Describe();

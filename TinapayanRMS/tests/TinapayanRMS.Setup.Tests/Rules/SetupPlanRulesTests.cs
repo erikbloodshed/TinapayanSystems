@@ -153,4 +153,30 @@ public class SetupPlanRulesTests
         SetupPlanRules.ScratchSuffixes.Should().Equal(DatabaseNameRules.ScratchSuffixes);
         SetupPlanRules.TestPrefixes.Should().Equal(DatabaseNameRules.TestPrefixes);
     }
+
+    [Test]
+    [Arguments("tinapayanrms_setup_20261211_143005", true)]
+    [Arguments("TINAPAYANRMS_SETUP_20261211_143005", true)]
+    [Arguments("tinapayanrms", false)]
+    [Arguments("tinapayanrms_setup", false)]
+    [Arguments("tinapayanrms_setup_20261211x143005", false)]
+    [Arguments("tinapayanrms_setup_2026121a_143005", false)]
+    [Arguments("_setup_20261211_143005", true)]
+    public void Setups_copy_is_told_apart_as_the_app_tells_it(string name, bool isCopy)
+    {
+        SetupPlanRules.IsSetupCopy(name).Should().Be(isCopy);
+        DatabaseNameRules.IsSetupCopy(name).Should().Be(isCopy);
+    }
+
+    [Test]
+    public void The_copy_setup_keeps_while_it_updates_is_one_the_apps_lists_leave_out_and_no_database_may_be_named_as()
+    {
+        var at = new DateTime(2026, 12, 11, 14, 30, 5);
+        foreach (var database in new[] { "tinapayanrms", new string('a', DatabaseNameRules.MaxLength) })
+        {
+            var copy = Core.Windows.CopyDatabaseStep.CopyName(database, at);
+            DatabaseNameRules.IsScratch(copy).Should().BeTrue(copy);
+            SetupPlanRules.DatabaseNameProblem(copy).Should().NotBeNull(copy);
+        }
+    }
 }

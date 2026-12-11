@@ -1,3 +1,5 @@
+using TinapayanRMS.Setup.Core.Windows;
+
 namespace TinapayanRMS.Setup.Core.Transactions;
 
 /// <summary>
@@ -17,6 +19,18 @@ public sealed class TransactionContext(string rollbackFolder, IFaults? faults = 
     public IFaults Faults { get; } = faults ?? NoFaults.Instance;
 
     public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = DefaultRetryDelays;
+
+    /// <summary>
+    /// What setup changes that needs an administrator: the service, the firewall, Windows Installer, programs it runs. The
+    /// real ones in setup; fakes in tests, which can't make services. Without any, a step needing them refuses.
+    /// </summary>
+    public WindowsPorts Windows
+    {
+        get => windows ?? throw new InvalidOperationException("This setup was given no Windows ports: it can't change services, the firewall or Windows Installer.");
+        init => windows = value;
+    }
+
+    private readonly WindowsPorts? windows;
 
     /// <summary>A new path in the rollback folder for a step's copy of something, named after it.</summary>
     public string NewCopyPath(string name)

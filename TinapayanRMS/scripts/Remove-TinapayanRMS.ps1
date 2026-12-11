@@ -12,9 +12,9 @@
     - uninstalls TinapayanRMS (the MSI's, found by its upgrade code), the Recipe API's service with it. This script is
       one of the files it removes from Program Files\TinapayanRMS\Scripts: PowerShell has read it already, so it carries
       on;
-    - drops the database, and the copies a restore, a backup's weekly proof or Undo-Update.ps1 can leave beside it
-      (<name>_restoring, <name>_replaced, <name>_proving, <name>_before_undo_<date>_<time>), after closing it as a
-      restore does;
+    - drops the database, and the copies a restore, a backup's weekly proof, Undo-Update.ps1 or setup can leave beside
+      it (<name>_restoring, <name>_replaced, <name>_proving, <name>_before_undo_<date>_<time>,
+      <name>_setup_<date>_<time>), after closing it as a restore does;
     - deletes that database's backups from %ProgramData%\TinapayanRMS\Backups (<name>_<date>_<time>_<kind>.backup, and a
       .partial one): another database's, such as a developer's on the same PC, stay;
     - deletes the Recipe API's settings, key and log (%ProgramData%\TinapayanRMS\RecipeApi), and HKLM\Software\TinapayanRMS
@@ -121,7 +121,7 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 $products = @($installer.RelatedProducts($upgradeCode))
 
 $databases = @(Invoke-Sql ("SELECT datname FROM pg_database WHERE datname = '$Database' OR datname ~ '^$Database" +
-    "(_restoring|_replaced|_proving|_before_undo_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
+    "(_restoring|_replaced|_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
 
 # BackupRules' names: <database>_<yyyyMMdd>_<HHmmss>_<kind>.backup, and .partial while one is written. Matched in full, so
 # tinapayanrms's never takes tinapayanrms_shop's.

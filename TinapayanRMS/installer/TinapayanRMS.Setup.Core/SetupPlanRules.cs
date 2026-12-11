@@ -131,6 +131,24 @@ public static class SetupPlanRules
     public static IReadOnlyList<string> TestPrefixes { get; } = ["tinapayanrms_test_", "tinapayanrms_bench_"];
 
     /// <summary>
+    /// Whether a name is the one setup gives the copy of the shop's database it keeps while it updates
+    /// (&lt;database&gt;_setup_&lt;date&gt;_&lt;time&gt;, CopyDatabaseStep's), which the app's lists leave out as
+    /// DatabaseNameRules.IsSetupCopy has it: Setup.Tests checks the two agree.
+    /// </summary>
+    public static bool IsSetupCopy(string name)
+    {
+        // _setup_, then the date and time it was made: yyyyMMdd_HHmmss, 22 characters in all.
+        if (name.Length < 22)
+        {
+            return false;
+        }
+
+        var end = name.AsSpan(name.Length - 22);
+        return end.StartsWith("_setup_", StringComparison.OrdinalIgnoreCase) && !end[7..15].ContainsAnyExceptInRange('0', '9')
+            && end[15] == '_' && !end[16..].ContainsAnyExceptInRange('0', '9');
+    }
+
+    /// <summary>
     /// Why a database's name (<see cref="CleanDatabaseName"/>) can't be taken, or null when it can, as the app's own rule
     /// has it (DatabaseNameRules): lower-case letters, digits and _, not starting with a digit, at most 53, none of
     /// PostgreSQL's own, and none the app's backups or tests keep for themselves.
@@ -143,6 +161,7 @@ public static class SetupPlanRules
         : name is "postgres" or "template0" or "template1" ? $"{name} is PostgreSQL's own database."
         : ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal))
             ? $"{name} is a name the app's backups keep for their own copies: choose another."
+        : IsSetupCopy(name) ? $"{name} is a name setup keeps for the copy it makes while it updates: choose another."
         : TestPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))
             ? $"{name} starts as the app's tests' databases do, which the app keeps out of its lists: choose another."
         : null;

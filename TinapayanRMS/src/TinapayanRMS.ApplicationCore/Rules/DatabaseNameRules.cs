@@ -5,7 +5,7 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 /// page holds a name to (installer/Package.wxs), so the administrator's scripts take it too: ASCII letters, digits and
 /// underscores, not starting with a digit. Lower-cased, so "Practice" and "practice" are never two databases; short
 /// enough that a restore's scratch name still fits PostgreSQL's 63 characters; not a name the backups give their own
-/// scratch databases, nor one of PostgreSQL's own, nor one starting as the tests' databases do.
+/// scratch databases or setup its copy, nor one of PostgreSQL's own, nor one starting as the tests' databases do.
 /// </summary>
 public static class DatabaseNameRules
 {
@@ -19,9 +19,30 @@ public static class DatabaseNameRules
 
     public const string RuleText = "A database's name is letters, digits and _ only, and doesn't start with a digit.";
 
-    /// <summary>Whether <paramref name="name"/> is one of the backups' scratch databases, which no list shows.</summary>
+    /// <summary>
+    /// Whether <paramref name="name"/> is one of the backups' scratch databases, or the copy of the shop's database setup
+    /// keeps while it updates, which no list shows.
+    /// </summary>
     public static bool IsScratch(string name) =>
-        ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+        ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) || IsSetupCopy(name);
+
+    /// <summary>
+    /// Whether <paramref name="name"/> is the copy of the shop's database setup keeps while it updates
+    /// (&lt;database&gt;_setup_&lt;date&gt;_&lt;time&gt;, dropped once the update is kept): as setup's own rule has it, which
+    /// Setup.Tests checks against this.
+    /// </summary>
+    public static bool IsSetupCopy(string name)
+    {
+        // _setup_, then the date and time it was made: yyyyMMdd_HHmmss, 22 characters in all.
+        if (name.Length < 22)
+        {
+            return false;
+        }
+
+        var end = name.AsSpan(name.Length - 22);
+        return end.StartsWith("_setup_", StringComparison.OrdinalIgnoreCase) && !end[7..15].ContainsAnyExceptInRange('0', '9')
+            && end[15] == '_' && !end[16..].ContainsAnyExceptInRange('0', '9');
+    }
 
     /// <summary>
     /// The starts of the names the tests and the benchmarks give their databases (tinapayanrms_test_infrastructure,
@@ -57,7 +78,7 @@ public static class DatabaseNameRules
 
         if (Reserved.Contains(name) || IsScratch(name))
         {
-            throw new BusinessRuleException($"{name} is a name PostgreSQL or the backups keep for themselves: choose another.");
+            throw new BusinessRuleException($"{name} is a name PostgreSQL, the backups or setup keep for themselves: choose another.");
         }
 
         // A database made under one of these would be left out of the lists, as the tests' are.
