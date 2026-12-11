@@ -1,0 +1,178 @@
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanMMS.Presentation.Items;
+
+/// <summary>
+/// The Items view (docs/adr/0021): the items, in a list by category (<see cref="List"/>), beside a strip of tabs, each an
+/// item's form of its own (<see cref="ItemForm"/>), so several can be open at once, each with its edits and its undo. An item
+/// picked in the list opens in the preview tab, which the next pick replaces while it holds nothing unsaved; New and the
+/// list's Copy start one there too. The view keeps what every form reads (the items and what they pick from) and the load
+/// that brings them, which keeps each form, and what's typed into it, as it is. TinapayanRMS's RawMaterialsState.
+/// </summary>
+public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
+{
+    private readonly IItemQueries _queries;
+    private readonly IItemEditor _editor;
+    private readonly IStockQueries _stock;
+    private readonly ICategoryEditor _categoryEditor;
+    private readonly ILogger _logger;
+
+    public ItemsState(IItemQueries queries, IItemEditor editor, ICategoryEditor categoryEditor, IStockQueries stock, IViewStateStore viewStateStore, ILogger logger)
+        : base(logger)
+    {
+        _queries = queries;
+        _editor = editor;
+        _stock = stock;
+        _categoryEditor = categoryEditor;
+        _logger = logger;
+        List = new ItemsList(this, editor, categoryEditor, viewStateStore);
+
+        // Runs each time the page opens (ScreenBase), on every change elsewhere, and after the forms' own saves. It merges
+        // rather than replaces, so each form keeps what's typed; it runs as the form showing does (Runner).
+        LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
+        NewCommand = ScreenCommand.Of(() => List.NewInList());
+
+        // The view opens on a blank new item: the first one picked takes its place.
+        Show(AddTab(isPreview: true));
+        Form!.StartNew(null);
+    }
+
+    public ItemsList List { get; }
+
+    public IReadOnlyList<ItemSummary> Items { get; private set; } = [];
+
+    public ItemChoices Choices { get; private set; } = new([], [], [], []);
+
+    public IReadOnlyList<Choice> Categories => Choices.Categories;
+
+    public override ScreenCommand LoadCommand { get; }
+
+    public override ScreenCommand NewCommand { get; }
+
+    protected override Trees.RecordList ViewList => List;
+
+    protected override ItemForm NewForm() => new(this, _queries, _editor, _stock, _logger);
+
+    private async Task LoadAsync()
+    {
+        var choices = await _queries.GetChoicesAsync(CancellationToken.None);
+        var items = await _queries.ListAsync(CancellationToken.None);
+        var forms = Tabs.All.Select(tab => tab.Form).ToList();
+        var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
+        RefreshingEach(forms, () =>
+        {
+            ApplyRefresh(() =>
+            {
+                Choices = choices;
+                Items = items;
+                RaisePropertyChanged(nameof(Items));
+                RaisePropertyChanged(nameof(Choices));
+                List.RefreshTree();
+            });
+            foreach (var (form, load) in loads)
+            {
+                form.TakeLoad(load);
+            }
+        });
+        foreach (var (form, load) in loads)
+        {
+            await form.EndLoadAsync(load);
+        }
+
+        OpenRecordWaiting();
+    }
+
+    private void OpenFromList(ItemSummary item, bool keep = false) => OpenInTab(item.Id, keep, form => form.Pick(item));
+
+    /// <summary>IRecordOpener: the item in the view's address (Back, Forward, a link, Find), opened as a pick in the list does.</summary>
+    public override void OpenRecord(int id)
+    {
+        RecordToOpen = null;
+        if (Items.FirstOrDefault(i => i.Id == id) is not { } item)
+        {
+            RecordToOpen = id;
+            return;
+        }
+
+        if (!List.VisibleItems.Contains(item))
+        {
+            List.SearchText = string.Empty;
+        }
+
+        OpenFromList(item);
+    }
+
+    public override bool OpenByName(string text)
+    {
+        if (RecordNameMatch.Best(Items, i => i.Name, text) is not { } item)
+        {
+            return false;
+        }
+
+        OpenRecord(item.Id);
+        return true;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            List.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    // The item picked, from the moment it's picked: the list syncs its row to it in the middle of the pick's own change.
+    ItemSummary? IItemsListHost.SelectedItem => Form?.SelectedItem;
+
+    int? IItemsListHost.EditingCategoryId => Form?.Category?.Id;
+
+    Task IItemsListHost.LoadAsync() => LoadCommand.ExecuteAsync();
+
+    /// <summary>
+    /// Adds a category of that name (Settings' Edit right), as a form's Category picker offers to, and reads the view again,
+    /// so it lists it: the category, or null if it isn't there after all.
+    /// </summary>
+    internal async Task<Choice?> AddCategoryAsync(string name)
+    {
+        await _categoryEditor.SaveAsync(new([new CategoryDetail(0, name, null)], [], []), CancellationToken.None);
+        await LoadCommand.ExecuteAsync();
+        return Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    void IItemsListHost.Pick(ItemSummary item) => OpenFromList(item);
+
+    void IItemsListHost.KeepOpen(ItemSummary item) => OpenFromList(item, keep: true);
+
+    void IItemsListHost.StartNew(int? categoryId) => OpenDraft(form => form.StartNew(categoryId));
+
+    void IItemsListHost.StartCopyOf(ItemSummary item) => OpenDraft(form => form.StartCopyOf(item));
+
+    void IItemsListHost.NameNew(string name) => Form?.NameNew(name);
+
+    void IItemsListHost.ClearNewName() => Form?.ClearNewName();
+
+    void IItemsListHost.Renamed(int id, string name) => Tabs.Holding(id)?.Form.TakeRename(name);
+
+    void IItemsListHost.Moved(IReadOnlyList<ItemMove> moves)
+    {
+        foreach (var move in moves)
+        {
+            Tabs.Holding(move.ItemId)?.Form.TakeMove(move.CategoryId);
+        }
+    }
+
+    void IItemsListHost.CategoryDeleted(int categoryId)
+    {
+        foreach (var tab in Tabs.All)
+        {
+            tab.Form.ForgetCategory(categoryId);
+        }
+    }
+}

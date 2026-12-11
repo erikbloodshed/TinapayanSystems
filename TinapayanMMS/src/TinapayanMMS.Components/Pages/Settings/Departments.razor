@@ -1,0 +1,26 @@
+@inherits ScreenBase<DepartmentsState>
+
+@* Settings → Departments (docs/adr/0026): who asks the warehouse for stock, a table typed straight into (LookupTable). A
+   saved department is deleted only while no requisition names it; one that's named is made inactive, so its history
+   keeps it. *@
+<LookupTable TRow="DepartmentRow" TItem="DepartmentDetail" State="State!" Title="Departments"
+             RemoveTooltip="Takes the picked row out. Save deletes the department, unless a requisition names it: untick Active for that one."
+             Caption="The departments that ask the warehouse for stock: production, the store, the kitchen, packaging, utilities. A requisition names the one asking, and its releases and returns keep it. Type into any cell, or into the last row to add one, then press Save. A department no requisition names yet can be deleted; untick Active to take one that's named out of use.">
+    <Header>
+        <th>Name</th>
+        <th class="check-column">Active</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(DepartmentRow.Name), static (DepartmentRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td class="check-column"><SfCheckBox @bind-Checked="row.IsActive" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Departments];
+}

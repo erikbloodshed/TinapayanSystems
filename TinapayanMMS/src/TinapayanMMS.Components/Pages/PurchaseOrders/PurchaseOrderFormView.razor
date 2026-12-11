@@ -1,0 +1,233 @@
+@inherits FormBase<PurchaseOrderForm>
+@inject Prompts Prompts
+@inject PrintPreviews Previews
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
+   header, then its lines typed straight into, as TinapayanRMS's tables are. A draft or declined order is typed into; an
+   approved one's prices and discounts, expected day, place and remarks; the rest only show (docs/adr/0024, 0027). *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
+                @if (State!.CanEdit)
+                {
+                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new draft order with this one's supplier, place and lines, dated today." />
+                }
+                @if (State!.CanEditPrices || State!.CanReceive)
+                {
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="@(State!.CanReceive ? "Save: keeps the lines to receive, for later." : "Save: keeps it as it's typed.")" />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                }
+                @if (State!.CanEditLines)
+                {
+                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
+                }
+                @if (State!.CanEditLines || State!.IsAdministrator)
+                {
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: a draft never submitted; an administrator can also delete an order nothing has come against (asks first)." />
+                }
+                @if (State!.CanDecide)
+                {
+                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" />
+                    <CommandButton Command="State!.DeclineCommand" Icon="AppIcon.Cancel" Label="Decline" Tooltip="Decline: sends it back, with why." />
+                }
+                @if (State!.CanEdit && State!.Status == Domain.Enums.PurchaseOrderStatus.Approved)
+                {
+                    <CommandButton Command="State!.PlaceCommand" Icon="AppIcon.Apply" Label="Place" Primary="true" Tooltip="Place: it's ordered from the supplier, and goods can come against it." />
+                }
+                @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Placed or Domain.Enums.PurchaseOrderStatus.PartlyReceived)
+                {
+                    <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't come (asks why)." />
+                }
+                @if (State!.CanCancel)
+                {
+                    <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel: nothing has come against it, and nothing will (asks why)." />
+                }
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="figure-tiles">
+            <div class="figure-tile tile-rosewater">
+                <div class="figure-label">Number</div>
+                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+            </div>
+            <div class="figure-tile tile-yellow">
+                <div class="figure-label">Step</div>
+                <div class="figure-value">@State!.StatusText</div>
+            </div>
+            @{ var totals = State!.Totals; }
+            <div class="figure-tile tile-sky">
+                <div class="figure-label">Subtotal</div>
+                <div class="figure-value">@totals.Subtotal.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
+            @if (totals.Discount != 0m)
+            {
+                <div class="figure-tile tile-green">
+                    <div class="figure-label">Discount</div>
+                    <div class="figure-value">@totals.Discount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+                </div>
+            }
+            <div class="figure-tile tile-flamingo">
+                <div class="figure-label">@State!.TaxText</div>
+                <div class="figure-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
+            <div class="figure-tile tile-peach">
+                <div class="figure-label">Total</div>
+                <div class="figure-value">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+            </div>
+            @if (State!.ApprovedText is { } approved)
+            {
+                <div class="figure-tile tile-teal">
+                    <div class="figure-label">Approved</div>
+                    <div class="figure-value figure-small">@approved</div>
+                </div>
+            }
+            else if (State!.RaisedText is { } raised)
+            {
+                <div class="figure-tile tile-mauve">
+                    <div class="figure-label">Raised By</div>
+                    <div class="figure-value figure-small">@raised</div>
+                </div>
+            }
+        </div>
+        @if (State!.Reason is { } reason)
+        {
+            <p class="form-reason">@reason</p>
+        }
+
+        <div class="header-fields">
+            <label class="form-label" for="po-date">Ordered</label>
+            <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditLines" />
+
+            <label class="form-label" for="po-supplier">Supplier</label>
+            <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
+                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field field-wide" />
+
+            <label class="form-label" for="po-expected">Expected</label>
+            <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
+                       ReadOnly="@(!State!.CanEditPrices)" Tooltip="When the delivery is expected" />
+        </div>
+
+        <div class="header-fields">
+            <label class="form-label" for="po-location">Receive Into</label>
+            <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
+                       TextOf="l => l.Name" Disabled="!State!.CanEditPrices" CssClass="field" Tooltip="Where its goods are received into: each line's place to start with" />
+
+            <label class="form-label" for="po-reference">Supplier's Ref.</label>
+            <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditPrices" Tooltip="The supplier's own number for it: their quotation or order number" />
+        </div>
+    </section>
+
+    <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
+        @if (State!.ShowsReceiveTab)
+        {
+            <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
+                <TabItems>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Order" /></ChildContent>
+                        <ContentTemplate>@OrderLines</ContentTemplate>
+                    </TabItem>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="@State!.ReceiveTabText" /></ChildContent>
+                        <ContentTemplate><PurchaseOrderReceiveTab State="State!" /></ContentTemplate>
+                    </TabItem>
+                    <TabItem>
+                        <ChildContent><TabHeader Text="Return" /></ChildContent>
+                        <ContentTemplate><PurchaseOrderReturnTab State="State!" /></ContentTemplate>
+                    </TabItem>
+                </TabItems>
+            </SfTab>
+        }
+        else
+        {
+            @OrderLines
+        }
+    </section>
+</CascadingValue>
+
+@code {
+    // The order's own lines and remarks: the whole card until it's placed, then its Order tab.
+    private RenderFragment OrderLines => __builder =>
+    {
+            <div class="tab-card">
+                <h2 class="section-header">Lines</h2>
+                <div class="table-card-lines order-lines">
+                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditPrices)"
+                              @bind-SelectedItem="State!.SelectedLine">
+                        <Header>
+                            <th>Item</th>
+                            <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
+                            <th class="col-number">Quantity</th>
+                            <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
+                            <th class="col-number" data-title="The price of one of the line's unit, without VAT: the supplier's last to start with.">Unit Price</th>
+                            <th class="col-number" data-title="A percentage of the price when % is ticked, else an amount off each unit.">Discount</th>
+                            <th class="col-check" data-title="Ticked: the discount is a percentage of the price.">%</th>
+                            <th class="col-check" data-title="Ticked: VAT is charged on it. As the supplier is registered, to start with.">VAT</th>
+                            <th class="col-number" data-title="Its quantity times its price, less its discount; without VAT.">Amount</th>
+                            @if (State!.ShowsReceived)
+                            {
+                                <th class="col-number col-received" data-title="What's come in against it, in the line's unit, and what of it went back.">Received</th>
+                            }
+                        </Header>
+                        <Row Context="row">
+                            <td>
+                                <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State!.CanEditLines"
+                                           Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))">
+                                    <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
+                                </PickField>
+                            </td>
+                            <td class="cell-text muted">@State!.SupplierCodeOf(row)</td>
+                            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
+                            <td>
+                                <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
+                                           Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                                    <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                                </PickField>
+                            </td>
+                            <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
+                                             ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
+                            <td><NumberField TValue="decimal?" Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))" Format="#,0.####" Min="0"
+                                             ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
+                            <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditPrices" /></td>
+                            <td class="col-check"><SfCheckBox Checked="row.IsTaxable" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsTaxable), static (PurchaseOrderLineRow r, bool v) => r.IsTaxable = v))" Disabled="!State!.CanEditLines" /></td>
+                            <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            @if (State!.ShowsReceived)
+                            {
+                                <td class="cell-text muted col-number col-received">@State!.ReceivedTextOf(row)</td>
+                            }
+                        </Row>
+                    </LineGrid>
+                </div>
+                @if (State!.CanEditLines)
+                {
+                    <div class="button-row form-extra">
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                    </div>
+                }
+                <FormRow Label="Remarks" For="po-remarks">
+                    <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
+                </FormRow>
+            </div>
+    };
+
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
+    }
+}
+
+@code {
+    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
+}

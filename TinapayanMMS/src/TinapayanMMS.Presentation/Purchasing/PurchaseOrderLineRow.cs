@@ -1,0 +1,168 @@
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Presentation.Receiving;
+using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Settings;
+
+namespace TinapayanMMS.Presentation.Purchasing;
+
+/// <summary>
+/// A purchase order's line, typed straight into its table: the item, one of its units, how many and at what price per
+/// one, its discount (a percentage, or an amount off each unit) and whether VAT is charged on it (docs/adr/0027). Picking
+/// the item starts it in its purchasing unit at the supplier's last price, taxed as the supplier is (PurchaseOrderForm).
+/// </summary>
+public sealed class PurchaseOrderLineRow : ObservableRow
+{
+    /// <summary>The saved line's id; 0 for one typed since.</summary>
+    public int LineId { get; init; }
+
+    /// <summary>What's come in against it, in standard units.</summary>
+    public decimal Received { get; init; }
+
+    private ReceivingItemChoice? _item;
+
+    public ReceivingItemChoice? Item { get => _item; set => RaiseAndSetIfChanged(ref _item, value); }
+
+    private UnitOfMeasureDetail? _unit;
+
+    public UnitOfMeasureDetail? Unit
+    {
+        get => _unit;
+        set
+        {
+            var before = _unit;
+            if (!Equals(before, value))
+            {
+                UnitBefore = before;
+            }
+
+            RaiseAndSetIfChanged(ref _unit, value);
+        }
+    }
+
+    /// <summary>The unit it was in before its last switch, which its price is rescaled from.</summary>
+    internal UnitOfMeasureDetail? UnitBefore { get; private set; }
+
+    private decimal? _quantity;
+
+    public decimal? Quantity { get => _quantity; set => SetFigure(ref _quantity, value); }
+
+    private decimal? _unitPrice;
+
+    public decimal? UnitPrice { get => _unitPrice; set => SetFigure(ref _unitPrice, value); }
+
+    private decimal? _discount;
+
+    /// <summary>A percentage of the price when <see cref="IsDiscountPercent"/>, else an amount off each unit; none for no discount.</summary>
+    public decimal? Discount { get => _discount; set => SetFigure(ref _discount, value); }
+
+    private bool _isDiscountPercent;
+
+    public bool IsDiscountPercent
+    {
+        get => _isDiscountPercent;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _isDiscountPercent, value))
+            {
+                RaisePropertyChanged(nameof(Amount));
+            }
+        }
+    }
+
+    private bool _isTaxable;
+
+    /// <summary>Whether VAT is charged on it: as the supplier is registered, to start with.</summary>
+    public bool IsTaxable { get => _isTaxable; set => RaiseAndSetIfChanged(ref _isTaxable, value); }
+
+    /// <summary>Its figures as the order's totals count them.</summary>
+    public PricedLine Priced => new(Quantity ?? 0m, UnitPrice ?? 0m, Discount ?? 0m, IsDiscountPercent, IsTaxable);
+
+    /// <summary>The line's amount: its quantity times its price less its discount, to the centavo.</summary>
+    public decimal? Amount => Quantity is not null && UnitPrice is not null ? PurchaseOrderTotals.Net(Priced) : null;
+
+    public bool IsBlank => Item is null && Quantity is null && UnitPrice is null && Discount is null;
+
+    public PurchaseOrderLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, UnitPrice, Discount, IsDiscountPercent, IsTaxable);
+
+    private void SetFigure(ref decimal? field, decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (RaiseAndSetIfChanged(ref field, value, name))
+        {
+            RaisePropertyChanged(nameof(Amount));
+        }
+    }
+}
+
+/// <summary>A purchase order's line as an undo step holds it.</summary>
+public sealed record PurchaseOrderLineSnapshot(
+    int LineId, int? ItemId, int? UnitId, decimal? Quantity, decimal? UnitPrice, decimal? Discount = null, bool IsDiscountPercent = false, bool IsTaxable = false);
+
+/// <summary>A purchase order's form as one undo step holds it.</summary>
+public sealed record PurchaseOrderFormSnapshot(
+    int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
+    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, PurchaseOrderReturnSnapshot? Return = null)
+    : IFormSnapshot<PurchaseOrderFormSnapshot>
+{
+    private static readonly PurchaseOrderLineSnapshot[] NoLines = [];
+
+    public bool ShowsSameAs(PurchaseOrderFormSnapshot other) =>
+        this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null } && Lines.SequenceEqual(other.Lines)
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive))
+        && (Return is null ? other.Return is null : other.Return is not null && Return.ShowsSameAs(other.Return));
+}
+
+/// <summary>
+/// An order's Return tab as an undo step holds it (docs/adr/0027): the day the goods go back, why, and the lines going
+/// back; none until something has come against the order.
+/// </summary>
+public sealed record PurchaseOrderReturnSnapshot(DateOnly ReturnedOn, string Reason, IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
+{
+    private static readonly PurchaseOrderReturnLineSnapshot[] NoLines = [];
+
+    public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) =>
+        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+}
+
+/// <summary>A line going back as an undo step holds it: the receipt line whose goods go, the place they go from, and how much.</summary>
+public sealed record PurchaseOrderReturnLineSnapshot(int? ReceiptLineId, int LocationId, string Sublocation, decimal? Quantity);
+
+/// <summary>
+/// A line of an order's Return tab, typed straight into its table: the receipt line whose lot goes back, at a place it's at,
+/// and how much, in the item's standard unit.
+/// </summary>
+public sealed class PurchaseOrderReturnRow : ObservableRow
+{
+    private int? _receiptLineId;
+
+    public int? ReceiptLineId { get => _receiptLineId; set => RaiseAndSetIfChanged(ref _receiptLineId, value); }
+
+    private int _locationId;
+
+    public int LocationId { get => _locationId; set => RaiseAndSetIfChanged(ref _locationId, value); }
+
+    private string _sublocation = string.Empty;
+
+    public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
+
+    private decimal? _quantity;
+
+    public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+
+    /// <summary>Nothing picked or typed: a row left so is no line.</summary>
+    public bool IsBlank => ReceiptLineId is null && Quantity is null;
+
+    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(ReceiptLineId, LocationId, Sublocation, Quantity);
+}
+
+/// <summary>
+/// An order's Receive tab as an undo step holds it (docs/adr/0027): the day the goods came, the supplier's reference, and
+/// the lines to receive, each naming its order line; none while the order isn't placed.
+/// </summary>
+public sealed record PurchaseOrderReceiveSnapshot(DateOnly ReceivedOn, string Reference, IReadOnlyList<ReceiptLineSnapshot> Lines)
+{
+    private static readonly ReceiptLineSnapshot[] NoLines = [];
+
+    public bool ShowsSameAs(PurchaseOrderReceiveSnapshot other) =>
+        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+}

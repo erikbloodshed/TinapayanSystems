@@ -1,0 +1,98 @@
+@inherits ScreenBase<ReleaseState>
+@using TinapayanMMS.ApplicationCore.Interfaces
+
+@* A requisition's Release panel: the lots proposed for what's still to be released, earliest expiry first where it's
+   issued from, then elsewhere (marked); each row typed over straight in its table, then posted as a release (MIS), which
+   takes the lots out of stock at once. It shows under the requisition's lines, in their card. *@
+<div class="release-panel">
+    <div class="section-divider"></div>
+    <div class="button-row">
+        <h2 class="section-header">Release</h2>
+        <span class="titlebar-fill"></span>
+        <button type="button" class="e-btn e-flat" @onclick="OnClose">Close</button>
+    </div>
+    <p class="caption">
+        The lots proposed take the earliest expiry first, where it's issued from before anywhere else, and only lots still in
+        date on the day it's needed. Change a lot or a quantity if you like, then post it: the lots leave stock at once.
+    </p>
+    <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+        <div class="header-fields">
+            <label class="form-label" for="mis-date">Released</label>
+            <DateField ID="mis-date" Value="State!.ReleasedOn" ValueChanged="d => State!.ReleasedOn = d" />
+
+            <label class="form-label" for="mis-received-by">Received By</label>
+            <TextField ID="mis-received-by" @bind-Value="State!.ReceivedBy" CssClass="field" Tooltip="Who takes the materials from the warehouse, by name" />
+        </div>
+
+        @if (State!.Plan is { Lines.Count: 0 })
+        {
+            <p class="caption">Nothing is left to release.</p>
+        }
+        else
+        {
+            <div class="table-card-lines release-lines">
+                <LineGrid TRow="ReleasePickRow" Items="State!.Rows" NewItem="State!.NewRow" @bind-SelectedItem="State!.SelectedRow">
+                    <Header>
+                        <th class="col-item">Item</th>
+                        <th data-title="A lot of the item with stock, at its place: its expiry, and how much is there.">Lot and Place</th>
+                        <th class="col-number" data-title="How much to take, in the item's standard unit.">Quantity</th>
+                        <th class="col-unit">Unit</th>
+                        <th class="col-flag"></th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="ReleasePlanLine" Items="State!.Lines" TextOf="State!.ItemOf" CssClass="cell-field" Deferred="true" PopupWidth="300px"
+                                       Value="row.Line" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Line), static (ReleasePickRow r, ReleasePlanLine? v) => r.Line = v))" />
+                        </td>
+                        <td>
+                            <PickField TItem="LotAtPlace" Items="ReleaseState.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="440px"
+                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Lot), static (ReleasePickRow r, LotAtPlace? v) => r.Lot = v))" />
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Quantity), static (ReleasePickRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
+                        <td class="cell-text muted">@State!.UnitOf(row.Line)</td>
+                        <td class="cell-text">
+                            @if (row.IsElsewhere)
+                            {
+                                <span class="expiry-near" data-title="This lot is away from where the requisition is issued from.">Elsewhere</span>
+                            }
+                        </td>
+                    </Row>
+                </LineGrid>
+            </div>
+            <div class="button-row form-extra">
+                <CommandButton Command="State!.RemoveRowCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            </div>
+            <ul class="release-totals">
+                @foreach (var (text, isShort) in State!.Totals)
+                {
+                    <li class="@(isShort ? "expiry-near" : null)">@text</li>
+                }
+            </ul>
+        }
+        <FormRow Label="Remarks" For="mis-remarks">
+            <TextField ID="mis-remarks" @bind-Value="State!.Remarks" />
+        </FormRow>
+    </CascadingValue>
+    @if (State!.Plan?.Earlier is { Count: > 0 } earlier)
+    {
+        <p class="caption">
+            Released before: @string.Join("; ", earlier.Select(r => $"{r.Number}, {r.ReleasedOn.ToString("MMM d", System.Globalization.CultureInfo.CurrentCulture)}, to {r.ReceivedBy}"))
+        </p>
+    }
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post Release" Primary="true" />
+    </div>
+</div>
+
+@code {
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter, EditorRequired] public ReleaseState Release { get; set; } = null!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override ReleaseState ResolveState() => Release;
+
+    protected override ScreenCommand? LoadCommand => null;
+}

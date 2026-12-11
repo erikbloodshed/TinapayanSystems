@@ -1,0 +1,173 @@
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+
+namespace TinapayanMMS.ApplicationCore.Rules;
+
+/// <summary>A purchase order as it's kept, and what each step allows (docs/adr/0024).</summary>
+public static class PurchaseOrderRules
+{
+    public const decimal MaxPrice = 9_999_999_999m;
+
+    /// <summary>Refuses a delivery expected before the day it was ordered.</summary>
+    public static void EnsureExpectedAfterOrdered(PurchaseOrder order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        if (order.ExpectedOn is { } expected && expected < order.OrderedOn)
+        {
+            throw new BusinessRuleException("The delivery can't be expected before the order.");
+        }
+    }
+
+    /// <summary>Whether its lines can still change as typed: a draft, or one declined.</summary>
+    public static bool CanEditLines(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Declined;
+
+    /// <summary>Whether its prices can be confirmed: approved and not placed yet. One above its approved price goes back.</summary>
+    public static bool CanConfirmPrices(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Approved;
+
+    /// <summary>Whether goods can still come against it.</summary>
+    public static bool IsOpen(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived;
+
+    /// <summary>
+    /// Whether a line's price after discount, as confirmed, is above the one approved, which sends the order back for
+    /// approval (docs/adr/0027). Each line on its own, so a price raised can't hide behind another lowered.
+    /// </summary>
+    public static bool NeedsReapproval(IEnumerable<PurchaseOrderLine> lines) =>
+        lines.Any(l => l.ApprovedUnitPrice is { } approved && PurchaseOrderTotals.NetUnitPrice(l) > approved);
+
+    /// <summary>Whether it can be cancelled: raised and not received into, nor closed.</summary>
+    public static bool CanCancel(PurchaseOrderStatus status) =>
+        status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed;
+
+    /// <summary>The step what has come in leaves a placed order at: received once every line has come in full.</summary>
+    public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines)
+    {
+        var all = lines.ToList();
+        return all.All(l => l.ReceivedStandardQuantity >= l.StandardQuantity) ? PurchaseOrderStatus.Received
+            : all.All(l => l.ReceivedStandardQuantity == 0m) ? PurchaseOrderStatus.Placed
+            : PurchaseOrderStatus.PartlyReceived;
+    }
+
+    /// <summary>
+    /// How much of an order has come, as a whole percent of what was ordered across its lines (standard units), each line
+    /// counted up to what it ordered: "40" of "Receive (40%)".
+    /// </summary>
+    public static decimal ReceivedPercent(IEnumerable<(decimal Ordered, decimal Received)> lines)
+    {
+        var all = lines.ToList();
+        var ordered = all.Sum(l => l.Ordered);
+        return ordered <= 0m ? 0m : Math.Round(all.Sum(l => Math.Min(l.Received, l.Ordered)) * 100m / ordered, 0, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>What's still to come on a line, in standard units; none once it's come in full.</summary>
+    public static decimal Remaining(PurchaseOrderLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return Remaining(line.StandardQuantity, line.ReceivedStandardQuantity);
+    }
+
+    /// <summary>What's still to come of <paramref name="ordered"/> standard units once <paramref name="received"/> have.</summary>
+    public static decimal Remaining(decimal ordered, decimal received) => Math.Max(0m, ordered - received);
+
+    /// <summary>Whether it has been placed: goods can have come against it.</summary>
+    public static bool HasBeenPlaced(PurchaseOrderStatus status) =>
+        status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
+
+    /// <summary>Trims and checks <paramref name="order"/>, its lines in order, as ReceiptRules does a receipt's.</summary>
+    public static void Normalize(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(items);
+        if (order.SupplierId <= 0)
+        {
+            throw new BusinessRuleException("Pick the supplier to order from.");
+        }
+
+        order.Remarks = TextRules.Optional(order.Remarks, PurchaseOrder.RemarksMaxLength, "the remarks");
+        order.SupplierReference = TextRules.Optional(order.SupplierReference, PurchaseOrder.SupplierReferenceMaxLength, "the supplier's reference");
+        if (order.Lines.Count == 0)
+        {
+            throw new BusinessRuleException("A purchase order needs a line: the item to order.");
+        }
+
+        EnsureExpectedAfterOrdered(order);
+        for (var i = 0; i < order.Lines.Count; i++)
+        {
+            var line = order.Lines[i];
+            var at = $"Line {i + 1}";
+            line.SortOrder = i + 1;
+            if (!items.TryGetValue(line.ItemId, out var item))
+            {
+                throw new BusinessRuleException($"{at}: pick the item.");
+            }
+
+            if (!item.FactorsByUnit.TryGetValue(line.UnitId, out var factor))
+            {
+                throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
+            }
+
+            if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)
+            {
+                throw new BusinessRuleException($"{at}: type how much of {item.Name} to order, above 0.");
+            }
+
+            line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+            line.UomFactor = factor;
+            line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
+            NormalizePrice(line, at);
+        }
+    }
+
+    /// <summary>
+    /// Checks and rounds a line's price and discount: the price from 0, the discount from 0 to 100% or to the price. An item
+    /// may be on several lines (a free one, or at two prices).
+    /// </summary>
+    public static void NormalizePrice(PurchaseOrderLine line, string at)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.UnitPrice is < 0m)
+        {
+            throw new BusinessRuleException($"{at}: a price can't be below 0.");
+        }
+
+        if (line.UnitPrice is > MaxPrice)
+        {
+            throw new BusinessRuleException($"{at}: a price can't be above 9,999,999,999.");
+        }
+
+        line.UnitPrice = Math.Round(line.UnitPrice, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        line.Discount = Math.Round(line.Discount, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        if (line.Discount < 0m)
+        {
+            throw new BusinessRuleException($"{at}: a discount can't be below 0.");
+        }
+
+        if (line.IsDiscountPercent ? line.Discount > 100m : line.Discount > line.UnitPrice)
+        {
+            throw new BusinessRuleException(line.IsDiscountPercent
+                ? $"{at}: a discount can't be above 100%."
+                : $"{at}: a discount off each unit can't be above its price.");
+        }
+    }
+}
+
+/// <summary>Reorder Stock's figures for one item (TinapayanHub's ReorderSuggestions).</summary>
+public static class ReorderRules
+{
+    /// <summary>
+    /// Whether the item is due: its on hand, less what approved requisitions haven't taken yet, plus what's on order, is at or
+    /// below its reorder point. An item with no reorder point is never due.
+    /// </summary>
+    public static bool IsDue(decimal onHand, decimal committed, decimal onOrder, decimal? reorderPoint) =>
+        reorderPoint is { } point && onHand - committed + onOrder <= point;
+
+    /// <summary>
+    /// How many purchasing units to order: the reorder quantity (or, with none, what brings it back above its reorder point),
+    /// rounded up to whole purchasing units; at least one.
+    /// </summary>
+    public static decimal Suggest(decimal onHand, decimal committed, decimal onOrder, decimal reorderPoint, decimal? reorderQuantity, decimal purchasingFactor)
+    {
+        var wanted = reorderQuantity is > 0m ? reorderQuantity.Value : reorderPoint - (onHand - committed + onOrder);
+        var factor = purchasingFactor > 0m ? purchasingFactor : 1m;
+        return Math.Max(1m, Math.Ceiling(wanted / factor));
+    }
+}

@@ -1,0 +1,21 @@
+using System.Globalization;
+
+namespace TinapayanMMS.ApplicationCore.Rules;
+
+/// <summary>A numbered form's number (docs/adr/0024): its series, its year and its place in the year, RR-2026-0001.</summary>
+public static class FormNumbers
+{
+    public const string PurchaseOrders = "PO";
+    public const string Receipts = "RR";
+    public const string SupplierReturns = "RTV";
+    public const string Requisitions = "MRS";
+    public const string Releases = "MIS";
+    public const string StoresReturns = "RTS";
+    public const string Wastage = "WR";
+    public const string Adjustments = "ADJ";
+    public const string CountSheets = "CS";
+    public const string Transfers = "ST";
+
+    public static string Of(string series, int year, int number) =>
+        string.Create(CultureInfo.InvariantCulture, $"{series}-{year}-{number:0000}");
+}

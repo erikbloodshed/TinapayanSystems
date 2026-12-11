@@ -1,0 +1,35 @@
+using TinapayanMMS.Domain.Entities;
+
+namespace TinapayanMMS.UseCases.Settings;
+
+/// <summary>A unit of measure as Settings lists and saves it.</summary>
+public sealed record UnitOfMeasureDetail(int Id, string Name, string Abbreviation);
+
+/// <summary>An item category as Settings lists and saves it, with its code format, if it has one.</summary>
+public sealed record CategoryDetail(int Id, string Name, string? CodeFormat);
+
+/// <summary>
+/// A location as Settings lists and saves it, with its sublocations in the order typed, its address, and whether it's the
+/// shop's default (exactly one is).
+/// </summary>
+public sealed record LocationDetail(int Id, string Name, bool IsActive, IReadOnlyList<string> Sublocations, string Address = "", bool IsDefault = false);
+
+/// <summary>A stored location as the forms and Settings pick from it.</summary>
+internal static class LocationDetails
+{
+    public static LocationDetail Of(Location location) => new(
+        location.Id, location.Name, location.IsActive, [.. location.Sublocations.OrderBy(s => s.Id).Select(s => s.Name)], location.Address, location.IsDefault);
+}
+
+/// <summary>A department as Settings lists and saves it, and a requisition picks from it (docs/adr/0026).</summary>
+public sealed record DepartmentDetail(int Id, string Name, bool IsActive);
+
+/// <summary>Settings → Stores.</summary>
+public sealed record StoresSettingsDetail(int NearExpiryDays, decimal TaxRate = StoresSettings.DefaultTaxRate);
+
+/// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>
+public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)
+    where TItem : class
+{
+    public bool IsEmpty => Added.Count == 0 && Updated.Count == 0 && Deleted.Count == 0;
+}

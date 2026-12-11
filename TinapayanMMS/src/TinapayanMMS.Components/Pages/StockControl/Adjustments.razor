@@ -1,0 +1,51 @@
+@page "/stock-control/adjustments"
+@page "/stock-control/adjustments/{Id:int}"
+@page "/stock-control/adjustments/new/{Number:int}"
+@inherits RecordViewBase<AdjustmentsState, StockAdjustmentForm>
+@inject CurrentUserState CurrentUser
+
+<PageTitle>@(State!.Form?.Number ?? "Adjustments") · TinapayanMMS</PageTitle>
+
+@* The Adjustments view (ADJ): the adjustments in a list by step (Drafts, To Approve, Done) beside a strip of tabs, one open in each. An adjustment changes stock once someone else approves it. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Adjustments" NewTooltip="New Adjustment" CanEdit="_canEdit">
+        <Toolbar>
+            <StockControlViews Showing="stock-control/adjustments" />
+        </Toolbar>
+    </FormsListCard>
+
+    <div class="record-details">
+        <RecordTabStrip TForm="StockAdjustmentForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Adjustments open" />
+
+        @if (State!.Form is { } form)
+        {
+            <StockAdjustmentFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No adjustment is open. Pick one in the list, or start a new one to put a lot's stock right.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Adjustment" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "stock-control/adjustments";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.StockControl);
+        base.OnInitialized();
+    }
+}

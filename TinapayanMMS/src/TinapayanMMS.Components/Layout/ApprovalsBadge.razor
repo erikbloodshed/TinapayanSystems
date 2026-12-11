@@ -1,0 +1,54 @@
+@implements IDisposable
+@inject ApprovalsState Approvals
+@inject NavigationManager Navigation
+
+@* The title bar's count of what waits for the signed-in user's approval (ApprovalsState): shown only while something does,
+   and a click opens the first screen with something to approve. *@
+@if (Approvals.Waiting.Total > 0)
+{
+    <button type="button" class="titlebar-button approvals-badge" data-title="@Tooltip" aria-label="@Tooltip" @onclick="Open">
+        <Icon Of="AppIcon.PurchaseOrders" />
+        <span class="approvals-count">@Approvals.Waiting.Total</span>
+    </button>
+}
+
+@code {
+    // What waits, in words: "2 purchase orders and 1 requisition wait for your approval".
+    private string Tooltip
+    {
+        get
+        {
+            var w = Approvals.Waiting;
+            var waiting = new[] { Count(w.PurchaseOrders, "purchase order"), Count(w.Requisitions, "requisition"), Count(w.Wastage, "wastage report"), Count(w.Adjustments, "adjustment") }
+                .OfType<string>().ToList();
+            var listed = waiting.Count > 1 ? $"{string.Join(", ", waiting[..^1])} and {waiting[^1]}" : waiting.Single();
+            return $"{listed} {(w.Total == 1 ? "waits" : "wait")} for your approval";
+        }
+    }
+
+    private static string? Count(int count, string what) => count switch
+    {
+        0 => null,
+        1 => $"1 {what}",
+        _ => $"{count} {what}s",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Approvals.PropertyChanged += OnChanged;
+        await Approvals.RefreshAsync();
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    // Where the first of what waits is: purchase orders, requisitions, wastage, then adjustments.
+    private void Open() => Navigation.NavigateTo(Approvals.Waiting switch
+    {
+        { PurchaseOrders: > 0 } => "purchase-orders",
+        { Requisitions: > 0 } => "requisitions",
+        { Wastage: > 0 } => "stock-control/wastage",
+        _ => "stock-control/adjustments",
+    });
+
+    public void Dispose() => Approvals.PropertyChanged -= OnChanged;
+}

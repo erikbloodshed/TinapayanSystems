@@ -1,0 +1,80 @@
+@page "/items"
+@page "/items/{Id:int}"
+@page "/items/new/{Number:int}"
+@inherits RecordViewBase<ItemsState, ItemForm>
+@inject CurrentUserState CurrentUser
+@inject IJSRuntime JS
+
+<PageTitle>@(State!.Form?.SelectedItem?.Name ?? "Items") · TinapayanMMS</PageTitle>
+
+@* The Items view (docs/adr/0021): the items, in a list by category, beside a strip of tabs, an item open in each, as Visual
+   Studio Code's editors are; under it, the form of the tab showing (ItemFormView), drawn afresh as another tab shows, each
+   keeping what's typed into it. An item picked in the list opens in the preview tab, which the next one picked replaces
+   while it holds nothing unsaved. Import from TinapayanRMS shows its panel in the tabs' place. TinapayanRMS's Raw
+   Materials view. *@
+<div class="record-screen">
+    <ItemsListCard List="State!.List" CanEdit="_canEdit" OnImport="() => _importing = true" />
+
+    <div class="record-details">
+        @if (_importing)
+        {
+            <RmsImport OnClose="CloseImport" Categories="State!.Choices.Categories" />
+        }
+        else
+        {
+            <RecordTabStrip TForm="ItemForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Items open" />
+
+            @if (State!.Form is { } form)
+            {
+                <ItemFormView @key="form" Form="form" CanEdit="_canEdit" />
+            }
+            else
+            {
+                <section class="card empty-record">
+                    <p>No item is open. Pick one in the list, or start a new one.</p>
+                    @if (_canEdit)
+                    {
+                        <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
+                    }
+                </section>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    private bool _importing;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "items";
+
+    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.Items);
+        base.OnInitialized();
+        var view = State!;
+
+        // Copy fills a form with a name to change: the cursor goes to Name. New names the item in the list instead.
+        view.List.Copied += FocusName;
+        AddSubscription(System.Reactive.Disposables.Disposable.Create(() => view.List.Copied -= FocusName));
+    }
+
+    private async Task CloseImport()
+    {
+        _importing = false;
+        await State!.LoadCommand.ExecuteAsync();
+    }
+
+    private void FocusName() => _ = FocusNameAsync();
+
+    private async Task FocusNameAsync()
+    {
+        await RedrawNowAsync();
+        await JS.InvokeVoidAsync("tinapayan.focus", "item-name");
+    }
+}

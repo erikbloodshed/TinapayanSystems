@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Setup's rules and its transaction (docs/adr/0031), as Presentation holds the screens': what this PC has and lacks,
+       what's asked and what's installed, finding and checking MMS Server, PostgreSQL's password, and the install's steps
+       with how each is put back. No console UI: TinapayanMMS.Setup is the terminal program, and Setup.Tests tests this.
+       It's compiled into a NativeAOT exe, so the trimming and AOT analyzers check it as it's built. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- LibraryImport's generated calls into Windows (services, Windows Installer, Restart Manager, the shell's links). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanMMS.Setup.Tests" />
+  </ItemGroup>
+</Project>

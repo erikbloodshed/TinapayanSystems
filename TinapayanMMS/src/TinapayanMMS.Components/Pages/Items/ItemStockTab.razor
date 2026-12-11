@@ -1,0 +1,45 @@
+@using TinapayanMMS.ApplicationCore.Rules
+
+@* An item's Stock tab (ItemFormView): its lots with stock, by place, earliest expiry first. A lot within the near-expiry days
+   (Settings → Stores) shows orange, and one past its date red (docs/adr/0023). *@
+<div class="tab-card">
+    <h2 class="section-header">Stock</h2>
+    @if (State.EditingId == 0)
+    {
+        <p class="caption">A new item has no stock yet.</p>
+    }
+    else
+    {
+        <p class="caption">On hand: <strong>@Quantity(State.ItemStock.Total) @State.StockUnit</strong>, in @State.ItemStock.Lots.Count lot@(State.ItemStock.Lots.Count == 1 ? "" : "s") at their places.</p>
+        <table class="sheet-table stock-table">
+            <thead>
+                <tr><th>Lot</th><th>Expiry</th><th>Received</th><th>Place</th><th class="col-number">Quantity</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var lot in State.ItemStock.Lots)
+                {
+                    <tr @key="(lot.LotId, lot.Place)" class="@ClassOf(lot.Expiry)">
+                        <td>@lot.LotNumber</td>
+                        <td>@(lot.ExpiryDate?.ToString(DateField.Format, System.Globalization.CultureInfo.CurrentCulture) ?? "—")@(lot.Expiry == ExpiryState.Expired ? " · expired" : null)</td>
+                        <td>@lot.ReceivedOn.ToString(DateField.Format, System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td>@lot.Place</td>
+                        <td class="col-number">@Quantity(lot.Quantity) @State.StockUnit</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    private static string? ClassOf(ExpiryState state) => state switch
+    {
+        ExpiryState.Near => "expiry-near",
+        ExpiryState.Expired => "expiry-expired",
+        _ => null,
+    };
+
+    internal static string Quantity(decimal value) => value.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture);
+}

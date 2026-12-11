@@ -1,0 +1,37 @@
+# Build results
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Test results
+TestResults/
+*.trx
+
+# NuGet
+*.nupkg
+.nuget/
+
+# Rider/ReSharper caches
+_ReSharper*/
+*.DotSettings.user
+
+# C# Dev Kit language-server caches
+*.lscache
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# APM dependencies (apm install puts Syncfusion's Blazor skills into .claude/skills, per PC)
+apm_modules/
+.claude/skills/syncfusion-blazor-*/
+.claude/settings.local.json
+
+# The MSI and the publish it is built from (scripts/Build-Installer.ps1)
+artifacts/

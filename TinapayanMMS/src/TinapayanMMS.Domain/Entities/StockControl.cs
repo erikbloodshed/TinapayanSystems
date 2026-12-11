@@ -1,0 +1,181 @@
+using TinapayanMMS.Domain.Enums;
+
+namespace TinapayanMMS.Domain.Entities;
+
+/// <summary>
+/// A wastage report (WR) or a stock adjustment (ADJ) (docs/adr/0024): a draft until submitted, which numbers it; approved
+/// by someone with Stock Control's Approve right who didn't raise it, which posts it, or declined with why. A posted one
+/// never changes.
+/// </summary>
+public sealed class StockAdjustment
+{
+    public const int RemarksMaxLength = 500;
+    public const int ReasonMaxLength = 300;
+
+    public int Id { get; set; }
+
+    public AdjustmentKind Kind { get; set; }
+
+    /// <summary>WR-YYYY-#### or ADJ-YYYY-####, given as it's first submitted.</summary>
+    public string? Number { get; set; }
+
+    public AdjustmentStatus Status { get; set; }
+
+    public DateOnly AdjustedOn { get; set; }
+
+    public string? Remarks { get; set; }
+
+    /// <summary>Why it was declined.</summary>
+    public string? Reason { get; set; }
+
+    public int CreatedByUserId { get; set; }
+
+    public int? PostedByUserId { get; set; }
+
+    public DateTime? PostedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public List<StockAdjustmentLine> Lines { get; set; } = [];
+}
+
+/// <summary>
+/// An adjustment's line: a lot of an item at a place (an adjustment's line can open a new lot, for stock found), what was
+/// there when it was typed (Before) and the change, in standard units: below 0 for wastage, either way for an adjustment.
+/// </summary>
+public sealed class StockAdjustmentLine
+{
+    public int Id { get; set; }
+
+    public int StockAdjustmentId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int ItemId { get; set; }
+
+    /// <summary>The lot; null for a new one, named by LotNumber and ExpiryDate, made as it's posted.</summary>
+    public int? LotId { get; set; }
+
+    public string LotNumber { get; set; } = string.Empty;
+
+    public DateOnly? ExpiryDate { get; set; }
+
+    public int LocationId { get; set; }
+
+    public string Sublocation { get; set; } = string.Empty;
+
+    public decimal Before { get; set; }
+
+    public decimal Change { get; set; }
+
+    /// <summary>Why it was wasted; on a wastage report's line only.</summary>
+    public WastageReason? WastageReason { get; set; }
+}
+
+/// <summary>
+/// A count sheet (CS), TinapayanHub's: lines added by item or by location while it's open; Start takes the snapshot of
+/// what's on hand; the counts are typed while issuing goes on; Complete (Stock Control's Approve) posts each line's count
+/// less its snapshot. Cancelled any time before.
+/// </summary>
+public sealed class CountSheet
+{
+    public const int RemarksMaxLength = 500;
+
+    public int Id { get; set; }
+
+    /// <summary>CS-YYYY-####, given as it's made.</summary>
+    public string Number { get; set; } = string.Empty;
+
+    public CountSheetStatus Status { get; set; }
+
+    public DateOnly CountedOn { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public int CreatedByUserId { get; set; }
+
+    public DateTime? StartedAt { get; set; }
+
+    public int? CompletedByUserId { get; set; }
+
+    public DateTime? CompletedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public List<CountSheetLine> Lines { get; set; } = [];
+}
+
+/// <summary>A count sheet's line: a lot of an item at a place, what was on hand at the snapshot, and what was counted.</summary>
+public sealed class CountSheetLine
+{
+    public int Id { get; set; }
+
+    public int CountSheetId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int LotId { get; set; }
+
+    public int LocationId { get; set; }
+
+    public string Sublocation { get; set; } = string.Empty;
+
+    /// <summary>On hand when the count started; null while it's open.</summary>
+    public decimal? Snapshot { get; set; }
+
+    /// <summary>What was counted; null until it's typed.</summary>
+    public decimal? Counted { get; set; }
+}
+
+/// <summary>A stock transfer (ST): lots moved from one place to another; a draft until posted, then never changed.</summary>
+public sealed class StockTransfer
+{
+    public const int RemarksMaxLength = 500;
+
+    public int Id { get; set; }
+
+    /// <summary>ST-YYYY-####, given as it's posted; null for a draft.</summary>
+    public string? Number { get; set; }
+
+    public ReceiptStatus Status { get; set; }
+
+    public DateOnly TransferredOn { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public int CreatedByUserId { get; set; }
+
+    public int? PostedByUserId { get; set; }
+
+    public DateTime? PostedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public List<StockTransferLine> Lines { get; set; } = [];
+}
+
+/// <summary>A transfer's line: how much of a lot, in standard units, from one place to another.</summary>
+public sealed class StockTransferLine
+{
+    public int Id { get; set; }
+
+    public int StockTransferId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int LotId { get; set; }
+
+    public int FromLocationId { get; set; }
+
+    public string FromSublocation { get; set; } = string.Empty;
+
+    public int ToLocationId { get; set; }
+
+    public string ToSublocation { get; set; } = string.Empty;
+
+    public decimal Quantity { get; set; }
+}

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The repositories, StockPoster, the numbering and the reads, on PostgreSQL, with concurrency tests (docs/adr/0014). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanMMS.Infrastructure\TinapayanMMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\TinapayanMMS.Tests.Common\TinapayanMMS.Tests.Common.csproj" />
+  </ItemGroup>
+</Project>

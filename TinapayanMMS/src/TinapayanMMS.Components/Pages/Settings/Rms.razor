@@ -1,0 +1,23 @@
+@inherits ScreenBase<RmsSettingsState>
+
+@* Settings → TinapayanRMS, an administrator's (docs/adr/0020): where its Recipe API is, and its key. MMS Server reads it
+   from there for Items → Import from TinapayanRMS. The key is kept on the server and never shown again. *@
+<section class="card fixed-card">
+    <h2 class="section-header">TinapayanRMS</h2>
+    <p class="caption">Where TinapayanRMS's Recipe API is, as MMS Server reaches it: http://, its PC's name or address, and :5290.</p>
+    <FormRow Label="Address" For="rms-address">
+        <TextField ID="rms-address" Value="@State!.Address" ValueChanged="v => State!.Address = v" Placeholder="http://office-pc:5290" />
+    </FormRow>
+    <FormRow Label="Key" For="rms-key">
+        <TextField ID="rms-key" Password="true" Value="@State!.NewKey" ValueChanged="v => State!.NewKey = v"
+                   Placeholder="@(State!.HasKey ? "Kept: type a new one to replace it" : "The Recipe API's key")" />
+    </FormRow>
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.TestCommand" Icon="AppIcon.Link" Label="Test" Tooltip="Asks the Recipe API whether it's there, with what's saved" />
+        <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+    </div>
+</section>
+
+@code {
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+}
