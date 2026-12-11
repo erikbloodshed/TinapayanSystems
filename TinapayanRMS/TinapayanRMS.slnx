@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/installer/">
     <Project Path="installer/TinapayanRMS.Setup.Core/TinapayanRMS.Setup.Core.csproj" />
+    <Project Path="installer/TinapayanRMS.Setup/TinapayanRMS.Setup.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanRMS.ApplicationCore/TinapayanRMS.ApplicationCore.csproj" />

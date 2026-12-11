@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using TinapayanRMS.ApplicationCore.Interfaces;
@@ -11,6 +12,13 @@ public static class CatalogEndpoints
 {
     public const int ApiVersion = 1;
 
+    /// <summary>
+    /// TinapayanRMS's version this build is, as Build-Installer stamps it (-p:Version=1.0.&lt;commits&gt;), without the commit
+    /// the build appends: 1.0.0 from source.
+    /// </summary>
+    public static string AppVersion { get; } =
+        (typeof(CatalogEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0").Split('+')[0];
+
     public static void Map(RouteGroupBuilder api)
     {
         // Reads something, so an answer means the database is there as well as this server: when it can't be read, this
@@ -18,7 +26,7 @@ public static class CatalogEndpoints
         api.MapGet("/status", async (ICostingDefaultsRepository costingDefaults, CancellationToken cancellationToken) =>
         {
             await costingDefaults.GetAsync(cancellationToken);
-            return new ApiStatus("TinapayanRMS", ApiVersion);
+            return new ApiStatus("TinapayanRMS", ApiVersion, AppVersion);
         });
 
         api.MapGet("/ingredients", async (IRawMaterialRepository materials, CancellationToken cancellationToken) =>

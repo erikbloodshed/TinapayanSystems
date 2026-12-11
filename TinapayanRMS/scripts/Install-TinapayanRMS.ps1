@@ -15,7 +15,7 @@
     web view's folder in %LocalAppData%\TinapayanRMS\Maui, which this never touches, nor the database: the app brings the
     database up to its version itself the next time it opens, after a backup (IDatabaseUpdater).
 
-    For every Windows user on the PC, in Program Files, build the MSI instead: scripts\Build-Installer.ps1.
+    For every Windows user on the PC, in Program Files, build the setup instead: scripts\Build-Installer.ps1.
 
     Building needs what building from source does: the .NET SDK in global.json, the maui-windows workload, and the
     SYNCFUSION_LICENSE_KEY user environment variable, which the build compiles into the app. The app reaches PostgreSQL

@@ -5,12 +5,12 @@
 
 .DESCRIPTION
     The first time a new version of TinapayanRMS opens, it backs the data up (a "Before update" backup) and then brings it
-    up to its version. An older version won't open data a newer one has updated, and the MSI won't install an older version
-    over a newer one. So to go back:
+    up to its version (setup does it as it installs, TinapayanRMS.Maui.exe --update-database). An older version won't
+    open data a newer one has updated, and setup won't install an older version over a newer one. So to go back:
 
       1. Close TinapayanRMS on every PC that uses this data.
       2. Run this, on the PC that holds the database, as the Windows user whose %APPDATA%\postgresql\pgpass.conf has the
-         app's role's password (the user the app runs as). With -Msi, run it in an administrator PowerShell.
+         app's role's password (the user the app runs as). With -Setup or -Msi, run it in an administrator PowerShell.
 
     It asks first, saying when the backup it puts back was taken. Then:
 
@@ -18,22 +18,30 @@
         is deleted: what was saved since the update is there, to copy back by hand if it's needed.
       - The newest Before update backup of the database in the backups folder (or -Backup) is restored as the app's
         database, all or nothing, as the app's own restore does. If it fails, the updated data gets its name back.
-      - With -Msi, the installed TinapayanRMS (the MSI's, found by its upgrade code) is uninstalled, and the older MSI
-        installed. Without it, it says how: uninstall TinapayanRMS from Settings > Apps, then open the older MSI; or, for a
-        copy installed with Install-TinapayanRMS.ps1, run that script from a checkout of the older commit.
+      - With -Setup, the installed TinapayanRMS is uninstalled (by setup's own copy, as Apps & features would, and any
+        MSI from before setup too), and the older setup run with nothing to ask, on the same database, with the Recipe
+        API where its service was. -Msi does the same with an older version's MSI, for a version from before setup
+        (docs/adr/0023). Without either, it says how: uninstall TinapayanRMS from Settings > Apps, then run the older
+        setup; or, for a copy installed with Install-TinapayanRMS.ps1, run that script from a checkout of the older
+        commit.
 
     The older version then opens the restored data as its own. Installing the newer version again later updates it again,
     after another Before update backup. Drop the database set aside once it's no longer needed (the last line says how).
 
+.PARAMETER Setup
+    The older version's setup (TinapayanRMS-Setup-<version>.exe), to install in place of the one installed. Needs an
+    administrator PowerShell.
+
 .PARAMETER Msi
-    The older version's MSI, to install in place of the one installed. Needs an administrator PowerShell.
+    The older version's MSI, for a version from before setup (docs/adr/0023), to install in place of the one installed.
+    Needs an administrator PowerShell.
 
 .PARAMETER Backup
     The backup to put back. Defaults to the newest Before update backup of the database in -BackupsFolder.
 
 .PARAMETER Database
-    The app's database. Defaults to the one the MSI's Database page set on this PC (HKLM\Software\TinapayanRMS,
-    DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
+    The app's database. Defaults to the one setup (or the MSI before it) installed on this PC (HKLM\Software\
+    TinapayanRMS, DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
 
 .PARAMETER User
     The PostgreSQL role to work as, the database's owner. Defaults to tinapayanrms, the app's.
@@ -48,10 +56,11 @@
     Goes ahead without asking first.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts\Undo-Update.ps1 -Msi D:\TinapayanRMS-1.0.512-x64.msi
+    powershell -ExecutionPolicy Bypass -File scripts\Undo-Update.ps1 -Setup D:\TinapayanRMS-Setup-1.0.720.exe
 #>
 [CmdletBinding()]
 param(
+    [string]$Setup,
     [string]$Msi,
     [string]$Backup,
     [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanrms' }),
@@ -65,8 +74,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The MSI's upgrade code (installer\Package.wxs): the app's for good, whatever its version.
+# The upgrade code of TinapayanRMS's MSI, which installed the versions before setup (docs/adr/0023).
 $upgradeCode = '{4E4A8926-1F88-40FF-A780-B8EC774B5CE3}'
+
+if ($Setup -and $Msi) {
+    throw 'Give -Setup or -Msi, not both: -Msi is for a version from before setup.'
+}
 
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
     throw 'A database or role name here is letters, digits and underscores.'
@@ -77,11 +90,12 @@ foreach ($tool in $psql, $pgRestore) {
     if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
 }
 
-if ($Msi) {
-    $Msi = (Resolve-Path -LiteralPath $Msi).Path
+if ($Setup -or $Msi) {
+    if ($Setup) { $Setup = (Resolve-Path -LiteralPath $Setup).Path }
+    if ($Msi) { $Msi = (Resolve-Path -LiteralPath $Msi).Path }
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw 'Installing an MSI needs an administrator: open PowerShell as an administrator and run this again.'
+        throw 'Installing the older version needs an administrator: open PowerShell as an administrator and run this again.'
     }
 }
 
@@ -166,7 +180,7 @@ $aside = '{0}_before_undo_{1}' -f $Database, (Get-Date -Format 'yyyyMMdd_HHmmss'
 Write-Host "This puts back TinapayanRMS's data as it was on $($takenAt.ToString('MMMM d, yyyy \a\t h:mm tt')), from:"
 Write-Host "  $Backup"
 Write-Host "Anything saved since then isn't in it. The data as it is now is kept aside, as the database $aside."
-if ($Msi) { Write-Host "Then TinapayanRMS is uninstalled, and $Msi installed." }
+if ($Setup -or $Msi) { Write-Host "Then TinapayanRMS is uninstalled, and $($Setup + $Msi) installed." }
 if (-not $Force) {
     $answer = Read-Host 'Go ahead? (y/n)'
     if ($answer -notmatch '^(y|yes)$') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -210,21 +224,39 @@ Write-Host "Restored. TinapayanRMS's data is as it was on $($takenAt.ToString('M
 # ---------------------------------------------------------------------------------------------------------------------
 # The app.
 
-# The Recipe API's feature isn't installed unless asked for, and an uninstall then an install doesn't carry it over as an
-# update does: asked for again where its service was. Its settings in ProgramData outlive both.
+# The Recipe API isn't installed unless asked for, and an uninstall then an install doesn't carry it over as an update
+# does: asked for again where its service was. Its settings in ProgramData outlive both, its key with them.
 $hasRecipeApi = [bool](Get-Service -Name 'TinapayanRMSRecipeApi' -ErrorAction SilentlyContinue)
-$recipeApiGone = 'The older version has no Recipe API service (it came with the MSI from 2026-11-28), so the shop's other apps can''t sync from this PC. To run that version''s Recipe API, from a checkout of the older commit run scripts\Install-RecipeApi.ps1 -ReadOnlyUser tinapayanrms_reader, then put the key from %ProgramData%\TinapayanRMS\RecipeApi\recipeapi.json in its recipeapi.json (RecipeApi:Key) and start it again, so the apps reading it keep their key.'
+$recipeApiGone = 'The older version has no Recipe API service (it came with the MSI from 2026-11-28), so the shop''s other apps can''t sync from this PC. To run that version''s Recipe API, from a checkout of the older commit run scripts\Install-RecipeApi.ps1 -ReadOnlyUser tinapayanrms_reader, then put the key from %ProgramData%\TinapayanRMS\RecipeApi\recipeapi.json in its recipeapi.json (RecipeApi:Key) and start it again, so the apps reading it keep their key.'
 
-if ($Msi) {
-    $features = if ($hasRecipeApi) { 'ADDLOCAL=ALL' } else { $null }
+if ($Setup -or $Msi) {
+    # Setup's install, uninstalled by setup's own copy (its entry in Apps & features), which takes the Recipe API's service with it.
+    $entry = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\TinapayanRMS' -ErrorAction SilentlyContinue
+    if ($entry -and $entry.PSObject.Properties['TinapayanRMSSetup']) {
+        Write-Host "Uninstalling TinapayanRMS $($entry.DisplayVersion)..."
+        $cached = ($entry.QuietUninstallString -split '"')[1]
+        $remove = Start-Process -FilePath $cached -ArgumentList '--uninstall', '--yes' -Wait -PassThru
+        if ($remove.ExitCode -ne 0) { throw "Uninstalling TinapayanRMS failed (setup's exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then run $($Setup + $Msi)." }
+    }
+    # An MSI installed on its own, as versions before setup were.
     $installer = New-Object -ComObject WindowsInstaller.Installer
     foreach ($product in @($installer.RelatedProducts($upgradeCode))) {
         Write-Host "Uninstalling TinapayanRMS ($product)..."
         $remove = Start-Process msiexec.exe -ArgumentList '/x', $product, '/passive', '/norestart' -Wait -PassThru
-        if ($remove.ExitCode -notin 0, 3010) { throw "Uninstalling TinapayanRMS failed (msiexec exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then open $Msi." }
+        if ($remove.ExitCode -notin 0, 3010) { throw "Uninstalling TinapayanRMS failed (msiexec exit code $($remove.ExitCode)). The data is restored: uninstall it from Settings > Apps, then run $($Setup + $Msi)." }
     }
+}
+if ($Setup) {
+    $given = @('--database', $Database, $(if ($hasRecipeApi) { '--recipe-api' } else { '--no-recipe-api' }), '--yes')
+    Write-Host "Installing $Setup..."
+    $install = Start-Process -FilePath $Setup -ArgumentList $given -Wait -PassThru
+    if ($install.ExitCode -notin 0, 3010) { throw "Installing $Setup failed (setup's exit code $($install.ExitCode)). The data is restored: run $Setup to install it." }
+    Write-Host 'Installed.'
+}
+elseif ($Msi) {
+    $features = if ($hasRecipeApi) { 'ADDLOCAL=ALL' } else { $null }
     Write-Host "Installing $Msi..."
-    $install = Start-Process msiexec.exe -ArgumentList (@('/i', "`"$Msi`"", $features, '/passive', '/norestart') | Where-Object { $_ }) -Wait -PassThru
+    $install = Start-Process msiexec.exe -ArgumentList (@('/i', "`"$Msi`"", "DATABASENAME=$Database", $features, '/passive', '/norestart') | Where-Object { $_ }) -Wait -PassThru
     if ($install.ExitCode -notin 0, 3010) { throw "Installing $Msi failed (msiexec exit code $($install.ExitCode)). The data is restored: open $Msi to install it." }
     Write-Host 'Installed.'
     if ($hasRecipeApi -and -not (Get-Service -Name 'TinapayanRMSRecipeApi' -ErrorAction SilentlyContinue)) {
@@ -234,13 +266,15 @@ if ($Msi) {
 else {
     Write-Host ''
     Write-Host 'Now install the older version, before anyone opens TinapayanRMS: the newer one would update the data again.'
+    $apiSwitch = if ($hasRecipeApi) { '--recipe-api' } else { '--no-recipe-api' }
+    Write-Host "  Uninstall TinapayanRMS from Settings > Apps, then run the older setup, in an administrator PowerShell, with"
+    Write-Host "  --database $Database $apiSwitch --yes."
     if ($hasRecipeApi) {
-        Write-Host '  An MSI install: uninstall TinapayanRMS from Settings > Apps, then, in an administrator PowerShell, install the'
-        Write-Host '  older MSI with its Recipe API: msiexec /i <the older msi> ADDLOCAL=ALL. Without ADDLOCAL=ALL the Recipe API is left out.'
+        Write-Host "  For a version from before setup, an MSI: msiexec /i <the older msi> DATABASENAME=$Database ADDLOCAL=ALL."
         Write-Host "  If the older version has no Recipe API service: $recipeApiGone"
     }
     else {
-        Write-Host '  An MSI install: uninstall TinapayanRMS from Settings > Apps, then open the older MSI.'
+        Write-Host "  For a version from before setup, an MSI: msiexec /i <the older msi> DATABASENAME=$Database."
     }
     Write-Host '  An install by Install-TinapayanRMS.ps1: run that script from a checkout of the older commit.'
 }

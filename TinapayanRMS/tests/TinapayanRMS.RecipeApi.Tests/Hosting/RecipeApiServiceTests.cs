@@ -54,6 +54,15 @@ public class RecipeApiServiceTests
         RecipeApiService.LogFolder(asService: false).Should().Be(Path.Combine(AppContext.BaseDirectory, "logs"));
         RecipeApiService.DataFolder.Should().Be(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanRMS", "RecipeApi"));
+        RecipeApiService.LogFolder(asService: true, @"C:\ProgramData\TinapayanRMS-Test\RecipeApi").Should().Be(@"C:\ProgramData\TinapayanRMS-Test\RecipeApi\logs");
+    }
+
+    [Test]
+    public void A_test_copys_service_is_told_its_own_data_folder_and_the_shops_is_told_none()
+    {
+        RecipeApiService.DataFolderFrom(["--data-folder", @"C:\ProgramData\TinapayanRMS-Test\RecipeApi"]).Should().Be(@"C:\ProgramData\TinapayanRMS-Test\RecipeApi");
+        RecipeApiService.DataFolderFrom([]).Should().Be(RecipeApiService.DataFolder);
+        RecipeApiService.DataFolderFrom(["--data-folder"]).Should().Be(RecipeApiService.DataFolder, "a switch with nothing after it names no folder");
     }
 
     /// <summary>The host as Program builds it for the service, with <paramref name="dataFolder"/> as its data folder.</summary>

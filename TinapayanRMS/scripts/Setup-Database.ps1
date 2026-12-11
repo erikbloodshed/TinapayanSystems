@@ -5,7 +5,9 @@
 
 .DESCRIPTION
     Run it on the PC that will hold TinapayanRMS's database, once PostgreSQL 19 is installed (EDB's installer), as the
-    Windows user who'll use the app. The MSI puts it in Program Files\TinapayanRMS\Scripts, so install the app first, its Database page given the database's name, and open it after this. It's safe to run again: what's there
+    Windows user who'll use the app. Setup (TinapayanRMS-Setup.exe) does steps 1 and 2 itself for the Windows user who
+    runs it, and puts this in Program Files\TinapayanRMS\Scripts: this is for another Windows user of the PC, for a
+    backup to restore onto a new PC, and for an install from before setup. It's safe to run again: what's there
     already is left as it is.
 
       1. As PostgreSQL's postgres superuser (from pgpass.conf, or psql asks for the password chosen when PostgreSQL was
@@ -21,13 +23,13 @@
          opens, and asks for a password to set.
 
     Every other Windows user of the PC who uses the app runs it too, for their own password file. For the Recipe API,
-    install the MSI with it (its features page, or msiexec /i <msi> ADDLOCAL=ALL), then run New-DatabaseReader.ps1 and Setup-RecipeApi.ps1.
+    run setup and add it (it sets the Recipe API up itself).
 
 .PARAMETER Backup
     A TinapayanRMS backup to restore as the app's database.
 
 .PARAMETER Database
-    The app's database. Defaults to the one the MSI's Database page set on this PC (HKLM\Software\TinapayanRMS,
+    The app's database. Defaults to the one setup (or the MSI before it) installed on this PC (HKLM\Software\TinapayanRMS,
     DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
 
 .PARAMETER Role
@@ -174,7 +176,7 @@ if ($Backup) {
 }
 
 Write-Host ''
-Write-Host "PostgreSQL is ready for TinapayanRMS's database $Database. Open the app (installing its MSI first if it isn't, its Database page given $Database)."
+Write-Host "PostgreSQL is ready for TinapayanRMS's database $Database. Open the app (running its setup first if it isn't installed, with the database $Database)."
 if (-not $Backup) {
     Write-Host 'It makes its database, empty, the first time it opens, and asks for a password to set.'
 }

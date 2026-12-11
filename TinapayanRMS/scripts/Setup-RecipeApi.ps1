@@ -4,9 +4,10 @@
     database as, and that role's password. Run it in an administrator PowerShell.
 
 .DESCRIPTION
-    The Recipe API comes with the app's MSI, as a Windows service its Recipe API feature installs, on the PC that holds the
-    database only: msiexec /i <msi> ADDLOCAL=ALL, once (ADR 0021). Each later MSI updates it with the app, keeping the
-    feature. This gives the service what it knows of this PC, once:
+    The Recipe API comes with the app's setup (TinapayanRMS-Setup.exe, docs/adr/0023), as a Windows service, on the PC that
+    holds the database only, and setup sets it up itself: its key, its reader role and that role's password. This is
+    for setting it up by hand, as an install from before setup needed, or again after New-DatabaseReader.ps1 has given
+    its reader role a new password. It gives the service what it knows of this PC:
 
     - %ProgramData%\TinapayanRMS\RecipeApi, which only the administrators, SYSTEM and the service (NT SERVICE\
       TinapayanRMSRecipeApi) can read; every user can open it to reach its logs folder, which they can read.
@@ -22,7 +23,7 @@
     It then stops that earlier per-user copy, if this user has one, so the port is free, restarts the service, and checks
     that the service itself is what listens on the port and that it answers with the key. Only then does it take the
     per-user copy away (its Startup shortcut, its firewall rule and its folder). If the service doesn't answer, it's
-    stopped and the per-user copy started again, so the PC keeps the Recipe API it had. The MSI opens the port to the local
+    stopped and the per-user copy started again, so the PC keeps the Recipe API it had. Setup opens the port to the local
     subnet, on private networks only.
 
 .PARAMETER ReadOnlyUser
@@ -108,7 +109,7 @@ if (-not $isAdmin) {
 
 $service = Get-CimInstance Win32_Service -Filter "Name = '$serviceName'"
 if (-not $service) {
-    throw "The Recipe API isn't installed on this PC. Install the app's MSI with it, in this administrator PowerShell: msiexec /i <the msi> ADDLOCAL=ALL. Then run this again."
+    throw "The Recipe API isn't installed on this PC. Run TinapayanRMS-Setup.exe and add the Recipe API (it sets it up itself), or for a version from before setup, msiexec /i <the msi> ADDLOCAL=ALL. Then run this again."
 }
 $installFolder = Split-Path -Parent ($service.PathName.Trim('"'))
 
@@ -132,7 +133,7 @@ if ($ReadOnlyUser) {
 # The role it signs in as: the reader, or else the app's own, as appsettings.json beside the service names it.
 $signsInAs = $readsAs
 if (-not $signsInAs) {
-    $connection = (Read-Json (Join-Path $installFolder 'appsettings.json') 'the database the Recipe API reads. Install the MSI again to put it back').ConnectionStrings.Default
+    $connection = (Read-Json (Join-Path $installFolder 'appsettings.json') 'the database the Recipe API reads. Run setup''s Repair to put it back').ConnectionStrings.Default
     if ($connection -match '(?i)(?:^|;)\s*(?:Username|User ID|UserId|User)\s*=\s*([^;]+)') {
         $signsInAs = $Matches[1].Trim()
     }

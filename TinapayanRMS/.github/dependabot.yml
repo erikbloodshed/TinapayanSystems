@@ -22,10 +22,6 @@ updates:
         patterns: ["Microsoft.Extensions.*", "Microsoft.AspNetCore.*"]
       testing:
         patterns: ["TUnit*", "Microsoft.Testing.*", "AwesomeAssertions", "bunit", "CsCheck", "Respawn", "BenchmarkDotNet*"]
-    ignore:
-      # Held at 5.0.2, the last WiX under the plain MS-RL licence (Directory.Packages.props, the user's choice, 2026-11-15).
-      - dependency-name: "WixToolset.*"
-        versions: [">= 6.0.0"]
 
   - package-ecosystem: dotnet-sdk
     directory: /

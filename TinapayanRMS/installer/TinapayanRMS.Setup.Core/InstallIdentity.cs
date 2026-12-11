@@ -9,24 +9,26 @@ namespace TinapayanRMS.Setup.Core;
 /// </summary>
 public sealed record InstallIdentity
 {
-    private InstallIdentity(string name, string displayName, string serviceName, int port, string database)
+    private InstallIdentity(string name, string displayName, string serviceName, int port, string database, string readerRole)
     {
         Name = name;
         DisplayName = displayName;
         ServiceName = serviceName;
         Port = port;
         Database = database;
+        ReaderRole = readerRole;
     }
 
     /// <summary>The shop's TinapayanRMS: Program Files\TinapayanRMS, the Recipe API's service TinapayanRMSRecipeApi on port 5290.</summary>
-    public static InstallIdentity Shop { get; } = new("TinapayanRMS", "TinapayanRMS", "TinapayanRMSRecipeApi", 5290, "tinapayanrms");
+    public static InstallIdentity Shop { get; } = new("TinapayanRMS", "TinapayanRMS", "TinapayanRMSRecipeApi", 5290, "tinapayanrms", "tinapayanrms_reader");
 
     /// <summary>The port a test copy's Recipe API listens on: 5290 is the shop's.</summary>
     public const int TestPort = 5297;
 
     /// <summary>
     /// A test copy, named <paramref name="name"/> (letters and digits): Program Files\TinapayanRMS-Test, the Recipe API's
-    /// service TinapayanRMSRecipeApiTest on port 5297, the database tinapayanrms_setuptest.
+    /// service TinapayanRMSRecipeApiTest on port 5297, reading as tinapayanrms_reader_test, the database
+    /// tinapayanrms_setuptest.
     /// </summary>
     public static InstallIdentity ForTest(string name)
     {
@@ -36,7 +38,7 @@ public sealed record InstallIdentity
         }
 
         return new InstallIdentity($"TinapayanRMS-{name}", $"TinapayanRMS ({name})", $"TinapayanRMSRecipeApi{name}", TestPort,
-            $"tinapayanrms_setup{name.ToLowerInvariant()}");
+            $"tinapayanrms_setup{name.ToLowerInvariant()}", $"tinapayanrms_reader_{name.ToLowerInvariant()}");
     }
 
     /// <summary>The folder and key name: TinapayanRMS, or TinapayanRMS-Test.</summary>
@@ -53,6 +55,12 @@ public sealed record InstallIdentity
 
     /// <summary>The database a first install gives the app, unless another is chosen (src/TinapayanRMS.Maui/appsettings.json's).</summary>
     public string Database { get; }
+
+    /// <summary>
+    /// The role the Recipe API reads the database as (New-DatabaseReader.ps1's, docs/adr/0021): setup gives it a new
+    /// password as it sets the Recipe API up, so a test copy has one of its own, and the shop's Recipe API keeps signing in.
+    /// </summary>
+    public string ReaderRole { get; }
 
     public bool IsShop => Name == Shop.Name;
 

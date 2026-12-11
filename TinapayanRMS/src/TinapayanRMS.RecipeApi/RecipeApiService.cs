@@ -27,9 +27,26 @@ public static class RecipeApiService
     public static string DataFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanRMS", "RecipeApi");
 
-    /// <summary>Where the API logs: in <see cref="DataFolder"/> as the service, and beside it otherwise.</summary>
-    public static string LogFolder(bool asService) =>
-        Path.Combine(asService ? DataFolder : AppContext.BaseDirectory, "logs");
+    /// <summary>The switch that gives a test copy's service a data folder of its own (setup's --test-instance).</summary>
+    public const string DataFolderSwitch = "--data-folder";
+
+    /// <summary>The data folder the command line names (<see cref="DataFolderSwitch"/>), or else <see cref="DataFolder"/>, the shop's.</summary>
+    public static string DataFolderFrom(IReadOnlyList<string> args)
+    {
+        for (var i = 0; i + 1 < args.Count; i++)
+        {
+            if (string.Equals(args[i], DataFolderSwitch, StringComparison.OrdinalIgnoreCase))
+            {
+                return args[i + 1];
+            }
+        }
+
+        return DataFolder;
+    }
+
+    /// <summary>Where the API logs: in its data folder (<see cref="DataFolder"/> by default) as the service, and beside it otherwise.</summary>
+    public static string LogFolder(bool asService, string? dataFolder = null) =>
+        Path.Combine(asService ? dataFolder ?? DataFolder : AppContext.BaseDirectory, "logs");
 
     /// <summary>
     /// Runs the host as the service when Windows started it as one (UseWindowsService does nothing otherwise), with the

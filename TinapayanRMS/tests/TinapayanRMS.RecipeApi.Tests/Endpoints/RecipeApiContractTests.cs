@@ -26,7 +26,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
 {
     private static readonly (string Route, string[] Fields)[] Contract =
     [
-        ("/api/v1/status", ["app", "apiVersion"]),
+        ("/api/v1/status", ["app", "apiVersion", "version"]),
         ("/api/v1/ingredients",
         [
             "[].id", "[].name", "[].categoryId", "[].category", "[].source", "[].weightLossPercent", "[].linkedToId",

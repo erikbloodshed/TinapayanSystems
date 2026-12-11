@@ -53,7 +53,7 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         var status = await GetAsync<ApiStatus>(host, "/api/v1/status");
 
-        status.Should().Be(new ApiStatus("TinapayanRMS", 1));
+        status.Should().Be(new ApiStatus("TinapayanRMS", 1, "1.0.0"), "a build from source is 1.0.0; Build-Installer stamps the setup's version");
     }
 
     [Test]

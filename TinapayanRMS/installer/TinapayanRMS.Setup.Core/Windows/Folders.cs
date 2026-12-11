@@ -18,11 +18,15 @@ public static class Folders
 
     /// <summary>
     /// The folder made if it isn't there and kept for Administrators and SYSTEM; <paramref name="usersMayRun"/> lets
-    /// everyone read and run what's in it (setup's copy of itself, run from Apps &amp; features); <paramref name="service"/>
-    /// lets a service's account change what's in it. <paramref name="also"/> keeps someone else in with full control: the
-    /// tests' own user, as they run without an administrator's rights; setup, run as one, gives none.
+    /// everyone read and run what's in it (setup's copy of itself, run from Apps &amp; features), and
+    /// <paramref name="usersMayOpen"/> only see what's in the folder itself (the Recipe API's, to find its log);
+    /// <paramref name="service"/> lets a service's account change what's in it, or only read it with
+    /// <paramref name="serviceReadsOnly"/> (the Recipe API's settings and key). <paramref name="also"/> keeps someone else
+    /// in with full control: the tests' own user, as they run without an administrator's rights; setup, run as one, gives
+    /// none.
     /// </summary>
-    public static void Protect(string path, bool usersMayRun = false, string? service = null, SecurityIdentifier? also = null)
+    public static void Protect(string path, bool usersMayRun = false, string? service = null, SecurityIdentifier? also = null,
+        bool serviceReadsOnly = false, bool usersMayOpen = false)
     {
         var folder = Directory.CreateDirectory(path);
         var security = new DirectorySecurity();
@@ -33,10 +37,14 @@ public static class Folders
         {
             security.AddAccessRule(Rule(Users, FileSystemRights.ReadAndExecute));
         }
+        else if (usersMayOpen)
+        {
+            security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow));
+        }
 
         if (service is not null)
         {
-            security.AddAccessRule(Rule(new NTAccount("NT SERVICE", service), FileSystemRights.Modify));
+            security.AddAccessRule(Rule(new NTAccount("NT SERVICE", service), serviceReadsOnly ? FileSystemRights.ReadAndExecute : FileSystemRights.Modify));
         }
 
         if (also is not null)

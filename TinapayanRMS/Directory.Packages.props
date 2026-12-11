@@ -64,16 +64,10 @@
     <!-- Refuses the APIs listed in BannedSymbols.txt (Directory.Build.props, docs/adr/0004 and 0010). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
-  <ItemGroup Label="Installer">
-    <!-- The MSI's WiX extensions (installer/TinapayanRMS.Installer.wixproj), at the WiX SDK's version in global.json
-         (msbuild-sdks): move them together. Held at 5.0.2, the last WiX under the plain MS-RL licence: from 6.0 its
-         binaries come under the Open Source Maintenance Fee EULA, a monthly fee for a user whose revenue is US$10,000 a
-         year or more (the user's choice, 2026-11-15). -->
-    <PackageVersion Include="WixToolset.Firewall.wixext" Version="5.0.2" />
-    <PackageVersion Include="WixToolset.Heat" Version="5.0.2" />
-    <PackageVersion Include="WixToolset.Netfx.wixext" Version="5.0.2" />
-    <PackageVersion Include="WixToolset.UI.wixext" Version="5.0.2" />
-    <PackageVersion Include="WixToolset.Util.wixext" Version="5.0.2" />
+  <ItemGroup Label="Setup">
+    <!-- The terminal setup's prompts and progress (installer/TinapayanRMS.Setup, docs/adr/0023): it declares itself
+         trimmable and NativeAOT-ready, as setup's exe is compiled ahead of time. -->
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

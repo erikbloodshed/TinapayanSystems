@@ -9,20 +9,21 @@
     nothing is lost by updating or reinstalling; this is the one way that deletes it. After it lists what it would delete
     and you type the database's name to agree (or -Force), it:
 
-    - uninstalls TinapayanRMS (the MSI's, found by its upgrade code), the Recipe API's service with it. This script is
-      one of the files it removes from Program Files\TinapayanRMS\Scripts: PowerShell has read it already, so it carries
-      on;
+    - uninstalls TinapayanRMS, the Recipe API's service with it: by setup's own copy, as Apps & features would, or for an
+      install from before setup, the MSI's, found by its upgrade code. This script is one of the files it removes from
+      Program Files\TinapayanRMS\Scripts: PowerShell has read it already, so it carries on;
     - drops the database, and the copies a restore, a backup's weekly proof, Undo-Update.ps1 or setup can leave beside
       it (<name>_restoring, <name>_replaced, <name>_proving, <name>_before_undo_<date>_<time>,
       <name>_setup_<date>_<time>), after closing it as a restore does;
     - deletes that database's backups from %ProgramData%\TinapayanRMS\Backups (<name>_<date>_<time>_<kind>.backup, and a
       .partial one): another database's, such as a developer's on the same PC, stay;
-    - deletes the Recipe API's settings, key and log (%ProgramData%\TinapayanRMS\RecipeApi), and HKLM\Software\TinapayanRMS
-      if the uninstall left it;
+    - deletes the Recipe API's settings, key and log (%ProgramData%\TinapayanRMS\RecipeApi), setup's logs
+      (%ProgramData%\TinapayanRMS\Setup), and HKLM\Software\TinapayanRMS if the uninstall left it;
     - deletes each Windows user's %LocalAppData%\TinapayanRMS\Maui (the lists' view state, the log, the web view's folder).
 
     It leaves PostgreSQL's roles (tinapayanrms, tinapayanrms_reader) and each user's pgpass.conf, which another database
-    of the app can use, and the copies of backups in an Also Copy To folder, which can be anywhere.
+    of the app can use, the postgres password setup keeps for this PC's administrators (%ProgramData%\TinapayanRMS\
+    Postgres), which stays with PostgreSQL, and the copies of backups in an Also Copy To folder, which can be anywhere.
 
 .PARAMETER Database
     The database to delete, named in full: there's no default, so a database isn't deleted by leaving a name out. Without
@@ -47,8 +48,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The MSI's upgrade code (installer\Package.wxs): the app's for good, whatever its version.
+# The upgrade code of TinapayanRMS's MSI, which installed the versions before setup (docs/adr/0023).
 $upgradeCode = '{4E4A8926-1F88-40FF-A780-B8EC774B5CE3}'
+$setupEntryKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\TinapayanRMS'
+$setupData = Join-Path $env:ProgramData 'TinapayanRMS\Setup'
 $registryKey = 'HKLM:\Software\TinapayanRMS'
 $recipeApiData = Join-Path $env:ProgramData 'TinapayanRMS\RecipeApi'
 
@@ -119,6 +122,9 @@ function Close-Database([string]$Name) {
 
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $products = @($installer.RelatedProducts($upgradeCode))
+# Setup's install: its entry in Apps & features, which setup marks as its own.
+$setupEntry = Get-ItemProperty -LiteralPath $setupEntryKey -ErrorAction SilentlyContinue
+if (-not ($setupEntry -and $setupEntry.PSObject.Properties['TinapayanRMSSetup'])) { $setupEntry = $null }
 
 $databases = @(Invoke-Sql ("SELECT datname FROM pg_database WHERE datname = '$Database' OR datname ~ '^$Database" +
     "(_restoring|_replaced|_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
@@ -135,10 +141,12 @@ $profiles = @(Get-CimInstance Win32_UserProfile | Where-Object { -not $_.Special
 $viewStates = @($profiles | ForEach-Object { Join-Path $_ 'AppData\Local\TinapayanRMS\Maui' } | Where-Object { Test-Path -LiteralPath $_ })
 
 Write-Host 'This deletes, for good:'
-if ($products) { Write-Host "  TinapayanRMS, installed ($($products.Count) product), and its Recipe API service if it has one" }
+if ($setupEntry) { Write-Host "  TinapayanRMS $($setupEntry.DisplayVersion), installed by setup, and its Recipe API service if it has one" }
+if ($products) { Write-Host "  TinapayanRMS, installed by its MSI ($($products.Count) product), and its Recipe API service if it has one" }
 if ($databases) { $databases | ForEach-Object { Write-Host "  the database $_" } } else { Write-Host "  (no database named $Database, or beside it, on $Server)" }
 Write-Host "  $($backups.Count) backup(s) of $Database in $BackupsFolder"
 if (Test-Path -LiteralPath $recipeApiData) { Write-Host "  the Recipe API's key, settings and log, $recipeApiData" }
+if (Test-Path -LiteralPath $setupData) { Write-Host "  setup's logs, $setupData" }
 $viewStates | ForEach-Object { Write-Host "  $_" }
 Write-Host 'Not PostgreSQL''s roles, nor each user''s pgpass.conf, nor copies in an Also Copy To folder.'
 
@@ -152,6 +160,15 @@ if (-not $Force) {
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The app first, so nothing on this PC opens the database while it goes.
+
+if ($setupEntry) {
+    Write-Host "Uninstalling TinapayanRMS $($setupEntry.DisplayVersion)..."
+    $cached = ($setupEntry.QuietUninstallString -split '"')[1]
+    $remove = Start-Process -FilePath $cached -ArgumentList '--uninstall', '--yes' -Wait -PassThru
+    if ($remove.ExitCode -ne 0) {
+        throw "Uninstalling TinapayanRMS failed (setup's exit code $($remove.ExitCode)), so nothing else was deleted. Close the app, then run this again."
+    }
+}
 
 foreach ($product in $products) {
     Write-Host "Uninstalling TinapayanRMS ($product)..."
@@ -177,12 +194,24 @@ if (Test-Path -LiteralPath $recipeApiData) {
     Remove-Item -LiteralPath $recipeApiData -Recurse -Force
     Write-Host "Deleted $recipeApiData."
 }
+if (Test-Path -LiteralPath $setupData) {
+    Remove-Item -LiteralPath $setupData -Recurse -Force
+    Write-Host "Deleted $setupData."
+}
 $shared = Join-Path $env:ProgramData 'TinapayanRMS'
 if ((Test-Path -LiteralPath $shared) -and -not (Get-ChildItem -LiteralPath $shared -Force)) {
     Remove-Item -LiteralPath $shared -Force
 }
+# The postgres password setup keeps (%ProgramData%\TinapayanRMS\Postgres) stays with PostgreSQL, and so does the value
+# that says it's kept: the next setup on this PC asks for it no more than this one did.
 if (Test-Path -LiteralPath $registryKey) {
-    Remove-Item -LiteralPath $registryKey -Recurse -Force
+    if ((Get-ItemProperty -LiteralPath $registryKey).PSObject.Properties['PostgresPasswordKept']) {
+        Get-Item -LiteralPath $registryKey | Select-Object -ExpandProperty Property | Where-Object { $_ -ne 'PostgresPasswordKept' } |
+            ForEach-Object { Remove-ItemProperty -LiteralPath $registryKey -Name $_ }
+    }
+    else {
+        Remove-Item -LiteralPath $registryKey -Recurse -Force
+    }
 }
 
 foreach ($folder in $viewStates) {

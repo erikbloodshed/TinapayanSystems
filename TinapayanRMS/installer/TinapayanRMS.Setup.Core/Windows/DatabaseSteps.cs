@@ -14,6 +14,31 @@ public static class Psql
 {
     private static readonly TimeSpan EveryoneOutWithin = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// SQL holding a secret (a role's new password) run from a file in setup's rollback folder, which only administrators
+    /// can open, so the secret is never on a command line for another program to see; the file deleted after.
+    /// </summary>
+    public static async Task RunSecretAsync(TransactionContext context, PostgresTarget target, string sql, CancellationToken ct)
+    {
+        var file = context.NewCopyPath("secret.sql");
+        await File.WriteAllTextAsync(file, sql, new System.Text.UTF8Encoding(false), ct).ConfigureAwait(false);
+        try
+        {
+            var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, "psql.exe"),
+                ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", "postgres", "--no-password",
+                    "--no-psqlrc", "-v", "ON_ERROR_STOP=1", "-q", "-f", file],
+                new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
+            if (result.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");
+            }
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     public static async Task<string> RunAsync(TransactionContext context, PostgresTarget target, string sql, CancellationToken ct)
     {
         var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, "psql.exe"),
@@ -78,7 +103,7 @@ public static class Psql
 /// <summary>
 /// The shop's database copied aside before the new app's --update-database updates it (docs/adr/0023): CREATE DATABASE …
 /// TEMPLATE, everyone out of it first. Undone by dropping the updated one and renaming the copy back; dropped once the
-/// install is kept. Where there's no database yet, nothing.
+/// install is kept. Where there's no database yet, nothing to copy: undone by dropping the one the update makes.
 /// </summary>
 public sealed class CopyDatabaseStep(PostgresTarget target, string database, string title) : ITransactionStep
 {
@@ -92,7 +117,7 @@ public sealed class CopyDatabaseStep(PostgresTarget target, string database, str
         copy = null;
         if (!await Psql.DatabaseExistsAsync(context, target, database, ct).ConfigureAwait(false))
         {
-            return StepChanges.None;
+            return StepChanges.UndoneBy(new DropDatabaseUndo(target, database, Existed: false));
         }
 
         copy = CopyName(database, DateTime.Now);
@@ -149,6 +174,20 @@ public sealed record RestoreDatabaseCopyUndo(PostgresTarget Target, string Datab
         if (await Psql.DatabaseExistsAsync(context, Target, Database, ct).ConfigureAwait(false))
         {
             await Psql.RunAsync(context, Target, $"ALTER DATABASE \"{Psql.Name(Database)}\" WITH ALLOW_CONNECTIONS true", ct).ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>A database setup made (or the update made for it), dropped again, everyone in it put out; one there before, left as it is.</summary>
+public sealed record DropDatabaseUndo(PostgresTarget Target, string Database, bool Existed) : UndoAction
+{
+    public override string Describe() => Existed ? $"Left the database {Database} as it was" : $"Dropped the database {Database}";
+
+    public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
+    {
+        if (!Existed)
+        {
+            await Psql.RunAsync(context, Target, $"DROP DATABASE IF EXISTS \"{Psql.Name(Database)}\" WITH (FORCE)", ct).ConfigureAwait(false);
         }
     }
 }

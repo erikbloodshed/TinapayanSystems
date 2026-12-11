@@ -15,7 +15,8 @@ public class LayerTests
     /// The projects each project under src and installer may reference (TinapayanRMS. left off). A project not here fails:
     /// a new project is a new place in the layers, decided in an ADR first. Components is the composition root
     /// (ServiceRegistration), the one place above Infrastructure that sees it, with Maui, the app, above that. The setup is
-    /// apart from all of them (docs/adr/0023): its rules and transaction, Setup.Core, reach the app only by running it.
+    /// apart from all of them (docs/adr/0023): its rules and transaction, Setup.Core, reach the app only by running it, and
+    /// its terminal program, Setup, reaches them alone.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -30,6 +31,7 @@ public class LayerTests
         ["Mcp"] = ["Infrastructure", "Pricing"],
         ["RecipeApi"] = ["Infrastructure", "Pricing"],
         ["Setup.Core"] = [],
+        ["Setup"] = ["Setup.Core"],
     };
 
     /// <summary>The folders whose projects are in the layers: the app's and the servers', and the setup's.</summary>

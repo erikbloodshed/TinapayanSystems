@@ -6,8 +6,9 @@ namespace TinapayanRMS.RecipeApi.Contracts;
 // the name it had when these were written: the app calls them sub-recipes since 2026-12-05, but the fields stay. The one
 // removal: IngredientInfo's allergens and tolerancePercent went on 2026-12-06, with the fields themselves, at the owner's word.
 
-/// <summary>What /status answers: that this is the Recipe API, and which version of it.</summary>
-public sealed record ApiStatus(string App, int ApiVersion);
+/// <summary>What /status answers: that this is the Recipe API, which version of it, and which TinapayanRMS it came with.</summary>
+/// <param name="Version">TinapayanRMS's version, 1.0.&lt;commits&gt;, as setup installed it (added 2026-12-11): setup checks it before it keeps an install.</param>
+public sealed record ApiStatus(string App, int ApiVersion, string Version);
 
 /// <summary>A refusal: the request's problem, in a sentence to show the user.</summary>
 public sealed record ApiError(string Error);

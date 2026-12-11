@@ -11,8 +11,8 @@
     It's the way back in, so it's as safe as that Windows account: whoever can sign in to Windows as that user can run it.
 
 .PARAMETER Database
-    The database to clear it in. Defaults to the app's: the one the MSI's Database page set on this PC (HKLM\Software\
-    TinapayanRMS, DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
+    The database to clear it in. Defaults to the app's: the one setup (or the MSI before it) installed on this PC
+    (HKLM\Software\TinapayanRMS, DatabaseName), or else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
 
 .PARAMETER User
     The PostgreSQL role to connect as. Defaults to tinapayanrms, the app's.

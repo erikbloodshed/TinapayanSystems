@@ -92,6 +92,31 @@ public class DatabaseCopyTests : IDisposable
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_first_installs_database_made_by_the_update_goes_again_if_the_install_fails(bool cut)
+    {
+        await DropAllAsync();
+        IReadOnlyList<ITransactionStep> firstInstall =
+        [
+            new CopyDatabaseStep(Target, Database, "Copying the shop's data aside"),
+            new SqlStep("postgres", $"CREATE DATABASE \"{Database}\" TEMPLATE template0 ENCODING 'UTF8'"),
+        ];
+        var faults = cut ? new FaultPlan().CrashAt("step 1 ran") : new FaultPlan().FailAt("step 1 ran");
+
+        try
+        {
+            (await Runner(faults).RunAsync(firstInstall, "tests", null, Cancellation)).Result.Should().Be(TransactionResult.RolledBack);
+        }
+        catch (SimulatedCrashException)
+        {
+            await Runner().RecoverAsync(null);
+        }
+
+        (await Sql("postgres", $"SELECT count(*) FROM pg_database WHERE datname LIKE '{Database}%'")).Should().Be("0");
+    }
+
+    [Test]
     public void The_copys_name_is_kept_whole_by_PostgreSQL_however_long_the_databases_is()
     {
         var at = new DateTime(2026, 12, 11, 14, 30, 5);

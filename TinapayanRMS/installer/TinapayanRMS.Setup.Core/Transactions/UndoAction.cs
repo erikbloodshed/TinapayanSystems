@@ -24,6 +24,9 @@ namespace TinapayanRMS.Setup.Core.Transactions;
 [JsonDerivedType(typeof(RemoveFirewallRuleUndo), "remove-firewall-rule")]
 [JsonDerivedType(typeof(AddFirewallRuleUndo), "add-firewall-rule")]
 [JsonDerivedType(typeof(ReinstallMsiUndo), "reinstall-msi")]
+[JsonDerivedType(typeof(RestoreRoleUndo), "restore-role")]
+[JsonDerivedType(typeof(DropDatabaseUndo), "drop-database")]
+[JsonDerivedType(typeof(PutBackCachedSetupUndo), "put-back-cached-setup")]
 public abstract record UndoAction
 {
     /// <summary>What it puts back, in words, for the screen and the log.</summary>
@@ -39,6 +42,8 @@ public abstract record UndoAction
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(DeleteFolderCommit), "delete-folder")]
 [JsonDerivedType(typeof(DropDatabaseCommit), "drop-database")]
+[JsonDerivedType(typeof(DeleteOtherCachedSetupsCommit), "delete-other-cached-setups")]
+[JsonDerivedType(typeof(RemoveCachedSetupCommit), "remove-cached-setup")]
 public abstract record CommitAction
 {
     public abstract string Describe();
