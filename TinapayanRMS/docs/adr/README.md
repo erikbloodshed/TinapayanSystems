@@ -13,7 +13,7 @@ is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssemblies
 | [0003](0003-mutable-observable-screen-state.md) | Mutable, observable screen state | Accepted; narrowed by 0009; its rejection of signals restated by 0012 |
 | [0004](0004-quality-gates.md) | Quality gates the build enforces | Accepted, its text edited after (0009); partly superseded by 0010 |
 | [0005](0005-change-control-and-dependencies.md) | Change control and dependencies | Accepted, amended 2026-11-21; superseded by 0011 |
-| [0006](0006-testing-strategy.md) | Testing strategy | Accepted; narrowed by 0009 and 0011 (0011's withdrawn by 0013), extended by 0012 and 0020 |
+| [0006](0006-testing-strategy.md) | Testing strategy | Accepted; narrowed by 0009 and 0011 (0011's withdrawn by 0013), extended by 0012 and 0020, amended 2026-12-11 (setup's fakes, 0023) |
 | [0007](0007-a-load-repoints-a-draft.md) | A load re-points a draft; it doesn't merge saves made elsewhere | Accepted |
 | [0008](0008-benchmarks-and-performance-budgets.md) | Benchmarks, startup timing and performance budgets | Accepted |
 | [0009](0009-close-the-migration.md) | The migration closes: what it dropped, and what stays open | Accepted |
@@ -28,8 +28,9 @@ is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssemblies
 | [0018](0018-syncfusion-blazor.md) | Syncfusion's Blazor components | Accepted 2026-11-07; recorded after the fact |
 | [0019](0019-recipe-api-plain-http.md) | The Recipe API on plain HTTP over the shop's own network | Accepted 2026-11-22; recorded after the fact |
 | [0020](0020-page-scripts-tested-in-headless-edge.md) | The page scripts are tested in headless Edge | Accepted |
-| [0021](0021-recipe-api-windows-service-in-the-msi.md) | The Recipe API as a Windows service in the app's MSI | Accepted |
+| [0021](0021-recipe-api-windows-service-in-the-msi.md) | The Recipe API as a Windows service in the app's MSI | Accepted; superseded where it says the MSI by 0023 |
 | [0022](0022-coderabbit-reviews-pull-requests-on-demand.md) | CodeRabbit reviews pull requests opened on demand | Accepted |
+| [0023](0023-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-11 |
 
 Records 0014 to 0019 are decisions taken before the records began (ADR 0001), or, for 0019, kept only in PLAN.md,
 written from the build plan's log, PLAN.md and the commits, with the owner's own reasons where those left them unsaid

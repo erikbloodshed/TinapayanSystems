@@ -56,6 +56,24 @@ public static class ServiceRegistration
     public static IConfigurationBuilder AddDatabaseChoice(this IConfigurationBuilder configuration, string choiceFile) =>
         InstallationSettings.AddDatabaseChoice(configuration, choiceFile);
 
+    /// <summary>
+    /// Whether the app was started to bring the installed database up to this version, with no window: setup's
+    /// --update-database (DatabaseUpdateCommand, docs/adr/0023). Here because the app reaches Infrastructure only through
+    /// this project.
+    /// </summary>
+    public static bool IsDatabaseUpdate(IEnumerable<string> args) => DatabaseUpdateCommand.IsAsked(args);
+
+    /// <summary>
+    /// --update-database on <paramref name="configuration"/>'s database, its Before update backup in the shop's backups
+    /// folder: what it did said on <paramref name="output"/>, a refusal or a failure on <paramref name="error"/>, and its
+    /// exit code returned.
+    /// </summary>
+    public static Task<int> UpdateDatabaseAsync(IConfiguration configuration, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
+        DatabaseUpdateCommand.RunAsync(configuration, DatabaseBackups.DefaultFolder, output, error, cancellationToken);
+
+    /// <summary>The exit code of a --update-database that stopped before it could say anything else (<see cref="UpdateDatabaseAsync"/>'s Failed).</summary>
+    public const int DatabaseUpdateFailed = DatabaseUpdateCommand.Failed;
+
     /// <param name="viewStateFile">
     /// The file the screens' conveniences are kept in for the Windows user (the lists' open folders, the Vim keys, the
     /// reports' columns, the backups' second folder).
@@ -65,18 +83,11 @@ public static class ServiceRegistration
         services.AddTinapayanRMSDatabase(configuration);
         services.AddSingleton<IProductCloner, ProductCloner>();
         services.AddSingleton<ICostRecalculator, CostRecalculator>();
-        // Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for. The
-        // backups' own folder is kept for the Windows user using the app (DatabaseBackups.DefaultFolder, BackupFolder), and
-        // each backup the app takes is recorded in this user's view state, which the weekly proof only restores from
-        // (TakenBackups).
-        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
-            provider.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>(),
-            DatabaseBackups.DefaultFolder,
-            configuration["Backups:ToolsFolder"],
-            takenRecord: provider.GetRequiredService<IViewStateStore>()));
         // The database made ready for this version as the app opens, once, before the sign-in panel reads it: a backup and
-        // the updates it lacks (here, not in DatabaseHost: the Recipe API and the MCP server never change the database).
-        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        // the updates it lacks. The backups' own folder is kept for the Windows user using the app
+        // (DatabaseBackups.DefaultFolder, BackupFolder), and each backup the app takes is recorded in this user's view
+        // state, which the weekly proof only restores from (TakenBackups).
+        services.AddDatabaseUpdates(configuration, DatabaseBackups.DefaultFolder, provider => provider.GetRequiredService<IViewStateStore>());
         // Which database this Windows user opened (Settings → Databases), kept in the file MauiProgram named; the installed
         // one, the Recipe API's, as the connection string had it before the choice. A host that keeps no choice (the tests,
         // the benchmarks) has no file, and the open database counts as the installed one.

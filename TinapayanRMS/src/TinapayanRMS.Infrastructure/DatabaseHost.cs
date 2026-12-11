@@ -71,4 +71,23 @@ public static class DatabaseHost
 
         return services;
     }
+
+    /// <summary>
+    /// What brings the database up to this version (<see cref="IDatabaseUpdater"/>), and the backups it takes first, in
+    /// <paramref name="backupsFolder"/>: the app's as it opens, and its --update-database's (<see cref="DatabaseUpdateCommand"/>).
+    /// Not in <see cref="AddTinapayanRMSDatabase"/>: the Recipe API and the MCP server never change the database.
+    /// Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for.
+    /// </summary>
+    /// <param name="takenRecord">Where each backup taken is recorded, for the weekly proof (the app's view state), or nowhere.</param>
+    public static IServiceCollection AddDatabaseUpdates(
+        this IServiceCollection services, IConfiguration configuration, string backupsFolder, Func<IServiceProvider, IViewStateStore>? takenRecord = null)
+    {
+        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+            provider.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>(),
+            backupsFolder,
+            configuration["Backups:ToolsFolder"],
+            takenRecord: takenRecord?.Invoke(provider)));
+        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        return services;
+    }
 }

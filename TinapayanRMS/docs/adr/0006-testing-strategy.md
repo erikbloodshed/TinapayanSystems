@@ -6,6 +6,7 @@ too: local CI is to run the window's smoke run, once it's built, where 0006 kept
 [ADR 0013](0013-ci-on-github-changes-straight-to-main.md), which keeps the window out of CI, the smoke run a script of its own. Extended by
 [ADR 0012](0012-figures-hear-of-a-change-from-whoever-made-it.md): the sequences check each figure after every step. Extended
 by [ADR 0020](0020-page-scripts-tested-in-headless-edge.md): the page scripts are a level of their own, in headless Edge.
+Amended 2026-12-11 (below): setup's tests fake the four things that need an administrator ([ADR 0023](0023-a-terminal-setup-with-its-own-rollback.md)).
 
 ## Context
 
@@ -31,6 +32,15 @@ Each layer is tested where it's cheapest to test it well:
 
 A bug fixed gets the test that would have caught it, at the lowest level that can show it; one in a draft's sequence of
 steps becomes an invariant, or a fixed example of one, so the whole class is covered and not just the one case.
+
+## Amended 2026-12-11: setup's tests fake what needs an administrator
+
+Setup (ADR 0023) changes the PC itself: a Windows service, a firewall rule, an MSI's removal and a startup task, each
+needing an administrator and each leaving the PC changed. `Setup.Tests` fakes those four, and only those, as nothing is
+faked elsewhere. Folders, the registry (under the test's own `HKEY_CURRENT_USER` key) and PostgreSQL (the project's own
+databases) are real. The rollback is tested by failing each step in turn and comparing what's left with what was there
+before. The four fakes are checked against the real thing on a test copy of the install on the developer's PC
+(`--test-instance`), never the shop's.
 
 ## Consequences
 

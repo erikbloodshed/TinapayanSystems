@@ -1,7 +1,9 @@
 # 0021. The Recipe API as a Windows service in the app's MSI
 
 **Status:** Accepted, 2026-11-28, the owner, asked how the Recipe API should run once it comes with the MSI: "Windows
-service". It closes the 2026-11-18 architecture review's item "The Recipe API in the MSI".
+service". It closes the 2026-11-18 architecture review's item "The Recipe API in the MSI". Superseded where it says *the
+MSI* by [ADR 0023](0023-a-terminal-setup-with-its-own-rollback.md) (2026-12-11): setup installs the service, with the same
+account, data folder and firewall rule, and sets its key and role up itself.
 
 ## Context
 

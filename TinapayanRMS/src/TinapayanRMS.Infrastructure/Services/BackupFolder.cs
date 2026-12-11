@@ -51,6 +51,18 @@ internal static class BackupFolder
     }
 
     /// <summary>
+    /// Whether <paramref name="folder"/> is kept for another Windows user, so a backup by this one would take it from them
+    /// (<see cref="Ensure"/>, run as an administrator): setup's --update-database, run as the user installing, leaves the
+    /// update to the app instead (DatabaseUpdateCommand). One that isn't there, or is this user's own, isn't.
+    /// </summary>
+    public static bool IsAnotherUsers(string folder) =>
+        Directory.Exists(folder) && IsAnotherUsers(new DirectoryInfo(folder).GetAccessControl(), WindowsIdentity.GetCurrent().User!);
+
+    /// <summary>Kept for someone other than <paramref name="user"/>: not private to them, and not theirs to close.</summary>
+    internal static bool IsAnotherUsers(DirectorySecurity security, SecurityIdentifier user) =>
+        !IsPrivateTo(security, user) && !user.Equals(security.GetOwner(typeof(SecurityIdentifier)));
+
+    /// <summary>
     /// Whether <paramref name="security"/> already keeps the folder for <paramref name="user"/>: none of its parent's
     /// entries, none but the user's, SYSTEM's and the Administrators' own, the user's reaching every file, and owned by
     /// one of them (an owner may always change its permissions).
