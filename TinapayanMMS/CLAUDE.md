@@ -66,7 +66,8 @@ gh run list --branch main --limit 3                                             
   name is snake_case.
 - **Build settings are centralized**: `Directory.Build.props` (compiler settings, analyzers, target frameworks),
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and
-  `Directory.Packages.props` (every package's version: a `PackageReference` never carries one).
+  `../Directory.Packages.props` (every package's version, shared with the shop's other three apps: a `PackageReference`
+  never carries one).
 - **Python is `py` in Bash**: `python` resolves to the Microsoft Store's stub.
 - **Docker isn't used anywhere in this project.**
 

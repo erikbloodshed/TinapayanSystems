@@ -1,3 +1,6 @@
+<!-- Every package version of the four apps (Central Package Management): each app's projects find this file above their
+     own folder, so the apps move together. A version moved here moves for every app using the package: build and test
+     each of them. -->
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -8,29 +11,36 @@
     <EFCoreVersion>11.0.1</EFCoreVersion>
     <!-- Microsoft.Extensions.* and ASP.NET Core ship with the .NET runtime: keep them on the same release. -->
     <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
-    <!-- MAUI's packages (Controls, BlazorWebView), on TinapayanRMS's release so the shop's apps move together. -->
+    <!-- MAUI's packages (Controls, BlazorWebView): MAUI ships as these, and the maui-windows workload only builds with them,
+         so they can be ahead of it (11.0.20 over the 11.0.0 workload). Keep both on the same release. -->
     <MauiPackagesVersion>11.0.20</MauiPackagesVersion>
-    <!-- Every Syncfusion package must be on the same version: upgrade them together, and TinapayanRMS's with them. -->
+    <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
     <SyncfusionVersion>35.2.17</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
+    <!-- RMS's and MMS's reads in Infrastructure. -->
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="DynamicData" Version="9.5.0" />
-    <!-- The snake_case table and column names (UseSnakeCaseNamingConvention): on EF Core's major release. -->
+    <!-- The snake_case table and column names (UseSnakeCaseNamingConvention): on EF Core's major release, as EFCoreVersion says. -->
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <!-- RMS's and MMS's validators, in ApplicationCore. -->
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <!-- Blazor, for each app's screens (its Components project): it ships with the .NET runtime, so it's on its release. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiPackagesVersion)" />
-    <!-- The app's side of the live changes MMS Server sends (docs/adr/0005-live-changes-over-signalr.md). -->
+    <!-- The MMS app's side of the live changes MMS Server sends (TinapayanMMS.Client, MMS's ADR 0005). -->
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Ini" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
-    <!-- MMS Server runs as a Windows service (docs/adr/0002-client-and-server.md). -->
+    <!-- RMS's Recipe API, SMS's Sales Order API and MMS Server run as Windows services. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- The MMS app's way to MMS Server (TinapayanMMS.Client). -->
     <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiPackagesVersion)" />
+    <!-- The official MCP C# SDK, for TinapayanRMS.Mcp. -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
@@ -38,15 +48,18 @@
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
   <ItemGroup Label="Transitive pins">
-    <!-- MAUI's BlazorWebView asks for the runtime's own release: this keeps Blazor's web view on the runtime's. -->
+    <!-- MAUI's BlazorWebView asks for the runtime's own release, 11.0.1 with MAUI 11.0.20: this keeps Blazor's web view on the
+         runtime's (MicrosoftExtensionsVersion) when a later MAUI trails it. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView" Version="$(MicrosoftExtensionsVersion)" />
-    <!-- Npgsql's provider asks for the EF Core it was built on, and EF Core Design, private to Infrastructure, brings
-         $(EFCoreVersion) there only: these keep every project on one EF Core. -->
+    <!-- EF Core itself, which Npgsql's provider and EFCore.NamingConventions ask for at 11.0.0 or later: the Design package,
+         the one asking for EFCoreVersion, is private to Infrastructure, so a project above it would get 11.0.0 beside
+         Infrastructure's EFCoreVersion, and EF Core's assembly version moves with each patch (MSB3277, CS1705). -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EFCoreVersion)" />
   </ItemGroup>
   <ItemGroup Label="Syncfusion">
     <PackageVersion Include="Syncfusion.Blazor.Buttons" Version="$(SyncfusionVersion)" />
+    <PackageVersion Include="Syncfusion.Blazor.Charts" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.DropDowns" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.Grid" Version="$(SyncfusionVersion)" />
     <PackageVersion Include="Syncfusion.Blazor.Inputs" Version="$(SyncfusionVersion)" />
@@ -59,32 +72,47 @@
     <PackageVersion Include="Syncfusion.Licensing" Version="$(SyncfusionVersion)" />
   </ItemGroup>
   <ItemGroup Label="Build">
-    <!-- Refuses the APIs listed in BannedSymbols.txt (Directory.Build.props, docs/adr/0013-quality-gates.md). -->
+    <!-- Refuses the APIs listed in each app's BannedSymbols.txt (its Directory.Build.props; RMS's ADRs 0004 and 0010). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Setup">
-    <!-- The terminal setup's prompts and progress (installer/TinapayanMMS.Setup, docs/adr/0031): it declares itself
-         trimmable and NativeAOT-ready, as setup's exe is compiled ahead of time. -->
+    <!-- RMS's and MMS's terminal setups' prompts and progress (installer/*.Setup; RMS's ADR 0023, MMS's 0031): it declares
+         itself trimmable and NativeAOT-ready, as setup's exe is compiled ahead of time. -->
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <!-- BMS's and SMS's MSIs' WiX extensions (installer/*.Installer.wixproj), at the WiX SDK's version in their
+         global.json (msbuild-sdks): move them together. Held at 5.0.2, the last WiX under the plain MS-RL licence (the
+         user's choice, 2026-11-15). -->
+    <PackageVersion Include="WixToolset.Firewall.wixext" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.Heat" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.Netfx.wixext" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <PackageVersion Include="WixToolset.Util.wixext" Version="5.0.2" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
-    <!-- Renders the app's Blazor components in a test, without a web view (TinapayanMMS.Components.Tests). -->
+    <!-- Times the warm operations of TinapayanRMS.Benchmarks, in process, which RMS's scripts/Compare-Benchmarks.ps1 runs
+         for two commits side by side (RMS's ADR 0008). -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Renders each app's Blazor components in a test, without a web view (its Components.Tests). -->
     <PackageVersion Include="bunit" Version="2.15.2" />
-    <!-- Property-based tests: random sequences of edits, loads and undos against a draft (docs/adr/0014-testing-strategy.md). -->
+    <!-- Property-based tests: random sequences of edits, loads and undos against a draft, shrunk to the shortest that fails
+         (RMS's and MMS's *DraftTests; RMS's ADR 0006). -->
     <PackageVersion Include="CsCheck" Version="5.0.2" />
-    <!-- MMS Server in memory, for the contract tests of every use case over the wire (TinapayanMMS.Server.Tests). -->
+    <!-- ASP.NET Core ships with the .NET runtime too: the Recipe API's, the Sales Order API's and MMS Server's tests run
+         them in memory on the same release. -->
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
-    <!-- PageScripts.Tests drives the Edge installed (docs/adr/0016-page-scripts-tested-in-headless-edge.md). -->
+    <!-- Each app's PageScripts.Tests drives the Edge installed (RMS's ADR 0020): a new version drives a newer Edge, so check
+         it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <!-- At the Microsoft.Testing.Platform version TUnit brings: move them together. It does nothing unless
-         TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.91.0): move them together. It does
+         nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only each app's scripts/Watch-Tests.ps1 sets. -->
     <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes. Move both together. -->
-    <PackageVersion Include="TUnit.Core" Version="1.90.6" />
-    <PackageVersion Include="TUnit.Engine" Version="1.90.6" />
+    <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures libraries need): the TUnit
+         package would add its own assertions beside AwesomeAssertions. Move both together. -->
+    <PackageVersion Include="TUnit.Core" Version="1.91.0" />
+    <PackageVersion Include="TUnit.Engine" Version="1.91.0" />
   </ItemGroup>
 </Project>

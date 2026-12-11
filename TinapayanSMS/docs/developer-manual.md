@@ -67,7 +67,7 @@ How the code is put together and how to work on it. The design decisions and the
 | `tests/TinapayanSMS.PageScripts.Tests` | `net11.0` | Components; Playwright | `app.js` and `vim.js` in headless Edge |
 | `tests/TinapayanSMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase` (with `AddShopAsync`), `InMemoryViewStateStore`, `TestClock` |
 
-**Folders are namespaces**, grouped by kind. **Build settings** are in `Directory.Build.props`, `tests/Directory.Build.props` and `Directory.Packages.props` (every version, on TinapayanRMS's).
+**Folders are namespaces**, grouped by kind. **Build settings** are in `Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props` (every version, shared by the shop's four apps).
 
 **Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.github/` (CI and Dependabot), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
 
@@ -187,5 +187,5 @@ TUnit with AwesomeAssertions on Microsoft.Testing.Platform, against real databas
 As TinapayanRMS and TinapayanBMS release:
 
 1. `scripts\Test-Window.ps1`: the smoke run, the soak run, the close question (over a product's name) and the log, on a scratch copy of the database.
-2. `scripts\Build-Installer.ps1`: publishes the app and the Sales Order API and builds the MSI over both into `artifacts\installer` (`installer/TinapayanSMS.Installer.wixproj`, WiX 5 with its Firewall, Netfx, UI and Util extensions). The version is the app's `ApplicationDisplayVersion` and the commit count; pass `-Version` before the first commit. The MSI carries the administrator's scripts into `Program Files\TinapayanSMS\Scripts`: `Setup-Database`, `Setup-Network`, `Setup-SalesOrderApi`, `New-DatabaseReader`, `Reset-Password`, `Undo-Update` and `Uninstall-SalesOrderApi`.
+2. `scripts\Build-Installer.ps1`: publishes the app and the Sales Order API and builds the MSI over both into `artifacts\installer` (`installer/TinapayanSMS.Installer.wixproj`, WiX 5 with its Firewall, Netfx, UI and Util extensions). The version is the app's `ApplicationDisplayVersion` and the count of its own commits (those touching its folder, merges included); pass `-Version` before the first commit. The MSI carries the administrator's scripts into `Program Files\TinapayanSMS\Scripts`: `Setup-Database`, `Setup-Network`, `Setup-SalesOrderApi`, `New-DatabaseReader`, `Reset-Password`, `Undo-Update` and `Uninstall-SalesOrderApi`.
 3. `scripts\Undo-Update.ps1` goes back to the Before-update backup and an older MSI, asking for the Sales Order API feature again where this PC had the service.

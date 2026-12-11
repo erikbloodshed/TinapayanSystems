@@ -9,9 +9,9 @@
     Components.Tests, PageScripts.Tests and Benchmarks.Tests; one to Domain or ApplicationCore runs them all. A file another project links in (the MAUI
     app's appsettings.json) counts for that project too.
 
-    A build setting (Directory.Build.props, Directory.Packages.props, global.json, .editorconfig, the solution) runs them
-    all, and so does any other file outside a project, to be safe. Docs, scripts\ and .claude\ run nothing: no test reads
-    them.
+    A build setting (Directory.Build.props, global.json, .editorconfig, the solution, or the Directory.Packages.props
+    above the app's folder, which the shop's four apps share) runs them all, and so does any other file outside a
+    project, to be safe. Docs, scripts\ and .claude\ run nothing: no test reads them.
 
     Several projects run side by side from one dotnet test, through a solution filter, as the whole suite does. It
     refuses while one of them is running already (Watch-Tests.ps1, or another run), since both would use the same test
@@ -110,13 +110,23 @@ $changed = @(& git -C $repo diff --name-only --relative $Since --)
 if ($LASTEXITCODE -ne 0) {
     throw "git couldn't compare with '$Since'."
 }
+# The build settings the repository keeps above the app's folder (the one Directory.Packages.props) reach every project
+# too: named from the app's folder, ../Directory.Packages.props.
+$up = (& git -C $repo rev-parse --show-cdup).Trim()
+if ($up) {
+    $shared = @('Directory.Packages.props', 'Directory.Build.props', 'Directory.Build.targets', 'global.json', '.editorconfig',
+        'NuGet.config') | ForEach-Object { ":(top)$_" }
+    $sharedChanged = @(& git -C $repo diff --name-only $Since -- @shared) +
+        @(& git -C $repo ls-files --others --exclude-standard --full-name -- @shared)
+    $changed += @($sharedChanged | Where-Object { $_ } | ForEach-Object { "$up$_" })
+}
 $changed = @($changed + @(& git -C $repo ls-files --others --exclude-standard) | Where-Object { $_ } | Sort-Object -Unique)
 if ($changed.Count -eq 0) {
     Write-Output "Nothing has changed since $Since, so there's nothing to test."
     return
 }
 
-$buildSettings = '^(Directory\.(Build|Packages)\.(props|targets)|tests/Directory\.Build\.(props|targets)|global\.json|\.editorconfig|TinapayanRMS\.slnx|NuGet\.config)$'
+$buildSettings = '^(\.\./)*(Directory\.(Build|Packages)\.(props|targets)|tests/Directory\.Build\.(props|targets)|global\.json|\.editorconfig|TinapayanRMS\.slnx|NuGet\.config)$'
 $readByNoTest = '^(docs/|scripts/|installer/prerequisites\.json|\.claude/|[^/]+\.md$|\.mcp\.json$|\.git(ignore|attributes)$|apm\.(yml|lock\.yaml)$|skills-lock\.json$)'
 
 $touched = @{}          # project name -> the changed files in it
