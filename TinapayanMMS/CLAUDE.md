@@ -38,7 +38,7 @@ pwsh -File scripts/Test-Changed.ps1                                             
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
 pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, the terminal setup, into artifacts/installer (-Offline: the offline one)
-pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy of setup's install, failed and cut, beside the shop's
+pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy installed, updated, repaired, uninstalled, each failed and cut, beside the shop's
 gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 

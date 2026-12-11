@@ -48,12 +48,20 @@ public sealed class TransactionContext(string rollbackFolder, IFaults? faults = 
 public interface IFaults
 {
     void At(string point);
+
+    /// <summary>
+    /// The point armed for the steps that none of them reached, or null: an install isn't kept with one, as the test it
+    /// was armed for (--fail-after) tested nothing, and its run would otherwise go on as if it had.
+    /// </summary>
+    string? NotReached { get; }
 }
 
 /// <summary>No faults: setup as it runs on the shop's PCs.</summary>
 public sealed class NoFaults : IFaults
 {
     public static readonly NoFaults Instance = new();
+
+    public string? NotReached => null;
 
     public void At(string point)
     {
@@ -62,6 +70,13 @@ public sealed class NoFaults : IFaults
 
 /// <summary>A failure a test set off: setup rolls back, as it would after any failure.</summary>
 public sealed class InjectedFailureException(string point) : Exception($"Setup was made to fail at \"{point}\", as a test.")
+{
+    public string Point { get; } = point;
+}
+
+/// <summary>A test's point that the steps never reached: setup rolls back, the test having tested nothing.</summary>
+public sealed class FaultNotReachedException(string point)
+    : Exception($"Setup was made to fail at \"{point}\", which this run never reaches, so it tested nothing: it was put back.")
 {
     public string Point { get; } = point;
 }
@@ -92,6 +107,14 @@ public sealed class FaultPlan : IFaults
     public FaultPlan FailAt(string point, int times = 1) => Arm(point, crash: false, times);
 
     public FaultPlan CrashAt(string point) => Arm(point, crash: true, times: 1);
+
+    // The points passed after the steps (the commit, a rollback) are never NotReached: the run hasn't got to them yet.
+    public string? NotReached =>
+        armed is { } point && !passed.Contains(point)
+        && !point.StartsWith("commit ", StringComparison.Ordinal) && !point.StartsWith("undo ", StringComparison.Ordinal)
+        && point is not ("committed" or "rolled back")
+            ? point
+            : null;
 
     private FaultPlan Arm(string point, bool crash, int times)
     {

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace TinapayanMMS.Setup.Core.Windows;
 
@@ -29,6 +30,9 @@ public sealed partial class Win32Services : IServiceManager
     private const int ErrorServiceDoesNotExist = 1060;
     private const int ErrorServiceNotActive = 1062;
     private const int ErrorServiceAlreadyRunning = 1056;
+    private const uint ScStatusProcessInfo = 0;
+    private const uint Synchronize = 0x00100000;
+    private const uint WaitObject0 = 0;
 
     private static readonly TimeSpan WaitFor = TimeSpan.FromMinutes(2);
 
@@ -114,23 +118,69 @@ public sealed partial class Win32Services : IServiceManager
         await WaitForAsync(name, ServiceState.Running, ct).ConfigureAwait(false);
     }
 
+    // Stopped, and its process gone: a service reports itself stopped before its process ends, which can take a while
+    // longer (a crash report, for one), and until it ends its files can't be moved: the next step's, or a rollback's.
     public async Task StopAsync(string name, CancellationToken ct)
     {
+        SafeProcessHandle? process;
         using (var manager = Open(ScManagerConnect))
-        using (var service = OpenService(manager, name, ServiceStop, missingIsNull: true))
+        using (var service = OpenService(manager, name, ServiceStop | ServiceQueryStatus, missingIsNull: true))
         {
             if (service is null)
             {
                 return;
             }
 
+            process = ProcessOf(service);
             if (!ControlService(service.Value, ServiceControlStop, out _) && Marshal.GetLastWin32Error() != ErrorServiceNotActive)
             {
+                process?.Dispose();
                 throw Failed($"stop the service {name}");
             }
         }
 
-        await WaitForAsync(name, ServiceState.Stopped, ct).ConfigureAwait(false);
+        using (process)
+        {
+            await WaitForAsync(name, ServiceState.Stopped, ct).ConfigureAwait(false);
+            if (process is not null)
+            {
+                await WaitForExitAsync(process, name, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    // The service's process, opened to wait on before it's told to stop (so its id can't be another's by then); null
+    // when it has none (stopped already) or it can't be opened.
+    private static SafeProcessHandle? ProcessOf(Handle service)
+    {
+        if (!QueryServiceStatusEx(service.Value, ScStatusProcessInfo, out var status, (uint)Marshal.SizeOf<ServiceStatusProcess>(), out _)
+            || status.ProcessId == 0)
+        {
+            return null;
+        }
+
+        var process = OpenProcess(Synchronize, inheritHandle: false, status.ProcessId);
+        if (!process.IsInvalid)
+        {
+            return process;
+        }
+
+        process.Dispose();
+        return null;
+    }
+
+    private static async Task WaitForExitAsync(SafeProcessHandle process, string name, CancellationToken ct)
+    {
+        var giveUpAt = DateTime.UtcNow + WaitFor;
+        while (WaitForSingleObject(process, 0) != WaitObject0)
+        {
+            if (DateTime.UtcNow > giveUpAt)
+            {
+                throw new TimeoutException($"The service {name} stopped, but its program didn't end within {WaitFor.TotalMinutes:0} minutes.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false);
+        }
     }
 
     // Polled until it's there, or it settles somewhere else, which for a start is a failure: MMS Server's log says why.
@@ -291,6 +341,20 @@ public sealed partial class Win32Services : IServiceManager
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatusProcess
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+        public uint ProcessId;
+        public uint ServiceFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct ScAction
     {
         public uint Type;
@@ -354,4 +418,14 @@ public sealed partial class Win32Services : IServiceManager
     [LibraryImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool QueryServiceStatus(IntPtr service, out ServiceStatus status);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool QueryServiceStatusEx(IntPtr service, uint infoLevel, out ServiceStatusProcess status, uint size, out uint needed);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial SafeProcessHandle OpenProcess(uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
 }

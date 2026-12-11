@@ -74,6 +74,8 @@ ADR 0030.
   first), prints the backup's path and each update applied, and stops; a database a newer server has updated stops it
   with exit code 1. Setup runs it, as an administrator and with the service stopped, before it starts the service
   (ADR 0031).
+- Stopped as it starts (by Windows, as setup puts a failed install back), the server ends as if stopped a moment later
+  (`ServerHost.RunAsync`), not with a crash, whose report would keep its files held a while longer.
 - `TinapayanMMS.Server.exe --reset-password <user>` gives the user the password on its standard input's first line, makes
   them active again and ends their sign-ins (`Reset-Password.ps1`).
 

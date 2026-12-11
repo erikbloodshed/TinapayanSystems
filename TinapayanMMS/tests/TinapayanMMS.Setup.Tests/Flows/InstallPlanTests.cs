@@ -19,6 +19,17 @@ public class InstallPlanTests
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);
 
     [Test]
+    public void Each_run_is_headed_by_what_it_does_to_TinapayanMMS()
+    {
+        InstallPlanRules.Heading(SetupAction.Install, Machines.Bare).Should().Be("Installing TinapayanMMS 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Update, Machines.InstalledServer).Should().Be("Updating TinapayanMMS 1.0.33 to 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Repair, Machines.InstalledServer).Should().Be("Repairing TinapayanMMS 1.0.33");
+        InstallPlanRules.Heading(SetupAction.Uninstall, Machines.InstalledServer).Should().Be("Removing TinapayanMMS 1.0.33",
+            "an uninstall headed \"Installing\" reads as the wrong thing happening");
+        InstallPlanRules.Heading(SetupAction.RemoveServer, Machines.InstalledServer).Should().Be("Taking MMS Server off this PC");
+    }
+
+    [Test]
     public void A_server_PC_with_nothing_on_it_gets_every_prerequisite_then_MMS_Server_set_up_started_and_checked()
     {
         var plan = Plan(Machines.Bare, new SetupAnswers { Role = PcRole.Server });

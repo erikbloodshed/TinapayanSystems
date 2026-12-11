@@ -189,5 +189,17 @@ public static class InstallPlanRules
         }
     }
 
+    /// <summary>What the transaction is called as it runs, after "::": what it does to TinapayanMMS.</summary>
+    public static string Heading(SetupAction action, Machine machine) => action switch
+    {
+        SetupAction.Update => $"Updating TinapayanMMS {machine.InstalledVersion} to {machine.SetupVersion}",
+        SetupAction.Repair => $"Repairing TinapayanMMS {machine.InstalledVersion}",
+        SetupAction.Uninstall => $"Removing TinapayanMMS {machine.InstalledVersion}",
+        SetupAction.AddServer => "Making this PC the server's",
+        SetupAction.RemoveServer => "Taking MMS Server off this PC",
+        SetupAction.ChangeAddress => "Pointing the app at another MMS Server",
+        _ => $"Installing TinapayanMMS {machine.SetupVersion}",
+    };
+
     private static PlannedStep Step(StepKind kind, string title) => new(kind, title);
 }

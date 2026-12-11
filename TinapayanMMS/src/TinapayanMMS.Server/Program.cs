@@ -77,4 +77,4 @@ if (startUpdate.Applied.Count > 0)
     ServerLog.DatabaseUpdated(log, startUpdate.Applied.Count, updates);
 }
 
-await app.RunAsync();
+await ServerHost.RunAsync(app);

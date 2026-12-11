@@ -86,10 +86,15 @@ registry and PostgreSQL, the service, firewall and Windows Installer faked (ADR 
 installs a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service
 TinapayanMMSServerTest on port 5296, the database and role `tinapayanmms_setuptest` (a role apart from the shop's, so
 nothing done to it reaches the shop's MMS Server), its own registry key, firewall rules and recovery task, no
-shortcuts), and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback.
-`scripts/Test-Setup.ps1`, in an administrator PowerShell, runs a test copy through an install, failures and power cuts
-at points across it, a repair and an uninstall, checking each time that the test copy is as it should be and the shop's
-MMS Server untouched.
+shortcuts), and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback; a point
+the run never reaches (each kind of run passes its own: a first install copies no database aside, a repair updates none)
+puts it back too and ends 87, so a test can't pass having tested nothing. `scripts/Test-Setup.ps1`, in an administrator
+PowerShell, runs a test copy through a first install, an update (the same setup, its Apps & features entry made to say
+1.0.0, so its database is copied aside and updated and its files set aside), a repair and an uninstall, each failing and
+cut short at points it reaches, then done, checking each time that the test copy is as it should be (answering, after a
+failure put back) and the shop's MMS Server untouched; it takes away what an earlier run left first, and checks its own
+cleanup at the end. Stopping a service waits for its process to end, not only for Windows to say it's stopped: until
+then its files can't be moved.
 
 **What setup leaves on a PC**: the app in `Program Files\TinapayanMMS`, with `installation.ini` beside it (`[Server]
 Address=`, `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; MMS Server in its

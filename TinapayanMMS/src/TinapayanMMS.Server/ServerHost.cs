@@ -43,6 +43,24 @@ public static class ServerHost
     public static string BackupsFolder(IConfiguration configuration) =>
         configuration["Backups:Folder"] ?? Path.GetFullPath(Path.Combine(DataFolder(configuration), "..", "Backups"));
 
+    /// <summary>
+    /// The server run until it's stopped. One stopped as it starts (by Windows, as setup puts a failed install back, docs/adr/0031)
+    /// has its start cancelled: it ends as if stopped a moment later, where it used to crash, which Windows reports, and
+    /// whose report keeps its files held a while after.
+    /// </summary>
+    public static async Task RunAsync(IHost host)
+    {
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        try
+        {
+            await host.RunAsync();
+        }
+        catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
+        {
+            // Stopped before it had started: nothing more to do.
+        }
+    }
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
