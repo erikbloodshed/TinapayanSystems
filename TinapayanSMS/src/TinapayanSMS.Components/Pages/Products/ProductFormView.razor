@@ -28,7 +28,6 @@
                 <PickField ID="product-category" TItem="ProductCategory" Items="State!.Categories" TextField="Name"
                            Value="State!.EditingCategory" ValueChanged="State!.CategoryPicker.Pick" AllowEmpty="true" CloseOnWholeName="true"
                            OnArrive="State!.CategoryPicker.Begin" OnTyped="State!.CategoryPicker.Type" OnLeave="State!.CategoryPicker.CommitAsync"
-                           Placeholder="Uncategorized"
                            Tooltip="The folder it's listed in, and what a new product's code is taken from. Type a name that isn't one yet to add it. Empty: Uncategorized.">
                     <ItemTemplate Context="category">
                         <span class="pick-item">
@@ -43,14 +42,14 @@
                            Tooltip="Unique. A new product takes the next code of its category's code format (Settings → Products) as the category is picked; type over it for one of your own." />
             </FormRow>
             <FormRow Label="Unit" For="product-unit">
-                <TextField ID="product-unit" @bind-Value="State!.Unit" Placeholder="pc, box, tray" />
+                <TextField ID="product-unit" @bind-Value="State!.Unit" />
             </FormRow>
             <FormRow Label="List Price" For="product-price">
                 <NumberField ID="product-price" TValue="decimal" @bind-Value="State!.Price" Format="N2" Min="0"
                              Tooltip="The price of one unit, VAT included where it's vatable. A customer with a price of their own pays that instead." />
             </FormRow>
             <FormRow Label="TinapayanRMS Product" For="product-rms">
-                <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1" Placeholder="None"
+                <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1"
                              Tooltip="The product's number in TinapayanRMS, which TinapayanBMS makes it by. Empty: not made by Production, and TinapayanBMS leaves it off." />
             </FormRow>
             <FormRow Label="Notes" For="product-notes">

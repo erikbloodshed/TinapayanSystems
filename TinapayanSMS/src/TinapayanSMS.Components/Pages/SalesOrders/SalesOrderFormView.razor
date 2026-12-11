@@ -40,13 +40,13 @@
 
         <div class="order-fields">
             <FormRow Label="Customer" For="so-customer">
-                <PickField ID="so-customer" TItem="Customer" Items="State!.CustomerChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Pick the customer"
+                <PickField ID="so-customer" TItem="Customer" Items="State!.CustomerChoices" TextField="Name" Disabled="!State!.CanEdit"
                            Value="State!.EditingCustomer" ValueChanged="State!.CustomerPicker.Pick" AllowEmpty="true"
                            OnArrive="State!.CustomerPicker.Begin" OnTyped="State!.CustomerPicker.Type" OnLeave="State!.CustomerPicker.CommitAsync"
                            Tooltip="Brings the customer's VAT, withholding, terms, address and card, and prices every line at their prices. Type a name that isn't a customer yet to add them." />
             </FormRow>
             <FormRow Label="Their Reference" For="so-reference">
-                <TextField ID="so-reference" @bind-Value="State!.CustomerReference" ReadOnly="!State!.CanEdit" Placeholder="Their purchase order's number" />
+                <TextField ID="so-reference" @bind-Value="State!.CustomerReference" ReadOnly="!State!.CanEdit" />
             </FormRow>
             <FormRow Label="Order Date" For="so-date">
                 <SfDatePicker ID="so-date" TValue="DateTime?" Value="State!.OrderDate.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => PickDay(d, day => State!.OrderDate = day)"
@@ -58,7 +58,7 @@
             </FormRow>
             <FormRow Label="Needed At" For="so-needed-at">
                 <SfTimePicker ID="so-needed-at" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"
-                              Format="h:mm tt" Step="30" Placeholder="Any time" ShowClearButton="true" Enabled="State!.CanEdit" />
+                              Format="h:mm tt" Step="30" ShowClearButton="true" Enabled="State!.CanEdit" />
             </FormRow>
             <FormRow Label="Pickup or Delivery" For="so-fulfillment">
                 <PickField ID="so-fulfillment" TItem="Choice<Fulfillment>" Items="SalesOrderText.Fulfillments" TextOf="f => f.Text" Disabled="!State!.CanEdit"
@@ -87,8 +87,7 @@
            puts a blank one in above the one picked. *@
         <div class="so-lines">
             <LineGrid @ref="_lines" TRow="SalesOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEdit ? State!.NewLine : null)"
-                      @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit" Reorderable="State!.CanEdit" InsertKey="true"
-                      EmptyText="No products on the order.">
+                      @bind-SelectedItem="State!.SelectedLine" ReadOnly="!State!.CanEdit" Reorderable="State!.CanEdit" InsertKey="true">
                 <Header>
                     <th>Product</th>
                     <th class="col-code">Code</th>
@@ -104,7 +103,7 @@
                     {
                         <td data-title="@(line.HasProduct && !line.IsVatable ? "Not VATable: VAT-exempt sales to anyone." : null)">
                             <PickField TItem="Product" Items="State!.ProductChoices" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                                       Placeholder="Pick a product" Value="line.Product"
+                                       Value="line.Product"
                                        ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.Product), static (SalesOrderLineRow r, Product? p) => r.Pick(p)))" />
                         </td>
                         <td class="cell-text">@line.ProductCode</td>

@@ -33,7 +33,7 @@ TinapayanSMS is Tinapayan Festival Bakeshoppe's sales order app. It keeps the sh
 
 - **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanSMS opens on the PC at a time: opening it again brings the window that's open to the front.
 - **The title bar**, along the top, has the shop's name on the left. On the right are **Find**, **Lock**, **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag it by any empty part to move the window, and double-click it to make the window fill the screen.
-- **The activity bar**, the strip of icons down the left edge, opens the screens: **Sales Orders**, **Customers**, **Products** and **Reports**, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). Hold the pointer over an icon to see its name. TinapayanSMS opens on **Sales Orders**.
+- **The activity bar**, the strip of icons down the left edge, opens the screens: **Sales Orders**, **Customers**, **Products** and **Reports**, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). The screen you're on has its icon in teal, with a teal line beside it. Hold the pointer over an icon to see its name. TinapayanSMS opens on **Sales Orders**.
 - **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and records you've shown, like a web browser.
 - **Find** (the magnifier, or **Ctrl+K** from anywhere) looks up a customer or product by name or code, or a sales order by its number or customer, and opens it on its screen. Every word you type has to be in the name, in any order. **Up** and **Down** pick one, **Enter** opens it, **Esc** closes Find.
 - **Closing the window** closes the app, asking first about any tab with changes you haven't saved.
@@ -47,6 +47,7 @@ Customers, Products and Sales Orders each show a **list** on the left, in folder
 - **Save** (**Ctrl+S**) saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
 - A tab with changes not yet saved shows a dot. Closing it asks first.
 - **Search**, over the list, narrows it to the records whose name has every word typed.
+- An empty box is blank: its label beside it says what goes in it, and many say more when you hold the pointer over them. A table with no lines yet is blank too, its empty row ready to type into.
 - If someone saved the same record on another PC after you opened it, your Save is refused and says so: your changes stay on the screen. Note them, close the tab, open it again, and make them again.
 
 ### Signing in and locking

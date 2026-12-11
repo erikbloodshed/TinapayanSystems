@@ -11,7 +11,7 @@
     </Header>
     <Row Context="row">
         <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
-        <td><TextField Value="@row.CodeFormat" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.CodeFormat), static (ProductCategoryRow r, string v) => r.CodeFormat = v))" Placeholder="@(string.IsNullOrWhiteSpace(row.Name) ? null : "None")" CssClass="cell-field" /></td>
+        <td><TextField Value="@row.CodeFormat" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.CodeFormat), static (ProductCategoryRow r, string v) => r.CodeFormat = v))" CssClass="cell-field" /></td>
     </Row>
 </LookupTable>
 

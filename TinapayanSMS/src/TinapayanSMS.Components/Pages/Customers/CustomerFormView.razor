@@ -23,17 +23,17 @@
                 <TextField ID="customer-code" @bind-Value="State!.Code" Tooltip="A short code of your own, unique: C-0001." />
             </FormRow>
             <FormRow Label="Name" For="customer-name">
-                <TextField ID="customer-name" @bind-Value="State!.Name" Placeholder="As it goes on the invoice" />
+                <TextField ID="customer-name" @bind-Value="State!.Name" />
             </FormRow>
             <FormRow Label="Kind" For="customer-kind">
                 <PickField ID="customer-kind" TItem="Choice<CustomerKind>" Items="CustomerText.Kinds" TextOf="k => k.Text"
                            Value="CustomerText.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
             </FormRow>
             <FormRow Label="TIN" For="customer-tin">
-                <TextField ID="customer-tin" @bind-Value="State!.Tin" Placeholder="000-000-000-00000" />
+                <TextField ID="customer-tin" @bind-Value="State!.Tin" />
             </FormRow>
             <FormRow Label="Business Style" For="customer-style">
-                <TextField ID="customer-style" @bind-Value="State!.BusinessStyle" Placeholder="The trade name, if not the name" />
+                <TextField ID="customer-style" @bind-Value="State!.BusinessStyle" />
             </FormRow>
             <FormRow Label="Address" For="customer-address">
                 <TextField ID="customer-address" @bind-Value="State!.Address" Tooltip="Where an order is delivered, unless the order says otherwise." />
@@ -70,7 +70,7 @@
                 <NumberField ID="customer-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" Tooltip="0 for cash on delivery." />
             </FormRow>
             <FormRow Label="Credit Limit" For="customer-credit">
-                <NumberField ID="customer-credit" TValue="decimal?" @bind-Value="State!.CreditLimit" Format="N2" Min="0" Placeholder="None"
+                <NumberField ID="customer-credit" TValue="decimal?" @bind-Value="State!.CreditLimit" Format="N2" Min="0"
                              Tooltip="A sales order whose amount due is over it says so before it's confirmed." />
             </FormRow>
         </div>
@@ -100,8 +100,7 @@
            there's none to type until it's picked; and a product has one price a customer, so picking one priced already
            picks its line. *@
         <div class="order-lines">
-            <LineGrid TRow="CustomerPriceRow" Items="State!.Prices" NewItem="State!.NewPrice" @bind-SelectedItem="State!.SelectedPrice"
-                      EmptyText="None: the customer pays the products' list prices.">
+            <LineGrid TRow="CustomerPriceRow" Items="State!.Prices" NewItem="State!.NewPrice" @bind-SelectedItem="State!.SelectedPrice">
                 <Header>
                     <th>Product</th>
                     <th class="col-number">List Price</th>
@@ -111,7 +110,7 @@
                 <Row Context="price">
                     <td>
                         <PickField TItem="Product" Items="State!.ProductChoices" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                                   Placeholder="Pick a product" Value="price.Product"
+                                   Value="price.Product"
                                    ValueChanged="@(Cells.Of(price, nameof(CustomerPriceRow.Product), static (CustomerPriceRow r, Product? p) => r.Pick(p)))" />
                     </td>
                     <td class="cell-number">@(price.HasProduct ? SalesOrderText.Money(price.ListPrice) : "")</td>
