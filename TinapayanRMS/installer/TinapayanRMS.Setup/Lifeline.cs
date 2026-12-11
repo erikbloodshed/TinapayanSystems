@@ -95,7 +95,8 @@ internal static partial class Lifeline
         Folders.Protect(folder);
         var copy = Path.Combine(folder, $"TinapayanRMS-Setup-{Guid.NewGuid():N}.exe");
         File.Copy(Environment.ProcessPath!, copy);
-        var start = new ProcessStartInfo(copy) { UseShellExecute = false };
+        // In System32, as the programs it runs as an administrator are looked for in its working folder first.
+        var start = new ProcessStartInfo(copy) { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory };
         foreach (var argument in arguments.Append("--from-copy"))
         {
             start.ArgumentList.Add(argument);
@@ -106,12 +107,21 @@ internal static partial class Lifeline
         return process.ExitCode;
     }
 
-    /// <summary>The uninstall's copy taken away a moment after this setup ends.</summary>
-    public static void RemoveSelfAfterExit()
-    {
-        var self = Environment.ProcessPath!;
-        StartDetached(Path.Combine(Environment.SystemDirectory, "cmd.exe"), ["/c", $"ping 127.0.0.1 -n 4 > nul & del /f /q \"{self}\""]);
-    }
+    /// <summary>
+    /// The uninstall's copy taken away a moment after this setup ends. cmd is given its command line as written: it knows
+    /// no \" escapes, which ArgumentList writes for the quotes around the path, and then deleted nothing (a path can't
+    /// hold a quote, so none needs escaping). It runs as an administrator, and looks for a command in its working folder
+    /// before the PATH: ping is named in full, and cmd starts in System32, never the folder setup was started from. The
+    /// command is in quotes of its own, as cmd takes off the first and the last of a command that starts with one.
+    /// </summary>
+    public static void RemoveSelfAfterExit() =>
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
+        {
+            Arguments = $"/c \"\"{Path.Combine(Environment.SystemDirectory, "PING.EXE")}\" 127.0.0.1 -n 4 > nul & del /f /q \"{Environment.ProcessPath}\"\"",
+            WorkingDirectory = Environment.SystemDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })?.Dispose();
 
     [LibraryImport("kernel32.dll")]
     private static partial uint GetConsoleProcessList(ref uint processList, uint count);
