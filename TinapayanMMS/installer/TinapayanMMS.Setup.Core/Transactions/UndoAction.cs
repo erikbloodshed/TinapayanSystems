@@ -42,6 +42,7 @@ public abstract record UndoAction
 [JsonDerivedType(typeof(DeleteFolderCommit), "delete-folder")]
 [JsonDerivedType(typeof(DropDatabaseCommit), "drop-database")]
 [JsonDerivedType(typeof(DeleteOtherCachedSetupsCommit), "delete-other-cached-setups")]
+[JsonDerivedType(typeof(DeleteFolderLaterCommit), "delete-folder-later")]
 public abstract record CommitAction
 {
     public abstract string Describe();

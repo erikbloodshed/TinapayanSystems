@@ -65,6 +65,8 @@ public class StepFactoryTests : IDisposable
         StepFactory.FirewallRules(test).Select(rule => rule.Name).Should().Equal("TinapayanMMS (Test) Server", "TinapayanMMS (Test) Server (setup finding it)");
         test.InstallFolder.Should().EndWith(@"\TinapayanMMS-Test");
         test.Database.Should().Be("tinapayanmms_setuptest");
+        test.Role.Should().Be("tinapayanmms_setuptest");
+        InstallIdentity.Shop.Role.Should().Be("tinapayanmms");
     }
 
     [Test]
@@ -78,7 +80,7 @@ public class StepFactoryTests : IDisposable
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(StopServiceStep), nameof(RemoveServiceStep), nameof(RemoveFirewallRulesStep), nameof(RemoveFolderStep),
-            nameof(RemoveFileStep), nameof(RemoveFileStep), nameof(RegistryKeyStep), nameof(RegistryKeyStep), nameof(RemoveFolderStep));
+            nameof(RemoveFileStep), nameof(RemoveFileStep), nameof(RegistryKeyStep), nameof(RegistryKeyStep), nameof(RemoveCachedSetupStep));
     }
 
     [Test]
@@ -99,7 +101,8 @@ public class StepFactoryTests : IDisposable
         shop.TryGetProperty("Kestrel", out _).Should().BeFalse("the shop's port is the installed server.json's");
 
         var test = JsonElement.Parse(ServerSettings.Json(InstallIdentity.ForTest("Test"), 5433));
-        test.GetProperty("ConnectionStrings").GetProperty("Default").GetString().Should().Contain("Port=5433;Database=tinapayanmms_setuptest;");
+        test.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
+            .Should().Contain("Port=5433;Database=tinapayanmms_setuptest;Username=tinapayanmms_setuptest;", "a test copy has a role of its own, apart from the shop's");
         test.GetProperty("Kestrel").GetProperty("Endpoints").GetProperty("Https").GetProperty("Url").GetString().Should().Be("https://*:5296");
         test.GetProperty("Server").GetProperty("Discovery").GetProperty("Port").GetInt32().Should().Be(5296);
     }

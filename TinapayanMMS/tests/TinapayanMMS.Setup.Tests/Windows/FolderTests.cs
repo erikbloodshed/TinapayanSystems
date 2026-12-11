@@ -70,6 +70,31 @@ public class FolderTests : IDisposable
         Directory.Exists(folder).Should().BeFalse();
     }
 
+    [Test]
+    public async Task Setups_own_copy_held_open_when_an_uninstall_is_kept_goes_a_moment_after_it_is_let_go()
+    {
+        var cached = Path.Combine(root, "Setup", "1.0.200");
+        Directory.CreateDirectory(cached);
+        var exe = Path.Combine(cached, "TinapayanMMS-Setup.exe");
+        await File.WriteAllTextAsync(exe, "setup", Cancellation);
+        var runner = new TransactionRunner(new TransactionContext(Path.Combine(root, "rollback")) { RetryDelays = [] }, Path.Combine(root, "journal.jsonl"));
+        TransactionOutcome outcome;
+        using (new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            outcome = await runner.RunAsync([new RemoveCachedSetupStep(cached, "Removing setup's copy of itself")], "tests", null, Cancellation);
+            Directory.Exists(cached).Should().BeTrue("the copy that ran the uninstall still holds it");
+        }
+
+        outcome.Result.Should().Be(TransactionResult.Committed);
+        outcome.Warnings.Should().BeEmpty();
+        for (var waited = 0; Directory.Exists(cached) && waited < 300; waited++)
+        {
+            await Task.Delay(100, Cancellation);
+        }
+
+        Directory.Exists(cached).Should().BeFalse();
+    }
+
     /// <summary>A step that changes a folder: protects it, overwrites a file, adds another, takes one away.</summary>
     private sealed class ChangeFolderStep(string folder) : ITransactionStep
     {

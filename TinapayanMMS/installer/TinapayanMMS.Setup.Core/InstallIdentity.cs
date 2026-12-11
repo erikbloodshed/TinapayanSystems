@@ -25,7 +25,7 @@ public sealed record InstallIdentity
 
     /// <summary>
     /// A test copy of the server, named <paramref name="name"/> (letters and digits): Program Files\TinapayanMMS-Test, the
-    /// service TinapayanMMSServerTest on port 5296, the database tinapayanmms_setuptest.
+    /// service TinapayanMMSServerTest on port 5296, the database and role tinapayanmms_setuptest.
     /// </summary>
     public static InstallIdentity ForTest(string name)
     {
@@ -49,8 +49,14 @@ public sealed record InstallIdentity
     /// <summary>MMS Server's HTTPS port (TCP), and the port it answers setup's question on (UDP, docs/adr/0030).</summary>
     public int Port { get; }
 
-    /// <summary>The shop's database in PostgreSQL, and the role MMS Server reaches it as (Setup-Database.ps1).</summary>
+    /// <summary>The shop's database in PostgreSQL (Setup-Database.ps1).</summary>
     public string Database { get; }
+
+    /// <summary>
+    /// The role MMS Server reaches its database as: the shop's tinapayanmms; a test copy's its own, named as its database,
+    /// so nothing setup does to a test copy's role (made, given a new password, dropped) reaches the shop's MMS Server.
+    /// </summary>
+    public string Role => IsShop ? "tinapayanmms" : Database;
 
     public bool IsShop => Name == Shop.Name;
 

@@ -48,10 +48,9 @@ public sealed class KeepPostgresPasswordStep(string password, string title) : IT
 /// </summary>
 public sealed class SetUpServerStep(InstallIdentity identity, string staged, string postgresBin, int port, string title) : ITransactionStep
 {
-    /// <summary>The role MMS Server reaches PostgreSQL as, on every PC: Setup-Database.ps1's.</summary>
-    public const string Role = "tinapayanmms";
-
     public string Title => title;
+
+    private string Role => identity.Role;
 
     private PostgresTarget Superuser => new(postgresBin, port, "postgres", MachineReader.KeptPasswordFile);
 
@@ -112,7 +111,7 @@ public static class ServerSettings
     public static string Json(InstallIdentity identity, int postgresPort)
     {
         var connection = $"Host=localhost;{(postgresPort == PostgresPortRules.Default ? "" : $"Port={postgresPort.ToString(CultureInfo.InvariantCulture)};")}" +
-                         $"Database={identity.Database};Username={SetUpServerStep.Role};Passfile={Path.Combine(identity.ServerDataFolder, "pgpass.conf")}";
+                         $"Database={identity.Database};Username={identity.Role};Passfile={Path.Combine(identity.ServerDataFolder, "pgpass.conf")}";
         using var buffer = new MemoryStream();
         using (var json = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
         {
@@ -287,6 +286,47 @@ public sealed class CacheSetupStep(InstallIdentity identity, string version, str
         {
             Folders.Protect(Path.GetDirectoryName(cached)!, usersMayRun: true);
             File.Copy(setupExe, cached, overwrite: true);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Setup's copy of itself taken away by an uninstall, once the uninstall is kept: until then it's what rolls it back. The
+/// uninstall runs from a temp copy, and the copy Apps &amp; features ran waits for it, still running from this folder; so
+/// the folder goes a moment after setup ends, where it can't go at once.
+/// </summary>
+public sealed class RemoveCachedSetupStep(string folder, string title) : ITransactionStep
+{
+    public string Title => title;
+
+    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
+        Task.FromResult(new StepChanges([], [new DeleteFolderLaterCommit(folder)]));
+
+    public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct) => Task.CompletedTask;
+}
+
+/// <summary>A folder taken away now, or, where a running program holds it, by a command waiting a few seconds for it to end.</summary>
+public sealed record DeleteFolderLaterCommit(string Path) : CommitAction
+{
+    public override string Describe() => $"Took away {Path}";
+
+    public override Task CommitAsync(TransactionContext context, CancellationToken ct)
+    {
+        try
+        {
+            FileOperations.DeleteFolder(Path);
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+        {
+            // cmd takes its command line as it's written (it knows no \" escapes), and a path can't hold a quote.
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "cmd.exe"))
+            {
+                Arguments = $"/c ping 127.0.0.1 -n 6 > nul & rmdir /s /q \"{Path}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            })?.Dispose();
         }
 
         return Task.CompletedTask;

@@ -53,8 +53,7 @@ public static class StepFactory
                 yield return new RemoveFolderStep(identity.InstallFolder, identity.AsideFolder, step.Title);
                 break;
             case StepKind.RemoveCachedSetup:
-                var cached = Path.Combine(identity.SetupFolder, version);
-                yield return new RemoveFolderStep(cached, cached + ".removed", step.Title);
+                yield return new RemoveCachedSetupStep(Path.Combine(identity.SetupFolder, version), step.Title);
                 break;
         }
     }
@@ -117,7 +116,7 @@ public static class StepFactory
                 yield return new SetUpServerStep(identity, identity.StagedFolder, postgresBin, postgresPort, step.Title);
                 break;
             case StepKind.CopyDatabase:
-                yield return new CopyDatabaseStep(new PostgresTarget(postgresBin, postgresPort, SetUpServerStep.Role, Path.Combine(identity.ServerDataFolder, "pgpass.conf")),
+                yield return new CopyDatabaseStep(new PostgresTarget(postgresBin, postgresPort, identity.Role, Path.Combine(identity.ServerDataFolder, "pgpass.conf")),
                     identity.Database, step.Title);
                 break;
             case StepKind.UpdateDatabase:

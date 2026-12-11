@@ -82,12 +82,13 @@ switches, installs the prerequisites for good, then runs the transaction with a 
 `%ProgramData%\TinapayanMMS\Setup\Logs`. `Setup.Tests` fails and cuts installs at every point, on real folders, files,
 registry and PostgreSQL, the service, firewall and Windows Installer faked (ADR 0014).
 
-**Trying setup for real** needs an administrator, and this PC's MMS Server is the shop's: `--test-instance Test` installs
-a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service TinapayanMMSServerTest on
-port 5296, the database `tinapayanmms_setuptest`, its own registry key, firewall rules and recovery task, no shortcuts),
-and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback.
-`scripts/Test-Setup.ps1`, in an administrator PowerShell, runs a test copy through an install, failures and power cuts at
-points across it, a repair and an uninstall, checking each time that the test copy is as it should be and the shop's
+**Trying setup for real** needs an administrator, and this PC's MMS Server is the shop's: `--test-instance Test`
+installs a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service
+TinapayanMMSServerTest on port 5296, the database and role `tinapayanmms_setuptest` (a role apart from the shop's, so
+nothing done to it reaches the shop's MMS Server), its own registry key, firewall rules and recovery task, no
+shortcuts), and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback.
+`scripts/Test-Setup.ps1`, in an administrator PowerShell, runs a test copy through an install, failures and power cuts
+at points across it, a repair and an uninstall, checking each time that the test copy is as it should be and the shop's
 MMS Server untouched.
 
 **What setup leaves on a PC**: the app in `Program Files\TinapayanMMS`, with `installation.ini` beside it (`[Server]

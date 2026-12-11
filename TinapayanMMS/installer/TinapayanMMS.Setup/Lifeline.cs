@@ -103,11 +103,14 @@ internal static partial class Lifeline
     }
 
     /// <summary>The temp copy taken away a moment after this setup ends.</summary>
-    public static void RemoveSelfAfterExit()
-    {
-        var self = Environment.ProcessPath!;
-        StartDetached(Path.Combine(Environment.SystemDirectory, "cmd.exe"), ["/c", $"ping 127.0.0.1 -n 4 > nul & del /f /q \"{self}\""]);
-    }
+    public static void RemoveSelfAfterExit() =>
+        // cmd takes its command line as it's written (it knows no \" escapes), and a path can't hold a quote.
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
+        {
+            Arguments = $"/c ping 127.0.0.1 -n 4 > nul & del /f /q \"{Environment.ProcessPath}\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })?.Dispose();
 
     [LibraryImport("kernel32.dll")]
     private static partial uint GetConsoleProcessList(ref uint processList, uint count);

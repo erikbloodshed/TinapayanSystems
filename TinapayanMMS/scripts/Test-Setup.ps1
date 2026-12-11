@@ -6,17 +6,18 @@
 .DESCRIPTION
     Run it in an administrator PowerShell, after scripts\Build-Installer.ps1: it uses the newest
     artifacts\installer\TinapayanMMS-Setup-*.exe, or -Setup. The test copy is setup's --test-instance: Program
-    Files\TinapayanMMS-<Name>, the service TinapayanMMSServer<Name> on port 5296, the database tinapayanmms_setup<name>,
-    its own registry key, Apps & features entry, firewall rules and recovery task.
+    Files\TinapayanMMS-<Name>, the service TinapayanMMSServer<Name> on port 5296, the database and role
+    tinapayanmms_setup<name> (a role apart from the shop's), its own registry key, Apps & features entry, firewall rules and
+    recovery task.
 
     After each run it reads what the test copy has (its service, folders, registry key, entry, firewall rules, database,
-    recovery task) and compares it with what it should be: nothing, after a failure or a power cut put back; all of it,
+    role, recovery task) and compares it with what it should be: nothing, after a failure or a power cut put back; all of it,
     after the install. The shop's MMS Server (its service and /status) is read before and after: it must be as it was.
 
     Setup keeps the postgres password for this PC, as it does on any server's PC (%ProgramData%\TinapayanMMS\Postgres):
     where it isn't kept yet, it's taken from this Windows user's own pgpass.conf and given to setup (setup keeps it out
     of its log). At the end the test copy is uninstalled, and its database and data folder, which an uninstall leaves,
-    taken away; setup's logs stay, in %ProgramData%\TinapayanMMS-<Name>\Setup\Logs.
+    taken away, its role too; setup's logs stay, in %ProgramData%\TinapayanMMS-<Name>\Setup\Logs.
 
 .PARAMETER Setup
     The setup to try. Defaults to the newest artifacts\installer\TinapayanMMS-Setup-*.exe.
@@ -65,9 +66,10 @@ function Get-TestCopy {
     $rules = @(Get-NetFirewallRule -DisplayName "TinapayanMMS ($Name) Server*" -ErrorAction SilentlyContinue).Count
     $env:PGPASSFILE = $ownPass
     $hasDatabase = (& $psql -h localhost -U tinapayanmms -d postgres --no-password -At -c "SELECT count(*) FROM pg_database WHERE datname = '$database'") -eq '1'
+    $hasRole = (& $psql -h localhost -U tinapayanmms -d postgres --no-password -At -c "SELECT count(*) FROM pg_roles WHERE rolname = '$database'") -eq '1'
     $task = [bool](schtasks /Query /TN "TinapayanMMS-$Name setup recovery" 2>$null)
     "service:$([bool](Get-Service $service -ErrorAction SilentlyContinue)) folder:$(Test-Path $folder) staged:$(Test-Path "$folder.new") aside:$(Test-Path "$folder.rollback") " +
-    "key:$(Test-Path $key) entry:$(Test-Path $entry) rules:$rules database:$hasDatabase task:$task"
+    "key:$(Test-Path $key) entry:$(Test-Path $entry) rules:$rules database:$hasDatabase role:$hasRole task:$task"
 }
 
 $results = [Collections.Generic.List[string]]::new()
@@ -94,7 +96,7 @@ if (-not (Test-Path (Join-Path $env:ProgramData 'TinapayanMMS\Postgres\pgpass.co
 $shop = Get-Shop
 $nothing = Get-TestCopy
 Write-Host "Trying $Setup as the test copy TinapayanMMS-$Name. The shop's MMS Server: $shop."
-Test-That 'the test copy isn''t there to begin with' ($nothing -eq 'service:False folder:False staged:False aside:False key:False entry:False rules:0 database:False task:False') $nothing
+Test-That 'the test copy isn''t there to begin with' ($nothing -eq 'service:False folder:False staged:False aside:False key:False entry:False rules:0 database:False role:False task:False') $nothing
 
 # 1. An install failing at points across it, each put back.
 foreach ($point in 'server database', 'database copied', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') {
@@ -117,7 +119,7 @@ foreach ($point in 'server database', 'swap aside', 'service started') {
 $code = Invoke-Setup (@('--server') + $given)
 $installed = Get-TestCopy
 Test-That 'the install ends 0' ($code -eq 0) "$code"
-Test-That '... with everything there and no recovery task' ($installed -eq 'service:True folder:True staged:False aside:False key:True entry:True rules:2 database:True task:False') $installed
+Test-That '... with everything there and no recovery task' ($installed -eq 'service:True folder:True staged:False aside:False key:True entry:True rules:2 database:True role:True task:False') $installed
 Test-That "... and the test copy answers as $version" ((Get-Answer 5296) -eq $version) (Get-Answer 5296)
 $code = Invoke-Setup @('--repair', '--fail-after', 'service started')
 Test-That 'a repair failing ends 1603 and leaves the install as it was, answering' ($code -eq 1603 -and (Get-TestCopy) -eq $installed -and (Get-Answer 5296) -eq $version) "$code $(Get-TestCopy) $(Get-Answer 5296)"
@@ -130,15 +132,17 @@ $cached = ($quiet -split '"')[1]
 & $cached --uninstall --yes --test-instance $Name | Out-Host
 $code = $LASTEXITCODE
 $left = Get-TestCopy
-Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False rules:0 database:True task:False') "$code $left"
+Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False rules:0 database:True role:True task:False') "$code $left"
 
 # The shop's MMS Server, as it was.
 $after = Get-Shop
 Test-That 'the shop''s MMS Server is as it was' ($after -eq $shop) $after
 
-# What the uninstall leaves, as it leaves the shop's data: taken away, for a test copy.
-$env:PGPASSFILE = $ownPass
-& $psql -h localhost -U tinapayanmms -d postgres --no-password -c "DROP DATABASE IF EXISTS `"$database`" WITH (FORCE)" | Out-Null
+# What the uninstall leaves, as it leaves the shop's data: the test copy's database and role, dropped as postgres with the
+# password setup keeps (only a superuser drops a role).
+$env:PGPASSFILE = Join-Path $env:ProgramData 'TinapayanMMS\Postgres\pgpass.conf'
+& $psql -h localhost -U postgres -d postgres --no-password -c "DROP DATABASE IF EXISTS `"$database`" WITH (FORCE)" | Out-Null
+& $psql -h localhost -U postgres -d postgres --no-password -c "DROP ROLE IF EXISTS `"$database`"" | Out-Null
 foreach ($left in 'Server', 'Backups', 'Setup\Rollback') {
     Remove-Item -LiteralPath (Join-Path $data $left) -Recurse -Force -ErrorAction SilentlyContinue
 }
