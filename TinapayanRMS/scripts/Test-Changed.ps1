@@ -84,7 +84,9 @@ foreach ($file in Get-ChildItem (Join-Path $repo 'src'), (Join-Path $repo 'insta
     $folder = $file.DirectoryName
     $linked = foreach ($item in $xml.SelectNodes('//*[@Include]')) {
         $include = $item.GetAttribute('Include')
-        if ($item.LocalName -in 'ProjectReference', 'PackageReference', 'Using' -or $include -match '[*?$;]') {
+        # Not a file: a reference, a using, a switch for the linker (setup's /DEPENDENTLOADFLAG:0x800), a wildcard or a
+        # property, or anything with a colon past a drive letter's, which no path has and GetFullPath refuses.
+        if ($item.LocalName -in 'ProjectReference', 'PackageReference', 'Using', 'LinkerArg' -or $include -match '[*?$;]|^.{2,}:') {
             continue
         }
         $full = [IO.Path]::GetFullPath((Join-Path $folder $include))
