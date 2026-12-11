@@ -115,8 +115,14 @@ function Remove-Leftovers {
     $problems = @()
     $null = Get-Postgres "DROP DATABASE IF EXISTS `"$database`" WITH (FORCE)"
     $null = Get-Postgres "DROP ROLE IF EXISTS `"$database`""
+    # Through the hive's own handle, as setup and reg.exe delete: Remove-Item opens HKLM\Software for writing too, which
+    # Windows can refuse even an administrator.
     if (Test-Path -LiteralPath $key) {
-        try { Remove-Item -LiteralPath $key -Recurse -Force } catch { $problems += "the key $key`: $($_.Exception.Message)" }
+        try {
+            $hive = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+            try { $hive.DeleteSubKeyTree("Software\TinapayanMMS-$Name", $false) } finally { $hive.Dispose() }
+        }
+        catch { $problems += "the key $key`: $($_.Exception.Message)" }
     }
     foreach ($left in Get-ChildItem -LiteralPath $data -Force -ErrorAction SilentlyContinue | Where-Object Name -NE 'Setup') {
         try { Remove-Item -LiteralPath $left.FullName -Recurse -Force } catch { $problems += "$($left.FullName): $($_.Exception.Message)" }
@@ -157,7 +163,7 @@ function Invoke-Uninstall([string[]]$Arguments) {
 function Test-Failing([string]$What, [scriptblock]$Run, [string[]]$Points, [string]$Before, [string]$Answers) {
     foreach ($point in $Points) {
         $code = & $Run @('--fail-after', $point)
-        $failedThere = (Get-LastLog).Contains("made to fail at `"$point`"")
+        $failedThere = (Get-LastLog).Contains("made to fail at `"$point`", as a test")
         $left = Get-TestCopy
         Test-That "$What failing at '$point' fails there, ends 1603 and leaves the test copy as it was" ($failedThere -and $code -eq 1603 -and $left -eq $Before) "failed there: $failedThere, $code $left"
         if ($Answers) {
@@ -171,7 +177,7 @@ function Test-Failing([string]$What, [scriptblock]$Run, [string[]]$Points, [stri
 function Test-PowerCut([string]$What, [scriptblock]$Run, [string[]]$Points, [string]$Before, [string]$Answers) {
     foreach ($point in $Points) {
         $null = & $Run @('--fail-after', $point, '--crash')
-        $cutThere = (Get-LastLog).Contains("made to stop dead at `"$point`"")
+        $cutThere = (Get-LastLog).Contains("made to stop dead at `"$point`", as a test")
         $cut = Get-TestCopy
         Test-That "a power cut in $What at '$point' stops it there and leaves a recovery task" ($cutThere -and $cut -match 'task:True') "stopped there: $cutThere, $cut"
         $code = Invoke-Setup @('--recover')

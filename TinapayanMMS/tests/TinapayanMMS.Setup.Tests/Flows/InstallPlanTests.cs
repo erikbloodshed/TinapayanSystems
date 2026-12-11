@@ -66,6 +66,15 @@ public class InstallPlanTests
     }
 
     [Test]
+    public void An_update_over_setups_own_older_install_copies_the_data_aside_and_updates_it_too()
+    {
+        var plan = Plan(Machines.InstalledServer with { SetupInstalled = true }, new SetupAnswers());
+
+        plan.Action.Should().Be(SetupAction.Update);
+        Kinds(plan).Should().ContainInOrder(StepKind.StopService, StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SwapFolder, StepKind.StartService);
+    }
+
+    [Test]
     public void An_update_over_the_MSI_takes_its_place_before_MMS_Servers_service_is_made()
     {
         var plan = Plan(Machines.InstalledServer with { MsiProductCode = "{6B88DB2A-D877-4F5E-86BE-23616934330F}" }, new SetupAnswers());
@@ -90,7 +99,7 @@ public class InstallPlanTests
     [Test]
     public void A_repair_puts_the_files_and_the_service_back_and_leaves_the_data_alone()
     {
-        var plan = Plan(Machines.InstalledServer with { SetupInstalled = true }, new SetupAnswers { Change = SetupAction.Repair });
+        var plan = Plan(Machines.SetupsServer, new SetupAnswers { Change = SetupAction.Repair });
 
         plan.Prerequisites.Should().BeEmpty();
         Kinds(plan).Should().NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SetUpServer]);
@@ -100,7 +109,7 @@ public class InstallPlanTests
     [Test]
     public void Pointing_a_workstation_at_another_server_only_changes_its_settings()
     {
-        var plan = Plan(Machines.InstalledWorkstation with { SetupInstalled = true },
+        var plan = Plan(Machines.SetupsWorkstation,
             new SetupAnswers { Change = SetupAction.ChangeAddress, Server = new("https://shop-pc:5292", "SHOP-PC", "1.0.40", "AA", null) });
 
         Kinds(plan).Should().Equal(StepKind.Settings);
@@ -110,7 +119,7 @@ public class InstallPlanTests
     [Test]
     public void Giving_up_the_server_takes_MMS_Server_away_and_leaves_the_data()
     {
-        var plan = Plan(Machines.InstalledServer with { SetupInstalled = true },
+        var plan = Plan(Machines.SetupsServer,
             new SetupAnswers { Change = SetupAction.RemoveServer, Server = new("https://office-pc:5292", "OFFICE-PC", "1.0.40", "AA", null) });
 
         Kinds(plan).Should().StartWith([StepKind.StopService, StepKind.RemoveService, StepKind.RemoveFirewallRules]);
@@ -121,7 +130,7 @@ public class InstallPlanTests
     [Test]
     public void An_uninstall_stops_and_removes_MMS_Server_before_its_files_and_leaves_the_data_and_PostgreSQL()
     {
-        var plan = Plan(Machines.InstalledServer with { SetupInstalled = true }, new SetupAnswers(), uninstall: true);
+        var plan = Plan(Machines.SetupsServer, new SetupAnswers(), uninstall: true);
 
         plan.Prerequisites.Should().BeEmpty();
         Kinds(plan).Should().Equal(

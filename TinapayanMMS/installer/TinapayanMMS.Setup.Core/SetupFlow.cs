@@ -71,11 +71,16 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
 {
     public Machine Machine { get; } = machine;
 
+    // The versions first: an older TinapayanMMS is updated, whichever installer put it there, its data copied aside and
+    // brought up by setup; this setup's own version run again offers changes; the MSI's same version is taken over.
     public SetupStart Start { get; } = uninstall ? SetupStart.Uninstall
-        : machine.InstalledVersion is not null && machine.InstalledComparedWithSetup() > 0 ? SetupStart.Newer
-        : machine.SetupInstalled ? SetupStart.Change
-        : machine.InstalledVersion is not null ? SetupStart.Update
-        : SetupStart.FirstInstall;
+        : machine.InstalledVersion is null ? SetupStart.FirstInstall
+        : machine.InstalledComparedWithSetup() switch
+        {
+            > 0 => SetupStart.Newer,
+            < 0 => SetupStart.Update,
+            _ => machine.SetupInstalled ? SetupStart.Change : SetupStart.Update,
+        };
 
     public SetupAction Action(SetupAnswers answers) => Start switch
     {

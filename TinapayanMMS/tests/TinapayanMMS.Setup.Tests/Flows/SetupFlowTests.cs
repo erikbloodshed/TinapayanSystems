@@ -151,11 +151,22 @@ public class SetupFlowTests
     }
 
     [Test]
+    public void A_newer_setup_over_its_own_older_install_updates_it_and_the_same_version_offers_changes()
+    {
+        new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: false).Start
+            .Should().Be(SetupStart.Update, "1.0.33 is older than this setup's 1.0.40: an update, its data copied aside, never a repair");
+        new SetupFlow(Machines.SetupsServer, uninstall: false).Start.Should().Be(SetupStart.Change);
+        new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.40" }, uninstall: false).Start
+            .Should().Be(SetupStart.Update, "the MSI's own version is taken over");
+        new SetupFlow(Machines.SetupsServer with { InstalledVersion = "1.0.41" }, uninstall: false).Start.Should().Be(SetupStart.Newer);
+    }
+
+    [Test]
     public void Setup_run_again_offers_what_it_can_change()
     {
-        new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false).ChangeOptions
+        new SetupFlow(Machines.SetupsWorkstation, uninstall: false).ChangeOptions
             .Should().Equal(SetupAction.AddServer, SetupAction.ChangeAddress, SetupAction.Repair, SetupAction.Uninstall);
-        new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: false).ChangeOptions
+        new SetupFlow(Machines.SetupsServer, uninstall: false).ChangeOptions
             .Should().Equal(SetupAction.RemoveServer, SetupAction.Repair, SetupAction.Uninstall);
         SetupFlow.Describe(SetupAction.RemoveServer).Title.Should().Be("Stop being the server's PC");
     }
@@ -163,7 +174,7 @@ public class SetupFlowTests
     [Test]
     public void A_workstation_made_the_server_gets_PostgreSQL_with_a_made_password()
     {
-        var flow = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
         var answers = new SetupAnswers { Change = SetupAction.AddServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
@@ -175,7 +186,7 @@ public class SetupFlowTests
     [Test]
     public void A_workstation_pointed_at_another_server_has_it_checked_first()
     {
-        var flow = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
         var answers = new SetupAnswers { Change = SetupAction.ChangeAddress };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
@@ -186,7 +197,7 @@ public class SetupFlowTests
     [Test]
     public void The_server_PC_given_up_points_its_app_at_the_new_server_and_never_at_itself()
     {
-        var flow = new SetupFlow(Machines.InstalledServer with { SetupInstalled = true, ServerAddress = "https://localhost:5292" }, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsServer with { ServerAddress = "https://localhost:5292" }, uninstall: false);
         var answers = new SetupAnswers { Change = SetupAction.RemoveServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
@@ -264,7 +275,7 @@ public class SetupFlowTests
             .Should().BeNull();
         new SetupFlow(Machines.InstalledServer, uninstall: false).Action(update).Should().Be(SetupAction.Update);
 
-        var installed = new SetupFlow(Machines.InstalledWorkstation with { SetupInstalled = true }, uninstall: false);
+        var installed = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
         installed.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out var addServer).Should().BeNull();
         installed.Action(addServer).Should().Be(SetupAction.AddServer);
         installed.Unattended(new UnattendedRequest(false, true, null, null, null, null), out var repair).Should().BeNull();
@@ -274,7 +285,7 @@ public class SetupFlowTests
     [Test]
     public void A_run_for_IT_uninstalls_needing_nothing()
     {
-        var flow = new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: true);
+        var flow = new SetupFlow(Machines.SetupsServer, uninstall: true);
 
         flow.Unattended(new UnattendedRequest(true, false, null, null, null, null), out var answers).Should().BeNull();
         flow.Action(answers).Should().Be(SetupAction.Uninstall);
@@ -310,6 +321,12 @@ internal static class Machines
         ServerConfigured = true,
         ServerAddress = "https://localhost:5292",
     };
+
+    /// <summary>The server's PC as this setup's own version installed it: setup run there again offers changes.</summary>
+    public static Machine SetupsServer { get; } = InstalledServer with { SetupInstalled = true, InstalledVersion = Bare.SetupVersion };
+
+    /// <summary>A workstation as this setup's own version installed it.</summary>
+    public static Machine SetupsWorkstation { get; } = InstalledWorkstation with { SetupInstalled = true, InstalledVersion = Bare.SetupVersion };
 }
 
 /// <summary>This PC as setup asks it: the ports something listens on.</summary>
