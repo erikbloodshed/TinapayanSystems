@@ -1,0 +1,63 @@
+@page "/settings/staff"
+@using TinapayanBMS.Domain.Enums
+@inherits ScreenBase<StaffSettingsState>
+
+<PageTitle>Staff · Settings · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* The people who sign for the order procedure's steps, with their roles (SOP-PRD-001, section 2), for every PC. The
+   screens offer only those holding a step's role, so an order's QA decision, a schedule's preparer and approver, and a
+   Batch Sheet's signatures are signed by someone who may. *@
+<div class="card-wrap">
+    <section class="card">
+        <h2 class="section-header">Staff</h2>
+        <p class="caption">Who signs for each step, and in which roles. Give an appointed alternate the role they cover too. One who leaves is made inactive: what they signed keeps their name.</p>
+
+        <table class="settings-table staff-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    @foreach (var (_, name) in StaffSettingsState.Roles)
+                    {
+                        <th>@name</th>
+                    }
+                    <th>Active</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var member in State!.Staff)
+                {
+                    <tr @key="member.Id">
+                        <td><TextField ID="@($"staff-{member.Id}")" @bind-Value="member.Name" /></td>
+                        @foreach (var (role, name) in StaffSettingsState.Roles)
+                        {
+                            <td data-title="@name"><SfCheckBox Checked="member.Holds(role)" CheckedChanged="(bool on) => member.SetRole(role, on)" /></td>
+                        }
+                        <td><SfCheckBox @bind-Checked="member.IsActive" /></td>
+                        <td class="button-row">
+                            <ActionButton Icon="AppIcon.Save" Tooltip="Save this member of staff" Flat="true" Disabled="!member.IsChanged" OnClick="() => State!.SaveAsync(member)" />
+                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete this member of staff, after asking" Flat="true" OnClick="() => State!.DeleteAsync(member)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="move-strip">
+            <label class="form-label" for="new-staff">New</label>
+            <TextField ID="new-staff" @bind-Value="State!.NewName" Placeholder="Their name" />
+            <label class="form-label" for="new-staff-role">As</label>
+            <div class="plan-person">
+                <PickField ID="new-staff-role" TItem="(StaffRoles Role, string Name)" Items="StaffSettingsState.Roles" TextOf="r => r.Name"
+                           Value="StaffSettingsState.Roles.FirstOrDefault(r => r.Role == State!.NewRole)" ValueChanged="r => State!.NewRole = r.Role" />
+            </div>
+            <CommandButton Command="State!.AddCommand" Icon="AppIcon.Add" Label="Add" />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

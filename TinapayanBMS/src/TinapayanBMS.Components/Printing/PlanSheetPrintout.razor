@@ -1,0 +1,80 @@
+@using System.Globalization
+
+@* A plan on paper, as its tables showed it when Print was pressed: what to make with what it sells for and earns, the
+   mixing sheet with each mix's ingredients under it, the purchase requisition, and the notes. As the WPF app's
+   (PlanPrintLayout), on RMS's printed document: app.js breaks its pages, keeping a heading with its table and repeating
+   a table's column headings on the next page. *@
+<PrintDocument>
+    <section class="print-sheet print-plan">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>@Plan.Title</h1>
+            <p class="print-muted">@Plan.Orders.Count @(Plan.Orders.Count == 1 ? "product" : "products") · Printed @Plan.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture) · Buffered costs</p>
+            <p class="print-small">Each mix is made in @(Plan.HalfBatches ? "half" : "whole") batches, shared by the products it's for. A made ingredient is bought as what it's made of.</p>
+        </header>
+
+        <section class="print-block">
+            <h2 class="print-section">To Make</h2>
+            <table class="print-table">
+                <thead><tr><th>Product</th><th class="n">Units</th><th class="n">Pieces</th><th class="n">Sales</th><th class="n">Profit</th></tr></thead>
+                <tbody>
+                    @foreach (var line in Plan.Orders)
+                    {
+                        <tr><td>@line.Product</td><td class="n">@Figure(line.Units)</td><td class="n">@line.Pieces</td><td class="n">@Money(line.Sales)</td><td class="n">@Money(line.Profit)</td></tr>
+                    }
+                </tbody>
+                <tfoot><tr class="print-total"><td>Total</td><td></td><td></td><td class="n">@Money(Plan.Money.Sales)</td><td class="n">@Money(Plan.Money.Profit)</td></tr></tfoot>
+            </table>
+            <p class="print-small">Sales are with VAT. Profit is over each product's base cost, VAT out: a profit margin of @Plan.Money.MarginPercent.ToString("#,0.0", CultureInfo.CurrentCulture)%.</p>
+            @if (Plan.Money.Note is { } note)
+            {
+                <p class="print-small">@note</p>
+            }
+        </section>
+
+        <section class="print-block">
+            <h2 class="print-section">Mixing Sheet</h2>
+            <table class="print-table">
+                <thead><tr><th>Mix</th><th class="n">Batches</th><th class="n">A Batch (g)</th><th class="n">Weight (g)</th></tr></thead>
+                <tbody>
+                    @foreach (var mix in Plan.Mixes)
+                    {
+                        <tr class="print-subheading"><td>@mix.Name <span class="print-muted">@mix.For@(mix.Spare.Length > 0 ? " · spare " + mix.Spare : "")</span></td><td class="n">@mix.BatchesText</td><td></td><td class="n">@Figure(mix.Grams)</td></tr>
+                        @foreach (var ingredient in mix.Ingredients)
+                        {
+                            <tr class="print-part-row"><td>@ingredient.Name</td><td></td><td class="n">@(ingredient.PerBatch is { } perBatch ? Figure(perBatch) : "")</td><td class="n">@Figure(ingredient.Grams)</td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="print-block">
+            <h2 class="print-section">Purchase Requisition</h2>
+            <table class="print-table">
+                <thead><tr><th>Raw Material</th><th class="n">Needed</th><th class="n">Buy</th><th class="n">Cost</th><th class="n">Buy Cost</th></tr></thead>
+                <tbody>
+                    @foreach (var row in Plan.Sheet.Requisition)
+                    {
+                        <tr><td>@row.Name</td><td class="n">@Figure(row.Needed) @row.Unit</td><td class="n">@(row.Buy is { } buy ? $"{buy.ToString("#,0", CultureInfo.CurrentCulture)} {row.BuyUnit}" : "")</td><td class="n">@Money(row.Cost)</td><td class="n">@Money(row.BuyCost)</td></tr>
+                    }
+                </tbody>
+                <tfoot><tr class="print-total"><td>Total</td><td></td><td></td><td class="n">@Money(Plan.Sheet.TotalCost)</td><td class="n">@Money(Plan.Sheet.TotalBuyCost)</td></tr></tfoot>
+            </table>
+            <p class="print-small">Cost is what's needed, at buffered costs. Buy Cost is what the whole units to buy cost, at their brands' prices.</p>
+            @foreach (var planNote in Plan.Sheet.Notes)
+            {
+                <p class="print-small">@planNote</p>
+            }
+        </section>
+    </section>
+</PrintDocument>
+
+@code {
+    /// <summary>The plan, as its tables showed it.</summary>
+    [Parameter, EditorRequired] public PlanPrintout Plan { get; set; } = null!;
+
+    private static string Figure(decimal value) => value.ToString("#,0.#", CultureInfo.CurrentCulture);
+
+    private static string Money(decimal? amount) => amount?.ToString("#,0.00", CultureInfo.CurrentCulture) ?? string.Empty;
+}

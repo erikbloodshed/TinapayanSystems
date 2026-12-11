@@ -1,0 +1,733 @@
+# TinapayanBMS — User Manual
+
+TinapayanBMS plans what to make, helps you weigh a mix's ingredients ahead of time, and keeps track of the packs. Each batch of a mix is weighed into a few packs, one for each **component group**, such as Main (flour, water, yeast), Dry and Wet. Each pack gets a label. The app remembers when it was weighed, when it should be used by, and whether it was used or thrown away.
+
+The recipes come from **TinapayanRMS**, the shop's recipe and costing app. TinapayanBMS keeps a copy of them, and brings it up to date from TinapayanRMS when it opens and whenever you press **Sync**. So it keeps working when TinapayanRMS's PC is off. TinapayanBMS never changes a recipe. To change one, change it in TinapayanRMS, then sync.
+
+## Contents
+
+1. [Key ideas](#1-key-ideas)
+2. [Getting around the app](#2-getting-around-the-app)
+3. [First-time setup](#3-first-time-setup)
+4. [Settings](#4-settings)
+5. [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)
+6. [Orders](#6-orders)
+7. [Standing Orders](#7-standing-orders)
+8. [Plan](#8-plan)
+9. [Prepare](#9-prepare)
+10. [Batch Sheets](#10-batch-sheets)
+11. [Daily Checks](#11-daily-checks)
+12. [Stock](#12-stock)
+13. [Packs](#13-packs)
+14. [Batches](#14-batches)
+15. [Mixes](#15-mixes)
+16. [Groups](#16-groups)
+17. [Products](#17-products)
+18. [Vim keys](#18-vim-keys)
+19. [Troubleshooting](#19-troubleshooting)
+
+---
+
+## 1. Key ideas
+
+- **Mix**: a recipe from TinapayanRMS's Sub-Assemblies, such as Pandesal Dough, a filling or a topping, with the grams of each ingredient in one batch.
+- **The copy**: TinapayanBMS's own copy of TinapayanRMS's mixes, ingredients and packaging, and its products with each one's recipe, packaging, price and cost. Every screen reads it. A sync replaces it with what TinapayanRMS has now. Every PC running TinapayanBMS shares the one copy.
+- **Order**: a customer's Sales Order or a store's replenishment order, forwarded by the Main Store. Production checks it against each product's rule (its notice, how many the shop can make in a day, and QA's limits for a high-risk product), then accepts it or says why not, as the order procedure (SOP-PRD-001) has it. The [Orders](#6-orders) screen is the register of them all.
+- **Plan**: the products to make and how many of each. TinapayanBMS works out the mixes and batches they take, what to buy for them and what they sell for. Planning moved here from TinapayanRMS, whose Production Plan screen is gone.
+- **Component group**: a part of a batch weighed into a pack of its own. TinapayanBMS starts with **Main**, **Dry** and **Wet**. You can rename them, add more, or delete them.
+- **Dividing a mix**: on the [Mixes](#15-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
+- **Pack**: one group of one batch of one mix, for example *Pandesal Dough, batch 1 of 2, Dry*. Its number is printed on its label.
+- **Use-by**: how many hours a group's packs keep after weighing. A Wet pack might keep 12 hours, and a Dry one might have no limit.
+- **Stock card**: one raw material's grams at one place, lot by lot: received, transferred, used, lost or adjusted, with its balance. Primary storage has a card per location; the pre-weigh department, where the kits are weighed from, has its own. Nothing on a card is changed once it's posted: a mistake is put right by another line. See [Stock](#12-stock).
+
+## 2. Getting around the app
+
+### The main window
+
+- **The window** opens in the middle of the screen the mouse pointer is on. Only one copy of TinapayanBMS opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open.
+- **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
+- **The title bar**, along the top, has the shop's name on the left. On the right are when the copy of TinapayanRMS's recipes was made, **Sync** (see [Sync from TinapayanRMS](#5-sync-from-tinapayanrms)), **Find**, **Lock** (see [Signing in and locking](#signing-in-and-locking)), **Back** and **Forward**, then **Minimize**, **Maximize** and **Close**. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Orders**, **Standing Orders**, **Prepare**, **Batch Sheets**, **Daily Checks**, **Stock**, **Plan**, **Packs**, **Mixes**, **Groups** and **Products** from the top, and **Settings** (the gear) at the bottom. Hold the pointer over an icon to see its name. The screen showing has its icon darker, with a coloured line on its left. TinapayanBMS opens on **Prepare**.
+- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens, orders, groups, mixes, products, packs and plans you've shown, Settings' tabs included, like a web browser.
+- **Find** (the magnifier at the top right, before Lock, or **Ctrl+K** from anywhere) looks up an order by its number or customer, a group, a mix, a product or a saved plan by name, or a pack by its number (*#41*), and opens it on its screen. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter. The closest names come first. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find.
+- **Closing the window** closes the app. What you've saved is kept. While **Settings → Database** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
+
+### Signing in and locking
+
+The app has one password, for whoever uses it: there's no user name.
+
+- **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#19-troubleshooting)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed.
+- **Lock** (the padlock at the top right, after **Sync**) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
+- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A sync or a backup carries on while it's locked; if a sync fails meanwhile, its red notice shows once you sign in.
+- **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
+- **Closing a locked window** still asks about changes you haven't saved, as it always does.
+- The password is kept in the app's data, so it's the same for every Windows user and every PC on the database, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user on the PC that holds the database can clear it (see [Troubleshooting](#19-troubleshooting)), so keep that Windows sign-in to yourself too.
+
+### What an update does
+
+A new version of the app sometimes needs to add to how the data is kept, such as the table for the password. You don't have to do anything for it:
+
+- **The first time the new version opens**, before it asks for the password, it sees the data is from an earlier version. It takes a backup of it, listed in **Settings → Database** as **Before update**, then brings the data up to the new version. The password box says so while it works; it takes a few seconds. This happens once: the next start opens as usual.
+- **On a PC where the app's data isn't there yet**, the app makes it, empty, and asks you to set a password. Then set things up as in [First-time setup](#3-first-time-setup), or restore a backup in Settings → Database.
+- **If several PCs use the same data**, update them all. The first one to open the new version updates the data, and a PC still on the older version then won't open, saying the data was updated by a newer version: install the newer version there too.
+- **If the backup can't be taken**, nothing is changed and the password box says why. Nothing is updated without a backup to go back to.
+
+## 3. First-time setup
+
+1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
+2. **Set up PostgreSQL for TinapayanBMS once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder: it makes the app's sign-in to PostgreSQL and keeps its password for this Windows user. Given `-Backup` and a backup from another PC, it puts that data in place too.
+3. **Install TinapayanBMS** on each PC from its installer, `TinapayanBMS-<version>-x64.msi` (it asks for an administrator). It installs the app for every Windows user of the PC, with shortcuts in the Start menu and on the Desktop. It needs the .NET 11 Runtime (x64) and says where to get it if the PC hasn't got it. Its **Database** page asks for:
+   - **Database server**: the PC that holds the shop's TinapayanBMS database. Keep **localhost** on that PC itself; on the others, type its name or address.
+   - **Database name**: keep **tinapayanbms**.
+
+   An update is installed the same way, over the copy installed, and keeps what its Database page was given. To remove TinapayanBMS, use **Settings > Apps**; its data stays.
+4. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
+5. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#16-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#15-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
+6. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). In **Settings → Staff**, add the people who sign for the steps, with their roles (see [Staff](#staff)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#17-products)).
+7. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
+   - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
+   - on each other PC, in an administrator PowerShell, as the Windows user who uses TinapayanBMS: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points the installed TinapayanBMS there (the same as typing the name on the installer's Database page), and checks that it answers.
+
+If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the database, puts the data back as it was just before the update and installs the older version: see its help (`Get-Help scripts\Undo-Update.ps1 -Full`).
+
+## 4. Settings
+
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API, the Sales Order API and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
+
+### Recipe API
+
+- **Address**: where TinapayanRMS's Recipe API is.
+  - On the PC that holds the TinapayanRMS database, it's `http://localhost:5290`.
+  - On another PC, put that PC's name or network address in place of `localhost`, for example `http://office-pc:5290` or `http://192.168.1.20:5290`.
+  - Left empty, it's `http://localhost:5290`.
+- **Key**: leave it empty, unless the Recipe API was given a key. If it was, type the same key here.
+
+Press **Save and Test**. The settings are saved, and TinapayanBMS asks TinapayanRMS whether it answers:
+
+- *"Saved. TinapayanRMS answered at …"*: the connection works.
+- *"Saved. Couldn't reach TinapayanRMS at …"*: the settings are saved, but nothing answered. See [Troubleshooting](#19-troubleshooting).
+
+Then TinapayanBMS syncs from the address it now has. If that fails too, it says so in a red notice at the bottom right.
+
+### Sales Order API
+
+Where TinapayanSMS, the shop's sales order app, is, for taking its confirmed sales orders into the Order Register (see [Sales orders from TinapayanSMS](#sales-orders-from-tinapayansms)). Leave the address empty if the shop doesn't use it: then nothing is taken.
+
+- **Address**: `http://localhost:5291` on the PC that holds TinapayanSMS's data; on another PC, that PC's name or address, such as `http://sales-pc:5291`.
+- **Key**: the key TinapayanSMS's `Setup-SalesOrderApi.ps1` showed on that PC (run it there again to copy it). Without one, TinapayanSMS answers only its own PC.
+
+Press **Save and Test**. TinapayanBMS asks TinapayanSMS whether it answers (*"Saved. TinapayanSMS answered at …"*), then takes its orders at once. If another app answers at that address, such as TinapayanRMS's Recipe API on port 5290, it says so (*"What answered at … is TinapayanRMS, not TinapayanSMS's Sales Order API"*): TinapayanSMS's is on port 5291. Like the Recipe API, it's kept for each Windows user on each PC.
+
+### Keyboard
+
+Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#18-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
+
+### Orders
+
+What the order procedure works with, kept in the app's data for every PC. It has two cards:
+
+- **Stores**: the stores whose Sales Orders and replenishment orders reach Production through the **Main Store**, which is there to start with. Type a name under **New Store** and press **Add**. Change a store's name, or untick **Active** so it's no longer offered for new orders, then press its **Save**. **Delete** removes a store after asking; it's refused while the store has orders in the register, which keep it: untick Active instead.
+- **Cut-Off**: an order received after this time on the day before it's needed goes into the next production cycle, unless the Production Supervisor agrees. Its checks say so. Pick the time and press **Save**; clear it for no cut-off.
+
+### Staff
+
+The people who sign for the order procedure's steps, and their roles (SOP-PRD-001, section 2): Production Planner, Dry and Wet Storekeepers, the Purchasing and Warehouse Officer (P&W Officer), Production Supervisor, QA, Line Lead and Upper Management. Wherever a step is signed, the screens offer only those who hold its role: who decided for QA on an order, who prepared and who approved a schedule. Whoever prepared a schedule isn't offered to approve it.
+
+- **Add** someone: type their name under **New**, pick their first role in **As**, and press **Add**. Tick their other roles on their row, then press its **Save**.
+- An appointed **alternate** is given the role they cover too.
+- Someone who leaves is made inactive (untick **Active**, then **Save**), or deleted. What they signed keeps their name either way.
+
+### Stock
+
+Where the raw materials are kept (SOP-PRD-001, section 1), each place with its own stock cards on the [Stock](#12-stock) screen:
+
+- **Pre-weigh**: the pre-weigh department, the Dry and Wet Storekeepers'. There's one, always kept: it can be renamed, but not set aside or deleted.
+- **Primary storage**'s locations, kept by the P&W Officer: the **Warehouse** to start with. Type a name under **New Location** and press **Add** for another (a cold room, a second store room). Rename one, or untick **Active** so nothing more is received into it, then press its **Save**. **Delete** removes a location after asking; it's refused once anything has been posted to its stock cards.
+
+### Printing
+
+How the weighing sheet, the labels and the plan are laid out, printed or exported to PDF. It has two cards, and either card's **Save** keeps both.
+
+**Paper**:
+
+- **Paper**: **A4 (210 × 297 mm)**, **Letter, short (8.5 × 11 in)**, **Long (8.5 × 13 in)** (long bond) or **Legal (8.5 × 14 in)**.
+- **Orientation**: **Portrait**, or **Landscape** for the paper on its side.
+- **Margins**: **Normal (14 mm)**, **Narrow (8 mm)** or **Wide (20 mm)**. The foot's margin is a little deeper, as the page number is printed in it.
+
+Under them, a line says how much of the paper each page prints on, such as *Each page prints on 182 × 267 mm of the paper*. The labels fill exactly that, 3 across and 7 down, so pick the paper and margins your label sheets are made for, and they line up with the sheet's labels. Choose the same paper in the print window when you print.
+
+**On Each Printout**:
+
+- **Shop Name** and **Address Line**: a heading at the top of each printout. Leave both empty for no heading.
+- **Logo**: press **Choose…** to pick a PNG or JPEG picture of at most 512 KB, printed at the heading's left. **Remove** takes it away. Either takes effect when you press **Save**.
+- **Note at the Foot**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
+- **Type Size**: **Compact**, **Normal** or **Large**.
+
+These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, and no heading or note.
+
+### Security
+
+The app's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the app's data, not just for you.
+
+- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
+- **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**; it takes effect at once.
+
+### Database
+
+Backups of all of the app's data: the groups, the mixes' division, every pack, the saved plans, the copy of TinapayanRMS's recipes, and the password.
+
+- **Folder** shows where the backups are kept, *C:\ProgramData\TinapayanBMS\Backups*. **Open Folder** shows it in File Explorer. Everyone who uses the app on this computer shares the folder.
+- The list shows every backup, newest first: when it was **Taken**, its **Kind** and its **Size (MB)**.
+  - **Manual**: taken with **Back Up Now**.
+  - **Automatic**: the app takes one by itself each day, while it's open: when it starts, and if it's left open overnight, within the hour after midnight. The newest 14 are kept, and older automatic ones are deleted.
+  - **Before restore**: the safety backup a restore takes of the data it replaces.
+  - **Before update**: the safety backup the app takes the first time a new version opens, before it brings the data up to that version (see [What an update does](#what-an-update-does)).
+  - **Copied in**: a backup brought in with **Restore from File…**.
+  - Only automatic backups are ever deleted by the app. Delete others in File Explorer when you no longer need them.
+- **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
+  - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanBMS starts again.
+- **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup into a scratch copy, counts the groups, packs, saved plans and copied mixes in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
+- **App Version** shows which build of TinapayanBMS this is. Give it when you report a problem.
+- If an automatic backup can't be taken, a note in amber under **Folder** says why, and the app tries again within the hour. The note stays until one is taken, even if you close the app and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Ask whoever set up the app to look into it.
+- A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It isn't listed, it can't be restored, and the app deletes one that's left behind after a day.
+- **Back Up Now** takes a backup straight away.
+- **Copy To…** saves a copy of the backup picked in the list where you choose, such as a USB stick. Do this now and then: backups kept only on this computer are lost with it if it breaks.
+- **Restore** puts the backup picked in the list back, in place of all of the app's data. It asks first, saying when the backup was taken. Then it takes a safety backup of the data as it is, puts the backup back, and every screen starts afresh with the restored data. Anything saved since the backup was taken is lost, and so is anything not yet saved on another screen. With several PCs on the data, the others see the restored data the next time they read it.
+  - A backup from an earlier version of TinapayanBMS is brought up to date as it's restored.
+  - A backup from a later version is refused, and nothing changes. Update the app first.
+  - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
+- **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
+
+A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
+
+## 5. Sync from TinapayanRMS
+
+The top right of the window says when the copy was last brought up to date, for example *Synced today, 7:42 AM · 84 mixes*. Before the first sync it says *Never synced from TinapayanRMS*.
+
+- **When TinapayanBMS opens**, it syncs by itself, and again every half hour while it's open. The screens show the copy at once, then show what the sync brought once it's done.
+- **The Sync button** (the two circling arrows at the top right, after the time of the last sync) syncs again: press it after changing a recipe in TinapayanRMS. While it syncs, the top right says *Syncing from TinapayanRMS…* and the button can't be pressed. Then it says what it copied, for example *"Synced from TinapayanRMS: 84 mixes, 120 ingredients and 69 products."*, and the screen showing reads the copy again.
+- **A sync copies** every mix and its ingredients; every ingredient with its category (what a made ingredient is made from, and what a linked one is cut from); every ingredient and packaging material with its cost and what it's bought in, at its brand's price; and every product with its recipe, its packaging, its price and cost, and the Wastage % it's priced with.
+- **If TinapayanRMS can't be reached**, the sync says why in a red notice at the bottom right, and the screens keep the copy they had. When it's the sync as TinapayanBMS opens, the notice shows once the window is open. Everything still works: only the copy is as old as the time at the top right says.
+
+A mix or product taken out of TinapayanRMS is gone from the copy after the next sync. Packs already weighed from it keep what they were weighed with.
+
+## 6. Orders
+
+The **Orders** screen is the **Order Register** of the order procedure (SOP-PRD-001, *Consolidated Order to Batching*). Every order reaches Production through the **Main Store**: a customer's **Sales Order**, taken by a store, or a store's **replenishment** order for its own shelves. Production checks each one, then accepts it or says why it can't. The store confirms to the customer only once the acceptance is back. Price, payment and the customer relationship stay with the stores, so there are no prices here.
+
+The list on the left shows the orders in a folder for each day they're needed, soonest first, with each one's store, customer and status. **Show** picks which: **Current** (being checked, and accepted but not yet released) to start with, **Being checked**, **Accepted**, **Closed** (not accepted, replaced or released) or **All**. The search finds an order by its number, its store or its customer. Orders open in tabs, as groups do (see [Groups](#16-groups)), and **Find** finds them by number or customer.
+
+### The procedure, step by step
+
+How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBMS:
+
+| Step | Who | In TinapayanBMS |
+|---|---|---|
+| 1. Log each order | Production Planner | **Orders**: **+**, or **Generate** on [Standing Orders](#7-standing-orders) |
+| 2–3. Check it, and its high-risk products against QA's limits (C1, C2) | Production Planner; QA | The order's **Checks**, and **QA's Decision** where one's asked for |
+| 4. Offer an alternative, or accept and confirm | Production Planner | **Offer Alternative**, **Customer Agrees**, **Not Accepted**, **Accept**, then **Print** the acceptance |
+| 5. Combine the orders into whole batches (C3) | Production Planner | [Plan](#8-plan) → **Orders** → **Take the Orders** |
+| 5–6. Work out the raw materials, count both stores (C4, C5) | Production Planner; Storekeepers; P&W Officer | [Stock](#12-stock) → **Requirements**; a count unlike its card on **Adjustments** |
+| 7. Buy the shortfall, approved before it's ordered (C6) | P&W Officer; Upper Management | [Stock](#12-stock) → **Purchases** |
+| 8. Receive and inspect deliveries (C7) | P&W Officer; Dry or Wet Storekeeper for what's delivered straight to pre-weigh | [Stock](#12-stock) → **Receiving** |
+| 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
+| 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
+| 11. Issue the Batch Sheets | Production Planner | **Issue Batch Sheets**, **Print Schedule** |
+| 11–13. Issue the requisition; release from primary storage; count in at pre-weigh (C9, C10) | Production Planner; P&W Officer; Storekeepers | [Stock](#12-stock) → **Requisitions** |
+| 14. Weigh the kits, and post what they used | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit**; [Stock](#12-stock) → **Usage** |
+| 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
+
+Every step is in TinapayanBMS: the stock cards, receiving, the Material Requirement, Stock Adjustment Requests, purchases, the requisitions and transfers, and posting what the kits used are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
+
+### Log an order
+
+Press **+** (New Order). A new order is received now, from the Main Store, for tomorrow. Fill in:
+
+- **Kind**: Sales Order or Replenishment.
+- **Store** and **Order Number**: the store it came from (Settings → [Orders](#orders) keeps the list) and the number the store gave it. Two orders from one store can't share a number.
+- **Customer**: a Sales Order's customer.
+- **Received**: when it reached the Production Planner, which the notice and the cut-off are counted from.
+- **Needed On** and **Needed At**: the pickup or delivery date, and the time if one's asked for.
+- **Pickup or Delivery**, and any **Notes**.
+- **Products**: pick a product, type how many (pieces, the unit of the recipe's yield) and press **Add**. A product added twice adds up. Change a quantity in its cell; **Remove** takes the picked line off. Only the products on the current product list are offered: TinapayanRMS's production-stage products.
+
+**Save** keeps it as received. **Undo** and **Redo** work as everywhere else.
+
+### Sales orders from TinapayanSMS
+
+When the shop takes its sales orders in **TinapayanSMS** and its address is set in [Settings → Sales Order API](#sales-order-api), each sync (as the app opens, every half hour, and **Sync**) takes the orders confirmed or cancelled there since the last one:
+
+- **A confirmed order** comes as a **Sales Order** from the store **TinapayanSMS** (added the first time one comes), with its SO number, customer, needed date and time, pickup or delivery, and its products. It's **being checked**, as an order logged by hand is: check it, then accept it or say why not. Only the products Production makes come, those with a TinapayanRMS product; the others are named in its notes (*Not made here: Coffee.*), with the customer's reference.
+- **While it's still being checked**, a change in TinapayanSMS changes it here too.
+- **An order cancelled in TinapayanSMS** while it's still being checked is marked **not accepted**, with *Cancelled in TinapayanSMS:* and the reason.
+- **Once Production has answered it**, nothing TinapayanSMS does changes it. If it's changed or cancelled there after that, the sync says so in a red notice (*Sales orders from TinapayanSMS need a look: …*), naming the order: put it right by hand. Each change is said once, not at every sync.
+- **An order the Order Register can't take** (one with no customer's name, for example) is named in the same red notice, once. The other orders still come, and each sync tries that one again, quietly, until it comes or is cancelled in TinapayanSMS.
+- The sync says how many came, for example *"From TinapayanSMS: 2 new sales orders, 0 updated and 0 cancelled."* If TinapayanSMS can't be reached, it says so on its own, and the recipes still sync.
+
+### The checks
+
+Under the order, **Checks** says how it stands as you type, against each product's rule on the [Products](#17-products) screen and the day's other accepted orders:
+
+- **Fails**: it can't be accepted as ordered. A product isn't on the list, it gives less than the product's minimum notice (the check says the earliest it can be ready), or the day would go over what the shop can make (the check says how many can still be accepted).
+- **QA**: a product on QA's High-Risk Product List would take the day over QA's most a day. **QA's Decision** shows: pick QA's **Decision** (Accept, Accept with conditions, or Decline), pick who in QA **Decided** (QA's staff, from Settings → [Staff](#staff)), and for Accept with conditions write the **Conditions**, such as a later production time, a split delivery or chilled transport.
+- **Check**: something for you to look at that doesn't stop it: a high-risk product's other limits (hours to the customer, holding temperature, chiller space, transport), or an order received after the [cut-off](#orders) the day before.
+- **OK**: every check passed.
+
+### Accept, offer an alternative, or close it
+
+- **Accept** saves the order as accepted. It's refused while a check fails or waits for QA, and checked again as it's saved, so two PCs can't between them accept more than a day allows. Then **Print** the acceptance for the Main Store: what's accepted, when, and for a high-risk product QA's storage and consume-by instruction for the customer.
+- **Offer Alternative** asks what can be made instead, such as a later date, a smaller quantity, a split delivery or another product, and the order waits for the customer's answer. When the Main Store relays it:
+  - **Customer Agrees**: the order is back to being checked. Change it to what was agreed, then Accept.
+  - The customer doesn't want it: **Not Accepted**.
+- **Not Accepted** asks the reason and closes the order. It stays in the register with its reason, so declined demand can be reviewed. **Print** the notice for the Main Store. If the customer comes back with another request, log it as a new order.
+- **Delete** removes an order logged by mistake, after asking. Only an order still being checked can be deleted.
+
+An accepted order's store, dates and products can't change. A change after acceptance is a new order, as the procedure has it: **Change** opens one holding the accepted order's products, numbered as a change (*SO-12-C1*). Edit it, Save, and it goes through the checks like any order; once it's accepted, the order it changes is marked **Replaced**.
+
+When every Batch Sheet of its schedule has been received on the line ([Batch Sheets](#10-batch-sheets)), the order is released by itself. **Release** marks one done by hand, for an order not weighed from Batch Sheets.
+
+## 7. Standing Orders
+
+A **standing order** is a store's regular replenishment, the same products on the same days each week: Branch 2's bread every Monday and Thursday, say. The **Standing Orders** screen keeps them, and makes the [Orders](#6-orders) screen's orders from them, so they needn't be typed in each time. Each order it makes is received like any other, and goes through the checks before it's accepted.
+
+The list shows the standing orders by name, with their days, or *Inactive*. They open in tabs, as groups do. In a standing order's tab:
+
+- **Name** and **Store**.
+- **First Day** and **Last Day**: the days it runs between. Leave Last Day empty while it goes on.
+- **Needed At** and **Pickup or Delivery**, as on an order, and **Notes**, which each order it makes carries.
+- **Active**: untick it to stop it making orders without deleting it.
+- **Days**: tick the days of the week it's for.
+- **Products**: as on an order: pick a product, type how many, **Add**.
+
+**Save** keeps it; **Delete** removes it, after asking. The orders it made stay in the register.
+
+**Generate**, at the top of the list, makes the orders: pick the first and last day it covers (tomorrow to a week on, to start with), and press **Generate**. It makes a received order for each of those days that each active standing order is for, numbered by the standing order's name and the day (*Branch 2 bread 2026-12-03*), and says how many. A day it has made an order for already is skipped, so pressing it twice makes nothing new. It covers at most 92 days at a time.
+
+## 8. Plan
+
+The **Plan** screen is the shop's production plan. It was TinapayanRMS's Production Plan screen, which moved here whole: the same batches, shared doughs, half batches and spare, the purchase requisition, what the plan sells for and earns, and what was made and left over. Its prices and costs are TinapayanRMS's, as of the last sync.
+
+The saved plans are listed on the left, the newest saved first, each with its day. Beside them, each plan you open has a **tab** of its own, as on the [Groups](#16-groups) screen: click a plan to open it in the preview tab (its name in *italics*), double-click it to keep its tab. **+** (New Plan) opens a new plan in a tab of its own; you can have several new plans open at once. A tab with changes you haven't saved has a dot after its name, and closing it, or the window, asks whether to save them. Each saved plan has an address of its own, so **Back** and **Forward** step through the plans you've opened.
+
+The first time the screen opens, it opens the saved plan made for today by itself, or else a new plan. On a PC that ran the old version of TinapayanBMS, the plan it was left with opens instead, in a tab of its own, its changes still to save.
+
+At the top of a plan's tab are its buttons, its **Name**, **Make On** and **Half batches**, and a line with what it comes to (*1 mix to make · Sales 1,000.00 · Profit 378.06 · Profit margin 42.3%*). Under them, four buttons pick what shows: **Plan**, **Mixing Sheet**, **Purchase Requisition** and **Production Results**.
+
+### The plan
+
+- **Product** and **Units**: pick a product (type part of its name to find it), type how many to make (pieces, or boxes for a product sold by the box), and press **Add**. Add every product the day needs. The same product can be on two lines; their units are added together.
+- **Pieces**: the pieces the units come to, for a product sold by the box.
+- **Sales** and **Profit**: what the units sell for, with VAT, at the product's Current Price in TinapayanRMS, and what they earn over its base cost once the VAT is out. A product with no Current Price is counted at the selling price its costing works out, and a note under the heading says so.
+- Click a line's **Units** to type a new number. **Remove** takes the line you clicked out.
+- **Make On**: the day the plan is for, saved with it. Its **✕** takes it away, for a plan for any day.
+- **Half batches**: rounds each mix up to the next half batch rather than a whole one, for a kitchen that can mix half a batch.
+- **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
+- **Use the spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
+
+**Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back.
+
+### The mixing sheet
+
+**Mixing Sheet** shows the plan's mixes, worked out again as soon as anything changes:
+
+- **Mix**: what to mix. A dough that several products use is mixed once, in batches enough for them all. A product that adds something of its own to a dough, such as a flavour, makes a mix of its own: *Sweet Dough + Ube Flavour*.
+- Beside it, the products it's for and the pieces each takes; at the right, the batches to mix, what they weigh, and the **spare**: the pieces the batches make beyond the plan.
+- **Made ingredients**, such as a custard or a syrup the mixes take, come last, with the grams to prepare.
+
+Click a mix to see what goes into it: each ingredient's grams in a batch and in all, or for a made ingredient, what it's made from.
+
+Notes in yellow, under the plan's heading, say what couldn't be planned: a product whose recipe has no weight per piece or yield yet, for example. Fix it in TinapayanRMS, then sync.
+
+### Purchase requisition
+
+**Purchase Requisition** lists what to buy for the plan: every purchased ingredient, made ingredients opened into what they're made of, then the packaging.
+
+- **Needed** and **Unit**: how much, in grams for an ingredient, or pieces or metres for packaging.
+- **Buy** and **Buy In**: whole purchase units to buy, such as *2 sack*. A material with no price in TinapayanRMS has none.
+- **Cost**: what the amount needed costs, at its buffered cost.
+- **Buy Cost**: what the whole units to buy cost, at their brand's price: the money to take to the market.
+
+The line over the table adds up Cost and Buy cost.
+
+### Production Results
+
+**Production Results** adds up every saved plan with **Made** typed in, by product category, in pieces: how many were planned and made, how far short they fell, and how many were left over. *Short by more than its Wastage %* marks a category that fell short by more than the Wastage % its products are priced with in TinapayanRMS: the wastage may be set too low. **Export to Excel** saves the table.
+
+### Print and export
+
+- **Print** opens the Print Preview on the plan: what to make with its sales and profit, the mixing sheet with what goes into each mix, the purchase requisition with its costs, and the notes, on the paper in [Settings → Printing](#printing). **Print** there opens Windows' print window; **Export to PDF** saves the pages as a PDF file.
+- **Export to Excel** saves the plan, the mixing sheet with each mix's ingredients folded under it, and the purchase requisition, as the tables show them, to a workbook, each on a sheet of its own.
+
+### Saved plans
+
+- **Save** keeps the plan under the **Name** typed, such as *Saturday*. A saved plan's tab saves over it.
+- **Save as New** keeps it as a new plan under the name typed; the tab then shows the new plan, and the one it opened stays as it was saved.
+- **Delete** removes the saved plan, after asking, and closes its tab. Its **Del** key and right-click menu in the list do the same.
+
+If another PC saved the same plan after you opened it, your Save is refused, and your changes stay on the screen: note them, close the tab without saving, open the plan again, and make them again.
+
+### From orders: the Production Schedule
+
+A plan made from the accepted orders on the [Orders](#6-orders) screen is the order procedure's **Production Schedule** (SOP-PRD-001, steps 5, 9 and 10). The plan's **Orders** part makes one:
+
+- **Take the Orders** takes the accepted orders for the day picked beside it (tomorrow, to start with) that aren't on another plan, and combines them: each product's total across the orders becomes a line of the plan, and the plan is for that day, in whole batches (Half batches can't be ticked on a schedule). Taking them again brings in orders accepted since. The orders it covers are listed under it, and an order is on one plan at most, so nothing is made twice.
+- On the **Plan** part, a schedule's lines have **Shift** and **Line or Oven** to fill in; the order of the lines is the order they're made in.
+- **Prepared By**: pick the Production Planner who drafted it, from Settings → [Staff](#staff). **Save** gives the schedule its number, *PS-2026-0001*, the year's next.
+- **Approved By** and **Approve**: pick the Production Supervisor who approves it, then press Approve. They approve it after checking it against the people, ovens, materials, chiller space, the allergens and the high-risk products' timing. Whoever prepared it isn't offered, and only an active Production Supervisor can approve; the plan is saved first. Once it's approved, what it makes can't change: its day, its orders, and its lines' products, units, shifts and lines. What was made and left over can still be typed in, and the plan renamed.
+- **Revise** unlocks an approved schedule as its next revision (*Revision 1*), to change and have approved again. An approved schedule can't be deleted until it's revised. If a store changes an order on an approved schedule, the change can't be accepted until the schedule is revised.
+- **Print Schedule** prints the schedule, or exports it to PDF. It lists the orders covered; each product with the orders it serves, how many, the earliest time they're needed, its shift, line or oven and recipe version in TinapayanRMS (*v5, 26 Oct 2026*); the mixes in whole batches with the extra output rounding up makes, to tell the Main Store about, and each mix's allergens, the mixes without one first; when the recipes were synced; and who prepared and approved it, with lines to sign. A draft says it isn't approved.
+- **Issue Batch Sheets**, once the schedule is approved, issues a Batch Sheet for each whole batch of each mix on it, then one for each made ingredient the mixes take (an icing, a filling), numbered in sequence (*BS-2026-0001*). The mixes without an allergen come first, so a plain batch is made before one with an allergen, and each sheet keeps the allergens in its batch and its products' recipe versions as they were when it was issued. They're issued once for each revision: **Revise** voids them (they keep their numbers), and the revision approved again issues its own. They're weighed and printed on [Prepare](#9-prepare), from the schedule's Batch Sheets. A schedule with sheets issued stays in the records: it can't be deleted.
+
+### Weigh this plan
+
+**Weigh this Plan** puts the mixing sheet on the **Prepare** screen's worksheet and shows it, ready to record. The worksheet is named for the saved plan, or for its products, and the packs are recorded as being for the plan's **Make On** day.
+
+## 9. Prepare
+
+The **Prepare** screen is where packs are weighed. Put together a **worksheet** of the mixes to weigh, check it, then press **Record Packs**. Every pack gets a number. The worksheet stays while the app is open, so you can look at another screen and come back to it.
+
+### Put the worksheet together
+
+Pick where it comes from in **From**, at the top left.
+
+- **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add Mix**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
+- **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanBMS works out the mixes and batches those units take, as the Plan screen does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
+- **A saved plan**: pick a plan saved on the Plan screen, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
+- **A schedule's Batch Sheets**: pick an approved Production Schedule (only those are offered, as nothing is weighed without one) and press **Use Batch Sheets**. The worksheet holds a batch for each of its Batch Sheets not weighed yet, titled with the sheet's number (*Pandesal Dough · batch 2 of 5 · BS-2026-0002*). **Print Batch Sheets** prints them, one to a page: the mix, the products and orders it serves, the allergens in the batch and the recipe version, and the ingredients in a table for each kit (each group: Main, Dry, Wet, …) with the target grams and each one's tolerance from TinapayanRMS, and blanks for the actual weight, the lot, the expiry and the initials, then the boxes and signatures down to the Line Lead's. Each pack Record Packs makes carries its sheet, and a sheet weighed isn't offered again. A made ingredient the schedule's mixes take, such as an icing, has a Batch Sheet of its own (*Butter Icing · made ingredient · BS-2026-0123*), weighed once for the whole schedule.
+
+The worksheet on the right shows each mix with its batches. Under each mix are its groups, as the mix is divided on the [Mixes](#15-mixes) screen, each with its grams for one batch and a table of its ingredients; an ingredient split between groups is in each of their tables with its part:
+
+- **A batch (g)**: what goes into a whole batch's pack.
+- **In all (g)**: across all the batches.
+
+The line under the title counts the mixes and the packs they make: one pack for each group of each batch.
+
+- **Remove Mix** takes the mix of the line you clicked off the worksheet.
+- **Clear** empties the worksheet.
+
+A made ingredient, such as a syrup, is divided as the mix it's made from is. An ingredient's grams moved to another group are scaled to how much of it is made: a syrup made in twice its mix's batch weighs twice the grams into each group.
+
+A yellow note names any ingredient split into more grams than its recipe now has, which happens when its grams are cut in TinapayanRMS after it was split. Move grams back on the [Mixes](#15-mixes) screen, and the worksheet updates. The note also says when there are no groups to weigh into. A blue note shows anything the plan pointed out, such as a product whose recipe has no weight per piece yet.
+
+### Record Packs
+
+**Record Packs** asks first, then saves the packs. It's refused while the yellow note shows. Each pack gets the next number, which goes on its label. A half batch's packs hold half of every ingredient, split ones too. A pack's use-by is its group's hours after it was recorded; a group without hours makes packs that keep.
+
+The worksheet then empties, a message gives the packs' numbers, and the **Print Preview** opens over the screen on the **weighing sheet**:
+
+- **Weighing sheet**: each mix's groups, with the grams of every ingredient in a whole batch's pack and a half batch's, the numbers of the packs each makes, and when they're used by.
+- **Labels**: one per pack, 21 to a page (3 across, 7 down the printed area), as A4 label sheets come; the margins in [Settings → Printing](#printing) line them up with the sheet. Each shows the pack's number and grams, its mix, its batch and group, when it was weighed, and its use-by.
+
+Pick between them in **Print**, at the top left of the preview. **Print** at the top right opens Windows' print window, where you pick the printer and copies; **Export to PDF** saves the pages as a PDF file, named after the worksheet, the printout and the day. Its **✕** or **Esc** closes it. Both print on the paper in [Settings → Printing](#printing), with the shop's heading. **Print** beside Record Packs opens the preview again for the packs recorded last, while the app stays open.
+
+## 10. Batch Sheets
+
+The **Batch Sheets** screen takes a Batch Sheet from the pre-weigh department to the line (SOP-PRD-001, steps 14–17): the Storekeepers' record of each kit, QA's check-weigh, the Production Supervisor's release, and the Line Lead's receipt. Each step is signed by someone picked from those holding its role in Settings → [Staff](#staff).
+
+The list shows the sheets weighed on [Prepare](#9-prepare), with their step. **Show** picks which: **To do** (anything not yet received) to start with, **To weigh**, **To check**, **To release**, **To receive**, **Received** or **All**. Pick a sheet to see, on the right, the allergens in its batch and its products' recipe versions, then its kits, a table each, one for each group the mix is divided into (Dry, Wet, …).
+
+1. **Record each kit.** For each ingredient, type the **Actual** grams weighed (the difference from the target shows beside it, in orange when it's outside the ingredient's **Tolerance** from TinapayanRMS), the **Lot** it came from (a line from two lots names both) and its **Expiry**. Pick the Storekeeper under **Weighed By**, and press **Record Kit**. The sheet is *To check* once every kit is recorded. A kit whose use is posted to pre-weigh's stock cards ([Stock](#12-stock) → **Usage**) is kept as it was.
+2. **Check-weigh (QA, control C11).** Pick who in QA checks it; whoever weighed one of its kits isn't offered, as the person who weighs doesn't check-weigh. Press **Passed** when every ingredient is within its tolerance, from the right lot and expiry, labelled, and in the right kit: it's refused while a weight is outside its tolerance. Otherwise type what failed and press **Failed**: the sheet goes back to its Storekeeper, who corrects the kit and records it again, and QA checks it again.
+3. **Release (Production Supervisor, control C12).** Once QA has passed it, pick the Supervisor and press **Release to the Line**: both kits go together.
+4. **Received on the line (Line Lead).** Pick the Line Lead and press **Received** once both kits are there, labelled and intact, and the wet kit still cold.
+
+Once every Batch Sheet of a schedule is received, the schedule's orders are released by themselves (see [Orders](#6-orders)).
+
+## 11. Daily Checks
+
+The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pick the day at the top right: today to start with.
+
+- **Add a check**: pick **Scale** or **Chiller**, the time, the scale or chiller's name, the reference weight (a scale) or the limit (a chiller), the reading, whether it was **Within**, and who checked it, then **Add**. Something not within its limit needs the action taken: a scale out of tolerance isn't used (use another checked one and tell QA), and a chiller or material out of its limit goes to QA, with the material labelled HOLD.
+- **Delete** takes off a check entered by mistake, after asking.
+- **Review the Day**: QA picks their name and presses it. From then on the day's checks are kept as they are.
+
+## 12. Stock
+
+The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has seven tabs along the top.
+
+### Stock Cards
+
+The list shows each material with what **primary storage** and **pre-weigh** hold of it, and its earliest expiry: orange within a week of it, red once it's past. **Show** picks **In stock** (to start with) or **All materials**; the box beside it finds a material or a category.
+
+Pick a material to see, on the right:
+
+- its **Lots**, at every location, earliest expiry first, as the procedure uses them;
+- its **Stock Card** at one location, picked at the card's top right: each line's date, what it was (a receipt, a loss, …), the form it came from (a receiving record's number), the lot and expiry, the grams in or out, the card's balance after it, and who posted it.
+
+**Record a Loss**: a spill, a damaged container or material thrown away (section 7). Pick the lot, type the grams lost and why, pick who posts it (the P&W Officer for primary storage, a Storekeeper for pre-weigh) and who in QA initials it, then press **Record Loss**. It's refused for more than the lot's card holds. A count that differs from a card isn't a loss: it's a Stock Adjustment Request.
+
+Nothing on a stock card is changed or deleted once it's posted: a mistake is put right by another line.
+
+### Receiving
+
+**Receive a Delivery** (step 8, control C7). Check the delivery against the purchase order: item, quantity, grade, expiry and condition, and the temperature of chilled goods. Then:
+
+1. If it's a purchase's delivery, pick the purchase **Against** it (see Purchases, below): that fills in the supplier and its lines. Pick where it goes **Into**: a primary storage location for bulk, or **Pre-weigh** for what's delivered straight there (eggs, chilled margarine and butter, cream). **Received By** offers the P&W Officer for primary storage, the Storekeepers for pre-weigh.
+2. Check **Received**, the date and time, and type the **Supplier** and the **Delivery Receipt**'s number.
+3. A line for each material and lot: pick the **Material**, type the **Grams** (beside it, what that is as it's bought: *2 bags*), the **Lot** and **Expiry** from its label, and the temperature for chilled goods. Untick **Passed** for what fails the check, and type why: it's rejected and goes onto no card. A lot that expired before it arrived can't pass. **Add Line** for the next; the bin removes one.
+4. Press **Receive**. The receiving record is numbered (RR-2026-0001) and what passed goes onto the location's stock cards.
+
+**Receiving Records** lists the latest, newest first; pick one to see its lines, passed or rejected with the reason.
+
+### Requirements
+
+The **Material Requirement** (steps 5–6, controls C4 and C5): what a Production Schedule needs of each raw material, and both stores counted against it.
+
+1. **Work it out.** Pick a schedule (those whose current revision has no requirement yet) and the Production Planner, then press **Work Out**. It's numbered (MRQ-2026-0001) and lists each raw ingredient with the grams the schedule's whole batches need, made ingredients down to what they're made of, and its **Kit**: the groups the mixes weigh it in (Dry, Wet, …). A revised schedule's requirement is worked out again; the old one stays as it was.
+2. **Count both stores** on the shelf, not from the cards: only what's in date on the production day and in good condition. Type the grams under **Pre-weigh Counted** (the excess from earlier transfers included) and **Primary Counted** (every primary storage location together); type 0 for none. Then pick who counted and press **Record Pre-weigh Count** (a Storekeeper, C4) and **Record Primary Count** (the P&W Officer, C5). Either can be recorded again.
+3. Each count keeps beside it what the store's cards hold of lots in date on the production day (**Card**). A count in **orange** differs from its cards: raise a Stock Adjustment Request for it on the **Adjustments** tab. **Short**, once both are counted, is what neither store has, in red: what's to be bought.
+
+The list shows each requirement's schedule, production day and where it is: *To count*, *Counting*, *Nothing short* or how many are short.
+
+### Adjustments
+
+A **Stock Adjustment Request** (section 7) puts right a stock card whose count differs, without anyone writing the counted figure in.
+
+1. **Raise** (the custodian): pick the lot counted, type the grams counted on the shelf, pick who raises it (the P&W Officer for primary storage, a Storekeeper for pre-weigh) and press **Raise**. It's numbered (SAR-2026-0001) with the card's balance as it is. It's refused when the count is what the card has.
+2. **Investigate** (the Production Planner, with the custodian): write the cause found and press **Write Down the Cause**. If the material's condition is in doubt, QA labels it HOLD.
+3. **Approve** or **Decline** (Upper Management): whoever raised or investigated it isn't offered. Declined, the card stays as it is.
+4. **Post** (the custodian): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
+
+The list shows each request's material, lot, difference and step; pick one to take it through its next step.
+
+### Purchases
+
+A **purchase** (step 7, control C6) buys a requirement's shortfall; Upper Management approves it before it's ordered.
+
+1. **Raise** (the P&W Officer): pick a requirement with a shortfall (both stores counted), type the **Supplier**, check the date it's **Needed By** (the day before production, to start with; for the fresh ingredients of high-risk products, as close to production as the supplier allows), pick who raises it, and press **Raise**. *To buy* shows what it will be: each short material in whole buy units (*3 bags*), costed from TinapayanRMS's buy price. It's numbered (PO-2026-0001), and the requirement's line shows its number and date under **Purchase**.
+2. **Approve** or **Decline** (Upper Management): whoever raised it isn't offered. A decline says why.
+3. **Place Order** (the P&W Officer): type the price the supplier confirms. At or below what was approved, it's ordered. Above it, it isn't: it goes back to Upper Management at that price, to approve again before anything is committed.
+4. **Receive it** on the **Receiving** tab: pick it under **Against**, which fills in the supplier and a line for each material still to come; add each lot and expiry, check it, and **Receive**. The purchase shows what's been received of each line, and is **Received** once all of it has come.
+
+If it can't arrive in time, tell the Production Planner the same day (section 8).
+
+### Requisitions
+
+The **Material Requisition & Transfer** slip (steps 11–13, controls C9 and C10) moves what a schedule needs from primary storage to pre-weigh.
+
+1. **Issue** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue**. It's numbered (MRS-2026-0001) and names the schedule's Batch Sheets. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers (**From Pre-weigh**), and what's **To Transfer** from primary storage. Nothing is transferred for a schedule that isn't approved.
+2. **Release** (the P&W Officer, C9): pick who releases it and press **Release**. TinapayanBMS picks the lots, earliest expiry first, from primary storage's lots still in date on the production day, takes them off their cards and lists them under **Released**, with where each came from. If primary storage hasn't enough of something, nothing is released and it says what's short: receive its purchase first, or tell the Production Planner.
+3. **Count In** (a Storekeeper, C10): count each lot in at pre-weigh: quantity, lot and expiry. Type what came under **Counted In** (what was released, to start with), pick who counted it, and press **Count In**. What came goes onto pre-weigh's cards; what didn't goes back onto the card it left, so both cards show what actually moved. More than was released can't be counted in: settle it with the P&W Officer there and then.
+
+A slip whose materials pre-weigh's stock covers in full is *Done* as it's issued.
+
+### Usage
+
+What the Batch Sheets used (step 14), for the Storekeepers to post to pre-weigh's stock cards the same day. Each Batch Sheet whose kits are recorded on [Batch Sheets](#10-batch-sheets) is listed with its lines: kit, ingredient, lot and expiry, and grams (the actual weighed, or the target when none was typed). Pick who posts it at the top right, then press a sheet's **Post**: each line comes off its lot's pre-weigh card. A lot that isn't on pre-weigh's card, or hasn't the grams, refuses the whole sheet: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't listed: their own sheets' lines are what they're made of. What stays on the cards is the excess, kept for later batches and sudden orders.
+
+Once a kit is posted, it's kept as it was: Record Kit on Batch Sheets refuses it.
+
+## 13. Packs
+
+The **Packs** screen shows the weighed packs, grouped by mix, a table for each. It reads them again each time you open the screen, and after every sync, so you also see what other PCs changed.
+
+- **Show** picks which packs are listed: **On hand** (the ones on the shelf, at first), **Used**, **Thrown away**, or **All**.
+- The line under **Packs** counts the packs on hand, and how many of them are expired or due soon.
+- Each mix's heading says how many **complete batches** it has on hand: batches whose every pack is still on the shelf. A half batch counts as half. A batch with one pack used or thrown away no longer counts.
+- **Use by** is red, with *Expired*, once a pack on hand is past its use-by. It's yellow, with *Due soon*, in the last two hours before it. *Keeps* means the pack's group has no use-by.
+
+Pick a pack to see its details on the right: its batch and group, when it was weighed, the Batch Sheet it was weighed against (if it was), its use-by and its state, and the ingredients and grams it was weighed with. A pack keeps the grams it was weighed to, so when its mix's recipe has changed in TinapayanRMS since (or the mix is gone), a pack on hand says so in orange: check it against the recipe before it's used.
+
+- **Use** marks the pack used.
+- **Use Batch** marks the pack used together with every other pack of its batch still on hand, such as the Main, Dry and Wet packs mixed together.
+- **Discard** marks the pack thrown away. Type why in **Reason** first; it's kept with the pack.
+- **Undo**, at the top, puts the packs the last Use, Use Batch or Discard changed back on hand.
+- **Put Back** puts a used or thrown-away pack back on hand. Show **Used** or **Thrown away** to find it.
+- **Find** (**Ctrl+K**) opens a pack by the number on its label: type *#41*, or just *41*, and press **Enter**. A pack that's used or thrown away shows with **All**.
+
+If another PC changed a pack after your list was read, your change is refused: *"Another PC changed this pack since the list was read."* The list is read again, so it shows the other PC's change. Look, then try again if it's still needed.
+
+## 14. Batches
+
+The **Batches** screen shows the batches the products make (**Worked Out**) and the batches you keep by name (**Saved**), and lays one out in its kits for as many batches as you need, to print as a kit sheet. It reads them again each time you open the screen, so a sync, or a mix divided on the Mixes screen, shows.
+
+### Worked Out
+
+- **A batch** is a mix with what a product puts on top of it: *Sweet Dough + Ube Flavour* is the Sweet Dough with a product's ube flavour. Products that put in the same at the same grams share a batch, as the Plan screen shares a mix's batches between them; a product that adds nothing makes the mix's plain batch. When two batches add the same at different grams, their names say the grams (*Sweet Dough + Ube Flavour 100 g*). Only the products in production make batches, and a made ingredient isn't one: Prepare weighs it by grams.
+- **The list on the left** has every batch, by role (Dough, Filling, …) in TinapayanRMS's order, then by mix, each mix's plain batch first, with the products it's **Made For**. Type in the search box to find batches by name, role or product.
+- **Click a batch** to lay it out on the right: its role, its grams a batch and its products, then a table for each kit, a kit being a component group (Main, Dry, Wet, …), with each ingredient's grams. Type how many **Batches** to lay out: whole ones, or a half on top, such as 2.5. The number isn't kept.
+- **Which kit a line goes in** is how the mix is divided on the [Mixes](#15-mixes) screen, add-ins included. **Change the kits on Mixes** opens the mix there.
+- **Print Kit Sheet** opens the Print dialog on the kits, a table for each with a **Weighed** column to tick as each is weighed. A yellow note on the screen, and on the sheet, names any ingredient split into more grams than its recipe now has.
+
+### Saved
+
+The **Saved** tab keeps batches by name: a mix mixed at a multiple of itself, and the products that share it. *Sweet Dough for the rolls* might be the Sweet Dough twice over, shared by the plain, ube and cheese rolls. How much of it each product takes is for the day's orders to say.
+
+- **The list on the left** has the saved batches by name, each with its mix and how many of the mix it is (*Sweet Dough × 2*). Click one to open it in the preview tab, double-click to keep its tab open, as on the [Mixes](#15-mixes) screen; press **Del**, or right-click it, to delete it, after it asks. **New Saved Batch** (the **+** above the list) starts one.
+- **Mix**: pick the mix a new batch is made of. Picking it names the batch after the mix, until you type a name of your own, and unticks any products you'd ticked for another mix. Once the batch is saved, its mix stays the one it was made with: start a new batch for another.
+- **Mixes the Recipe**: how many of the mix's batches one of this batch is. 2 mixes the recipe twice over.
+- **Products**: tick the products that share the batch. Only products in production that use the mix are listed. A product is in one saved batch of a mix at most: one another batch holds says *in* that batch's name, and can't be ticked here.
+- **A product that no longer uses the mix**, because its recipe changed in TinapayanRMS, stays ticked and says *no longer uses it*, and a yellow note names it. **Save** is refused until you untick it.
+- **Batches** lays the batch out for how many of it you're making, whole ones or a half on top; the number isn't kept. Under it are the mix's kits, as on Worked Out, then each product that puts something on top, with what it adds *per 1,000 g of Sweet Dough taken*, that is per one batch of the mix the product's share uses, and the kit each add-in is weighed into. Products that add nothing are named in the line above the kits, as taking it as it is.
+- **Print Kit Sheet** opens the Print dialog on the kits and the products' shares, each with a **Weighed** column to tick.
+
+**Save** keeps the name, the mix, the multiplier and the products ticked; **Undo** and **Redo** take a change back and put it back, as on any record screen. If someone on another PC saved the same batch after you opened it, your Save is refused and says so: close the tab without saving, open the batch again, and make your changes again.
+
+## 15. Mixes
+
+The **Mixes** screen shows TinapayanRMS's mixes, from the copy, and how each mix's batch is divided into groups, one pack for each. It reads them again each time you open the screen, and after every sync.
+
+- **The list on the left** has every mix in a folder for its role (Dough, Filling, Topping, …), with the grams in one batch. Type in the search box above it to find mixes by name or role. Click a folder's arrow to close or open it; the list remembers which you left closed. **Expand All** and **Collapse All** open or close every folder.
+- **Click a mix** to open it in a tab beside the list, as on the [Groups](#16-groups) screen: it opens in the tab whose name is in *italics*, the preview tab, which the next mix you click takes over. **Double-click** a mix, or its tab, to keep its tab open. A tab with changes you haven't saved has a dot after its name and stays open. Each mix has an address of its own, so **Back**, **Forward** and **Find** open it too.
+- **In a mix's tab**, its role and grams a batch are at the top, then a card for each group it's weighed into, with the group's grams for one batch beside its name and its ingredients under it. A mix nobody has divided yet has everything in the first group.
+- **Split** says *Part of 1,200 g* on an ingredient split between groups: the row holds only its part, and the ingredient is listed under each of its groups.
+
+### Divide a batch into groups
+
+What you change here is for **this mix only**. Sugar can go in Wet in a syrup and in Dry in a dough.
+
+- **Move a whole ingredient**: pick another group in its row's **Group** box.
+- **Split an ingredient**: click its row, type the grams a batch to move in the **Move** box at the top, pick the group after **g to**, and press **Move**. For example, with 1,200 g of sugar in Main, move 300 g to Wet: Main keeps 900 g and Wet gets 300 g. Leave the box empty to move all of it.
+- **Put it back**: click any of an ingredient's rows and press **Put Back Together**. All of it goes back in the first group.
+
+### Add-ins
+
+A product can put something on top of a mix: Ube Pandesal adds ube flavour to Pandesal Dough, at its own grams. So can a made ingredient's recipe in TinapayanRMS. Under the groups, the **Add-ins** card lists what the products put on this mix, with who puts it in and how much a batch (*Ube Pandesal 30 g, Ube Roll 45 g*).
+
+- **Pick its group** in the add-in's **Group** box. An add-in is always weighed whole into its group, whatever grams a product puts in, so it can't be split. Until you pick one, it goes in the first group.
+- **An add-in that's also one of the mix's own ingredients**, such as more sugar on a dough that has sugar already, goes with that ingredient: into the group holding its rest. Its row says *with the line*, and moving the mix's own ingredient moves it too.
+
+Picking an add-in's group is a change like any other, with its Undo, and **Save** keeps it with the rest of the mix's division. Prepare, the Batch Sheets and the [Batches](#14-batches) screen weigh it into that group.
+
+Each change shows at once, and **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take it back and put it back. Nothing is kept until you press **Save**, which saves the whole mix's division at once. If someone on another PC saved the same mix after you opened it, your Save is refused and says so, and your changes stay on the screen: note them, close the tab without saving, open the mix again to see what was saved, then make your changes again. Closing a tab, or the window, with changes you haven't saved asks whether to save them.
+
+When an ingredient is split, the grams you moved stay as you typed them, and the group holding the rest keeps whatever is left. If TinapayanRMS changes the recipe's 1,200 g of sugar to 1,300 g, Main gets 1,000 g and Wet still gets 300 g. If the recipe is cut below what you moved, a yellow note names the ingredient, and the mix can't be weighed until you move grams back.
+
+> The recipe itself can't be changed here: its ingredients and grams are TinapayanRMS's. Change them in TinapayanRMS, then press **Sync** at the top right.
+
+## 16. Groups
+
+The **Groups** screen sets up the component groups that every mix's batch is divided into. Which ingredient goes in which group, and how much of it, is set mix by mix on the [Mixes](#15-mixes) screen.
+
+The list on the left shows the groups in their order, and how long each one's packs keep (*Keeps* for packs that don't run out). Beside it, each group you open has a **tab** of its own, as in TinapayanRMS:
+
+- **Click** a group to open it. It opens in the tab whose name is in *italics*, the preview tab, which the next group you click takes over, so clicking down the list doesn't leave a tab for each one. **Double-click** a group, or its tab, to keep its tab open.
+- A tab with changes you haven't saved has a dot after its name, and stays open when you click another group. Each tab keeps what's typed into it while another shows.
+- Close a tab with its **✕**. If it has changes you haven't saved, you're asked whether to save them first: **Yes** saves them, **No** throws them away, **Cancel** keeps the tab open.
+- Each group has an address of its own, so **Back** and **Forward** step through the groups you've opened, and **Find** opens one by name.
+
+In a group's tab:
+
+- **Name**: what the group is called on the screens and on the labels. Two groups can't share a name.
+- **Order**: where it comes among the others, smallest first, on the Mixes screen, the weighing sheet and the labels. The **first** group is where a mix's ingredients go until it's divided. A new group starts after the last one.
+- **Use By (Hours)**: how long its packs keep once weighed, from 1 to 8,784 hours (a year). Leave it empty for packs that keep, such as a pack of dry ingredients. Its packs then show *Keeps*.
+
+Press **Save** to keep the changes. **Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back. If someone on another PC saved the same group after you opened it, your Save is refused and says so, and what you typed stays on the form: note it, close the tab without saving, open the group again to see what was saved, then make your change again.
+
+In the list:
+
+- **+** (New Group) adds a row at the bottom for the new group's name: type it and press **Enter**, then fill in the rest in its tab and press **Save**. **Esc** drops it.
+- **Rename** a group in place: press **F2**, or click the picked group's name again, type the new name and press **Enter**. It's saved at once.
+- **Right-click** a group for its menu: **Open**, **Rename** and **Delete**.
+- **Delete** (or **Del**) removes the picked group, after asking, and closes its tab. It's refused while any mix has an ingredient moved into it: move those to another group on the Mixes screen first. Packs already weighed into a deleted group keep its name.
+
+## 17. Products
+
+The **Products** screen keeps what Production asks of an order for each product, as the order procedure (SOP-PRD-001) has it: how much notice it needs, how many the shop can make in a day, and whether it's on QA's **High-Risk Product List**. The products themselves are TinapayanRMS's production-stage products, from the copy, so the list is the *current product list* an order is checked against: a product that isn't on it can't be accepted. A product is added or renamed in TinapayanRMS.
+
+The list on the left shows the products in a folder for each of TinapayanRMS's categories, with a search over their names and categories. A product on the High-Risk Product List shows **High-risk**. A product with nothing set yet says so in its tab, and an order for it is only checked for being on the list. Products open in tabs, as groups do (see [Groups](#16-groups)): click for the preview tab, double-click to keep it, the dot for unsaved changes, **Back**, **Forward** and **Find**.
+
+In a product's tab:
+
+- **Minimum Notice (Hours)**: the fewest hours between an order reaching Production and its pickup or delivery. An order with less is refused until an alternative is agreed. Empty: no minimum.
+- **Most a Day**: the most the shop can make of it in a day, all accepted orders together. An order that would go over it can't be accepted. Empty: no limit.
+- **On QA's High-Risk Product List**: cream puffs, chicken pies and other savory products, and anything else QA lists. Ticked, QA's limits show:
+  - **QA's Most a Day**: an order that takes the day over it is referred to QA, who decides before it's accepted.
+  - **Hours to Customer**, **Held At**, **Chiller Space** and **Transport**: QA's other limits. An order's checks list them, for the Production Planner to check.
+  - **For the Customer**: the storage and consume-by instruction, written on the acceptance for the store to give the customer.
+
+Press **Save** to keep them. **Undo** and **Redo** work as in a group's tab. If someone on another PC saved the same product's rule after you opened it, your Save is refused, as a group's is.
+
+## 18. Vim keys
+
+If you'd rather keep your hands on the keyboard, the app can be driven with keys like those of the Vim text editor, the same as TinapayanRMS's. They're off until you tick **Vim keys** in [Settings](#4-settings) → **Keyboard**, and the setting is only for you, on this computer. While they're off, every key does what it always did.
+
+With them on, the keys work in two modes. The mode shows at the top right of the window, before the time of the last sync:
+
+- **NORMAL**: letters move around the app and run commands. They don't type.
+- **INSERT**: what you type goes into the field or table cell, as usual.
+
+Clicking a field or cell, tabbing into it, or picking it by its label (**f**, below) puts you in INSERT, ready to type. **Esc** stops typing and goes back to NORMAL, keeping what you typed. In a picker with its list open, that Esc closes the list and puts back what the picker had, as Esc does there with the keys off. The cursor stays in the field, but in NORMAL **Backspace** and **Delete** don't rub out any more than letters type: click the field to type into it again.
+
+**Ctrl+[** does everything Esc does, as in Vim, so you don't have to reach for the Esc key.
+
+While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, like the Down and Up arrows. **Ctrl+P** moves up too, as in Vim. (Vim's Ctrl+N belongs to the window, which opens a new window with it.)
+
+- **Tab** takes you to the next field or cell still in INSERT, so just keep typing. Press **Esc** when you're done, and the letters move around again.
+- In a small window that asks for a name or a Yes or No, the first Esc stops typing, and a second Esc closes the window. While such a window is open, **j** and **k** move between its buttons.
+
+**Moving around**
+
+- **j** and **k**: down and up. In a list or table that's a row. In a form, it's the next or previous field, like Tab and Shift+Tab.
+- **h** and **l**: left and right. In a table that's a cell. In a list in folders, **h** closes a folder and **l** opens it. In a field, they move the cursor.
+- **gg** and **G**: the first and last row.
+- **0** and **$**: the first and last column of a table, or the start and end of a field.
+- **J** and **K**: leave the list or table, for the control after it or before it.
+- **gt** and **gT**: the next and previous screen down the activity bar, round from the last to the first. They pass over **Settings**, because in Settings they move through its own tabs instead.
+- **H** and **L**: Back and Forward, like **Alt+Left** and **Alt+Right**.
+- **/**: the search box of the list on screen.
+- **f**: puts a small yellow label on everything you can click. Type a label to click its item. Esc takes the labels away.
+
+**Typing and changing**
+
+- **i** or **a**: start typing in the field or cell. **I** and **A** start at the beginning or end of a field. In a table, they start in the row's first or last column.
+- **cc**: type over a field or cell. Its text is selected, so what you type replaces it.
+- **o**: start a new line in a table, in the empty row at the bottom.
+- **dd**: delete the table line under the cursor. In a list, it deletes the row, as the row's menu does, and asks first.
+- **r**: rename the list row, as the row's menu does.
+- **u**: undo. **Ctrl+R**: redo. While the Vim keys are on, Ctrl+R doesn't reload the window as it otherwise does; use **F5** for that.
+
+**Working out a sum while you type**
+
+While you're typing in a table cell or a field (INSERT), press **Ctrl+R**, then **=**. A bar opens at the bottom of the window with an **=** in it. Type a sum and press **Enter**, and the answer goes into the cell, as if you'd typed it. For example, **5*(2+3)** types **25**.
+
+- Use **+** and **-**, **\*** to multiply, **/** to divide, **%** for the remainder, and brackets. Use a dot for decimals, as in **1.5**. Commas in figures such as **1,250** are fine.
+- Division keeps the decimals: **7/2** is 3.5.
+- In a number cell or box, the answer is rounded to the number of decimals that cell or box takes.
+- If the sum can't be worked out, for example **5*(2+3** with its closing bracket missing, the bar says why and stays open, so you can fix it. **Esc** closes the bar and leaves the cell as it was.
+
+**Commands**
+
+Type **:**, then a command, then **Enter**. A bar opens at the bottom of the window for it, and Esc closes it. Each command does what its button does, asking first where the button asks. A command can be shortened as long as it stays clear, as in **:w** for **:write**, **:del** and **:pa**.
+
+| Command | What it does |
+|---|---|
+| **:w** | Saves the plan, saved batch, mix or group in the tab showing (Plan, Batches' Saved tab, Mixes, Groups) |
+| **:new** | Starts a new plan (Plan), saved batch (Batches' Saved tab) or group (Groups) |
+| **:delete** | Deletes the saved plan, saved batch or group in the tab showing, after asking |
+| **:e** and a name | Opens the saved plan (Plan), saved batch (Batches' Saved tab), mix (Mixes) or group (Groups) with that name. Part of a name is enough. An exact name wins, then a name that starts with what you typed, then one that has it anywhere |
+| **:print** | Opens the Print Preview: the order in the tab showing (Orders), the plan in the tab showing (Plan), the kit sheet of the batch picked or open (Batches, its Worked Out and Saved tabs), or the packs Prepare recorded last |
+| **:sync** | Syncs from TinapayanRMS |
+| **:orders**, **:standing**, **:prepare**, **:sheets**, **:checks**, **:stock**, **:plan**, **:packs**, **:batches**, **:mixes**, **:groups**, **:products** | Shows that screen |
+| **:settings** | Opens Settings |
+| **:help** | Lists every key and command |
+
+A command that can't be used where you are says why in a bar at the bottom of the window, which goes at your next key or click, or after a few seconds.
+
+**?** shows the keys for wherever you are, and the commands. **Esc**, **q** or **?** closes the list.
+
+## 19. Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at …" | The screens keep working from the copy, as old as the time at the top right. To bring it up to date, check that the TinapayanRMS PC is on and someone is signed in to Windows on it, since the Recipe API runs only while someone is signed in. Then check the address in Settings, and press **Sync**. From another PC, check that the Recipe API was installed by an administrator, which lets the network in. |
+| "Couldn't take sales orders from TinapayanSMS: Couldn't reach TinapayanSMS at …" | Check that the PC holding TinapayanSMS's data is on and its Sales Order API is running there, then the address in [Settings → Sales Order API](#sales-order-api). The orders already taken stay; the next sync takes what was missed. |
+| "TinapayanSMS didn't accept this PC" | Type the key TinapayanSMS's `Setup-SalesOrderApi.ps1` shows, on the PC holding its data, in Settings → Sales Order API. If it has no key yet, TinapayanSMS answers only its own PC: run that script there. |
+| "Sales orders from TinapayanSMS need a look: …" | An order Production already answered was changed or cancelled in TinapayanSMS. Compare the two and put the order right here by hand (with **Change**, or by not accepting the replacement). |
+| "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |
+| "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
+| "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |
+| "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this TinapayanBMS. Install the new one there, with TinapayanRMS's own `Install-RecipeApi.ps1`, in the `scripts` folder of its folder. |
+| A recipe changed in TinapayanRMS doesn't show | Press **Sync** at the top right. |
+| "That mix is no longer in the copy from TinapayanRMS" | The mix was taken out of TinapayanRMS, and a sync since took it out of the copy. Pick another mix. |
+| "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#3-first-time-setup)). |
+| "The database has been updated by a newer version of TinapayanBMS than this one…" | Another PC, or another copy, with a newer version has already updated the data, and this copy can't use it. Nothing was changed. Install the newer version on this PC (see [What an update does](#what-an-update-does)). |
+| "The database the app is set to use isn't TinapayanBMS's…" | The app was pointed at another program's database, and left it alone. Ask whoever set up the app to check the database it's set to use. |
+| The password is forgotten | Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell, go to the TinapayanBMS folder, and run `powershell -ExecutionPolicy Bypass -File scripts\Reset-Password.ps1`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included. |
+| "Too many wrong tries: wait 30 seconds, then try again." | Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait. |
+| "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
+| "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in Windows' print window, and print again. The packs are already recorded: **Print** beside Record Packs on the Prepare screen opens the preview again, while the app stays open. |
+| "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |
+| "Someone else saved … after you opened it, so your changes weren't saved" | Someone saved the same plan, mix or group on another PC (or in another tab) first. Your changes stay on the screen: note them, close the tab without saving, open it again to see what was saved, then make them again. |
+| "Say why the pack is being thrown away" | Type the reason in **Reason** under the pack, then press **Discard**. |
+| Letters move round the screen or do things instead of typing, and the top right says NORMAL | The Vim keys are on. Click into the field, or press **i**, to type. To turn them off, clear **Vim keys** in [Settings](#4-settings). |

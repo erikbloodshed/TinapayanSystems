@@ -1,0 +1,98 @@
+@implements IDisposable
+@inject PrintPreviews Previews
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject PrintPage PageSetup
+@inject Serilog.ILogger Logger
+
+@* The Print dialog, over the window and the screen it was opened from, which stays as it was: a printout picked from those
+   offered (a session's weighing sheet and labels), with Print and Export to PDF. Its ✕ or Esc closes it, and so does a
+   move to another address (Back, Forward, a link) or the window locking (MainLayout). On paper, print.css prints the
+   dialog's document alone. Its content is drawn only while it's open. As TinapayanRMS's. *@
+<SfDialog Visible="Previews.IsShowing" IsModal="true" Width="calc(100% - 48px)" Height="calc(100% - 48px)"
+          ShowCloseIcon="true" CloseOnEscape="true" CssClass="print-dialog">
+    <DialogEvents OnClose="Previews.Close" Opened="LayOutPagesAsync" />
+    <DialogTemplates>
+        <Header>Print Preview</Header>
+        <Content>
+            @* Its own tooltips: the dialog moves out to the body, away from the page's (Tooltips). *@
+            <Tooltips>
+                @if (_choice is { } choice)
+                {
+                    @* Built afresh for each set of printouts (Record Packs again while it's open), rather than its picker given a
+                       new list and a new value at once. *@
+                    <PrintPane @key="Previews.Choices" Document="choice.Document" FileName="@choice.FileName">
+                        <Options>
+                            @if (Previews.Choices.Count > 1)
+                            {
+                                <label class="form-label" for="preview-choice">Print</label>
+                                <PickField ID="preview-choice" TItem="PrintChoice" Items="Previews.Choices" TextField="Label"
+                                           Value="choice" ValueChanged="Pick" CssClass="print-scope" />
+                            }
+                        </Options>
+                    </PrintPane>
+                }
+            </Tooltips>
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private PrintChoice? _choice;
+
+    protected override void OnInitialized()
+    {
+        Previews.Changed += OnPreviewsChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void Pick(PrintChoice? choice)
+    {
+        if (choice is not null)
+        {
+            _choice = choice;
+        }
+    }
+
+    // Whoever opened it, on the UI thread: ScreenLinks, a screen's Print. Settings → Printing is read again as it opens, so
+    // a change saved on another computer is used too; read or not, the printout shows, on the page as last read.
+    private void OnPreviewsChanged() => InvokeAsync(async () =>
+    {
+        if (Previews.IsShowing)
+        {
+            try
+            {
+                await PageSetup.RefreshAsync(CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                Logger.Warning(exception, "Settings → Printing couldn't be read as the Print dialog opened");
+            }
+        }
+
+        _choice = Previews.Choices.FirstOrDefault();
+        StateHasChanged();
+    });
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(Previews.Close);
+
+    // The document is drawn as the dialog starts to open, before it has a size, so app.js can't work out its pages then
+    // (PrintDocument): worked out again once the dialog is up.
+    private async Task LayOutPagesAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tinapayan.layOutPrintoutPages");
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            // The page has gone.
+        }
+    }
+
+    public void Dispose()
+    {
+        Previews.Changed -= OnPreviewsChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

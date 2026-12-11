@@ -1,0 +1,46 @@
+@page "/plan"
+@page "/plan/{Id:int}"
+@page "/plan/new/{Number:int}"
+@inherits RecordViewBase<PlanState, PlanForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Plan") · TinapayanBMS</PageTitle>
+
+@* The Plan view: the saved plans beside a strip of tabs, a plan open in each, new ones among them, as Visual Studio
+   Code's editors are; under it, the form of the tab showing (PlanFormView). A plan picked in the list opens in the
+   preview tab, which the next one picked replaces while it holds nothing unsaved. As TinapayanRMS's record views. *@
+<div class="record-screen">
+    <PlansListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="PlanForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Plans open" />
+
+        @if (State!.Form is { } form)
+        {
+            <PlanFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No plan is open. Pick one in the list, or start a new one.</p>
+                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "plan";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        // Production Results to Excel, as the table shows them.
+        AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.SaveAsync($"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind,
+                PlanWorkbook.Results(State!.Results)))));
+    }
+
+    [Inject] private IFileDialogs Dialogs { get; set; } = null!;
+}

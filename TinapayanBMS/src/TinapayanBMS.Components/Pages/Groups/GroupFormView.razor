@@ -1,0 +1,34 @@
+@inherits FormBase<GroupForm>
+
+<UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
+
+@* One tab of the Groups view: a group's buttons, icons named by their tooltips (no name: its tab shows it; no New: the
+   list's toolbar has it), and its fields. Drawn afresh each time its tab shows (keyed by its form), which keeps everything
+   typed. *@
+<CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
+    <section class="card header-card">
+        <div class="header-title-row">
+            <div class="button-row">
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the group's name, order and use-by." />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete"
+                               Tooltip="Delete: deletes this group, after asking, and closes its tab. Refused while a mix weighs part of a batch into it." />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="header-fields">
+            <label class="form-label" for="group-name">Name</label>
+            <TextField ID="group-name" @bind-Value="State!.EditingName" CssClass="field-wide" />
+            <label class="form-label" for="group-order">Order</label>
+            <NumberField ID="group-order" TValue="int" @bind-Value="State!.EditingOrder" Format="N0" Min="0" Max="999"
+                         Tooltip="Where the group comes on a weighing sheet and among a mix's packs: the lowest first." />
+            <label class="form-label" for="group-use-by">Use By (Hours)</label>
+            <NumberField ID="group-use-by" TValue="int?" @bind-Value="State!.EditingUseByHours" Format="N0" Min="1" Max="8784" Placeholder="Keeps"
+                         Tooltip="How many hours a pack of this group keeps once weighed. Empty: its packs keep." />
+        </div>
+        <p class="caption form-extra">A pack's use-by time is its group's hours after it's weighed; empty, the group's packs keep. The first group, by Order, is where a mix's ingredients go until it's divided on the Mixes screen.</p>
+    </section>
+</CascadingValue>

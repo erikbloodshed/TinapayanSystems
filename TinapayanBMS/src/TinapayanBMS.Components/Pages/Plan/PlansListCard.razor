@@ -1,0 +1,36 @@
+@inherits ListCardBase
+@* The Plan view's list: New, then the saved plans, the newest saved first, each with its day. A click on a plan opens it in
+   the preview tab; a double-click, in a tab that stays. A right-click opens the row's menu, or the list's; Del deletes the
+   picked plan, after asking. A plan is named on its form. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Plans</h2>
+    </div>
+
+    <div class="list-toolbar">
+        <CommandButton Command="List.NewPlanCommand" Icon="AppIcon.Add" Tooltip="New Plan" Flat="true" />
+    </div>
+
+    <FolderTree TNode="PlanNode"
+                Roots="List.Nodes"
+                ChildrenOf="_ => null"
+                IsExpanded="_ => false"
+                SetExpanded="(_, _) => { }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                IsEditing="_ => false"
+                RenamesOnSecondClick="_ => false"
+                MenuFor="List.TreeMenuFor"
+                Shortcut="List.TreeShortcut"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List, DayOf(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PlansList List { get; set; } = null!;
+
+    private static string KeyOf(PlanNode node) => $"plan-{node.Plan.Id}";
+
+    private static RenderFragment? DayOf(PlanNode node) => node.DayText.Length == 0 ? null : @<span class="tree-note">@node.DayText</span>;
+}

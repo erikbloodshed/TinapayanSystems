@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The MAUI app's screens (TinapayanBMS.Components): the DI wiring, the page's list of Syncfusion scripts, the Vim
+       keys' C#, the shared components rendered with bUnit, and the architecture's rules (Architecture/), with no
+       database, no web view and no MAUI. As TinapayanRMS's. -->
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanBMS.Components\TinapayanBMS.Components.csproj" />
+    <!-- The view state kept in memory, and TinapayanRMS stood in for (FakeRmsRecipeSource). -->
+    <ProjectReference Include="..\TinapayanBMS.Tests.Common\TinapayanBMS.Tests.Common.csproj" />
+  </ItemGroup>
+
+  <!-- The architecture tests that read IL (DecimalNumbersTests) read the app too, from the assembly its build makes,
+       without loading it (ExternalAssemblies): built first, but not referenced. It's Windows only, which this project's
+       net11.0 can't reference, so its framework isn't negotiated. -->
+  <!-- With UseBuiltApp=true the app's assembly is read as its last build left it, and the app isn't built: its WinUI XAML
+       compiler runs on every build, changed or not. scripts/Test-Changed.ps1 sets it only when that file is newer than
+       every file of the app's own; everything else (dotnet test, CI) builds the app. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanBMS.Maui\TinapayanBMS.Maui.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="ReadAssembly"
+                      Condition="'$(UseBuiltApp)' != 'true'" />
+    <ReadAssembly Include="..\..\src\TinapayanBMS.Maui\bin\$(Configuration)\$(WindowsTargetFramework)\win-x64\TinapayanBMS.Maui.dll"
+                  Condition="'$(UseBuiltApp)' == 'true'" />
+  </ItemGroup>
+
+  <Target Name="NameReadAssemblies" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>ReadAssembly:%(ReadAssembly.Filename)</_Parameter1>
+        <_Parameter2>%(ReadAssembly.FullPath)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- SyncfusionScriptsTests: the page's list of the Syncfusion components whose scripts it loads, and Syncfusion's
+         loader, from the package at SyncfusionVersion, that it's checked against. -->
+    <Content Include="..\..\src\TinapayanBMS.Components\wwwroot\syncfusion.js" Link="syncfusion.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.core\$(SyncfusionVersion)\staticwebassets\scripts\syncfusion-blazor-base.min.js"
+             Link="syncfusion-blazor-base.min.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- AppIconsTests: the theme the page links, which defines Syncfusion's icons. -->
+    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.themes\$(SyncfusionVersion)\staticwebassets\fluent2-lite.css" Link="fluent2-lite.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bunit" />
+    <!-- bUnit still has a TestContext of its own (obsolete since 2.0): TUnit's is the one meant here. -->
+    <Using Include="TUnit.Core.TestContext" Alias="TestContext" />
+  </ItemGroup>
+
+</Project>

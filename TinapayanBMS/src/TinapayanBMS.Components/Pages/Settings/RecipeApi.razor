@@ -1,0 +1,28 @@
+@page "/settings/recipe-api"
+@inherits ScreenBase<RecipeApiState>
+
+<PageTitle>Recipe API · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* Where this PC reaches TinapayanRMS's Recipe API, and its key: the WPF app's Settings dialog's TinapayanRMS card. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">TinapayanRMS</h2>
+        <FormRow Label="Address" For="rms-address">
+            <TextField ID="rms-address" @bind-Value="State!.Address" Placeholder="http://localhost:5290" />
+        </FormRow>
+        <FormRow Label="Key" For="rms-key">
+            <TextField ID="rms-key" @bind-Value="State!.Key" Password="true" />
+        </FormRow>
+        <p class="caption form-extra">Where TinapayanRMS's Recipe API is from this PC: http://localhost:5290 on the PC that runs TinapayanRMS, otherwise that PC's name or address. The key is the one in its recipeapi.json, if it sets one. Kept for your Windows account on this PC.</p>
+        <div class="button-row">
+            <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
+                           Tooltip="Saves the address and key, asks TinapayanRMS whether it answers there, then syncs from it." />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

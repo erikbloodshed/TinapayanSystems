@@ -1,0 +1,92 @@
+@page "/daily-checks"
+@using System.Globalization
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.Domain.Enums
+@inherits ScreenBase<DailyChecksState>
+
+<PageTitle>Daily Checks · TinapayanBMS</PageTitle>
+
+@* The Daily Check Log (SOP-PRD-001, section 6): a day's scale checks and chiller temperatures, each within its limit or
+   not and what was done when not, by whoever checked; QA's review keeps the day as it is. *@
+<div class="card-wrap">
+    <section class="card">
+        <div class="header-title-row">
+            <h2 class="section-header">Daily Checks</h2>
+            <div class="plan-day">
+                <SfDatePicker ID="checks-day" TValue="DateTime" Value="State!.Day.ToDateTime(TimeOnly.MinValue)" Format="ddd d MMM yyyy"
+                              ValueChanged="(DateTime d) => State!.PickDayAsync(DateOnly.FromDateTime(d))" />
+            </div>
+        </div>
+        <p class="caption">Check each scale against its reference weight before the shift, and read each chiller at the start of the shift and every few hours. A scale out of tolerance isn't used; a chiller or material out of its limit goes to QA, and the material is labelled HOLD.</p>
+
+        <table class="sheet-table">
+            <thead><tr><th>Time</th><th>Kind</th><th>Equipment</th><th class="col-number">Reference / Limit</th><th class="col-number">Reading</th><th>Within</th><th>Action Taken</th><th>Checked By</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var check in State!.Checks)
+                {
+                    <tr @key="check.Id" class="@(check.IsWithin ? null : "warning-text")">
+                        <td class="cell-text">@check.At.ToString("h:mm tt", CultureInfo.CurrentCulture)</td>
+                        <td class="cell-text">@check.Kind</td>
+                        <td class="cell-text">@check.Equipment</td>
+                        <td class="cell-number">@Figure(check.Expected, check.Kind)</td>
+                        <td class="cell-number">@Figure(check.Reading, check.Kind)</td>
+                        <td class="cell-text">@(check.IsWithin ? "Yes" : "No")</td>
+                        <td class="cell-text">@check.ActionTaken</td>
+                        <td class="cell-text">@check.CheckedBy</td>
+                        <td>
+                            @if (State!.Review is null)
+                            {
+                                <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Delete this check, entered by mistake, after asking" OnClick="() => State!.DeleteAsync(check)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (State!.Checks.Count == 0)
+        {
+            <p class="muted form-extra">No checks yet that day.</p>
+        }
+
+        @if (State!.Review is { } review)
+        {
+            <p class="caption form-extra">Reviewed by @review.ReviewedBy (QA), @review.ReviewedAt.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture).</p>
+        }
+        else
+        {
+            <div class="section-divider"></div>
+            <h3 class="section-header">Add a Check</h3>
+            <div class="move-strip daily-check-strip">
+                <div class="plan-person">
+                    <PickField ID="check-kind" TItem="(DailyCheckKind Kind, string Name)" Items="DailyChecksState.Kinds" TextOf="k => k.Name"
+                               Value="DailyChecksState.Kinds.FirstOrDefault(k => k.Kind == State!.Kind)" ValueChanged="k => State!.Kind = k.Kind" />
+                </div>
+                <div class="check-time"><SfTimePicker ID="check-at" TValue="TimeOnly" @bind-Value="State!.At" Format="h:mm tt" Step="15" /></div>
+                <TextField ID="check-equipment" @bind-Value="State!.Equipment" Placeholder="@(State!.Kind == DailyCheckKind.Scale ? "Scale 1" : "Chiller A")" />
+                <NumberField ID="check-expected" TValue="decimal?" @bind-Value="State!.Expected" Format="N1" Placeholder="@(State!.Kind == DailyCheckKind.Scale ? "Reference g" : "Limit °C")" />
+                <NumberField ID="check-reading" TValue="decimal" @bind-Value="State!.Reading" Format="N1" Tooltip="The scale's reading (g), or the chiller's temperature (°C)." />
+                <SfCheckBox Label="Within" @bind-Checked="State!.IsWithin" />
+                <TextField ID="check-action" @bind-Value="State!.ActionTaken" Placeholder="Action, if not within" />
+                <div class="plan-person">
+                    <PickField ID="check-by" TItem="string" Items="State!.People" TextOf="p => p" @bind-Value="State!.CheckedBy" Placeholder="Checked by" />
+                </div>
+                <CommandButton Command="State!.AddCommand" Icon="AppIcon.Add" Label="Add" />
+            </div>
+
+            <div class="move-strip form-extra">
+                <label class="form-label">Reviewed By</label>
+                <div class="plan-person">
+                    <PickField ID="check-reviewer" TItem="string" Items="State!.Qa" TextOf="p => p" @bind-Value="State!.Reviewer" Placeholder="Pick QA" />
+                </div>
+                <CommandButton Command="State!.ReviewCommand" Icon="AppIcon.Apply" Label="Review the Day" Tooltip="QA reviews the day's checks, after which they're kept as they are." />
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    private static string Figure(decimal? value, DailyCheckKind kind) =>
+        value is { } v ? v.ToString("#,0.#", CultureInfo.CurrentCulture) + (kind == DailyCheckKind.Scale ? " g" : " °C") : string.Empty;
+}

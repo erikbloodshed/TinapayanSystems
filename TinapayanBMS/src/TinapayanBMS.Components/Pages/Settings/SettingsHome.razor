@@ -1,0 +1,7 @@
+@page "/settings"
+@inject NavigationManager Navigation
+
+@code {
+    // The activity bar's gear opens Settings on its first tab.
+    protected override void OnInitialized() => Navigation.NavigateTo("settings/recipe-api", replace: true);
+}

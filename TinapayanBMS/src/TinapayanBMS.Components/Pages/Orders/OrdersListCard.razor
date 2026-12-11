@@ -1,0 +1,54 @@
+@inherits ListCardBase
+@* The Orders list: New Order, Show (current, being checked, accepted, closed, all) and a search over the numbers, stores
+   and customers; then the orders in a folder for each day they're needed, soonest first, each with its store, customer
+   and status. A click opens an order in the preview tab; a double-click, in a tab that stays. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Orders</h2>
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <TextField @bind-Value="List.SearchText" Placeholder="Search numbers, stores, customers" CssClass="list-search" />
+        </CascadingValue>
+    </div>
+
+    <div class="list-toolbar">
+        <CommandButton Command="List.NewCommand" Icon="AppIcon.Add" Tooltip="New Order" Flat="true" />
+        <CommandButton Command="List.ExpandAllCommand" Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" />
+        <CommandButton Command="List.CollapseAllCommand" Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" />
+        <div class="list-show">
+            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+                <PickField ID="orders-show" TItem="OrderChoice<OrderShow>" Items="OrdersList.ShowChoices" TextOf="c => c.Text"
+                           Value="OrdersList.ShowChoices.FirstOrDefault(c => c.Value == List.Show)" ValueChanged="c => { if (c is not null) List.Show = c.Value; }"
+                           Tooltip="Which orders show. Current: those being checked, and those accepted and not yet released." />
+            </CascadingValue>
+        </div>
+    </div>
+
+    <FolderTree TNode="OrderTreeNode"
+                Roots="List.Tree.Roots"
+                ChildrenOf="n => n is OrderDayNode day ? day.Children : null"
+                IsExpanded="n => n is OrderDayNode { IsExpanded: true }"
+                SetExpanded="(n, open) => { if (n is OrderDayNode day) day.IsExpanded = open; }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                RowClass="@(n => n.IsFolder ? "top-level" : null)"
+                IsEditing="_ => false"
+                RenamesOnSecondClick="_ => false"
+                MenuFor="List.TreeMenuFor"
+                Shortcut="List.TreeShortcut"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List, NoteOf(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OrdersList List { get; set; } = null!;
+
+    private static string KeyOf(OrderTreeNode node) => node switch
+    {
+        OrderDayNode day => "day-" + day.Key,
+        OrderLeafNode leaf => "order-" + leaf.Order.Id,
+        _ => node.Title,
+    };
+
+    private static RenderFragment? NoteOf(OrderTreeNode node) => node is OrderLeafNode leaf ? @<span class="tree-note">@leaf.Note</span> : null;
+}

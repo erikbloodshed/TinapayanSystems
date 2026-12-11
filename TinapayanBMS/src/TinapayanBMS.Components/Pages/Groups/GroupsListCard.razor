@@ -1,0 +1,41 @@
+@inherits ListCardBase
+@* The Groups list: New, then the groups in their order, flat, each with how long its packs keep. A click on a group opens
+   it in the preview tab; a double-click, in a tab that stays. A name is typed in place, as in a file explorer
+   (TreeNameEdit): a group renamed (F2, or a second click on the picked row), saved at once, or the new group named. A
+   right-click opens the row's menu, or the list's; Del deletes the picked group, after asking. Nothing is dragged: a
+   group's place is its Order. As TinapayanRMS's list cards, with no folders. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Groups</h2>
+    </div>
+
+    <div class="list-toolbar">
+        <CommandButton Command="List.NewGroupCommand" Icon="AppIcon.Add" Tooltip="New Group" Flat="true" />
+    </div>
+
+    <FolderTree TNode="GroupNode"
+                Roots="List.Nodes"
+                ChildrenOf="_ => null"
+                IsExpanded="_ => false"
+                SetExpanded="(_, _) => { }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                IsEditing="IsEditing"
+                RenamesOnSecondClick="node => !node.IsNew"
+                MenuFor="List.TreeMenuFor"
+                Shortcut="List.TreeShortcut"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List, UseBy(node))</RowTemplate>
+    </FolderTree>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GroupsList List { get; set; } = null!;
+
+    private static string KeyOf(GroupNode node) => node.IsNew ? "group-new" : $"group-{node.Group.Id}";
+
+    private bool IsEditing(GroupNode node) => ReferenceEquals(List.TreeNameEdit?.Node, node);
+
+    // How long the group's packs keep, after its name: none for the new group's row.
+    private static RenderFragment? UseBy(GroupNode node) => node.IsNew ? null : @<span class="tree-note">@node.UseByText</span>;
+}

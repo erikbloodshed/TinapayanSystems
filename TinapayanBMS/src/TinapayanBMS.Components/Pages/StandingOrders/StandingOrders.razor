@@ -1,0 +1,33 @@
+@page "/standing-orders"
+@page "/standing-orders/{Id:int}"
+@page "/standing-orders/new/{Number:int}"
+@inherits RecordViewBase<StandingOrdersState, StandingOrderForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Standing Orders") · TinapayanBMS</PageTitle>
+
+@* The Standing Orders view: the stores' regular replenishment orders beside a strip of tabs, one open in each; above the
+   list, Generate, which makes the Order Register's received orders from them for a range of days. *@
+<div class="record-screen">
+    <StandingOrdersListCard State="State!" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="StandingOrderForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Standing orders open" />
+
+        @if (State!.Form is { } form)
+        {
+            <StandingOrderFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No standing order is open. Pick one in the list, or press New Standing Order.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "standing-orders";
+}

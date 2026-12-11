@@ -1,0 +1,136 @@
+@page "/stock/purchases"
+@using System.Globalization
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Rules
+@using TinapayanBMS.Domain.Entities
+@inherits ScreenBase<PurchasesState>
+
+<PageTitle>@(State!.Selected?.Purchase.Number ?? "Purchases") · Stock · TinapayanBMS</PageTitle>
+
+@* Purchases (SOP-PRD-001, step 7, control C6): a requirement's shortfall raised by the P&W Officer, approved by Upper
+   Management before it's ordered, placed at the supplier's confirmed price (above what was approved, back for approval),
+   and received against on Receiving. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Purchases</h2>
+        </div>
+        <p class="caption">Raise one for a Material Requirement's shortfall, once both stores are counted. Each short material is bought in whole buy units.</p>
+        <div class="move-strip daily-check-strip">
+            <div class="stock-lot-pick">
+                <PickField ID="po-requirement" TItem="MaterialRequirement" Items="State!.RequirementsToBuy" TextOf="PurchasesState.RequirementText" @bind-Value="State!.RequirementToBuy"
+                           Placeholder="A requirement with a shortfall" />
+            </div>
+            <TextField ID="po-supplier" @bind-Value="State!.Supplier" Placeholder="Supplier" />
+            <div class="check-time">
+                <SfDatePicker ID="po-needed-by" TValue="DateTime?" Value="State!.NeededBy?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Needed by"
+                              ValueChanged="(DateTime? d) => State!.NeededBy = d is { } day ? DateOnly.FromDateTime(day) : null" />
+            </div>
+            <div class="plan-person">
+                <PickField ID="po-by" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="P&W Officer" />
+            </div>
+            <CommandButton Command="State!.RaiseCommand" Icon="AppIcon.Add" Label="Raise" />
+        </div>
+        @if (State!.DraftsText.Length > 0)
+        {
+            <p class="caption">To buy: @State!.DraftsText</p>
+        }
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Purchase</th><th>Supplier</th><th>Needed By</th><th class="col-number">Estimate</th><th>Step</th></tr></thead>
+                <tbody>
+                    @foreach (var row in State!.Purchases)
+                    {
+                        <tr @key="row.Purchase.Id" class="@(row.Purchase.Id == State!.Selected?.Purchase.Id ? "selected" : null)" @onclick="() => State!.Pick(row)">
+                            <td class="cell-text">@row.Purchase.Number</td>
+                            <td class="cell-text">@row.Purchase.Supplier</td>
+                            <td class="cell-text">@row.Purchase.NeededBy.ToString("ddd d MMM", CultureInfo.CurrentCulture)</td>
+                            <td class="cell-number">@PurchaseRules.Money(row.Purchase.EstimatedCost)</td>
+                            <td class="cell-text">@PurchasesState.StepText(row)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Purchases.Count == 0)
+            {
+                <p class="muted form-extra">No purchases yet.</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } view)
+        {
+            <p class="muted">Pick a purchase to approve, place or follow it.</p>
+        }
+        else
+        {
+            var po = view.Purchase;
+            <h2 class="section-header">@po.Number · @PurchasesState.StepText(view)</h2>
+            <p class="caption">@po.Supplier · Needed by @po.NeededBy.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture) · Raised by @PurchasesState.StampText(po.RaisedBy, po.RaisedAt)</p>
+
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Material</th><th>Buy</th><th class="col-number">Grams</th><th class="col-number">Estimate</th><th class="col-number">Received (g)</th></tr></thead>
+                <tbody>
+                    @foreach (var line in po.Lines)
+                    {
+                        <tr @key="line.Id">
+                            <td class="cell-text">@line.MaterialName</td>
+                            <td class="cell-text">@line.BuyText</td>
+                            <td class="cell-number">@line.Grams.ToString("#,0.#", CultureInfo.CurrentCulture)</td>
+                            <td class="cell-number">@PurchaseRules.Money(line.EstimatedCost)</td>
+                            <td class="cell-number">@view.ReceivedOf(line.RmsMaterialId).ToString("#,0.#", CultureInfo.CurrentCulture)</td>
+                        </tr>
+                    }
+                    <tr><td class="cell-text" colspan="3">Estimate</td><td class="cell-number">@PurchaseRules.Money(po.EstimatedCost)</td><td></td></tr>
+                </tbody>
+            </table>
+
+            <div class="section-divider"></div>
+            <h3 class="section-header">Approved (Upper Management, C6)</h3>
+            @if (State!.Step == PurchaseStep.ToApprove)
+            {
+                <div class="move-strip daily-check-strip">
+                    <div class="plan-person">
+                        <PickField ID="po-decider" TItem="string" Items="State!.Deciders" TextOf="p => p" @bind-Value="State!.Decider" Placeholder="Upper Management"
+                                   Tooltip="Upper Management, less whoever raised it." />
+                    </div>
+                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" />
+                    <TextField ID="po-decline-reason" @bind-Value="State!.DeclineReason" Placeholder="Why, if declined" />
+                    <CommandButton Command="State!.DeclineCommand" Label="Decline" />
+                </div>
+            }
+            else
+            {
+                <p class="caption">@(po.Approved == true ? "Approved" : "Declined: " + po.DeclineReason) · @PurchasesState.StampText(po.DecidedBy, po.DecidedAt)</p>
+            }
+
+            @if (State!.Step is PurchaseStep.ToOrder or PurchaseStep.Ordered)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Placed (P&W Officer)</h3>
+                @if (State!.Step == PurchaseStep.ToOrder)
+                {
+                    <p class="caption">Type the price the supplier confirms. Above the @PurchaseRules.Money(po.EstimatedCost) approved, it goes back to Upper Management instead of being ordered.</p>
+                    <div class="move-strip">
+                        <NumberField ID="po-confirmed" TValue="decimal?" @bind-Value="State!.ConfirmedCost" Format="N2" Min="0" Tooltip="The supplier's confirmed price." />
+                        <div class="plan-person">
+                            <PickField ID="po-orderer" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.OrderedBy" Placeholder="P&W Officer" />
+                        </div>
+                        <CommandButton Command="State!.PlaceCommand" Icon="AppIcon.Save" Label="Place Order" />
+                    </div>
+                }
+                else
+                {
+                    <p class="caption">At @PurchaseRules.Money(po.ConfirmedCost) · @PurchasesState.StampText(po.OrderedBy, po.OrderedAt)@(view.IsReceived ? " · Received in full" : " · Receive it on Receiving, against this purchase")</p>
+                }
+            }
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

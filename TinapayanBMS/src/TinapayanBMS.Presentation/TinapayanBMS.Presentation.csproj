@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The screens' state classes, with no UI framework: the app's Blazor screens (TinapayanBMS.Components) draw them.
+       Keep MAUI, Blazor and Syncfusion out of it, so they're tested without a window (Presentation.Tests). As
+       TinapayanRMS's, but with no UseCases layer between it and ApplicationCore's repositories (the user's choice). -->
+
+  <ItemGroup>
+    <PackageReference Include="DynamicData" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="System.Reactive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TinapayanBMS.Domain\TinapayanBMS.Domain.csproj" />
+    <ProjectReference Include="..\TinapayanBMS.ApplicationCore\TinapayanBMS.ApplicationCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanBMS.Presentation.Tests" />
+  </ItemGroup>
+
+</Project>

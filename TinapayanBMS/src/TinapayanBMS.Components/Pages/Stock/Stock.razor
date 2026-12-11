@@ -1,0 +1,164 @@
+@page "/stock"
+@page "/stock/{Id:int}"
+@using TinapayanBMS.ApplicationCore.Rules
+@using TinapayanBMS.Domain.Entities
+@inherits ScreenBase<StockState>
+
+<PageTitle>@(State!.Selected?.Name ?? "Stock") · Stock · TinapayanBMS</PageTitle>
+
+@* The stock cards (SOP-PRD-001, section 5): the purchased ingredients with what primary storage and the pre-weigh
+   department hold, beside the picked one's lots, earliest expiry first, its card at one location, and a loss. *@
+<StockTabs />
+
+<div class="packs-screen sheets-screen stock-screen">
+    <section class="card list-card packs-list">
+        <div class="list-heading">
+            <h2 class="section-header">Stock Cards</h2>
+        </div>
+        <div class="packs-toolbar">
+            <label class="form-label" for="stock-show">Show</label>
+            <div class="packs-show">
+                <PickField ID="stock-show" TItem="StockShowOption" Items="StockShowOption.Options" TextField="Label"
+                           Value="State!.Show" ValueChanged="o => { if (o is not null) State!.Show = o; }" />
+            </div>
+            <TextField ID="stock-search" @bind-Value="State!.Search" Placeholder="Find a material or category" />
+        </div>
+        <div class="packs-sections">
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Material</th><th>Category</th><th class="col-number">Primary (g)</th><th class="col-number">Pre-weigh (g)</th><th>Earliest Expiry</th></tr></thead>
+                <tbody>
+                    @foreach (var row in State!.Rows)
+                    {
+                        <tr @key="row.Id" class="@(row.Id == State!.Selected?.Id ? "selected" : null)" @onclick="() => State!.PickAsync(row)">
+                            <td class="cell-text">@row.Name</td>
+                            <td class="cell-text muted">@row.Category</td>
+                            <td class="cell-number">@row.PrimaryText</td>
+                            <td class="cell-number">@row.PreWeighText</td>
+                            <td class="cell-text @UrgencyClass(row.Urgency)">@row.EarliestText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Rows.Count == 0)
+            {
+                <p class="muted form-extra">@(State!.Show.All ? "No purchased ingredients in the recipe copy yet: sync with TinapayanRMS." : "Nothing in stock yet. Receive a delivery on the Receiving tab.")</p>
+            }
+        </div>
+    </section>
+
+    <section class="card pack-details">
+        @if (State!.Selected is not { } material)
+        {
+            <p class="muted">Pick a material to see its lots and its stock card.</p>
+        }
+        else
+        {
+            <h2 class="section-header">@material.Name</h2>
+            <p class="caption">@material.Category@(material.Material.BuyUnit is { } unit ? $" · Bought in {unit}s of {StockRules.Grams(material.Material.GramsPerBuyUnit)}" : "")</p>
+
+            <h3 class="section-header">Lots</h3>
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>Location</th><th>Lot</th><th>Expiry</th><th class="col-number">Balance (g)</th></tr></thead>
+                <tbody>
+                    @foreach (var lot in State!.Lots)
+                    {
+                        <tr @key="lot.Key" class="@UrgencyClass(lot.Urgency)">
+                            <td class="cell-text">@lot.Lot.LocationName</td>
+                            <td class="cell-text">@lot.Lot.Lot</td>
+                            <td class="cell-text">@lot.ExpiryText</td>
+                            <td class="cell-number">@lot.GramsText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Lots.Count == 0)
+            {
+                <p class="muted">None in stock.</p>
+            }
+
+            <div class="section-divider"></div>
+            <div class="header-title-row">
+                <h3 class="section-header">Stock Card</h3>
+                <div class="packs-show">
+                    <PickField ID="stock-card-location" TItem="StockLocation" Items="State!.Locations" TextField="Name"
+                               Value="State!.CardLocation" ValueChanged="l => { if (l is not null) _ = State!.ShowCardAtAsync(l); }" />
+                </div>
+            </div>
+            <table class="sheet-table sheets-table">
+                <thead><tr><th>When</th><th>What</th><th>Form</th><th>Lot</th><th>Expiry</th><th class="col-number">In</th><th class="col-number">Out</th><th class="col-number">Balance</th><th>By</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var line in State!.Card)
+                    {
+                        <tr @key="line.Id">
+                            <td class="cell-text">@line.AtText</td>
+                            <td class="cell-text">@line.KindText</td>
+                            <td class="cell-text">@line.Movement.Reference</td>
+                            <td class="cell-text">@line.Movement.Lot</td>
+                            <td class="cell-text">@line.ExpiryText</td>
+                            <td class="cell-number">@line.InText</td>
+                            <td class="cell-number">@line.OutText</td>
+                            <td class="cell-number">@line.BalanceText</td>
+                            <td class="cell-text">@line.Movement.By</td>
+                            <td class="cell-text muted stock-note">@line.NoteText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (State!.Card.Count == 0)
+            {
+                <p class="muted">Nothing posted to this card yet.</p>
+            }
+
+            @if (State!.Lots.Count > 0)
+            {
+                <div class="section-divider"></div>
+                <h3 class="section-header">Record a Loss</h3>
+                <p class="caption">A spill, a damaged container or material thrown away is written on the card as a loss, with the grams and the reason, and initialled by QA. A count that differs from the card is a Stock Adjustment Request instead.</p>
+                <div class="move-strip daily-check-strip">
+                    <div class="stock-lot-pick">
+                        <PickField ID="loss-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.PickText" @bind-Value="State!.LossLot" Placeholder="Pick the lot" />
+                    </div>
+                    <NumberField ID="loss-grams" TValue="decimal" @bind-Value="State!.LossGrams" Format="N1" Min="0" Suffix="g" Tooltip="The grams lost." />
+                    <TextField ID="loss-reason" @bind-Value="State!.LossReason" Placeholder="Why: spilled, torn sack, thrown away" />
+                    <div class="plan-person">
+                        <PickField ID="loss-by" TItem="string" Items="State!.Custodians" TextOf="p => p" @bind-Value="State!.LossBy" Placeholder="Posted by"
+                                   Tooltip="The lot's custodian: the P&W Officer in primary storage, a Storekeeper in pre-weigh." />
+                    </div>
+                    <div class="plan-person">
+                        <PickField ID="loss-qa" TItem="string" Items="State!.Qa" TextOf="p => p" @bind-Value="State!.LossConfirmedBy" Placeholder="QA initials" />
+                    </div>
+                    <CommandButton Command="State!.RecordLossCommand" Icon="AppIcon.Apply" Label="Record Loss" />
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private int? _idOpened;
+
+    /// <summary>The material in the address: stock/12.</summary>
+    [Parameter] public int? Id { get; set; }
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (Id != _idOpened)
+        {
+            _idOpened = Id;
+            if (Id is { } id)
+            {
+                await State!.OpenAsync(id);
+            }
+        }
+    }
+
+    private static string? UrgencyClass(LotUrgency urgency) => urgency switch
+    {
+        LotUrgency.Expired => "urgency-expired",
+        LotUrgency.ExpiresSoon => "urgency-due-soon",
+        _ => null,
+    };
+}

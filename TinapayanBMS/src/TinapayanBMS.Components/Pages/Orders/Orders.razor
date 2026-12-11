@@ -1,0 +1,34 @@
+@page "/orders"
+@page "/orders/{Id:int}"
+@page "/orders/new/{Number:int}"
+@inherits RecordViewBase<OrdersState, OrderForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Orders") · TinapayanBMS</PageTitle>
+
+@* The Orders view: the Order Register (SOP-PRD-001) in folders by the day each order is needed, beside a strip of tabs,
+   an order open in each, new ones among them; under it, the form of the tab showing (OrderFormView). As TinapayanRMS's
+   record views. *@
+<div class="record-screen">
+    <OrdersListCard List="State!.List" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="OrderForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Orders open" />
+
+        @if (State!.Form is { } form)
+        {
+            <OrderFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No order is open. Pick one in the list, or press New Order to log one forwarded by the Main Store.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "orders";
+}

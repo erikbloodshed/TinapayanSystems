@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TinapayanBMS.Domain\TinapayanBMS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

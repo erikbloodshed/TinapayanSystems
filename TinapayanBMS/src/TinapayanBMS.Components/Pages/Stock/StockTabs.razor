@@ -1,0 +1,21 @@
+@* The Stock tabs, a page each with its own address, as Settings' are: the stock cards, receiving, the Material
+   Requirements, the Stock Adjustment Requests, the purchases, the requisitions and transfers, and the usage to post. *@
+<nav class="settings-tabs" aria-label="Stock">
+    @foreach (var (label, href) in Tabs)
+    {
+        <NavLink class="settings-tab" href="@href" Match="NavLinkMatch.All">@label</NavLink>
+    }
+</nav>
+
+@code {
+    private static readonly (string Label, string Href)[] Tabs =
+    [
+        ("Stock Cards", "stock"),
+        ("Receiving", "stock/receiving"),
+        ("Requirements", "stock/requirements"),
+        ("Adjustments", "stock/adjustments"),
+        ("Purchases", "stock/purchases"),
+        ("Requisitions", "stock/requisitions"),
+        ("Usage", "stock/usage"),
+    ];
+}

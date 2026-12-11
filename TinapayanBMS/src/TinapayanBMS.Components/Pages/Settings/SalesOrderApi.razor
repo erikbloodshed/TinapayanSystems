@@ -1,0 +1,28 @@
+@page "/settings/sales-order-api"
+@inherits ScreenBase<SalesOrderApiState>
+
+<PageTitle>Sales Order API · TinapayanBMS</PageTitle>
+
+<SettingsTabs />
+
+@* Where this PC reaches TinapayanSMS's Sales Order API, and its key, as the Recipe API tab is for TinapayanRMS. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">TinapayanSMS</h2>
+        <FormRow Label="Address" For="sms-address">
+            <TextField ID="sms-address" @bind-Value="State!.Address" Placeholder="http://localhost:5291" />
+        </FormRow>
+        <FormRow Label="Key" For="sms-key">
+            <TextField ID="sms-key" @bind-Value="State!.Key" Password="true" />
+        </FormRow>
+        <p class="caption form-extra">Where TinapayanSMS's Sales Order API is from this PC: http://localhost:5291 on the PC that runs TinapayanSMS, otherwise that PC's name or address. The key is the one in its salesorderapi.json. With an address, each sync takes SMS's confirmed sales orders into the Order Register, under the store TinapayanSMS; leave it empty to take none. Kept for your Windows account on this PC.</p>
+        <div class="button-row">
+            <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
+                           Tooltip="Saves the address and key, asks TinapayanSMS whether it answers there, then takes its sales orders." />
+        </div>
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

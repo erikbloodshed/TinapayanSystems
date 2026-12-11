@@ -1,0 +1,35 @@
+@page "/batches/saved"
+@page "/batches/saved/{Id:int}"
+@page "/batches/saved/new/{Number:int}"
+@inherits RecordViewBase<SavedBatchesState, SavedBatchForm>
+
+<PageTitle>@(State!.Form?.HeaderTitle ?? "Saved") · Batches · TinapayanBMS</PageTitle>
+
+@* The Batches screen's Saved tab: the batches saved by name beside a strip of tabs, one open in each: a mix mixed at a
+   multiple of itself, the products sharing it, and its kits and each product's share for as many batches as typed. *@
+<BatchesTabs />
+
+<div class="record-screen">
+    <SavedBatchesListCard State="State!" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="SavedBatchForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Saved batches open" />
+
+        @if (State!.Form is { } form)
+        {
+            <SavedBatchFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No saved batch is open. Pick one in the list, or press New Saved Batch.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "batches/saved";
+}

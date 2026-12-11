@@ -1,0 +1,50 @@
+@using System.Globalization
+
+@* A recorded session's labels: one for each pack, 21 to a page, 3 across and 7 down the printed area, as A4 label sheets
+   come; Settings → Printing's margins line them up with the sheet's labels. Each shows the pack's number and grams, its
+   mix, its batch and group, when it was weighed, and its use-by. Each page is a print-sheet of its own, a grid filling
+   the printed area, which app.js never breaks (it has no rows of a table). As the WPF app's (PackPrintLayout). *@
+<PrintDocument CssClass="print-labels">
+    @for (var page = 0; page * LabelsPerPage < Math.Max(1, Packs.Count); page++)
+    {
+        <section class="print-sheet print-label-page">
+            <div class="print-label-grid">
+                @foreach (var pack in Packs.Skip(page * LabelsPerPage).Take(LabelsPerPage))
+                {
+                    <div class="print-label">
+                        <div class="print-label-top">
+                            <span class="print-label-number">#@pack.Id</span>
+                            <span class="print-label-grams">@Grams(pack.TotalGrams) g</span>
+                        </div>
+                        <div class="print-label-mix">@pack.MixName</div>
+                        <div>@BatchOf(pack) · @pack.GroupName</div>
+                        <div class="print-label-weighed">Weighed @pack.PreparedAt.ToString("d MMM, h:mm tt", CultureInfo.CurrentCulture)</div>
+                        <div class="print-label-use-by">@(pack.UseBy is { } at ? $"Use by {at.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture)}" : "Keeps")</div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</PrintDocument>
+
+@code {
+    public const int LabelColumns = 3;
+
+    public const int LabelRows = 7;
+
+    public const int LabelsPerPage = LabelColumns * LabelRows;
+
+    /// <summary>The session recorded, with its packs.</summary>
+    [Parameter, EditorRequired] public PrepSession Session { get; set; } = null!;
+
+    private IReadOnlyList<Pack> Packs => [.. Session.Packs.OrderBy(p => p.Id)];
+
+    // "Batch 1 of 2", or "Batch 3 of 3 (½)", counted over the session's batches of the pack's mix.
+    private string BatchOf(Pack pack)
+    {
+        var batches = Packs.Where(p => p.RmsSubAssemblyId == pack.RmsSubAssemblyId && p.MixName == pack.MixName).Max(p => p.BatchNumber);
+        return pack.BatchFraction == 1m ? $"Batch {pack.BatchNumber} of {batches}" : $"Batch {pack.BatchNumber} of {batches} (½)";
+    }
+
+    private static string Grams(decimal grams) => grams.ToString("#,0.#", CultureInfo.CurrentCulture);
+}
