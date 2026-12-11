@@ -1,0 +1,109 @@
+@* A purchased material's prices: one line per supplier, brand and pack, each pack holding what its own line says (a case of
+   20 kg from one, of 25 kg from another), with what it comes to per base unit (Unit Price); Basis, the supplier and brand
+   it's costed at (the dearest unless one is picked); then the Cost Buffer % and the fixed Buffered Cost, which follow each
+   other as either is typed, in a unit picked to show it in. While prices have moved the buffer off the target last typed,
+   the target shows, with Re-apply Target to type it again. *@
+<div class="tab-card">
+    <h2 class="section-header">Purchase Cost Setup</h2>
+
+    @* Supplier and Brand share what the figures leave; below the table's least width it scrolls sideways (record-screens.css). *@
+    <div class="brand-prices">
+    <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" NewItem="State.PurchaseCost.NewBrandPriceRow" @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow">
+        <Header>
+            <th>Supplier</th>
+            <th>Brand</th>
+            <th class="col-pack" data-title="What it's bought in: a case, a bag, a box. The base unit for a price per @State.BaseUnitName.">Pack</th>
+            <th class="col-number col-contents" data-title="What one pack holds, in the unit beside it. Each line's pack holds its own amount.">Contents</th>
+            <th class="col-contents-unit" data-title="The unit the contents are in: the base unit, or one that converts to it.">UoM</th>
+            <th class="col-number col-purchase-price">Purchase Price</th>
+            <th class="col-number col-unit-price" data-title="What one @State.BaseUnitName costs at this price: Purchase Price ÷ what the pack holds">Unit Price</th>
+            <th class="col-number col-buffer">Buffer %</th>
+        </Header>
+        <Row Context="row">
+            @* A supplier from Settings → Suppliers; a name typed that isn't one yet offers to add it, once the cell is left. *@
+            <td>
+                <PickField TItem="Supplier" Items="Suppliers.Options" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="300px"
+                           Value="Suppliers.Find(row.SupplierId)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.SupplierId), static (BrandPriceRow r, Supplier? s) => r.SupplierPicker.Pick(r, s)))"
+                           OnArrive="@(Cells.Of(row, "SupplierArrive", static (BrandPriceRow r) => r.SupplierPicker.Begin(r)))"
+                           OnTyped="@(Cells.Of(row, "SupplierTyped", static (BrandPriceRow r, string text) => r.SupplierPicker.SearchText = text))"
+                           OnLeave="@(Cells.Of(row, "SupplierLeave", static (BrandPriceRow r) => r.SupplierPicker.CommitAsync()))"
+                           Tooltip="Pick a supplier, or type a new one's name to add it." />
+            </td>
+            <td><TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" /></td>
+            <td>
+                <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
+                           Value="State.PurchaseCost.PurchaseUnitOptions.FirstOrDefault(o => o.Key == row.PackKey)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.PackKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.PackKey = o?.Key))">
+                    <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
+                </PickField>
+            </td>
+            <td><NumberField TValue="decimal?" Value="row.ContentsQuantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsQuantity), static (BrandPriceRow r, decimal? v) => r.ContentsQuantity = v))" Format="N1" Min="0" ReadOnly="row.IsContentsFixed" CssClass="cell-field" /></td>
+            @if (row.IsContentsFixed)
+            {
+                @* A pack of the base unit holds one of it, and a kilogram one kilogram: nothing to pick. *@
+                <td class="cell-text muted">@State.PurchaseCost.ContentsUnitOptions.FirstOrDefault(o => o.Key == row.ContentsUnitKey)?.Abbreviation</td>
+            }
+            else
+            {
+                <td>
+                    <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.ContentsUnitOptions" TextField="Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="200px"
+                               Value="State.PurchaseCost.ContentsUnitOptions.FirstOrDefault(o => o.Key == row.ContentsUnitKey)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsUnitKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.ContentsUnitKey = o?.Key))">
+                        <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
+                    </PickField>
+                </td>
+            }
+            <td><NumberField TValue="decimal?" Value="row.Price" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Price), static (BrandPriceRow r, decimal? v) => r.Price = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
+            <td class="cell-number">@row.CostPerBaseUnit?.ToString("N4")</td>
+            <td class="cell-number">@row.BufferPercent?.ToString("N2")</td>
+        </Row>
+    </LineGrid>
+    </div>
+    <div class="cost-from-row form-extra">
+        <label class="form-label" for="rm-cost-from">Basis</label>
+        <PickField ID="rm-cost-from" TItem="CostFromOption" Items="State.PurchaseCost.CostFromOptions" TextOf="o => o.Label"
+                   Value="State.PurchaseCost.CostFrom" ValueChanged="o => State.PurchaseCost.CostFrom = o" CssClass="cost-from-picker" PopupWidth="340px"
+                   Tooltip="The supplier and brand it's costed at: the dearest price, or a picked one's (its dearest pack). Save keeps it." />
+        <CommandButton Command="State.PurchaseCost.RemoveBrandPriceCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+    </div>
+
+    <div class="buffer-row">
+        <div class="field-stack">
+            <label class="field-label" for="rm-buffer-percent">Cost Buffer %</label>
+            <NumberField ID="rm-buffer-percent" TValue="decimal?" @bind-Value="State.PurchaseCost.TypedCostBufferPercent" Min="0" Max="100"
+                         Tooltip="A cushion over the Basis brand's cost for price swings and waste. Typing it sets the Buffered Cost, and vice versa." />
+        </div>
+        <div class="field-stack">
+            <label class="field-label" for="rm-buffered-cost">Buffered Cost</label>
+            <NumberField ID="rm-buffered-cost" TValue="decimal?" @bind-Value="State.PurchaseCost.EditingBufferedCostInUnit" Min="0" LandsOnLeave="true"
+                         Tooltip="The fixed cost recipes use. New prices don't move it; retyping the Cost Buffer % does." />
+        </div>
+        <div class="field-stack">
+            <label class="field-label" for="rm-buffered-unit">Per</label>
+            <PickField ID="rm-buffered-unit" TItem="MeasureChoice" Items="State.PurchaseCost.BufferedCostUnitOptions" TextField="Name" @bind-Value="State.PurchaseCost.BufferedCostUnit"
+                       Tooltip="The unit the buffered cost is shown in. It's stored per base unit." />
+        </div>
+    </div>
+    @if (State.PurchaseCost.IsBufferOffTarget)
+    {
+        <div class="target-buffer-row">
+            <span>@State.PurchaseCost.TargetBufferText</span>
+            <CommandButton Command="State.PurchaseCost.ReapplyTargetBufferCommand" Icon="AppIcon.Apply" Label="Re-apply Target"
+                           Tooltip="Reapplies the target buffer over the Basis brand's cost. Save keeps it." />
+        </div>
+    }
+    <p class="caption">@State.PurchaseCost.PurchaseBufferedCostText</p>
+    @if (!string.IsNullOrEmpty(State.PurchaseCost.BufferedCostWarningText))
+    {
+        <p class="warning-text">@State.PurchaseCost.BufferedCostWarningText</p>
+    }
+</div>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
+
+    // The suppliers the Supplier cells pick from: the view's, shared by every tab.
+    private RawMaterialSuppliers Suppliers => State.PurchaseCost.SupplierPicker.Suppliers;
+}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TinapayanRMS-Setup.exe (docs/adr/0023): the terminal program that installs TinapayanRMS, over Setup.Core's rules and
+       transaction. Compiled ahead of time (NativeAOT) into one exe that needs nothing installed to run; it asks for an
+       administrator as it starts (app.manifest). Build-Installer publishes it, then has it append what it installs to
+       itself (its pack command). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>TinapayanRMS-Setup</AssemblyName>
+    <RootNamespace>TinapayanRMS.Setup</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>..\..\src\TinapayanRMS.Maui\Resources\AppIcon\tinapayan-rms-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+    <ProjectReference Include="..\TinapayanRMS.Setup.Core\TinapayanRMS.Setup.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A setup run from Downloads loads the DLLs it depends on from System32 alone, never one planted beside it. -->
+    <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+  </ItemGroup>
+</Project>

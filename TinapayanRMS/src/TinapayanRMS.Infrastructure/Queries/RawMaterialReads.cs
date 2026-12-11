@@ -1,0 +1,120 @@
+using Dapper;
+using TinapayanRMS.Domain.Entities;
+
+namespace TinapayanRMS.Infrastructure.Queries;
+
+/// <summary>
+/// Materials as the screens show them, each with its category and base unit, alone or as the material of a packaging line,
+/// in one query.
+/// </summary>
+internal static class RawMaterialReads
+{
+    private static readonly string MaterialColumns =
+        $"{Columns.Of<RawMaterial>("m")}, {Columns.Of<RawMaterialCategory>("c")}, {Columns.Of<UnitOfMeasure>("b")}";
+
+    private const string MaterialJoins = """
+        JOIN raw_material_categories c ON c.id = m.category_id
+        LEFT JOIN units_of_measure b ON b.id = m.base_unit_id
+        """;
+
+    /// <summary>The materials <paramref name="filterAndOrder"/> (a WHERE and ORDER BY over <c>m</c>) selects, with their details.</summary>
+    public static async Task<IReadOnlyList<RawMaterial>> GetWithDetailsAsync(
+        TinapayanRMSDbContext dbContext, string filterAndOrder, object? parameters, CancellationToken cancellationToken) =>
+        (await dbContext.Connection().QueryAsync<RawMaterial, RawMaterialCategory, UnitOfMeasure?, RawMaterial>(
+            dbContext.Command($"SELECT {MaterialColumns}\nFROM raw_materials m\n{MaterialJoins}\n{filterAndOrder}", parameters, cancellationToken),
+            WithDetails,
+            splitOn: "Id,Id")).AsList();
+
+    /// <summary>
+    /// The product packaging lines <paramref name="filter"/> (a WHERE over <c>l</c>) selects, in the order
+    /// the user put them in: each with its material's details, and the unit the line is entered in.
+    /// </summary>
+    public static Task<IReadOnlyList<PackagingLine>> GetPackagingLinesAsync(
+        TinapayanRMSDbContext dbContext, string filter, object? parameters, CancellationToken cancellationToken) =>
+        ReadLinesAsync<PackagingLine>(
+            dbContext,
+            "packaging_lines",
+            filter,
+            "ORDER BY l.sort_order, l.id",
+            parameters,
+            (line, material, unit) =>
+            {
+                line.PackagingMaterial = material;
+                line.UnitOfMeasure = unit;
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// A packaging set's lines, in the order the user put them in: each with its material's details, and the unit
+    /// the line is entered in.
+    /// </summary>
+    public static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
+        TinapayanRMSDbContext dbContext, int subRecipeId, CancellationToken cancellationToken) =>
+        GetSetLinesAsync(dbContext, "WHERE l.sub_recipe_id = @subRecipeId", new { subRecipeId }, cancellationToken);
+
+    /// <summary>Several packaging sets' lines at once, each set's in the order the user put them in, as GetSetLinesAsync reads one set's.</summary>
+    public static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
+        TinapayanRMSDbContext dbContext, IReadOnlyCollection<int> subRecipeIds, CancellationToken cancellationToken) =>
+        GetSetLinesAsync(
+            dbContext, $"WHERE l.sub_recipe_id IN ({DapperReads.IdsTable})", new { ids = DapperReads.IdList(subRecipeIds) }, cancellationToken);
+
+    private static Task<IReadOnlyList<SubRecipePackagingLine>> GetSetLinesAsync(
+        TinapayanRMSDbContext dbContext, string filter, object parameters, CancellationToken cancellationToken) =>
+        ReadLinesAsync<SubRecipePackagingLine>(
+            dbContext,
+            "sub_recipe_packaging_lines",
+            filter,
+            "ORDER BY l.sub_recipe_id, l.sort_order, l.id",
+            parameters,
+            (line, material, unit) =>
+            {
+                line.PackagingMaterial = material;
+                line.UnitOfMeasure = unit;
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// The lines of <paramref name="table"/> that <paramref name="filter"/> (a WHERE over <c>l</c>) selects, in
+    /// <paramref name="order"/>: a product's packaging lines and a packaging set's are two tables of one shape, a
+    /// material and the unit it's entered in, so one query reads both, and a column or join it needs is added once.
+    /// <paramref name="attach"/> gives a line its material, with the material's details, and its unit of measure, null for
+    /// the material's base unit.
+    /// </summary>
+    private static async Task<IReadOnlyList<TLine>> ReadLinesAsync<TLine>(
+        TinapayanRMSDbContext dbContext,
+        string table,
+        string filter,
+        string order,
+        object? parameters,
+        Action<TLine, RawMaterial, UnitOfMeasure?> attach,
+        CancellationToken cancellationToken)
+    {
+        return (await dbContext.Connection().QueryAsync<TLine, RawMaterial, RawMaterialCategory, UnitOfMeasure?, UnitOfMeasure?, TLine>(
+            dbContext.Command(
+                $"""
+                SELECT {Columns.Of<TLine>("l")}, {MaterialColumns}, {Columns.Of<UnitOfMeasure>("lum")}
+                FROM {table} l
+                JOIN raw_materials m ON m.id = l.packaging_material_id
+                {MaterialJoins}
+                LEFT JOIN units_of_measure lum ON lum.id = l.unit_of_measure_id
+                {filter}
+                {order}
+                """,
+                parameters,
+                cancellationToken),
+            (line, material, category, baseUnit, unitOfMeasure) =>
+            {
+                attach(line, WithDetails(material, category, baseUnit), unitOfMeasure);
+                return line;
+            },
+            splitOn: "Id,Id,Id,Id")).AsList();
+    }
+
+    private static RawMaterial WithDetails(RawMaterial material, RawMaterialCategory category, UnitOfMeasure? baseUnit)
+    {
+        material.Category = category;
+        material.BaseUnit = baseUnit;
+        return material;
+    }
+
+}

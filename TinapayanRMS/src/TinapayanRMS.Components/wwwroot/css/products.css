@@ -1,0 +1,555 @@
+/* The Products screen's own pieces: the header's tags, the Recipe Structure's section tabs and
+   form, and the Costing tab. */
+
+.header-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+    border: none;
+    font-family: inherit;
+}
+
+.badge-warning {
+    background: #ede7df;           /* Latte Yellow, tint */
+    color: var(--warning-foreground);
+}
+
+.badge-muted {
+    background: var(--page-background);
+    color: var(--muted-foreground);
+}
+
+.badge-link {
+    background: #dae3f5;           /* Latte Blue, tint */
+    color: #1b5cdc;                /* Latte Blue, deep */
+    cursor: pointer;
+}
+
+.badge-link:hover {
+    text-decoration: underline;
+}
+
+.figure-error {
+    color: #bd0e33;                /* Latte Red, deep */
+}
+
+.header-fields > .field-medium {
+    flex: 0 0 130px;
+}
+
+.tree-row.deleted .tree-title {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+}
+
+/* ---- Recipe Structure. ---- */
+
+.panel-header {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.recipe-structure {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.recipe-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.recipe-heading .panel-header {
+    margin: 0;
+}
+
+/* The line under the tabs is drawn in the strip's own last pixel row (its bottom padding), which the tab showing covers
+   by reaching a pixel further down (margin-bottom: -1px), so it opens onto its form. It was the strip's border: but the
+   strip scrolls sideways when the tabs don't fit, so the pixel reaching over its border counted as more to scroll, and
+   the strip had a scroll bar beside the tabs for it. */
+.recipe-tabs {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    padding-bottom: 1px;
+    box-shadow: inset 0 -1px 0 var(--card-border);
+    flex: none;
+}
+
+.recipe-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background: var(--page-background);
+    color: var(--heading-foreground);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.recipe-tab .glyph {
+    font-size: 12px;
+}
+
+.recipe-tab:hover {
+    background: var(--card-border);
+}
+
+.recipe-tab.active {
+    background: var(--list-background);
+    border-color: var(--card-border);
+    font-weight: 600;
+    margin-bottom: -1px;
+}
+
+/* A section's tab dragged onto another of its role's (app.js's watchTabDrag): it shows faded, and a bar on the side of the
+   tab under the pointer that it would go to. */
+.recipe-tabs.dragging-tabs,
+.recipe-tabs.dragging-tabs .recipe-tab {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.recipe-tab.dragging-tab {
+    opacity: 0.5;
+}
+
+.recipe-tab.drop-before {
+    box-shadow: inset 3px 0 0 var(--color-sf-primary);
+}
+
+.recipe-tab.drop-after {
+    box-shadow: inset -3px 0 0 var(--color-sf-primary);
+}
+
+.recipe-form {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--card-border);
+    border-top: none;
+    background: var(--list-background);
+}
+
+.usage-form,
+.section-view {
+    padding: 10px;
+}
+
+.usage-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.usage-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.usage-row > .form-label {
+    white-space: nowrap;
+}
+
+.usage-identity {
+    flex-wrap: wrap;
+}
+
+.usage-badges,
+.usage-role,
+.usage-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.usage-actions {
+    margin-left: auto;
+}
+
+.usage-role .role-picker {
+    width: 180px;
+}
+
+.usage-role .usage-name {
+    width: 240px;
+}
+
+.usage-badges .change-link {
+    width: 360px;
+}
+
+.usage-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 16px;
+    align-items: start;
+}
+
+.lines-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 34px;
+    margin-bottom: 6px;
+}
+
+.section-heading .caption {
+    margin: 0;
+}
+
+.section-heading span.caption {
+    white-space: nowrap;
+}
+
+.add-ins {
+    margin-top: 6px;
+}
+
+.add-ins-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.group-heading {
+    display: block;
+    margin: 14px 0 4px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+}
+
+.add-ins-heading .group-heading,
+.section-heading .group-heading {
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* The Packaging tab's Link and Copy picker, and the bulk packaging's Link picker: up to wide enough for a set's or a
+   product's name, narrower beside a link's badge. A flex basis, since Syncfusion sets the picker's own width inline. */
+.section-heading .usage-badges,
+.bulk-packaging .add-ins-heading .usage-badges {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.usage-badges .packaging-source {
+    flex: 0 1 420px;
+    min-width: 220px;
+}
+
+.bulk-packaging {
+    margin-top: 14px;
+}
+
+/* Its heading holds the link's badge or picker, Link and Products per pack: the buttons' height, so it doesn't jump. */
+.bulk-packaging .add-ins-heading {
+    gap: 12px;
+    min-height: 34px;
+}
+
+.bulk-quantity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bulk-quantity .param-field {
+    width: 80px;
+}
+
+.stat-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.stat-tile {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--page-background);
+    text-align: center;
+}
+
+.stat-tile .caption {
+    margin: 0;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.param-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    border-top: 1px solid var(--card-border);
+}
+
+.param-row .param-field {
+    width: 80px;
+    flex: none;
+}
+
+.piece-size-caption {
+    margin-top: 8px;
+}
+
+/* ---- Costing. ---- */
+
+.costing {
+    padding: 12px;
+}
+
+/* The Costing Summary heading, with Export to Excel at its right. */
+.costing-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+}
+
+.costing-heading .panel-header {
+    margin: 0;
+}
+
+.costing-columns {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.costing-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cost-tile {
+    display: grid;
+    grid-template-columns: 120px 100px 1fr;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border-left: 4px solid var(--card-border);
+    background: var(--list-background);
+}
+
+.cost-tile .tile-caption {
+    grid-column: 2 / span 2;
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+.cost-labor { border-left-color: #fe640b; }           /* Latte Peach */
+.cost-overhead { border-left-color: #df8e1d; }        /* Latte Yellow */
+.cost-administrative { border-left-color: #40a02b; }  /* Latte Green */
+.cost-markup { border-left-color: #179299; }          /* Latte Teal */
+
+/* The suggested price beside the store's, in the breakdown's table under its subtotal, so Suggested Price lines up with
+   the breakdown's amounts and Current Price with its % of Price. A blank row parts the two, and the prices' own heading
+   row looks like the breakdown's. The table is only about 500px wide on the shop's laptop, so the headings and the row
+   labels are kept on one line. */
+.cost-summary .section-gap td {
+    height: 12px;
+    padding: 0;
+    border-bottom: none;
+}
+
+.price-comparison th.number {
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+.price-comparison td:first-child {
+    white-space: nowrap;
+}
+
+/* A markup's percentage, before its amount: "(30.0%) 30.00". Lighter than the amount, as the breakdown's % of Price;
+   the store price's keeps its amber or red. */
+.price-comparison td:not(.figure-warning, .figure-error) > .percent {
+    color: var(--muted-foreground);
+}
+
+/* The suggested price rounded up to a price you'd charge, under the price itself. Its label may wrap, so it doesn't
+   hold the first column wider than the breakdown's labels need. */
+.cost-summary .rounded-row td {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    padding-top: 4px;
+    white-space: nowrap;
+}
+
+.price-comparison .rounded-row td:first-child {
+    white-space: normal;
+}
+
+/* The store price's markup when it earns less than the Markup Metric, though it covers the base cost. */
+.price-comparison .figure-warning {
+    color: #df8e1d; /* Latte Yellow */
+}
+
+.cost-summary {
+    width: 100%;
+    max-width: 640px;
+    border-collapse: collapse;
+}
+
+.cost-summary th,
+.cost-summary td {
+    padding: 4px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.cost-summary th {
+    background: var(--page-background);
+    font-weight: 600;
+}
+
+.cost-summary .number {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cost-summary .share {
+    color: var(--muted-foreground);
+}
+
+.cost-summary .part-row td {
+    padding: 1px 8px 1px 24px;
+    border-bottom: none;
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+.cost-summary .subtotal-row td,
+.cost-summary .total-row td {
+    background: var(--accent-soft);
+    font-weight: 600;
+    border-bottom: none;
+}
+
+.cost-summary .total-row td {
+    font-size: 15px;
+    padding: 5px 8px;
+}
+
+/* The History tab: the versions on the left, what changed and the chart beside them. */
+.history {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+    gap: 16px;
+    padding: 12px;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+}
+
+.history-versions,
+.history-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.history-table {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.history-table tbody tr {
+    cursor: pointer;
+}
+
+.history-table tbody tr.selected {
+    background: var(--accent-soft);
+}
+
+.history-table .col-version {
+    width: 64px;
+}
+
+.history-table .col-saved {
+    width: 170px;
+}
+
+.history-compare {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-compare-picker {
+    flex: 1;
+}
+
+.history-change-list {
+    margin: 0;
+    padding-left: 20px;
+    max-height: 220px;
+    overflow: auto;
+}
+
+/* The chart's own height (History.razor): its element is 100% of this box, which keeps it off the buttons below. */
+.history-trend-chart {
+    height: 240px;
+}
+
+.history-actions {
+    justify-content: flex-end;
+}
+
+/* The header's Markup % when the current price earns less than the Markup Metric, though it covers the base cost. */
+.figure-value.figure-warning {
+    color: #df8e1d; /* Latte Yellow */
+}
+
+/* The Products list's flag on a product whose current price earns less than its target markup. */
+.tree-flag {
+    color: #df8e1d; /* Latte Yellow */
+    font-size: 12px;
+    margin-left: 4px;
+}

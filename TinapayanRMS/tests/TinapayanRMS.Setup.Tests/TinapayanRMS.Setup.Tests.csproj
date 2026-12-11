@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Setup's rules, what it asks and plans, and its transaction (installer/TinapayanRMS.Setup.Core, docs/adr/0023): the
+       transaction on real folders, files and registry, with only what needs an administrator and changes the PC faked
+       (ADR 0006). ApplicationCore only for the app's database name rules, which setup's copy is checked against. -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <ProjectReference Include="..\..\installer\TinapayanRMS.Setup.Core\TinapayanRMS.Setup.Core.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanRMS.ApplicationCore\TinapayanRMS.ApplicationCore.csproj" />
+  </ItemGroup>
+</Project>

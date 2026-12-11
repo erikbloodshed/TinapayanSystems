@@ -1,0 +1,27 @@
+@using TinapayanRMS.Domain.Enums
+@inherits ScreenBase<RawMaterialCategoriesState>
+
+@* A table typed straight into (LookupTable). The add row's Type shows nothing until something is typed or picked in it. *@
+<LookupTable TRow="RawMaterialCategoryRow" TItem="RawMaterialCategory" State="State!" Title="Material Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, unless materials are in it."
+             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. Every material goes in a category of its own type: a made ingredient only in a Made one, and a Made one takes nothing else. A category's type can change only when everything in it fits the new one, and a category with materials in it can't be deleted.">
+    <Header>
+        <th>Name</th>
+        <th class="col-wide" data-title="Ingredient: bought or linked. Made: made ingredients only. Packaging: packaging.">Type</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Name), static (RawMaterialCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td>
+            <PickField TItem="RawMaterialCategoryType?" Items="State!.Types" CssClass="cell-field" Deferred="true"
+                       Value="@(row.IsBlank ? null : row.Type)" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Type), static (RawMaterialCategoryRow r, RawMaterialCategoryType? t) => r.Type = t ?? RawMaterialCategoryType.Ingredient))" />
+        </td>
+    </Row>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

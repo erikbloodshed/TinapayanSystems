@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The database fixtures the database test projects share. A plain library, not a test project: each test project
+       defines its own DatabaseFixture (its own database) and DatabaseCollection. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="TUnit.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TinapayanRMS.Infrastructure\TinapayanRMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanRMS.Pricing\TinapayanRMS.Pricing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- DatabaseFixtureBase reads the connection string from it. Copied on into each test project's output. -->
+    <Content Include="..\..\src\TinapayanRMS.Maui\appsettings.json" Link="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

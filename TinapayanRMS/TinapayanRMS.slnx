@@ -1,0 +1,33 @@
+<Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/TinapayanRMS.Setup.Core/TinapayanRMS.Setup.Core.csproj" />
+    <Project Path="installer/TinapayanRMS.Setup/TinapayanRMS.Setup.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/TinapayanRMS.ApplicationCore/TinapayanRMS.ApplicationCore.csproj" />
+    <Project Path="src/TinapayanRMS.Components/TinapayanRMS.Components.csproj" />
+    <Project Path="src/TinapayanRMS.Domain/TinapayanRMS.Domain.csproj" />
+    <Project Path="src/TinapayanRMS.Infrastructure/TinapayanRMS.Infrastructure.csproj" />
+    <Project Path="src/TinapayanRMS.Maui/TinapayanRMS.Maui.csproj" />
+    <Project Path="src/TinapayanRMS.Mcp/TinapayanRMS.Mcp.csproj" />
+    <Project Path="src/TinapayanRMS.Presentation/TinapayanRMS.Presentation.csproj" />
+    <Project Path="src/TinapayanRMS.Pricing/TinapayanRMS.Pricing.csproj" />
+    <Project Path="src/TinapayanRMS.RecipeApi/TinapayanRMS.RecipeApi.csproj" />
+    <Project Path="src/TinapayanRMS.UseCases/TinapayanRMS.UseCases.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TinapayanRMS.ApplicationCore.Tests/TinapayanRMS.ApplicationCore.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Benchmarks/TinapayanRMS.Benchmarks.csproj" />
+    <Project Path="tests/TinapayanRMS.Benchmarks.Tests/TinapayanRMS.Benchmarks.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Components.Tests/TinapayanRMS.Components.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Infrastructure.Tests/TinapayanRMS.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Mcp.Tests/TinapayanRMS.Mcp.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.PageScripts.Tests/TinapayanRMS.PageScripts.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Presentation.Tests/TinapayanRMS.Presentation.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Pricing.Tests/TinapayanRMS.Pricing.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.RecipeApi.Tests/TinapayanRMS.RecipeApi.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Setup.Tests/TinapayanRMS.Setup.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Tests.Common/TinapayanRMS.Tests.Common.csproj" />
+    <Project Path="tests/TinapayanRMS.UseCases.Tests/TinapayanRMS.UseCases.Tests.csproj" />
+  </Folder>
+</Solution>

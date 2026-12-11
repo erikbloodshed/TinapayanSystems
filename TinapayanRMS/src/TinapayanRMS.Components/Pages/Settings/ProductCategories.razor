@@ -1,0 +1,40 @@
+@inherits ScreenBase<ProductCategoriesState>
+
+@* A table typed straight into (LookupTable). A percentage left blank is Costing Defaults' own, which its cell shows
+   greyed. *@
+<LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!" Title="Product Categories"
+             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized."
+             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. A blank percentage uses Costing Defaults' own, shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.">
+    <Header>
+        <th>Name</th>
+        <th class="col-number" data-title="Replaces the shop-wide Wastage % (Costing Defaults) for this category's products.">Wastage %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Labor %.">Labor %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Overhead %.">Overhead %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Administrative %.">Admin %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Markup %.">Markup %</th>
+        <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
+    </Header>
+    <Row Context="row">
+        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.WastagePercent), static (ProductCategoryRow r, decimal? v) => r.WastagePercent = v))" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.LaborPercent), static (ProductCategoryRow r, decimal? v) => r.LaborPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.OverheadPercent), static (ProductCategoryRow r, decimal? v) => r.OverheadPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.AdministrativePercent), static (ProductCategoryRow r, decimal? v) => r.AdministrativePercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
+        <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupFloorPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupFloorPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
+    </Row>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    // A blank percentage shows, greyed, the figure it stands for (the shop-wide Wastage %, Costing Defaults' own), but only
+    // on a row with a name: the add row, and a row whose name was cleared, stay empty. Costing Defaults' Warn Below % can
+    // be blank itself (flag any shortfall), and so is its cell.
+    private static string? DefaultIn(ProductCategoryRow row, decimal? figure) =>
+        string.IsNullOrWhiteSpace(row.Name) || figure is not { } value ? null : value.ToString("N2");
+}

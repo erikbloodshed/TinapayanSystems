@@ -1,0 +1,41 @@
+@using TinapayanRMS.ApplicationCore.Interfaces
+
+@* The Dependents tiles: one per product that uses the record, in rows and columns of
+   equal width, each with the product's name, wrapping when long, and under it, on Raw
+   Materials, what the material makes up of the product's material cost. A tile opens its product on the Products screen.
+   On Sub-Recipes, a tile follows for each made ingredient made from it, which opens it on Raw Materials. *@
+<div class="dependent-tiles">
+    @foreach (var product in Products)
+    {
+        <button type="button" class="dependent-tile" data-title="Open on the Products screen" @onclick="() => Open.InvokeAsync(product.Id)">
+            <span class="dependent-name">@product.Name</span>
+            @if (product.CostShareText is { } share)
+            {
+                <span class="dependent-share" data-title="Its share of this product's material cost, at buffered costs">@share</span>
+            }
+        </button>
+    }
+    @foreach (var ingredient in MadeIngredients)
+    {
+        <button type="button" class="dependent-tile" data-title="A made ingredient made from it. Open on the Raw Materials screen" @onclick="() => OpenMadeIngredient.InvokeAsync(ingredient.Id)">
+            <span class="dependent-name">@ingredient.Name</span>
+        </button>
+    }
+</div>
+@if (Caption is not null)
+{
+    <p class="caption">@Caption</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<LinkingProduct> Products { get; set; } = [];
+
+    /// <summary>The made ingredients made from a sub-recipe, after its products; none elsewhere.</summary>
+    [Parameter] public IReadOnlyList<MadeIngredientUse> MadeIngredients { get; set; } = [];
+
+    [Parameter] public string? Caption { get; set; }
+
+    [Parameter] public EventCallback<int> Open { get; set; }
+
+    [Parameter] public EventCallback<int> OpenMadeIngredient { get; set; }
+}

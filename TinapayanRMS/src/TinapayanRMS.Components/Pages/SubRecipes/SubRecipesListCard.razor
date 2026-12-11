@@ -1,0 +1,59 @@
+@inherits ListCardBase
+@* Sub-Recipes' list: a search box; the list's commands as icons; the standalone
+   sub-recipes in a folder for each role; and what the last move did, with Undo. Dragging sub-recipes onto another
+   role's folder gives them that role, saved at once; a right-click opens the row's menu, or the list's. A name is typed
+   in place, as in a file explorer (TreeNameEdit): a sub-recipe or role renamed, or a new sub-recipe or folder named.
+   A click on a sub-recipe opens it in the preview tab; a double-click, in a tab that stays. *@
+<section class="card list-card tree-card">
+    <div class="list-heading">
+        <h2 class="section-header">Sub-Recipes</h2>
+        @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <TextField @bind-Value="List.SearchText" Placeholder="Search sub-recipe" CssClass="list-search" />
+        </CascadingValue>
+    </div>
+
+    <div class="list-toolbar">
+        <ActionButton Icon="AppIcon.Add" Tooltip="New Sub-Recipe" Flat="true" OnClick="() => Commands.Run(List.NewSubRecipeInCommand, null)" />
+        <CommandButton Command="List.NewRoleCommand" Icon="AppIcon.NewFolder" Tooltip="New Folder: a role" Flat="true" />
+        <CommandButton Command="List.ExpandAllCommand" Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" />
+        <CommandButton Command="List.CollapseAllCommand" Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" />
+    </div>
+
+    <FolderTree TNode="SubRecipeTreeNode"
+                Roots="List.SubRecipeTree.Roots"
+                ChildrenOf="n => n is SubRecipeFolderNode folder ? folder.Children : null"
+                IsExpanded="n => n is SubRecipeFolderNode { IsExpanded: true }"
+                SetExpanded="(n, open) => { if (n is SubRecipeFolderNode folder) folder.IsExpanded = open; }"
+                Selected="List.SelectedTreeNodes"
+                KeyOf="KeyOf"
+                RowClass="@(n => n.IsFolder ? "top-level" : null)"
+                CanDrag="n => Screen.CanDrag(n)"
+                IsEditing="IsEditing"
+                RenamesOnSecondClick="n => n is SubRecipeLeafNode { IsNew: false }"
+                CanDrop="(dragged, target) => Screen.CanDrop(dragged, target)"
+                OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
+                MenuFor="List.TreeMenuFor"
+                Shortcut="List.TreeShortcut"
+                DoubleClick="List.KeepOpen">
+        <RowTemplate Context="node">@RowContent(node, List)</RowTemplate>
+    </FolderTree>
+
+    <MoveNoticeBar Notice="@List.MoveNotice" UndoCommand="List.UndoMoveCommand" DismissCommand="List.DismissMoveNoticeCommand" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SubRecipesList List { get; set; } = null!;
+
+    private static string KeyOf(SubRecipeTreeNode node) => node switch
+    {
+        SubRecipeFolderNode folder => "role-" + folder.Key,
+        SubRecipeLeafNode leaf => "sub-recipe-" + leaf.SubRecipe.Id,
+        _ => node.Title,
+    };
+
+    private bool IsEditing(SubRecipeTreeNode node) => ReferenceEquals(List.TreeNameEdit?.Node, node);
+
+    // What can be dragged and dropped where is the list's to say (IListTreeScreen), as its tests check it.
+    private IListTreeScreen Screen => List;
+}

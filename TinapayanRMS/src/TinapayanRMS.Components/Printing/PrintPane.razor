@@ -1,0 +1,110 @@
+@inject IPagePrinter Printer
+@inject IFileDialogs Dialogs
+@inject IAppWindow Window
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+
+@* A printout's preview: what to include, and Print and Export to PDF, over the document on sheets of paper, one for each
+   part that starts a page. Print opens the computer's print dialog over the window's page, and Export to PDF writes the
+   same pages to a file, each printing the document alone (print.css hides the rest), on pages app.js breaks and the web
+   view numbers. Sub-recipe total prints the recipe with its costs and the total sub-recipe cost, in place of the costing.
+   Production copy prints the recipe alone for the production floor, in large type with a box to tick
+   beside each line. *@
+<div class="print-pane">
+    <div class="print-bar no-print">
+        @Options
+        @if (Set is not null && Tables is null)
+        {
+            @* Together, so the bar wraps them as one where the window is narrow. *@
+            <span class="print-includes">
+                <span class="form-label">Include</span>
+                <span class="tip-host" data-title="Each sub-recipe's ingredients and piece size, then the packaging."><SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="The costing breakdown up to the selling price, with the current price and markup. Without it, no costs show."><SfCheckBox Label="Costing" @bind-Checked="Includes.Costing" Disabled="!Includes.Recipe || Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Instead of the costing: each line's unit price and cost, table totals and the total material cost."><SfCheckBox Label="Sub-recipe total" @bind-Checked="Includes.SubRecipeTotal" Disabled="Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="The recipe only, for the production floor: large type, tick boxes and a sign-off line."><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
+            </span>
+        }
+        <span class="print-bar-space"></span>
+        @if (Status is not null)
+        {
+            <span class="busy-text">@Status</span>
+        }
+        <ActionButton Icon="AppIcon.ExportToPdf" Label="Export to PDF" Disabled="!HasPages || _exporting" OnClick="ExportPdfAsync" />
+        <ActionButton Icon="AppIcon.Print" Label="Print" Primary="true" Disabled="!HasPages" OnClick="PrintAsync" />
+    </div>
+
+    <div class="print-stage">
+        @if (Tables is not null)
+        {
+            <PrintDocument Tables="Tables" />
+        }
+        else if (Set is not null)
+        {
+            <PrintDocument Set="Set" IncludeRecipe="Includes.ProductionCopy || Includes.Recipe"
+                           IncludeCosting="!Includes.ProductionCopy && Includes.Costing"
+                           IncludeSubRecipeTotal="!Includes.ProductionCopy && Includes.SubRecipeTotal" ProductionCopy="Includes.ProductionCopy" />
+        }
+        else if (Empty is not null)
+        {
+            <p class="empty-state no-print">@Empty</p>
+        }
+    </div>
+</div>
+
+@code {
+    private const string Kind = "PDF document";
+
+    private bool _exporting;
+
+    // The Include ticks and Production copy, as this Windows user last left them.
+    [Inject] private PrintIncludes Includes { get; set; } = null!;
+
+    [Parameter] public ProductPrintSet? Set { get; set; }
+
+    /// <summary>Tables to show instead of products (a Reports table, a sub-recipe), with no Include ticks.</summary>
+    [Parameter] public TablePrintout? Tables { get; set; }
+
+    private bool HasPages => Set is not null || Tables is not null;
+
+    /// <summary>What the bar starts with: the screen's own choice of what to print.</summary>
+    [Parameter] public RenderFragment? Options { get; set; }
+
+    /// <summary>What's happening while the printout is prepared, or a note about it.</summary>
+    [Parameter] public string? Status { get; set; }
+
+    [Parameter] public string? Empty { get; set; }
+
+    private Task PrintAsync() => Printer.PrintAsync();
+
+    // The pages as the preview shows them, to a file the Save dialog names: the window prints its page to it, as Print
+    // does (Page.printToPDF, which keeps print.css's paper). A failure says so in a toast, as a screen's would.
+    private async Task ExportPdfAsync()
+    {
+        var fileName = Tables is { } tables
+            ? PdfExport.FileNameOf($"{tables.Title} {tables.PrintedAt:yyyy-MM-dd}")
+            : Set is { } set ? PdfExport.FileNameOf(set) : null;
+        if (fileName is null)
+        {
+            return;
+        }
+
+        _exporting = true;
+        try
+        {
+            if (await Dialogs.ChooseSaveFileAsync(fileName, Kind) is { } path)
+            {
+                await Window.SavePageAsPdfAsync(path);
+                Notices.ShowSuccess($"Saved {Path.GetFileName(path)} in {Path.GetDirectoryName(path)}.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.Warning(exception, "The print preview's Export to PDF failed");
+            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+}
