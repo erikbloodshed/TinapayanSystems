@@ -1,0 +1,99 @@
+namespace TinapayanRMS.Setup.Core.Transactions;
+
+/// <summary>
+/// What a transaction's steps, undos and commits work with (docs/adr/0023): the rollback folder, where copies of what's
+/// changed are kept until the install is done; the faults a test sets off; and how long to wait between tries of what
+/// another program may hold for a moment (an antivirus reading a file).
+/// </summary>
+public sealed class TransactionContext(string rollbackFolder, IFaults? faults = null)
+{
+    /// <summary>The waits between the tries of an operation another program may hold up: none in tests.</summary>
+    public static readonly IReadOnlyList<TimeSpan> DefaultRetryDelays =
+        [TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)];
+
+    /// <summary>Where copies of what's changed are kept, for its administrators alone, until the install is done.</summary>
+    public string RollbackFolder { get; } = rollbackFolder;
+
+    public IFaults Faults { get; } = faults ?? NoFaults.Instance;
+
+    public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = DefaultRetryDelays;
+
+    /// <summary>A new path in the rollback folder for a step's copy of something, named after it.</summary>
+    public string NewCopyPath(string name)
+    {
+        Directory.CreateDirectory(RollbackFolder);
+        return Path.Combine(RollbackFolder, $"{Guid.NewGuid():N}-{name}");
+    }
+}
+
+/// <summary>
+/// Where a test makes setup fail or stop dead (docs/adr/0023): the transaction and its steps call <see cref="At"/> at each
+/// point a failure or a power cut could come. Setup itself has none; a test copy of the install can be given one
+/// (--fail-after), to try its rollback for real.
+/// </summary>
+public interface IFaults
+{
+    void At(string point);
+}
+
+/// <summary>No faults: setup as it runs on the shop's PCs.</summary>
+public sealed class NoFaults : IFaults
+{
+    public static readonly NoFaults Instance = new();
+
+    public void At(string point)
+    {
+    }
+}
+
+/// <summary>A failure a test set off: setup rolls back, as it would after any failure.</summary>
+public sealed class InjectedFailureException(string point) : Exception($"Setup was made to fail at \"{point}\", as a test.")
+{
+    public string Point { get; } = point;
+}
+
+/// <summary>
+/// A power cut a test set off: setup stops dead, as if its process had been ended, leaving its journal for the next run.
+/// Nothing in setup catches it.
+/// </summary>
+public sealed class SimulatedCrashException(string point) : Exception($"Setup was made to stop dead at \"{point}\", as a test.")
+{
+    public string Point { get; } = point;
+}
+
+/// <summary>
+/// The faults a test arms: each point setup passes is recorded; the one armed fails (or stops setup dead) the given number
+/// of times it's reached, and then lets setup by.
+/// </summary>
+public sealed class FaultPlan : IFaults
+{
+    private readonly List<string> passed = [];
+    private string? armed;
+    private bool crash;
+    private int timesLeft;
+
+    /// <summary>Every point passed, in order.</summary>
+    public IReadOnlyList<string> Passed => passed;
+
+    public FaultPlan FailAt(string point, int times = 1) => Arm(point, crash: false, times);
+
+    public FaultPlan CrashAt(string point) => Arm(point, crash: true, times: 1);
+
+    private FaultPlan Arm(string point, bool crash, int times)
+    {
+        armed = point;
+        this.crash = crash;
+        timesLeft = times;
+        return this;
+    }
+
+    public void At(string point)
+    {
+        passed.Add(point);
+        if (timesLeft > 0 && string.Equals(point, armed, StringComparison.Ordinal))
+        {
+            timesLeft--;
+            throw crash ? new SimulatedCrashException(point) : new InjectedFailureException(point);
+        }
+    }
+}

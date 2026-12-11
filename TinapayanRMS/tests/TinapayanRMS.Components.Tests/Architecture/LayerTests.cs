@@ -12,9 +12,10 @@ namespace TinapayanRMS.Components.Tests.Architecture;
 public class LayerTests
 {
     /// <summary>
-    /// The projects each project under src may reference (TinapayanRMS. left off). A project not here fails: a new project
-    /// is a new place in the layers, decided in an ADR first. Components is the composition root (ServiceRegistration), the
-    /// one place above Infrastructure that sees it, with Maui, the app, above that.
+    /// The projects each project under src and installer may reference (TinapayanRMS. left off). A project not here fails:
+    /// a new project is a new place in the layers, decided in an ADR first. Components is the composition root
+    /// (ServiceRegistration), the one place above Infrastructure that sees it, with Maui, the app, above that. The setup is
+    /// apart from all of them (docs/adr/0023): its rules and transaction, Setup.Core, reach the app only by running it.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -28,7 +29,11 @@ public class LayerTests
         ["Maui"] = ["Components"],
         ["Mcp"] = ["Infrastructure", "Pricing"],
         ["RecipeApi"] = ["Infrastructure", "Pricing"],
+        ["Setup.Core"] = [],
     };
+
+    /// <summary>The folders whose projects are in the layers: the app's and the servers', and the setup's.</summary>
+    private static readonly string[] ProjectFolders = ["src", "installer"];
 
     /// <summary>References the layers don't allow that are still there, each with what takes it away.</summary>
     private static readonly Dictionary<string, string> StillThere = new()
@@ -38,8 +43,8 @@ public class LayerTests
     [Test]
     public void Each_project_references_only_the_layers_it_may()
     {
-        var src = Path.Combine(Codebase.RepositoryRoot(), "src");
-        var references = Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
+        var references = ProjectFolders
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Codebase.RepositoryRoot(), folder), "*.csproj", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToDictionary(ShortName, file => XDocument.Load(file).Descendants("ProjectReference")
                 .Select(reference => ShortName(reference.Attribute("Include")!.Value.Replace('\\', Path.DirectorySeparatorChar)))
@@ -68,7 +73,8 @@ public class LayerTests
 
     /// <summary>
     /// What each layer below the screens must not use, by assembly name: no UI framework below Components, and none of the
-    /// screens' Rx or DynamicData below Presentation, so the Recipe API and the MCP server stay plain net11.0.
+    /// screens' Rx or DynamicData below Presentation, so the Recipe API and the MCP server stay plain net11.0. Setup's rules
+    /// use none of them, nor the app's database code, nor a console UI (docs/adr/0023): its terminal program draws them.
     /// </summary>
     private static readonly (Assembly Layer, string[] Forbidden)[] Forbidden =
     [
@@ -78,6 +84,7 @@ public class LayerTests
         (Codebase.Infrastructure, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.UseCases, [.. UiFrameworks, .. ScreenLibraries, "Microsoft.EntityFrameworkCore"]),
         (Codebase.Presentation, UiFrameworks),
+        (Codebase.SetupCore, [.. UiFrameworks, .. ScreenLibraries, "TinapayanRMS.", "Microsoft.EntityFrameworkCore", "Npgsql", "Spectre.Console", "WixToolset"]),
     ];
 
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];

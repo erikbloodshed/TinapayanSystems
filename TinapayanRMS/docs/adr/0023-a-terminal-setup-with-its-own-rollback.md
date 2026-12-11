@@ -46,6 +46,11 @@ Windows service, with the account, data folder and firewall rule 0021 gave it, i
   role, made as postgres where it isn't there, and its password in that user's own `%APPDATA%\postgresql\pgpass.conf`;
   with the Recipe API, its reader role (`New-DatabaseReader.ps1`'s) and its data folder, key and role
   (`Setup-RecipeApi.ps1`'s), the key shown once at the end, for TinapayanBMS. A PC set up already keeps what it has.
+  Setup does it in C#, through `psql` with a password file of its own, rather than by running those scripts, so each
+  thing it makes is a step its rollback undoes (the role dropped, the user's `pgpass.conf` put back). **PostgreSQL is on
+  port 5432 alone**: the app's connection string names no port, so setup installs PostgreSQL 19 there, and stops before
+  it installs anything where 5432 is taken by something else or the PostgreSQL 19 here was installed on another port
+  (`PostgresPortRules`), rather than give the app a port to remember.
 - **Setup brings the database up to date itself, before the Recipe API starts**: `TinapayanRMS.Maui.exe
   --update-database`, which does with no window what the app does as it opens (a restore cut short put back, a Before
   update backup, then the updates) and says what it did. The database is copied aside first (`CREATE DATABASE …

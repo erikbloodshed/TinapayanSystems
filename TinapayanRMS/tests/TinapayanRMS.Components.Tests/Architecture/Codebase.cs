@@ -19,6 +19,7 @@ internal static class Codebase
     public static readonly Assembly UseCases = typeof(UseCases.SubRecipes.ISubRecipeEditor).Assembly;
     public static readonly Assembly Presentation = typeof(ScreenState).Assembly;
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
+    public static readonly Assembly SetupCore = typeof(Setup.Core.InstallIdentity).Assembly;
 
     /// <summary>The folder holding TinapayanRMS.slnx.</summary>
     public static string RepositoryRoot()

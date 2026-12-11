@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Setup's rules and its transaction (docs/adr/0023), as Presentation holds the screens': what this PC has and lacks,
+       what's asked and what's installed, PostgreSQL's password, and the install's steps with how each is put back. No
+       console UI: TinapayanRMS.Setup is the terminal program, and Setup.Tests tests this. It's compiled into a NativeAOT
+       exe, so the trimming and AOT analyzers check it as it's built. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinapayanRMS.Setup.Tests" />
+  </ItemGroup>
+</Project>

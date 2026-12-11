@@ -79,7 +79,7 @@ function ConvertTo-CalledPath([string]$Path) {
 
 # Every project, with the projects it references and the files outside its folder it takes in (a linked appsettings.json).
 $projects = @{}
-foreach ($file in Get-ChildItem (Join-Path $repo 'src'), (Join-Path $repo 'tests') -Filter '*.csproj' -Recurse -Depth 1) {
+foreach ($file in Get-ChildItem (Join-Path $repo 'src'), (Join-Path $repo 'installer'), (Join-Path $repo 'tests') -Filter '*.csproj' -Recurse -Depth 1) {
     $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw)
     $folder = $file.DirectoryName
     $linked = foreach ($item in $xml.SelectNodes('//*[@Include]')) {
@@ -114,7 +114,7 @@ if ($changed.Count -eq 0) {
 }
 
 $buildSettings = '^(Directory\.(Build|Packages)\.(props|targets)|tests/Directory\.Build\.(props|targets)|global\.json|\.editorconfig|TinapayanRMS\.slnx|NuGet\.config)$'
-$readByNoTest = '^(docs/|scripts/|\.claude/|[^/]+\.md$|\.mcp\.json$|\.git(ignore|attributes)$|apm\.(yml|lock\.yaml)$|skills-lock\.json$)'
+$readByNoTest = '^(docs/|scripts/|installer/(Package\.wxs|RecipeApiFiles\.xslt|[^/]+\.wixproj)|\.claude/|[^/]+\.md$|\.mcp\.json$|\.git(ignore|attributes)$|apm\.(yml|lock\.yaml)$|skills-lock\.json$)'
 
 $touched = @{}          # project name -> the changed files in it
 $everything = @()       # why every test project runs, when one has to

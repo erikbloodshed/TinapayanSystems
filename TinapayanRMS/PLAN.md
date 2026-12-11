@@ -64,7 +64,10 @@ TinapayanRMS.slnx
 │                                       Remove-TinapayanRMS.ps1 (the app and its data, for good: a trial install's end);
 │                                       the MSI installs the administrator's ones (Setup-*, New-DatabaseReader, Reset-Password, Undo-Update,
 │                                       Uninstall-RecipeApi, Remove-TinapayanRMS) into Program Files\TinapayanRMS\Scripts
-├── installer/                        — the MSI's WiX 5 project (TinapayanRMS.Installer.wixproj, Package.wxs, RecipeApiFiles.xslt), outside the solution
+├── installer/                        — TinapayanRMS.Setup.Core, setup's rules and transaction (ADR 0023: net11.0, NativeAOT-ready): SetupFlow,
+│                                       SetupPlanRules, InstallPlanRules, InstallIdentity, Transactions/ (the journal, undo and recovery);
+│                                       and the MSI's WiX 5 project (TinapayanRMS.Installer.wixproj, Package.wxs, RecipeApiFiles.xslt), outside
+│                                       the solution, which installs until the terminal setup takes its place
 ├── README.md                         — what the app is, and where the manuals and these guides are
 ├── docs/
 │   ├── user-manual.md                — for the shop's staff: every screen, and how costs are worked out
@@ -158,6 +161,8 @@ TinapayanRMS.slnx
     ├── TinapayanRMS.PageScripts.Tests — net11.0; app.js and vim.js in headless Edge through Playwright (ADR 0020), over markup
     │                                   shaped as the components draw it; Fixtures/ (EdgeBrowser, ScriptPage); no database
     ├── TinapayanRMS.RecipeApi.Tests  — net11.0; Endpoints/ (RecipeApiTests and RecipeApiContractTests, served in memory by TestServer); its own test database
+    ├── TinapayanRMS.Setup.Tests      — net11.0, CsCheck, no database: Flows/ (SetupFlowTests, InstallPlanTests), Rules/, Transactions/
+    │                                   (TransactionTests: a failure, a cancel and a power cut at every point, on real folders and files)
     ├── TinapayanRMS.UseCases.Tests   — net11.0; SubRecipes/ and RawMaterials/ (the editors and MaterialCostShares on real repositories); its own test database
     └── TinapayanRMS.Tests.Common     — a plain library, not a test project: DatabaseFixtureBase, PersistenceTestBase and the shared fixtures, and the appsettings.json link
 ```

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/TinapayanRMS.Setup.Core/TinapayanRMS.Setup.Core.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanRMS.ApplicationCore/TinapayanRMS.ApplicationCore.csproj" />
     <Project Path="src/TinapayanRMS.Components/TinapayanRMS.Components.csproj" />
@@ -22,6 +25,7 @@
     <Project Path="tests/TinapayanRMS.Presentation.Tests/TinapayanRMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanRMS.Pricing.Tests/TinapayanRMS.Pricing.Tests.csproj" />
     <Project Path="tests/TinapayanRMS.RecipeApi.Tests/TinapayanRMS.RecipeApi.Tests.csproj" />
+    <Project Path="tests/TinapayanRMS.Setup.Tests/TinapayanRMS.Setup.Tests.csproj" />
     <Project Path="tests/TinapayanRMS.Tests.Common/TinapayanRMS.Tests.Common.csproj" />
     <Project Path="tests/TinapayanRMS.UseCases.Tests/TinapayanRMS.UseCases.Tests.csproj" />
   </Folder>

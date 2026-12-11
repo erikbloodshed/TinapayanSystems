@@ -1,0 +1,148 @@
+using AwesomeAssertions;
+using TinapayanRMS.Setup.Core;
+
+namespace TinapayanRMS.Setup.Tests.Flows;
+
+/// <summary>
+/// InstallPlanRules: the steps of each install, in their order (docs/adr/0023). The order is what makes the rollback cheap
+/// and the service right: the MSI taken over before the Recipe API's service is made, the service before the Recipe API
+/// is set up, the database copied before it's updated, everything before the swap, and the Recipe API checked last.
+/// </summary>
+public class InstallPlanTests
+{
+    private static InstallPlan Plan(Machine machine, SetupAnswers answers, bool uninstall = false)
+    {
+        var flow = new SetupFlow(machine, uninstall, InstallIdentity.Shop);
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.Choose(answers, new FakeHost()), InstallIdentity.Shop);
+    }
+
+    private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);
+
+    [Test]
+    public void A_PC_with_nothing_on_it_gets_every_prerequisite_then_PostgreSQL_and_the_Recipe_API_set_up_started_and_checked()
+    {
+        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "tinapayanrms", RecipeApi = true });
+
+        plan.Prerequisites.Select(step => step.Package).Should().Equal(
+            SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.AspNetCoreRuntime, SetupPackages.PostgreSql);
+        Kinds(plan).Should().Equal(
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.Service, StepKind.SetUpDatabase, StepKind.SetUpRecipeApi,
+            StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
+            StepKind.FirewallRules, StepKind.StartService, StepKind.CheckRecipeApi);
+        plan.Choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length, "the password made goes to PostgreSQL's install, and is kept");
+    }
+
+    [Test]
+    public void A_PC_without_the_Recipe_API_gets_the_app_and_its_database_alone()
+    {
+        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "bakeshop", RecipeApi = false });
+
+        plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSql);
+        Kinds(plan).Should().Equal(
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.SetUpDatabase, StepKind.CopyDatabase, StepKind.UpdateDatabase,
+            StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry);
+        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().Contain("bakeshop");
+    }
+
+    [Test]
+    public void Someone_elses_PostgreSQL_has_the_typed_password_kept_before_anything_is_made_with_it()
+    {
+        var plan = Plan(Machines.WithPostgres, new SetupAnswers { Database = "tinapayanrms", RecipeApi = true, PostgresPassword = "typed", PostgresPasswordChecked = true });
+
+        var kinds = Kinds(plan).ToList();
+        kinds.IndexOf(StepKind.KeepPostgresPassword).Should().BeLessThan(kinds.IndexOf(StepKind.SetUpDatabase));
+        plan.Prerequisites.Should().BeEmpty();
+    }
+
+    [Test]
+    public void An_update_stops_the_Recipe_API_copies_the_database_aside_and_updates_it_before_the_swap()
+    {
+        var plan = Plan(Machines.InstalledWithApi, new SetupAnswers());
+
+        plan.Prerequisites.Should().BeEmpty();
+        Kinds(plan).Should().Equal(
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.StopService, StepKind.Service, StepKind.CopyDatabase, StepKind.UpdateDatabase,
+            StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
+            StepKind.FirewallRules, StepKind.StartService, StepKind.CheckRecipeApi);
+    }
+
+    [Test]
+    public void An_update_over_the_MSI_takes_its_place_before_the_Recipe_APIs_service_is_made()
+    {
+        var plan = Plan(Machines.InstalledWithApi with { MsiProductCode = "{6B88DB2A-D877-4F5E-86BE-23616934330F}" }, new SetupAnswers());
+
+        var kinds = Kinds(plan).ToList();
+        kinds.IndexOf(StepKind.RemoveMsi).Should().BeLessThan(kinds.IndexOf(StepKind.Service));
+        kinds.IndexOf(StepKind.RemoveMsi).Should().BeGreaterThan(kinds.IndexOf(StepKind.StopService));
+        plan.Steps.Single(step => step.Kind == StepKind.RemoveMsi).Title.Should().Contain("1.0.33");
+    }
+
+    [Test]
+    public void An_update_where_the_Recipe_API_was_never_set_up_sets_it_up()
+    {
+        var plan = Plan(Machines.InstalledWithApi with { RecipeApiConfigured = false, PostgresPasswordKept = true }, new SetupAnswers());
+
+        Kinds(plan).Should().Contain(StepKind.SetUpRecipeApi).And.NotContain(StepKind.SetUpDatabase);
+    }
+
+    [Test]
+    public void A_PC_whose_PostgreSQL_was_installed_again_is_set_up_again_with_the_kept_password()
+    {
+        var plan = Plan(Machines.InstalledWithApi with { PostgresFolder = null, PostgresPasswordKept = true }, new SetupAnswers());
+
+        plan.Prerequisites.Select(step => step.Package).Should().Contain(SetupPackages.PostgreSql);
+        Kinds(plan).Should().Contain([StepKind.SetUpDatabase, StepKind.SetUpRecipeApi]);
+        plan.Choices.PasswordSource.Should().Be(PasswordSource.Kept);
+        plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it's kept, never passed on");
+    }
+
+    [Test]
+    public void A_repair_puts_the_files_and_the_service_back_and_leaves_the_data_alone()
+    {
+        var plan = Plan(Machines.SetUpWithApi, new SetupAnswers { Change = SetupAction.Repair });
+
+        plan.Prerequisites.Should().BeEmpty();
+        Kinds(plan).Should().NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SetUpDatabase, StepKind.SetUpRecipeApi]);
+        Kinds(plan).Should().Contain([StepKind.StageFiles, StepKind.SwapFolder, StepKind.Service, StepKind.StartService, StepKind.CheckRecipeApi]);
+    }
+
+    [Test]
+    public void Adding_the_Recipe_API_installs_ASPNET_Core_and_sets_it_up()
+    {
+        var plan = Plan(Machines.SetUp with { PostgresPasswordKept = true }, new SetupAnswers { Change = SetupAction.AddRecipeApi });
+
+        plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.AspNetCoreRuntime);
+        Kinds(plan).Should().Contain([StepKind.Service, StepKind.SetUpRecipeApi, StepKind.FirewallRules, StepKind.StartService, StepKind.CheckRecipeApi]);
+        plan.Choices.RecipeApi.Should().BeTrue();
+    }
+
+    [Test]
+    public void Taking_the_Recipe_API_off_removes_its_service_and_files_and_leaves_the_data()
+    {
+        var plan = Plan(Machines.SetUpWithApi, new SetupAnswers { Change = SetupAction.RemoveRecipeApi });
+
+        Kinds(plan).Should().StartWith([StepKind.StopService, StepKind.RemoveService, StepKind.RemoveFirewallRules]);
+        Kinds(plan).Should().NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.Service]);
+        plan.Choices.RecipeApi.Should().BeFalse();
+        plan.Choices.Database.Should().Be("tinapayanrms_shop");
+    }
+
+    [Test]
+    public void An_uninstall_stops_and_removes_the_Recipe_API_before_the_files_and_leaves_the_data_and_PostgreSQL()
+    {
+        var plan = Plan(Machines.SetUpWithApi, new SetupAnswers(), uninstall: true);
+
+        plan.Prerequisites.Should().BeEmpty();
+        Kinds(plan).Should().Equal(
+            StepKind.StopService, StepKind.RemoveService, StepKind.RemoveFirewallRules, StepKind.RemoveFolder,
+            StepKind.RemoveShortcuts, StepKind.RemoveSettings, StepKind.RemoveUninstallEntry, StepKind.RemoveCachedSetup);
+    }
+
+    [Test]
+    public void An_uninstall_of_the_MSIs_install_removes_it_through_Windows_Installer()
+    {
+        var plan = Plan(Machines.Installed with { MsiProductCode = "{6B88DB2A-D877-4F5E-86BE-23616934330F}" }, new SetupAnswers(), uninstall: true);
+
+        Kinds(plan).Should().Contain(StepKind.RemoveMsi);
+    }
+}

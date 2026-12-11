@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TinapayanRMS.Components\TinapayanRMS.Components.csproj" />
+    <!-- LayerTests: what setup's rules use (docs/adr/0023). -->
+    <ProjectReference Include="..\..\installer\TinapayanRMS.Setup.Core\TinapayanRMS.Setup.Core.csproj" />
   </ItemGroup>
 
   <!-- The architecture tests that read IL (DecimalNumbersTests) read the app and the two servers too, from the assemblies
