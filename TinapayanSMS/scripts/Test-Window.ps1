@@ -4,7 +4,7 @@ Checks the app's window before an install: the smoke run, a soak run for anythin
 the log, on a scratch copy of the shop's data.
 
 .DESCRIPTION
-The window's checks that CI can't run (GitHub's runner has no desktop session), run by hand before an install, as
+The window's checks no test makes (the suite never opens the app's window), run by hand before an install, as
 TinapayanRMS's Test-Window does:
 
 1. A scratch copy of the shop's data, tinapayansms_window, made from the database the app uses (-Source) with CREATE

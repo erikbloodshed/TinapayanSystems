@@ -69,7 +69,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 **Folders are namespaces**, grouped by kind. **Build settings** are in `Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props` (every version, shared by the shop's four apps).
 
-**Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.github/` (CI and Dependabot), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
+**Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.github/` (Dependabot's settings, which GitHub reads only at the repository's root; there's no CI), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
 
 ## 4. Architecture
 

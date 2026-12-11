@@ -44,7 +44,7 @@
 - **Tests:** TUnit 1.91.0 on Microsoft.Testing.Platform, AwesomeAssertions, Respawn, CsCheck, bUnit, Playwright,
   `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`../Directory.Packages.props`, which the
-  shop's four apps share), `AnalysisLevel` `latest-recommended`, warnings as errors in CI, BannedApiAnalyzers
+  shop's four apps share), `AnalysisLevel` `latest-recommended`, warnings as errors before a push, BannedApiAnalyzers
   (`BannedSymbols.txt`).
 - **Installer:** `TinapayanMMS-Setup.exe`, a terminal program of our own (.NET 11, NativeAOT, Spectre.Console) that
   installs what a PC lacks and puts everything back on a failure, a cancel or a power cut, the shop's database included

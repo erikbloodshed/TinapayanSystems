@@ -39,11 +39,10 @@ pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
 pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, the terminal setup, into artifacts/installer (-Offline: the offline one)
 pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy installed, updated, repaired, uninstalled, each failed and cut, beside the shop's
-gh run list --branch main --limit 3                                              # GitHub CI's last runs
 ```
 
-- **The local check is a full rebuild**: `dotnet build TinapayanMMS.slnx --no-incremental -warnaserror`, as CI builds. An
-  incremental build reports no warning for a project it doesn't rebuild.
+- **The local check is a full rebuild**: `dotnet build TinapayanMMS.slnx --no-incremental -warnaserror`, before every
+  push. An incremental build reports no warning for a project it doesn't rebuild.
 - **A check that writes runs MMS Server on a scratch database**: `ConnectionStrings__Default="Host=localhost;Database=<scratch>;Username=tinapayanmms"`
   set for `dotnet run --project src/TinapayanMMS.Server` (the environment and the command line win over `server.json`). The
   first app to connect to an empty database makes its administrator.
@@ -51,9 +50,9 @@ gh run list --branch main --limit 3                                             
   migrations as it starts. After any model change, regenerate the compiled model (`dotnet ef dbcontext optimize`, above);
   `CompiledModelTests` fail while it's stale.
 - **Work counts as done** when the solution builds with no warnings, all tests pass, and any new migration applies
-  cleanly to the local database. **GitHub CI checks them on every push to `main`** (`.github/workflows/build.yml`,
-  ADR 0017); changes go straight to `main`, so follow the run a push starts (`gh run watch`) and fix a failure before
-  pushing anything else. A change users can see also updates the user manual, `docs/user-manual.md`, in the same change;
+  cleanly to the local database. **There's no CI** (ADR 0032): check them before every push, with the full rebuild
+  above, `dotnet ef migrations has-pending-model-changes` and the whole suite; changes go straight to `main`. A change
+  users can see also updates the user manual, `docs/user-manual.md`, in the same change;
   a change to anything the developer manual, `docs/developer-manual.md`, describes updates it too.
 - **Building the app needs the .NET MAUI workload**, `maui-windows` (11.0.0). A running copy of the app locks its
   build's DLLs: close it before building.

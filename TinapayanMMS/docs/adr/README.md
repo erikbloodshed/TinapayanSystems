@@ -26,7 +26,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0014](0014-testing-strategy.md) | Testing strategy | Accepted 2026-12-08, amended 2026-12-10 |
 | [0015](0015-tunit-on-microsoft-testing-platform.md) | TUnit on Microsoft.Testing.Platform | Accepted 2026-12-08 |
 | [0016](0016-page-scripts-tested-in-headless-edge.md) | The page scripts are tested in headless Edge | Accepted 2026-12-08 |
-| [0017](0017-ci-on-github-changes-straight-to-main.md) | CI on GitHub, changes straight to main | Accepted 2026-12-08 |
+| [0017](0017-ci-on-github-changes-straight-to-main.md) | CI on GitHub, changes straight to main | Accepted 2026-12-08; superseded where it makes GitHub's workflow the check by 0032 |
 | [0018](0018-coderabbit-reviews-pull-requests-on-demand.md) | CodeRabbit reviews pull requests opened on demand | Accepted 2026-12-08 |
 | [0019](0019-mms-runs-the-warehouse-and-purchasing.md) | MMS runs the warehouse and its purchasing; TinapayanBMS keeps planning and pre-weigh | Accepted 2026-12-08 |
 | [0020](0020-items-of-our-own-linked-to-rms.md) | Items of MMS's own, linked to TinapayanRMS's raw materials | Accepted 2026-12-08 |
@@ -41,6 +41,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Superseded by 0031 on 2026-12-10, but for the postgres password |
 | [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
 | [0031](0031-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-10 |
+| [0032](0032-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11 |
 
 ## Writing one
 

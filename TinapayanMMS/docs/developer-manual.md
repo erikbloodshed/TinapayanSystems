@@ -43,11 +43,11 @@ dotnet run --project src/TinapayanMMS.Maui     # the app's window
 ```
 
 While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test projects a change reaches, and
-`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. GitHub CI
-(`.github/workflows/build.yml`) builds with warnings as errors and runs the whole suite on every push to `main`.
+`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. There's no CI (ADR
+0032): before every push, build with warnings as errors, run the missing-migration check and run the whole suite.
 
-**Before an install**, `pwsh -File scripts/Test-Window.ps1` checks the window, which CI can't: it runs MMS Server on a
-scratch database (`tinapayanmms_window`), seeds it over the API, starts the Debug app signed in through the
+**Before an install**, `pwsh -File scripts/Test-Window.ps1` checks the window, which no test opens: it runs MMS
+Server on a scratch database (`tinapayanmms_window`), seeds it over the API, starts the Debug app signed in through the
 run-tinapayanmms driver, runs the driver's smoke pass, checks the close question (Close asks about an unsaved item, and
 No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy (a trial
 install), which starts at the sign-in panel.

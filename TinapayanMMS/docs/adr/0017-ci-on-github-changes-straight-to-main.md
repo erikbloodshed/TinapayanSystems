@@ -1,6 +1,8 @@
 # 0017. CI on GitHub, changes straight to main
 
-**Status:** Accepted, 2026-12-08, as TinapayanRMS's ADR 0013. The repository is public on GitHub (the owner,
+**Status:** Superseded by [ADR 0032](0032-no-ci-checks-on-the-developers-pc.md), 2026-12-11, where it makes GitHub's
+workflow the check: there's no CI.
+Accepted, 2026-12-08, as TinapayanRMS's ADR 0013. The repository is public on GitHub (the owner,
 2026-12-08), so its runners cost nothing.
 
 ## Context

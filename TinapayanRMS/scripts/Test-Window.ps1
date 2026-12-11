@@ -4,7 +4,7 @@ Checks the app's window before an install: the smoke run, a soak run for anythin
 the log, on a scratch copy of the shop's data.
 
 .DESCRIPTION
-The window's checks that CI can't run (ADR 0013: GitHub's runner has no desktop session), run by hand before an install:
+The window's checks no test makes (the suite never opens the app's window), run by hand before an install:
 
 1. The golden master's anonymized copy of the shop's data restored into a scratch database, tinapayanrms_bench_window,
    by the benchmarks' own build (`startup prepare`: Copy In, then Restore, which brings it to this build's migrations, so

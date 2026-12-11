@@ -4,7 +4,7 @@ Checks the app's window before an install, against MMS Server on a scratch datab
 and both logs.
 
 .DESCRIPTION
-The window's checks that CI can't run (ADR 0013: GitHub's runner has no desktop session), run by hand before an install:
+The window's checks no test makes (the suite never opens the app's window), run by hand before an install:
 
 1. A scratch database, tinapayanmms_window, made afresh (never the dev database), and MMS Server started on it (the
    Debug build, as dotnet run --no-build runs it), which makes its tables as it starts.

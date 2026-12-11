@@ -1,6 +1,8 @@
 # 0013. CI on GitHub, changes straight to main
 
-**Status:** Accepted, 2026-11-25, the owner making the repository public ("so that we can run the github actions
+**Status:** Superseded by [ADR 0024](0024-no-ci-checks-on-the-developers-pc.md), 2026-12-11, where it makes GitHub's
+workflow the check: there's no CI.
+Accepted, 2026-11-25, the owner making the repository public ("so that we can run the github actions
 unlimited. ci would run on the github from now on") and choosing "Straight to main" and, for local CI, "Remove it".
 Supersedes [ADR 0011](0011-change-control-on-the-developers-pc.md) whole; what still stands of it is restated here.
 Withdraws 0011's narrowing of [ADR 0006](0006-testing-strategy.md): the window stays out of CI, as 0006 had it. The
