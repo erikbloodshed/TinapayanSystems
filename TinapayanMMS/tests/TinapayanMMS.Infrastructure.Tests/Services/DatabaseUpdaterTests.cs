@@ -59,12 +59,25 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
         _backups?.Dispose();
     }
 
+    // Not EnsureDeleted: Npgsql drops WITH (FORCE), which also tries to end an autovacuum worker, and an account that isn't
+    // a superuser may not. A plain drop stops the worker itself; this account's own connections are ended first.
     private async Task DropScratchAsync()
     {
-        await using var dbContext = Scratch();
-        await dbContext.Database.EnsureDeletedAsync(Cancellation);
-        await using var earlier = Earlier();
-        await earlier.Database.EnsureDeletedAsync(Cancellation);
+        var scratch = new NpgsqlConnectionStringBuilder(ScratchConnectionString).Database!;
+        var maintenance = new NpgsqlConnectionStringBuilder(ScratchConnectionString) { Database = "postgres" };
+        await using var connection = new NpgsqlConnection(maintenance.ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        foreach (var name in new[] { scratch, EarlierName })
+        {
+            await using var disconnect = new NpgsqlCommand(
+                "SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity "
+                + "WHERE datname = @name AND backend_type = 'client backend' AND usename = current_user",
+                connection);
+            disconnect.Parameters.AddWithValue("name", name);
+            await disconnect.ExecuteNonQueryAsync(Cancellation);
+            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\"", connection);
+            await drop.ExecuteNonQueryAsync(Cancellation);
+        }
     }
 
     private static List<string> AllUpdates()
