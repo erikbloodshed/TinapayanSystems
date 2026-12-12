@@ -89,7 +89,7 @@ public class BackupRulesTests
             Backup(BackupKind.CopiedIn, new DateTime(2026, 8, 3)),
         };
 
-        var deleted = BackupRules.AutomaticToDelete([.. automatic, .. others], "TinapayanBMS");
+        var deleted = BackupRules.AutomaticToDelete([.. automatic, .. others], "TinapayanBMS", Morning);
 
         deleted.Select(b => b.TakenAt.Day).Should().Equal(2, 1);
     }
@@ -101,8 +101,8 @@ public class BackupRulesTests
         var demoOld = Enumerable.Range(1, 20).Select(day => Backup(BackupKind.Automatic, new DateTime(2026, 9, day), "TinapayanBMS_Demo")).ToList();
 
         BackupRules.IsDailyBackupDue([demoToday], "TinapayanBMS", Morning).Should().BeTrue();
-        BackupRules.AutomaticToDelete([.. demoOld, demoToday], "TinapayanBMS").Should().BeEmpty();
-        BackupRules.AutomaticToDelete([.. demoOld, demoToday], "tinapayanbms_demo").Should().HaveCount(7, "a name is matched ignoring case");
+        BackupRules.AutomaticToDelete([.. demoOld, demoToday], "TinapayanBMS", Morning).Should().BeEmpty();
+        BackupRules.AutomaticToDelete([.. demoOld, demoToday], "tinapayanbms_demo", Morning).Should().HaveCount(7, "a name is matched ignoring case");
     }
 
     [Test]
@@ -189,8 +189,39 @@ public class BackupRulesTests
             Backup(BackupKind.Manual, Morning, "TinapayanBMS_Copy"),
         ];
 
-        BackupRules.Newest(backups, "tinapayanbms").Should().BeSameAs(newest);
-        BackupRules.Newest([], "TinapayanBMS").Should().BeNull();
+        BackupRules.Newest(backups, "tinapayanbms", Morning).Should().BeSameAs(newest);
+        BackupRules.Newest([], "TinapayanBMS", Morning).Should().BeNull();
+    }
+
+    // Every Windows user could write to the backups folder: a file named for next year would otherwise be "the newest" until
+    // then, the one the weekly proof restores and the one that keeps the overdue warning quiet.
+    [Test]
+    public void A_backup_dated_in_the_future_isnt_the_newest_nor_keeps_the_warning_quiet()
+    {
+        var taken = Backup(BackupKind.Automatic, Morning.AddDays(-5));
+        var planted = Backup(BackupKind.Manual, Morning.AddYears(1));
+
+        var newest = BackupRules.Newest([taken, planted], "TinapayanBMS", Morning);
+
+        newest.Should().BeSameAs(taken);
+        BackupRules.IsOverdue(newest, Morning).Should().BeTrue();
+    }
+
+    [Test]
+    public void A_backup_dated_less_than_a_day_ahead_still_counts_as_the_clock_may_have_gone_back()
+    {
+        var anHourAhead = Backup(BackupKind.Automatic, Morning.AddHours(1));
+
+        BackupRules.Newest([anHourAhead], "TinapayanBMS", Morning).Should().BeSameAs(anHourAhead);
+    }
+
+    [Test]
+    public void Automatic_backups_dated_in_the_future_neither_push_out_the_ones_taken_nor_are_deleted()
+    {
+        var taken = Enumerable.Range(1, 14).Select(day => Backup(BackupKind.Automatic, Morning.AddDays(-day))).ToList();
+        var planted = Enumerable.Range(1, 3).Select(year => Backup(BackupKind.Automatic, Morning.AddYears(year))).ToList();
+
+        BackupRules.AutomaticToDelete([.. taken, .. planted], "TinapayanBMS", Morning).Should().BeEmpty();
     }
 
     [Test]

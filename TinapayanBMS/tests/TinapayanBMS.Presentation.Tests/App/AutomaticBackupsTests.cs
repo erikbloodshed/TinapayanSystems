@@ -151,6 +151,18 @@ public sealed class AutomaticBackupsTests : IDisposable
         (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().Contain("no backup").And.Contain("no password supplied");
     });
 
+    // The backups folder is another Windows user's: without this the failure was only in the log.
+    [Test]
+    public Task A_folder_the_app_cant_look_in_is_said_too() => UiThread.RunAsync(async () =>
+    {
+        var closed = new BusinessRuleException("The backups folder belongs to another Windows user.");
+        var backups = new FileBackups(BackupsFolder()) { Refusal = closed, NewestRefusal = closed };
+        var automatic = new AutomaticBackups(backups, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+        await automatic.RunAsync(Today, Cancellation);
+
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().Contain("can't look in its backups folder").And.Contain("another Windows user");
+    });
+
     [Test]
     public Task The_warning_comes_once_a_run_however_many_hourly_checks_fail() => UiThread.RunAsync(async () =>
     {
@@ -204,6 +216,30 @@ public sealed class AutomaticBackupsTests : IDisposable
         backups.Proved.Should().Equal(newest, newest);
         state.ProofText.Should().Contain("November 5, 2026").And.Contain("3 groups").And.Contain("1,204 packs").And.Contain("12 saved plans").And.Contain("147 mixes");
         automatic.ProofWarning.Should().BeNull();
+    });
+
+    [Test]
+    public Task A_file_put_in_the_folder_by_hand_is_never_the_one_proved() => UiThread.RunAsync(async () =>
+    {
+        var taken = Backup(Today.AddHours(-1));
+        var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today.AddMinutes(-5)), NewestTaken = taken };
+        var automatic = new AutomaticBackups(backups, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().NotBeNull();
+
+        backups.Proved.Should().Equal(taken);
+    });
+
+    [Test]
+    public Task With_no_backup_the_app_took_nothing_is_proved() => UiThread.RunAsync(async () =>
+    {
+        var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today.AddMinutes(-5)), NewestTaken = null };
+        var automatic = new AutomaticBackups(backups, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().BeNull();
+
+        backups.Proved.Should().BeEmpty();
+        automatic.ProofWarning.Should().BeNull("there's nothing wrong to say: the next backup the app takes is proved");
     });
 
     [Test]
@@ -284,13 +320,32 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public DatabaseBackup? Newest { get; set; }
 
+        /// <summary>What looking for the newest backup fails with, as in another Windows user's folder; null when it doesn't.</summary>
+        public Exception? NewestRefusal { get; set; }
+
         public string Folder => folder;
 
         public void EnsureFolder() => throw new NotSupportedException();
 
         public IReadOnlyList<DatabaseBackup> List() => [];
 
-        public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => Task.FromResult(Newest);
+        public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) =>
+            NewestRefusal is { } refusal ? Task.FromException<DatabaseBackup?>(refusal) : Task.FromResult(Newest);
+
+        /// <summary>The newest backup the app recorded taking; <see cref="Newest"/> until set, as when it took them all.</summary>
+        public DatabaseBackup? NewestTaken
+        {
+            get => _newestTakenSet ? field : Newest;
+            set
+            {
+                field = value;
+                _newestTakenSet = true;
+            }
+        }
+
+        private bool _newestTakenSet;
+
+        public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult(NewestTaken);
 
         public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken)
         {

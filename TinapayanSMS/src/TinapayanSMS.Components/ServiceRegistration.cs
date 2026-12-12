@@ -39,9 +39,14 @@ public static class ServiceRegistration
         services.AddTinapayanSMSDatabase(configuration);
 
         // Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for. The
-        // backups' own folder is one every Windows user on the PC shares (DatabaseBackups.DefaultFolder).
+        // backups' own folder is kept for the Windows user using the app (DatabaseBackups.DefaultFolder, BackupFolder), and
+        // each backup the app takes is recorded in this user's view state, which the weekly proof only restores from
+        // (TakenBackups).
         services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
-            provider.GetRequiredService<IDbContextFactory<TinapayanSMSDbContext>>(), DatabaseBackups.DefaultFolder, configuration["Backups:ToolsFolder"]));
+            provider.GetRequiredService<IDbContextFactory<TinapayanSMSDbContext>>(),
+            DatabaseBackups.DefaultFolder,
+            configuration["Backups:ToolsFolder"],
+            takenRecord: provider.GetRequiredService<IViewStateStore>()));
         // The database made ready for this version as the app opens, once, before the sign-in panel reads it and before the
         // first screen reads it: a backup, and the updates it lacks.
         services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();

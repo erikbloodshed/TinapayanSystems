@@ -51,32 +51,129 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
     [Test]
     [SupportedOSPlatform("windows")]
-    public async Task A_backup_is_written_to_a_folder_every_windows_user_can_use()
+    public async Task A_backup_is_written_to_a_folder_only_this_windows_user_and_the_administrators_can_use()
     {
-        await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
 
-        FolderRules().Should().Contain(rule => AllowsUsersToModify(rule));
+        var folder = new DirectoryInfo(_folder).GetAccessControl();
+        folder.AreAccessRulesProtected.Should().BeTrue("ProgramData's own entries let every Windows user read and make files");
+        folder.GetOwner(typeof(SecurityIdentifier)).Should().Be(CurrentUser);
+        Accounts(Rules(folder)).Should().BeEquivalentTo([CurrentUser, Sid(WellKnownSidType.LocalSystemSid), Sid(WellKnownSidType.BuiltinAdministratorsSid)]);
+        Accounts(Rules(new FileInfo(backup.Path).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
     }
 
     [Test]
     [SupportedOSPlatform("windows")]
-    public void The_folder_made_before_any_backup_is_one_every_windows_user_can_use()
+    public void The_folder_made_before_any_backup_is_only_this_windows_users()
     {
         _backups.EnsureFolder();
 
-        FolderRules().Should().Contain(rule => AllowsUsersToModify(rule));
+        Accounts(Rules(new DirectoryInfo(_folder).GetAccessControl())).Should().Contain(CurrentUser).And.NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
         _backups.List().Should().BeEmpty("making the folder takes no backup");
     }
 
+    // Until 2026-12-12 the app gave every Windows user Modify on the folder: its owner's next backup takes that away, from
+    // the files already in it too.
+    [Test]
     [SupportedOSPlatform("windows")]
-    private IEnumerable<FileSystemAccessRule> FolderRules() =>
-        new DirectoryInfo(_folder).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>();
+    public async Task A_folder_open_to_every_windows_user_is_made_private_by_the_next_backup()
+    {
+        var directory = Directory.CreateDirectory(_folder);
+        var open = directory.GetAccessControl();
+        open.AddAccessRule(new FileSystemAccessRule(
+            Sid(WellKnownSidType.BuiltinUsersSid), FileSystemRights.Modify, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+            PropagationFlags.None, AccessControlType.Allow));
+        directory.SetAccessControl(open);
+        var earlier = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddDays(-1)));
+        await File.WriteAllTextAsync(earlier, "an earlier backup", Cancellation);
+        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().Contain(Sid(WellKnownSidType.BuiltinUsersSid), "it's open to begin with");
+
+        await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+
+        Accounts(Rules(new DirectoryInfo(_folder).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+    }
+
+    // Windows gives the folder's permissions to a file already in it only when this user may change the file's own, so one
+    // another Windows user wrote keeps its own entries. One with entries set apart from the folder's stands in for it here.
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public async Task A_backup_still_open_to_every_windows_user_is_closed_with_the_folder()
+    {
+        Directory.CreateDirectory(_folder);
+        var earlier = new FileInfo(Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddDays(-1))));
+        await File.WriteAllTextAsync(earlier.FullName, "an earlier backup", Cancellation);
+        var written = new DateTime(2026, 11, 2, 8, 30, 0, DateTimeKind.Utc);
+        earlier.LastWriteTimeUtc = written;
+        var open = new FileSecurity();
+        open.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        open.AddAccessRule(new FileSystemAccessRule(CurrentUser, FileSystemRights.FullControl, AccessControlType.Allow));
+        open.AddAccessRule(new FileSystemAccessRule(Sid(WellKnownSidType.BuiltinUsersSid), FileSystemRights.Modify, AccessControlType.Allow));
+        earlier.SetAccessControl(open);
+
+        _backups.EnsureFolder();
+
+        earlier.Refresh();
+        Accounts(Rules(earlier.GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+        (await File.ReadAllTextAsync(earlier.FullName, Cancellation)).Should().Be("an earlier backup");
+        earlier.LastWriteTimeUtc.Should().Be(written);
+        Directory.GetFiles(_folder).Should().ContainSingle("nothing else is left beside it");
+    }
+
+    // An administrator's copy of the app may change any folder's permissions, so whose it is has to be asked.
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public void A_folder_is_another_windows_users_by_its_owner_unless_that_is_the_system_or_the_administrators()
+    {
+        BackupFolder.IsAnotherUsers(OwnedBy(new SecurityIdentifier("S-1-5-21-1-2-3-1001")), CurrentUser).Should().BeTrue();
+        BackupFolder.IsAnotherUsers(OwnedBy(CurrentUser), CurrentUser).Should().BeFalse();
+        BackupFolder.IsAnotherUsers(OwnedBy(Sid(WellKnownSidType.BuiltinAdministratorsSid)), CurrentUser).Should().BeFalse();
+        BackupFolder.IsAnotherUsers(OwnedBy(Sid(WellKnownSidType.LocalSystemSid)), CurrentUser).Should().BeFalse();
+
+        static DirectorySecurity OwnedBy(SecurityIdentifier owner)
+        {
+            var security = new DirectorySecurity();
+            security.SetOwner(owner);
+            return security;
+        }
+    }
+
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public async Task A_folder_closed_to_this_windows_user_says_so()
+    {
+        _backups.EnsureFolder();
+        var directory = new DirectoryInfo(_folder);
+        var noListing = new FileSystemAccessRule(CurrentUser, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var security = directory.GetAccessControl();
+        security.AddAccessRule(noListing);
+        directory.SetAccessControl(security);
+        try
+        {
+            var newest = () => _backups.NewestAsync(Cancellation);
+
+            await newest.Should().ThrowAsync<BusinessRuleException>().WithMessage("*belongs to another Windows user*");
+        }
+        finally
+        {
+            security.RemoveAccessRule(noListing);
+            directory.SetAccessControl(security);
+        }
+    }
 
     [SupportedOSPlatform("windows")]
-    private static bool AllowsUsersToModify(FileSystemAccessRule rule) =>
-        rule.IdentityReference == new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null)
-        && rule.AccessControlType == AccessControlType.Allow
-        && (rule.FileSystemRights & FileSystemRights.Modify) == FileSystemRights.Modify;
+    private static SecurityIdentifier CurrentUser => WindowsIdentity.GetCurrent().User!;
+
+    [SupportedOSPlatform("windows")]
+    private static SecurityIdentifier Sid(WellKnownSidType type) => new(type, null);
+
+    [SupportedOSPlatform("windows")]
+    private static List<FileSystemAccessRule> Rules(FileSystemSecurity security) =>
+        [.. security.GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>()];
+
+    [SupportedOSPlatform("windows")]
+    private static IEnumerable<IdentityReference> Accounts(IEnumerable<FileSystemAccessRule> rules) =>
+        rules.Where(rule => rule.AccessControlType == AccessControlType.Allow).Select(rule => rule.IdentityReference).Distinct();
 
     [Test]
     public async Task A_backup_is_written_to_the_folder_and_listed()
@@ -574,6 +671,199 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
 
         (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("with none set aside there's nothing to put back");
+    }
+
+    // The app ended as a restore waited for everyone to leave the database it had closed, before it renamed it aside: the
+    // database is there, but nothing can open it.
+    [Test]
+    public async Task A_restore_cut_short_after_it_closed_the_database_is_opened_again_at_the_next_start()
+    {
+        await AddPlanAsync("Breads");
+        NpgsqlConnection.ClearAllPools();
+        await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS false");
+
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeTrue();
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("an open database has nothing to put back");
+    }
+
+    // Another copy of the app (another Windows user's) is swapping a restored copy in, and closed the database on purpose:
+    // opening it again would let connections in that keep the swap from renaming it.
+    [Test]
+    public async Task A_database_closed_by_a_swap_under_way_is_left_closed()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = "postgres", Pooling = false };
+        await using var swapping = new NpgsqlConnection(settings.ConnectionString);
+        await swapping.OpenAsync(Cancellation);
+        await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", swapping))
+        {
+            take.Parameters.AddWithValue("key", DatabaseBackups.SwapLockKey);
+            take.Parameters.AddWithValue("name", _database.Name);
+            await take.ExecuteNonQueryAsync(Cancellation);
+        }
+
+        NpgsqlConnection.ClearAllPools();
+        await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS false");
+        var recovering = _backups.RecoverInterruptedRestoreAsync(Cancellation);
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), Cancellation);
+
+            recovering.IsCompleted.Should().BeFalse("told there's nothing to put back, the app would make an empty database between the swap's renames");
+            (await AllowsConnectionsAsync()).Should().BeFalse();
+        }
+        finally
+        {
+            await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS true");
+            await swapping.CloseAsync();
+        }
+
+        (await recovering).Should().BeFalse("it was opened again, as a swap ends");
+    }
+
+    [Test]
+    public async Task A_restore_still_goes_through_with_its_swap_lock()
+    {
+        await AddPlanAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await AddPlanAsync("Cakes");
+
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("the lock went with the swap's connection");
+    }
+
+    [Test]
+    public async Task A_backup_the_app_took_is_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+
+        (await backups.NewestTakenAsync(Cancellation)).Should().Be(backup);
+        (await backups.ProveAsync(backup, Cancellation)).Backup.Should().Be(backup);
+    }
+
+    // Every Windows user could write to the backups folder, an administrator still can, and restoring a file runs whatever
+    // SQL it holds: a file named as the newest backup, put there by hand, would be restored by the weekly proof with
+    // nobody asking.
+    [Test]
+    public async Task A_file_put_in_the_folder_by_hand_is_neither_the_newest_taken_nor_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var taken = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        var planted = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddMinutes(5)));
+        File.Copy(taken.Path, planted);
+        var plantedBackup = backups.List().Single(b => b.Path == planted);
+
+        (await backups.NewestAsync(Cancellation))!.Path.Should().Be(planted, "it's the newest in the folder all the same");
+        (await backups.NewestTakenAsync(Cancellation)).Should().Be(taken);
+        var prove = () => backups.ProveAsync(plantedBackup, Cancellation);
+        await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
+    }
+
+    [Test]
+    public async Task A_backup_changed_since_the_app_took_it_isnt_proved()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        await using (var file = new FileStream(backup.Path, FileMode.Append))
+        {
+            file.WriteByte(0);
+        }
+
+        var prove = () => backups.ProveAsync(backup, Cancellation);
+
+        await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
+        (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse("it's refused before anything is restored");
+    }
+
+    // A proof cut short can't delete its copy, which holds the whole database; one another copy of the app is proving stays.
+    [Test]
+    public async Task A_proof_deletes_the_copies_an_earlier_one_left_behind()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        string CopyMade(DateTime at)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"{DatabaseBackups.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
+            File.WriteAllText(path, "a copy");
+            File.SetCreationTimeUtc(path, at);
+            return path;
+        }
+
+        var leftBehind = CopyMade(DateTime.UtcNow.AddDays(-2));
+        var inUse = CopyMade(DateTime.UtcNow);
+        try
+        {
+            await backups.ProveAsync(backup, Cancellation);
+
+            File.Exists(leftBehind).Should().BeFalse();
+            File.Exists(inUse).Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(leftBehind);
+            File.Delete(inUse);
+        }
+    }
+
+    [Test]
+    public async Task A_backup_that_cant_be_recorded_is_still_taken()
+    {
+        using var backups = new DatabaseBackups(_database.CreateDbContextFactory(), _folder, takenRecord: new UnreadableBackups());
+
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+
+        File.Exists(backup.Path).Should().BeTrue();
+        (await backups.NewestTakenAsync(Cancellation)).Should().BeNull("only one recorded is proved");
+    }
+
+    /// <summary>Fails as hashing a backup another program holds open does, on the record's way to being written.</summary>
+    private sealed class UnreadableBackups : IViewStateStore
+    {
+        public IReadOnlyList<string>? ReadList(string key) => null;
+
+        public void WriteList(string key, IReadOnlyList<string> values) => throw new IOException("The process cannot access the file.");
+    }
+
+    [Test]
+    public async Task The_record_of_backups_taken_lets_go_of_one_deleted()
+    {
+        using var backups = RecordingTaken(out var record);
+        var first = await backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        File.Delete(first.Path);
+
+        await backups.BackUpAsync(BackupKind.Manual, Cancellation);
+
+        record.ReadList("backups-taken").Should().ContainSingle();
+    }
+
+    /// <summary>Backups that record each one taken, in a view state of their own (<paramref name="record"/>), as the app's do.</summary>
+    private DatabaseBackups RecordingTaken(out InMemoryViewState record)
+    {
+        record = new InMemoryViewState();
+        return new DatabaseBackups(_database.CreateDbContextFactory(), _folder, takenRecord: record);
+    }
+
+    private async Task<bool> AllowsConnectionsAsync()
+    {
+        var settings = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = "postgres", Pooling = false };
+        await using var connection = new NpgsqlConnection(settings.ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand("SELECT datallowconn FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", _database.Name);
+        return (bool)(await command.ExecuteScalarAsync(Cancellation))!;
+    }
+
+    private sealed class InMemoryViewState : IViewStateStore
+    {
+        private readonly Dictionary<string, IReadOnlyList<string>> _values = [];
+
+        public IReadOnlyList<string>? ReadList(string key) => _values.GetValueOrDefault(key);
+
+        public void WriteList(string key, IReadOnlyList<string> values) => _values[key] = [.. values];
     }
 
     /// <summary>

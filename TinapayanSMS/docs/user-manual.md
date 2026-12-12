@@ -115,9 +115,9 @@ Tick **Vim keys** to move round the app and run its commands from the keyboard (
 
 Backups of all of the app's data: the customers, the products, every sales order, the settings and the password.
 
-- The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it.
+- The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it. Only the Windows user who uses TinapayanSMS on this computer (and its administrators) can open the folder: a backup holds all the data. If the app says the folder belongs to another Windows user, ask whoever looks after the computer to make you the folder's owner, or to delete it after copying out any backups worth keeping, so the app makes it again for you. After an update, open the app first as the Windows user who uses it: bringing the data up to the new version needs a backup, which no other Windows user can take.
 - **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only, and its **Choose a Folder** opens this tab.
-- Once a week the app proves the newest backup by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
+- Once a week the app proves the newest backup it took itself (never a file put in the folder by hand, or changed since) by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
 - **Back Up Now** takes one at once. **Copy To…** saves a copy of the one picked where you choose. **Restore** puts the one picked back in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
 
 ## 5. Customers

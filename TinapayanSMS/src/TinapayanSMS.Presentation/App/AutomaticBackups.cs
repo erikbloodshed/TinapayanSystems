@@ -138,14 +138,15 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
     }
 
     /// <summary>
-    /// Proves the newest backup, when a week has gone since the last that went through (BackupRules.IsProofDue): restored
-    /// into a scratch database and dropped again, the database untouched. What it found, or why it failed, is kept for the
-    /// Backups tab and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
-    /// there was no backup to prove, or it failed.
+    /// Proves the newest backup the app took for this Windows user (IDatabaseBackups.NewestTakenAsync: never a file put in
+    /// the folder by hand, since restoring one runs whatever it holds), when a week has gone since the last that went
+    /// through (BackupRules.IsProofDue): restored into a scratch database and dropped again, the database untouched. What
+    /// it found, or why it failed, is kept for the Backups tab and the window's banner (<see cref="ProofWarning"/>), and
+    /// logged. The proof, or null when none was due, there was no backup to prove, or it failed.
     /// </summary>
     public async Task<BackupProof?> ProveIfDueAsync(DateTime now, CancellationToken cancellationToken)
     {
-        if (!BackupRules.IsProofDue(ProvedAt, ProofTriedAt, now) || await backups.NewestAsync(cancellationToken) is not { } newest)
+        if (!BackupRules.IsProofDue(ProvedAt, ProofTriedAt, now) || await backups.NewestTakenAsync(cancellationToken) is not { } newest)
         {
             return null;
         }
@@ -183,14 +184,25 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
             return null;
         }
 
-        var newest = await backups.NewestAsync(cancellationToken);
+        DatabaseBackup? newest = null;
+        string? since = null;
+        try
+        {
+            newest = await backups.NewestAsync(cancellationToken);
+        }
+        catch (BusinessRuleException)
+        {
+            // Another Windows user's folder: how old its newest backup is can't be told, and this user has none.
+            since = "The app can't look in its backups folder.";
+        }
+
         if (!BackupRules.IsOverdue(newest, now))
         {
             return null;
         }
 
         _hasWarned = true;
-        var since = newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {DateText.Of(newest.TakenAt)}.";
+        since ??= newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {DateText.Of(newest.TakenAt)}.";
         return since + " Automatic backups aren't working, so what's saved now isn't backed up."
             + Environment.NewLine + Environment.NewLine
             + problem
@@ -219,7 +231,7 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         try
         {
             await backups.CopyToAsync(backup, Path.Combine(folder, Path.GetFileName(backup.Path)), cancellationToken);
-            foreach (var old in BackupRules.AutomaticToDelete(BackupsIn(folder), backup.DatabaseName ?? string.Empty))
+            foreach (var old in BackupRules.AutomaticToDelete(BackupsIn(folder), backup.DatabaseName ?? string.Empty, backup.TakenAt))
             {
                 File.Delete(old.Path);
             }
