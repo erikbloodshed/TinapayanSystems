@@ -829,13 +829,20 @@ html, body {
     line-height: 16px;
 }
 
-/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px. */
+/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px;
+   the same with the cursor in it, or the number would move as the box takes it. */
 input.e-input,
 .e-input-group input.e-input,
 .e-input-group.e-control-wrapper input.e-input,
 textarea.e-input,
 .e-input-group textarea.e-input,
-.e-input-group.e-control-wrapper textarea.e-input {
+.e-input-group.e-control-wrapper textarea.e-input,
+.e-input-group input.e-input:focus,
+.e-input-group.e-control-wrapper input.e-input:focus,
+.e-input-group.e-input-focus input.e-input,
+.e-input-group.e-control-wrapper.e-input-focus input.e-input,
+.e-input-group textarea.e-input:focus,
+.e-input-group.e-control-wrapper textarea.e-input:focus {
     padding-right: 12px;
 }
 
@@ -860,6 +867,16 @@ textarea.e-input,
 .e-checkbox-wrapper .e-label,
 .e-css.e-checkbox-wrapper .e-label {
     font-weight: normal;
+}
+
+/* A ticked box that can't be changed: the theme's tick is the same pale shade as its box, so it looked empty. */
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop {
+    border-color: #bcc0cc;
+    background-color: var(--color-sf-content-bg-color);
+    color: #7c7f93;
 }
 
 /* A tab strip (SfTab: a raw material's and a product's details): Fluent's 44px, and 10px a side, where Tailwind's 48px
@@ -943,6 +960,12 @@ a.e-btn {
     width: var(--control-height);
     height: var(--control-height);
     padding: 0;
+}
+
+/* The theme moves the ✕ up and left for the padding taken off its button above. */
+.e-dialog .e-btn .e-btn-icon.e-icon-dlg-close {
+    margin-top: 0;
+    margin-left: 0;
 }
 
 /* A box or a picker, its input filling it inside the border. A box on its own (the account pages') is the input. */

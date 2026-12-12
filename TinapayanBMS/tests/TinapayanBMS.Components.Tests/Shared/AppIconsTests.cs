@@ -13,7 +13,7 @@ public class AppIconsTests
     [Test]
     public void Every_icon_is_one_the_theme_draws()
     {
-        var theme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fluent2-lite.css"));
+        var theme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tailwind3-lite.css"));
 
         Enum.GetValues<AppIcon>().Should().AllSatisfy(icon =>
         {

@@ -100,11 +100,11 @@
     --color-sf-secondary-text-color-focus: #4c4f69;
     --color-sf-secondary-border-color-disabled: #dce0e8;
 
-    /* Its status colours, as Latte's: Green, Yellow (the app's warnings' colour), Red and Sapphire. */
+    /* Its status colours, as Latte's: Green, Yellow (the app's warnings' colour), Red and Blue. */
     --color-sf-success: #40a02b;
     --color-sf-warning: #df8e1d;
     --color-sf-danger: #d20f39;
-    --color-sf-info: #209fb5;
+    --color-sf-info: #1e66f5;
     --color-sf-border-success: #40a02b;
     --color-sf-border-warning: #df8e1d;
     --color-sf-border-error: #d20f39;
@@ -758,13 +758,20 @@ html, body {
     line-height: 16px;
 }
 
-/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px. */
+/* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px;
+   the same with the cursor in it, or the number would move as the box takes it. */
 input.e-input,
 .e-input-group input.e-input,
 .e-input-group.e-control-wrapper input.e-input,
 textarea.e-input,
 .e-input-group textarea.e-input,
-.e-input-group.e-control-wrapper textarea.e-input {
+.e-input-group.e-control-wrapper textarea.e-input,
+.e-input-group input.e-input:focus,
+.e-input-group.e-control-wrapper input.e-input:focus,
+.e-input-group.e-input-focus input.e-input,
+.e-input-group.e-control-wrapper.e-input-focus input.e-input,
+.e-input-group textarea.e-input:focus,
+.e-input-group.e-control-wrapper textarea.e-input:focus {
     padding-right: 12px;
 }
 
@@ -789,6 +796,39 @@ textarea.e-input,
 .e-checkbox-wrapper .e-label,
 .e-css.e-checkbox-wrapper .e-label {
     font-weight: normal;
+}
+
+/* A ticked box that can't be changed: the theme's tick is the same pale shade as its box, so it looked empty. */
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-check,
+.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop,
+.e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop {
+    border-color: #bcc0cc;
+    background-color: var(--color-sf-content-bg-color);
+    color: #7c7f93;
+}
+
+/* A tab strip (SfTab): Fluent's 44px, and 10px a side, where Tailwind's 48px
+   and 12px took the tabs' content 4px and every tab 4px wider. The tab picked keeps Tailwind's 1px sides. */
+.e-tab .e-tab-header,
+.e-tab .e-tab-header .e-toolbar-items {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item:not(.e-separator) {
+    height: 44px;
+    min-height: 44px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-tab-wrap {
+    height: 44px;
+    padding: 0 10px;
+}
+
+.e-tab .e-tab-header .e-toolbar-item .e-text-wrap,
+.e-tab .e-tab-header .e-toolbar-item.e-active .e-text-wrap {
+    height: 44px;
 }
 
 /* A dialog: Fluent's heading, 76px with its 20px title, and its margins, so what's in it (Settings' tables) keeps its
@@ -851,6 +891,12 @@ a.e-btn {
     padding: 0;
 }
 
+/* The theme moves the ✕ up and left for the padding taken off its button above. */
+.e-dialog .e-btn .e-btn-icon.e-icon-dlg-close {
+    margin-top: 0;
+    margin-left: 0;
+}
+
 /* A box or a picker, its input filling it inside the border. A box on its own (the account pages') is the input. */
 input.e-input {
     height: var(--control-height);
@@ -867,6 +913,18 @@ input.e-input {
 .e-input-group input.e-input,
 .e-input-group.e-control-wrapper input.e-input {
     height: 100%;
+}
+
+/* A box of several lines (TextField's Rows): as tall as its lines, the border round all of them. */
+.e-input-group.e-multi-line-input {
+    height: auto;
+}
+
+.e-input-group.e-multi-line-input textarea.e-input {
+    height: auto;
+    padding: 4px 8px;
+    line-height: 1.4;
+    resize: vertical;
 }
 
 /* A picker's arrow and a box's clear and calendar buttons, which held the box at the theme's height. */
