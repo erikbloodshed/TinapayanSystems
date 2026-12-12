@@ -77,10 +77,12 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
                 RaisePropertyChanged(nameof(HasUnsavedChanges));
             }
         };
-        LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
+        LoadLatest(_picks, LoadIntoFormAsync);
         LoadLatest(_checkRequests, async (order, cancellation) =>
         {
-            _checkData = await _orders.GetCheckDataAsync(order, cancellation);
+            var data = await _orders.GetCheckDataAsync(order, cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            _checkData = data;
             RecomputeChecks();
         });
 
@@ -279,9 +281,10 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
         OpenRecordAskedFor();
     }
 
-    private async Task LoadIntoFormAsync(int? orderId)
+    private async Task LoadIntoFormAsync(int? orderId, CancellationToken cancellationToken)
     {
-        var order = orderId is { } id ? await _orders.GetAsync(id, CancellationToken.None) : null;
+        var order = orderId is { } id ? await _orders.GetAsync(id, cancellationToken) : null;
+        cancellationToken.ThrowIfCancellationRequested();
         if (order is null)
         {
             ClearForm();

@@ -261,7 +261,9 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
         MixChangeNote = pack is { IsOnHand: true }
             ? MixFingerprints.ChangeOf(pack.Pack.RecipeFingerprint, pack.Pack.RmsSubAssemblyId is { } mix ? _fingerprints.GetValueOrDefault(mix) : null)
             : null;
-        Lines = pack is null ? [] : await _packs.GetLinesAsync(pack.Id, cancellationToken);
+        var lines = pack is null ? [] : await _packs.GetLinesAsync(pack.Id, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        Lines = lines;
     }
 
     /// <summary>

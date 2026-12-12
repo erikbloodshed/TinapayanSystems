@@ -111,7 +111,8 @@ public sealed partial class PlanForm
     /// <summary>Issue Batch Sheets: a numbered sheet for each whole batch of each mix on the approved schedule (step 11).</summary>
     public ScreenCommand IssueSheetsCommand { get; private set; } = null!;
 
-    private readonly System.Reactive.Subjects.Subject<int> _sheetRequests = new();
+    /// <summary>The saved schedule whose sheets to read; null for none, which drops a read still running.</summary>
+    private readonly System.Reactive.Subjects.Subject<int?> _sheetRequests = new();
 
     private IReadOnlyList<BatchSheet> _sheets = [];
 
@@ -154,7 +155,17 @@ public sealed partial class PlanForm
         IssueSheetsCommand = new ScreenCommand(
             () => RunSaveAsync(IssueSheetsAsync),
             () => IsApproved && !History.IsDirty && !Sheets.Any(s => s.VoidedAt is null && s.ScheduleRevision == Revision));
-        LoadLatest(_sheetRequests, async (id, cancellation) => Sheets = await _plans.GetSheetsAsync(id, cancellation));
+        LoadLatest(_sheetRequests, async (id, cancellation) =>
+        {
+            if (id is not { } plan)
+            {
+                return;
+            }
+
+            var sheets = await _plans.GetSheetsAsync(plan, cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            Sheets = sheets;
+        });
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Sheets))
@@ -223,7 +234,11 @@ public sealed partial class PlanForm
                 p.IngredientId, p.SubAssemblyId, p.Name, p.Grams, _view.Planning.AllergensOf([p.IngredientId, .. p.Lines.Select(l => l.IngredientId)]))),
             [.. Orders.Select(o => new OrderServed(o.OrderNumber, o.ProductIds))]);
         var issued = await _plans.IssueSheetsAsync(EditingId, SavedVersionToSend ?? 0, drafts, _clock.GetLocalNow().DateTime, CancellationToken.None);
-        Sheets = await _plans.GetSheetsAsync(EditingId, CancellationToken.None);
+        var sheets = await _plans.GetSheetsAsync(EditingId, CancellationToken.None);
+
+        // A read the approval started can still be running, and would put back that there were none.
+        _sheetRequests.OnNext(null);
+        Sheets = sheets;
         SuccessMessage = issued.Count == 1
             ? $"Batch Sheet {issued[0].Number} was issued. Weigh it on Prepare, which prints it."
             : $"Batch Sheets {issued[0].Number} to {issued[^1].Number} were issued. Weigh them on Prepare, which prints them.";
@@ -259,6 +274,7 @@ public sealed partial class PlanForm
         }
         else
         {
+            _sheetRequests.OnNext(null);
             Sheets = [];
         }
 

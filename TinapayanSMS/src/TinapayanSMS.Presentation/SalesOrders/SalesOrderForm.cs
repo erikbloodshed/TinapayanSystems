@@ -81,7 +81,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
                 RaisePropertyChanged(nameof(HasUnsavedChanges));
             }
         };
-        LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
+        LoadLatest(_picks, LoadIntoFormAsync);
 
         // A line the table adds (its add row typed into, Insert Line), one dragged into another place, or one taken off.
         Lines.CollectionChanged += (_, _) =>
@@ -317,9 +317,10 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         OpenRecordAskedFor();
     }
 
-    private async Task LoadIntoFormAsync(int? orderId)
+    private async Task LoadIntoFormAsync(int? orderId, CancellationToken cancellationToken)
     {
-        var order = orderId is { } id ? await _orders.GetAsync(id, CancellationToken.None) : null;
+        var order = orderId is { } id ? await _orders.GetAsync(id, cancellationToken) : null;
+        cancellationToken.ThrowIfCancellationRequested();
         if (order is null)
         {
             ClearForm();

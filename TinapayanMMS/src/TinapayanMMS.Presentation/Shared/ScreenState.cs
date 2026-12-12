@@ -242,6 +242,10 @@ public abstract class ScreenState : ObservableState, IScreenPartHost
     /// cancelled by a newer value isn't a failure, whatever it threw on its way out (a driver can report a command cancelled
     /// mid-read as its own exception). Nothing picked loads nothing, so it leaves a failed load's error showing: the
     /// failure itself can clear the pick, as Sub-Recipes does.
+    /// <para>
+    /// Cancelling doesn't call back an answer that has already come: after its last read, <c>load</c> checks the token (or that
+    /// its record is still the one picked) before it changes the screen, or an older answer could replace a newer one.
+    /// </para>
     /// </summary>
     protected void LoadLatest<T>(IObservable<T> values, Func<T, CancellationToken, Task> load) => LoadLatest(values, load, () => this);
 

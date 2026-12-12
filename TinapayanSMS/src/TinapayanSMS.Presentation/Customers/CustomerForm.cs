@@ -72,7 +72,7 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
                 RaisePropertyChanged(nameof(HasUnsavedChanges));
             }
         };
-        LoadLatest(_picks, (id, _) => LoadIntoFormAsync(id));
+        LoadLatest(_picks, LoadIntoFormAsync);
 
         // A price the table adds (its add row given a product), or one taken off.
         Prices.CollectionChanged += (_, _) =>
@@ -191,9 +191,10 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         OpenRecordAskedFor();
     }
 
-    private async Task LoadIntoFormAsync(int? customerId)
+    private async Task LoadIntoFormAsync(int? customerId, CancellationToken cancellationToken)
     {
-        var customer = customerId is { } id ? await _customers.GetAsync(id, CancellationToken.None) : null;
+        var customer = customerId is { } id ? await _customers.GetAsync(id, cancellationToken) : null;
+        cancellationToken.ThrowIfCancellationRequested();
         if (customer is null)
         {
             ClearForm();

@@ -31,6 +31,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private readonly List<PlanToWeigh> _weighed = [];
     private readonly List<PlanPrintout> _printed = [];
     private readonly StubKeptTable _kept = new();
+    private HeldSheets? _plans;
 
     [Test]
     public Task OpenByName_opens_the_saved_plan_a_name_means_best_as_the_Vim_command_line_asks() => UiThread.RunAsync(async () =>
@@ -425,6 +426,34 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task An_answer_that_comes_after_a_newer_one_leaves_the_sheets_as_they_are() => UiThread.RunAsync(async () =>
+    {
+        await AddShopAsync();
+        await AcceptedOrdersAsync();
+        var view = await LoadedViewAsync();
+        var form = view.Form!;
+        await form.TakeOrdersCommand.ExecuteAsync();
+        form.PreparedBy = "Ana Reyes";
+        await form.SaveCommand.ExecuteAsync();
+        form.ApproverToPick = "Ben Cruz";
+
+        // What the approval reads, that there are no sheets yet, comes once they've been issued.
+        var approval = _plans!.HoldAnswers();
+        await form.ApproveCommand.ExecuteAsync();
+        _plans.AnswerAtOnce();
+        await form.IssueSheetsCommand.ExecuteAsync();
+        approval.SetResult();
+        await Settle.UntilAsync(form, () => form.Sheets.Count == 3, () => form.SheetsText);
+
+        // And what the revision reads comes once a new plan has taken the form's place.
+        var revision = _plans.HoldAnswers();
+        await form.ReviseCommand.ExecuteAsync();
+        await view.NewCommand.ExecuteAsync();
+        revision.SetResult();
+        await Settle.UntilAsync(form, () => form.Sheets.Count == 0, () => form.SheetsText);
+    });
+
+    [Test]
     public Task The_schedule_prints_each_products_orders_and_ready_time() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();
@@ -511,8 +540,9 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private async Task<PlanState> LoadedViewAsync()
     {
         var factory = CreateDbContextFactory();
+        _plans = new HeldSheets(new SavedPlanRepository(factory));
         var view = new PlanState(
-            new RecipeCopyRepository(factory), new SavedPlanRepository(factory), _kept, new StaffRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
+            new RecipeCopyRepository(factory), _plans, _kept, new StaffRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
         view.WeighRequests.Subscribe(_weighed.Add);
         view.PrintRequests.Subscribe(_printed.Add);
         await view.LoadCommand.ExecuteAsync();
