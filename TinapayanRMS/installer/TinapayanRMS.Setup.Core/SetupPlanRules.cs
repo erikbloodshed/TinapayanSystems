@@ -150,12 +150,12 @@ public static class SetupPlanRules
 
     /// <summary>
     /// Why a database's name (<see cref="CleanDatabaseName"/>) can't be taken, or null when it can, as the app's own rule
-    /// has it (DatabaseNameRules): lower-case letters, digits and _, not starting with a digit, at most 53, none of
+    /// has it (DatabaseNameRules): lower-case letters, digits and _, not starting with a digit, at most 49, none of
     /// PostgreSQL's own, and none the app's backups or tests keep for themselves.
     /// </summary>
     public static string? DatabaseNameProblem(string name) =>
         name.Length == 0 ? "Type the database's name."
-        : name.Length > 53 ? "A database's name is at most 53 letters long."
+        : name.Length > 49 ? "A database's name is at most 49 letters long."
         : !name.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_') || char.IsAsciiDigit(name[0])
             ? "A database's name is lower-case letters, digits and _ only, and doesn't start with a digit."
         : name is "postgres" or "template0" or "template1" ? $"{name} is PostgreSQL's own database."

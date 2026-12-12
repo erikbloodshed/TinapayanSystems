@@ -194,6 +194,43 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     [Test]
+    public async Task A_database_from_before_the_app_had_a_section_becomes_it_after_a_backup()
+    {
+        await AddPlanAsync("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+
+        var told = 0;
+        var update = await CreateUpdater().UpdateAsync(updates => told = updates, Cancellation);
+
+        update.Applied.Should().Be(1, "its tables were moved, and it lacked nothing else");
+        told.Should().Be(1);
+        update.Backup!.Kind.Should().Be(BackupKind.BeforeUpdate);
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        await ExecuteAsync("CREATE TABLE public.left_out (id integer)");
+        (await CreateUpdater().UpdateAsync(null, Cancellation)).Applied.Should().Be(0, "it's done once");
+        await _backups.RestoreAsync(update.Backup, Cancellation);
+        (await PlanNamesAsync()).Should().Equal(["Breads"], "the backup from before is a way back to the data");
+    }
+
+    [Test]
+    public async Task A_database_holding_another_apps_section_is_given_this_apps_beside_it()
+    {
+        await DropDatabaseAsync();
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            await dbContext.GetService<IRelationalDatabaseCreator>().CreateAsync(Cancellation);
+        }
+
+        await ExecuteAsync("CREATE SCHEMA neighbour; CREATE TABLE neighbour.orders (id integer PRIMARY KEY); INSERT INTO neighbour.orders VALUES (1)");
+
+        var update = await CreateUpdater().UpdateAsync(null, Cancellation);
+
+        update.Applied.Should().Be((await MigrationsAsync()).Length);
+        update.Backup.Should().BeNull();
+        await ExecuteAsync("INSERT INTO neighbour.orders VALUES (2)");
+    }
+
+    [Test]
     public async Task An_empty_database_is_given_every_update()
     {
         await DropDatabaseAsync();
@@ -218,7 +255,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
             await dbContext.GetService<IRelationalDatabaseCreator>().CreateAsync(Cancellation);
         }
 
-        await ExecuteAsync("CREATE TABLE orders (id integer PRIMARY KEY)");
+        await ExecuteAsync("CREATE TABLE public.orders (id integer PRIMARY KEY)");
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 

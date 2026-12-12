@@ -51,8 +51,10 @@ if (-not $Force) {
 }
 
 $sql = 'UPDATE access_settings SET password_hash = NULL, password_salt = NULL, password_changed_at = NULL WHERE password_hash IS NOT NULL'
+# In the app's section of the database, or where its tables were before it had one.
+$connection = "dbname=$Database options=-csearch_path=bms,public"
 $ErrorActionPreference = 'Continue'
-$output = & $Psql --host $Server --port $Port --username $User --dbname $Database --no-password --no-psqlrc `
+$output = & $Psql --host $Server --port $Port --username $User --dbname $connection --no-password --no-psqlrc `
     --set ON_ERROR_STOP=1 --command $sql 2>&1 | Out-String
 $exitCode = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'

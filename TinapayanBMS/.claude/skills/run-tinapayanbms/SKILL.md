@@ -86,13 +86,13 @@ button), and the fields' ids (`eval "[...document.querySelectorAll('input[id]')]
 To find data worth looking at, query the dev database read-only, e.g. the groups:
 
 ```bash
-"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT id, name, sort_order, use_by_hours FROM component_groups ORDER BY sort_order;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d "dbname=tinapayanbms options=-csearch_path=bms,public" -At -c "SELECT id, name, sort_order, use_by_hours FROM component_groups ORDER BY sort_order;"
 ```
 
 Before you start, and again once the window has closed, check nothing was recorded or saved (the same both times):
 
 ```bash
-"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d tinapayanbms -At -c "SELECT max(prepared_at) FROM prep_sessions; SELECT count(*), max(saved_at) FROM saved_plans; SELECT count(*) FROM packs;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanbms -d "dbname=tinapayanbms options=-csearch_path=bms,public" -At -c "SELECT max(prepared_at) FROM prep_sessions; SELECT count(*), max(saved_at) FROM saved_plans; SELECT count(*) FROM packs;"
 ```
 
 ## Run (human path)

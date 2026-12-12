@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanMMS.Infrastructure;
 
@@ -10,7 +12,10 @@ public sealed class TinapayanMMSDbContextFactory : IDesignTimeDbContextFactory<T
 {
     public const string DevelopmentConnectionString = "Host=localhost;Database=tinapayanmms;Username=tinapayanmms";
 
-    public TinapayanMMSDbContext CreateDbContext(string[] args) =>
-        new(TinapayanMMSDbContext.CreateOptions(
-            Environment.GetEnvironmentVariable("ConnectionStrings__Default") ?? DevelopmentConnectionString));
+    public TinapayanMMSDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<TinapayanMMSDbContext>();
+        TinapayanMMSDbContext.Configure(options, Environment.GetEnvironmentVariable("ConnectionStrings__Default") ?? DevelopmentConnectionString);
+        return new TinapayanMMSDbContext(options.AddInterceptors(new EarlierTablesGuard()).Options);
+    }
 }

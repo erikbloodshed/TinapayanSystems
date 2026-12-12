@@ -315,7 +315,7 @@ try {
         Write-Output 'ok   the window closed'
         # No saved nothing: the rename isn't in the database.
         $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
-        $saved = Invoke-Tool $psql @('-h', 'localhost', '-U', 'tinapayanrms', '-d', $database, '-At', '-c', "SELECT count(*) FROM raw_materials WHERE name LIKE '% (close check)'") -Quiet
+        $saved = Invoke-Tool $psql @('-h', 'localhost', '-U', 'tinapayanrms', '-d', "dbname=$database options=-csearch_path=rms", '-At', '-c', "SELECT count(*) FROM raw_materials WHERE name LIKE '% (close check)'") -Quiet
         if ($saved.ExitCode -ne 0) { $failures.Add('the close question'); Write-Output "FAIL the scratch database couldn't be read: $($saved.Output -join ' ')" }
         elseif ("$($saved.Output | Select-Object -Last 1)".Trim() -ne '0') { $failures.Add('the close question'); Write-Output 'FAIL the rename was saved, though Close was answered No.' }
         else { Write-Output 'ok   No saved nothing' }

@@ -84,13 +84,13 @@ button:has-text('No')` (a dialog's button), and the fields' ids (`eval "[...docu
 To find data worth looking at, query the dev database read-only, e.g. the composite products:
 
 ```bash
-"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanrms -d tinapayanrms -At -c "SELECT p.id, p.name FROM products p WHERE p.is_composite AND p.deleted_at IS NULL ORDER BY p.name;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanrms -d "dbname=tinapayanrms options=-csearch_path=rms,public" -At -c "SELECT p.id, p.name FROM products p WHERE p.is_composite AND p.deleted_at IS NULL ORDER BY p.name;"
 ```
 
 Before you finish, close the window and check nothing was saved (the times should predate the session):
 
 ```bash
-"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanrms -d tinapayanrms -At -c "SELECT max(updated_at) FROM products; SELECT max(updated_at) FROM raw_materials; SELECT max(saved_at) FROM product_versions;"
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -h localhost -U tinapayanrms -d "dbname=tinapayanrms options=-csearch_path=rms,public" -At -c "SELECT max(updated_at) FROM products; SELECT max(updated_at) FROM raw_materials; SELECT max(saved_at) FROM product_versions;"
 ```
 
 ## Run (human path)

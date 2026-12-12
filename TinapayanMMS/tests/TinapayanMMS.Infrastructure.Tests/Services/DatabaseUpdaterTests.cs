@@ -62,6 +62,44 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
+    public async Task A_database_from_before_mms_had_a_section_becomes_it_after_a_backup()
+    {
+        await using (var dbContext = new TinapayanMMSDbContext(TinapayanMMSDbContext.CreateOptions(ScratchConnectionString)))
+        {
+            await dbContext.Database.MigrateAsync(Cancellation);
+            await dbContext.Database.ExecuteSqlRawAsync("DROP SCHEMA public; ALTER SCHEMA mms RENAME TO public", Cancellation);
+        }
+
+        var backups = new RecordingBackups();
+        var updater = new DatabaseUpdater(new ScratchFactory(ScratchConnectionString), backups);
+        var update = await updater.EnsureUpToDateAsync(Cancellation);
+
+        update.Applied.Should().BeEmpty("its tables were moved, and it lacked nothing else");
+        backups.Reasons.Should().Equal("before-update");
+        await using var moved = new TinapayanMMSDbContext(TinapayanMMSDbContext.CreateOptions(ScratchConnectionString));
+        (await moved.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty();
+        (await moved.Locations.CountAsync(Cancellation)).Should().Be(1, "the Warehouse a migration adds came along");
+        (await updater.EnsureUpToDateAsync(Cancellation)).BackupPath.Should().BeNull("it's done once");
+    }
+
+    [Test]
+    public async Task Two_servers_starting_on_a_database_from_before_the_section_take_turns()
+    {
+        await using (var dbContext = new TinapayanMMSDbContext(TinapayanMMSDbContext.CreateOptions(ScratchConnectionString)))
+        {
+            await dbContext.Database.MigrateAsync(Cancellation);
+            await dbContext.Database.ExecuteSqlRawAsync("DROP SCHEMA public; ALTER SCHEMA mms RENAME TO public", Cancellation);
+        }
+
+        var backups = new RecordingBackups();
+        await Task.WhenAll(
+            new DatabaseUpdater(new ScratchFactory(ScratchConnectionString), backups).EnsureUpToDateAsync(Cancellation),
+            new DatabaseUpdater(new ScratchFactory(ScratchConnectionString), backups).EnsureUpToDateAsync(Cancellation));
+
+        backups.Reasons.Should().Equal(["before-update"], "the second finds it done");
+    }
+
+    [Test]
     public async Task A_new_database_is_made_with_every_update_and_nothing_to_back_up()
     {
         var backups = new RecordingBackups();

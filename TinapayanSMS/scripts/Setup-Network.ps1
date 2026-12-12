@@ -166,7 +166,7 @@ if ($name = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanSMS' -Name D
 }
 Write-Host "Pointed TinapayanSMS in $InstallFolder at $ServerHost ($ini). It takes effect the next time the app opens."
 
-$answer = & $psql -h $ServerHost -p $port -U $role -d $database -At -c 'SELECT count(*) FROM products'
+$answer = & $psql -h $ServerHost -p $port -U $role -d "dbname=$database options=-csearch_path=sms,public" -At -c 'SELECT count(*) FROM products'
 if ($LASTEXITCODE -ne 0) {
     throw "The database on $ServerHost didn't answer. Check that -Server was run there, that both PCs are on the same private network, and the password."
 }

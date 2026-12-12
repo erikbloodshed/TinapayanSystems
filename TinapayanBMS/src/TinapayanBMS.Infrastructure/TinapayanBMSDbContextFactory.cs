@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanBMS.Infrastructure;
 
@@ -11,6 +13,10 @@ public sealed class TinapayanBMSDbContextFactory : IDesignTimeDbContextFactory<T
     /// <summary>The dev database. No password: Npgsql reads it from the password file (%APPDATA%\postgresql\pgpass.conf).</summary>
     public const string DevelopmentConnectionString = "Host=localhost;Database=tinapayanbms;Username=tinapayanbms";
 
-    public TinapayanBMSDbContext CreateDbContext(string[] args) =>
-        new(TinapayanBMSDbContext.CreateOptions(DevelopmentConnectionString));
+    public TinapayanBMSDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<TinapayanBMSDbContext>();
+        TinapayanBMSDbContext.Configure(options, DevelopmentConnectionString);
+        return new TinapayanBMSDbContext(options.AddInterceptors(new EarlierTablesGuard()).Options);
+    }
 }

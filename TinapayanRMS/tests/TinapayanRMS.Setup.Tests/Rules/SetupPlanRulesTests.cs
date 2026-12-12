@@ -140,10 +140,10 @@ public class SetupPlanRulesTests
     }
 
     [Test]
-    public void A_database_name_is_at_most_53_letters_as_the_app_leaves_room_for_a_restores_scratch_copy()
+    public void A_database_name_is_at_most_49_letters_as_the_app_leaves_room_for_a_restores_scratch_copy()
     {
-        SetupPlanRules.DatabaseNameProblem(new string('a', 53)).Should().BeNull();
-        SetupPlanRules.DatabaseNameProblem(new string('a', DatabaseNameRules.MaxLength + 1)).Should().Contain("at most 53");
+        SetupPlanRules.DatabaseNameProblem(new string('a', 49)).Should().BeNull();
+        SetupPlanRules.DatabaseNameProblem(new string('a', DatabaseNameRules.MaxLength + 1)).Should().Contain("at most 49");
     }
 
     // Setup's rules reference none of the app's projects (docs/adr/0023), so they hold a copy of the app's lists.

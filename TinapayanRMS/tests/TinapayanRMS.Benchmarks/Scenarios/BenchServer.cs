@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using TinapayanRMS.Infrastructure;
 
 namespace TinapayanRMS.Benchmarks.Scenarios;
 
@@ -22,7 +23,7 @@ public static class BenchServer
                 .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: false)
                 .Build();
-            return new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("Default")) { Database = "postgres" }.ConnectionString;
+            return new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("Default")) { Database = "postgres", SearchPath = TinapayanRMSDbContext.Section }.ConnectionString;
         }
     }
 

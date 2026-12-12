@@ -134,10 +134,7 @@ public static class MauiProgram
             // Debug build only: the installed app is a Release one, which always asks.
             if (Environment.GetEnvironmentVariable("TINAPAYANSMS_SIGNED_IN") == "1")
             {
-                var appLock = app.Services.GetRequiredService<TinapayanSMS.Presentation.App.AppLock>();
-                appLock.SetAutoLockMinutes(0);
-                appLock.Unlock();
-                Log.Warning("Started signed in, for a check (TINAPAYANSMS_SIGNED_IN)");
+                _ = StartSignedInAsync(app.Services);
             }
 #endif
             BackgroundWork.Start(app.Services);
@@ -155,6 +152,26 @@ public static class MauiProgram
             throw;
         }
     }
+
+#if DEBUG
+    // Signed in once the database is ready, as the sign-in panel waits for it: the first start on a copy made by an earlier
+    // version brings it up to date, and a screen opened meanwhile would find its tables moving.
+    private static async Task StartSignedInAsync(IServiceProvider services)
+    {
+        try
+        {
+            await services.GetRequiredService<TinapayanSMS.Presentation.App.DatabaseReadiness>().EnsureReadyAsync();
+            var appLock = services.GetRequiredService<TinapayanSMS.Presentation.App.AppLock>();
+            appLock.SetAutoLockMinutes(0);
+            appLock.Unlock();
+            Log.Warning("Started signed in, for a check (TINAPAYANSMS_SIGNED_IN)");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The check can't start signed in: the database isn't ready");
+        }
+    }
+#endif
 
     /// <summary>
     /// The key the build compiled in from the SYNCFUSION_LICENSE_KEY environment variable (the project's AssemblyMetadata),

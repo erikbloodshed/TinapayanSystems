@@ -5,6 +5,8 @@ the build plan's log, PLAN.md ("Development Environment") and the commit, as the
 2026-11-23 asked; the log gave no reason, and the owner gave it that day: "Postgresql has been selected because it is
 free and does not have limitations unlike Sql Server Express". Amended 2026-12-04: the backups folder is kept for one
 Windows user (below). Amended 2026-12-05: PostgreSQL 19 (below).
+Amended 2026-12-12: the app's tables are in a section of the database, `rms`, and a backup or a restore is of that section
+alone ([the repository's ADR 0002](../../../docs/adr/0002-one-database-a-section-an-app.md)).
 
 ## Context
 

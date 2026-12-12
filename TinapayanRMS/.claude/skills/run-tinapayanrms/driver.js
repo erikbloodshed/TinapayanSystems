@@ -39,7 +39,7 @@ const [port, command, ...args] = process.argv.slice(2);
 
   switch (command) {
     case 'ready':
-      await page.waitForSelector('.app-titlebar', { timeout: 60000 });
+      await page.waitForSelector('.activity-bar-host:not([inert]), #sign-in-password', { timeout: 60000 });
       console.log(page.url());
       break;
     case 'shot':

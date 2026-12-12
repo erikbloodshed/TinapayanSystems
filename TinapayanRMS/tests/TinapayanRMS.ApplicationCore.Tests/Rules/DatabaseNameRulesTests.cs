@@ -47,7 +47,7 @@ public class DatabaseNameRulesTests
 
         var take = () => DatabaseNameRules.NewName(new string('a', DatabaseNameRules.MaxLength + 1), []);
 
-        take.Should().Throw<BusinessRuleException>().WithMessage("*at most 53*");
+        take.Should().Throw<BusinessRuleException>().WithMessage("*at most 49*");
     }
 
     [Test]

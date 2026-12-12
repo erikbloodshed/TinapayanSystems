@@ -204,7 +204,7 @@ foreach ($file in $app, $psql) { if (-not (Test-Path -LiteralPath $file)) { thro
 
 # The scratch copy's own SQL, as the app's role, on the server's postgres database.
 function Invoke-Sql([string]$Sql, [string]$On = 'postgres') {
-    Invoke-Tool $psql @('-h', 'localhost', '-U', 'tinapayansms', '-d', $On, '-At', '-c', $Sql) -Quiet
+    Invoke-Tool $psql @('-h', 'localhost', '-U', 'tinapayansms', '-d', "dbname=$On options=-csearch_path=sms,public", '-At', '-c', $Sql) -Quiet
 }
 
 # Drops the scratch copy, its last connections ended first, and the backups the app took of it.

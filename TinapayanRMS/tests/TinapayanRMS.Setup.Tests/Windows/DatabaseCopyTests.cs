@@ -51,7 +51,8 @@ public class DatabaseCopyTests : IDisposable
         var left = await Sql("postgres", $"SELECT string_agg(datname, ',') FROM pg_database WHERE datname LIKE '{Database}%'");
         foreach (var name in left.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            await Sql("postgres", $"DROP DATABASE \"{name}\" WITH (FORCE)");
+            // Not WITH (FORCE): it also ends an autovacuum worker in the database, which this role may not; a plain drop stops one itself.
+            await Sql("postgres", $"DROP DATABASE \"{name}\"");
         }
     }
 
@@ -122,7 +123,7 @@ public class DatabaseCopyTests : IDisposable
         var at = new DateTime(2026, 12, 11, 14, 30, 5);
 
         CopyDatabaseStep.CopyName("tinapayanrms", at).Should().Be("tinapayanrms_setup_20261211_143005");
-        var longest = CopyDatabaseStep.CopyName(new string('a', 53), at);
+        var longest = CopyDatabaseStep.CopyName(new string('a', 49), at);
         longest.Should().HaveLength(Psql.MaxNameLength).And.EndWith("_setup_20261211_143005");
     }
 

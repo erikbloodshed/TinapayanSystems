@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Respawn;
 using TUnit.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanSMS.Infrastructure;
 
 namespace TinapayanSMS.Tests.Common.Fixtures;
@@ -50,6 +51,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
         var builder = new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("Default"))
         {
             Database = databaseName,
+            SearchPath = TinapayanSMSDbContext.Section,
         };
 
         ConnectionString = builder.ConnectionString;
@@ -67,6 +69,13 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
                 await using var leftover = new NpgsqlConnection(ConnectionString);
                 await leftover.OpenAsync();
                 await (await CreateRespawnerAsync(leftover)).ResetAsync(leftover);
+            }
+
+            // Nor are the tables a run from before the section (2026-12-12) left where they were then: the app refuses a
+            // database with its tables in both places.
+            if (await dbContext.Database.CanConnectAsync() && await DatabaseSections.IsSetUpAsync(DatabaseSections.AtEarlier(ConnectionString), CancellationToken.None))
+            {
+                await dbContext.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
             }
 
             await dbContext.Database.MigrateAsync();
@@ -87,7 +96,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
         Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = ["public"],
+            SchemasToInclude = [TinapayanSMSDbContext.Section],
             TablesToIgnore = [.. TablesExcludedFromReset.Select(t => new Respawn.Graph.Table(t))],
             FormatDeleteStatement = table => $"DELETE FROM {table.GetFullName('"')};",
         });

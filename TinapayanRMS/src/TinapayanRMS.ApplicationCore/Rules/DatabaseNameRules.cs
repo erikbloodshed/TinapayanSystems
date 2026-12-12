@@ -11,8 +11,8 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 /// </summary>
 public static class DatabaseNameRules
 {
-    /// <summary>The longest a name may be: PostgreSQL's 63, less what a restore adds for its scratch copy ("_restoring").</summary>
-    public const int MaxLength = 63 - 10;
+    /// <summary>The longest a name may be: PostgreSQL's 63, less what a restore adds for its scratch copy ("_rms_restoring").</summary>
+    public const int MaxLength = 63 - 14;
 
     /// <summary>The ends the backups give their scratch databases (a restore's, a restore's set-aside, a proof's).</summary>
     public static IReadOnlyList<string> ScratchSuffixes { get; } = ["_restoring", "_replaced", "_proving"];

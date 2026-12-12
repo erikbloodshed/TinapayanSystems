@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -268,6 +269,111 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     [Test]
+    public async Task A_database_from_before_the_app_had_a_section_becomes_it_after_a_backup()
+    {
+        await AddCategoryAsync("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+
+        var told = 0;
+        var update = await CreateUpdater().UpdateAsync(updates => told = updates, Cancellation);
+
+        update.Applied.Should().Be(1, "its tables were moved, and it lacked nothing else");
+        told.Should().Be(1);
+        update.Backup!.Kind.Should().Be(BackupKind.BeforeUpdate);
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        await ExecuteAsync("CREATE TABLE public.left_out (id integer)");
+        (await CreateUpdater().UpdateAsync(null, Cancellation)).Applied.Should().Be(0, "it's done once");
+        await _backups.RestoreAsync(update.Backup, Cancellation);
+        (await CategoryNamesAsync()).Should().Equal(["Breads"], "the backup from before is a way back to the data");
+    }
+
+    [Test]
+    public async Task Two_copies_opening_a_database_from_before_the_section_take_turns_and_the_second_finds_it_done()
+    {
+        await AddCategoryAsync("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+
+        var updates = await Task.WhenAll(CreateUpdater().UpdateAsync(null, Cancellation), CreateUpdater().UpdateAsync(null, Cancellation));
+
+        updates.Select(update => update.Applied).Should().BeEquivalentTo([0, 1]);
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+    }
+
+    [Test]
+    public async Task A_database_with_the_apps_tables_both_in_its_section_and_where_they_were_is_refused()
+    {
+        await AddCategoryAsync("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            // What dotnet ef database update did to one, filling the section beside the data.
+            await dbContext.Database.MigrateAsync(Cancellation);
+        }
+
+        var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(DatabaseUpdater.InTwoPlacesText);
+    }
+
+    [Test]
+    public async Task Dotnet_ef_wont_update_a_database_from_before_the_section()
+    {
+        await using (var taken = DesignTimeContext())
+        {
+            (await taken.Database.GetAppliedMigrationsAsync(Cancellation)).Should().NotBeEmpty("one the app has taken in is its to update");
+        }
+
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+        await using var dbContext = DesignTimeContext();
+
+        var migrate = () => dbContext.Database.MigrateAsync(Cancellation);
+
+        await migrate.Should().ThrowAsync<InvalidOperationException>().WithMessage(EarlierTablesGuard.NotTakenInText);
+    }
+
+    // As TinapayanRMSDbContextFactory makes it, on this test's database.
+    private TinapayanRMSDbContext DesignTimeContext()
+    {
+        var options = new DbContextOptionsBuilder<TinapayanRMSDbContext>();
+        TinapayanRMSDbContext.Configure(options, _database.ConnectionString);
+        return new TinapayanRMSDbContext(options.AddInterceptors(new EarlierTablesGuard()).Options);
+    }
+
+    [Test]
+    public async Task A_server_that_only_reads_finds_the_tables_before_and_after_they_have_a_section()
+    {
+        await AddCategoryAsync("Breads");
+        var readOnly = ReadOnlyConnection.Of(_database.ConnectionString);
+        async Task<List<string>> ReadAsync()
+        {
+            await using var dbContext = new TinapayanRMSDbContext(TinapayanRMSDbContext.CreateOptions(readOnly));
+            return await dbContext.RawMaterialCategories.Select(category => category.Name).ToListAsync(Cancellation);
+        }
+
+        (await ReadAsync()).Should().Equal("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+        (await ReadAsync()).Should().Equal("Breads");
+    }
+
+    [Test]
+    public async Task A_database_holding_another_apps_section_is_given_this_apps_beside_it()
+    {
+        await DropDatabaseAsync();
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            await dbContext.GetService<IRelationalDatabaseCreator>().CreateAsync(Cancellation);
+        }
+
+        await ExecuteAsync("CREATE SCHEMA neighbour; CREATE TABLE neighbour.orders (id integer PRIMARY KEY); INSERT INTO neighbour.orders VALUES (1)");
+
+        var update = await CreateUpdater().UpdateAsync(null, Cancellation);
+
+        update.Applied.Should().Be((await MigrationsAsync()).Length);
+        update.Backup.Should().BeNull();
+        await ExecuteAsync("INSERT INTO neighbour.orders VALUES (2)");
+    }
+
+    [Test]
     public async Task An_empty_database_is_given_every_update()
     {
         await DropDatabaseAsync();
@@ -292,7 +398,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
             await dbContext.GetService<IRelationalDatabaseCreator>().CreateAsync(Cancellation);
         }
 
-        await ExecuteAsync("CREATE TABLE orders (id integer PRIMARY KEY)");
+        await ExecuteAsync("CREATE TABLE public.orders (id integer PRIMARY KEY)");
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 

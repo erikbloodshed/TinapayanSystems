@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanSMS.Infrastructure;
 
@@ -38,11 +39,12 @@ public static class ReadOnlyConnection
 
     /// <summary>
     /// <paramref name="connectionString"/>, its transactions read-only, as <paramref name="user"/> when one is given, with
-    /// the password from <paramref name="passwordFile"/> when one is given.
+    /// the password from <paramref name="passwordFile"/> when one is given. Until an app opens a database from before it had
+    /// a section, its tables are read where they were (DatabaseSections.OrEarlier).
     /// </summary>
     public static string Of(string connectionString, string? user = null, string? passwordFile = null)
     {
-        var builder = new NpgsqlConnectionStringBuilder(connectionString)
+        var builder = new NpgsqlConnectionStringBuilder(DatabaseSections.OrEarlier(connectionString, TinapayanSMSDbContext.Section))
         {
             Options = "-c default_transaction_read_only=on",
             ConnectionIdleLifetime = IdleLifetimeSeconds,

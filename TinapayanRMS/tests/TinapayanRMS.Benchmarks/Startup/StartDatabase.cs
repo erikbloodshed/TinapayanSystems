@@ -58,7 +58,7 @@ public static class StartDatabase
     public static async Task<int> DropAsync(string database)
     {
         await BenchDatabases.DropAsync(database);
-        await BenchDatabases.DropAsync(database + DatabaseBackups.ProvingSuffix);
+        await BenchDatabases.DropAsync($"{database}_{Infrastructure.TinapayanRMSDbContext.Section}{DatabaseBackups.ProvingSuffix}");
         if (Directory.Exists(DatabaseBackups.DefaultFolder))
         {
             foreach (var backup in Directory.EnumerateFiles(DatabaseBackups.DefaultFolder, $"{database}_*"))

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Respawn;
 using TUnit.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanMMS.Infrastructure;
 
 namespace TinapayanMMS.Tests.Common.Fixtures;
@@ -36,7 +37,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
             .AddJsonFile("server.json", optional: false)
             .Build();
 
-        ConnectionString = new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("Default")) { Database = databaseName }.ConnectionString;
+        ConnectionString = new NpgsqlConnectionStringBuilder(configuration.GetConnectionString("Default")) { Database = databaseName, SearchPath = TinapayanMMSDbContext.Section }.ConnectionString;
     }
 
     public async Task InitializeAsync()
@@ -51,6 +52,13 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
                 await (await CreateRespawnerAsync(leftover)).ResetAsync(leftover);
             }
 
+            // Nor are the tables a run from before the section (2026-12-12) left where they were then: the app refuses a
+            // database with its tables in both places.
+            if (await dbContext.Database.CanConnectAsync() && await DatabaseSections.IsSetUpAsync(DatabaseSections.AtEarlier(ConnectionString), CancellationToken.None))
+            {
+                await dbContext.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+            }
+
             await dbContext.Database.MigrateAsync();
         }
 
@@ -63,7 +71,7 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
         Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = ["public"],
+            SchemasToInclude = [TinapayanMMSDbContext.Section],
             TablesToIgnore = [.. TablesExcludedFromReset.Select(t => new Respawn.Graph.Table(t))],
             FormatDeleteStatement = table => $"DELETE FROM {table.GetFullName('"')};",
         });

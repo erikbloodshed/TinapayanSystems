@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tinapayan.Shared.Postgres;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Repositories;
 
@@ -21,12 +22,21 @@ public sealed class TinapayanSMSDbContext : DbContext
     public const string CaseInsensitiveCollation = "case_insensitive";
 
     /// <summary>
+    /// The app's section of its database: the PostgreSQL schema its tables are in (DatabaseSections), which every connection
+    /// made here names. No entity, migration or query names it.
+    /// </summary>
+    public const string Section = "sms";
+
+    /// <summary>The section a connection names: <see cref="Section"/>, but for a restore's, which fills another beside it.</summary>
+    private static string SectionOf(string connectionString) => DatabaseSections.Of(connectionString) ?? Section;
+
+    /// <summary>
     /// Points <paramref name="options"/> at PostgreSQL 19 or later with snake_case table and column names. The app, `dotnet
     /// ef`, the Sales Order API and the tests all come through here. Applying the migrations also fills in what a table new
     /// to the database holds of the data already there (EF Core's seeding): the products' categories.
     /// </summary>
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString, npgsql => npgsql.SetPostgresVersion(19, 0)).UseSnakeCaseNamingConvention()
+        options.UseNpgsql(DatabaseSections.In(connectionString, Section), npgsql => npgsql.SetPostgresVersion(19, 0).InSection(SectionOf(connectionString))).UseSnakeCaseNamingConvention()
             .UseSeeding((dbContext, _) => ProductCategoryBackfill.Run(dbContext))
             .UseAsyncSeeding((dbContext, _, cancellationToken) => ProductCategoryBackfill.RunAsync(dbContext, cancellationToken));
 

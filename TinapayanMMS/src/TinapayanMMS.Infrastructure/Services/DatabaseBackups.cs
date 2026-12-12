@@ -33,7 +33,10 @@ public sealed class DatabaseBackups : IServerBackups
         Directory.CreateDirectory(Folder);
         var taken = _clock.GetLocalNow().DateTime.ToString(StampFormat, CultureInfo.InvariantCulture);
         var path = Path.Combine(Folder, $"{connection.Database}_{taken}_{reason}{Extension}");
-        await _tools.RunAsync("pg_dump", connection, ["--format=custom", $"--file={path}", connection.Database!], cancellationToken);
+        string[] section = await DatabaseSections.IsSetUpAsync(connection.ConnectionString, cancellationToken)
+            ? ["--schema", DatabaseSections.Of(connection.ConnectionString)!]
+            : [];
+        await _tools.RunAsync("pg_dump", connection, ["--format=custom", .. section, $"--file={path}", connection.Database!], cancellationToken);
         return path;
     }
 

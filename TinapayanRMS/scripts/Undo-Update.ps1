@@ -175,6 +175,15 @@ if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
 if (-not (Test-Database $Database)) {
     throw "There's no database $Database on this server, so there's nothing to go back from. To put a backup on a new PC, use Setup-Database.ps1 -Backup."
 }
+
+# Another app's section of the database (the repository's docs/adr/0002) would go aside with this app's, and its backup
+# doesn't hold it.
+$others = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $User, '-d', $Database, '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
+    "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', 'rms', 'rms_restoring') ORDER BY nspname")
+if ($others.ExitCode -ne 0) { throw "psql failed: $($others.Output -join ' ')" }
+if ($others.Output) {
+    throw "$Database holds other apps' data too ($($others.Output -join ', ')), which this would set aside with TinapayanRMS's, so nothing was changed. Restore the Before update backup in Settings, Backups instead."
+}
 $aside = '{0}_before_undo_{1}' -f $Database, (Get-Date -Format 'yyyyMMdd_HHmmss')
 
 Write-Host "This puts back TinapayanRMS's data as it was on $($takenAt.ToString('MMMM d, yyyy \a\t h:mm tt')), from:"

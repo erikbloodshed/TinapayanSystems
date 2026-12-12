@@ -60,10 +60,9 @@ public sealed class DatabaseBackups(
     }
 
     /// <summary>
-    /// Start Over: a restore with no backup to restore. After the safety backup, a scratch database made empty and given
-    /// every migration, with what a new database starts with (the seeded roles), is swapped in as a restored copy is; until
-    /// the swap the database is as it was, and one cut short in the swap is put back as a restore's is
-    /// (RecoverInterruptedRestoreAsync, the same names).
+    /// Start Over: a restore with no backup to restore. After the safety backup, a section made empty beside the app's and
+    /// given every migration, with what a new database starts with (the seeded roles), is swapped in as a restored one is
+    /// (SwapInAsync): until then the data is as it was, and one cut short changes nothing.
     /// </summary>
     public async Task<DatabaseBackup> StartOverAsync(CancellationToken cancellationToken)
     {
@@ -71,22 +70,24 @@ public sealed class DatabaseBackups(
         return await InTurnAsync(async () =>
         {
             var safety = await BackUpInTurnAsync(target, BackupKind.BeforeStartOver, DateTime.Now, cancellationToken);
-            var scratch = target.WithDatabase(target.Database + "_restoring");
+            await using var turn = await TakeRestoringAsync(target, cancellationToken);
+            var isEmpty = false;
             try
             {
-                await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
-                await using (var dbContext = App.Open(scratch.Connection.ConnectionString))
+                await DropRestoringSectionAsync(target, cancellationToken);
+                await using (var dbContext = App.Open(target.WithSection(target.Section + RestoringSuffix).Connection.ConnectionString))
                 {
                     await dbContext.Database.MigrateAsync(cancellationToken);
                 }
 
-                await SwapInAsync(target, scratch.Database, cancellationToken);
+                await SwapInAsync(target, cancellationToken);
+                isEmpty = true;
                 return safety;
             }
             finally
             {
                 NpgsqlConnection.ClearAllPools();
-                await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+                await ClearUpAsync(isEmpty, () => DropRestoringSectionAsync(target, CancellationToken.None));
             }
         }, cancellationToken);
     }
@@ -129,28 +130,47 @@ public sealed class DatabaseBackups(
         return [.. names.Where((_, i) => isApp[i])];
     }
 
-    // Apart from the list: pg_database_size walks every file of a database, which for every database on a developer's
-    // server took eight seconds, and for the app's 15 there (its tests' among them) three, which the sign-in panel's list of
-    // names waited for.
+    // Apart from the list, which asks every database on the server: a size is of the app's section, as another app may share
+    // the database, so each is asked in the database itself, and only of the app's.
     public async Task<IReadOnlyList<AppDatabase>> SizeAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)
     {
         var target = await TargetAsync(cancellationToken);
-        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
-        var found = new List<AppDatabase>();
-        await using var sizes = new NpgsqlCommand(
-            "SELECT datname, pg_database_size(datname) FROM pg_database WHERE datname = ANY(@names) ORDER BY datname", connection);
-        sizes.Parameters.AddWithValue("names", names.ToArray());
-        await using var reader = await sizes.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            // A database dropped since it was found has no size: it isn't listed.
-            if (!await reader.IsDBNullAsync(1, cancellationToken))
-            {
-                found.Add(new AppDatabase(reader.GetString(0), reader.GetInt64(1)));
-            }
-        }
+        var sizes = new long?[names.Count];
+        await Parallel.ForEachAsync(
+            names.Index(),
+            new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
+            async (named, token) => sizes[named.Index] = await SizeOfAsync(target.WithDatabase(named.Item), token));
+        return [.. names.Zip(sizes)
+            .Where(sized => sized.Second is not null)
+            .Select(sized => new AppDatabase(sized.First, sized.Second!.Value))
+            .OrderBy(database => database.Name, StringComparer.Ordinal)];
+    }
 
-        return found;
+    /// <summary>
+    /// How much the app's tables take in <paramref name="database"/>, with their indexes: its section's, or the earlier
+    /// place's in a database this version hasn't opened yet. Null for one dropped or closed since it was found.
+    /// </summary>
+    private static async Task<long?> SizeOfAsync(Target database, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var connection = new NpgsqlConnection(database.Connection.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+            await using var command = new NpgsqlCommand(
+                """
+                SELECT coalesce(sum(pg_total_relation_size(pg_class.oid)), 0)::bigint
+                FROM pg_class
+                JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace
+                WHERE relkind IN ('r', 'm') AND nspname = ANY(@sections)
+                """,
+                connection);
+            command.Parameters.AddWithValue("sections", new[] { database.Section, DatabaseSections.Earlier });
+            return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+        }
+        catch (Exception ex) when (IsGoneOrNotOurs(ex))
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -165,45 +185,58 @@ public sealed class DatabaseBackups(
         {
             await using var connection = new NpgsqlConnection(database.Connection.ConnectionString);
             await connection.OpenAsync(cancellationToken);
-            await using (var readable = new NpgsqlCommand(ReadableHistorySql, connection))
+            foreach (var section in (string[])[database.Section, DatabaseSections.Earlier])
             {
-                if (!(bool)(await readable.ExecuteScalarAsync(cancellationToken))!)
+                var updates = $"{Quote(section)}.\"__EFMigrationsHistory\"";
+                await using (var readable = new NpgsqlCommand(ReadableHistorySql, connection))
                 {
-                    return false;
+                    readable.Parameters.AddWithValue("updates", updates);
+                    if (!(bool)(await readable.ExecuteScalarAsync(cancellationToken))!)
+                    {
+                        continue;
+                    }
+                }
+
+                await using var command = new NpgsqlCommand($"SELECT EXISTS (SELECT 1 FROM {updates} WHERE migration_id = ANY(@known))", connection);
+                command.Parameters.AddWithValue("known", known);
+                if ((bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+                {
+                    return true;
                 }
             }
 
-            await using var command = new NpgsqlCommand(
-                """SELECT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE migration_id = ANY(@known))""", connection);
-            command.Parameters.AddWithValue("known", known);
-            return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
-        }
-        catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.InsufficientPrivilege
-            or PostgresErrorCodes.InvalidCatalogName or PostgresErrorCodes.ObjectNotInPrerequisiteState
-            or PostgresErrorCodes.AdminShutdown)
-        {
-            // Not the app's, not this account's to read, dropped since it was found, closed to connections while a
-            // restore swaps it, or being dropped as it was read: a drop ends this account's connections to it first
-            // (pg_terminate_backend, as DropDatabaseAsync does), which reaches this one as 57P01. A server shutting down
-            // says 57P01 too, but then the next database's connection fails, and the list with it.
             return false;
         }
-        catch (NpgsqlException ex) when (ex is not PostgresException && ex.InnerException is IOException)
+        catch (Exception ex) when (IsGoneOrNotOurs(ex))
         {
-            // The same connection ended, met while Npgsql was still writing the query rather than reading the 57P01 the
-            // server sent before closing it: "Exception while writing to stream" (CI's Windows runner, 2026-12-05).
             return false;
         }
     }
 
     /// <summary>
-    /// Whether the database has an EF Core migration history this account may read, asked of the catalogue so that neither
+    /// Whether asking a database failed because it isn't the app's, isn't this account's to read, was dropped since it was
+    /// found or is closed to connections, or is being dropped as it was read: a drop ends this account's connections to it
+    /// first (pg_terminate_backend, as DropDatabaseAsync does), which reaches this one as 57P01. A server shutting down
+    /// says 57P01 too, but then the next database's connection fails, and the list with it. The same connection ended can
+    /// also be met while Npgsql was still writing the query rather than reading the 57P01 the server sent before closing
+    /// it: "Exception while writing to stream" (CI's Windows runner, 2026-12-05).
+    /// </summary>
+    private static bool IsGoneOrNotOurs(Exception ex) => ex switch
+    {
+        PostgresException postgres => postgres.SqlState is PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.InsufficientPrivilege
+            or PostgresErrorCodes.InvalidCatalogName or PostgresErrorCodes.ObjectNotInPrerequisiteState
+            or PostgresErrorCodes.AdminShutdown,
+        NpgsqlException npgsql => npgsql.InnerException is IOException,
+        _ => false,
+    };
+
+    /// <summary>
+    /// Whether a section has an EF Core migration history this account may read, asked of the catalogue so that neither
     /// answer is an error: to_regclass is null for a table that isn't there, and has_table_privilege of that null is null,
     /// which AND makes false.
     /// </summary>
     private const string ReadableHistorySql = """
-        SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL
-            AND has_table_privilege(to_regclass('public."__EFMigrationsHistory"'), 'SELECT')
+        SELECT to_regclass(@updates) IS NOT NULL AND has_table_privilege(to_regclass(@updates), 'SELECT')
         """;
 
     /// <summary>
@@ -239,7 +272,7 @@ public sealed class DatabaseBackups(
         {
             await ReadHeaderAsync(target, backup.Path, cancellationToken);
             await RefuseTakenNameAsync(target, name, cancellationToken);
-            var scratch = target.WithDatabase(name + "_restoring");
+            var scratch = target.WithDatabase(name).ScratchDatabase(RestoringSuffix);
             try
             {
                 await RestoreIntoAsync(target, scratch, backup, cancellationToken);

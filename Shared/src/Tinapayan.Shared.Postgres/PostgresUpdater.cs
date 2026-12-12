@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 
@@ -18,6 +19,13 @@ namespace Tinapayan.Shared.Postgres;
 public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFactory, AppDatabase<TContext> app, IDatabaseBackups backups) : IDatabaseUpdater
     where TContext : DbContext
 {
+    /// <summary>
+    /// Why a database with the app's updates both in its section and where they were before is refused: a tool other than the
+    /// app filled the section beside the data, and the app would open on the one that isn't it.
+    /// </summary>
+    public const string InTwoPlacesText =
+        "This database holds the app's tables in two places, its own section and where an earlier version kept them, so it wasn't opened. Ask whoever looks after the database to remove the one that's empty.";
+
     public async Task<DatabaseUpdate> UpdateAsync(Action<int>? applying, CancellationToken cancellationToken) =>
         await UpdateAsync(await backups.RecoverInterruptedRestoreAsync(cancellationToken), applying, cancellationToken);
 
@@ -36,13 +44,25 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
         }
 
         List<string> applied = [.. await database.GetAppliedMigrationsAsync(cancellationToken)];
-
-        // An empty database, made by hand to put the app in: given every update, as a new one is.
-        if (applied.Count == 0 && !await HasTablesAsync(dbContext, cancellationToken))
+        if (applied.Count == 0)
         {
-            applying?.Invoke(known.Count);
-            await database.MigrateAsync(cancellationToken);
-            return new DatabaseUpdate(known.Count, null, Created: false, recovered);
+            await using var turn = await DatabaseSections.TakeFirstUpdateAsync(database.GetConnectionString()!, cancellationToken);
+            applied = [.. await database.GetAppliedMigrationsAsync(cancellationToken)];
+            if (applied.Count == 0)
+            {
+                return await FirstUpdateAsync(dbContext, known, recovered, applying, cancellationToken);
+            }
+        }
+
+        // One question of the server at every start: what's there is only read where there's anything.
+        var atEarlier = DatabaseSections.AtEarlier(database.GetConnectionString()!);
+        if (await DatabaseSections.IsSetUpAsync(atEarlier, cancellationToken))
+        {
+            await using var earlier = app.Open(atEarlier);
+            if ((await earlier.Database.GetAppliedMigrationsAsync(cancellationToken)).Intersect(known, StringComparer.Ordinal).Any())
+            {
+                throw new BusinessRuleException(InTwoPlacesText);
+            }
         }
 
         var updates = BackupRules.DatabaseUpdatesNeeded(applied, known, app.Words, app.Oldest).Count;
@@ -62,8 +82,44 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
         return new DatabaseUpdate(updates, backup, Created: false, recovered);
     }
 
-    private static async Task<bool> HasTablesAsync(TContext dbContext, CancellationToken cancellationToken) =>
-        await dbContext.Database
-            .SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema')) AS \"Value\"")
-            .SingleAsync(cancellationToken);
+    /// <summary>
+    /// The app's first update of a database it has no section in: one from before there were sections, whose tables become
+    /// the section (DatabaseSections.TakeInAsync) after a backup, as one update more; or one with room for it, empty or
+    /// another app's section beside, given every update as a new database is. One whose tables are in neither place this
+    /// app keeps its own is refused, as it's some other program's.
+    /// </summary>
+    private async Task<DatabaseUpdate> FirstUpdateAsync(
+        TContext dbContext, List<string> known, bool recovered, Action<int>? applying, CancellationToken cancellationToken)
+    {
+        var connectionString = dbContext.Database.GetConnectionString()!;
+        await using var earlier = app.Open(DatabaseSections.AtEarlier(connectionString));
+        List<string> applied = [.. await earlier.Database.GetAppliedMigrationsAsync(cancellationToken)];
+        if (applied.Count == 0 && !await HoldsTablesAsync(connectionString, cancellationToken))
+        {
+            applying?.Invoke(known.Count);
+            await dbContext.Database.MigrateAsync(cancellationToken);
+            return new DatabaseUpdate(known.Count, null, Created: false, recovered);
+        }
+
+        var updates = BackupRules.DatabaseUpdatesNeeded(applied, known, app.Words, app.Oldest).Count + 1;
+        if (app.OverdueChanges is { } overdue)
+        {
+            updates += await overdue(earlier, applied, false, cancellationToken);
+        }
+
+        applying?.Invoke(updates);
+        var backup = await backups.BackUpAsync(BackupKind.BeforeUpdate, cancellationToken);
+        await DatabaseSections.TakeInAsync(connectionString, cancellationToken);
+        await dbContext.Database.MigrateAsync(cancellationToken);
+        return new DatabaseUpdate(updates, backup, Created: false, recovered);
+    }
+
+    /// <summary>Whether the app's section, or the schema it kept its tables in before it had one, holds any table.</summary>
+    private static async Task<bool> HoldsTablesAsync(string connectionString, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await DatabaseSections.HoldsTablesAsync(connection, DatabaseSections.Of(connectionString)!, cancellationToken)
+            || await DatabaseSections.HoldsTablesAsync(connection, DatabaseSections.Earlier, cancellationToken);
+    }
 }

@@ -50,7 +50,8 @@ public class DatabaseCopyTests : IDisposable
         var left = await Sql("postgres", $"SELECT string_agg(datname, ',') FROM pg_database WHERE datname LIKE '{Database}%'");
         foreach (var name in left.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            await Sql("postgres", $"DROP DATABASE \"{name}\" WITH (FORCE)");
+            // Not WITH (FORCE): it also ends an autovacuum worker in the database, which this role may not; a plain drop stops one itself.
+            await Sql("postgres", $"DROP DATABASE \"{name}\"");
         }
     }
 

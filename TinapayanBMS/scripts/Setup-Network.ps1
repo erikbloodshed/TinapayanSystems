@@ -166,7 +166,7 @@ if ($name = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanBMS' -Name D
 }
 Write-Host "Pointed TinapayanBMS in $InstallFolder at $ServerHost ($ini). It takes effect the next time the app opens."
 
-$answer = & $psql -h $ServerHost -p $port -U $role -d $database -At -c 'SELECT count(*) FROM component_groups'
+$answer = & $psql -h $ServerHost -p $port -U $role -d "dbname=$database options=-csearch_path=bms,public" -At -c 'SELECT count(*) FROM component_groups'
 if ($LASTEXITCODE -ne 0) {
     throw "The database on $ServerHost didn't answer. Check that -Server was run there, that both PCs are on the same private network, and the password."
 }

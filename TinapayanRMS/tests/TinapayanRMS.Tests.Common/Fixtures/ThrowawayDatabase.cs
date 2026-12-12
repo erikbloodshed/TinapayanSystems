@@ -56,6 +56,19 @@ public sealed class ThrowawayDatabase : IAsyncDisposable
         return new ThrowawayDatabase(builder.ConnectionString, maintenance.ConnectionString);
     }
 
+    /// <summary>
+    /// Puts the app's tables back where they were before it had a section of its database (DatabaseSections): the schema
+    /// every PostgreSQL database has, open to everyone as that one is.
+    /// </summary>
+    public async Task MoveOutOfItsSectionAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            $"DROP SCHEMA public; ALTER SCHEMA {TinapayanRMSDbContext.Section} RENAME TO public; GRANT USAGE ON SCHEMA public TO PUBLIC", connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public TinapayanRMSDbContext CreateDbContext() => new(TinapayanRMSDbContext.CreateOptions(ConnectionString));
 
     public IDbContextFactory<TinapayanRMSDbContext> CreateDbContextFactory() => new Factory(this);

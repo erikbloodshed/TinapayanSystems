@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Postgres;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Services;
@@ -363,6 +364,75 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
     }
 
     [Test]
+    public async Task A_restore_leaves_the_rest_of_the_database_and_its_connections_alone()
+    {
+        await ExecuteAsync("CREATE SCHEMA neighbour; CREATE TABLE neighbour.orders (id integer PRIMARY KEY); INSERT INTO neighbour.orders VALUES (1)");
+        await AddPlanAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await AddPlanAsync("Cakes");
+        await using var neighbour = new NpgsqlConnection(
+            new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Pooling = false, SearchPath = "neighbour" }.ConnectionString);
+        await neighbour.OpenAsync(Cancellation);
+        await using var order = new NpgsqlCommand("INSERT INTO orders VALUES (2); SELECT count(*) FROM orders", neighbour);
+        (await order.ExecuteScalarAsync(Cancellation)).Should().Be(2L);
+
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        order.CommandText = "INSERT INTO orders VALUES (3); SELECT count(*) FROM orders";
+        (await order.ExecuteScalarAsync(Cancellation)).Should().Be(3L, "another app's connection carries on, its rows as they were");
+        (await SectionsAsync()).Should().BeEquivalentTo(["neighbour", "public", TinapayanSMSDbContext.Section]);
+    }
+
+    [Test]
+    public async Task A_restore_ends_what_holds_the_apps_tables_when_it_doesnt_finish()
+    {
+        await AddPlanAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await AddPlanAsync("Cakes");
+        await using var stuck = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Pooling = false }.ConnectionString);
+        await stuck.OpenAsync(Cancellation);
+        await using var save = new NpgsqlCommand("BEGIN; LOCK TABLE \"__EFMigrationsHistory\" IN ROW EXCLUSIVE MODE", stuck);
+        await save.ExecuteNonQueryAsync(Cancellation);
+
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        save.CommandText = "COMMIT";
+        var commit = () => save.ExecuteNonQueryAsync(Cancellation);
+        await commit.Should().ThrowAsync<NpgsqlException>("it was writing to the tables the restore replaced");
+    }
+
+    [Test]
+    public async Task A_backup_from_before_the_app_had_a_section_restores_into_it()
+    {
+        await AddPlanAsync("Breads");
+        await _database.MoveOutOfItsSectionAsync(Cancellation);
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await DatabaseSections.TakeInAsync(_database.ConnectionString, Cancellation);
+        await AddPlanAsync("Cakes");
+
+        (await _backups.ProveAsync(backup, Cancellation)).Updates.Should().BePositive();
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        (await SectionsAsync()).Should().BeEquivalentTo(["public", TinapayanSMSDbContext.Section]);
+    }
+
+    [Test]
+    public async Task What_a_restore_cut_short_brought_across_goes_at_the_next()
+    {
+        await AddPlanAsync("Breads");
+        var backup = await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
+        await ExecuteAsync($"CREATE SCHEMA {TinapayanSMSDbContext.Section}_restoring; CREATE TABLE {TinapayanSMSDbContext.Section}_restoring.half_done (id integer)");
+
+        await _backups.RestoreAsync(backup, Cancellation);
+
+        (await PlanNamesAsync()).Should().Equal("Breads");
+        (await SectionsAsync()).Should().BeEquivalentTo(["public", TinapayanSMSDbContext.Section]);
+    }
+
+    [Test]
     public async Task A_restored_database_carries_on_numbering_where_the_backup_left_off()
     {
         await AddPlanAsync("Breads");
@@ -510,7 +580,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
 
         proof.Backup.Should().Be(backup);
-        (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse("the scratch copy is dropped once it's counted");
+        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("the scratch copy is dropped once it's counted");
         (await PlanNamesAsync()).Should().Equal(["Breads", "Cakes"], "proving a backup never touches the database");
         _backups.List().Should().ContainSingle("a proof takes no safety backup: there's nothing to keep safe");
     }
@@ -525,7 +595,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             var prove = () => _backups.ProveAsync(new DatabaseBackup(notABackup, null, BackupKind.CopiedIn, DateTime.Now, 14), Cancellation);
 
             await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotADatabaseBackupText);
-            (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse();
+            (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse();
         }
         finally
         {
@@ -547,7 +617,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             var prove = () => _backups.ProveAsync(backup, Cancellation);
 
             await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.ProvedNotThisAppsText);
-            (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse();
+            (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse();
         }
         finally
         {
@@ -759,7 +829,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         var prove = () => backups.ProveAsync(backup, Cancellation);
 
         await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
-        (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse("it's refused before anything is restored");
+        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("it's refused before anything is restored");
     }
 
     // A proof cut short can't delete its copy, which holds the whole database; one another copy of the app is proving stays.
@@ -875,6 +945,15 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         await connection.OpenAsync(Cancellation);
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync(Cancellation);
+    }
+
+    /// <summary>The database's schemas, but PostgreSQL's own.</summary>
+    private async Task<List<string>> SectionsAsync()
+    {
+        await using var dbContext = _database.CreateDbContext();
+        return await dbContext.Database
+            .SqlQuery<string>($"SELECT nspname::text AS \"Value\" FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' ORDER BY 1")
+            .ToListAsync(Cancellation);
     }
 
     private async Task<bool> DatabaseExistsAsync(string name)

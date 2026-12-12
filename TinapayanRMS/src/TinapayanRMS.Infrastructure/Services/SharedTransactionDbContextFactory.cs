@@ -7,7 +7,7 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// <summary>The app's DbContext factory, and its unit of work (TransactionDbContextFactory).</summary>
 /// <param name="clock">The clock each context stamps saved times from (TinapayanRMSDbContext.Clock): the system's by default.</param>
 public sealed class SharedTransactionDbContextFactory(string connectionString, TimeProvider? clock = null)
-    : TransactionDbContextFactory<TinapayanRMSDbContext>(connectionString, Transactions.WritesLockKey)
+    : TransactionDbContextFactory<TinapayanRMSDbContext>(DatabaseSections.In(connectionString, TinapayanRMSDbContext.Section), Transactions.WritesLockKey)
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 

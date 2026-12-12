@@ -15,7 +15,7 @@ public sealed record AppDatabase<TContext>
     public required BackupWords Words { get; init; }
 
     /// <summary>
-    /// The advisory lock's first key a restore's swap holds, with the database's name as its second: the app's own, so no
+    /// The advisory lock's first key a restore holds, with its scratch database's name as its second: the app's own, so no
     /// two apps on one server wait on each other.
     /// </summary>
     public required int SwapLockKey { get; init; }

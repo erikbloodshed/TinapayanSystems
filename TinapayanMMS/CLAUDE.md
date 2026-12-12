@@ -61,7 +61,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
 - **MMS Server, `dotnet ef` and the tests need the local PostgreSQL 19 server** (service `postgresql-x64-19`,
   `localhost:5432`), reached as the `tinapayanmms` role, its password in `%APPDATA%\postgresql\pgpass.conf`. The dev
   database is `tinapayanmms`; the tests use their own, never the dev one. `psql` isn't on the PATH:
-  `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanmms -d tinapayanmms`. Every table and column
+  `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanmms -d "dbname=tinapayanmms options=-csearch_path=mms"` (the tables are in MMS's section, the
+  schema `mms`: the repository's `../docs/adr/0002-one-database-a-section-an-app.md`). Every table and column
   name is snake_case.
 - **Build settings are centralized**: `../Directory.Build.props` (compiler settings, analyzers, target frameworks),
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and

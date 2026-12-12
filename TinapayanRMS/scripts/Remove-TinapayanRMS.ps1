@@ -13,7 +13,7 @@
       install from before setup, the MSI's, found by its upgrade code. This script is one of the files it removes from
       Program Files\TinapayanRMS\Scripts: PowerShell has read it already, so it carries on;
     - drops the database, and the copies a restore, a backup's weekly proof, Undo-Update.ps1 or setup can leave beside
-      it (<name>_restoring, <name>_replaced, <name>_proving, <name>_before_undo_<date>_<time>,
+      it (<name>_rms_restoring, <name>_replaced, <name>_rms_proving, <name>_before_undo_<date>_<time>,
       <name>_setup_<date>_<time>), after closing it as a restore does;
     - deletes that database's backups from %ProgramData%\TinapayanRMS\Backups (<name>_<date>_<time>_<kind>.backup, and a
       .partial one): another database's, such as a developer's on the same PC, stay;
@@ -127,7 +127,15 @@ $setupEntry = Get-ItemProperty -LiteralPath $setupEntryKey -ErrorAction Silently
 if (-not ($setupEntry -and $setupEntry.PSObject.Properties['TinapayanRMSSetup'])) { $setupEntry = $null }
 
 $databases = @(Invoke-Sql ("SELECT datname FROM pg_database WHERE datname = '$Database' OR datname ~ '^$Database" +
-    "(_restoring|_replaced|_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
+    "((_rms)?_restoring|_replaced|(_rms)?_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
+
+# Another app's section of the database (the repository's docs/adr/0002) would go with it.
+if ($databases -contains $Database) {
+    $others = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $User, '-d', $Database, '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
+        "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', 'rms', 'rms_restoring') ORDER BY nspname")
+    if ($others.ExitCode -ne 0) { throw "psql failed: $($others.Output -join ' ')" }
+    if ($others.Output) { throw "$Database holds other apps' data too ($($others.Output -join ', ')), so nothing was deleted." }
+}
 
 # BackupRules' names: <database>_<yyyyMMdd>_<HHmmss>_<kind>.backup, and .partial while one is written. Matched in full, so
 # tinapayanrms's never takes tinapayanrms_shop's.

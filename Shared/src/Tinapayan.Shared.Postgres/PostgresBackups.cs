@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
@@ -6,11 +7,13 @@ using Tinapayan.Shared.Core.Rules;
 namespace Tinapayan.Shared.Postgres;
 
 /// <summary>
-/// The database's backups, as PostgreSQL's own: pg_dump writes the whole database to a file in <see cref="Folder"/> in its
-/// custom format, and pg_restore reads one back. A restore goes into a scratch database first, which is checked and brought
-/// up to date before it takes the database's place, so a backup that's refused or fails part-way never touches the data.
-/// Every statement runs on its own unpooled connection to the server's maintenance database (postgres), or to the database
-/// itself for what must run there (ANALYZE), never the app's pooled ones.
+/// The backups of the app's section of its database (DatabaseSections), as PostgreSQL's own: pg_dump writes the section to a
+/// file in <see cref="Folder"/> in its custom format, and pg_restore reads one back. A restore goes into a scratch database
+/// first, where it's checked and brought up to date; that's brought across as a second section beside the app's, and the two
+/// change names in one transaction. So a backup that's refused, or a restore that fails or is cut short at any point, leaves
+/// the data as it was, and whatever else the database holds, the shop's other apps' sections and their connections, is
+/// never touched. Every statement runs on its own unpooled connection to the database it's about, or to the server's
+/// maintenance database (postgres), never the app's pooled ones.
 /// </summary>
 /// <param name="app">The app's DbContext, words and names.</param>
 /// <param name="folder">Where the backups go: the shop's backups folder, or a test's own.</param>
@@ -36,11 +39,21 @@ public class PostgresBackups<TContext>(
     /// <summary>The maintenance database every PostgreSQL server has, which the statements that create, rename and drop a database run in.</summary>
     protected const string MaintenanceDatabase = "postgres";
 
-    /// <summary>What a restore renames the database to while the restored copy takes its name, before it's dropped.</summary>
+    /// <summary>
+    /// What a restore renames the app's section to as the restored one takes its name, before it drops it in the same
+    /// transaction; and what one by a version from before there were sections renamed the whole database to
+    /// (<see cref="RecoverInterruptedRestoreAsync"/>).
+    /// </summary>
     public const string ReplacedSuffix = "_replaced";
 
-    /// <summary>How long a restore waits for the database's other connections to close once they've been told to.</summary>
+    /// <summary>What a restore's scratch database is named after the database and its section, and the restored section beside the app's after it.</summary>
+    protected const string RestoringSuffix = "_restoring";
+
+    /// <summary>How long a restore waits for what others are doing in the app's section to end, once they've been told to.</summary>
     private static readonly TimeSpan DisconnectTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a restore's swap waits for a save or a backup under way in the app's section before it ends the app's other connections.</summary>
+    private static readonly TimeSpan SwapPatience = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Ten minutes for a statement on the maintenance database. On Windows, PostgreSQL checkpoints before it drops a
@@ -152,12 +165,11 @@ public class PostgresBackups<TContext>(
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            var settings = new NpgsqlConnectionStringBuilder(target.Connection.ConnectionString) { CommandTimeout = MaintenanceCommandTimeoutSeconds };
-            await using var connection = new NpgsqlConnection(settings.ConnectionString);
-            await connection.OpenAsync(cancellationToken);
+            await using var connection = await OpenAsync(target, cancellationToken);
             string? tables;
             await using (var command = new NpgsqlCommand(OwnTablesSql, connection))
             {
+                command.Parameters.AddWithValue("section", target.Section);
                 tables = await command.ExecuteScalarAsync(cancellationToken) as string;
             }
 
@@ -172,11 +184,11 @@ public class PostgresBackups<TContext>(
         }
     }
 
-    /// <summary>The tables the app's account owns, which are the app's, as one list for ANALYZE, each name quoted as an identifier.</summary>
+    /// <summary>The tables of the app's section that its account owns, as one list for ANALYZE, each name quoted as an identifier.</summary>
     private const string OwnTablesSql = """
         SELECT string_agg(format('%I.%I', schemaname, tablename), ', ' ORDER BY tablename)
         FROM pg_tables
-        WHERE schemaname = 'public' AND tableowner = current_user
+        WHERE schemaname = @section AND tableowner = current_user
         """;
 
     public async Task<DatabaseBackup> CopyInAsync(string sourcePath, CancellationToken cancellationToken)
@@ -219,17 +231,26 @@ public class PostgresBackups<TContext>(
             // A file that isn't a backup is refused before the safety backup is even taken.
             await ReadHeaderAsync(target, backup.Path, cancellationToken);
             var safety = await BackUpInTurnAsync(target, BackupKind.BeforeRestore, DateTime.Now, cancellationToken);
-            var scratch = target.WithDatabase(target.Database + "_restoring");
+            var scratch = target.ScratchDatabase(RestoringSuffix);
+            await using var turn = await TakeRestoringAsync(target, cancellationToken);
+            await DropEarlierScratchAsync(target, cancellationToken);
+            var isRestored = false;
             try
             {
                 var updatesApplied = await RestoreIntoAsync(target, scratch, backup, cancellationToken);
-                await SwapInAsync(target, scratch.Database, cancellationToken);
+                await BringAcrossAsync(scratch, target, cancellationToken);
+                await SwapInAsync(target, cancellationToken);
+                isRestored = true;
                 return new RestoredBackup(safety, updatesApplied);
             }
             finally
             {
                 NpgsqlConnection.ClearAllPools();
-                await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+                await ClearUpAsync(isRestored, async () =>
+                {
+                    await DropRestoringSectionAsync(target, CancellationToken.None);
+                    await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+                });
             }
         }
         finally
@@ -243,7 +264,87 @@ public class PostgresBackups<TContext>(
     {
         await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
         await RestoreFileAsync(scratch, backup.Path, cancellationToken);
+        await DatabaseSections.TakeInAsync(scratch.Connection.ConnectionString, cancellationToken);
         return await BringUpToDateAsync(scratch, cancellationToken);
+    }
+
+    /// <summary>
+    /// Brings <paramref name="scratch"/>'s section into <paramref name="target"/>'s database, beside the app's own
+    /// (<see cref="RestoringSuffix"/>): renamed there, written to a file of the Windows user's own and read back, all or
+    /// nothing. Nothing reads it under that name, so it can take as long as it takes.
+    /// </summary>
+    private async Task BringAcrossAsync(Target scratch, Target target, CancellationToken cancellationToken)
+    {
+        var arriving = target.Section + RestoringSuffix;
+        await using (var connection = await OpenAsync(scratch, cancellationToken))
+        {
+            await ExecuteAsync(connection, $"ALTER SCHEMA {Quote(scratch.Section)} RENAME TO {Quote(arriving)}", cancellationToken);
+        }
+
+        DeleteAbandonedProofCopies();
+        var file = PrivateFile();
+        try
+        {
+            await _tools.RunAsync(
+                "pg_dump", scratch.Connection, ["--format=custom", "--schema", arriving, "--file", file, "--dbname", scratch.Database], cancellationToken);
+            await DropRestoringSectionAsync(target, cancellationToken);
+            await RestoreFileAsync(target, file, cancellationToken);
+        }
+        finally
+        {
+            DeleteIfPossible(file);
+        }
+    }
+
+    /// <summary>
+    /// Takes away what a restore worked in. Once the data <paramref name="isRestored"/>, a copy that can't go yet (someone
+    /// looking at it in another program) is left to the next restore, which starts by dropping it: saying this one failed
+    /// would leave the app open on what it replaced.
+    /// </summary>
+    protected static async Task ClearUpAsync(bool isRestored, Func<Task> clearUp)
+    {
+        try
+        {
+            await clearUp();
+        }
+        catch (Exception ex) when (isRestored && ex is NpgsqlException or BusinessRuleException)
+        {
+            // Left to the next restore.
+        }
+    }
+
+    /// <summary>
+    /// Drops the scratch copies a version from before there were sections left when it was cut short, each a whole copy of
+    /// the data, whose names nothing else uses now: called while the app's own database is there and open. One that can't
+    /// go yet is left for another time.
+    /// </summary>
+    private static async Task DropEarlierScratchAsync(Target target, CancellationToken cancellationToken)
+    {
+        string[] names = [.. ((string[])[RestoringSuffix, ProvingSuffix, ReplacedSuffix]).Select(suffix => target.Database + suffix)];
+        List<string> left = [];
+        await using (var connection = await OpenMaintenanceAsync(target, cancellationToken))
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT datname FROM pg_database WHERE datname = ANY(@names) AND pg_get_userbyid(datdba) = current_user", connection);
+            command.Parameters.AddWithValue("names", names);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                left.Add(reader.GetString(0));
+            }
+        }
+
+        foreach (var name in left)
+        {
+            await ClearUpAsync(isRestored: true, () => DropDatabaseAsync(target, name, cancellationToken));
+        }
+    }
+
+    /// <summary>What a restore brought across and didn't swap in, when there is any: one that failed, or was cut short before.</summary>
+    protected static async Task DropRestoringSectionAsync(Target target, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(target, cancellationToken);
+        await ExecuteAsync(connection, $"DROP SCHEMA IF EXISTS {Quote(target.Section + RestoringSuffix)} CASCADE", cancellationToken);
     }
 
     public void Delete(DatabaseBackup backup) => File.Delete(backup.Path);
@@ -265,19 +366,14 @@ public class PostgresBackups<TContext>(
         {
             var path = copy ?? backup.Path;
             await ReadHeaderAsync(target, path, cancellationToken);
-            var scratch = target.WithDatabase(target.Database + ProvingSuffix);
-            await using var turn = await OpenMaintenanceAsync(target, cancellationToken);
-            await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", turn))
-            {
-                take.Parameters.AddWithValue("key", app.ProvingLockKey);
-                take.Parameters.AddWithValue("name", scratch.Database);
-                await take.ExecuteNonQueryAsync(cancellationToken);
-            }
-
+            var scratch = target.ScratchDatabase(ProvingSuffix);
+            await using var turn = await TakeNameAsync(target, app.ProvingLockKey, scratch.Database, cancellationToken);
+            await DropEarlierScratchAsync(target, cancellationToken);
             try
             {
                 await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
                 await RestoreFileAsync(scratch, path, cancellationToken);
+                await DatabaseSections.TakeInAsync(scratch.Connection.ConnectionString, cancellationToken);
                 return await CountAsync(scratch, backup, cancellationToken);
             }
             finally
@@ -304,7 +400,7 @@ public class PostgresBackups<TContext>(
     private async Task<string> PrivateCopyAsTakenAsync(DatabaseBackup backup, CancellationToken cancellationToken)
     {
         DeleteAbandonedProofCopies();
-        var copy = Path.Combine(Path.GetTempPath(), $"{app.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
+        var copy = PrivateFile();
         try
         {
             await using (var source = new FileStream(backup.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
@@ -322,7 +418,10 @@ public class PostgresBackups<TContext>(
         }
     }
 
-    /// <summary>The copies a proof cut short (the app ended, a power cut) left in the temporary folder: each holds the whole database.</summary>
+    /// <summary>A new file in the Windows user's own temporary folder, for a copy of the data that's gone when it's done with.</summary>
+    private string PrivateFile() => Path.Combine(Path.GetTempPath(), $"{app.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
+
+    /// <summary>The copies a proof or a restore cut short (the app ended, a power cut) left in the temporary folder: each holds all the data.</summary>
     private void DeleteAbandonedProofCopies()
     {
         foreach (var file in new DirectoryInfo(Path.GetTempPath()).EnumerateFiles(app.ProofCopyPrefix + "*" + BackupRules.Extension))
@@ -334,20 +433,18 @@ public class PostgresBackups<TContext>(
         }
     }
 
-    /// <summary>What a proof's scratch database is named after the database: "bakeshop_proving".</summary>
+    /// <summary>What a proof's scratch database is named after the database and its section: "bakeshop_orders_proving".</summary>
     public const string ProvingSuffix = "_proving";
 
     /// <summary>
     /// The restored copy's record of the app's updates, and how many rows it has in each table the app counts
     /// (<see cref="AppDatabase{TContext}.Counted"/>). A copy with no such record isn't the app's data, whatever else it holds.
-    /// Which of a renamed table's two names it has is asked as a yes or no, never by the name to_regclass prints, which reads
-    /// <c>public.the_table</c> on a connection whose search_path leaves <c>public</c> out; a copy with neither fails the
-    /// count as any other missing table.
+    /// Which of a renamed table's two names it has is asked as a yes or no; a copy with neither fails the count as any other
+    /// missing table.
     /// </summary>
     private async Task<BackupProof> CountAsync(Target scratch, DatabaseBackup backup, CancellationToken cancellationToken)
     {
-        await using var connection = new NpgsqlConnection(scratch.Connection.ConnectionString);
-        await connection.OpenAsync(cancellationToken);
+        await using var connection = await OpenAsync(scratch, cancellationToken);
         try
         {
             var updates = await RowsAsync("\"__EFMigrationsHistory\"");
@@ -378,22 +475,21 @@ public class PostgresBackups<TContext>(
 
         async Task<bool> IsThereAsync(string table)
         {
-            await using var command = new NpgsqlCommand($"SELECT to_regclass('public.{table}') IS NOT NULL", connection);
+            await using var command = new NpgsqlCommand($"SELECT to_regclass('{table}') IS NOT NULL", connection);
             return await command.ExecuteScalarAsync(cancellationToken) is true;
         }
     }
 
     /// <summary>
-    /// <see cref="SwapInAsync"/> closes the database to connections and waits for everyone to leave it (up to
-    /// <see cref="DisconnectTimeout"/>), then renames it aside (<see cref="ReplacedSuffix"/>) before it renames the restored
-    /// copy in its place. Cut short (the app ended, a power cut) after it closed the database and before it renamed it, the
-    /// database is left closed and nothing can open it; cut short between the two renames, nothing has the database's
-    /// name. Either way every screen fails to load. This opens the closed database again, or renames the one set aside back
-    /// and opens it, as it was before the restore began; the restored copy is left to the next restore, which drops it
-    /// first. Nothing is done when the database is there and open, or gone with none set aside. While another copy of the
-    /// app holds the swap's lock (<see cref="AppDatabase{TContext}.SwapLockKey"/>), it's swapping the database now and closed it on purpose, so
-    /// this waits for it to finish: told there was nothing to put back, the app would find no database between the two
-    /// renames and make an empty one in its place.
+    /// Puts back what a restore by a version from before there were sections left when it was cut short. That one closed the
+    /// whole database to connections, renamed it aside (<see cref="ReplacedSuffix"/>) and renamed the restored copy in its
+    /// place: cut short (the app ended, a power cut) before the first rename, the database is left closed and nothing can
+    /// open it; between the two, nothing has the database's name. This opens the closed database again, or renames the one
+    /// set aside back and opens it, as it was before the restore began. Nothing is done when the database is there and
+    /// open, or gone with none set aside. While a copy of such a version on another PC holds the swap's lock
+    /// (<see cref="AppDatabase{TContext}.SwapLockKey"/>), it closed the database on purpose, so this waits for it to finish:
+    /// told there was nothing to put back, the app would find no database between the two renames and make an empty one in
+    /// its place. A restore by this version needs none of it: its swap is one transaction (<see cref="SwapInAsync"/>).
     /// </summary>
     public async Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken)
     {
@@ -403,8 +499,7 @@ public class PostgresBackups<TContext>(
         try
         {
             // Held until the connection closes, as this returns: a swap another copy starts meanwhile waits for it.
-            await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
-            await TakeSwapLockAsync(connection, target.Database, cancellationToken);
+            await using var connection = await TakeNameAsync(target, app.SwapLockKey, target.Database, cancellationToken);
             await using var command = new NpgsqlCommand("SELECT datname, datallowconn FROM pg_database WHERE datname = ANY(@names)", connection);
             command.Parameters.AddWithValue("names", new[] { target.Database, replaced });
             var present = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -488,7 +583,11 @@ public class PostgresBackups<TContext>(
         var partial = path + BackupRules.PartialSuffix;
         try
         {
-            await _tools.RunAsync("pg_dump", target.Connection, ["--format=custom", "--file", partial, "--dbname", target.Database], cancellationToken);
+            await _tools.RunAsync(
+                "pg_dump",
+                target.Connection,
+                ["--format=custom", .. await SectionOnlyAsync(target, cancellationToken), "--file", partial, "--dbname", target.Database],
+                cancellationToken);
             File.Move(partial, path);
         }
         catch
@@ -505,6 +604,25 @@ public class PostgresBackups<TContext>(
         }
 
         return Describe(new FileInfo(path));
+    }
+
+    /// <summary>
+    /// What tells pg_dump to write the app's section alone. A database the app hasn't a section in yet, backed up before
+    /// the update that gives it one, is written whole: it's the app's own, from before there were sections. When the
+    /// database can't be asked (no password, say), pg_dump is left to find that out and say why.
+    /// </summary>
+    private static async Task<string[]> SectionOnlyAsync(Target target, CancellationToken cancellationToken)
+    {
+        string[] only = ["--schema", target.Section];
+        try
+        {
+            await using var connection = await OpenAsync(target, cancellationToken);
+            return await DatabaseSections.HoldsUpdatesAsync(connection, target.Section, cancellationToken) ? only : [];
+        }
+        catch (Exception ex) when (ex is NpgsqlException or IOException)
+        {
+            return only;
+        }
     }
 
     /// <summary>
@@ -622,62 +740,91 @@ public class PostgresBackups<TContext>(
     }
 
     /// <summary>
-    /// Puts the restored scratch database in the database's place by renaming the two, and drops the one it replaced.
-    /// Everyone is put out of the database first (the app's own pooled connections included, which the app reloads after
-    /// anyway) and kept out while the names change. If either rename fails, the database gets its name back and is opened
-    /// to everyone again, as it was. The swap's lock (<see cref="AppDatabase{TContext}.SwapLockKey"/>) is held throughout, on the connection the
-    /// statements run on, so the server lets it go however this ends: while it's held, another copy of the app starting
-    /// doesn't take the closed database for one a swap cut short left closed (<see cref="RecoverInterruptedRestoreAsync"/>).
+    /// Puts the section a restore brought across (<see cref="RestoringSuffix"/>) in the app's section's place and drops the
+    /// one it replaced, in one transaction: whoever reads or saves meanwhile has the one or the other whole, and an end to
+    /// the app, the computer or the connection part-way leaves the data as it was. Dropping a table waits for whoever is
+    /// using it, so a save or a backup under way has a moment to finish (<see cref="SwapPatience"/>); then the app's other
+    /// connections that are at work are ended, its account's alone, which no other app uses. Each try waits longer than
+    /// PostgreSQL's deadlock_timeout (1 s), which is when a wait for the server's own autovacuum has it stand aside.
     /// </summary>
-    protected async Task SwapInAsync(Target target, string scratchDatabase, CancellationToken cancellationToken)
+    protected static async Task SwapInAsync(Target target, CancellationToken cancellationToken)
     {
-        var replaced = target.Database + ReplacedSuffix;
-        await using var connection = await OpenMaintenanceAsync(target, cancellationToken);
-        await TakeSwapLockAsync(connection, target.Database, cancellationToken);
-        await DropDatabaseAsync(target, replaced, cancellationToken);
         NpgsqlConnection.ClearAllPools();
-        await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS false", cancellationToken);
-        try
+        var started = DateTime.UtcNow;
+        await using var connection = await OpenAsync(target, cancellationToken);
+        while (true)
         {
-            await DisconnectEveryoneAsync(connection, target.Database, cancellationToken);
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} RENAME TO {Quote(replaced)}", cancellationToken);
-        }
-        catch
-        {
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", CancellationToken.None);
-            throw;
-        }
+            try
+            {
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+                await ExecuteAsync(
+                    connection,
+                    $"""
+                    SET LOCAL lock_timeout = '3s';
+                    ALTER SCHEMA {Quote(target.Section)} RENAME TO {Quote(target.Section + ReplacedSuffix)};
+                    ALTER SCHEMA {Quote(target.Section + RestoringSuffix)} RENAME TO {Quote(target.Section)};
+                    DROP SCHEMA {Quote(target.Section + ReplacedSuffix)} CASCADE;
+                    """,
+                    cancellationToken);
+                await transaction.CommitAsync(CancellationToken.None);
+                return;
+            }
+            catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected)
+            {
+                var waited = DateTime.UtcNow - started;
+                if (waited > DisconnectTimeout)
+                {
+                    throw new BusinessRuleException("Another program kept using the database, so it couldn't be restored. Close it, then try again.", ex);
+                }
 
-        try
-        {
-            await DisconnectEveryoneAsync(connection, scratchDatabase, cancellationToken);
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(scratchDatabase)} RENAME TO {Quote(target.Database)}", cancellationToken);
+                if (waited > SwapPatience)
+                {
+                    await ExecuteAsync(
+                        connection,
+                        """
+                        SELECT pg_terminate_backend(pid)
+                        FROM pg_stat_activity
+                        WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid()
+                            AND backend_type = 'client backend' AND state <> 'idle'
+                        """,
+                        cancellationToken);
+                }
+            }
         }
-        catch
-        {
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(replaced)} RENAME TO {Quote(target.Database)}", CancellationToken.None);
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", CancellationToken.None);
-            throw;
-        }
-
-        // It's closed to new connections, and everyone was put out of it before the rename.
-        await ExecuteAsync(connection, $"DROP DATABASE {Quote(replaced)}", CancellationToken.None);
     }
 
-    /// <summary>Takes the swap's lock on <paramref name="database"/> for <paramref name="connection"/>'s session, waiting for whoever has it.</summary>
-    private async Task TakeSwapLockAsync(NpgsqlConnection connection, string database, CancellationToken cancellationToken)
+    /// <summary>Holds up another copy of the app that would restore this section, or start it over, meanwhile (<see cref="TakeNameAsync"/>).</summary>
+    protected Task<NpgsqlConnection> TakeRestoringAsync(Target target, CancellationToken cancellationToken) =>
+        TakeNameAsync(target, app.SwapLockKey, target.ScratchDatabase(RestoringSuffix).Database, cancellationToken);
+
+    /// <summary>
+    /// A connection holding the advisory lock <paramref name="key"/> on <paramref name="name"/>, once whoever has it lets go:
+    /// two copies of the app on one server, which would use the same scratch database, take turns by it. The server lets it
+    /// go as the connection closes, however that comes about.
+    /// </summary>
+    private static async Task<NpgsqlConnection> TakeNameAsync(Target target, int key, string name, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", connection);
-        command.Parameters.AddWithValue("key", app.SwapLockKey);
-        command.Parameters.AddWithValue("name", database);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        var connection = await OpenMaintenanceAsync(target, cancellationToken);
+        try
+        {
+            await using var command = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", connection);
+            command.Parameters.AddWithValue("key", key);
+            command.Parameters.AddWithValue("name", name);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>
-    /// Ends every other connection to <paramref name="database"/> and waits until they've gone: a database can't be renamed
-    /// while anyone is in it. Only client connections count: the server's own workers, such as autovacuum, aren't the
-    /// app's to end, and the rename stops them itself. A connection another account holds can't be ended from here, and
-    /// is waited for.
+    /// Ends every other connection to <paramref name="database"/>, a scratch one or one being dropped, and waits until they've
+    /// gone: a database can't be renamed or dropped while anyone is in it. Only client connections count: the server's own
+    /// workers, such as autovacuum, aren't the app's to end, and the statement stops them itself. A connection another
+    /// account holds can't be ended from here, and is waited for.
     /// </summary>
     protected static async Task DisconnectEveryoneAsync(NpgsqlConnection connection, string database, CancellationToken cancellationToken)
     {
@@ -763,12 +910,13 @@ public class PostgresBackups<TContext>(
         return new Target(connection);
     }
 
-    protected static async Task<NpgsqlConnection> OpenMaintenanceAsync(Target target, CancellationToken cancellationToken)
+    protected static Task<NpgsqlConnection> OpenMaintenanceAsync(Target target, CancellationToken cancellationToken) =>
+        OpenAsync(target.WithDatabase(MaintenanceDatabase), cancellationToken);
+
+    /// <summary>A connection to <paramref name="target"/>'s own database, with the maintenance statements' time.</summary>
+    protected static async Task<NpgsqlConnection> OpenAsync(Target target, CancellationToken cancellationToken)
     {
-        var settings = new NpgsqlConnectionStringBuilder(target.WithDatabase(MaintenanceDatabase).Connection.ConnectionString)
-        {
-            CommandTimeout = MaintenanceCommandTimeoutSeconds,
-        };
+        var settings = new NpgsqlConnectionStringBuilder(target.Connection.ConnectionString) { CommandTimeout = MaintenanceCommandTimeoutSeconds };
         var connection = new NpgsqlConnection(settings.ConnectionString);
         try
         {
@@ -789,9 +937,9 @@ public class PostgresBackups<TContext>(
     }
 
     /// <summary>A database's name as an identifier: a name can't be a parameter where a statement names a database.</summary>
-    protected static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    protected static string Quote(string identifier) => DatabaseSections.Quote(identifier);
 
-    /// <summary>A database and how to reach its server, unpooled: a pooled connection would keep it in use after a statement.</summary>
+    /// <summary>A database, the app's section of it and how to reach its server, unpooled: a pooled connection would keep it in use after a statement.</summary>
     protected sealed class Target
     {
         public Target(NpgsqlConnectionStringBuilder connection)
@@ -802,6 +950,32 @@ public class PostgresBackups<TContext>(
         public NpgsqlConnectionStringBuilder Connection { get; }
 
         public string Database => Connection.Database!;
+
+        /// <summary>The app's section of it, which every connection of the app's names (DatabaseSections.In).</summary>
+        public string Section => DatabaseSections.Of(Connection.ConnectionString)
+            ?? throw new InvalidOperationException("The app's connection string names no section (DatabaseSections.In).");
+
+        /// <summary>
+        /// A scratch database for this one's section: "bakeshop_orders_restoring". The section is in its name, as the apps
+        /// that share a database may each be restoring, or proving a backup, at once. A long database's name is cut to leave
+        /// room: PostgreSQL would cut the whole instead, and the copy then be missed by its name.
+        /// </summary>
+        public Target ScratchDatabase(string suffix)
+        {
+            var end = $"_{Section}{suffix}";
+            var start = Database;
+            while (Encoding.UTF8.GetByteCount(start) + Encoding.UTF8.GetByteCount(end) > LongestName)
+            {
+                start = start[..^1];
+            }
+
+            return WithDatabase(start + end);
+        }
+
+        // PostgreSQL's NAMEDATALEN less one.
+        private const int LongestName = 63;
+
+        public Target WithSection(string section) => new(new NpgsqlConnectionStringBuilder(Connection.ConnectionString) { SearchPath = section });
 
         public Target WithDatabase(string database) => new(new NpgsqlConnectionStringBuilder(Connection.ConnectionString) { Database = database });
     }

@@ -1,5 +1,6 @@
 ﻿using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Upgrades;
 
@@ -35,20 +36,29 @@ public sealed class TinapayanRMSDbContext : DbContext
     public const string CaseInsensitiveCollation = "case_insensitive";
 
     /// <summary>
+    /// The app's section of its database: the PostgreSQL schema its tables are in (DatabaseSections), which every connection
+    /// made here names. No entity, migration or query names it.
+    /// </summary>
+    public const string Section = "rms";
+
+    /// <summary>The section a connection names: <see cref="Section"/>, but for a restore's, which fills another beside it.</summary>
+    private static string SectionOf(string connectionString) => DatabaseSections.Of(connectionString) ?? Section;
+
+    /// <summary>
     /// Points <paramref name="options"/> at PostgreSQL with snake_case table and column names. The app, `dotnet ef` and
     /// the tests all come through here, so none of them can disagree with the names the Dapper reads are written against.
     /// The server is PostgreSQL 19, and Npgsql 11 otherwise writes its SQL for 16. Migrating a database also makes the
     /// data upgrades it hasn't had yet (DataUpgrades).
     /// </summary>
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string connectionString) =>
-        WithDataUpgrades(options.UseNpgsql(connectionString, npgsql => npgsql.SetPostgresVersion(19, 0)).UseSnakeCaseNamingConvention());
+        WithDataUpgrades(options.UseNpgsql(DatabaseSections.In(connectionString, Section), npgsql => npgsql.SetPostgresVersion(19, 0).InSection(SectionOf(connectionString))).UseSnakeCaseNamingConvention());
 
     /// <summary>
     /// The same, on <paramref name="connection"/>, which a context made with them uses but never closes: the connection a
     /// unit of work's contexts share (SharedTransactionDbContextFactory).
     /// </summary>
     public static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, DbConnection connection) =>
-        WithDataUpgrades(options.UseNpgsql(connection, npgsql => npgsql.SetPostgresVersion(19, 0)).UseSnakeCaseNamingConvention());
+        WithDataUpgrades(options.UseNpgsql(connection, npgsql => npgsql.SetPostgresVersion(19, 0).InSection(SectionOf(connection.ConnectionString))).UseSnakeCaseNamingConvention());
 
     /// <summary>EF Core's seeding hook, which Migrate runs after the migrations (each committed as it's applied): the data upgrades.</summary>
     private static DbContextOptionsBuilder WithDataUpgrades(DbContextOptionsBuilder options) =>
