@@ -80,8 +80,8 @@ public class StepFactoryTests : IDisposable
         steps.Should().NotContain(step => step is ShortcutStep);
         StepFactory.Service(test).Should().Be(new ServiceConfig("TinapayanCafePriceApiTest", "TinapayanCafe (Test) Price API",
             "Serves TinapayanCafe's menu and prices, read-only, to the shop's other apps on port 5297.",
-            $"\"{test.ApiExe}\" --data-folder \"{test.ApiDataFolder}\"", @"NT SERVICE\TinapayanCafePriceApiTest", true));
-        StepFactory.Service(InstallIdentity.Shop(TestApps.WithApi)).CommandLine.Should().Be($"\"{InstallIdentity.Shop(TestApps.WithApi).ApiExe}\"", "the shop's reads the shop's data folder");
+            $"\"{test.ServiceExe}\" --data-folder \"{test.ServiceDataFolder}\"", @"NT SERVICE\TinapayanCafePriceApiTest", true));
+        StepFactory.Service(InstallIdentity.Shop(TestApps.WithApi)).CommandLine.Should().Be($"\"{InstallIdentity.Shop(TestApps.WithApi).ServiceExe}\"", "the shop's reads the shop's data folder");
         StepFactory.FirewallRules(test).Should().Equal(new FirewallRule("TinapayanCafe (Test) Price API", "TCP", 5297,
             "Lets the shop's other apps, on its other PCs, read the menu and prices from the TinapayanCafe Price API."));
         StepFactory.FirewallRules(InstallIdentity.Shop(TestApps.WithApi)).Single().Name.Should().Be("TinapayanCafe Price API", "as the MSI named it");

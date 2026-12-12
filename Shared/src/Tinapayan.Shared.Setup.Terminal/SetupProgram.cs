@@ -5,19 +5,26 @@ namespace Tinapayan.Shared.Setup.Terminal;
 /// <summary>An app's setup from its command line to its exit code (the repository's docs/adr/0003): the whole of the app's own exe.</summary>
 public static class SetupProgram
 {
-    public static async Task<int> RunAsync(AppDescription app, string[] args)
+    /// <summary>The setup of an app that opens its database itself.</summary>
+    public static Task<int> RunAsync(AppDescription app, string[] args)
+    {
+        var options = SetupOptions.Parse(app, args, out var problem);
+        return RunAsync(options, problem, args, () => new SetupRun(options));
+    }
+
+    /// <summary>An app's setup with a command line and a run of its own.</summary>
+    public static async Task<int> RunAsync(SetupCommandLine options, string? problem, string[] args, Func<SetupWork> run)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        var options = SetupOptions.Parse(app, args, out var problem);
         if (problem is not null)
         {
-            await Console.Error.WriteLineAsync($"{problem}\n\n{SetupOptions.UsageOf(app)}");
+            await Console.Error.WriteLineAsync($"{problem}\n\n{options.Usage}");
             return 87;
         }
 
         if (options.Help)
         {
-            Console.WriteLine(SetupOptions.UsageOf(app));
+            Console.WriteLine(options.Usage);
             return ExitCodes.Success;
         }
 
@@ -36,7 +43,7 @@ public static class SetupProgram
         int code;
         try
         {
-            code = await new SetupRun(options).RunAsync();
+            code = await run().RunAsync();
         }
         catch (Exception unexpected)
         {
@@ -65,7 +72,7 @@ public static class SetupProgram
     }
 
     // --pack (Build-Installer's): this exe, as built, with the folders' files appended, written to --out.
-    private static int Pack(SetupOptions options)
+    private static int Pack(SetupCommandLine options)
     {
         var parts = new List<(string Part, string Folder)>();
         foreach (var (option, part) in new[] { ("--app", Payload.App), ("--service-files", Payload.Service), ("--scripts", Payload.Scripts), ("--prerequisites", Payload.Prerequisites) })

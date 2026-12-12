@@ -13,7 +13,7 @@ internal static class TestApps
         Database = "tinapayancafe",
         Keeps = "menu and prices",
         MsiUpgradeCode = "{A3C1D7A0-52D5-4B7B-9D1B-0C9C0C2E7A11}",
-        Api = new ApiDescription
+        Service = new ApiDescription
         {
             Title = "Price API",
             Serves = "menu and prices",
@@ -30,5 +30,5 @@ internal static class TestApps
         },
     };
 
-    public static AppDescription Plain { get; } = WithApi with { Api = null };
+    public static AppDescription Plain { get; } = WithApi with { Service = null };
 }

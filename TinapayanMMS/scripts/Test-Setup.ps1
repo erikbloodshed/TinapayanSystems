@@ -20,7 +20,7 @@
     The update is the same setup over the test copy, its Apps & features entry made to say 1.0.0: setup takes it for an
     older install and updates it, its database copied aside and brought up, its files set aside, as for a new version.
 
-    Setup keeps the postgres password for this PC, as it does on any server's PC (%ProgramData%\TinapayanMMS\Postgres):
+    Setup keeps the postgres password for this PC, as it does on any server's PC (%ProgramData%\Tinapayan\Postgres):
     where it isn't kept yet, it's taken from this Windows user's own pgpass.conf and given to setup (setup keeps it out
     of its log). What an earlier run left of the test copy (not a service or an entry: uninstall those first) is taken
     away first. At the end the test copy is uninstalled, and its database, role, registry key and data folder, which an
@@ -63,7 +63,9 @@ $database = "tinapayanmms_setup$($Name.ToLowerInvariant())"
 $port = 5296
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 $ownPass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
-$keptPass = Join-Path $env:ProgramData 'TinapayanMMS\Postgres\pgpass.conf'
+$keptPass = 'Tinapayan', 'TinapayanMMS', 'TinapayanRMS' | ForEach-Object { Join-Path $env:ProgramData "$_\Postgres\pgpass.conf" } |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $keptPass) { $keptPass = Join-Path $env:ProgramData 'Tinapayan\Postgres\pgpass.conf' }
 
 # One value from PostgreSQL, as postgres: with the password setup keeps, or this user's own before setup keeps it.
 function Get-Postgres([string]$Sql) {
@@ -254,9 +256,10 @@ else {
     $answer = Wait-Answer $version
     Test-That '... answering' ($answer -eq $version) $answer
 
-    # 5. The uninstall, as Apps & features runs it (from a copy of setup in the temp folder, which takes itself away):
-    # failing, and cut short, each put back; then done, the data left, and setup's own copy gone a moment after.
-    $tempCopies = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count
+    # 5. The uninstall, as Apps & features runs it: failing, and cut short, each put back; then done, the data left. Each
+    # run's copy in setup's Run folder takes itself away a moment after; setup's own copy, which Apps & features ran and
+    # which waits for it, is moved out of its place, and goes as Windows next starts.
+    $cached = Join-Path $data "Setup\$version\TinapayanMMS-Setup.exe"
     $uninstall = { param([string[]]$Extra) Invoke-Uninstall $Extra }
     Test-Failing 'an uninstall' $uninstall @('remove aside') $installed $version
     Test-PowerCut 'an uninstall' $uninstall @('remove aside') $installed $version
@@ -264,9 +267,9 @@ else {
     $left = Get-TestCopy
     Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True role:True copies:0 task:False') "$code $left"
     Start-Sleep -Seconds 8
-    $cachedLeft = Test-Path -LiteralPath (Join-Path $data "Setup\$version")
-    $tempLeft = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'TinapayanMMS-Setup-*.exe' -ErrorAction SilentlyContinue).Count - $tempCopies
-    Test-That '... setup''s own copy, and its copies in the temp folder, gone a moment after' (-not $cachedLeft -and $tempLeft -le 0) "own copy left: $cachedLeft, temp copies left: $tempLeft"
+    $runLeft = @(Get-ChildItem -LiteralPath (Join-Path $data 'Setup\Run') -File -ErrorAction SilentlyContinue).Count
+    $cachedLeft = Test-Path -LiteralPath $cached
+    Test-That '... its copies in the Run folder gone a moment after, and setup''s own copy gone' ($runLeft -eq 0 -and -not $cachedLeft) "Run folder copies left: $runLeft, own copy left: $cachedLeft"
 }
 
 # The shop's MMS Server, as it was.

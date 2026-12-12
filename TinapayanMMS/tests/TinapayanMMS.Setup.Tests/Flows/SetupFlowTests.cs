@@ -1,5 +1,6 @@
 using AwesomeAssertions;
-using TinapayanMMS.Setup.Core;
+using Tinapayan.Shared.Setup;
+using TinapayanMMS.Setup.Servers;
 
 namespace TinapayanMMS.Setup.Tests.Flows;
 
@@ -31,7 +32,7 @@ public class SetupFlowTests
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
         flow.Next(answers with { Confirmed = true }).Should().BeNull();
 
-        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
 
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB:CC");
@@ -46,7 +47,7 @@ public class SetupFlowTests
 
         flow.Next(Workstation with { Server = silent }).Should().Be(SetupQuestion.Server);
         flow.Next(Workstation with { Server = silent, InstallAnyway = true }).Should().Be(SetupQuestion.Confirm);
-        flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost(), InstallIdentity.Shop)
+        flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost(), TinapayanMMSApp.Shop)
             .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://shop-pc:5292" && choices.ServerFingerprint == null);
     }
 
@@ -55,7 +56,7 @@ public class SetupFlowTests
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false);
 
-        flow.Choose(Workstation with { Server = Office, TrustCertificate = false }, new FakeHost(), InstallIdentity.Shop)
+        flow.Choose(Workstation with { Server = Office, TrustCertificate = false }, new FakeHost(), TinapayanMMSApp.Shop)
             .ServerFingerprint.Should().BeNull();
     }
 
@@ -75,7 +76,7 @@ public class SetupFlowTests
         var flow = new SetupFlow(Machines.Bare, uninstall: false);
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.Confirm);
-        var choices = flow.Choose(ServersPc, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(ServersPc, new FakeHost(), TinapayanMMSApp.Shop);
 
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length);
@@ -89,7 +90,7 @@ public class SetupFlowTests
         PortProblem(Machines.Bare, ServersPc, new FakeHost { Taken = [5432] }).Should().Be(PostgresPortRules.PortTakenText);
         PortProblem(Machines.Bare, ServersPc, new FakeHost()).Should().BeNull();
         PortProblem(Machines.WithPostgres with { PostgresPort = 5433 }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
-            .Should().Contain("listens on port 5433, but MMS Server reaches it on 5432");
+            .Should().Contain("listens on port 5433, but the app reaches it on 5432");
         PortProblem(Machines.WithPostgres with { PostgresPort = null }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
             .Should().BeNull("a port that can't be told isn't held against it");
         PortProblem(Machines.Bare, new SetupAnswers { Role = PcRole.Workstation, Server = new("https://office-pc:5292", "OFFICE-PC", "1.0.40", "AA", null) }, new FakeHost { Taken = [5432] })
@@ -101,8 +102,8 @@ public class SetupFlowTests
     private static string? PortProblem(Machine machine, SetupAnswers answers, FakeHost host, bool uninstall = false)
     {
         var flow = new SetupFlow(machine, uninstall);
-        var plan = InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host, InstallIdentity.Shop), InstallIdentity.Shop);
-        return PostgresPortRules.ProblemFor(machine, plan);
+        var plan = InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host, TinapayanMMSApp.Shop), TinapayanMMSApp.Shop);
+        return ServerPortRules.ProblemFor(machine, plan);
     }
 
     [Test]
@@ -115,7 +116,7 @@ public class SetupFlowTests
         var answers = ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 
-        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
         choices.PasswordSource.Should().Be(PasswordSource.Ask);
         choices.PostgresPassword.Should().Be("typed");
     }
@@ -178,7 +179,7 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Change = SetupAction.AddServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
-        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.ServerAddress.Should().Be("https://localhost:5292");
     }
@@ -190,7 +191,7 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Change = SetupAction.ChangeAddress };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
-        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost(), InstallIdentity.Shop)
+        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost(), TinapayanMMSApp.Shop)
             .ServerAddress.Should().Be("https://shop-pc:5292");
     }
 
@@ -201,7 +202,7 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Change = SetupAction.RemoveServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
-        var choices = flow.Choose(answers with { Server = Office }, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(answers with { Server = Office }, new FakeHost(), TinapayanMMSApp.Shop);
         flow.RoleAfter(answers).Should().Be(PcRole.Workstation);
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB:CC");
@@ -212,7 +213,7 @@ public class SetupFlowTests
     {
         var installed = Machines.InstalledWorkstation with { ServerFingerprint = "11:22" };
 
-        new SetupFlow(installed, uninstall: false).Choose(new SetupAnswers(), new FakeHost(), InstallIdentity.Shop)
+        new SetupFlow(installed, uninstall: false).Choose(new SetupAnswers(), new FakeHost(), TinapayanMMSApp.Shop)
             .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://office-pc:5292" && choices.ServerFingerprint == "11:22");
     }
 
@@ -229,7 +230,7 @@ public class SetupFlowTests
     [Test]
     public void A_test_copy_of_the_server_reaches_itself_on_its_own_port()
     {
-        new SetupFlow(Machines.Bare, uninstall: false).Choose(ServersPc, new FakeHost(), InstallIdentity.ForTest("Test"))
+        new SetupFlow(Machines.Bare, uninstall: false).Choose(ServersPc, new FakeHost(), TinapayanMMSApp.ForTest("Test"))
             .ServerAddress.Should().Be("https://localhost:5296");
     }
 
@@ -251,7 +252,7 @@ public class SetupFlowTests
         flow.Unattended(new UnattendedRequest(false, false, "workstation", null, null, null), out _)
             .Should().Contain("A workstation needs MMS Server's address");
         flow.Unattended(new UnattendedRequest(false, false, "workstation", "office-pc", "AA:BB", null), out var answers).Should().BeNull();
-        var choices = flow.Choose(answers, new FakeHost(), InstallIdentity.Shop);
+        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB");
         flow.Unattended(new UnattendedRequest(false, false, "cashier", null, null, null), out _).Should().Contain("isn't a role");
@@ -336,5 +337,4 @@ internal sealed class FakeHost : ISetupHost
 
     public bool IsPortFree(int port) => !Taken.Contains(port);
 
-    public string? OwnRolePassword() => null;
 }

@@ -32,10 +32,9 @@ set up how EF Core and Npgsql are used with it; MMS uses it the same way, from t
 
 PostgreSQL 19 no longer has to be installed by hand on the server's PC. Setup (ADR 0029) installs it where it's missing,
 with EDB's installer run unattended: the server, pgAdmin and the command-line tools (Stack Builder left out), on 5432
-(below: on 5432 alone, since 2026-12-11). The postgres
-password is one setup makes, kept for the PC's administrators in `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf` and
-shown once at the end. PostgreSQL stays when TinapayanMMS is uninstalled, and the data with it. Where PostgreSQL 19 is
-there already, setup uses it as it is.
+(below: on 5432 alone, since 2026-12-11). The postgres password is one setup makes, kept for the PC's administrators in
+`%ProgramData%\Tinapayan\Postgres\pgpass.conf` (ADR 0034) and shown once at the end. PostgreSQL stays when TinapayanMMS
+is uninstalled, and the data with it. Where PostgreSQL 19 is there already, setup uses it as it is.
 
 ## Amended 2026-12-11: PostgreSQL on 5432 alone
 

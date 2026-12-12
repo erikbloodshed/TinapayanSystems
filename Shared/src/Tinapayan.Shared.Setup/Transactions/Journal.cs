@@ -38,7 +38,7 @@ public sealed record JournalRecord(
     IReadOnlyList<CommitAction>? Commit = null,
     string? Writer = null);
 
-/// <summary>The journal is from a setup newer than this one, or it's damaged: this setup can't roll it back.</summary>
+/// <summary>The journal is from a setup of another format than this one's, or it's damaged: this setup can't roll it back.</summary>
 public sealed class JournalUnreadableException(string message) : Exception(message);
 
 /// <summary>
@@ -49,7 +49,8 @@ public sealed class JournalUnreadableException(string message) : Exception(messa
 /// </summary>
 public sealed class Journal(string path)
 {
-    public const int Format = 1;
+    /// <summary>2 since the apps share it: format 1 was two, as RMS's and MMS's setups each kept a registry key their own way.</summary>
+    public const int Format = 2;
 
     private long seq;
 
@@ -119,10 +120,10 @@ public sealed class Journal(string path)
                 throw new JournalUnreadableException($"Setup's journal, {Path}, is damaged at line {i + 1}: {damaged.Message}");
             }
 
-            if (record is null || record.Format > Format)
+            if (record is null || record.Format != Format)
             {
                 throw new JournalUnreadableException(
-                    $"Setup's journal, {Path}, was written by a newer setup ({records.FirstOrDefault()?.Writer ?? "unknown"}): run that setup to finish it.");
+                    $"Setup's journal, {Path}, was written by another version of setup ({record?.Writer ?? records.FirstOrDefault()?.Writer ?? "unknown"}): run that setup to finish it.");
             }
 
             records.Add(record);

@@ -16,8 +16,8 @@ public sealed record InstallIdentity
         Test = test;
         Name = test is null ? app.Name : $"{app.Name}-{test}";
         DisplayName = test is null ? app.Name : $"{app.Name} ({test})";
-        ServiceName = app.Api is { } api ? api.ServiceName + test : "";
-        Port = (test is null ? app.Api?.Port : app.Api?.TestPort) ?? 0;
+        ServiceName = app.Service is { } service ? service.ServiceName + test : "";
+        Port = (test is null ? app.Service?.Port : app.Service?.TestPort) ?? 0;
         Database = test is null ? app.Database : $"{app.Role}_setup{test.ToLowerInvariant()}";
         ReaderRole = app.Api is null ? "" : test is null ? app.Api.ReaderRole : $"{app.Api.ReaderRole}_{test.ToLowerInvariant()}";
     }
@@ -55,10 +55,10 @@ public sealed record InstallIdentity
     /// <summary>The name in Apps &amp; features and on the shortcuts.</summary>
     public string DisplayName { get; }
 
-    /// <summary>The API's Windows service.</summary>
+    /// <summary>The app's Windows service: its API's, say.</summary>
     public string ServiceName { get; }
 
-    /// <summary>The API's port (HTTP, TCP).</summary>
+    /// <summary>Its service's port (TCP).</summary>
     public int Port { get; }
 
     /// <summary>The database a first install gives the app, unless another is chosen.</summary>
@@ -80,8 +80,8 @@ public sealed record InstallIdentity
 
     public string DataRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Name);
 
-    /// <summary>The API's settings (its key, the role it reads as) and that role's password.</summary>
-    public string ApiDataFolder => Path.Combine(DataRoot, App.Api?.Folder ?? "");
+    /// <summary>The service's settings (an API's key, the role it reads as) and its role's password.</summary>
+    public string ServiceDataFolder => Path.Combine(DataRoot, App.Service?.Folder ?? "");
 
     /// <summary>Setup's own: its journal, its rollback folder, its logs and its copy of itself.</summary>
     public string SetupFolder => Path.Combine(DataRoot, "Setup");
@@ -100,8 +100,8 @@ public sealed record InstallIdentity
     /// <summary>The value in the install's Apps &amp; features entry that says this setup made it.</summary>
     public string SetupMarker => $"{AppName}Setup";
 
-    /// <summary>The API's firewall rule, named as the MSI named it.</summary>
-    public string FirewallRule => $"{DisplayName} {ApiTitle}";
+    /// <summary>The service's firewall rule, named as the MSI named it.</summary>
+    public string FirewallRule => $"{DisplayName} {App.Service?.Title}";
 
     /// <summary>The task that rolls an unfinished install back as Windows starts, as SYSTEM.</summary>
     public string RecoveryTask => $"{Name} setup recovery";
@@ -115,6 +115,6 @@ public sealed record InstallIdentity
     /// <summary>The app's executable once installed.</summary>
     public string AppExe => Path.Combine(InstallFolder, App.Exe);
 
-    /// <summary>The API's executable once installed.</summary>
-    public string ApiExe => Path.Combine(InstallFolder, App.Api?.Folder ?? "", App.Api?.Exe ?? "");
+    /// <summary>The service's executable once installed.</summary>
+    public string ServiceExe => Path.Combine(InstallFolder, App.Service?.Folder ?? "", App.Service?.Exe ?? "");
 }

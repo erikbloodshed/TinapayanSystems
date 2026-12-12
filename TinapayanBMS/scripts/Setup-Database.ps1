@@ -85,10 +85,11 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
     [pscustomobject]@{ ExitCode = $exitCode; Output = $output }
 }
 
+# The SQL goes in through standard input, as a role's password is in it: any program here can read another's command line.
 function Invoke-AsPostgres([string]$Sql) {
     # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
-    $result = & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
-    if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE) running: $Sql" }
+    $result = $Sql | & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -f -
+    if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE)." }
     $result
 }
 

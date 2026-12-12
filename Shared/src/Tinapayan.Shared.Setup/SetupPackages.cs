@@ -1,7 +1,7 @@
 namespace Tinapayan.Shared.Setup;
 
 /// <summary>
-/// The prerequisites setup installs where a PC lacks them, by their ids in installer/prerequisites.json, in the order
+/// The prerequisites setup installs where a PC lacks them, by their ids in Shared/installer/prerequisites.json, in the order
 /// they're installed, with the names setup shows (the repository's docs/adr/0003).
 /// </summary>
 public static class SetupPackages

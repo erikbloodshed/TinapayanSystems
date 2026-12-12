@@ -83,7 +83,7 @@ public static class StepFactory
                 yield return new WriteFileStep(Path.Combine(identity.InstallFolder, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
                 if (plan.Choices.Api)
                 {
-                    yield return new WriteFileStep(Path.Combine(Path.GetDirectoryName(identity.ApiExe)!, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
+                    yield return new WriteFileStep(Path.Combine(Path.GetDirectoryName(identity.ServiceExe)!, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
                 }
 
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey, new Dictionary<string, RegistryValueData?>
@@ -171,7 +171,7 @@ public static class StepFactory
         identity.ServiceName,
         $"{identity.DisplayName} {identity.ApiTitle}",
         $"Serves {identity.AppName}'s {identity.App.Api!.Serves}, read-only, to the shop's other apps on port {identity.Port.ToString(CultureInfo.InvariantCulture)}.",
-        $"\"{identity.ApiExe}\"" + (identity.IsShop ? "" : $" --data-folder \"{identity.ApiDataFolder}\""),
+        $"\"{identity.ServiceExe}\"" + (identity.IsShop ? "" : $" --data-folder \"{identity.ServiceDataFolder}\""),
         $@"NT SERVICE\{identity.ServiceName}",
         StartsWithWindows: true);
 
@@ -191,14 +191,14 @@ public static class StepFactory
     private static Dictionary<string, string> MsiProperties(Machine machine) =>
         machine.DatabaseName is { Length: > 0 } database ? new() { ["DATABASENAME"] = database } : [];
 
-    private static string[] Shortcuts(InstallIdentity identity) =>
+    public static string[] Shortcuts(InstallIdentity identity) =>
     [
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), identity.DisplayName + ".lnk"),
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), identity.DisplayName + ".lnk"),
     ];
 
     /// <summary>The install's entry in Apps &amp; features: Modify and Uninstall run setup's copy of itself.</summary>
-    private static Dictionary<string, RegistryValueData?> UninstallEntry(InstallIdentity identity, string version, PayloadReader payload)
+    public static Dictionary<string, RegistryValueData?> UninstallEntry(InstallIdentity identity, string version, PayloadReader payload)
     {
         var cached = CacheSetupStep.CachedExe(identity, version);
         var instance = identity.IsShop ? "" : $" --test-instance {identity.Test}";

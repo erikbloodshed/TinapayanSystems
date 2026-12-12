@@ -73,7 +73,6 @@
     <Project Path="TinapayanSMS/tests/TinapayanSMS.Tests.Common/TinapayanSMS.Tests.Common.csproj" />
   </Folder>
   <Folder Name="/TinapayanMMS/installer/">
-    <Project Path="TinapayanMMS/installer/TinapayanMMS.Setup.Core/TinapayanMMS.Setup.Core.csproj" />
     <Project Path="TinapayanMMS/installer/TinapayanMMS.Setup/TinapayanMMS.Setup.csproj" />
   </Folder>
   <Folder Name="/TinapayanMMS/src/">

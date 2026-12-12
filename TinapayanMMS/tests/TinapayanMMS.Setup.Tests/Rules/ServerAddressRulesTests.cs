@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanMMS.Setup.Core;
+using TinapayanMMS.Setup.Servers;
 
 namespace TinapayanMMS.Setup.Tests.Rules;
 

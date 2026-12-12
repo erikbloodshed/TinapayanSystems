@@ -9,7 +9,7 @@ using Tinapayan.Shared.Setup.Windows;
 
 namespace Tinapayan.Shared.Setup;
 
-/// <summary>A prerequisite as installer/prerequisites.json lists it: where it's downloaded from, and how it's checked.</summary>
+/// <summary>A prerequisite as Shared/installer/prerequisites.json lists it: where it's downloaded from, and how it's checked.</summary>
 public sealed record Prerequisite(string Id, string Name, string? Version, string File, string Url, string? Sha512 = null, string? Sha256 = null, string? Signer = null);
 
 public sealed record PrerequisiteList(IReadOnlyList<Prerequisite> Prerequisites);

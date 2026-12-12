@@ -1,5 +1,7 @@
 using Spectre.Console;
-using TinapayanMMS.Setup.Core;
+using Tinapayan.Shared.Setup;
+using Tinapayan.Shared.Setup.Terminal;
+using TinapayanMMS.Setup.Servers;
 
 namespace TinapayanMMS.Setup;
 
@@ -134,7 +136,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             return answers with { PostgresPassword = typed };
         }
 
-        var result = await AnsiConsole.Status().StartAsync("Checking it with PostgreSQL…", _ => postgres.CheckAsync(flow.Machine, typed, ct));
+        var result = await AnsiConsole.Status().StartAsync("Checking it with PostgreSQL…", _ => postgres.CheckAsync(flow.Machine.PostgresFolder, typed, ct));
         if (!result.Right)
         {
             Terminal.Problem(result.Problem ?? "PostgreSQL refused it.");

@@ -1,8 +1,8 @@
 namespace Tinapayan.Shared.Setup;
 
 /// <summary>
-/// An app as its setup installs it (the repository's docs/adr/0003): its names, its exes, its role in PostgreSQL and the
-/// API it runs as a Windows service on one of the shop's PCs, if it has one. Each app's setup fills this in and hands it
+/// An app as its setup installs it (the repository's docs/adr/0003): its names, its exes, its role in PostgreSQL and what
+/// it runs as a Windows service on one of the shop's PCs, if anything. Each app's setup fills this in and hands it
 /// over; nothing else here knows which app it's installing.
 /// </summary>
 public sealed record AppDescription
@@ -37,26 +37,23 @@ public sealed record AppDescription
     /// </summary>
     public IReadOnlyList<string> EarlierPasswordPlaces { get; init; } = [];
 
-    /// <summary>Its API, or null when it has none.</summary>
-    public ApiDescription? Api { get; init; }
+    /// <summary>What it runs as a Windows service, its API say, or null when it runs none.</summary>
+    public ServiceDescription? Service { get; init; }
+
+    /// <summary>Its read-only API, or null when its service is something else, or it has none.</summary>
+    public ApiDescription? Api => Service as ApiDescription;
 }
 
-/// <summary>An app's read-only API for the shop's other apps, a Windows service on the PC that holds the database.</summary>
-public sealed record ApiDescription
+/// <summary>What an app runs as a Windows service on one of the shop's PCs.</summary>
+public record ServiceDescription
 {
-    /// <summary>What it's called: "Recipe API", said as "the Recipe API".</summary>
+    /// <summary>What it's called, after the app's name: "Recipe API", said as "the Recipe API".</summary>
     public required string Title { get; init; }
-
-    /// <summary>What it lets the shop's other apps read: "the recipes, prices and costs".</summary>
-    public required string Serves { get; init; }
-
-    /// <summary>The app whose settings take its key.</summary>
-    public required string ReadBy { get; init; }
 
     /// <summary>Its Windows service.</summary>
     public required string ServiceName { get; init; }
 
-    /// <summary>The port it listens on (HTTP, TCP), and a test copy's.</summary>
+    /// <summary>The port it listens on (TCP), and a test copy's.</summary>
     public required int Port { get; init; }
 
     public required int TestPort { get; init; }
@@ -66,6 +63,16 @@ public sealed record ApiDescription
 
     /// <summary>Its exe, in its folder.</summary>
     public required string Exe { get; init; }
+}
+
+/// <summary>An app's read-only API for the shop's other apps, a Windows service on the PC that holds the database.</summary>
+public sealed record ApiDescription : ServiceDescription
+{
+    /// <summary>What it lets the shop's other apps read: "the recipes, prices and costs".</summary>
+    public required string Serves { get; init; }
+
+    /// <summary>The app whose settings take its key.</summary>
+    public required string ReadBy { get; init; }
 
     /// <summary>Its settings file, in its data folder.</summary>
     public required string SettingsFile { get; init; }

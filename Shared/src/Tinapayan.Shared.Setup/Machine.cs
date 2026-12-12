@@ -4,7 +4,7 @@ namespace Tinapayan.Shared.Setup;
 /// What setup found on this PC before asking anything (the repository's docs/adr/0003): what's installed of the app and its
 /// prerequisites, what an earlier setup or the MSI left in the registry, and what the Windows user installing has.
 /// </summary>
-public sealed record Machine
+public record Machine
 {
     /// <summary>This setup's version, 1.0.&lt;commits&gt;.</summary>
     public string SetupVersion { get; init; } = "1.0.0";
@@ -21,7 +21,7 @@ public sealed record Machine
     /// </summary>
     public string? MsiProductCode { get; init; }
 
-    /// <summary>The app's API's Windows service is on this PC, whatever installed it.</summary>
+    /// <summary>The app's API's (or other service's) Windows service is on this PC, whatever installed it.</summary>
     public bool HasApi { get; init; }
 
     /// <summary>

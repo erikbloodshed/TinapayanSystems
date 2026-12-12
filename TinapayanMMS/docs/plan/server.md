@@ -96,8 +96,9 @@ database aside, brings it up to date (`--update-database`), starts the service, 
 version before the install is kept.
 
 - **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in
-  `%ProgramData%\TinapayanMMS\Postgres\pgpass.conf`, for Administrators and SYSTEM alone (`PostgresPasswordKept` in
-  HKLM); where setup installs PostgreSQL, it makes the password and keeps it there before PostgreSQL is installed. The
+  `%ProgramData%\Tinapayan\Postgres\pgpass.conf`, the shop's apps' one place for it, for Administrators and SYSTEM alone
+  (`PostgresPasswordKept` in `HKLM\Software\Tinapayan`; `TinapayanMMS\Postgres`, where it was kept before, is still
+  read); where setup installs PostgreSQL, it makes the password and keeps it there before PostgreSQL is installed. The
   scripts read that file when they're given none. The service never reads it.
 - **The `tinapayanmms` role's password** is made with the role. Where the role is there already, it's taken from the
   installing user's own `pgpass.conf` (a developer's PC), or else, run by the installer, the role gets a new one

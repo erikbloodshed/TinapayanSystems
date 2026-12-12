@@ -58,25 +58,28 @@ answers them: `driver.ps1 file <path> <selector>` clicks what opens the dialog a
 (`answer-dialog.ps1`: the dialog found by its window handle, its File name box set and its Save/Open button pressed by
 window messages, as UI Automation doesn't reach them across the broker's process).
 
-**The setup** (ADR 0031): `pwsh -File scripts/Build-Installer.ps1` publishes the app, MMS Server (Release, the setup's
-version) and setup itself (`installer/TinapayanMMS.Setup`, NativeAOT, about 9 MB), gathers the administrator's scripts
-and `installer/prerequisites.json`, and has setup append them to a copy of itself (`--pack`, run as the invoker, as setup
-otherwise asks for an administrator), into `artifacts/installer/TinapayanMMS-Setup-1.0.<commits>.exe`; `-Offline`
-downloads the prerequisites once, each checked, and carries them too. `-UpdatePrerequisites [-PostgresVersion 19.x-y]`
-rewrites `installer/prerequisites.json` from .NET's release metadata and EDB's `.sha256`, to review and commit.
+**The setup** (ADR 0031, 0034): `pwsh -File scripts/Build-Installer.ps1` (the repository's `../scripts/Build-Setup.ps1`,
+for this app) publishes the app, MMS Server (Release, the setup's version) and setup itself
+(`installer/TinapayanMMS.Setup`, NativeAOT, about 9 MB), gathers the administrator's scripts and the prerequisites' list
+(`../Shared/installer/prerequisites.json`), and has setup append them to a copy of itself (`--pack`, run as the invoker,
+as setup otherwise asks for an administrator), into `artifacts/installer/TinapayanMMS-Setup-1.0.<commits>.exe`;
+`-Offline` downloads the prerequisites once, each checked, and carries them too. `-UpdatePrerequisites [-PostgresVersion
+19.x-y]` rewrites that list, every app's setup's, from .NET's release metadata and EDB's `.sha256`, to review and
+commit.
 
-Setup is a terminal program over `installer/TinapayanMMS.Setup.Core` (.NET 11, NativeAOT-ready, no console UI): its
-rules (`SetupFlow`, what it asks and what's chosen in the end; `SetupPlanRules`, what a role lacks and when the postgres
-password is asked, made or kept; `InstallPlanRules`, the steps of each install in their order; `StepFactory`, the steps
-that do them, under an `InstallIdentity`'s names); `Transactions/`, the transaction they run in (`TransactionRunner`
-writes each step's way back, `UndoAction`s that put themselves back, to a write-ahead journal before the step changes
-anything; a failure or a cancel puts back every step begun, last first; a setup that finds the journal finishes it,
+Setup is MMS's own questions, plan and server (`installer/TinapayanMMS.Setup`) over the shop's one setup
+(`../Shared/src/Tinapayan.Shared.Setup` and `.Terminal`, the repository's ADR 0003). Its rules (`SetupFlow`, what it
+asks and what's chosen in the end; `SetupPlanRules`, what a role lacks and when the postgres password is asked, made or
+kept; `InstallPlanRules`, the steps of each install in their order; `StepFactory`, the steps that do them, under an
+`InstallIdentity`'s names); the shared setup's `Transactions/`, the transaction they run in (`TransactionRunner` writes
+each step's way back, `UndoAction`s that put themselves back, to a write-ahead journal before the step changes anything;
+a failure or a cancel puts back every step begun, last first; a setup that finds the journal finishes it,
 `RecoverAsync`); `Windows/`, the steps that change the PC (the registry, MMS Server's service through advapi32, its
 firewall rules through netsh, the MSI an older installer left, removed through msiexec and put back from Windows' copy,
 the database copied aside before an update with `CREATE DATABASE … TEMPLATE` and put back by renames, MMS Server set up
 in PostgreSQL through `Setup-Database.ps1`, folders kept for Administrators and SYSTEM, shortcuts through the shell's
-ShellLink), behind `WindowsPorts`; and `Payloads/`, what setup carries (a zip on its own exe, every file's SHA-256 in its
-manifest). The exe (`SetupRun`) reads the PC (`MachineReader`), asks (`Questions`, Spectre.Console) or takes IT's
+ShellLink), behind `WindowsPorts`; and `Payloads/`, what setup carries (a zip on its own exe, every file's SHA-256 in
+its manifest). The exe (`SetupRun`) reads the PC (`MachineReader`), asks (`Questions`, Spectre.Console) or takes IT's
 switches, installs the prerequisites for good, then runs the transaction with a recovery task registered (`schtasks`,
 `--recover` as Windows starts) and the window's closing starting a recovery at once (`Lifeline`). Its log is in
 `%ProgramData%\TinapayanMMS\Setup\Logs`. `Setup.Tests` fails and cuts installs at every point, on real folders, files,
@@ -102,7 +105,7 @@ for its process to end, not only for Windows to say it's stopped: until then its
 Address=`, `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` and under the environment; MMS Server in its
 `Server` folder as the service `TinapayanMMSServer` (its own virtual account, restart on failure, the firewall rules on
 5292: TCP, and UDP for setup's question, ADR 0030); `HKLM\Software\TinapayanMMS` (`ServerAddress`, `ServerFingerprint`,
-`ServerConfigured`, `ServerCertificateFingerprint`, `PostgresPasswordKept`); its entry in Apps & features, whose Modify
+`ServerConfigured`, `ServerCertificateFingerprint`) and `HKLM\Software\Tinapayan` (`PostgresPasswordKept`); its entry in Apps & features, whose Modify
 and Uninstall run setup's copy of itself in `%ProgramData%\TinapayanMMS\Setup\<version>`. `Setup-Server.ps1` still sets
 a server up by hand. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs a per-user copy from source
 and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores the newest Before update
@@ -122,8 +125,7 @@ older setup (`-Msi`: an older MSI, for a version from before setup).
 | `src/TinapayanMMS.Presentation` | The screens' states (`ObservableState`, `ScreenCommand`), with no UI framework |
 | `src/TinapayanMMS.Components` | The screens (Razor, Syncfusion), the layout, the Vim keys, `ServiceRegistration` |
 | `src/TinapayanMMS.Maui` | The window that hosts the screens |
-| `installer/TinapayanMMS.Setup.Core` | Setup's rules, what it asks and plans, the server's search and check, its transaction |
-| `installer/TinapayanMMS.Setup` | `TinapayanMMS-Setup.exe`: the terminal program (NativeAOT, Spectre.Console) |
+| `installer/TinapayanMMS.Setup` | `TinapayanMMS-Setup.exe` (NativeAOT): what it asks and plans, MMS Server's search, check and set-up, over the shared setup |
 
 The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
 and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"

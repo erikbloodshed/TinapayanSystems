@@ -3,7 +3,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Server.Discovery;
-using TinapayanMMS.Setup.Core;
+using TinapayanMMS.Setup.Servers;
 
 namespace TinapayanMMS.Server.Tests.Discovery;
 

@@ -10,8 +10,8 @@
       1. Runs Setup-Database.ps1 for the role tinapayanmms, its password going in the service's own password file,
          %ProgramData%\TinapayanMMS\Server\pgpass.conf, and writes the server's settings beside it (server.json): the
          database's connection, which names that file, and PostgreSQL's port when it isn't 5432. A postgres password given
-         is kept for the next time, as setup keeps the one it makes (%ProgramData%\TinapayanMMS\Postgres\pgpass.conf,
-         for administrators alone, docs/adr/0029), so it's never asked again on this PC.
+         is kept for the next time, as setup keeps the one it makes (%ProgramData%\Tinapayan\Postgres\pgpass.conf,
+         for administrators alone, the repository's docs/adr/0003), so it's never asked again on this PC.
       2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder, and the
          backups folder, %ProgramData%\TinapayanMMS\Backups: each backup is the whole database (docs/adr/0031).
       3. Makes the server's certificate there (docs/adr/0003), and prints its fingerprint: each PC compares it with the
@@ -104,15 +104,26 @@ if (-not (Test-Path -LiteralPath $installKey)) { New-Item -Path $installKey | Ou
 New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType DWord -Value 1 -Force | Out-Null
 
 # The postgres password given, kept for the next setup, as setup keeps the one it makes: for administrators and SYSTEM
-# alone, its line for any port (this PC has one PostgreSQL 19), so nothing on this PC asks for it again (docs/adr/0029).
+# alone, its line for any port (this PC has one PostgreSQL 19), so no setup of the shop's apps asks for it again. A folder there someone else made is
+# taken away first, as anyone may make one in ProgramData.
 if ($PostgresPassword) {
-    $keptFolder = Join-Path $env:ProgramData 'TinapayanMMS\Postgres'
-    New-Item -ItemType Directory -Force -Path $keptFolder | Out-Null
-    & icacls $keptFolder /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
-    if ($LASTEXITCODE) { throw "Couldn't set who may read $keptFolder ($LASTEXITCODE)." }
+    $shops = Join-Path $env:ProgramData 'Tinapayan'
+    $keptFolder = Join-Path $shops 'Postgres'
+    foreach ($keeper in @{ Path = $shops; Users = @('*S-1-5-32-545:RX') }, @{ Path = $keptFolder; Users = @() }) {
+        if (Test-Path -LiteralPath $keeper.Path) {
+            $owner = (Get-Acl -LiteralPath $keeper.Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+            if ($owner -notin 'S-1-5-18', 'S-1-5-32-544') { Remove-Item -LiteralPath $keeper.Path -Recurse -Force }
+        }
+        New-Item -ItemType Directory -Force -Path $keeper.Path | Out-Null
+        & icacls $keeper.Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' @($keeper.Users) | Out-Null
+        if (-not $LASTEXITCODE) { & icacls $keeper.Path /setowner '*S-1-5-32-544' | Out-Null }
+        if ($LASTEXITCODE) { throw "Couldn't set who may read $($keeper.Path) ($LASTEXITCODE)." }
+    }
     $escaped = $PostgresPassword.Replace('\', '\\').Replace(':', '\:')
     [IO.File]::WriteAllText((Join-Path $keptFolder 'pgpass.conf'), "localhost:*:*:postgres:$escaped`r`n", [Text.UTF8Encoding]::new($false))
-    New-ItemProperty -LiteralPath $installKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
+    $shopsKey = 'HKLM:\Software\Tinapayan'
+    if (-not (Test-Path -LiteralPath $shopsKey)) { New-Item -Path $shopsKey | Out-Null }
+    New-ItemProperty -LiteralPath $shopsKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
     Write-Host "Kept the postgres password in $keptFolder, for this PC's administrators."
 }
 

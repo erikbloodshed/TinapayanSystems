@@ -39,8 +39,9 @@
     Without it, it's read from -PostgresPassFile, or else this user's pgpass.conf, or psql asks.
 
 .PARAMETER PostgresPassFile
-    A password file with the postgres superuser's password. Defaults to the one setup keeps on this PC,
-    %ProgramData%\TinapayanMMS\Postgres\pgpass.conf (docs/adr/0029), when it's there and this user can read it.
+    A password file with the postgres superuser's password. Defaults to the one a setup of the shop's apps keeps on this
+    PC, %ProgramData%\Tinapayan\Postgres\pgpass.conf (the repository's docs/adr/0003), or where an earlier one kept it
+    (TinapayanMMS's, TinapayanRMS's), when it's there and this user can read it.
 
 .PARAMETER RolePassword
     The role's password, when the role is there already and -PgPassFile hasn't got it: for a run nobody watches.
@@ -66,7 +67,10 @@ param(
     [string]$PgPassFile = (Join-Path $env:APPDATA 'postgresql\pgpass.conf'),
     [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
     [string]$PostgresPassword,
-    [string]$PostgresPassFile = (Join-Path $env:ProgramData 'TinapayanMMS\Postgres\pgpass.conf'),
+    [string]$PostgresPassFile = $(foreach ($place in 'Tinapayan', 'TinapayanMMS', 'TinapayanRMS') {
+            $kept = Join-Path $env:ProgramData "$place\Postgres\pgpass.conf"
+            if (Test-Path -LiteralPath $kept -ErrorAction SilentlyContinue) { $kept; break }
+        }),
     [string]$RolePassword,
     [switch]$ResetUnknownRolePassword,
     [switch]$NonInteractive
@@ -90,13 +94,13 @@ $keptPostgres = $PostgresPassFile -and (Test-Path -LiteralPath $PostgresPassFile
 
 # A command line tool run with what it writes kept: Windows PowerShell turns a native tool's error output into errors.
 # As the app's role, the tools read -PgPassFile (PGPASSFILE); as postgres, the user's own password file, or psql asks.
-function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
+function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole, [string]$Typed) {
     $previous = $ErrorActionPreference
     $previousFile = $env:PGPASSFILE
     $ErrorActionPreference = 'Continue'
     try {
         if ($AsRole) { $env:PGPASSFILE = $PgPassFile }
-        $output = @(& $File @Arguments 2>&1 | ForEach-Object { "$_" })
+        $output = if ($Typed) { @($Typed | & $File @Arguments 2>&1 | ForEach-Object { "$_" }) } else { @(& $File @Arguments 2>&1 | ForEach-Object { "$_" }) }
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -106,11 +110,12 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
     [pscustomobject]@{ ExitCode = $exitCode; Output = $output }
 }
 
+# The SQL goes in through standard input, as a role's password is in it: any program here can read another's command line.
 function Invoke-AsPostgres([string]$Sql) {
     if (-not $PostgresPassword -and -not $keptPostgres -and -not $NonInteractive) {
         # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
-        $result = & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -c $Sql
-        if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE) running: $Sql" }
+        $result = $Sql | & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -f -
+        if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE)." }
         return $result
     }
 
@@ -120,7 +125,7 @@ function Invoke-AsPostgres([string]$Sql) {
     try {
         if ($PostgresPassword) { $env:PGPASSWORD = $PostgresPassword }
         elseif ($keptPostgres) { $env:PGPASSFILE = $PostgresPassFile }
-        $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', 'postgres', '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql)
+        $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', 'postgres', '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-f', '-') -Typed $Sql
     }
     finally {
         $env:PGPASSWORD = $previous

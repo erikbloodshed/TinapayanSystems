@@ -1,6 +1,5 @@
 <Solution>
   <Folder Name="/installer/">
-    <Project Path="installer/TinapayanMMS.Setup.Core/TinapayanMMS.Setup.Core.csproj" />
     <Project Path="installer/TinapayanMMS.Setup/TinapayanMMS.Setup.csproj" />
   </Folder>
   <Folder Name="/shared/">

@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Setup's rules, what it asks and plans, and its transaction (installer/TinapayanMMS.Setup.Core, docs/adr/0031): the
-       transaction on real folders, files and registry, with only what needs an administrator and changes the PC faked
-       (ADR 0014). Finding and checking MMS Server is tested against the server itself, in Server.Tests
-       (SetupFindsTheServerTests). -->
+  <!-- What's TinapayanMMS's of its setup (docs/adr/0031, 0032): what it asks, plans and is made of, and MMS Server's
+       address, question and settings. The transaction, the payload and the Windows and PostgreSQL steps are the shared
+       setup's, tested in Shared.Setup.Tests and, on a database, in TinapayanRMS's Setup.Tests. Finding and checking MMS
+       Server is tested against the server itself, in Server.Tests (SetupFindsTheServerTests). -->
   <ItemGroup>
     <PackageReference Include="CsCheck" />
-    <ProjectReference Include="..\..\installer\TinapayanMMS.Setup.Core\TinapayanMMS.Setup.Core.csproj" />
+    <ProjectReference Include="..\..\installer\TinapayanMMS.Setup\TinapayanMMS.Setup.csproj" />
   </ItemGroup>
 </Project>

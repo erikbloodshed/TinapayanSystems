@@ -65,9 +65,7 @@ src/
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
 installer/
-  TinapayanMMS.Setup.Core       — setup's rules and transaction (.NET 11, NativeAOT-ready): SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Transactions/ (the journal, undo and recovery), Windows/ (the steps that change the PC), Payloads/, the server's search and check
-  TinapayanMMS.Setup            — TinapayanMMS-Setup.exe: the terminal program (NativeAOT, Spectre.Console): SetupRun, Questions, Lifeline
-  prerequisites.json            — what setup installs where a PC lacks it
+  TinapayanMMS.Setup            — TinapayanMMS-Setup.exe (NativeAOT), over the shop's one setup (../Shared/src/Tinapayan.Shared.Setup and .Terminal, ADR 0034): TinapayanMMSApp, SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Questions, SetupRun, Servers/ (MMS Server found, checked and set up)
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
   Components.Tests (Architecture/) · PageScripts.Tests · Setup.Tests · Tests.Common (fixtures)

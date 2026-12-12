@@ -13,7 +13,7 @@
          app itself never references (docs/adr/0010). -->
     <ProjectReference Include="..\..\src\TinapayanMMS.Infrastructure\TinapayanMMS.Infrastructure.csproj" />
     <!-- And the setup's state and rules, which use no window (docs/adr/0029). -->
-    <ProjectReference Include="..\..\installer\TinapayanMMS.Setup.Core\TinapayanMMS.Setup.Core.csproj" />
+    <ProjectReference Include="..\..\installer\TinapayanMMS.Setup\TinapayanMMS.Setup.csproj" />
   </ItemGroup>
 
   <!-- The architecture tests that read IL (DecimalNumbersTests) read the app and MMS Server too, from the assemblies

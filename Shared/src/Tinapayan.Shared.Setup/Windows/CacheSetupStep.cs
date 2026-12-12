@@ -115,11 +115,16 @@ public sealed class RemoveCachedSetupStep(string folder, string title) : ITransa
 
 /// <summary>
 /// Setup's copy of itself taken away once an uninstall is kept. What a setup still runs from (the copy Apps &amp; features
-/// started, waiting for the uninstall it handed to a copy elsewhere) can't go while it runs: Windows takes it away as
-/// it next starts (MoveFileEx, MOVEFILE_DELAY_UNTIL_REBOOT), the folder after it.
+/// started, waiting for the uninstall it handed to a copy elsewhere) can't be deleted while it runs, but it can be moved:
+/// it goes to a folder for what's leaving, under a name of its own, from which Windows takes it away as it next starts
+/// (MoveFileEx, MOVEFILE_DELAY_UNTIL_REBOOT). Its place is free at once, so the same version installed again before then
+/// keeps its copy.
 /// </summary>
 public sealed partial record RemoveCachedSetupCommit(string Folder) : CommitAction
 {
+    /// <summary>Where what's still running waits for Windows to take it away, beside the versions' folders.</summary>
+    public const string LeavingFolder = "Leaving";
+
     private const uint DelayUntilReboot = 0x4;
 
     public override string Describe() => $"Took away {Folder}, setup's copy of itself";
@@ -131,42 +136,34 @@ public sealed partial record RemoveCachedSetupCommit(string Folder) : CommitActi
             return Task.CompletedTask;
         }
 
-        var held = false;
+        var leaving = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Folder))!, LeavingFolder);
+        List<string> moved = [];
         foreach (var file in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories).ToList())
         {
+            File.SetAttributes(file, FileAttributes.Normal);
             try
             {
-                File.SetAttributes(file, FileAttributes.Normal);
                 File.Delete(file);
             }
             catch (Exception inUse) when (inUse is IOException or UnauthorizedAccessException)
             {
-                held = true;
-                LaterOrThrow(file);
+                Directory.CreateDirectory(leaving);
+                var aside = Path.Combine(leaving, $"{Guid.NewGuid():N}{Path.GetExtension(file)}");
+                File.Move(file, aside);
+                moved.Add(aside);
             }
         }
 
-        if (!held)
+        Directory.Delete(Folder, recursive: true);
+        foreach (var path in moved.Count == 0 ? [] : moved.Append(leaving))
         {
-            Directory.Delete(Folder, recursive: true);
-            return Task.CompletedTask;
-        }
-
-        // Deepest first, so each folder is empty by the time Windows comes to it.
-        foreach (var folder in Directory.EnumerateDirectories(Folder, "*", SearchOption.AllDirectories).OrderByDescending(path => path.Length).Append(Folder))
-        {
-            LaterOrThrow(folder);
+            if (!MoveFileExW(path, null, DelayUntilReboot))
+            {
+                throw new IOException($"Couldn't have Windows take away {path} as it next starts (error {Marshal.GetLastPInvokeError()}).");
+            }
         }
 
         return Task.CompletedTask;
-    }
-
-    private static void LaterOrThrow(string path)
-    {
-        if (!MoveFileExW(path, null, DelayUntilReboot))
-        {
-            throw new IOException($"Couldn't have Windows take away {path} as it next starts (error {Marshal.GetLastPInvokeError()}).");
-        }
     }
 
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

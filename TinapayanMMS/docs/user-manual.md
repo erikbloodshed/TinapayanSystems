@@ -449,8 +449,8 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   it will do, then installs PostgreSQL 19 with a postgres password it makes, the app and MMS Server, which starts as a
   Windows service with the PC. At the end it shows the address the other PCs use and the certificate's fingerprint (the
   app shows it in **Settings → Server** too), and offers to show the postgres password, for pgAdmin. That password is
-  kept on the PC for its administrators alone (`%ProgramData%\TinapayanMMS\Postgres\pgpass.conf`), so no setup on it
-  asks for it again. Where PostgreSQL 19 was installed before, by someone else, setup asks for its postgres password
+  kept on the PC for its administrators alone (`%ProgramData%\Tinapayan\Postgres\pgpass.conf`), so no setup of the shop's
+  apps asks for it again. Where PostgreSQL 19 was installed before, by someone else, setup asks for its postgres password
   once, and checks it there and then. PostgreSQL is on port 5432, its own, as TinapayanRMS has it: where the PostgreSQL
   19 there listens on another port, or something else already has 5432, setup says so and changes nothing. If Windows
   takes the PC's network for a Public one, setup says so: set it to Private in **Settings → Network & internet**, or the

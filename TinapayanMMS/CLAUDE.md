@@ -85,9 +85,9 @@ pwsh -File scripts/Test-Setup.ps1                                               
   - `Server`: endpoints, sessions, `ChangesHub`. `Client`: each use case over HTTPS. Neither is referenced by the other.
   - `Presentation`: the screens' states, no MAUI, Blazor or Syncfusion. `Components`: the screens, the app's composition
     root, never referencing Infrastructure. `Maui`: the window.
-  - `installer/`: `Setup.Core` (.NET 11, NativeAOT-ready, no console UI), setup's rules, what it asks and plans, its
-    transaction with rollback and the steps that change the PC; `Setup`, `TinapayanMMS-Setup.exe`, the terminal program
-    over it (NativeAOT, Spectre.Console) (ADR 0031). Building it needs Visual Studio's C++ tools.
+  - `installer/TinapayanMMS.Setup`: `TinapayanMMS-Setup.exe` (NativeAOT), what setup asks and plans here and MMS Server's
+    search, check and set-up, over the setup the shop's apps share (`../Shared/src/Tinapayan.Shared.Setup`, its
+    transaction with rollback and the steps that change the PC, and `.Terminal`) (ADR 0031, 0034). Building it needs Visual Studio's C++ tools.
 - **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, lot, location and sublocation,
   in the standard unit, never below 0; a posted form never changes (ADR 0024).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make

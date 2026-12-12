@@ -312,7 +312,7 @@ public class TransactionTests
         var journal = new Journal(world.JournalFile);
         journal.Append(JournalEvent.Started, writer: Writer);
         journal.Append(JournalEvent.StepBegun, 0, "Unpacking", [new DeleteFolderUndo(@"C:\x")], []);
-        File.AppendAllText(world.JournalFile, "{\"format\":1,\"seq\":3,\"ev", Encoding.UTF8);
+        File.AppendAllText(world.JournalFile, "{\"format\":2,\"seq\":3,\"ev", Encoding.UTF8);
 
         var records = new Journal(world.JournalFile).Read();
 
@@ -327,7 +327,7 @@ public class TransactionTests
         var journal = new Journal(world.JournalFile);
         journal.Append(JournalEvent.Started, writer: Writer);
         journal.Append(JournalEvent.StepBegun, 0, "Unpacking", [new DeleteFolderUndo(@"C:\x")], []);
-        File.AppendAllText(world.JournalFile, "{\"format\":1,\"seq\":3,\"ev", Encoding.UTF8);
+        File.AppendAllText(world.JournalFile, "{\"format\":2,\"seq\":3,\"ev", Encoding.UTF8);
 
         // The recovery reads it, then writes as it puts the step back; the next setup reads it all again.
         var recovering = new Journal(world.JournalFile);
@@ -340,16 +340,25 @@ public class TransactionTests
     }
 
     [Test]
-    public void A_journal_from_a_newer_setup_or_damaged_in_the_middle_is_refused_in_words()
+    [Arguments(99)]
+    [Arguments(1)] // The apps' own setups' before they shared one, whose registry keys are written another way.
+    public void A_journal_of_another_format_is_refused_naming_the_setup_that_wrote_it(int format)
     {
         using var world = new InstallWorld();
         Directory.CreateDirectory(world.SetupFolder);
-        File.WriteAllText(world.JournalFile, "{\"format\":99,\"seq\":1,\"at\":\"2026-12-10T00:00:00+08:00\",\"event\":\"Started\",\"writer\":\"TinapayanCafe-Setup 9.9.9\"}\n");
+        File.WriteAllText(world.JournalFile, $"{{\"format\":{format},\"seq\":1,\"at\":\"2026-12-10T00:00:00+08:00\",\"event\":\"Started\",\"writer\":\"TinapayanCafe-Setup 9.9.9\"}}\n");
 
-        var newer = () => new Journal(world.JournalFile).Read();
-        newer.Should().Throw<JournalUnreadableException>().WithMessage("*newer setup*");
+        var another = () => new Journal(world.JournalFile).Read();
 
-        File.WriteAllText(world.JournalFile, "not json\n{\"format\":1,\"seq\":2,\"at\":\"2026-12-10T00:00:00+08:00\",\"event\":\"StepDone\",\"step\":0}\n");
+        another.Should().Throw<JournalUnreadableException>().WithMessage("*another version of setup (TinapayanCafe-Setup 9.9.9)*");
+    }
+
+    [Test]
+    public void A_journal_damaged_in_the_middle_is_refused_in_words()
+    {
+        using var world = new InstallWorld();
+        Directory.CreateDirectory(world.SetupFolder);
+        File.WriteAllText(world.JournalFile, "not json\n{\"format\":2,\"seq\":2,\"at\":\"2026-12-10T00:00:00+08:00\",\"event\":\"StepDone\",\"step\":0}\n");
         var damaged = () => new Journal(world.JournalFile).Read();
         damaged.Should().Throw<JournalUnreadableException>().WithMessage("*damaged at line 1*");
     }

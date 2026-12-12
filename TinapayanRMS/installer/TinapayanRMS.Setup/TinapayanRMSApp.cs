@@ -19,7 +19,7 @@ public static class TinapayanRMSApp
         Keeps = "recipes and prices",
         MsiUpgradeCode = "{4E4A8926-1F88-40FF-A780-B8EC774B5CE3}",
         EarlierPasswordPlaces = ["TinapayanRMS", "TinapayanMMS"],
-        Api = new ApiDescription
+        Service = new ApiDescription
         {
             Title = "Recipe API",
             Serves = "recipes, ingredients, prices and costs",

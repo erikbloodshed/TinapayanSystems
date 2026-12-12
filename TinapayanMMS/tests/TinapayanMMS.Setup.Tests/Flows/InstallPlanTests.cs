@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanMMS.Setup.Core;
+using Tinapayan.Shared.Setup;
 
 namespace TinapayanMMS.Setup.Tests.Flows;
 
@@ -13,7 +13,7 @@ public class InstallPlanTests
     private static InstallPlan Plan(Machine machine, SetupAnswers answers, bool uninstall = false)
     {
         var flow = new SetupFlow(machine, uninstall);
-        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost(), InstallIdentity.Shop), InstallIdentity.Shop);
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop), TinapayanMMSApp.Shop);
     }
 
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);

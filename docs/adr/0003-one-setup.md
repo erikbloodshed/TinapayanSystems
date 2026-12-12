@@ -16,8 +16,13 @@ folder of its own, so the second app installed on a PC asked for a password the 
   `Tinapayan.Shared.Setup.Terminal` is what it asks and says, and the run from start to end** (`SetupProgram`). Both are
   TinapayanRMS's, the newer.
 - **An app's setup is a small exe that hands them an `AppDescription`**: its names, its exe, its role in PostgreSQL, the
-  upgrade code of the MSI it had, and its API run as a Windows service, if it has one. An app with none is asked nothing
+  upgrade code of the MSI it had, and what it runs as a Windows service, its API say, if anything. An app with none is asked nothing
   about one. Each exe stays its own (`<app>-Setup.exe`), built and versioned with its app.
+- **An app whose PCs aren't all one shape keeps its own questions and plan**: TinapayanMMS has a server's PC and
+  workstations, so its exe derives its run and its command line from the shared ones (`SetupWork`, `SetupCommandLine`) and
+  plans over the same transaction and steps (its ADR 0034).
+- **The setups are built by one script** (`scripts/Build-Setup.ps1`, which each app's `Build-Installer.ps1` calls) and
+  install the same prerequisites (`Shared/installer/prerequisites.json`).
 - **The postgres password is kept once on a PC**, in `%ProgramData%\Tinapayan\Postgres`, for its administrators alone. A
   setup reads the places the earlier setups kept it in (`AppDescription.EarlierPasswordPlaces`) where that one has none,
   and leaves them as they are, as an older setup may still look there. A kept one PostgreSQL refuses is asked for again.

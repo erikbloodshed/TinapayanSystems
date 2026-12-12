@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AwesomeAssertions;
 using Tinapayan.Shared.Setup.Transactions;
 using Tinapayan.Shared.Setup.Windows;
@@ -69,6 +70,35 @@ public class CachedSetupTests : IDisposable
         Directory.Exists(Path.Combine(root, "Setup")).Should().BeTrue("setup's logs stay");
     }
 
+    [Test]
+    public async Task A_copy_still_running_leaves_its_place_free_for_the_same_version_installed_again()
+    {
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), Cached);
+        using var running = Process.Start(new ProcessStartInfo(Cached, "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        try
+        {
+            var folder = Path.GetDirectoryName(Cached)!;
+            var commit = async () => await new RemoveCachedSetupCommit(folder).CommitAsync(Context(), Cancellation);
+            if (Environment.IsPrivilegedProcess)
+            {
+                await commit();
+            }
+            else
+            {
+                // Only an administrator may have Windows delete a file as it starts: setup is one, a test run needn't be.
+                await commit.Should().ThrowAsync<IOException>().WithMessage("*as it next starts (error 5)*");
+            }
+
+            Directory.Exists(folder).Should().BeFalse("what Windows deletes as it starts is never the next install's copy");
+            Directory.GetFiles(Path.Combine(root, "Setup", RemoveCachedSetupCommit.LeavingFolder)).Should().ContainSingle();
+        }
+        finally
+        {
+            running.Kill();
+            await running.WaitForExitAsync(Cancellation);
+        }
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);
@@ -76,7 +106,7 @@ public class CachedSetupTests : IDisposable
         {
             Directory.Delete(root, recursive: true);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // A test's leftovers in the temp folder do no harm.
         }

@@ -295,7 +295,7 @@ else {
 
     # 5. The uninstall, as Apps & features runs it: failing, and cut short, each put back; then done, the data left. Each
     # run's copy in setup's Run folder takes itself away a moment after; setup's own copy, which Apps & features ran and
-    # which waits for it, goes as Windows next starts.
+    # which waits for it, is moved out of its place, and goes as Windows next starts.
     $uninstall = { param([string[]]$Extra) Invoke-Uninstall $Extra }
     Test-Failing 'an uninstall' $uninstall @('remove aside') $installed $version
     Test-PowerCut 'an uninstall' $uninstall @('remove aside') $installed $version
@@ -305,9 +305,8 @@ else {
     Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True role:True copies:0 task:False') "$code $left"
     Start-Sleep -Seconds 8
     $runLeft = @(Get-ChildItem -LiteralPath (Join-Path $data 'Setup\Run') -File -ErrorAction SilentlyContinue).Count
-    $pending = @((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations)
-    $cachedGoes = -not (Test-Path -LiteralPath $cached) -or @($pending | Where-Object { $_ -and $_.EndsWith($cached, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
-    Test-That '... its copies in the Run folder gone a moment after, setup''s own copy gone or going as Windows next starts' ($runLeft -eq 0 -and $cachedGoes) "Run folder copies left: $runLeft, own copy gone or going: $cachedGoes"
+    $cachedLeft = Test-Path -LiteralPath $cached
+    Test-That '... its copies in the Run folder gone a moment after, and setup''s own copy gone' ($runLeft -eq 0 -and -not $cachedLeft) "Run folder copies left: $runLeft, own copy left: $cachedLeft"
 }
 
 # The shop's Recipe API, as it was.

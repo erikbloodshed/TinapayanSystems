@@ -67,7 +67,7 @@ TinapayanRMS.slnx
 ├── installer/                        — TinapayanRMS.Setup, TinapayanRMS-Setup.exe (NativeAOT; ADR 0023, 0026): what this app is
 │                                       (TinapayanRMSApp), handed to the setup the shop's apps share, ../Shared/src/Tinapayan.Shared.Setup
 │                                       (its rules, transaction with rollback and Windows steps) and .Terminal (what it asks and says);
-│                                       prerequisites.json (what setup installs where a PC lacks it, each file's hash)
+│                                       what it installs where a PC lacks it is every app's, ../Shared/installer/prerequisites.json
 ├── README.md                         — what the app is, and where the manuals and these guides are
 ├── docs/
 │   ├── user-manual.md                — for the shop's staff: every screen, and how costs are worked out

@@ -4,6 +4,7 @@
 to install this app on another pc? how about running the installer but it shows a terminal showing installation status
 ala linux style?" Told the MSI's automatic rollback would be lost: "you can figure this out to add this feature to our
 commandline installer." Supersedes ADR 0029, but for its rules on the postgres password, which stand.
+Superseded in part by [ADR 0034](0034-the-setup-the-shops-apps-share.md): its rules and transaction are the shop's apps' shared setup's.
 
 ## Context
 
