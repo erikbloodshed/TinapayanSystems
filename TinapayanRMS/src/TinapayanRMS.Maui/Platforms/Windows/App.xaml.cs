@@ -1,4 +1,3 @@
-using System.Text;
 using Serilog;
 using TinapayanRMS.Components;
 
@@ -69,37 +68,9 @@ public partial class App : MauiWinUIApplication
         base.OnLaunched(args);
     }
 
-    /// <summary>
-    /// --update-database: what it does said on standard output, which setup reads (a window's app has no console of its own,
-    /// so it's written as UTF-8 to whatever setup gave it), then the app ends with the update's exit code. Anything that
-    /// stops it is said on standard error, and ends it as a failure. It ends whatever happens, a write to a pipe setup has
-    /// closed included: an app with no window left running would hold its folder, and setup waiting on it.
-    /// </summary>
-    private static async Task UpdateDatabaseThenEndAsync()
-    {
-        var code = ServiceRegistration.DatabaseUpdateFailed;
-        try
-        {
-            await using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
-            await using var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true };
-            try
-            {
-                code = await ServiceRegistration.UpdateDatabaseAsync(MauiProgram.InstalledSettings(), output, error, CancellationToken.None);
-            }
-            catch (Exception unexpected)
-            {
-                await error.WriteLineAsync($"The update stopped: {unexpected.Message}");
-            }
-        }
-        catch (IOException)
-        {
-            // Setup stopped reading: what's left to say has nowhere to go, and the exit code still says how it ended.
-        }
-        finally
-        {
-            Environment.Exit(code);
-        }
-    }
+    /// <summary>--update-database, then the app ends with its exit code: what it does, or why it can't, is said to setup.</summary>
+    private static async Task UpdateDatabaseThenEndAsync() =>
+        Environment.Exit(await ServiceRegistration.UpdateDatabaseAsync(MauiProgram.InstalledSettings));
 
     /// <summary>When started by a copy restarting (<see cref="AfterRestartArgument"/>), waits until that copy has ended.</summary>
     private static void WaitForTheCopyBefore()

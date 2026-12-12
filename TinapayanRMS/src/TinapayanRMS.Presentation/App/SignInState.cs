@@ -1,9 +1,9 @@
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
 using TinapayanRMS.ApplicationCore.Rules;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Access;
-using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Presentation.App;
 
@@ -87,8 +87,8 @@ public sealed class SignInState : ScreenState
     /// <summary>The app's account on PostgreSQL.</summary>
     public string Role => _server.Role;
 
-    /// <summary>The PC the database is on, or null when it's this one.</summary>
-    public string? OtherPc => _server.OtherPc;
+    /// <summary>What the panel asks for while <see cref="IsSettingUpServer"/>, and where it is.</summary>
+    public string ServerCaption => _server.WhatIsAsked(NeedsRolePassword);
 
     /// <summary>Reads whether a password is set, clearing what was typed and said last time.</summary>
     public ScreenCommand LoadCommand { get; }
@@ -138,28 +138,21 @@ public sealed class SignInState : ScreenState
         {
             var access = await CheckServerAsync();
             IsSettingUpServer = access == ServerAccess.NoAccount;
-            switch (access)
+            if (IsSettingUpServer)
             {
-                case ServerAccess.NoAccount:
-                    NeedsRolePassword |= OtherPc is not null;
-                    _log.Information(failure, "PostgreSQL doesn't let the app in as {Role}: asking for the password that sets it up", _server.Role);
-                    return;
-                case ServerAccess.NotAnswering:
-                    ShowFailure(failure);
-                    ErrorMessage = OtherPc is { } off
-                        ? $"The database is on {off}, which isn't answering ({_server.Server}). Check that {off} is on and on the "
-                            + "shop's network, and that its PostgreSQL service (postgresql-x64-19) is running. Then press Try Again."
-                        : $"PostgreSQL isn't answering on this PC ({_server.Server}). If it isn't installed yet, install "
-                            + "PostgreSQL 19. If it is, start its service (postgresql-x64-19) in Windows' Services. Then press Try Again.";
-                    return;
-                case ServerAccess.NotLetIn:
-                    ShowFailure(failure);
-                    ErrorMessage = $"The database is on {OtherPc}, which doesn't let the shop's other PCs in. On {OtherPc}, run "
-                        + "TinapayanRMS's setup and choose to let the other PCs use its database. Then press Try Again here.";
-                    return;
-                default:
-                    throw;
+                NeedsRolePassword |= _server.OtherPc is not null;
+                _log.Information(failure, "PostgreSQL doesn't let the app in as {Role}: asking for the password that sets it up", _server.Role);
+                return;
             }
+
+            if (_server.WhatToDo(access) is not { } whatToDo)
+            {
+                throw;
+            }
+
+            ShowFailure(failure);
+            ErrorMessage = whatToDo;
+            return;
         }
 
         IsSettingUpServer = false;

@@ -5,8 +5,14 @@
        app's own update, backups and restore, run in a database that setup's steps made. -->
   <ItemGroup>
     <Compile Include="..\..\..\Shared\testing\Setup\*.cs" LinkBase="Setup" />
+    <Compile Include="..\..\..\Shared\testing\SetupDatabase\*.cs" LinkBase="SetupDatabase" />
     <ProjectReference Include="..\..\installer\TinapayanRMS.Setup\TinapayanRMS.Setup.csproj" />
     <ProjectReference Include="..\..\src\TinapayanRMS.ApplicationCore\TinapayanRMS.ApplicationCore.csproj" />
     <ProjectReference Include="..\..\src\TinapayanRMS.Infrastructure\TinapayanRMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanRMS.RecipeApi\TinapayanRMS.RecipeApi.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The app's own, for its role and the database it had to itself. -->
+    <Content Include="..\..\src\TinapayanRMS.Maui\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

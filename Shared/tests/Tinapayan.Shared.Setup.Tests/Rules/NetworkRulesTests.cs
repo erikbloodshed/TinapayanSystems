@@ -81,6 +81,20 @@ public class NetworkRulesTests
     }
 
     [Test]
+    public void The_line_the_apps_script_wrote_gives_way_to_setups()
+    {
+        const string Script = "\r\n# TinapayanCafe: its role, to its database, from the shop's network (scripts/Setup-Network.ps1).\r\nhost    tinapayancafe    tinapayancafe    samenet    scram-sha-256\r\n";
+        const string Tills = "\r\n# TinapayanTill: its role, to its database, from the shop's network (scripts/Setup-Network.ps1).\r\nhost    tinapayantill    tinapayantill    samenet    scram-sha-256\r\n";
+
+        (NetworkAccessRules.LetsIn(Hba + Script, "tinapayancafe"), NetworkAccessRules.LetsInByScript(Hba + Script, "tinapayancafe"), NetworkAccessRules.LetsIn(Hba + Script, "tinapayantill"))
+            .Should().Be((true, true, false));
+        var updated = NetworkAccessRules.With(Hba + Script + Tills, "tinapayancafe");
+        updated.Should().Be(NetworkAccessRules.With(Hba + "\r\n" + Tills, "tinapayancafe"), "the other app's is its own setup's to replace");
+        NetworkAccessRules.LetsInByScript(updated, "tinapayancafe").Should().BeFalse();
+        NetworkAccessRules.Without(Hba + Script, "tinapayancafe").Should().Be(Hba + "\r\n");
+    }
+
+    [Test]
     public void A_file_whose_last_line_has_no_end_gets_one_before_the_roles_lines()
     {
         NetworkAccessRules.With("host all all ::1/128 scram-sha-256", "tinapayancafe").Split('\n').Should().HaveCount(4)

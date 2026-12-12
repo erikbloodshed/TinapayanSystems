@@ -155,7 +155,22 @@ public class SetupFlowTests
 
         flow.Start.Should().Be(SetupStart.Newer);
         flow.Next(new SetupAnswers()).Should().BeNull();
-        flow.NewerText.Should().Contain("1.0.52 is installed on this PC, newer than this setup's 1.0.40");
+        flow.Refusal.Should().Contain("1.0.52 is installed on this PC, newer than this setup's 1.0.40");
+    }
+
+    [Test]
+    public void An_MSIs_API_on_another_PCs_database_is_left_alone_saying_where_it_goes()
+    {
+        var machine = Machines.InstalledWithApi with { DatabaseServer = "office-pc" };
+        var flow = Flow(machine);
+
+        flow.Start.Should().Be(SetupStart.ApiAwayFromDatabase);
+        flow.Next(new SetupAnswers()).Should().BeNull();
+        flow.Refusal.Should().Contain("run this setup on office-pc");
+        flow.Unattended(new UnattendedRequest(false, false, null, null, null), out _).Should().Be(flow.Refusal);
+        new SetupFlow(machine, uninstall: true, Flow(machine).Identity).Refusal.Should().BeNull("it can still be uninstalled");
+        Flow(machine with { HasApi = false }).Refusal.Should().BeNull();
+        Flow(Machines.InstalledWithApi).Refusal.Should().BeNull();
     }
 
     [Test]

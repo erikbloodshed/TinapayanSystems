@@ -111,6 +111,9 @@ public sealed record InstallIdentity
     public string FirewallRule => $"{DisplayName} {App.Service?.Title}";
 
     /// <summary>The firewall rule for PostgreSQL's port, one for all of the shop's apps let in from its other PCs.</summary>
+    /// <summary>The rule the app's Setup-Network.ps1 made for the same port before setup did it.</summary>
+    public string EarlierDatabaseFirewallRule => $"{DisplayName} database (PostgreSQL)";
+
     public string DatabaseFirewallRule => IsShop ? "Tinapayan PostgreSQL" : $"Tinapayan PostgreSQL ({Test})";
 
     /// <summary>The task that rolls an unfinished install back as Windows starts, as SYSTEM.</summary>

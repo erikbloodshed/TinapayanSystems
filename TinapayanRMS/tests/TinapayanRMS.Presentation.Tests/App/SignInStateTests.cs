@@ -4,8 +4,9 @@ using Npgsql;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.Infrastructure;
-using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
@@ -31,7 +32,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     private static readonly string BackupsFolder = Path.Combine(Path.GetTempPath(), "tinapayanrms-sign-in-tests");
 
     private SignInState CreateState(
-        AppLock appLock, IDbContextFactory<TinapayanRMSDbContext>? factory = null, IDatabaseUpdater? updater = null, IServerSetup? server = null)
+        AppLock appLock, IDbContextFactory<TinapayanRMSDbContext>? factory = null, IDatabaseUpdater? updater = null, TestServer? server = null)
     {
         factory ??= CreateDbContextFactory();
         var logger = new LoggerConfiguration().CreateLogger();
@@ -43,16 +44,16 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
             new AccessSettingsEditor(new AccessSettingsRepository(factory)),
             appLock,
             new DatabaseReadiness(new DatabaseUpdates(updater), logger),
-            server ?? new TestServer(ServerAccess.Ready),
+            new ServerSetup(server ?? new TestServer(ServerAccess.Ready), "TinapayanRMS"),
             logger);
     }
 
     /// <summary>
     /// A server as <see cref="ServerAccess"/> says, whose postgres password is <see cref="SuperuserPassword"/> and the
-    /// app's account's <see cref="RolePassword"/>: setting the account up lets the app in. The real one is ServerAccount's
-    /// (Infrastructure.Tests), which can't make a role on the test server.
+    /// app's account's <see cref="RolePassword"/>: setting the account up lets the app in. The real one is the shared
+    /// ServerAccount, which can't make a role on the test server.
     /// </summary>
-    private sealed class TestServer(ServerAccess access, bool accountThere = false) : IServerSetup
+    private sealed class TestServer(ServerAccess access, bool accountThere = false) : IServerAccount
     {
         public const string SuperuserPassword = "postgres 18";
         public const string RolePassword = "made elsewhere";

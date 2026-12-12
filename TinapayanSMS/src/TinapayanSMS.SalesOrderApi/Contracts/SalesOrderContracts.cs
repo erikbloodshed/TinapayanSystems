@@ -5,7 +5,8 @@ namespace TinapayanSMS.SalesOrderApi.Contracts;
 // renamed or taken away within a version of the API (ApiStatus.Version).
 
 /// <summary>What the API is: TinapayanSMS, at version <paramref name="Version"/> of its records.</summary>
-public sealed record ApiStatus(string App, int Version);
+/// <param name="AppVersion">TinapayanSMS's version, 1.0.&lt;commits&gt;, as setup installed it (added 2026-12-13): setup checks it before it keeps an install.</param>
+public sealed record ApiStatus(string App, int Version, string AppVersion);
 
 /// <summary>What went wrong, in words to show.</summary>
 public sealed record ApiError(string Error);

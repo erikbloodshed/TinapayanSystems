@@ -3,9 +3,9 @@ using System.Net.Sockets;
 using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.Infrastructure.Services;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanRMS.Infrastructure.Tests.Services;
 
@@ -50,7 +50,7 @@ public sealed class ServerAccountTests : IDisposable
     [Test]
     public async Task The_apps_account_signs_in_with_the_runners_own_password_file()
     {
-        (await new ServerAccount(App.ConnectionString).CheckAsync(Cancellation)).Should().Be(ServerAccess.Ready);
+        (await new ServerAccount(App.ConnectionString, "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.Ready);
     }
 
     [Test]
@@ -61,7 +61,7 @@ public sealed class ServerAccountTests : IDisposable
         Directory.CreateDirectory(_folder);
         await File.WriteAllTextAsync(PassFile, "", Cancellation);
 
-        (await new ServerAccount(Connection()).CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
+        (await new ServerAccount(Connection(), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
     }
 
     [Test]
@@ -69,7 +69,7 @@ public sealed class ServerAccountTests : IDisposable
     {
         PasswordFile.Keep(PassFile, App.Host!, App.Port, App.Username!, "not the password");
 
-        (await new ServerAccount(Connection()).CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
+        (await new ServerAccount(Connection(), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
     }
 
     [Test]
@@ -77,13 +77,13 @@ public sealed class ServerAccountTests : IDisposable
     {
         PasswordFile.Keep(PassFile, App.Host!, App.Port, "tinapayanrms_no_such_role", "any");
 
-        (await new ServerAccount(Connection("tinapayanrms_no_such_role")).CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
+        (await new ServerAccount(Connection("tinapayanrms_no_such_role"), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
     }
 
     [Test]
     public async Task Where_no_server_listens_nothing_answers()
     {
-        (await new ServerAccount(Connection(port: 1)).CheckAsync(Cancellation)).Should().Be(ServerAccess.NotAnswering);
+        (await new ServerAccount(Connection(port: 1), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NotAnswering);
     }
 
     [Test]
@@ -92,7 +92,7 @@ public sealed class ServerAccountTests : IDisposable
         await using var server = new ResettingServer(App.Host!, App.Port, resets: 1);
         PasswordFile.Keep(PassFile, App.Host!, server.Port, App.Username!, "not the password");
 
-        (await new ServerAccount(OneTry(server.Port)).CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
+        (await new ServerAccount(OneTry(server.Port), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NoAccount);
         server.Accepted.Should().Be(2, "the reset one, then the one whose refusal was read");
     }
 
@@ -101,7 +101,7 @@ public sealed class ServerAccountTests : IDisposable
     {
         await using var server = new ResettingServer(App.Host!, App.Port, resets: 1);
 
-        var setUp = () => new ServerAccount(OneTry(server.Port)).SetUpAsync("not the password", Cancellation);
+        var setUp = () => new ServerAccount(OneTry(server.Port), "TinapayanRMS").SetUpAsync("not the password", Cancellation);
 
         await setUp.Should().ThrowAsync<BusinessRuleException>().WithMessage(ServerAccount.WrongSuperuserPasswordText);
         server.Accepted.Should().Be(2);
@@ -113,7 +113,7 @@ public sealed class ServerAccountTests : IDisposable
         await using var server = new ResettingServer(App.Host!, App.Port, resets: int.MaxValue);
         PasswordFile.Keep(PassFile, App.Host!, server.Port, App.Username!, "not the password");
 
-        (await new ServerAccount(OneTry(server.Port)).CheckAsync(Cancellation)).Should().Be(ServerAccess.NotAnswering);
+        (await new ServerAccount(OneTry(server.Port), "TinapayanRMS").CheckAsync(Cancellation)).Should().Be(ServerAccess.NotAnswering);
         server.Accepted.Should().Be(ServerAccount.Tries);
     }
 
@@ -129,7 +129,7 @@ public sealed class ServerAccountTests : IDisposable
     [Test]
     public async Task A_wrong_postgres_password_is_refused_and_changes_nothing()
     {
-        var setUp = () => new ServerAccount(Connection()).SetUpAsync("not the password", Cancellation);
+        var setUp = () => new ServerAccount(Connection(), "TinapayanRMS").SetUpAsync("not the password", Cancellation);
 
         await setUp.Should().ThrowAsync<BusinessRuleException>().WithMessage(ServerAccount.WrongSuperuserPasswordText);
         File.Exists(PassFile).Should().BeFalse();
@@ -139,7 +139,7 @@ public sealed class ServerAccountTests : IDisposable
     public async Task An_account_there_already_is_left_as_it_was_and_its_own_password_is_kept_for_this_user()
     {
         // The test role standing in for postgres, as it may see pg_roles: it finds itself there.
-        var account = new ServerAccount(Connection(), superuser: App.Username!);
+        var account = new ServerAccount(Connection(), "TinapayanRMS", superuser: App.Username!);
 
         (await account.SetUpAsync(RolePassword(), Cancellation)).Should().Be(AccountSetUp.AlreadyThere);
         File.Exists(PassFile).Should().BeFalse("nothing changes for an account that's there already");

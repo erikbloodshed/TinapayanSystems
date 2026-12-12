@@ -43,7 +43,7 @@ generated_code = true
 [**/obj/**/XamlTypeInfo.g.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[**/tests/**.cs]
+[**/{tests,testing}/**.cs]
 # Test methods are named Method_Scenario_Result.
 dotnet_diagnostic.CA1707.severity = none
 

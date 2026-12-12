@@ -198,7 +198,7 @@ public sealed record AddFirewallRuleUndo(FirewallRule Rule) : UndoAction
 /// Windows' own copy of it is copied first, with its features and the database's name it had: undone by installing that
 /// copy again as it was.
 /// </summary>
-/// <param name="properties">The MSI's properties to put it back with: DATABASENAME.</param>
+/// <param name="properties">The MSI's properties to put it back with: DATABASENAME, and DATABASESERVER where the database is another PC's.</param>
 public sealed class RemoveMsiStep(string upgradeCode, IReadOnlyDictionary<string, string> properties, string title) : ITransactionStep
 {
     public string Title => title;

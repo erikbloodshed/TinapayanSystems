@@ -26,6 +26,8 @@ public sealed class StartupTasks(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // However it got there: the sign-in panel may make it ready after the start couldn't.
+        readiness.BecameReady += () => status.WarnOfDatabase(null);
         await MakeDatabaseReadyAsync();
         await UseShopsDateStyleAsync(stoppingToken);
         await BackUpDailyAsync(stoppingToken);

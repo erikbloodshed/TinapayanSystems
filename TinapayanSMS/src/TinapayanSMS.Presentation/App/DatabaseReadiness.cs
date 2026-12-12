@@ -18,6 +18,9 @@ public sealed class DatabaseReadiness(IDatabaseUpdater updater, ILogger logger)
     /// <summary>Raised, on whichever thread, when <see cref="IsUpdating"/> changes.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised, on whichever thread, once the database is ready: at the start, or after the sign-in panel's Try Again.</summary>
+    public event Action? BecameReady;
+
     /// <summary>Whether updates are being applied (a backup first): the first start after an update takes a while then.</summary>
     public bool IsUpdating
     {
@@ -73,6 +76,8 @@ public sealed class DatabaseReadiness(IDatabaseUpdater updater, ILogger logger)
                     update.Applied,
                     update.Backup?.Path ?? "(none: it was empty)");
             }
+
+            BecameReady?.Invoke();
         }
         finally
         {

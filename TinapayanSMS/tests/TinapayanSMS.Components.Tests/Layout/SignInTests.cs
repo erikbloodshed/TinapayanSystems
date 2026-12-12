@@ -17,11 +17,13 @@ namespace TinapayanSMS.Components.Tests.Layout;
 /// </summary>
 public class SignInTests
 {
-    private static BunitContext NewContext(InMemoryAccessSettings settings, StubDatabaseUpdater? database = null)
+    private static BunitContext NewContext(InMemoryAccessSettings settings, StubDatabaseUpdater? database = null, IServerAccount? server = null)
     {
         var context = AppServices.NewContext();
         context.Services.AddSingleton<IAccessSettingsRepository>(settings);
-        context.Services.AddSingleton<IDatabaseUpdater>(database ?? new StubDatabaseUpdater());
+        database ??= new StubDatabaseUpdater();
+        context.Services.AddSingleton<IDatabaseUpdater>(database);
+        context.Services.AddSingleton(server ?? new StubServerAccount(database));
         return context.RenderingAsTheWebView();
     }
 
@@ -112,6 +114,37 @@ public class SignInTests
         database.Release.SetResult();
 
         await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().ContainSingle());
+    }
+
+    [Test]
+    public async Task On_a_PC_whose_PostgreSQL_doesnt_let_the_app_in_the_panel_asks_for_postgress_password_and_setting_up_opens_it()
+    {
+        var database = new StubDatabaseUpdater { Unreachable = true };
+        var server = new StubServerAccount(database) { Access = ServerAccess.NoAccount };
+        await using var context = NewContext(new InMemoryAccessSettings(), database, server);
+
+        var panel = context.Render<SignInScreen>();
+        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("TinapayanSMS can't sign in to PostgreSQL on this PC yet."));
+        panel.Find("label").TextContent.Should().Be("postgres's Password");
+
+        await TypeAsync(panel, "sign-in-password", "postgres 17", enter: true);
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().StartWith("That isn't the password of PostgreSQL's postgres account."));
+        panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty("the box is drawn afresh after a try");
+
+        await TypeAsync(panel, "sign-in-password", StubServerAccount.SuperuserPassword, enter: true);
+        await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().HaveCount(2, "the new database asks for the app's own password, twice"));
+    }
+
+    [Test]
+    public async Task With_the_database_on_another_PC_the_panel_names_it_and_asks_for_the_apps_own_password_there()
+    {
+        var database = new StubDatabaseUpdater { Unreachable = true };
+        await using var context = NewContext(new InMemoryAccessSettings(), database, new StubServerAccount(database) { Access = ServerAccess.NoAccount, OtherPc = "office-pc" });
+
+        var panel = context.Render<SignInScreen>();
+
+        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("TinapayanSMS's database is on office-pc."));
+        panel.Find("label").TextContent.Should().Be("tinapayansms's Password");
     }
 
     [Test]

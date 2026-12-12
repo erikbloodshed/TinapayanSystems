@@ -38,10 +38,14 @@ public sealed class AppStatus
     /// <summary>Raised when a warning appears or goes, on whichever thread changed it: the window shows the banner again.</summary>
     public event Action? Changed;
 
-    public void WarnOfDatabase(string warning)
+    /// <summary>Shows <paramref name="warning"/> over every tab, or takes the database's warning away with null.</summary>
+    public void WarnOfDatabase(string? warning)
     {
-        DatabaseWarning = warning;
-        Changed?.Invoke();
+        if (DatabaseWarning != warning)
+        {
+            DatabaseWarning = warning;
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>Shows <paramref name="warning"/> over every tab, or takes the backups' warning away with null.</summary>

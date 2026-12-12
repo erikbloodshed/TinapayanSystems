@@ -35,6 +35,11 @@ folder of its own, so the second app installed on a PC asked for a password the 
 - **Its tests run on an app made up for them** (`TestApps`). What's checked against an app's own rules, or needs its test
   database, stays in that app's `Setup.Tests`.
 
+- **The administrator's scripts are one copy too** (`Shared/installer/scripts`, 2026-12-13): `Setup-Database`, `Undo-Update`,
+  `Reset-Password`, the app's removal and, for an app with an API, its reader role and its service. Each reads what the app
+  is from `app.psd1` beside it, which the app's `Setup.Tests` holds to its `AppDescription`, as a script can't read that.
+  `Build-Setup.ps1` puts them in the setup under the names the manuals give.
+
 ## Turned down
 
 - **One setup that installs any of the four**: each app has its own version and goes on the PCs of its own department.

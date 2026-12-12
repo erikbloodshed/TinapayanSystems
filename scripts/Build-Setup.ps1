@@ -8,7 +8,7 @@
     Publishes the app (src\<App>.Maui, Release: framework-dependent ReadyToRun, unpackaged, with the Windows App SDK in
     its folder) to the app's artifacts\installer\app, its service if it has one (-Service, Release, its version the
     setup's, which it answers with) to artifacts\installer\service, and setup itself (installer\<App>.Setup, NativeAOT)
-    to artifacts\installer\setup; gathers the administrator's scripts (-Scripts) and the prerequisites' list
+    to artifacts\installer\setup; gathers the administrator's scripts and the prerequisites' list
     (Shared\installer\prerequisites.json); then has setup append them all to itself (its pack command, run as the
     invoker), into artifacts\installer\<App>-Setup-<version>.exe. With -Offline, the prerequisites are downloaded once
     into artifacts\installer\prerequisites, each checked (its SHA-512 or SHA-256 in the list; Microsoft's signature for
@@ -27,7 +27,8 @@
     The project in the app's src that its setup runs as a Windows service, TinapayanRMS.RecipeApi; none for an app with none.
 
 .PARAMETER Scripts
-    The app's scripts its manuals name, carried so a PC with only the setup has them.
+    Scripts of the app's own that its manuals name, carried so a PC with only the setup has them. An app with an
+    installer\app.psd1 has the ones the shop's apps share (Shared\installer\scripts) carried too, with that file.
 
 .PARAMETER Version
     The setup's version, three numbers. Defaults to the app's ApplicationDisplayVersion (1.0) and the commit count, so
@@ -51,8 +52,7 @@ param(
     [Parameter(Mandatory, Position = 0)]
     [string]$App,
     [string]$Service,
-    [Parameter(Mandatory)]
-    [string[]]$Scripts,
+    [string[]]$Scripts = @(),
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
     [string]$Version,
     [switch]$Offline,
@@ -154,9 +154,23 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # The administrator's scripts the manuals name, so a PC with only the setup has them, in Program Files\<App>\Scripts.
+# The shared ones go by the app's names for them, with what they ask of the app beside them.
 New-Item -ItemType Directory -Force -Path $carriedScripts, $packed | Out-Null
 foreach ($script in $Scripts) {
     Copy-Item -LiteralPath (Join-Path $repo "scripts\$script") -Destination $carriedScripts
+}
+$appFile = Join-Path $repo 'installer\app.psd1'
+if (Test-Path -LiteralPath $appFile) {
+    $api = (Import-PowerShellDataFile -LiteralPath $appFile).Api
+    Copy-Item -LiteralPath $appFile -Destination $carriedScripts
+    foreach ($script in Get-ChildItem -LiteralPath (Join-Path $top 'Shared\installer\scripts') -Filter '*.ps1') {
+        $isForApi = $script.BaseName -in 'New-DatabaseReader', 'Setup-Api', 'Uninstall-Api'
+        # Trying setup is for where it's built.
+        if ($script.BaseName -ne 'Test-Setup' -and ($api -or -not $isForApi)) {
+            $carriedAs = $script.BaseName -replace '-App$', "-$App" -replace '-Api$', "-$($api.Folder)"
+            Copy-Item -LiteralPath $script.FullName -Destination (Join-Path $carriedScripts "$carriedAs.ps1")
+        }
+    }
 }
 Copy-Item -LiteralPath $prerequisitesFile -Destination $packed
 

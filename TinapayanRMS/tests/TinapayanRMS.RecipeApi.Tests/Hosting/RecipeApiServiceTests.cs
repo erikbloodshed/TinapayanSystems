@@ -9,7 +9,7 @@ using TinapayanRMS.Infrastructure;
 namespace TinapayanRMS.RecipeApi.Tests.Hosting;
 
 /// <summary>
-/// The settings the Recipe API runs with as the MSI's service (RecipeApiService), read from a folder of the test's own in
+/// The settings the Recipe API runs with as setup's service (RecipeApiService), read from a folder of the test's own in
 /// place of %ProgramData%\TinapayanRMS\RecipeApi: the host is built as Program builds it, never started, so no database is
 /// reached.
 /// </summary>

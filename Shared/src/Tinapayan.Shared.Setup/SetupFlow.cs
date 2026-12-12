@@ -14,6 +14,9 @@ public enum SetupStart
 
     /// <summary>A newer the app is installed: left alone.</summary>
     Newer,
+
+    /// <summary>An older one runs the app's API here on another PC's database, as its MSI could: left alone, as this setup's API reads only its own PC's.</summary>
+    ApiAwayFromDatabase,
 }
 
 /// <summary>What setup asks next.</summary>
@@ -101,6 +104,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     public SetupStart Start { get; } = uninstall ? SetupStart.Uninstall
         : machine.InstalledVersion is not null && machine.InstalledComparedWithSetup() > 0 ? SetupStart.Newer
         : machine.SetupInstalled && machine.InstalledComparedWithSetup() == 0 ? SetupStart.Change
+        : machine is { InstalledVersion: not null, HasApi: true, DatabaseServer: not null } ? SetupStart.ApiAwayFromDatabase
         : machine.InstalledVersion is not null ? SetupStart.Update
         : SetupStart.FirstInstall;
 
@@ -125,9 +129,10 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         : answers is { Place: DatabasePlace.OtherPc, Server: { } typed } ? OtherPcRules.Clean(typed)
         : null;
 
-    /// <summary>Whether this PC's database is opened to the shop's other PCs by this run.</summary>
+    /// <summary>Whether this PC's database is opened to the shop's other PCs by this run: by an update too, where the app's script did it before setup.</summary>
     private bool LetsOtherPcsIn(SetupAnswers answers) =>
-        Action(answers) == SetupAction.LetOtherPcsIn || (Start == SetupStart.FirstInstall && answers.Place == DatabasePlace.ThisPcForOthers);
+        Action(answers) == SetupAction.LetOtherPcsIn || (Start == SetupStart.FirstInstall && answers.Place == DatabasePlace.ThisPcForOthers)
+        || (Start == SetupStart.Update && Identity.IsShop && Machine is { DatabaseServer: null, LetsOtherPcsInByScript: true });
 
     /// <summary>Whether the other PCs, let in before, are kept out by this run: on a first install too, as the app was uninstalled, and may open another PC's database now.</summary>
     private bool KeepsOtherPcsOut(SetupAnswers answers) =>
@@ -195,10 +200,10 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     /// <summary>Setup asks for the postgres password: someone else installed PostgreSQL here, and there's a role to make (the repository's docs/adr/0003).</summary>
     public bool AsksPostgresPassword(SetupAnswers answers) => Needs(answers).AsksPassword;
 
-    /// <summary>What's to be asked next, or null when setup has all it needs, or nothing to do (<see cref="SetupStart.Newer"/>).</summary>
+    /// <summary>What's to be asked next, or null when setup has all it needs, or it does nothing here (<see cref="Refusal"/>).</summary>
     public SetupQuestion? Next(SetupAnswers answers)
     {
-        if (Start == SetupStart.Newer)
+        if (Refusal is not null)
         {
             return null;
         }
@@ -252,8 +257,14 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
             ? $" The app opens {Identity.Database} there from now on, the one database the shop's apps share, which {server}'s own setup moved the data into."
         : $" The data moves into {Identity.Database}, the one database the shop's apps share, each in its own section; {InstalledDatabase} is kept as it is, read-only.";
 
-    public string NewerText =>
-        $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.";
+    /// <summary>Why setup leaves what's installed alone, or null where it has something to do.</summary>
+    public string? Refusal => Start switch
+    {
+        SetupStart.Newer => $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.",
+        SetupStart.ApiAwayFromDatabase => $"This PC runs the {Identity.ApiTitle} on {Machine.DatabaseServer}'s database. It now runs only on the PC that holds the data: run this setup on {Machine.DatabaseServer} and add the {Identity.ApiTitle} there, "
+            + $"then uninstall {Identity.AppName} here in Settings > Apps and run this setup again, answering that another PC holds the data. The shop's other apps then read the {Identity.App.Api?.Serves} from {Machine.DatabaseServer}, with the key its setup shows.",
+        _ => null,
+    };
 
     public string NowText => $"This PC runs the app on the database {InstalledDatabaseText}"
         + (!Machine.LetsOtherPcsIn ? "" : Machine.DatabaseServer is null ? ", which the shop's other PCs open too" : ", and still lets the shop's other PCs open the one here")
@@ -278,12 +289,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     public string? Unattended(UnattendedRequest request, out SetupAnswers answers)
     {
         answers = new SetupAnswers { Confirmed = true };
-        if (Start == SetupStart.Newer)
-        {
-            return NewerText;
-        }
-
-        if (Problem(request) is { } refused)
+        if ((Refusal ?? Problem(request)) is { } refused)
         {
             return refused;
         }

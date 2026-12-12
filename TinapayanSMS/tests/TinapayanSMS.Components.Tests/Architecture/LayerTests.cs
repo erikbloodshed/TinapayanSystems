@@ -13,7 +13,7 @@ namespace TinapayanSMS.Components.Tests.Architecture;
 public class LayerTests
 {
     /// <summary>
-    /// The projects each project under src may reference (TinapayanSMS. left off). A project not here fails: a new project
+    /// The projects each project under src and installer may reference (TinapayanSMS. left off). A project not here fails: a new project
     /// is a new place in the layers, decided in PLAN.md first. Components is the composition root (ServiceRegistration), the
     /// one place above Infrastructure that sees it, with Maui, the app, above that.
     /// </summary>
@@ -27,7 +27,13 @@ public class LayerTests
         ["Maui"] = ["Components"],
         // The read-only LAN API TinapayanBMS pulls sales orders from: on the database, with nothing of the screens.
         ["SalesOrderApi"] = ["Infrastructure"],
+        // Apart from all of them (the repository's docs/adr/0003): it hands what this app is to the one setup the shop's apps
+        // share, which reaches the app only by running it.
+        ["Setup"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
+
+    /// <summary>The folders whose projects are in the layers: the app's and its servers', and the setup's.</summary>
+    private static readonly string[] ProjectFolders = ["src", "installer"];
 
     /// <summary>References the layers don't allow that are still there, each with what takes it away.</summary>
     private static readonly Dictionary<string, string> StillThere = new()
@@ -37,8 +43,8 @@ public class LayerTests
     [Test]
     public void Each_project_references_only_the_layers_it_may()
     {
-        var src = Path.Combine(Codebase.RepositoryRoot(), "src");
-        var references = Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
+        var references = ProjectFolders
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Codebase.RepositoryRoot(), folder), "*.csproj", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToDictionary(ShortName, file => XDocument.Load(file).Descendants("ProjectReference")
                 .Select(reference => ShortName(reference.Attribute("Include")!.Value.Replace('\\', Path.DirectorySeparatorChar)))

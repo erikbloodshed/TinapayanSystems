@@ -38,6 +38,7 @@ public static class MachineReader
         // PostgreSQL's installer records its folder for its command-line tools alone too: the server is there where its program is.
         var installed = postgres?.GetValue("Base Directory") as string is { Length: > 0 } recorded ? recorded : Path.Combine(programFiles, "PostgreSQL", "19");
         var postgresFolder = postgres is not null && File.Exists(Path.Combine(installed, "bin", "postgres.exe")) ? installed : null;
+        var hba = DataFile(postgres, "pg_hba.conf");
         return new Machine
         {
             SetupVersion = setupVersion,
@@ -51,7 +52,8 @@ public static class MachineReader
             RolePasswordKnown = AppRole.IsKnownIn(identity.App.Role, AppRole.UserPassFile),
             PostgresPasswordKept = KeptPassword.IsKept(identity.App),
             DatabaseServer = settings?.GetValue(DatabaseServerValue) as string is { } server && !OtherPcRules.IsThisPc(server, names) ? server.Trim() : null,
-            LetsOtherPcsIn = NetworkAccessRules.LetsIn(DataFile(postgres, "pg_hba.conf"), identity.App.Role),
+            LetsOtherPcsIn = NetworkAccessRules.LetsIn(hba, identity.App.Role),
+            LetsOtherPcsInByScript = NetworkAccessRules.LetsInByScript(hba, identity.App.Role),
             PostgresFolder = postgresFolder,
             PostgresToolsFolder = File.Exists(Path.Combine(installed, "bin", "psql.exe")) && File.Exists(Path.Combine(installed, "bin", "pg_restore.exe")) ? installed : null,
             PostgresPort = PostgresPortRules.ListeningPort(DataFile(postgres, "postmaster.pid"), DataFile(postgres, "postgresql.auto.conf"),

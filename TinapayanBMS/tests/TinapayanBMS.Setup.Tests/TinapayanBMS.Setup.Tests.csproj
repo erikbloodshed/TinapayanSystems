@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What's this app's of its setup (the repository's docs/adr/0003; Shared.Setup.Tests has the rest): what it says the app
+       is, against the app's own names, and the app's own update, backups and restore, run in a database that setup's steps
+       made. -->
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Setup\*.cs" LinkBase="Setup" />
+    <Compile Include="..\..\..\Shared\testing\SetupDatabase\*.cs" LinkBase="SetupDatabase" />
+    <ProjectReference Include="..\..\installer\TinapayanBMS.Setup\TinapayanBMS.Setup.csproj" />
+    <ProjectReference Include="..\..\src\TinapayanBMS.Infrastructure\TinapayanBMS.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The app's own, for its role and the database it had to itself. -->
+    <Content Include="..\..\src\TinapayanBMS.Maui\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

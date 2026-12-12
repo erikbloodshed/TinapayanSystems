@@ -1,13 +1,12 @@
 using System.Globalization;
 using AwesomeAssertions;
 using Npgsql;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Postgres;
 using Tinapayan.Shared.Setup;
 using Tinapayan.Shared.Setup.Transactions;
 using Tinapayan.Shared.Setup.Windows;
 using Tinapayan.Shared.Testing.Setup;
-using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.Infrastructure.Services;
 
 namespace TinapayanRMS.Setup.Tests.Windows;
 
@@ -35,6 +34,9 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
 
     private static readonly FirewallRule Firewall = new("Tinapayan PostgreSQL", "TCP", 5432, "The shop's other PCs");
 
+    /// <summary>The app's own rule, as its script made it before setup opened the database.</summary>
+    private static readonly FirewallRule ScriptsFirewall = new("TinapayanRMS database (PostgreSQL)", "TCP", 5432, "The app's other PCs");
+
     private readonly string root = Path.Combine(Path.GetTempPath(), "tinapayanrms-other-pcs-tests", Guid.NewGuid().ToString("N"));
     private readonly FakeWindows windows = new();
 
@@ -46,7 +48,7 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
 
     private static string Section(string role) => role["tinapayan".Length..];
 
-    private NetworkAccess Access(string role = Role) => new(Superuser, role, Service, Firewall);
+    private NetworkAccess Access(string role = Role) => new(Superuser, role, Service, Firewall, ScriptsFirewall);
 
     private TransactionRunner Runner(IFaults? faults = null) =>
         new(new TransactionContext(Path.Combine(root, "rollback"), faults) { RetryDelays = [], Windows = windows.Ports }, Path.Combine(root, "journal.jsonl"));
@@ -74,7 +76,7 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
             Port = Superuser.Port,
             Username = role,
             Passfile = passFile,
-        }.ConnectionString).CheckAsync(Cancellation);
+        }.ConnectionString, "TinapayanRMS").CheckAsync(Cancellation);
     }
 
     private Task<ProgramResult> RunAsync(string role, string database, string sql, string sslMode) =>
@@ -206,6 +208,24 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
             await UntilAsync("off");
             (await FromAnotherPcAsync()).Right.Should().BeFalse(point);
         }
+    }
+
+    [Test]
+    public async Task What_the_apps_script_opened_is_opened_by_setup_in_its_place_or_put_back()
+    {
+        await File.AppendAllTextAsync(Hba, $"host    {Role}    {Role}    samenet    scram-sha-256\n", Cancellation);
+        await windows.Ports.Firewall.AddAsync(ScriptsFirewall, Cancellation);
+        var before = await StateAsync();
+
+        (await Runner(new FaultPlan().FailAt("role let in")).RunAsync([new LetOtherPcsInStep(Access(), "Letting the others in")], "tests", null, Cancellation))
+            .Result.Should().Be(TransactionResult.RolledBack);
+        (await StateAsync()).Should().Be(before);
+
+        await DoneAsync(new LetOtherPcsInStep(Access(), "Letting the others in"));
+        (await FromAnotherPcAsync()).Right.Should().BeTrue();
+        NetworkAccessRules.LetsInByScript(await File.ReadAllTextAsync(Hba, Cancellation), Role).Should().BeFalse("it let in unencrypted too");
+        (await windows.Ports.Firewall.ExistsAsync(ScriptsFirewall.Name, Cancellation)).Should().BeFalse();
+        (await windows.Ports.Firewall.ExistsAsync(Firewall.Name, Cancellation)).Should().BeTrue();
     }
 
     [Test]

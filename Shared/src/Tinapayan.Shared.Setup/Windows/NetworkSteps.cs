@@ -11,10 +11,22 @@ namespace Tinapayan.Shared.Setup.Windows;
 /// <param name="Role">The app's role, the one let in.</param>
 /// <param name="Service">PostgreSQL's Windows service, started again where it listens to this PC alone.</param>
 /// <param name="Firewall">The Windows Firewall rule for PostgreSQL's port, one for all the apps let in.</param>
-public sealed record NetworkAccess(PostgresTarget Superuser, string Role, string Service, FirewallRule Firewall)
+/// <param name="EarlierFirewall">The app's own, which its script made before setup did this: it goes, whichever way.</param>
+public sealed record NetworkAccess(PostgresTarget Superuser, string Role, string Service, FirewallRule Firewall, FirewallRule EarlierFirewall)
 {
     /// <summary>The certificate and key setup makes for PostgreSQL's encryption, in its data folder.</summary>
     internal const string Certificate = "tinapayan.crt", Key = "tinapayan.key";
+
+    internal async Task<IReadOnlyList<UndoAction>> EarlierRuleUndoAsync(TransactionContext context, CancellationToken ct) =>
+        await context.Windows.Firewall.ExistsAsync(EarlierFirewall.Name, ct).ConfigureAwait(false) ? [new AddFirewallRuleUndo(EarlierFirewall)] : [];
+
+    internal async Task RemoveEarlierRuleAsync(TransactionContext context, CancellationToken ct)
+    {
+        if (await context.Windows.Firewall.ExistsAsync(EarlierFirewall.Name, ct).ConfigureAwait(false))
+        {
+            await context.Windows.Firewall.RemoveAsync(EarlierFirewall.Name, ct).ConfigureAwait(false);
+        }
+    }
 
     internal async Task<string> AskAsync(TransactionContext context, string setting, CancellationToken ct) =>
         await Psql.RunAsync(context, Superuser, $"SHOW {setting}", ct).ConfigureAwait(false);
@@ -67,6 +79,7 @@ public sealed class LetOtherPcsInStep(NetworkAccess access, string title) : ITra
             FileBefore.Capture(context, Path.Combine(dataFolder, NetworkAccess.Key)),
             FileBefore.Capture(context, Path.Combine(dataFolder, "postgresql.auto.conf")),
             FileBefore.Capture(context, hbaFile),
+            .. await access.EarlierRuleUndoAsync(context, ct).ConfigureAwait(false),
         ];
         if (!await context.Windows.Firewall.ExistsAsync(access.Firewall.Name, ct).ConfigureAwait(false))
         {
@@ -110,6 +123,8 @@ public sealed class LetOtherPcsInStep(NetworkAccess access, string title) : ITra
         {
             await context.Windows.Firewall.AddAsync(access.Firewall, ct).ConfigureAwait(false);
         }
+
+        await access.RemoveEarlierRuleAsync(context, ct).ConfigureAwait(false);
     }
 
     // A certificate of PostgreSQL's own, signed by itself: it encrypts, and the password's exchange, bound to it (SCRAM's
@@ -140,7 +155,11 @@ public sealed class KeepOtherPcsOutStep(NetworkAccess access, string title) : IT
         hbaFile = await access.AskAsync(context, "hba_file", ct).ConfigureAwait(false);
         closesPort = !NetworkAccessRules.LetsAnyIn(await WithoutRoleAsync(ct).ConfigureAwait(false))
                      && await context.Windows.Firewall.ExistsAsync(access.Firewall.Name, ct).ConfigureAwait(false);
-        List<UndoAction> undo = [new ReloadPostgresUndo(access.Superuser), FileBefore.Capture(context, hbaFile)];
+        List<UndoAction> undo =
+        [
+            new ReloadPostgresUndo(access.Superuser), FileBefore.Capture(context, hbaFile),
+            .. await access.EarlierRuleUndoAsync(context, ct).ConfigureAwait(false),
+        ];
         if (closesPort)
         {
             undo.Add(new AddFirewallRuleUndo(access.Firewall));
@@ -161,6 +180,8 @@ public sealed class KeepOtherPcsOutStep(NetworkAccess access, string title) : IT
         {
             await context.Windows.Firewall.RemoveAsync(access.Firewall.Name, ct).ConfigureAwait(false);
         }
+
+        await access.RemoveEarlierRuleAsync(context, ct).ConfigureAwait(false);
     }
 
     private async Task<string> WithoutRoleAsync(CancellationToken ct) =>

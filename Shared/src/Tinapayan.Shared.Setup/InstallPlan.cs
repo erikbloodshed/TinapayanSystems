@@ -305,7 +305,7 @@ public static class InstallPlanRules
             ? [Step(StepKind.KeepPostgresPassword, "Keeping the postgres password for this PC's administrators")]
             : [];
 
-    // Let in, kept out, or neither: an update and a repair leave it as it is.
+    // Let in, kept out, or neither: an update and a repair leave it as it is, but for one that lets in again those the app's script did.
     private static IEnumerable<PlannedStep> OtherPcs(InstallChoices choices, InstallIdentity identity) =>
         choices.LetsOtherPcsIn ? [Step(StepKind.LetOtherPcsIn, $"Opening {identity.AppName}'s data to the shop's other PCs, encrypted (PostgreSQL's port {PostgresPortRules.Default})")]
         : choices.KeepsOtherPcsOut ? [Step(StepKind.KeepOtherPcsOut, $"Closing {identity.AppName}'s data to the shop's other PCs")]

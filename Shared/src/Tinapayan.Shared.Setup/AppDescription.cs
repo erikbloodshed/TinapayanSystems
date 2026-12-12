@@ -89,6 +89,9 @@ public sealed record ApiDescription : ServiceDescription
     /// <summary>The settings' section that holds its key ("Key").</summary>
     public required string SettingsSection { get; init; }
 
+    /// <summary>The field of its /status answer that says the app's version, which setup checks before it keeps an install.</summary>
+    public string VersionField { get; init; } = "version";
+
     /// <summary>The role it reads the database as, which can't write.</summary>
     public required string ReaderRole { get; init; }
 

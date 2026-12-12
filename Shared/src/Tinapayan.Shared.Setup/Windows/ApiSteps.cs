@@ -187,7 +187,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
                 throw new InvalidOperationException($"The {identity.ApiTitle} stopped as it started: what it said is in its log, in {logs}.");
             }
 
-            var (status, answered, said) = await AskAsync(client, address, ct).ConfigureAwait(false);
+            var (status, answered, said) = await AskAsync(client, address, identity.App.Api!.VersionField, ct).ConfigureAwait(false);
             if (answered == version || (status == 503 && databaseLeftToApp()))
             {
                 context.Faults.At("api answered");
@@ -207,7 +207,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
     }
 
     // What /status answered: its status code (0 for none) and the version it says, or null and why not.
-    private static async Task<(int Status, string? Version, string Said)> AskAsync(HttpClient client, Uri address, CancellationToken ct)
+    private static async Task<(int Status, string? Version, string Said)> AskAsync(HttpClient client, Uri address, string versionField, CancellationToken ct)
     {
         try
         {
@@ -220,7 +220,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
                 return (status, null, json.RootElement.TryGetProperty("error", out var error) ? $"{status}, {error.GetString()}" : $"it answered {status}.");
             }
 
-            return json.RootElement.TryGetProperty("version", out var version) && version.ValueKind == JsonValueKind.String
+            return json.RootElement.TryGetProperty(versionField, out var version) && version.ValueKind == JsonValueKind.String
                 ? (status, version.GetString(), "")
                 : (status, "an earlier version (it doesn't say which)", "");
         }

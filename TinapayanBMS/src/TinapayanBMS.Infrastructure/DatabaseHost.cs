@@ -1,10 +1,14 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Infrastructure.Rms;
+using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Infrastructure.Sms;
 
 namespace TinapayanBMS.Infrastructure;
@@ -61,5 +65,48 @@ public static class DatabaseHost
         services.AddSingleton(TimeProvider.System);
 
         return services;
+    }
+
+    /// <summary>
+    /// What brings the database up to this version (<see cref="IDatabaseUpdater"/>), and the backups it takes first, in
+    /// <paramref name="backupsFolder"/>: the app's as it opens, and its --update-database's (<see cref="DatabaseUpdateCommand"/>).
+    /// Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for.
+    /// </summary>
+    /// <param name="takenRecord">Where each backup taken is recorded, for the weekly proof (the app's view state), or nowhere.</param>
+    public static IServiceCollection AddDatabaseUpdates(
+        this IServiceCollection services, IConfiguration configuration, string backupsFolder, Func<IServiceProvider, IViewStateStore>? takenRecord = null)
+    {
+        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+            provider.GetRequiredService<IDbContextFactory<TinapayanBMSDbContext>>(),
+            backupsFolder,
+            configuration["Backups:ToolsFolder"],
+            takenRecord: takenRecord?.Invoke(provider)));
+        services.AddSingleton<IDatabaseUpdater>(provider => new DatabaseUpdater(
+            provider.GetRequiredService<IDbContextFactory<TinapayanBMSDbContext>>(),
+            provider.GetRequiredService<IDatabaseBackups>(),
+            InstallationSettings.MoveFromOf(configuration)));
+        return services;
+    }
+
+    /// <summary>
+    /// The app's --update-database (the repository's docs/adr/0003, <see cref="DatabaseUpdateCommand"/>) on <paramref name="configuration"/>'s
+    /// database: the installed one.
+    /// </summary>
+    /// <param name="backupsFolder">Where the Before update backup goes: the shop's backups folder, or a test's.</param>
+    public static async Task<int> UpdateDatabaseAsync(
+        IConfiguration configuration, string backupsFolder, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        await using var services = new ServiceCollection()
+            .AddTinapayanBMSDatabase(configuration)
+            .AddDatabaseUpdates(configuration, backupsFolder)
+            .BuildServiceProvider();
+        return await DatabaseUpdateCommand.RunAsync(
+            services.GetRequiredService<IDatabaseUpdater>(),
+            DatabaseUpdateCommand.RefusalsOf(DatabaseBackups.App.Words, DatabaseBackups.App.Oldest),
+            InstallationSettings.DatabaseOf(configuration),
+            backupsFolder,
+            output,
+            error,
+            cancellationToken);
     }
 }

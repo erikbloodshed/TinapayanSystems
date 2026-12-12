@@ -47,8 +47,8 @@ A copy of the app to check in place of the Debug build: a Release copy asks for 
 Uses the Debug app's build already there.
 
 .PARAMETER Source
-The database the scratch copy is made from. Defaults to the one the MSI's Database page set on this PC, or else
-tinapayansms.
+The database the scratch copy is made from: one of the app's own, as it's copied whole, so never the one the shop's apps
+share. Defaults to tinapayansms, the one a copy built from source uses.
 
 .PARAMETER KeepDumps
 Keeps the soak run's heap dumps, which are deleted after counting unless something grew.
@@ -67,7 +67,7 @@ param(
     [string]$Exe = '',
     [switch]$NoBuild,
     [switch]$KeepDumps,
-    [string]$Source = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:SoftwareTinapayanSMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayansms' })
+    [string]$Source = 'tinapayansms'
 )
 
 $ErrorActionPreference = 'Stop'

@@ -177,7 +177,8 @@ public static class StepFactory
     {
         var (plan, machine, identity, _, _, userPassFile) = inputs;
         var access = new NetworkAccess(Superuser(inputs), identity.App.Role, MachineReader.PostgresService,
-            new FirewallRule(identity.DatabaseFirewallRule, "TCP", PostgresPortRules.Default, "Lets the shop's apps on its other PCs open their data in this PC's PostgreSQL, encrypted."));
+            new FirewallRule(identity.DatabaseFirewallRule, "TCP", PostgresPortRules.Default, "Lets the shop's apps on its other PCs open their data in this PC's PostgreSQL, encrypted."),
+            new FirewallRule(identity.EarlierDatabaseFirewallRule, "TCP", PostgresPortRules.Default, $"Lets {identity.AppName} on the shop's other PCs open its data in this PC's PostgreSQL."));
         ITransactionStep? made = step.Kind switch
         {
             StepKind.KeepOtherPcsPassword when plan.Choices is { Server: { } server, RolePassword: { } password } => new KeepOtherPcsPasswordStep(
@@ -240,9 +241,11 @@ public static class StepFactory
         new UTF8Encoding(false).GetBytes($"[Database]\r\nName={database}\r\n"
             + (moveFrom is null ? "" : $"MoveFrom={moveFrom}\r\n") + (server is null ? "" : $"Server={server}\r\n"));
 
-    // The database's name the MSI had, so a rollback puts it back with it.
+    // The database's name the MSI had, and the PC it's on, so a rollback puts it back with them.
     private static Dictionary<string, string> MsiProperties(Machine machine) =>
-        machine.DatabaseName is { Length: > 0 } database ? new() { ["DATABASENAME"] = database } : [];
+        new[] { ("DATABASENAME", machine.DatabaseName), ("DATABASESERVER", machine.DatabaseServer) }
+            .Where(property => property.Item2 is { Length: > 0 })
+            .ToDictionary(property => property.Item1, property => property.Item2!);
 
     public static string[] Shortcuts(InstallIdentity identity) =>
     [

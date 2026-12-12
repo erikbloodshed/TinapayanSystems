@@ -4,7 +4,7 @@ namespace TinapayanRMS.Infrastructure;
 
 /// <summary>
 /// The user's choice of database, kept as [Database] Name= in an .ini of the Windows user's own, one for each copy of the
-/// app on the disk (MauiProgram.DatabaseChoiceFile), which InstallationSettings.AddDatabaseChoice reads as the app starts.
+/// app on the disk (MauiProgram.DatabaseChoiceFile), which DatabaseChoiceSettings.AddDatabaseChoice reads as the app starts.
 /// Choosing the installed database deletes the file, so the app follows the installed one again, whatever the MSI names
 /// next.
 /// </summary>

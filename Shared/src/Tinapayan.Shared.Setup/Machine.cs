@@ -42,6 +42,12 @@ public record Machine
     /// <summary>PostgreSQL on this PC lets the app in from the shop's other PCs (<see cref="NetworkAccessRules"/>).</summary>
     public bool LetsOtherPcsIn { get; init; }
 
+    /// <summary>
+    /// It does so by the line the app's script wrote before setup did it (<see cref="NetworkAccessRules.LetsInByScript"/>),
+    /// which names the database the app had to itself: an update lets them into the one it has now.
+    /// </summary>
+    public bool LetsOtherPcsInByScript { get; init; }
+
     /// <summary>This PC's name, as the shop's other PCs reach it.</summary>
     public string Name { get; init; } = Environment.MachineName;
 

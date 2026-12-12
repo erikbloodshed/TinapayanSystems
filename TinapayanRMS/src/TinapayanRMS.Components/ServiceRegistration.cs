@@ -44,8 +44,11 @@ namespace TinapayanRMS.Components;
 /// </summary>
 public static class ServiceRegistration
 {
+    /// <summary>The app's name, as the server's messages say it.</summary>
+    private const string AppName = "TinapayanRMS";
+
     /// <summary>
-    /// The installation.ini the MSI writes beside the app, with the database's name its Database page asked for, over
+    /// The installation.ini setup writes beside the app, with the database's name and the PC it's on, over
     /// appsettings.json (InstallationSettings). Here because the app reaches Infrastructure only through this project.
     /// </summary>
     public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder configuration) =>
@@ -53,11 +56,11 @@ public static class ServiceRegistration
 
     /// <summary>
     /// The database this Windows user opened in Settings → Databases, kept in <paramref name="choiceFile"/>, over the
-    /// installed one (InstallationSettings.AddDatabaseChoice). Here because the app reaches Infrastructure only through
+    /// installed one (DatabaseChoiceSettings.AddDatabaseChoice). Here because the app reaches Infrastructure only through
     /// this project.
     /// </summary>
     public static IConfigurationBuilder AddDatabaseChoice(this IConfigurationBuilder configuration, string choiceFile) =>
-        InstallationSettings.AddDatabaseChoice(configuration, choiceFile);
+        DatabaseChoiceSettings.AddDatabaseChoice(configuration, choiceFile);
 
     /// <summary>
     /// Whether the app was started to bring the installed database up to this version, with no window: setup's
@@ -67,15 +70,12 @@ public static class ServiceRegistration
     public static bool IsDatabaseUpdate(IEnumerable<string> args) => DatabaseUpdateCommand.IsAsked(args);
 
     /// <summary>
-    /// --update-database on <paramref name="configuration"/>'s database, its Before update backup in the shop's backups
-    /// folder: what it did said on <paramref name="output"/>, a refusal or a failure on <paramref name="error"/>, and its
-    /// exit code returned.
+    /// --update-database on the installed database (<paramref name="installedSettings"/>), its Before update backup in the
+    /// shop's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
     /// </summary>
-    public static Task<int> UpdateDatabaseAsync(IConfiguration configuration, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        DatabaseHost.UpdateDatabaseAsync(configuration, DatabaseBackups.DefaultFolder, output, error, cancellationToken);
-
-    /// <summary>The exit code of a --update-database that stopped before it could say anything else (<see cref="UpdateDatabaseAsync"/>'s Failed).</summary>
-    public const int DatabaseUpdateFailed = DatabaseUpdateCommand.Failed;
+    public static Task<int> UpdateDatabaseAsync(Func<IConfiguration> installedSettings) =>
+        DatabaseUpdateCommand.RunForSetupAsync((output, error, cancellationToken) =>
+            DatabaseHost.UpdateDatabaseAsync(installedSettings(), DatabaseBackups.DefaultFolder, output, error, cancellationToken));
 
     /// <param name="viewStateFile">
     /// The file the screens' conveniences are kept in for the Windows user (the lists' open folders, the Vim keys, the
@@ -96,8 +96,8 @@ public static class ServiceRegistration
         // the benchmarks) has no file, and the open database counts as the installed one.
         var openDatabase = InstallationSettings.DatabaseOf(configuration);
         services.AddSingleton<IDatabaseChoice>(new DatabaseChoiceFile(
-            configuration[InstallationSettings.ChoiceFileKey],
-            configuration[InstallationSettings.InstalledDatabaseKey] ?? openDatabase,
+            configuration[DatabaseChoiceSettings.ChoiceFileKey],
+            configuration[DatabaseChoiceSettings.InstalledDatabaseKey] ?? openDatabase,
             openDatabase));
         services.AddSingleton<DatabaseReadiness>();
         AddServerAccount(services, configuration);
@@ -207,7 +207,7 @@ public static class ServiceRegistration
     /// </summary>
     private static void AddServerAccount(IServiceCollection services, IConfiguration configuration) =>
         services.AddSingleton<IServerAccount>(new ServerAccount(configuration.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")));
+            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value."), AppName));
 
     /// <summary>
     /// The use cases (docs/adr/0002), a screen's at a time as each moves to them: its queries and editors, over the
@@ -252,7 +252,7 @@ public static class ServiceRegistration
         services.AddSingleton<IAccessSettingsEditor, AccessSettingsEditor>();
         services.AddSingleton<IBackupLibrary, BackupLibrary>();
         services.AddSingleton<IDatabaseUpdates, DatabaseUpdates>();
-        services.AddSingleton<IServerSetup, ServerSetup>();
+        services.AddSingleton<IServerSetup>(provider => new ServerSetup(provider.GetRequiredService<IServerAccount>(), AppName));
         services.AddSingleton<IDatabaseLibrary, DatabaseLibrary>();
         services.AddSingleton<IQuickFindQueries, QuickFindQueries>();
         services.AddSingleton<IReportQueries, ReportQueries>();

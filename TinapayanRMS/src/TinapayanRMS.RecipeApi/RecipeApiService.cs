@@ -5,8 +5,7 @@ using TinapayanRMS.Infrastructure;
 namespace TinapayanRMS.RecipeApi;
 
 /// <summary>
-/// The Recipe API as the Windows service the app's MSI installs (installer/Package.wxs, its Recipe API feature), on the
-/// PC that holds the database (ADR 0021). It runs as its own virtual account, NT SERVICE\TinapayanRMSRecipeApi, so nothing
+/// The Recipe API as the Windows service setup installs (docs/adr/0023), on the PC that holds the database (ADR 0021). It runs as its own virtual account, NT SERVICE\TinapayanRMSRecipeApi, so nothing
 /// in a Windows user's profile is its: what it knows of this PC is in <see cref="DataFolder"/>, which
 /// scripts/Setup-RecipeApi.ps1 fills and locks to the administrators and the service. Its settings there go over the ones beside it, and its
 /// connection takes its password from the password file there. Under dotnet run and in the tests it isn't a service, and
@@ -14,7 +13,7 @@ namespace TinapayanRMS.RecipeApi;
 /// </summary>
 public static class RecipeApiService
 {
-    /// <summary>The service's name, as the MSI installs it and the scripts find it.</summary>
+    /// <summary>The service's name, as setup installs it and the scripts find it.</summary>
     public const string Name = "TinapayanRMSRecipeApi";
 
     /// <summary>The settings file's name, beside the API and in <see cref="DataFolder"/>.</summary>

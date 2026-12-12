@@ -1,5 +1,5 @@
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanRMS.ApplicationCore.Interfaces;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;
 

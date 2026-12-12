@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -16,6 +17,13 @@ public static class SalesOrderEndpoints
 {
     public const int ApiVersion = 1;
 
+    /// <summary>
+    /// TinapayanSMS's version this build is, as Build-Installer stamps it (-p:Version=1.0.&lt;commits&gt;), without the commit
+    /// the build appends: 1.0.0 from source.
+    /// </summary>
+    public static string AppVersion { get; } =
+        (typeof(SalesOrderEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0").Split('+')[0];
+
     /// <summary>The most orders one page holds, and how many a page holds when the client doesn't say.</summary>
     public const int MaxLimit = 500;
 
@@ -27,7 +35,7 @@ public static class SalesOrderEndpoints
         api.MapGet("/status", async (ISalesSettingsRepository settings, CancellationToken cancellationToken) =>
         {
             await settings.GetAsync(cancellationToken);
-            return new ApiStatus("TinapayanSMS", ApiVersion);
+            return new ApiStatus("TinapayanSMS", ApiVersion, AppVersion);
         });
 
         // since: the NextSince of the page before, as it came; none for every order. Orders saved in the same instant on two

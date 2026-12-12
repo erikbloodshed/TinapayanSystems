@@ -25,9 +25,9 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         var machine = await KeptPassword.TriedAsync(MachineReader.Read(Identity, version, Ports), Identity.App, new LocalPostgres(), CancellationToken.None);
         Describe(machine);
         var flow = new SetupFlow(machine, options.Uninstall, Identity);
-        if (flow.Start == SetupStart.Newer)
+        if (flow.Refusal is { } refusal)
         {
-            Terminal.End(flow.NewerText, failed: true);
+            Terminal.End(refusal, failed: true);
             return (null, machine, null, ExitCodes.Failed);
         }
 

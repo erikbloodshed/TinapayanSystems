@@ -1,3 +1,4 @@
+using System.Text;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 
@@ -38,6 +39,36 @@ public static class DatabaseUpdateCommand
 
     /// <summary>Whether <paramref name="args"/> (the process's command line) ask for it.</summary>
     public static bool IsAsked(IEnumerable<string> args) => args.Contains(Switch, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <paramref name="update"/> (an app's <see cref="RunAsync"/>) run where setup started a window's app, which has no
+    /// console of its own: what it says written as UTF-8 to the output and the error setup gave it, and its exit code.
+    /// Anything that stops it is said there too, and is a failure. It comes back whatever happens, a write to a pipe setup has closed
+    /// included: an app with no window left running would hold its folder, and setup waiting on it.
+    /// </summary>
+    public static async Task<int> RunForSetupAsync(Func<TextWriter, TextWriter, CancellationToken, Task<int>> update)
+    {
+        var code = Failed;
+        try
+        {
+            await using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
+            await using var error = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true };
+            try
+            {
+                code = await update(output, error, CancellationToken.None);
+            }
+            catch (Exception unexpected)
+            {
+                await error.WriteLineAsync($"The update stopped: {unexpected.Message}");
+            }
+        }
+        catch (IOException)
+        {
+            // Setup stopped reading: what's left to say has nowhere to go, and the exit code still says how it ended.
+        }
+
+        return code;
+    }
 
     /// <param name="updater">The app's updater, on the installed database.</param>
     /// <param name="refusals">What the app says of a database it refuses (<see cref="RefusalsOf"/>): any other rule that stops the update is a failure.</param>

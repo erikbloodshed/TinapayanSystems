@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Postgres;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Services;
@@ -35,13 +35,30 @@ namespace TinapayanBMS.Components;
 /// </summary>
 public static class ServiceRegistration
 {
+    /// <summary>The app's name, as the server's messages say it.</summary>
+    private const string AppName = "TinapayanBMS";
+
     /// <summary>
-    /// The installation.ini the MSI writes beside the app, with the database's name and server its Database page asked
-    /// for, over appsettings.json (InstallationSettings). Here because the app reaches Infrastructure only through this
+    /// The installation.ini setup writes beside the app, with the database's name and the PC it's on, over
+    /// appsettings.json (InstallationSettings). Here because the app reaches Infrastructure only through this
     /// project.
     /// </summary>
     public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder configuration) =>
         InstallationSettings.AddInstallationSettings(configuration, AppContext.BaseDirectory);
+
+    /// <summary>
+    /// Whether the app was started to bring the installed database up to this version, with no window: setup's
+    /// --update-database (DatabaseUpdateCommand). Here because the app reaches Infrastructure only through this project.
+    /// </summary>
+    public static bool IsDatabaseUpdate(IEnumerable<string> args) => DatabaseUpdateCommand.IsAsked(args);
+
+    /// <summary>
+    /// --update-database on the installed database (<paramref name="installedSettings"/>), its Before update backup in the
+    /// shop's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
+    /// </summary>
+    public static Task<int> UpdateDatabaseAsync(Func<IConfiguration> installedSettings) =>
+        DatabaseUpdateCommand.RunForSetupAsync((output, error, cancellationToken) =>
+            DatabaseHost.UpdateDatabaseAsync(installedSettings(), DatabaseBackups.DefaultFolder, output, error, cancellationToken));
 
     /// <summary>The WPF app's settings.json for this Windows user, which the view state takes its first values from (ViewStateSeed).</summary>
     public static string WpfAppSettingsFile => ViewStateSeed.LegacySettingsFile;
@@ -57,19 +74,15 @@ public static class ServiceRegistration
     {
         services.AddTinapayanBMSDatabase(configuration);
 
-        // Backups:ToolsFolder, when set, is the folder holding pg_dump and pg_restore; otherwise they're looked for. The
-        // backups' own folder is kept for the Windows user using the app (DatabaseBackups.DefaultFolder, BackupFolder), and
-        // each backup the app takes is recorded in this user's view state, which the weekly proof only restores from
-        // (TakenBackups).
-        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
-            provider.GetRequiredService<IDbContextFactory<TinapayanBMSDbContext>>(),
-            DatabaseBackups.DefaultFolder,
-            configuration["Backups:ToolsFolder"],
-            takenRecord: provider.GetRequiredService<IViewStateStore>()));
         // The database made ready for this version as the app opens, once, before the sign-in panel reads it and before the
-        // first sync writes the copy: a backup, and the updates it lacks.
-        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        // first sync writes the copy: a backup, and the updates it lacks. The backups' own folder is kept for the Windows
+        // user using the app (DatabaseBackups.DefaultFolder, BackupFolder), and each backup the app takes is recorded in this
+        // user's view state, which the weekly proof only restores from (TakenBackups).
+        services.AddDatabaseUpdates(configuration, DatabaseBackups.DefaultFolder, provider => provider.GetRequiredService<IViewStateStore>());
         services.AddSingleton<DatabaseReadiness>();
+        services.AddSingleton<IServerAccount>(new ServerAccount(configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value."), AppName));
+        services.AddSingleton<IServerSetup>(provider => new ServerSetup(provider.GetRequiredService<IServerAccount>(), AppName));
 
         services.AddSingleton<IViewStateStore>(_ =>
         {

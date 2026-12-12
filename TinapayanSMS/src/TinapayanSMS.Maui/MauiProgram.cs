@@ -94,20 +94,9 @@ public static class MauiProgram
             var builder = MauiApp.CreateBuilder();
             builder.UseMauiApp<App>();
 
-            // appsettings.json, built into the app, then the database's name the MSI's Database page set
-            // (installation.ini beside the app, ServiceRegistration.AddInstallationSettings), then environment
-            // variables (ConnectionStrings__Default) over both.
-            // The configuration reads the stream as it's added, so it can go straight after.
-            using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
-                ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
-            using (var copy = new MemoryStream())
-            {
-                settings.CopyTo(copy);
-                copy.Position = 0;
-                builder.Configuration.AddJsonStream(copy);
-            }
-
-            builder.Configuration.AddInstallationSettings();
+            // The installed database's settings (AddInstalledSettings), then environment variables
+            // (ConnectionStrings__Default, as a check on a copy of the data sets it) over them all.
+            AddInstalledSettings(builder.Configuration);
             builder.Configuration.AddEnvironmentVariables();
 
             builder.Logging.ClearProviders();
@@ -151,6 +140,37 @@ public static class MauiProgram
                 + $"The details are in its log, in {Path.Combine(DataFolder, "logs")}.");
             throw;
         }
+    }
+
+    /// <summary>
+    /// The installed database's settings, environment variables over them as over the
+    /// window's: the database --update-database brings up to this version (App).
+    /// </summary>
+    public static IConfiguration InstalledSettings()
+    {
+        var configuration = new ConfigurationManager();
+        AddInstalledSettings(configuration);
+        configuration.AddEnvironmentVariables();
+        return configuration;
+    }
+
+    /// <summary>
+    /// appsettings.json, built into the app, then the database's name and PC setup set (installation.ini beside the app,
+    /// ServiceRegistration.AddInstallationSettings). On a ConfigurationManager, which reads the stream as it's added, so it
+    /// can go straight after; a plain ConfigurationBuilder would read it only once built.
+    /// </summary>
+    private static void AddInstalledSettings(ConfigurationManager configuration)
+    {
+        using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
+            ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
+        using (var copy = new MemoryStream())
+        {
+            settings.CopyTo(copy);
+            copy.Position = 0;
+            configuration.AddJsonStream(copy);
+        }
+
+        configuration.AddInstallationSettings();
     }
 
 #if DEBUG

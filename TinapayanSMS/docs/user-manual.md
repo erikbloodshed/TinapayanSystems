@@ -65,13 +65,48 @@ The first time a new version opens, it takes a backup (listed in **Settings → 
 
 ## 3. First-time setup
 
-1. **Install TinapayanSMS** on each PC from its installer, `TinapayanSMS-<version>-x64.msi`. Its **Database** page asks for the **Database server** (keep **localhost** on the PC that holds the data; on the others, type its name) and the **Database name** (keep **tinapayansms**). On the PC that holds the data, also tick **Sales Order API** on its features page if TinapayanBMS is to take the orders. The installer puts the scripts named below in `C:\Program Files\TinapayanSMS\Scripts`, each run as `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\<script>"`.
-2. **Set up PostgreSQL for TinapayanSMS once**, on the PC that holds the data: whoever looks after the shop's computers runs `Setup-Database.ps1`, as the Windows user who'll use the app.
-3. **Open TinapayanSMS** and set the app's password.
-4. **Check the rates** in **Settings → Sales**: VAT 12% and the Senior Citizen and PWD discount 20%, unless the law changes.
-5. **Add the products** on the **Products** screen, then **the customers** on the **Customers** screen, with the prices that differ from the list.
-6. **More than one PC?** All of them share one database. On the PC that holds it, in an administrator PowerShell: `Setup-Network.ps1 -Server`. On each other PC: `Setup-Network.ps1 -Client -ServerHost` and that PC's name.
-7. **Sending the orders to Production**: see [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms).
+1. **Install TinapayanSMS** with its setup, on the PC that holds the data first ([Install TinapayanSMS with its setup](#install-tinapayansms-with-its-setup), below). It sets PostgreSQL up too.
+2. **Open TinapayanSMS** and set the app's password.
+3. **Check the rates** in **Settings → Sales**: VAT 12% and the Senior Citizen and PWD discount 20%, unless the law changes.
+4. **Add the products** on the **Products** screen, then **the customers** on the **Customers** screen, with the prices that differ from the list.
+5. **More than one PC?** All of them share one database: see [Use TinapayanSMS on several PCs](#use-tinapayansms-on-several-pcs).
+6. **Sending the orders to Production**: see [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms).
+
+### Install TinapayanSMS with its setup
+
+Whoever looks after the shop's computers installs TinapayanSMS with its setup, a file named like `TinapayanSMS-Setup-1.0.80.exe`, the same kind as the shop's other apps'. It runs in a terminal window and says each step as it does it. It puts TinapayanSMS in `C:\Program Files\TinapayanSMS` for every Windows user, with shortcuts in the Start menu and on the Desktop, and installs whatever the PC lacks, downloading it: Microsoft Edge WebView2, the .NET 11 Runtime, the ASP.NET Core Runtime 11 on the PC that runs the Sales Order API and PostgreSQL 19 with pgAdmin. `…-Offline.exe` carries them all, for a PC with no internet. Windows asks for an administrator as it starts, and may warn, as setup isn't signed yet: choose **More info**, then **Run anyway**.
+
+**If anything goes wrong, setup puts everything back**: a failure, Ctrl+C, the window closed or the power cut part-way. TinapayanSMS is then as it was before setup started, its data included, and the screen says so.
+
+1. Close TinapayanSMS if it's open, for every Windows user of the PC.
+2. Open the setup file. It asks:
+   - **where the database is**: on this PC; on this PC, with the shop's other PCs let in to use it; or on another PC (see [Use TinapayanSMS on several PCs](#use-tinapayansms-on-several-pcs));
+   - the **database's name**: press Enter to take **tinapayan**, the one database the shop's apps share, each in a part of its own that the others can't open;
+   - whether this PC runs the **Sales Order API**: answer **y** only on the PC that holds the database, if TinapayanBMS is to take the orders (see [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms));
+   - the password of PostgreSQL's *postgres* account, only where someone else installed PostgreSQL on this PC and no setup has kept it yet. It's kept for the PC's administrators alone.
+3. Setup lists what it will do. Answer **y** to go ahead. At the end it offers to open the app.
+
+**To update**, run the newer setup the same way. It keeps the database and the Sales Order API, its key with it, as they were, backs the data up first (**Before update** in **Settings → Backups**), and won't install over a newer version. It also updates a TinapayanSMS the older installer (`TinapayanSMS-1.0.<n>-x64.msi`) installed. The first time, it moves the data from the database TinapayanSMS had to itself (*tinapayansms*) into *tinapayan*: it counts every table's rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read.
+
+**Setup run again**, or **Modify** for **TinapayanSMS** in **Settings > Apps > Installed apps**, offers to add the Sales Order API to this PC or take it off, to let the shop's other PCs use the database or keep them out, to repair TinapayanSMS, or to uninstall it. Uninstalling keeps PostgreSQL, the data, its backups and the Sales Order API's key, so installing again carries on where it left off.
+
+**For IT**, setup asks nothing with `--yes`: `TinapayanSMS-Setup-1.0.80.exe --yes --sales-order-api` (or `--no-sales-order-api`) installs or updates, and `--help` lists the rest (`--database`, `--postgres-password`, `--other-pcs`, `--server`, `--database-password`, `--repair`, `--uninstall`, `--layout`). It ends with 0 when it's done, 3010 when Windows wants a restart too, 1602 when it was stopped, and 1603 when it failed and put everything back. Its logs are in `C:\ProgramData\TinapayanSMS\Setup\Logs`.
+
+**To remove TinapayanSMS and its data**, after a trial, say, run this in PowerShell as an administrator: `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Remove-TinapayanSMS.ps1" -Database tinapayan`. It lists what it will delete and asks you to type the database's name. Only TinapayanSMS's part of the shared database goes: the other apps' data stays.
+
+### Use TinapayanSMS on several PCs
+
+One PC holds the database: leave it on while the others use TinapayanSMS. They have to be on the same network, which Windows on that PC has as **Private** (**Settings > Network & internet**). What passes between them is encrypted.
+
+1. **On the PC that holds the database**, choose to let the shop's other PCs use it as you install TinapayanSMS. If it's installed already, run setup again and choose **Let the shop's other PCs use its database**. At the end, setup says the PC's name and offers to show the app's **password for the database**.
+2. **On each other PC**, run the same setup and answer that the database is on another PC. Type that PC's name, press Enter for the database's name, and paste the password. Setup tries them before it changes anything.
+3. Open TinapayanSMS and sign in with the app's own password: it's the same on every PC.
+
+**To update them**, close TinapayanSMS on every PC, update the PC that holds the database first, then each of the others. Another Windows user of such a PC is asked for the password for the database the first time they open TinapayanSMS.
+
+### Go back from an update that went wrong
+
+Close TinapayanSMS on every PC. On the PC that holds the database, in PowerShell **as an administrator**, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Undo-Update.ps1" -Setup <the older setup>` (or `-Msi <the older installer>`). It puts the data back as it was just before the update, keeps the updated data aside under a name it shows, and installs the older version. On each other PC, uninstall TinapayanSMS and run the older setup before anyone opens it there.
 
 ## 4. Settings
 
@@ -238,16 +273,10 @@ What to make: every order confirmed (or already handed over) that's needed on th
 
 TinapayanBMS takes the confirmed sales orders into its Order Register itself, through TinapayanSMS's **Sales Order API**, a small program on the PC that holds TinapayanSMS's data. Nothing is sent by hand.
 
-1. **On the PC that holds the data**, whoever looks after the shop's computers sets the Sales Order API up, once:
-   1. Install TinapayanSMS's MSI with **Sales Order API** ticked on its features page. If TinapayanSMS is already installed, open **Settings → Apps → TinapayanSMS → Modify** and tick it there. It needs the ASP.NET Core Runtime 11 (x64), which the installer says where to get if it's missing. It runs as a Windows service, *TinapayanSMS Sales Order API*, which starts with the PC.
-   2. In an administrator PowerShell, make the database account it reads with, one that can only read:
-      `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\New-DatabaseReader.ps1"`
-   3. Then give the service its key and that account:
-      `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Setup-SalesOrderApi.ps1" -ReadOnlyUser tinapayansms_reader`
-      It shows the address and a new key for TinapayanBMS. Run it again any time: it keeps the key.
+1. **On the PC that holds the data**, whoever looks after the shop's computers sets the Sales Order API up, once, with TinapayanSMS's setup: answer **y** when it asks whether this PC runs the **Sales Order API**, or, where TinapayanSMS is already installed, run setup again and pick **Add the Sales Order API** (see [Install TinapayanSMS with its setup](#install-tinapayansms-with-its-setup)). Setup makes the database account it reads with, one that can only read, starts it as a Windows service, *TinapayanSMS Sales Order API*, which starts with the PC, and checks it answers. At the end it offers to show its **key**, for TinapayanBMS. One set up before keeps the key it had.
 2. **In TinapayanBMS**, on each PC that should take the orders, open **Settings → Sales Order API**, type the address, `http://` and that PC's name and `:5291`, and the key, then press **Save and Test**.
 
-Later versions of the MSI update the Sales Order API with the app, and keep its key. To take it off the PC, run `Uninstall-SalesOrderApi.ps1` from the same folder.
+Each later setup updates the Sales Order API with the app, and keeps its key. Taking it off with setup keeps the key too; `Uninstall-SalesOrderApi.ps1`, in `C:\Program Files\TinapayanSMS\Scripts`, removes both.
 
 From then on, each TinapayanBMS sync (at the start, every 30 minutes, and its **Sync** button) takes the orders confirmed or cancelled since the last one:
 
@@ -285,5 +314,5 @@ Type **:** and a command, then **Enter**:
 | TinapayanBMS says it couldn't reach TinapayanSMS | Check that the PC holding TinapayanSMS's data is on and the Sales Order API service is running there, then the address and key in TinapayanBMS's Settings → Sales Order API. |
 | TinapayanBMS says "TinapayanSMS didn't accept this PC" | The key in TinapayanBMS differs from the Sales Order API's, or it has none yet. Run `Setup-SalesOrderApi.ps1` again on the PC holding the data: it shows how to copy the key. |
 | `Setup-SalesOrderApi.ps1` says the service isn't working | Its log is in `C:\ProgramData\TinapayanSMS\SalesOrderApi\logs`. If it says the password failed, run `New-DatabaseReader.ps1`, then `Setup-SalesOrderApi.ps1` again. |
-| "Couldn't reach the database" | Check that PostgreSQL is running on the PC that holds the data. On another PC, run `Setup-Network.ps1 -Client` again, from `C:\Program Files\TinapayanSMS\Scripts`. |
+| "Couldn't reach the database" | Check that PostgreSQL is running on the PC that holds the data. On another PC, check that both are on the same network, which Windows on the one holding the data has as **Private** (see [Use TinapayanSMS on several PCs](#use-tinapayansms-on-several-pcs)). |
 | The password is forgotten | On the PC that holds the database, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanSMS\Scripts\Reset-Password.ps1"`. The app then asks for a new one. |

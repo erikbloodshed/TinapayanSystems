@@ -29,7 +29,7 @@
         <p class="sign-in-open-database">@Databases.OpenName</p>
         @if (State.IsSettingUpServer)
         {
-            <p class="caption">@ServerCaption</p>
+            <p class="caption">@State.ServerCaption</p>
             <div @key="_attempt">
                 <FormRow Label="@(State.NeedsRolePassword ? $"{State.Role}'s Password" : "postgres's Password")" For="@PasswordId">
                     <TextField ID="@PasswordId" Password="true" Value="@State.ServerPassword" ValueChanged="v => Typed(() => State.ServerPassword = v)"
@@ -135,16 +135,6 @@
             await FocusAsync(PasswordId);
         }
     }
-
-    private string ServerCaption => State switch
-    {
-        { OtherPc: { } pc } => $"TinapayanRMS's database is on {pc}. Type the password of the app's account there, {State.Role}, to keep it for this Windows user: "
-            + $"it's in the pgpass.conf (in %APPDATA%\\postgresql) of the Windows user who set TinapayanRMS up on {pc}.",
-        { NeedsRolePassword: true } => $"TinapayanRMS's account on PostgreSQL, {State.Role}, is there already: another Windows user of this PC set it up. "
-            + "Type its password, which is in that user's pgpass.conf (in %APPDATA%\\postgresql), to keep it for you too.",
-        _ => "TinapayanRMS can't sign in to PostgreSQL on this PC yet. Type the password of PostgreSQL's postgres account, chosen when PostgreSQL was installed: "
-            + $"the app then makes its own account there ({State.Role}) and keeps its password for this Windows user.",
-    };
 
     private RenderFragment Error() => __builder =>
     {

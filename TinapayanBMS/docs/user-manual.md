@@ -75,20 +75,46 @@ A new version of the app sometimes needs to add to how the data is kept, such as
 ## 3. First-time setup
 
 1. **On the PC that holds the TinapayanRMS database**, turn on recipe sharing: see *Share the recipes with TinapayanBMS* in TinapayanRMS's user manual. It installs TinapayanRMS's **Recipe API**, a small program that runs in the background.
-2. **Set up PostgreSQL for TinapayanBMS once.** Whoever looks after the shop's computers runs `scripts\Setup-Database.ps1` from the TinapayanBMS folder: it makes the app's sign-in to PostgreSQL and keeps its password for this Windows user. Given `-Backup` and a backup from another PC, it puts that data in place too.
-3. **Install TinapayanBMS** on each PC from its installer, `TinapayanBMS-<version>-x64.msi` (it asks for an administrator). It installs the app for every Windows user of the PC, with shortcuts in the Start menu and on the Desktop. It needs the .NET 11 Runtime (x64) and says where to get it if the PC hasn't got it. Its **Database** page asks for:
-   - **Database server**: the PC that holds the shop's TinapayanBMS database. Keep **localhost** on that PC itself; on the others, type its name or address.
-   - **Database name**: keep **tinapayanbms**.
+2. **Install TinapayanBMS** with its setup, on the PC that holds the data first ([Install TinapayanBMS with its setup](#install-tinapayanbms-with-its-setup), below). It sets PostgreSQL up too. To bring the data from another PC, copy its newest backup here, and once the app is open and has its password, restore it in **Settings → Database** (**Restore from File…**).
+3. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
+4. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#16-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#15-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
+5. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). In **Settings → Staff**, add the people who sign for the steps, with their roles (see [Staff](#staff)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#17-products)).
+6. **More than one PC?** All of them share one database: see [Use TinapayanBMS on several PCs](#use-tinapayanbms-on-several-pcs).
 
-   An update is installed the same way, over the copy installed, and keeps what its Database page was given. To remove TinapayanBMS, use **Settings > Apps**; its data stays.
-4. **Open TinapayanBMS.** The first time, it makes its data, empty, and asks you to set the app's password (see [Signing in and locking](#signing-in-and-locking)). Then press the gear at the bottom of the strip of icons down the window's left edge, and connect it to TinapayanRMS on the **Recipe API** tab (see [Settings](#4-settings)). **Save and Test** then syncs, so the screens fill with TinapayanRMS's recipes.
-5. **Divide the mixes into groups.** Check the groups on the **Groups** screen (see [Groups](#16-groups)), then on the **Mixes** screen move each mix's ingredients into the groups they're weighed into (see [Mixes](#15-mixes)). A mix you haven't divided yet weighs as one pack a batch, in the first group.
-6. **Set up the orders.** In **Settings → Orders**, add the stores whose orders the Main Store forwards and set the cut-off time (see [Orders](#orders)). In **Settings → Staff**, add the people who sign for the steps, with their roles (see [Staff](#staff)). Then, on the **Products** screen, give each product the rule its orders are checked against: its minimum notice, how many the shop can make in a day, and, for the products on QA's High-Risk Product List, QA's limits and the storage instruction for the customer (see [Products](#17-products)).
-7. **More than one PC?** All of them share one TinapayanBMS database, on the PC that holds it. Whoever looks after the shop's computers runs, from the TinapayanBMS folder:
-   - on that PC, in an administrator PowerShell: `scripts\Setup-Network.ps1 -Server`. It opens the database to the shop's network (only to PCs on it, and with the password), and says the PC's name;
-   - on each other PC, in an administrator PowerShell, as the Windows user who uses TinapayanBMS: `scripts\Setup-Network.ps1 -Client -ServerHost` and that name. It asks for the database's password (the end of the `tinapayanbms` line in `%APPDATA%\postgresql\pgpass.conf` on the first PC), points the installed TinapayanBMS there (the same as typing the name on the installer's Database page), and checks that it answers.
+### Install TinapayanBMS with its setup
 
-If an update goes wrong, `scripts\Undo-Update.ps1`, on the PC that holds the database, puts the data back as it was just before the update and installs the older version: see its help (`Get-Help scripts\Undo-Update.ps1 -Full`).
+Whoever looks after the shop's computers installs TinapayanBMS with its setup, a file named like `TinapayanBMS-Setup-1.0.80.exe`, the same kind as the shop's other apps'. It runs in a terminal window and says each step as it does it. It puts TinapayanBMS in `C:\Program Files\TinapayanBMS` for every Windows user, with shortcuts in the Start menu and on the Desktop, and installs whatever the PC lacks, downloading it: Microsoft Edge WebView2, the .NET 11 Runtime and PostgreSQL 19 with pgAdmin. `…-Offline.exe` carries them all, for a PC with no internet. Windows asks for an administrator as it starts, and may warn, as setup isn't signed yet: choose **More info**, then **Run anyway**.
+
+**If anything goes wrong, setup puts everything back**: a failure, Ctrl+C, the window closed or the power cut part-way. TinapayanBMS is then as it was before setup started, its data included, and the screen says so.
+
+1. Close TinapayanBMS if it's open, for every Windows user of the PC.
+2. Open the setup file. It asks:
+   - **where the database is**: on this PC; on this PC, with the shop's other PCs let in to use it; or on another PC (see [Use TinapayanBMS on several PCs](#use-tinapayanbms-on-several-pcs));
+   - the **database's name**: press Enter to take **tinapayan**, the one database the shop's apps share, each in a part of its own that the others can't open;
+   - the password of PostgreSQL's *postgres* account, only where someone else installed PostgreSQL on this PC and no setup has kept it yet. It's kept for the PC's administrators alone.
+3. Setup lists what it will do. Answer **y** to go ahead. At the end it offers to open the app.
+
+**To update**, run the newer setup the same way. It keeps the database as they were, backs the data up first (**Before update** in **Settings → Backups**), and won't install over a newer version. It also updates a TinapayanBMS the older installer (`TinapayanBMS-1.0.<n>-x64.msi`) installed. The first time, it moves the data from the database TinapayanBMS had to itself (*tinapayanbms*) into *tinapayan*: it counts every table's rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read.
+
+**Setup run again**, or **Modify** for **TinapayanBMS** in **Settings > Apps > Installed apps**, offers to let the shop's other PCs use the database or keep them out, to repair TinapayanBMS, or to uninstall it. Uninstalling keeps PostgreSQL, the data and its backups, so installing again carries on where it left off.
+
+**For IT**, setup asks nothing with `--yes`: `TinapayanBMS-Setup-1.0.80.exe --yes` installs or updates, and `--help` lists the rest (`--database`, `--postgres-password`, `--other-pcs`, `--server`, `--database-password`, `--repair`, `--uninstall`, `--layout`). It ends with 0 when it's done, 3010 when Windows wants a restart too, 1602 when it was stopped, and 1603 when it failed and put everything back. Its logs are in `C:\ProgramData\TinapayanBMS\Setup\Logs`.
+
+**To remove TinapayanBMS and its data**, after a trial, say, run this in PowerShell as an administrator: `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanBMS\Scripts\Remove-TinapayanBMS.ps1" -Database tinapayan`. It lists what it will delete and asks you to type the database's name. Only TinapayanBMS's part of the shared database goes: the other apps' data stays.
+
+### Use TinapayanBMS on several PCs
+
+One PC holds the database: leave it on while the others use TinapayanBMS. They have to be on the same network, which Windows on that PC has as **Private** (**Settings > Network & internet**). What passes between them is encrypted.
+
+1. **On the PC that holds the database**, choose to let the shop's other PCs use it as you install TinapayanBMS. If it's installed already, run setup again and choose **Let the shop's other PCs use its database**. At the end, setup says the PC's name and offers to show the app's **password for the database**.
+2. **On each other PC**, run the same setup and answer that the database is on another PC. Type that PC's name, press Enter for the database's name, and paste the password. Setup tries them before it changes anything.
+3. Open TinapayanBMS and sign in with the app's own password: it's the same on every PC.
+
+**To update them**, close TinapayanBMS on every PC, update the PC that holds the database first, then each of the others. Another Windows user of such a PC is asked for the password for the database the first time they open TinapayanBMS.
+
+### Go back from an update that went wrong
+
+Close TinapayanBMS on every PC. On the PC that holds the database, in PowerShell **as an administrator**, run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanBMS\Scripts\Undo-Update.ps1" -Setup <the older setup>` (or `-Msi <the older installer>`). It puts the data back as it was just before the update, keeps the updated data aside under a name it shows, and installs the older version. On each other PC, uninstall TinapayanBMS and run the older setup before anyone opens it there.
 
 ## 4. Settings
 
@@ -720,7 +746,7 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | "Couldn't sync from TinapayanRMS: TinapayanRMS at … answered with an error (404)" | TinapayanRMS's Recipe API on its PC is older than this TinapayanBMS. Install the new one there, with TinapayanRMS's own `Install-RecipeApi.ps1`, in the `scripts` folder of its folder. |
 | A recipe changed in TinapayanRMS doesn't show | Press **Sync** at the top right. |
 | "That mix is no longer in the copy from TinapayanRMS" | The mix was taken out of TinapayanRMS, and a sync since took it out of the copy. Pick another mix. |
-| "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same private network, and run `scripts\Setup-Network.ps1 -Client` again (see [First-time setup](#3-first-time-setup)). |
+| "Couldn't reach the database" | TinapayanBMS's own database isn't reachable. Check that PostgreSQL is running on the PC that holds it. On another PC, check that both are on the same network, which Windows on the one holding it has as **Private** (see [Use TinapayanBMS on several PCs](#use-tinapayanbms-on-several-pcs)). |
 | "The database has been updated by a newer version of TinapayanBMS than this one…" | Another PC, or another copy, with a newer version has already updated the data, and this copy can't use it. Nothing was changed. Install the newer version on this PC (see [What an update does](#what-an-update-does)). |
 | "The database the app is set to use isn't TinapayanBMS's…" | The app was pointed at another program's database, and left it alone. Ask whoever set up the app to check the database it's set to use. |
 | The password is forgotten | Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell, go to the TinapayanBMS folder, and run `powershell -ExecutionPolicy Bypass -File scripts\Reset-Password.ps1`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included. |

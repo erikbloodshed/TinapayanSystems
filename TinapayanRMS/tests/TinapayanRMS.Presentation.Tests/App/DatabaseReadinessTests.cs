@@ -96,12 +96,17 @@ public class DatabaseReadinessTests
         var updater = new HeldUpdater { Fail = true };
         updater.Release.SetResult();
         var readiness = Readiness(updater);
+        var ready = 0;
+        readiness.BecameReady += () => ready++;
 
         var failed = () => readiness.EnsureReadyAsync();
         await failed.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseFromLaterVersionText);
 
+        ready.Should().Be(0);
+
         updater.Fail = false;
         await readiness.EnsureReadyAsync();
+        ready.Should().Be(1);
 
         updater.Runs.Should().Be(2);
         readiness.IsUpdating.Should().BeFalse();

@@ -222,6 +222,8 @@ public class InstallPlanTests
         Kinds(Plan(before, alone with { Place = DatabasePlace.ThisPcForOthers })).Should().Contain(StepKind.LetOtherPcsIn).And.NotContain(StepKind.KeepOtherPcsOut);
         Kinds(Plan(Machines.SetUp with { InstalledVersion = "1.0.39", LetsOtherPcsIn = true }, new SetupAnswers())).Should()
             .NotContain([StepKind.LetOtherPcsIn, StepKind.KeepOtherPcsOut], "an update leaves it as it is");
+        Kinds(Plan(Machines.Installed with { LetsOtherPcsIn = true, LetsOtherPcsInByScript = true }, new SetupAnswers { PostgresPassword = "typed" })).Should()
+            .Contain(StepKind.LetOtherPcsIn, "the script let them into the database the app has no more");
 
         new SetupFlow(before, uninstall: false, InstallIdentity.Shop(TestApps.WithApi))
             .Unattended(new UnattendedRequest(false, false, null, null, null), out var unsaid).Should().BeNull();

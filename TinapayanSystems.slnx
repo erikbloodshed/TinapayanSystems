@@ -38,6 +38,9 @@
     <Project Path="TinapayanRMS/tests/TinapayanRMS.Tests.Common/TinapayanRMS.Tests.Common.csproj" />
     <Project Path="TinapayanRMS/tests/TinapayanRMS.UseCases.Tests/TinapayanRMS.UseCases.Tests.csproj" />
   </Folder>
+  <Folder Name="/TinapayanBMS/installer/">
+    <Project Path="TinapayanBMS/installer/TinapayanBMS.Setup/TinapayanBMS.Setup.csproj" />
+  </Folder>
   <Folder Name="/TinapayanBMS/src/">
     <Project Path="TinapayanBMS/src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
     <Project Path="TinapayanBMS/src/TinapayanBMS.Components/TinapayanBMS.Components.csproj" />
@@ -52,7 +55,11 @@
     <Project Path="TinapayanBMS/tests/TinapayanBMS.Infrastructure.Tests/TinapayanBMS.Infrastructure.Tests.csproj" />
     <Project Path="TinapayanBMS/tests/TinapayanBMS.PageScripts.Tests/TinapayanBMS.PageScripts.Tests.csproj" />
     <Project Path="TinapayanBMS/tests/TinapayanBMS.Presentation.Tests/TinapayanBMS.Presentation.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.Setup.Tests/TinapayanBMS.Setup.Tests.csproj" />
     <Project Path="TinapayanBMS/tests/TinapayanBMS.Tests.Common/TinapayanBMS.Tests.Common.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanSMS/installer/">
+    <Project Path="TinapayanSMS/installer/TinapayanSMS.Setup/TinapayanSMS.Setup.csproj" />
   </Folder>
   <Folder Name="/TinapayanSMS/src/">
     <Project Path="TinapayanSMS/src/TinapayanSMS.ApplicationCore/TinapayanSMS.ApplicationCore.csproj" />
@@ -70,6 +77,7 @@
     <Project Path="TinapayanSMS/tests/TinapayanSMS.PageScripts.Tests/TinapayanSMS.PageScripts.Tests.csproj" />
     <Project Path="TinapayanSMS/tests/TinapayanSMS.Presentation.Tests/TinapayanSMS.Presentation.Tests.csproj" />
     <Project Path="TinapayanSMS/tests/TinapayanSMS.SalesOrderApi.Tests/TinapayanSMS.SalesOrderApi.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.Setup.Tests/TinapayanSMS.Setup.Tests.csproj" />
     <Project Path="TinapayanSMS/tests/TinapayanSMS.Tests.Common/TinapayanSMS.Tests.Common.csproj" />
   </Folder>
   <Folder Name="/TinapayanMMS/installer/">

@@ -12,6 +12,7 @@ using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.SalesOrderApi.Contracts;
+using TinapayanSMS.SalesOrderApi.Endpoints;
 using TinapayanSMS.SalesOrderApi.Tests.Fixtures;
 using TinapayanSMS.Tests.Common.Fixtures;
 
@@ -33,7 +34,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         using var host = await StartAsync();
 
-        (await GetAsync<ApiStatus>(host, "/api/v1/status")).Should().Be(new ApiStatus("TinapayanSMS", 1));
+        (await GetAsync<ApiStatus>(host, "/api/v1/status")).Should().Be(new ApiStatus("TinapayanSMS", 1, SalesOrderEndpoints.AppVersion));
     }
 
     [Test]
