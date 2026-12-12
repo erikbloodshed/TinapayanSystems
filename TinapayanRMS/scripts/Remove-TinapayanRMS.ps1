@@ -58,6 +58,12 @@ $setupData = Join-Path $env:ProgramData 'TinapayanRMS\Setup'
 $registryKey = 'HKLM:\Software\TinapayanRMS'
 $recipeApiData = Join-Path $env:ProgramData 'TinapayanRMS\RecipeApi'
 
+# Where the database is on another PC (setup's "uses another PC's"), nothing here holds the data.
+$holder = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseServer -ErrorAction SilentlyContinue).DatabaseServer
+if ($holder -and $Server -eq 'localhost') {
+    throw "TinapayanRMS's database is on ${holder}: to delete the data, run this there. To take the app off this PC, uninstall it in Settings > Apps."
+}
+
 $installedName = (Get-ItemProperty -LiteralPath $registryKey -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName
 if (-not $Database) {
     $hint = if ($installedName) { " This PC's TinapayanRMS was installed with the database $installedName." } else { '' }

@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using Npgsql;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Interfaces;
 
 namespace TinapayanRMS.Infrastructure.Services;
@@ -27,6 +28,8 @@ public sealed class ServerAccount(string connectionString, string superuser = "p
 
     public string Server => $"{_app.Host}, port {_app.Port}";
 
+    public string? OtherPc => ServerConnections.OtherPcOf(_app);
+
     private string PassFile => _app.Passfile ?? PasswordFile.DefaultPath();
 
     public async Task<ServerAccess> CheckAsync(CancellationToken cancellationToken)
@@ -40,6 +43,11 @@ public sealed class ServerAccount(string connectionString, string superuser = "p
         {
             return ServerAccess.NotAnswering;
         }
+        catch (PostgresException e) when (OtherPc is not null && e.SqlState == PostgresErrorCodes.InvalidAuthorizationSpecification)
+        {
+            // Its pg_hba.conf has no line for the app's role from here. A wrong password has a code of its own.
+            return ServerAccess.NotLetIn;
+        }
         catch (PostgresException e) when (IsSignInRefused(e))
         {
             return ServerAccess.NoAccount;
@@ -49,6 +57,12 @@ public sealed class ServerAccount(string connectionString, string superuser = "p
         catch (NpgsqlException e) when (e is not PostgresException && !HasPassword())
         {
             return ServerAccess.NoAccount;
+        }
+
+        // Npgsql's "SSL connection requested. No SSL enabled connection from this host is configured.": setup there turns it on.
+        catch (NpgsqlException e) when (e is not PostgresException && OtherPc is not null)
+        {
+            return ServerAccess.NotLetIn;
         }
     }
 

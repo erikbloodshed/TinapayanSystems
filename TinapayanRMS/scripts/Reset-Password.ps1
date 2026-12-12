@@ -27,7 +27,7 @@
 param(
     [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanrms' }),
     [string]$User = 'tinapayanrms',
-    [string]$Server = 'localhost',
+    [string]$Server = $(if ($holder = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseServer -ErrorAction SilentlyContinue).DatabaseServer) { $holder } else { 'localhost' }),
     [int]$Port = 5432,
     [string]$Psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe',
     [switch]$Force
@@ -53,6 +53,11 @@ if (-not $Force) {
 $sql = 'UPDATE access_settings SET password_hash = NULL, password_salt = NULL, password_changed_at = NULL WHERE password_hash IS NOT NULL'
 # In the app's section of the database, or where its tables were before it had one.
 $connection = "dbname=$Database options=-csearch_path=rms,public"
+if ($Server -ne 'localhost') {
+    # Another PC's, as the app reaches it: encrypted, and by PostgreSQL itself.
+    $env:PGSSLMODE = 'require'
+    $env:PGCHANNELBINDING = 'require'
+}
 $ErrorActionPreference = 'Continue'
 $output = & $Psql --host $Server --port $Port --username $User --dbname $connection --no-password --no-psqlrc `
     --set ON_ERROR_STOP=1 --command $sql 2>&1 | Out-String

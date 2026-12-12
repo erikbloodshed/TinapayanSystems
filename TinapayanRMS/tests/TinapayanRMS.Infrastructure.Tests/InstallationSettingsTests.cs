@@ -45,6 +45,22 @@ public class InstallationSettingsTests
     }
 
     [Test]
+    public async Task The_database_on_another_PC_is_opened_there_encrypted_whichever_is_chosen()
+    {
+        using var folder = new ScratchFolder();
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan\r\nServer=office-pc\r\n");
+        var choice = Path.Combine(folder.Path, "choice.ini");
+        await File.WriteAllTextAsync(choice, "[Database]\nName=practice\n");
+
+        foreach (var (settings, database) in new[] { (Read(folder.Path), "tinapayan"), (ReadWithChoice(folder.Path, choice), "practice") })
+        {
+            var connection = new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default"));
+            (connection.Host, connection.Database, connection.Username).Should().Be(("office-pc", database, "tinapayanrms"));
+            (connection.SslMode, connection.ChannelBinding).Should().Be((SslMode.Require, ChannelBinding.Require));
+        }
+    }
+
+    [Test]
     public void With_no_file_it_is_appsettings_database_as_a_copy_built_from_source_has_it()
     {
         using var folder = new ScratchFolder();

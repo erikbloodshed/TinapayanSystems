@@ -1558,6 +1558,7 @@ Whoever looks after the app installs it on a PC with its setup, a file named lik
 
 1. Close TinapayanRMS if it's open, on this PC, for every Windows user. Setup says if it's still open, and waits for you to close it.
 2. Open the setup file. It looks at the PC, then asks:
+   - **where the database is**: on this PC; on this PC, with the shop's other PCs let in to use it; or on another PC (see [Use TinapayanRMS on several PCs](#use-tinapayanrms-on-several-pcs)). With one PC, the first;
    - the name of the **database** TinapayanRMS keeps its data in, on this PC's PostgreSQL. Press Enter to take **tinapayan**, the one database the shop's apps share, each in a part of its own that the others can't open. A name is letters, digits and underscores (_), and doesn't start with a digit: setup says so if it isn't, and asks again;
    - whether this PC runs the **Recipe API**: answer **y** only on the PC that holds the database, if the shop's other apps read the recipes from it (see [Share the recipes with the shop's other apps](#share-the-recipes-with-the-shops-other-apps));
    - the password of PostgreSQL's *postgres* account, only where someone else installed PostgreSQL 19 on this PC before. It checks it there and then, and keeps it for this PC's administrators alone, so no setup on the PC asks for it again. The first update to a version that shares the database asks for it too, where it isn't kept yet.
@@ -1565,11 +1566,25 @@ Whoever looks after the app installs it on a PC with its setup, a file named lik
 
 **To update**, on this PC or another, run the newer setup the same way: it keeps the database and the Recipe API as they were, and asks nothing but to go ahead. If TinapayanRMS still has a database to itself (*tinapayanrms*), setup says so and moves the data into *tinapayan*: it counts every table's rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read. Before it puts the new version in place, it backs the data up (**Before update** in **Settings → Backups**) and brings it up to the new version, so the app opens straight away. It updates a TinapayanRMS the older installer (`TinapayanRMS-1.0.<n>-x64.msi`) installed, too. It won't install over a newer version. Each user's lists, Vim keys setting, backups and the data stay as they are.
 
-**Setup run again**, or **Modify** for **TinapayanRMS** in **Settings > Apps > Installed apps**, offers to add the Recipe API to this PC or take it off, to repair TinapayanRMS, or to uninstall it. **Uninstalling** removes the app, and the Recipe API with it. PostgreSQL, pgAdmin, .NET, the data, its backups and the Recipe API's key stay, so installing again carries on where it left off.
+**Setup run again**, or **Modify** for **TinapayanRMS** in **Settings > Apps > Installed apps**, offers to add the Recipe API to this PC or take it off, to let the shop's other PCs use the database or keep them out, to repair TinapayanRMS, or to uninstall it. **Uninstalling** removes the app, and the Recipe API with it. PostgreSQL, pgAdmin, .NET, the data, its backups and the Recipe API's key stay, so installing again carries on where it left off.
 
-**For IT**, setup asks nothing with `--yes`: `TinapayanRMS-Setup-1.0.720.exe --yes --recipe-api` (or `--no-recipe-api`) installs or updates; `--database <name>` gives TinapayanRMS a database of another name; `--postgres-password <password>` gives the *postgres* password where someone else installed PostgreSQL; `--repair` and `--uninstall` do what they say; `--layout <folder>` copies setup and everything it installs into a folder: run setup from that folder on a PC with no internet; `--help` lists them all. It ends with 0 when it's done, 3010 when it's done and Windows wants a restart, 1602 when it was stopped, and 1603 when it failed (and put everything back). Each run's log is in `C:\ProgramData\TinapayanRMS\Setup\Logs`.
+**For IT**, setup asks nothing with `--yes`: `TinapayanRMS-Setup-1.0.720.exe --yes --recipe-api` (or `--no-recipe-api`) installs or updates; `--database <name>` gives TinapayanRMS a database of another name; `--postgres-password <password>` gives the *postgres* password where someone else installed PostgreSQL; `--other-pcs` lets the shop's other PCs use the database, and `--no-other-pcs` keeps them out; `--server <PC> --database-password <password>` uses another PC's database; `--repair` and `--uninstall` do what they say; `--layout <folder>` copies setup and everything it installs into a folder: run setup from that folder on a PC with no internet; `--help` lists them all. It ends with 0 when it's done, 3010 when it's done and Windows wants a restart, 1602 when it was stopped, and 1603 when it failed (and put everything back). Each run's log is in `C:\ProgramData\TinapayanRMS\Setup\Logs`.
 
 To remove TinapayanRMS **and its data**, after a trial install or before a PC leaves the shop, open PowerShell as an administrator and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Remove-TinapayanRMS.ps1" -Database <the database's name>`. It lists what it will delete and asks you to type the database's name: the app, the database, that database's backups, the Recipe API's key and settings, setup's logs, and every Windows user's lists and log. Nothing of it comes back afterwards except from a backup kept elsewhere, such as in the **Also Copy To** folder, which it leaves alone. Another database on the same PostgreSQL, and its backups, stay. Of *tinapayan*, the database the shop's apps share, only TinapayanRMS's part goes, with the database its data was moved from: the other apps' data stays.
+
+### Use TinapayanRMS on several PCs
+
+Several of the shop's PCs can work on the same recipes and prices. One PC holds the database: leave it on while the others use TinapayanRMS. They have to be on the same network, which Windows on the PC that holds the database has as **Private** (**Settings > Network & internet**). What passes between them is encrypted.
+
+1. **On the PC that holds the database**, install TinapayanRMS and choose to let the shop's other PCs use it. If it's installed already, run setup again, or choose **Modify** for it in **Settings > Apps > Installed apps**, and choose **Let the shop's other PCs use its database**. It needs PostgreSQL's *postgres* password only if no setup on the PC keeps it. At the end, setup says the PC's name and offers to show the app's **password for the database**: the other PCs are asked for it.
+2. **On each other PC**, run the same setup and answer that the database is on another PC. Type that PC's name, press Enter for the database's name, and paste the password. Setup tries them before it changes anything, and says what to do if the other PC can't be reached. It installs only PostgreSQL's tools there, for backups, not a database.
+3. Open TinapayanRMS and sign in, with the app's own password: it's the same on every PC, as it's kept with the data.
+
+If two PCs change the same record, the second one to save is told so, and nothing is overwritten unseen (see [Editing and saving](#editing-and-saving)). Each PC keeps its own daily backups of the same data. Restore a backup or start over with TinapayanRMS closed on the other PCs.
+
+**To update them**, close TinapayanRMS on every PC, update the PC that holds the database first, then each of the others before anyone opens it there. Setup on the PC that holds the database stops if it finds TinapayanRMS open on another.
+
+Another Windows user of such a PC is asked for the password for the database the first time they open TinapayanRMS. **To stop the other PCs using the database**, run setup again on the PC that holds it and choose **Stop the shop's other PCs using this PC's database**. Uninstalling TinapayanRMS there doesn't, as they may still need the data.
 
 ### What an update does
 
@@ -1587,7 +1602,8 @@ If a new version doesn't work, you can go back to the version before it until it
 
 1. Close TinapayanRMS on every PC that uses this data.
 2. On the PC that holds the database, open PowerShell **as an administrator** and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Undo-Update.ps1" -Setup <the older setup>`. It says when the backup it puts back was taken, and asks before it changes anything. Type `y`.
-3. Open the app. It opens the data as it was just before the update.
+3. On each other PC that uses this data, uninstall TinapayanRMS in **Settings > Apps** and run the older setup, before anyone opens it there: the newer version would update the data again.
+4. Open the app. It opens the data as it was just before the update.
 
 Anything saved after the update isn't in the restored data. It isn't lost: the data as it was is kept, under another name that the script shows (such as *rms_before_undo_20261126_101500*, in the same database), for whoever looks after the app to copy back what's needed. When the fixed version comes, install it as usual: it updates the data again, after another **Before update** backup.
 

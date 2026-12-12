@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanRMS.Infrastructure;
 
 /// <summary>
-/// What the MSI's Database page set for this PC, in an installation.ini it writes beside the app and beside the Recipe
-/// API (installer/Package.wxs): the database's name, which goes over appsettings.json's. A copy built from source has no
-/// such file, so the developer's, the tests' and the MCP server's databases are appsettings.json's as before. Added after
+/// What setup set for this PC, in an installation.ini it writes beside the app and beside the Recipe API (StepFactory's
+/// InstallationIni): the database's name and, on a PC that opens another's, the PC it's on (the repository's docs/adr/0005).
+/// Both go over appsettings.json's. A copy built from source has no such file, so the developer's, the tests' and the MCP server's databases are appsettings.json's as before. Added after
 /// appsettings.json and before anything that should outrank it: the database this Windows user opened in Settings →
 /// Databases (<see cref="AddDatabaseChoice"/>, the app only), then the app's environment variables.
 /// </summary>
@@ -17,6 +18,9 @@ public static class InstallationSettings
 
     /// <summary>The database's name: [Database] Name= in the file, and in the user's choice.</summary>
     public const string DatabaseNameKey = "Database:Name";
+
+    /// <summary>The PC the database is on, by name or address: [Database] Server= in the file, with none when it's this one.</summary>
+    public const string ServerKey = "Database:Server";
 
     /// <summary>
     /// The database TinapayanRMS had to itself before the shop's apps shared one: [Database] MoveFrom= in the file, whose data
@@ -35,15 +39,20 @@ public static class InstallationSettings
     public const string ChoiceFileKey = "Database:ChoiceFile";
 
     /// <summary>
-    /// Adds <see cref="FileName"/> in <paramref name="folder"/>, when it's there, and puts the database name it holds into
-    /// ConnectionStrings:Default, the rest of that connection string as it was.
+    /// Adds <see cref="FileName"/> in <paramref name="folder"/>, when it's there, and puts the database name and
+    /// the server it holds into ConnectionStrings:Default, the rest of that connection string as it was.
     /// </summary>
     public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder config, string folder)
     {
         var path = Path.Combine(folder, FileName);
         config.AddDatabaseName(path);
-        if (File.Exists(path)
-            && new ConfigurationBuilder().AddIniFile(path, optional: true, reloadOnChange: false).Build()[MoveFromKey] is { Length: > 0 } from)
+        var file = new ConfigurationBuilder().AddIniFile(path, optional: true, reloadOnChange: false).Build();
+        if (file[ServerKey] is { } server && !string.IsNullOrWhiteSpace(server))
+        {
+            config.AddInMemoryCollection([new("ConnectionStrings:Default", ServerConnections.On(ConnectionStringOf(config.Build()), server))]);
+        }
+
+        if (file[MoveFromKey] is { Length: > 0 } from)
         {
             config.AddInMemoryCollection([new(MoveFromKey, from), new(MoveToKey, DatabaseOf(config.Build()))]);
         }
@@ -72,8 +81,10 @@ public static class InstallationSettings
 
     /// <summary>The database ConnectionStrings:Default names.</summary>
     public static string DatabaseOf(IConfiguration settings) =>
-        new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.")).Database ?? string.Empty;
+        new NpgsqlConnectionStringBuilder(ConnectionStringOf(settings)).Database ?? string.Empty;
+
+    private static string ConnectionStringOf(IConfiguration settings) =>
+        settings.GetConnectionString("Default") ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.");
 
     /// <summary><paramref name="connectionString"/> to the database <paramref name="name"/>, quoted as Npgsql needs it.</summary>
     public static string WithDatabase(string connectionString, string name) =>
@@ -90,9 +101,7 @@ public static class InstallationSettings
             : null;
         if (!string.IsNullOrWhiteSpace(name))
         {
-            var connectionString = config.Build().GetConnectionString("Default")
-                ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value.");
-            config.AddInMemoryCollection([new("ConnectionStrings:Default", WithDatabase(connectionString, name))]);
+            config.AddInMemoryCollection([new("ConnectionStrings:Default", WithDatabase(ConnectionStringOf(config.Build()), name))]);
         }
 
         return config;

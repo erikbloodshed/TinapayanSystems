@@ -65,7 +65,8 @@ public static class PgPassRules
 
     /// <summary>The line for an account, each field escaped.</summary>
     public static string Line(string host, string port, string database, string user, string password) =>
-        string.Join(":", new[] { host, port, database, user, password }.Select(Escape));
+        string.Join(":", new[] { host, port, database, user, password }.Select(Field));
 
-    private static string Escape(string field) => field.Replace("\\", "\\\\").Replace(":", "\\:");
+    /// <summary>A field as the file writes it.</summary>
+    public static string Field(string field) => field.Replace("\\", "\\\\").Replace(":", "\\:");
 }

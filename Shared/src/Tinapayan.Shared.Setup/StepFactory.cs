@@ -39,6 +39,7 @@ public static class StepFactory
             => Files(inputs, step),
         StepKind.Settings or StepKind.RemoveSettings or StepKind.Shortcuts or StepKind.RemoveShortcuts or StepKind.UninstallEntry or StepKind.RemoveUninstallEntry
             => Settings(inputs, step),
+        StepKind.KeepOtherPcsPassword or StepKind.LetOtherPcsIn or StepKind.KeepOtherPcsOut => Network(inputs, step),
         StepKind.KeepPostgresPassword or StepKind.SetUpDatabase or StepKind.MakeSection or StepKind.SetUpApi or StepKind.ReaderAccess
             or StepKind.CopyDatabase or StepKind.UpdateDatabase
             => Database(inputs, step),
@@ -81,7 +82,7 @@ public static class StepFactory
         switch (step.Kind)
         {
             case StepKind.Settings:
-                yield return new WriteFileStep(Path.Combine(identity.InstallFolder, InstallationIniName), InstallationIni(plan.Choices.Database, plan.Choices.MoveFrom), step.Title);
+                yield return new WriteFileStep(Path.Combine(identity.InstallFolder, InstallationIniName), InstallationIni(plan.Choices.Database, plan.Choices.MoveFrom, plan.Choices.Server), step.Title);
                 if (plan.Choices.Api)
                 {
                     yield return new WriteFileStep(Path.Combine(Path.GetDirectoryName(identity.ServiceExe)!, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
@@ -90,6 +91,7 @@ public static class StepFactory
                 var values = new Dictionary<string, RegistryValueData?>
                 {
                     [MachineReader.DatabaseNameValue] = RegistryValueData.Of(MachineReader.DatabaseNameValue, plan.Choices.Database),
+                    [MachineReader.DatabaseServerValue] = plan.Choices.Server is { } server ? RegistryValueData.Of(MachineReader.DatabaseServerValue, server) : null,
                 };
                 if (plan.Choices is { MakesSection: true, MoveFrom: not null })
                 {
@@ -101,7 +103,7 @@ public static class StepFactory
             case StepKind.RemoveSettings:
                 // The PC's kept postgres password stays (PostgresPasswordKept): PostgreSQL stays too.
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey,
-                    new Dictionary<string, RegistryValueData?> { [MachineReader.DatabaseNameValue] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
+                    new Dictionary<string, RegistryValueData?> { [MachineReader.DatabaseNameValue] = null, [MachineReader.DatabaseServerValue] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
                 break;
             case StepKind.Shortcuts when identity.IsShop:
                 foreach (var shortcut in Shortcuts(identity))
@@ -131,9 +133,8 @@ public static class StepFactory
     private static IEnumerable<ITransactionStep> Database(StepInputs inputs, PlannedStep step)
     {
         var (plan, machine, identity, _, _, userPassFile) = inputs;
-        var bin = Path.Combine(machine.PostgresFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL", "19"), "bin");
-        var superuser = new PostgresTarget(bin, PostgresPortRules.Default, "postgres",
-            plan.Choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked ? KeptPassword.NewFile : KeptPassword.FileFor(identity.App));
+        var bin = Bin(machine.PostgresFolder);
+        var superuser = Superuser(inputs);
         var appRole = new PostgresTarget(bin, PostgresPortRules.Default, identity.App.Role, userPassFile);
         switch (step.Kind)
         {
@@ -162,6 +163,30 @@ public static class StepFactory
                     new UpdateDatabaseStep(identity.App, identity.StagedFolder, appRole, plan.Choices.Database, plan.Choices.MoveFrom, step.Title), identity.App.Role, userPassFile);
                 break;
         }
+    }
+
+    // postgres, on this PC, its password the one kept, or the one typed, once it's kept.
+    private static PostgresTarget Superuser(StepInputs inputs) => new(Bin(inputs.Machine.PostgresFolder), PostgresPortRules.Default, "postgres",
+        inputs.Plan.Choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked ? KeptPassword.NewFile : KeptPassword.FileFor(inputs.Identity.App));
+
+    private static string Bin(string? postgresFolder) =>
+        Path.Combine(postgresFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL", "19"), "bin");
+
+    // Another PC's database opened from this one, or this one's let open to the others (the repository's docs/adr/0005).
+    private static IEnumerable<ITransactionStep> Network(StepInputs inputs, PlannedStep step)
+    {
+        var (plan, machine, identity, _, _, userPassFile) = inputs;
+        var access = new NetworkAccess(Superuser(inputs), identity.App.Role, MachineReader.PostgresService,
+            new FirewallRule(identity.DatabaseFirewallRule, "TCP", PostgresPortRules.Default, "Lets the shop's apps on its other PCs open their data in this PC's PostgreSQL, encrypted."));
+        ITransactionStep? made = step.Kind switch
+        {
+            StepKind.KeepOtherPcsPassword when plan.Choices is { Server: { } server, RolePassword: { } password } => new KeepOtherPcsPasswordStep(
+                new PostgresTarget(Bin(machine.PostgresToolsFolder), PostgresPortRules.Default, identity.App.Role, userPassFile, server), plan.Choices.Database, password, step.Title),
+            StepKind.LetOtherPcsIn => new LetOtherPcsInStep(access, step.Title),
+            StepKind.KeepOtherPcsOut => new KeepOtherPcsOutStep(access, step.Title),
+            _ => null,
+        };
+        return made is null ? [] : [made];
     }
 
     // The app's API's service and its firewall rule.
@@ -207,11 +232,13 @@ public static class StepFactory
     public const string DataMovedByValue = "DataMovedBy";
 
     /// <summary>
-    /// [Database] Name=, the database the app and the app's API open on this PC, and MoveFrom=, the app's alone: the one it
-    /// had to itself, which it moves its data from as it opens where setup left that to it.
+    /// [Database] Name=, the database the app and the app's API open on this PC, and the app's alone: MoveFrom=, the one it
+    /// had to itself, which it moves its data from as it opens where setup left that to it; and Server=, the PC the database
+    /// is on where that's another one.
     /// </summary>
-    public static byte[] InstallationIni(string database, string? moveFrom = null) =>
-        new UTF8Encoding(false).GetBytes($"[Database]\r\nName={database}\r\n" + (moveFrom is null ? "" : $"MoveFrom={moveFrom}\r\n"));
+    public static byte[] InstallationIni(string database, string? moveFrom = null, string? server = null) =>
+        new UTF8Encoding(false).GetBytes($"[Database]\r\nName={database}\r\n"
+            + (moveFrom is null ? "" : $"MoveFrom={moveFrom}\r\n") + (server is null ? "" : $"Server={server}\r\n"));
 
     // The database's name the MSI had, so a rollback puts it back with it.
     private static Dictionary<string, string> MsiProperties(Machine machine) =>

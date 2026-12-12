@@ -33,7 +33,7 @@ public class InstallPlanTests
     [Test]
     public void A_PC_with_nothing_on_it_gets_every_prerequisite_then_PostgreSQL_and_the_Price_API_set_up_started_and_checked()
     {
-        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "tinapayan", Api = true });
+        var plan = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = true });
 
         plan.Prerequisites.Select(step => step.Package).Should().Equal(
             SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.AspNetCoreRuntime, SetupPackages.PostgreSql);
@@ -47,7 +47,7 @@ public class InstallPlanTests
     [Test]
     public void A_PC_without_the_Price_API_gets_the_app_and_its_database_alone()
     {
-        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "bakeshop", Api = false });
+        var plan = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop", Api = false });
 
         plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSql);
         Kinds(plan).Should().Equal(
@@ -59,7 +59,7 @@ public class InstallPlanTests
     [Test]
     public void Someone_elses_PostgreSQL_has_the_typed_password_kept_before_anything_is_made_with_it()
     {
-        var plan = Plan(Machines.WithPostgres, new SetupAnswers { Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true });
+        var plan = Plan(Machines.WithPostgres, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true });
 
         var kinds = Kinds(plan).ToList();
         kinds.IndexOf(StepKind.KeepPostgresPassword).Should().BeLessThan(kinds.IndexOf(StepKind.SetUpDatabase));
@@ -180,5 +180,51 @@ public class InstallPlanTests
         var plan = Plan(Machines.Installed with { MsiProductCode = "{6B88DB2A-D877-4F5E-86BE-23616934330F}" }, new SetupAnswers(), uninstall: true);
 
         Kinds(plan).Should().Contain(StepKind.RemoveMsi);
+    }
+
+    [Test]
+    public void On_another_PCs_database_only_PostgreSQLs_tools_are_installed_and_nothing_is_done_to_the_data()
+    {
+        var plan = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.OtherPc, Server = "office-pc", Database = "tinapayan", RolePassword = "typed" });
+
+        plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSqlTools);
+        Kinds(plan).Should().Equal(StepKind.CacheSetup, StepKind.StageFiles, StepKind.KeepOtherPcsPassword, StepKind.SwapFolder, StepKind.Settings,
+            StepKind.Shortcuts, StepKind.UninstallEntry);
+
+        var before = Machines.WithPostgres with { PostgresToolsFolder = @"C:\Program Files\PostgreSQL\19", LetsOtherPcsIn = true };
+        Kinds(Plan(before, new SetupAnswers { Place = DatabasePlace.OtherPc, Server = "office-pc", Database = "tinapayan", RolePassword = "typed", PostgresPassword = "postgres's" }))
+            .Should().Equal([StepKind.CacheSetup, StepKind.StageFiles, StepKind.KeepOtherPcsPassword, StepKind.KeepPostgresPassword, StepKind.SwapFolder, StepKind.Settings,
+                StepKind.Shortcuts, StepKind.UninstallEntry, StepKind.KeepOtherPcsOut], "the data it held before is closed to the others");
+
+        Kinds(Plan(Machines.Installed with { DatabaseServer = "office-pc" }, new SetupAnswers())).Should()
+            .NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.MakeSection, StepKind.KeepOtherPcsPassword], "the app updates it as it opens");
+    }
+
+    [Test]
+    public void Letting_the_other_PCs_in_comes_once_the_app_is_in_place_or_on_its_own()
+    {
+        var first = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.ThisPcForOthers, Database = "tinapayan", Api = true });
+        Kinds(first).Should().ContainInConsecutiveOrder(StepKind.UninstallEntry, StepKind.LetOtherPcsIn, StepKind.FirewallRules, StepKind.StartService);
+
+        Kinds(Plan(Machines.SetUp, new SetupAnswers { Change = SetupAction.LetOtherPcsIn, PostgresPassword = "typed", PostgresPasswordChecked = true }))
+            .Should().Equal(StepKind.CacheSetup, StepKind.KeepPostgresPassword, StepKind.LetOtherPcsIn, StepKind.UninstallEntry);
+        Kinds(Plan(Machines.SetUp with { PostgresPasswordKept = true, LetsOtherPcsIn = true }, new SetupAnswers { Change = SetupAction.KeepOtherPcsOut }))
+            .Should().Equal(StepKind.CacheSetup, StepKind.KeepOtherPcsOut, StepKind.UninstallEntry);
+    }
+
+    [Test]
+    public void An_install_where_the_others_were_let_in_before_keeps_them_out_unless_theyre_chosen()
+    {
+        var before = Machines.WithPostgres with { PostgresPasswordKept = true, LetsOtherPcsIn = true };
+        var alone = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = false };
+
+        Kinds(Plan(before, alone)).Should().Contain(StepKind.KeepOtherPcsOut).And.NotContain(StepKind.LetOtherPcsIn);
+        Kinds(Plan(before, alone with { Place = DatabasePlace.ThisPcForOthers })).Should().Contain(StepKind.LetOtherPcsIn).And.NotContain(StepKind.KeepOtherPcsOut);
+        Kinds(Plan(Machines.SetUp with { InstalledVersion = "1.0.39", LetsOtherPcsIn = true }, new SetupAnswers())).Should()
+            .NotContain([StepKind.LetOtherPcsIn, StepKind.KeepOtherPcsOut], "an update leaves it as it is");
+
+        new SetupFlow(before, uninstall: false, InstallIdentity.Shop(TestApps.WithApi))
+            .Unattended(new UnattendedRequest(false, false, null, null, null), out var unsaid).Should().BeNull();
+        unsaid.Place.Should().Be(DatabasePlace.ThisPcForOthers, "IT's run that doesn't say leaves them in");
     }
 }

@@ -17,6 +17,8 @@ public sealed class StubServerAccount(StubDatabaseUpdater database) : IServerAcc
 
     public string Server => "localhost, port 5432";
 
+    public string? OtherPc { get; init; }
+
     public Task<ServerAccess> CheckAsync(CancellationToken cancellationToken) => Task.FromResult(Access);
 
     public Task<AccountSetUp> SetUpAsync(string superuserPassword, CancellationToken cancellationToken)

@@ -138,6 +138,18 @@ public class SignInTests
     }
 
     [Test]
+    public async Task With_the_database_on_another_PC_the_panel_names_it_and_asks_for_the_apps_own_password_there()
+    {
+        var database = new StubDatabaseUpdater { Unreachable = true };
+        await using var context = NewContext(new InMemoryAccessSettings(), database, new StubServerAccount(database) { Access = ServerAccess.NoAccount, OtherPc = "office-pc" });
+
+        var panel = context.Render<SignInScreen>();
+
+        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("TinapayanRMS's database is on office-pc."));
+        panel.Find("label").TextContent.Should().Be("tinapayanrms's Password");
+    }
+
+    [Test]
     public async Task Locked_after_a_sign_in_the_panel_says_the_window_is_locked()
     {
         var settings = new InMemoryAccessSettings();

@@ -41,7 +41,7 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop(TestApps.WithApi));
+        var plan = Plan(machine, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop(TestApps.WithApi));
 
         var steps = Build(plan, machine, InstallIdentity.Shop(TestApps.WithApi), payload);
 
@@ -84,7 +84,7 @@ public class StepFactoryTests : IDisposable
         using var payload = Payload();
         var test = InstallIdentity.ForTest(TestApps.WithApi, "Test");
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Database = test.Database, Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, test);
+        var plan = Plan(machine, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = test.Database, Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, test);
 
         var steps = Build(plan, machine, test, payload);
 
@@ -119,6 +119,7 @@ public class StepFactoryTests : IDisposable
     public void The_settings_beside_the_app_name_its_database()
     {
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayancafe_shop")).Should().Be("[Database]\r\nName=tinapayancafe_shop\r\n");
+        Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", server: "office-pc")).Should().Be("[Database]\r\nName=tinapayan\r\nServer=office-pc\r\n");
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", "tinapayancafe"))
             .Should().Be("[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayancafe\r\n", "the app moves its data where setup left that to it");
     }

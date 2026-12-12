@@ -4,7 +4,7 @@ namespace Tinapayan.Shared.Setup.Terminal;
 
 /// <summary>
 /// What setup asks, in the terminal (the repository's docs/adr/0003), in the order <see cref="SetupFlow.Next"/> says: on a first install
-/// the database's name and whether this PC runs the app's API; run again, what to change; the postgres password where
+/// where the database is, its name, and whether this PC runs the app's API, or the app's password on the PC that holds it; run again, what to change; the postgres password where
 /// someone else installed PostgreSQL (checked as it's typed); and what setup will do, to go ahead with.
 /// </summary>
 internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres, Func<SetupAnswers, InstallPlan> planFor)
@@ -17,6 +17,9 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
         {
             answers = question switch
             {
+                SetupQuestion.Place => Place(answers),
+                SetupQuestion.OtherPc => OtherPc(answers),
+                SetupQuestion.RolePassword => await RolePasswordAsync(answers, ct),
                 SetupQuestion.Database => Database(answers),
                 SetupQuestion.Api => Api(answers),
                 SetupQuestion.Change => Change(answers),
@@ -32,10 +35,69 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
         return answers;
     }
 
+    private SetupAnswers Place(SetupAnswers answers)
+    {
+        var app = flow.Identity.AppName;
+        Terminal.Part("Where the shop's database is");
+        Terminal.Note($"One PC holds it, in PostgreSQL. {app} on the shop's other PCs opens it over the shop's network, encrypted.");
+        var choices = new Dictionary<string, DatabasePlace>
+        {
+            ["On this PC, which alone opens it"] = DatabasePlace.ThisPc,
+            [$"On this PC, and {app} on the shop's other PCs opens it too"] = DatabasePlace.ThisPcForOthers,
+            [$"On another PC, where {app} is set up already"] = DatabasePlace.OtherPc,
+        };
+        if (!flow.Identity.IsShop)
+        {
+            choices.Remove(choices.Single(choice => choice.Value == DatabasePlace.ThisPcForOthers).Key);
+        }
+
+        var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   Where is it?").AddChoices(choices.Keys));
+        Terminal.Log($"   chose: {choice}");
+        return answers with { Place = choices[choice] };
+    }
+
+    private SetupAnswers OtherPc(SetupAnswers answers)
+    {
+        var typed = AnsiConsole.Prompt(new TextPrompt<string>("   That PC's name, or its address:")
+            .Validate(text => flow.OtherPcProblem(new SetupAnswers { Server = text }) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success()));
+        Terminal.Log($"   chose: {OtherPcRules.Clean(typed)}");
+        return answers with { Server = typed };
+    }
+
+    private async Task<SetupAnswers> RolePasswordAsync(SetupAnswers answers, CancellationToken ct)
+    {
+        var (app, server) = (flow.Identity.AppName, flow.ServerAfter(answers)!);
+        Terminal.Part($"{app}'s password for the database on {server}");
+        Terminal.Note($"{app}'s setup on {server} shows it, as it lets the shop's other PCs in. It's kept for this Windows user.");
+        var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The password:").Secret()).Trim();
+        if (flow.Machine.PostgresToolsFolder is not { } tools)
+        {
+            Terminal.Note("Setup tries it once PostgreSQL's command-line tools are installed here, before anything of the app's changes.");
+            return answers with { RolePassword = typed };
+        }
+
+        var result = await AnsiConsole.Status().StartAsync($"Trying it on {server}…",
+            _ => postgres.CheckOtherPcAsync(tools, server, flow.Identity.App, flow.DatabaseAfter(answers), typed, ct));
+        if (result.Right)
+        {
+            Terminal.Line($"PostgreSQL on {server} took it", "right");
+            return answers with { RolePassword = typed, RolePasswordChecked = true };
+        }
+
+        // A password refused is asked again; anything else is put right by the PC's name or the database's, asked again too.
+        Terminal.Problem(result.Problem ?? "PostgreSQL refused it.");
+        return result.Refused ? answers : answers with { Server = null, Database = null };
+    }
+
     private SetupAnswers Database(SetupAnswers answers)
     {
         Terminal.Part("The database");
         Terminal.Note($"The app{(flow.Identity.OffersApi ? $" and the {flow.Identity.ApiTitle}" : "")} keep{(flow.Identity.OffersApi ? "" : "s")} the shop's {flow.Identity.App.Keeps} in a PostgreSQL database of this name.");
+        if (flow.ServerAfter(answers) is { } server)
+        {
+            Terminal.Note($"Here, the name it has on {server}.");
+        }
+
         var typed = AnsiConsole.Prompt(new TextPrompt<string>("   Its name:").DefaultValue(flow.DefaultDatabase)
             .Validate(text => flow.DatabaseProblem(new SetupAnswers { Database = text }) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success()));
         Terminal.Log($"   chose: {SetupPlanRules.CleanDatabaseName(typed)}");
@@ -48,7 +110,7 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
         Terminal.Note($"Only on the PC that holds the database: it serves the {flow.Identity.App.Api!.Serves} to the shop's other apps,");
         Terminal.Note("on its other PCs, as a Windows service.");
         var chosen = AnsiConsole.Confirm($"   Does this PC run the {flow.Identity.ApiTitle}?", defaultValue: false);
-        Terminal.Log($"   chose: {(chosen ? "the Recipe API" : "no Recipe API")}");
+        Terminal.Log($"   chose: {(chosen ? $"the {flow.Identity.ApiTitle}" : $"no {flow.Identity.ApiTitle}")}");
         return answers with { Api = chosen };
     }
 

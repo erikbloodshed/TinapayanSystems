@@ -7,7 +7,23 @@ namespace Tinapayan.Shared.Setup.Windows;
 /// How setup reaches PostgreSQL 19: its psql, on its port, as the app's role, the role's password in a pgpass.conf (the
 /// Windows user installing's own, the repository's docs/adr/0003), so no password is ever on a command line.
 /// </summary>
-public sealed record PostgresTarget(string Bin, int Port, string Role, string PassFile);
+/// <param name="Host">The PC it's on: this one, or another of the shop's, reached encrypted.</param>
+public sealed record PostgresTarget(string Bin, int Port, string Role, string PassFile, string Host = PostgresTarget.ThisPc)
+{
+    public const string ThisPc = "localhost";
+
+    /// <summary>What psql, pg_dump and pg_restore are told besides their arguments.</summary>
+    internal Dictionary<string, string> Settings()
+    {
+        var settings = new Dictionary<string, string> { ["PGPASSFILE"] = PassFile, ["PGCLIENTENCODING"] = "UTF8" };
+        foreach (var (name, value) in Host == ThisPc ? new Dictionary<string, string>() : OtherPcRules.Secured)
+        {
+            settings[name] = value;
+        }
+
+        return settings;
+    }
+}
 
 /// <summary>SQL run through psql, as the role, stopping at the first error, which comes back in PostgreSQL's words.</summary>
 public static class Psql
@@ -25,9 +41,9 @@ public static class Psql
         try
         {
             var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, "psql.exe"),
-                ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", "postgres", "--no-password",
+                ["-h", target.Host, "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", "postgres", "--no-password",
                     "--no-psqlrc", "-v", "ON_ERROR_STOP=1", "-q", "-f", file],
-                new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
+                target.Settings(), null, ct).ConfigureAwait(false);
             if (result.ExitCode != 0)
             {
                 throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");
@@ -46,9 +62,9 @@ public static class Psql
     public static async Task<string> RunInAsync(TransactionContext context, PostgresTarget target, string database, string sql, CancellationToken ct)
     {
         var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, "psql.exe"),
-            ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password",
+            ["-h", target.Host, "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password",
                 "--no-psqlrc", "-v", "ON_ERROR_STOP=1", "-q", "-At", "-c", sql],
-            new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
+            target.Settings(), null, ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? result.Output.Trim() : throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");
     }
 
@@ -57,8 +73,8 @@ public static class Psql
         TransactionContext context, PostgresTarget target, string tool, string database, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, tool + ".exe"),
-            ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password", .. arguments],
-            new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
+            ["-h", target.Host, "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password", .. arguments],
+            target.Settings(), null, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");

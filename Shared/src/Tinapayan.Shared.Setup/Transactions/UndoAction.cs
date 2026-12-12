@@ -30,6 +30,7 @@ namespace Tinapayan.Shared.Setup.Transactions;
 [JsonDerivedType(typeof(RestoreSectionUndo), "restore-section")]
 [JsonDerivedType(typeof(ReaderAccessUndo), "reader-access")]
 [JsonDerivedType(typeof(ReopenDatabaseUndo), "reopen-database")]
+[JsonDerivedType(typeof(ReloadPostgresUndo), "reload-postgres")]
 [JsonDerivedType(typeof(PutBackCachedSetupUndo), "put-back-cached-setup")]
 public abstract record UndoAction
 {

@@ -19,7 +19,20 @@ public enum SetupAction
     Repair,
 
     Uninstall,
+
+    /// <summary>The shop's other PCs let open the app's data in this PC's database, over the shop's network.</summary>
+    LetOtherPcsIn,
+
+    /// <summary>They're let in no more.</summary>
+    KeepOtherPcsOut,
 }
+
+/// <summary>What an install is to have, as it's chosen, for what it needs.</summary>
+/// <param name="Api">This PC runs the app's API.</param>
+/// <param name="MakesSection"><see cref="SetupPlanRules.MakesSection"/>: the database, or the app's section of it, is to be made.</param>
+/// <param name="OtherPc">The database is another PC's.</param>
+/// <param name="ChangesOtherPcs">This PC's is to be opened to the shop's other PCs, or closed to them.</param>
+public sealed record SetupWants(bool Api, bool MakesSection, bool OtherPc = false, bool ChangesOtherPcs = false);
 
 /// <summary>Where the postgres account's password comes from (the repository's docs/adr/0003).</summary>
 public enum PasswordSource
@@ -51,6 +64,9 @@ public sealed record SetupNeeds(
     bool PostgreSql,
     PasswordSource Password)
 {
+    /// <summary>PostgreSQL's command-line tools are missing, on a PC that opens another's database and needs no server.</summary>
+    public bool PostgreSqlTools { get; init; }
+
     /// <summary>Whether setup asks for the password.</summary>
     public bool AsksPassword => Password is PasswordSource.Ask or PasswordSource.AskUnchecked;
 
@@ -61,6 +77,7 @@ public sealed record SetupNeeds(
         .. DotNetRuntime ? [SetupPackages.DotNetRuntime] : Array.Empty<string>(),
         .. AspNetCoreRuntime ? [SetupPackages.AspNetCoreRuntime] : Array.Empty<string>(),
         .. PostgreSql ? [SetupPackages.PostgreSql] : Array.Empty<string>(),
+        .. PostgreSqlTools ? [SetupPackages.PostgreSqlTools] : Array.Empty<string>(),
     ];
 }
 
@@ -71,16 +88,18 @@ public sealed record SetupNeeds(
 public static class SetupPlanRules
 {
     /// <summary>
-    /// What the PC lacks to run the app, with the app's API or without, and where postgres's password comes from for
-    /// <paramref name="action"/>.
+    /// What the PC lacks to run the app as <paramref name="wants"/> has it, and where postgres's password comes from for
+    /// <paramref name="action"/>: nowhere on a PC that opens another's database, which makes nothing in it, unless its own is closed to the shop's other PCs.
     /// </summary>
-    /// <param name="makesSection"><see cref="MakesSection"/>: the database, or the app's section of it, is to be made.</param>
-    public static SetupNeeds Needs(Machine machine, SetupAction action, bool api, bool makesSection) => new(
+    public static SetupNeeds Needs(Machine machine, SetupAction action, SetupWants wants) => new(
         WebView2: !machine.WebView2,
         DotNetRuntime: !machine.DotNetRuntime,
-        AspNetCoreRuntime: api && !machine.AspNetCoreRuntime,
-        PostgreSql: !machine.PostgresInstalled,
-        Password: PasswordFor(machine, action, api, makesSection));
+        AspNetCoreRuntime: wants.Api && !machine.AspNetCoreRuntime,
+        PostgreSql: !wants.OtherPc && !machine.PostgresInstalled,
+        Password: wants is { OtherPc: true, ChangesOtherPcs: false } ? PasswordSource.None : PasswordFor(machine, action, wants))
+    {
+        PostgreSqlTools = wants.OtherPc && machine.PostgresToolsFolder is null,
+    };
 
     /// <summary>
     /// The database and the app's section in it are to be made, as postgres (the repository's docs/adr/0004): on a first
@@ -117,9 +136,10 @@ public static class SetupPlanRules
         makesSection || SetsUpApi(machine) || action == SetupAction.AddApi;
 
     // The postgres account is needed to make a role: where nothing's left to make, none is asked.
-    private static PasswordSource PasswordFor(Machine machine, SetupAction action, bool api, bool makesSection) =>
+    private static PasswordSource PasswordFor(Machine machine, SetupAction action, SetupWants wants) =>
         action is SetupAction.Repair or SetupAction.RemoveApi or SetupAction.Uninstall
-        || (!SetsUpDatabase(machine, action) && !makesSection && !(api && LetsApiRead(machine, action, makesSection))) ? PasswordSource.None
+        || !(wants.ChangesOtherPcs || SetsUpDatabase(machine, action) || wants.MakesSection
+             || (wants.Api && LetsApiRead(machine, action, wants.MakesSection))) ? PasswordSource.None
         : machine.PostgresPasswordKept ? PasswordSource.Kept
         : machine.PostgresInstalled ? PasswordSource.Ask
         : machine.PostgresDataLeft ? PasswordSource.AskUnchecked

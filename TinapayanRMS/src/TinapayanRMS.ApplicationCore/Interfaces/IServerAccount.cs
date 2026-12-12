@@ -1,10 +1,11 @@
 namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 /// <summary>
-/// The app's account on this PC's PostgreSQL (the connection string's role, tinapayanrms) and this Windows user's password
+/// The app's account on PostgreSQL, this PC's or the one of the shop's that holds the database (the connection string's role, tinapayanrms) and this Windows user's password
 /// for it, kept in the password file Npgsql and PostgreSQL's tools read (pgpass.conf), so no setting holds it. A new PC has
 /// neither until it's set up: the sign-in panel does that the first time the app opens, with the password of the server's
-/// postgres account, as scripts/Setup-Database.ps1 does.
+/// postgres account, as scripts/Setup-Database.ps1 does. On another PC's server (<see cref="OtherPc"/>) the account is made
+/// by setup there, so only its own password is asked for.
 /// </summary>
 public interface IServerAccount
 {
@@ -13,6 +14,9 @@ public interface IServerAccount
 
     /// <summary>The server, as a message names it: its host and port.</summary>
     string Server { get; }
+
+    /// <summary>The PC the server is on, or null when it's this one.</summary>
+    string? OtherPc { get; }
 
     /// <summary>Whether the app can sign in to the server as <see cref="Role"/>, and if not, whether setting it up would help.</summary>
     Task<ServerAccess> CheckAsync(CancellationToken cancellationToken);
@@ -46,6 +50,12 @@ public enum ServerAccess
     /// password for it, or a wrong one. Setting the account up puts it right.
     /// </summary>
     NoAccount,
+
+    /// <summary>
+    /// The server is on another PC, which answers but takes no sign-in from this one: setup there hasn't let the shop's
+    /// other PCs in, so no password would help.
+    /// </summary>
+    NotLetIn,
 }
 
 /// <summary>What <see cref="IServerAccount.SetUpAsync"/> did.</summary>

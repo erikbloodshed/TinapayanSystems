@@ -61,7 +61,9 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         public string Role => "tinapayanrms";
 
-        public string Server => "localhost, port 5432";
+        public string Server => $"{OtherPc ?? "localhost"}, port 5432";
+
+        public string? OtherPc { get; init; }
 
         public Task<ServerAccess> CheckAsync(CancellationToken cancellationToken) => Task.FromResult(Access);
 
@@ -375,5 +377,30 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         state.IsSettingUpServer.Should().BeFalse();
         state.IsLoaded.Should().BeFalse();
         state.ErrorMessage.Should().StartWith("PostgreSQL isn't answering on this PC (localhost, port 5432).");
+    });
+
+    [Test]
+    public Task With_the_database_on_another_PC_only_the_apps_password_there_is_asked_for() => UiThread.RunAsync(async () =>
+    {
+        var server = new TestServer(ServerAccess.NotLetIn) { OtherPc = "office-pc" };
+        var state = CreateStateBehind(new AppLock(new TestClock(Start)), server);
+
+        await state.LoadCommand.ExecuteAsync();
+        (state.IsSettingUpServer, state.IsLoaded).Should().Be((false, false), "no password would help");
+        state.ErrorMessage.Should().StartWith("The database is on office-pc, which doesn't let the shop's other PCs in.");
+
+        server.Access = ServerAccess.NotAnswering;
+        await state.LoadCommand.ExecuteAsync();
+        state.ErrorMessage.Should().StartWith("The database is on office-pc, which isn't answering (office-pc, port 5432).");
+
+        server.Access = ServerAccess.NoAccount;
+        await state.LoadCommand.ExecuteAsync();
+        (state.IsSettingUpServer, state.NeedsRolePassword).Should().Be((true, true));
+        state.ErrorMessage.Should().BeNull();
+
+        state.ServerPassword = TestServer.RolePassword;
+        await state.SetUpServerCommand.ExecuteAsync();
+        (state.IsSettingUpServer, state.IsLoaded).Should().Be((false, true));
+        state.ErrorMessage.Should().BeNull();
     });
 }

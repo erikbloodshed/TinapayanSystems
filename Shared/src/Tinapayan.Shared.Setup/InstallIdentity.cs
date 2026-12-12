@@ -110,6 +110,9 @@ public sealed record InstallIdentity
     /// <summary>The service's firewall rule, named as the MSI named it.</summary>
     public string FirewallRule => $"{DisplayName} {App.Service?.Title}";
 
+    /// <summary>The firewall rule for PostgreSQL's port, one for all of the shop's apps let in from its other PCs.</summary>
+    public string DatabaseFirewallRule => IsShop ? "Tinapayan PostgreSQL" : $"Tinapayan PostgreSQL ({Test})";
+
     /// <summary>The task that rolls an unfinished install back as Windows starts, as SYSTEM.</summary>
     public string RecoveryTask => $"{Name} setup recovery";
 

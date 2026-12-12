@@ -15,8 +15,8 @@ namespace TinapayanRMS.Presentation.App;
 /// it waits for the database to be made ready for this version (DatabaseReadiness): the first start after an update backs
 /// it up and applies the updates, and a database a newer copy updated is refused there, in the panel. A server it can't
 /// reach is asked why (IServerSetup): one that won't let the app in, as on a new PC, has the panel ask for the password
-/// of PostgreSQL's postgres account, which sets the app's account up, then opens as usual; one that doesn't answer is said
-/// to be so, in words that say what to check.
+/// of PostgreSQL's postgres account, which sets the app's account up, then opens as usual, or on another PC's server of the
+/// app's account itself; one that doesn't answer, or lets no other PC in, is said to, in words that say what to check.
 /// </summary>
 public sealed class SignInState : ScreenState
 {
@@ -67,8 +67,8 @@ public sealed class SignInState : ScreenState
 
     private bool _needsRolePassword;
     /// <summary>
-    /// True once the app's account turned out to be there already, made by another Windows user of the PC: the panel then
-    /// asks for that account's own password, not postgres's.
+    /// True once the app's account turned out to be there already, made by another Windows user of the PC, and from the start
+    /// where the server is another PC's: the panel then asks for that account's own password, not postgres's.
     /// </summary>
     public bool NeedsRolePassword
     {
@@ -86,6 +86,9 @@ public sealed class SignInState : ScreenState
 
     /// <summary>The app's account on PostgreSQL.</summary>
     public string Role => _server.Role;
+
+    /// <summary>The PC the database is on, or null when it's this one.</summary>
+    public string? OtherPc => _server.OtherPc;
 
     /// <summary>Reads whether a password is set, clearing what was typed and said last time.</summary>
     public ScreenCommand LoadCommand { get; }
@@ -138,12 +141,21 @@ public sealed class SignInState : ScreenState
             switch (access)
             {
                 case ServerAccess.NoAccount:
+                    NeedsRolePassword |= OtherPc is not null;
                     _log.Information(failure, "PostgreSQL doesn't let the app in as {Role}: asking for the password that sets it up", _server.Role);
                     return;
                 case ServerAccess.NotAnswering:
                     ShowFailure(failure);
-                    ErrorMessage = $"PostgreSQL isn't answering on this PC ({_server.Server}). If it isn't installed yet, install "
-                        + "PostgreSQL 19. If it is, start its service (postgresql-x64-19) in Windows' Services. Then press Try Again.";
+                    ErrorMessage = OtherPc is { } off
+                        ? $"The database is on {off}, which isn't answering ({_server.Server}). Check that {off} is on and on the "
+                            + "shop's network, and that its PostgreSQL service (postgresql-x64-19) is running. Then press Try Again."
+                        : $"PostgreSQL isn't answering on this PC ({_server.Server}). If it isn't installed yet, install "
+                            + "PostgreSQL 19. If it is, start its service (postgresql-x64-19) in Windows' Services. Then press Try Again.";
+                    return;
+                case ServerAccess.NotLetIn:
+                    ShowFailure(failure);
+                    ErrorMessage = $"The database is on {OtherPc}, which doesn't let the shop's other PCs in. On {OtherPc}, run "
+                        + "TinapayanRMS's setup and choose to let the other PCs use its database. Then press Try Again here.";
                     return;
                 default:
                     throw;

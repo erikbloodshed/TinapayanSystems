@@ -76,7 +76,7 @@ public abstract class SetupWork(SetupCommandLine options)
         Terminal.Line(".NET Runtime 11", machine.DotNetRuntime ? "installed" : "missing");
         Terminal.Line("ASP.NET Core Runtime 11", machine.AspNetCoreRuntime ? "installed" : "missing");
         Terminal.Line("Microsoft Edge WebView2 Runtime", machine.WebView2 ? "installed" : "missing");
-        Terminal.Line("PostgreSQL 19", machine.PostgresInstalled ? "installed" : "missing");
+        Terminal.Line("PostgreSQL 19", machine.PostgresInstalled ? "installed" : machine.PostgresToolsFolder is null ? "missing" : "its command-line tools alone");
     }
 
     /// <summary>Whether PostgreSQL takes the postgres password IT gave; said, where it doesn't.</summary>
@@ -134,7 +134,7 @@ public abstract class SetupWork(SetupCommandLine options)
 
     // The command line as the log keeps it: a password given on it left out.
     private static string Scrubbed(List<string> args) =>
-        string.Join(' ', args.Select((arg, i) => i > 0 && args[i - 1].Equals("--postgres-password", StringComparison.OrdinalIgnoreCase) ? "*****" : arg));
+        string.Join(' ', args.Select((arg, i) => i > 0 && args[i - 1].EndsWith("-password", StringComparison.OrdinalIgnoreCase) ? "*****" : arg));
 
     private TransactionRunner Runner()
     {
@@ -231,7 +231,7 @@ public abstract class SetupWork(SetupCommandLine options)
                     var file = await Prerequisites.FetchAsync(list, id, payload, work, Beside, new Inline<DownloadProgress>(got =>
                         status.Status($"{label}: downloading {Terminal.Megabytes(got.Done)}{(got.Total is { } total ? $" of {Terminal.Megabytes(total)}" : "")}")),
                         CancellationToken.None);
-                    status.Status(id == SetupPackages.PostgreSql ? $"{label}: installing (a few minutes)…" : $"{label}: installing…");
+                    status.Status(id is SetupPackages.PostgreSql or SetupPackages.PostgreSqlTools ? $"{label}: installing (a few minutes)…" : $"{label}: installing…");
                     restart |= await Prerequisites.InstallAsync(id, file, postgres, ports, CancellationToken.None);
                 });
                 Terminal.Line(label, "installed");

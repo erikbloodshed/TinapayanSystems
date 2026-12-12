@@ -52,7 +52,7 @@ public static partial class Prerequisites
     public static async Task<string> FetchAsync(IReadOnlyList<Prerequisite> list, string id, PayloadReader payload, string workFolder,
         string? besideFolder, IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
-        var wanted = list.Single(item => item.Id == id);
+        var wanted = list.Single(item => item.Id == SetupPackages.ListedAs(id));
         IReadOnlyList<Prerequisite> found = id == SetupPackages.WebView2 && list.FirstOrDefault(item => item.Id == WebView2Offline) is { } whole ? [whole, wanted] : [wanted];
         foreach (var candidate in found)
         {
@@ -96,6 +96,7 @@ public static partial class Prerequisites
         {
             SetupPackages.WebView2 => ["/silent", "/install"],
             SetupPackages.PostgreSql => PostgresInstallRules.InstallerArgumentList(PostgresPortRules.Default, PostgresPasswordFor(postgres)),
+            SetupPackages.PostgreSqlTools => PostgresInstallRules.ToolsArgumentList,
             _ => ["/install", "/quiet", "/norestart"],
         };
         var result = await ports.Programs.RunAsync(installer, arguments, null, null, ct).ConfigureAwait(false);

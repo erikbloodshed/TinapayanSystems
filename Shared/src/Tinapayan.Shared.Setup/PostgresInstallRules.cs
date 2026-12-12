@@ -31,6 +31,16 @@ public static class PostgresInstallRules
         "--serverport", port.ToString(CultureInfo.InvariantCulture), "--superpassword", password,
     ];
 
+    /// <summary>
+    /// The same installer's, for its command-line tools alone (psql, pg_dump, pg_restore): no server, so no port and no
+    /// password, on a PC that opens another's database.
+    /// </summary>
+    public static IReadOnlyList<string> ToolsArgumentList { get; } =
+    [
+        "--mode", "unattended", "--unattendedmodeui", "none", "--install_runtimes", "1",
+        "--enable-components", "commandlinetools", "--disable-components", "server,pgAdmin,stackbuilder",
+    ];
+
     /// <summary>The kept file's line: any port, as this PC has one PostgreSQL 19, whatever port it's on.</summary>
     public static string KeptLine(string password) => PgPassRules.Line("localhost", "*", "*", "postgres", password);
 

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Setup.Transactions;
 using Tinapayan.Shared.Setup.Windows;
 using Tinapayan.Shared.Testing.Setup;
@@ -88,6 +89,27 @@ public class AppInTheSharedDatabaseTests(ScratchPostgres server) : IDisposable
 
         update.Applied.Should().BeGreaterThan(0);
         (await NamesAsync()).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task From_another_PC_a_section_with_nothing_in_it_is_left_for_the_PC_that_holds_it()
+    {
+        await MakeAsSetupDoesAsync();
+        await File.AppendAllTextAsync(Path.Combine(server.Data, "pg_hba.conf"), "host all tinapayanrms samenet scram-sha-256\n", Cancellation);
+        await ReadAsync(As("postgres", "postgres"), "SELECT pg_reload_conf()");
+
+        // The PC's loopback by an address that isn't one an app takes for its own PC's, so it's another PC's as far as it can tell.
+        var there = new DbContexts(new NpgsqlConnectionStringBuilder(As(Role, Database)) { Host = "127.0.0.2", Passfile = null, Password = server.Password }.ConnectionString);
+        using var backups = new DatabaseBackups(there, Path.Combine(root, "Backups"));
+        var opening = () => new DatabaseUpdater(there, backups).UpdateAsync(null, Cancellation);
+
+        (await opening.Should().ThrowAsync<BusinessRuleException>()).Which.Message.Should().Contain("Install or update the app on 127.0.0.2 first");
+        (await ReadAsync(As("postgres", Database), "SELECT count(*) FROM pg_tables WHERE schemaname = 'rms'")).Should().Be(0L, "the next update there would take it for the app's data");
+
+        // Once it's there, it opens from here too.
+        using var here = new DatabaseBackups(App, Path.Combine(root, "Backups"));
+        await new DatabaseUpdater(App, here, Earlier).UpdateAsync(null, Cancellation);
+        (await opening()).Applied.Should().Be(0);
     }
 
     // The roles and the shared database, with another app's section in it, by setup's own steps.

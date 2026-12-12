@@ -39,6 +39,8 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
         var database = dbContext.Database;
         List<string> known = [.. database.GetMigrations()];
 
+        await RefuseWhereOtherPcHasNoneAsync(dbContext, cancellationToken);
+
         // A new PC, or a database name not used before: made, with every update, and nothing to back up.
         var creator = database.GetService<IRelationalDatabaseCreator>();
         if (moveFrom is not null && !await creator.ExistsAsync(cancellationToken))
@@ -89,6 +91,22 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
         var backup = await backups.BackUpAsync(BackupKind.BeforeUpdate, cancellationToken);
         await database.MigrateAsync(cancellationToken);
         return new DatabaseUpdate(updates, backup, Created: false, recovered);
+    }
+
+    /// <summary>
+    /// The PC that holds the database is the one the app makes it on, or moves it to: from another, one with nothing of the
+    /// app's in it is refused, as the section made there would keep that PC's next update from moving the data in.
+    /// </summary>
+    private static async Task RefuseWhereOtherPcHasNoneAsync(TContext dbContext, CancellationToken cancellationToken)
+    {
+        var connection = new NpgsqlConnectionStringBuilder(dbContext.Database.GetConnectionString());
+        if (ServerConnections.OtherPcOf(connection) is { } holder
+            && (!await dbContext.Database.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken)
+                || !(await dbContext.Database.GetAppliedMigrationsAsync(cancellationToken)).Any()))
+        {
+            throw new BusinessRuleException(
+                $"The database is on {holder}, where {connection.Database} holds none of this app's data yet. Install or update the app on {holder} first, then open it here.");
+        }
     }
 
     /// <summary>

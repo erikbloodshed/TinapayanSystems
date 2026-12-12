@@ -34,6 +34,21 @@ public record Machine
     public string? DatabaseName { get; init; }
 
     /// <summary>
+    /// The PC whose database the app installed here opens (HKLM\Software\&lt;app&gt;, DatabaseServer), or null when it's this
+    /// one's own.
+    /// </summary>
+    public string? DatabaseServer { get; init; }
+
+    /// <summary>PostgreSQL on this PC lets the app in from the shop's other PCs (<see cref="NetworkAccessRules"/>).</summary>
+    public bool LetsOtherPcsIn { get; init; }
+
+    /// <summary>This PC's name, as the shop's other PCs reach it.</summary>
+    public string Name { get; init; } = Environment.MachineName;
+
+    /// <summary>What else it's reached by: its full name on the network, and its addresses.</summary>
+    public IReadOnlyCollection<string> OtherNames { get; init; } = [];
+
+    /// <summary>
     /// The Windows user installing has the app's role's password in their own pgpass.conf (Setup-Database.ps1's,
     /// or an earlier setup's): the app opens as them, and setup brings the database up to date as them.
     /// </summary>
@@ -44,6 +59,12 @@ public record Machine
 
     /// <summary>PostgreSQL 19's folder, or null when it isn't installed.</summary>
     public string? PostgresFolder { get; init; }
+
+    /// <summary>
+    /// The folder of PostgreSQL 19's command-line tools (psql, pg_dump), which a PC that opens another's database has without
+    /// the server, or null when they aren't installed.
+    /// </summary>
+    public string? PostgresToolsFolder { get; init; }
 
     /// <summary>The port PostgreSQL 19 listens on (<see cref="PostgresPortRules.ListeningPort"/>), or null when it can't be told.</summary>
     public int? PostgresPort { get; init; }

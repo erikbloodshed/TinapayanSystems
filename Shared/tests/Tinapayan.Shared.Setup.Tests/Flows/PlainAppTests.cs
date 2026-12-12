@@ -12,7 +12,7 @@ public class PlainAppTests
     public void A_first_install_asks_the_database_then_to_go_ahead()
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false, Plain);
-        var answers = new SetupAnswers { Database = "bakeshop" };
+        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop" };
 
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 
@@ -23,9 +23,9 @@ public class PlainAppTests
     }
 
     [Test]
-    public void Run_again_it_repairs_or_uninstalls_and_nothing_else()
+    public void Run_again_it_lets_the_other_PCs_in_repairs_or_uninstalls_with_no_API_to_add()
     {
-        new SetupFlow(Machines.SetUp, uninstall: false, Plain).ChangeOptions.Should().Equal(SetupAction.Repair, SetupAction.Uninstall);
+        new SetupFlow(Machines.SetUp, uninstall: false, Plain).ChangeOptions.Should().Equal(SetupAction.LetOtherPcsIn, SetupAction.Repair, SetupAction.Uninstall);
     }
 
     [Test]

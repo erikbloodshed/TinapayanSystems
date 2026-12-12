@@ -56,9 +56,10 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
     }
 
     // PostgreSQL on 5432 alone (the repository's docs/adr/0003): one installed on another port, or something else on 5432 where setup
-    // would install it, stops setup before anything changes.
+    // would install it, stops setup before anything changes. Not where the app opens another PC's.
     private static string? PortProblem(Machine machine, InstallPlan plan) =>
-        machine.PostgresInstalled ? PostgresPortRules.PortProblem(machine.PostgresPort)
+        plan.Choices is { Server: not null, KeepsOtherPcsOut: false } ? null
+        : machine.PostgresInstalled ? PostgresPortRules.PortProblem(machine.PostgresPort)
         : plan.Choices.PostgresPortTaken ? PostgresPortRules.PortTakenText
         : null;
 
@@ -68,6 +69,12 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         if (!AppClosed())
         {
             Terminal.End($"{Identity.AppName} is open on this PC. Close it, then run setup again. Nothing was changed.", failed: true);
+            return ExitCodes.Cancelled;
+        }
+
+        if (await OpenOnOtherPcsAsync(plan, machine) is { Count: > 0 } others)
+        {
+            Terminal.End($"{Identity.AppName} is open on the shop's other PCs ({string.Join(", ", others)}), and what's saved there while setup works on the data could be lost. Close it there, then run setup again. Nothing was changed.", failed: true);
             return ExitCodes.Cancelled;
         }
 
@@ -86,6 +93,11 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             }
         }
 
+        if (!await LetInThereAsync(plan, machine, answers))
+        {
+            return ExitCodes.Failed;
+        }
+
         var steps = StepFactory.Build(new StepInputs(plan, machine, Identity, payload, Environment.ProcessPath!, AppRole.UserPassFile));
         var outcome = await TransactionAsync(runner, steps, InstallPlanRules.Heading(plan.Action, machine, Identity), version);
         return await EndAsync(outcome, restart, () =>
@@ -93,6 +105,40 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             Done(plan, version, answers, steps, postgres);
             return Task.CompletedTask;
         });
+    }
+
+    // Where setup copies the data aside, to put back if an update fails, and the shop's other PCs may be saving in it.
+    private async Task<IReadOnlyList<string>> OpenOnOtherPcsAsync(InstallPlan plan, Machine machine) =>
+        machine is { LetsOtherPcsIn: true, PostgresFolder: { } postgres } && plan.Steps.Any(step => step.Kind == StepKind.CopyDatabase)
+        && AppRole.PasswordIn(Identity.App.Role, AppRole.UserPassFile) is { } password
+            ? await PostgresCheck.OpenOnAsync(new PostgresTarget(Path.Combine(postgres, "bin"), PostgresPortRules.Default, Identity.App.Role, ""), password, CancellationToken.None)
+            : [];
+
+    // Where the database is another PC's: the app let in there, as it will be, before anything of it changes here. An update
+    // by a Windows user with no password for it, or one it doesn't take any more, is left to the app, which asks them for it as it opens.
+    private async Task<bool> LetInThereAsync(InstallPlan plan, Machine machine, SetupAnswers answers)
+    {
+        if (plan.Choices.Server is not { } server || answers.RolePasswordChecked || plan.Action is not (SetupAction.Install or SetupAction.Update)
+            || machine.PostgresToolsFolder is not { } tools
+            || (plan.Choices.RolePassword ?? AppRole.PasswordIn(Identity.App.Role, AppRole.UserPassFile, server)) is not { } password)
+        {
+            return true;
+        }
+
+        var result = await new LocalPostgres().CheckOtherPcAsync(tools, server, Identity.App, plan.Choices.Database, password, CancellationToken.None);
+        if (result.Refused && plan.Action == SetupAction.Update)
+        {
+            Terminal.Note($"PostgreSQL on {server} has another password for {Identity.AppName} now: the app asks for it as it next opens. {Identity.AppName}'s setup shows it on {server}.");
+            return true;
+        }
+
+        if (!result.Right)
+        {
+            Terminal.Problem(result.Problem ?? $"PostgreSQL on {server} refused it.");
+            Terminal.End($"{Identity.AppName} can't open the database on {server} yet. Nothing of {Identity.AppName}'s was changed on this PC.", failed: true);
+        }
+
+        return result.Right;
     }
 
     private void Describe(Machine machine)
@@ -126,6 +172,24 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         return answers;
     }
 
+    // What each of the shop's other PCs is asked as the app is installed there.
+    private void SayHowOtherPcsOpenIt(string database)
+    {
+        Terminal.Note($"On each of the shop's other PCs, run {Identity.SetupExe} and say the database is on another PC: {Environment.MachineName.ToLowerInvariant()}, the database {database}.");
+        if (AppRole.PasswordIn(Identity.App.Role, AppRole.UserPassFile) is not { } password)
+        {
+            Terminal.Note($"It asks for {Identity.AppName}'s password, which the Windows user who set PostgreSQL up here has in their %APPDATA%\\postgresql\\pgpass.conf.");
+        }
+        else if (!options.Unattended && AnsiConsole.Confirm($"   Show {Identity.AppName}'s password now, which they're asked for?", defaultValue: true))
+        {
+            Terminal.Secret($"{Identity.AppName}'s password for the database:", password);
+        }
+        else
+        {
+            Terminal.Note($"It asks for {Identity.AppName}'s password, which is in {AppRole.UserPassFile}, at the end of the line for {Identity.App.Role}.");
+        }
+    }
+
     private void Done(InstallPlan plan, string version, SetupAnswers answers, IReadOnlyList<ITransactionStep> steps, PostgresPassword postgres)
     {
         Terminal.End(plan.Action switch
@@ -134,6 +198,8 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             SetupAction.Update => $"{Identity.AppName} was updated to {version}.",
             SetupAction.Repair => $"{Identity.AppName} was repaired.",
             SetupAction.AddApi => $"The {Identity.ApiTitle} is installed, and running.",
+            SetupAction.LetOtherPcsIn => $"The shop's other PCs can open {Identity.AppName}'s data on this one.",
+            SetupAction.KeepOtherPcsOut => $"The shop's other PCs can't open {Identity.AppName}'s data on this one any more.",
             SetupAction.RemoveApi => $"The {Identity.ApiTitle} was taken off this PC. The app and its data stay.",
             _ => plan.Choices.Api ? $"{Identity.AppName} {version} and the {Identity.ApiTitle} are installed, and the {Identity.ApiTitle} is running." : $"{Identity.AppName} {version} is installed.",
         });
@@ -157,6 +223,11 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             }
 
             Terminal.Note($"It's kept in {ApiSettings.FileOf(Identity.App.Api!, Identity.ServiceDataFolder)}, which only this PC's administrators can open.");
+        }
+
+        if (plan.Choices.LetsOtherPcsIn)
+        {
+            SayHowOtherPcsOpenIt(plan.Choices.Database);
         }
 
         SayPostgresPassword(postgres);

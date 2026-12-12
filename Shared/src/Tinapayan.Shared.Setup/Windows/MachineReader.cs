@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using Microsoft.Win32;
 
 namespace Tinapayan.Shared.Setup.Windows;
@@ -12,6 +13,12 @@ public static class MachineReader
     /// <summary>The install's registry value with the database the app and the app's API open (the MSI's, and setup's).</summary>
     public const string DatabaseNameValue = "DatabaseName";
 
+    /// <summary>The one with the PC that database is on (the MSI's, and setup's), where it's another.</summary>
+    public const string DatabaseServerValue = "DatabaseServer";
+
+    /// <summary>PostgreSQL 19's Windows service, as its installer names it.</summary>
+    public const string PostgresService = "postgresql-x64-19";
+
     private const string WebView2Client = @"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
 
     public static Machine Read(InstallIdentity identity, string setupVersion, WindowsPorts ports)
@@ -20,16 +27,21 @@ public static class MachineReader
         using var user = RegistryPlaces.Base(RegistryRoot.CurrentUser);
         using var settings = machine.OpenSubKey(identity.RegistryKey);
         using var uninstall = machine.OpenSubKey(identity.UninstallKey);
-        using var postgres = machine.OpenSubKey(@"SOFTWARE\PostgreSQL\Installations\postgresql-x64-19");
-        using var postgresService = machine.OpenSubKey(@"SOFTWARE\PostgreSQL\Services\postgresql-x64-19");
+        using var postgres = machine.OpenSubKey(@"SOFTWARE\PostgreSQL\Installations\" + PostgresService);
+        using var postgresService = machine.OpenSubKey(@"SOFTWARE\PostgreSQL\Services\" + PostgresService);
 
+        var names = NamesOfThisPc();
         var setupInstalled = uninstall?.GetValue(identity.SetupMarker) is not null;
         var msi = identity.IsShop && !setupInstalled ? ports.Installer.Installed(identity.App.MsiUpgradeCode) : null;
-        var postgresFolder = postgres?.GetValue("Base Directory") as string;
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+        // PostgreSQL's installer records its folder for its command-line tools alone too: the server is there where its program is.
+        var installed = postgres?.GetValue("Base Directory") as string is { Length: > 0 } recorded ? recorded : Path.Combine(programFiles, "PostgreSQL", "19");
+        var postgresFolder = postgres is not null && File.Exists(Path.Combine(installed, "bin", "postgres.exe")) ? installed : null;
         return new Machine
         {
             SetupVersion = setupVersion,
+            OtherNames = names,
             InstalledVersion = setupInstalled ? uninstall!.GetValue("DisplayVersion") as string : msi?.Version,
             SetupInstalled = setupInstalled,
             MsiProductCode = msi?.ProductCode,
@@ -38,7 +50,10 @@ public static class MachineReader
             DatabaseName = settings?.GetValue(DatabaseNameValue) as string is { Length: > 0 } database ? database : null,
             RolePasswordKnown = AppRole.IsKnownIn(identity.App.Role, AppRole.UserPassFile),
             PostgresPasswordKept = KeptPassword.IsKept(identity.App),
-            PostgresFolder = postgresFolder is { Length: > 0 } && Directory.Exists(postgresFolder) ? postgresFolder : null,
+            DatabaseServer = settings?.GetValue(DatabaseServerValue) as string is { } server && !OtherPcRules.IsThisPc(server, names) ? server.Trim() : null,
+            LetsOtherPcsIn = NetworkAccessRules.LetsIn(DataFile(postgres, "pg_hba.conf"), identity.App.Role),
+            PostgresFolder = postgresFolder,
+            PostgresToolsFolder = File.Exists(Path.Combine(installed, "bin", "psql.exe")) && File.Exists(Path.Combine(installed, "bin", "pg_restore.exe")) ? installed : null,
             PostgresPort = PostgresPortRules.ListeningPort(DataFile(postgres, "postmaster.pid"), DataFile(postgres, "postgresql.auto.conf"),
                 DataFile(postgres, "postgresql.conf"), PortOf(postgresService?.GetValue("Port"))),
             PostgresDataLeft = postgresFolder is null && Directory.Exists(Path.Combine(programFiles, "PostgreSQL", "19", "data")),
@@ -46,6 +61,18 @@ public static class MachineReader
             AspNetCoreRuntime = HasSharedFramework(programFiles, "Microsoft.AspNetCore.App"),
             WebView2 = HasWebView2(machine, @"SOFTWARE\WOW6432Node\" + WebView2Client) || HasWebView2(user, @"Software\" + WebView2Client),
         };
+    }
+
+    // What the shop's other PCs, and whoever installs, may call this one: its name, alone and in full, and its addresses.
+    private static List<string> NamesOfThisPc()
+    {
+        var name = Environment.MachineName;
+        var domain = IPGlobalProperties.GetIPGlobalProperties().DomainName;
+        return
+        [
+            name, $"{name}.local", .. domain.Length > 0 ? [$"{name}.{domain}"] : Array.Empty<string>(),
+            .. NetworkInterface.GetAllNetworkInterfaces().SelectMany(adapter => adapter.GetIPProperties().UnicastAddresses).Select(address => address.Address.ToString()),
+        ];
     }
 
     // A file of PostgreSQL 19's data folder (its installation's Data Directory), or null where there's none or it can't be

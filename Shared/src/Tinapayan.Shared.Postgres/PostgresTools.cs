@@ -96,13 +96,17 @@ public sealed class PostgresTools(string program, string? configuredFolder, Time
     /// database the app does. A password only goes in when the connection string carries one; otherwise libpq reads the
     /// password file itself (pgpass.conf on Windows, ~/.pgpass elsewhere), as Npgsql does.
     /// </summary>
-    private void SetConnection(IDictionary<string, string?> environment, NpgsqlConnectionStringBuilder connection)
+    internal void SetConnection(IDictionary<string, string?> environment, NpgsqlConnectionStringBuilder connection)
     {
         Set("PGHOST", connection.Host);
         Set("PGPORT", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Set("PGUSER", connection.Username);
         Set("PGPASSWORD", connection.Password);
         Set("PGPASSFILE", connection.Passfile);
+
+        // Asked for on another PC's server (ServerConnections.On); otherwise libpq prefers both, as Npgsql does.
+        Set("PGSSLMODE", connection.SslMode is SslMode.Require ? "require" : null);
+        Set("PGCHANNELBINDING", connection.ChannelBinding is ChannelBinding.Require ? "require" : null);
         environment["PGAPPNAME"] = program;
         environment.Remove("PGDATABASE");
 

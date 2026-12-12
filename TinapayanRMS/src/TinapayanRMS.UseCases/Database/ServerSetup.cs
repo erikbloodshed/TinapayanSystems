@@ -6,7 +6,7 @@ namespace TinapayanRMS.UseCases.Database;
 /// <summary>
 /// Setting up the app's account on this PC's PostgreSQL, the first time the app opens there (the sign-in panel): whether
 /// it's needed, then the account made with the password of PostgreSQL's postgres account, or, when another Windows user
-/// of the PC made it, its own password kept for this user too. A refusal is a <see cref="BusinessRuleException"/>.
+/// of the PC made it or the server is another PC's, its own password kept for this user too. A refusal is a <see cref="BusinessRuleException"/>.
 /// </summary>
 public interface IServerSetup
 {
@@ -15,6 +15,9 @@ public interface IServerSetup
 
     /// <summary>The server, as a message names it.</summary>
     string Server { get; }
+
+    /// <inheritdoc cref="IServerAccount.OtherPc"/>
+    string? OtherPc { get; }
 
     /// <inheritdoc cref="IServerAccount.CheckAsync"/>
     Task<ServerAccess> CheckAsync(CancellationToken cancellationToken);
@@ -32,6 +35,8 @@ public sealed class ServerSetup(IServerAccount account) : IServerSetup
     public string Role => account.Role;
 
     public string Server => account.Server;
+
+    public string? OtherPc => account.OtherPc;
 
     public Task<ServerAccess> CheckAsync(CancellationToken cancellationToken) => account.CheckAsync(cancellationToken);
 

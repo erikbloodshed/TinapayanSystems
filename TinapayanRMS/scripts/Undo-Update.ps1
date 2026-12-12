@@ -86,6 +86,12 @@ $ErrorActionPreference = 'Stop'
 # The upgrade code of TinapayanRMS's MSI, which installed the versions before setup (docs/adr/0023).
 $upgradeCode = '{4E4A8926-1F88-40FF-A780-B8EC774B5CE3}'
 
+# Where the database is on another PC (setup's "uses another PC's"), nothing here holds the data.
+$holder = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseServer -ErrorAction SilentlyContinue).DatabaseServer
+if ($holder -and $Server -eq 'localhost') {
+    throw "TinapayanRMS's database is on ${holder}: run this there. Here, once that's done, uninstall TinapayanRMS in Settings > Apps and run the older setup, with --server $holder if it asks nothing."
+}
+
 if ($Setup -and $Msi) {
     throw 'Give -Setup or -Msi, not both: -Msi is for a version from before setup.'
 }

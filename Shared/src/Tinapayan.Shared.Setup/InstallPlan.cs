@@ -6,6 +6,18 @@ public sealed record InstallChoices
     /// <summary>The database the app and the app's API open on this PC: installation.ini's, beside each.</summary>
     public required string Database { get; init; }
 
+    /// <summary>The PC whose database the app opens, or null when it's this one's (the repository's docs/adr/0005).</summary>
+    public string? Server { get; init; }
+
+    /// <summary>The app's role's password on <see cref="Server"/>, typed; null when it's this PC's database, or known already.</summary>
+    public string? RolePassword { get; init; }
+
+    /// <summary>The shop's other PCs are let open the app's data in this PC's database.</summary>
+    public bool LetsOtherPcsIn { get; init; }
+
+    /// <summary>The shop's other PCs, let in before, are kept out of the app's data in this PC's database.</summary>
+    public bool KeepsOtherPcsOut { get; init; }
+
     /// <summary>
     /// The database the app had to itself, when <see cref="Database"/> is the one the shop's apps share: where its section
     /// there holds nothing yet, its data is moved in from this one, by setup or by the app as it opens.
@@ -25,6 +37,9 @@ public sealed record InstallChoices
 
     /// <summary>Setup is to install PostgreSQL, and something else on this PC listens on its port, 5432, which the app reaches it on.</summary>
     public bool PostgresPortTaken { get; init; }
+
+    /// <summary>What these come to, for what the install needs (<see cref="SetupPlanRules.Needs"/>).</summary>
+    public SetupWants Wants => new(Api, MakesSection, Server is not null, LetsOtherPcsIn || KeepsOtherPcsOut);
 }
 
 /// <summary>What a step of an install does; StepFactory has the steps that do each.</summary>
@@ -53,6 +68,15 @@ public enum StepKind
 
     /// <summary>The app's role made, where it isn't there, and its password in the installing user's pgpass.conf.</summary>
     SetUpDatabase,
+
+    /// <summary>The app's role's password on the PC whose database it opens, kept in the installing user's pgpass.conf, and tried.</summary>
+    KeepOtherPcsPassword,
+
+    /// <summary>PostgreSQL here opened to the shop's other PCs, encrypted, for the app's role; and its port in Windows Firewall.</summary>
+    LetOtherPcsIn,
+
+    /// <summary>It closed to them again, for the app's role.</summary>
+    KeepOtherPcsOut,
 
     /// <summary>The database made, where it isn't there, and the app's section in it, which its role owns and no other app's can open.</summary>
     MakeSection,
@@ -112,7 +136,7 @@ public static class InstallPlanRules
 {
     public static InstallPlan For(Machine machine, SetupAction action, InstallChoices choices, InstallIdentity identity)
     {
-        var needs = SetupPlanRules.Needs(machine, action, choices.Api, choices.MakesSection);
+        var needs = SetupPlanRules.Needs(machine, action, choices.Wants);
         var prerequisites = needs.Prerequisites
             .Where(id => SetupPlanRules.InstallsPrerequisite(needs, action, id))
             .Select(id => new PlannedStep(StepKind.InstallPrerequisite, $"Installing the {SetupPackages.NameOf(id)}", id))
@@ -156,6 +180,21 @@ public static class InstallPlanRules
                 yield return Step(StepKind.Settings, "Its settings");
                 yield return Step(StepKind.UninstallEntry, "Its entry in Apps & features");
                 yield break;
+
+            case SetupAction.LetOtherPcsIn or SetupAction.KeepOtherPcsOut:
+                yield return Step(StepKind.CacheSetup, "Keeping a copy of setup, for Apps & features");
+                foreach (var step in KeepsTypedPassword(choices))
+                {
+                    yield return step;
+                }
+
+                foreach (var step in OtherPcs(choices, identity))
+                {
+                    yield return step;
+                }
+
+                yield return Step(StepKind.UninstallEntry, "Its entry in Apps & features");
+                yield break;
         }
 
         // Install, Update, AddApi, Repair: the new files beside the installed ones; the MSI's install taken over
@@ -180,45 +219,20 @@ public static class InstallPlanRules
             yield return Step(StepKind.Service, $"The {identity.ApiTitle} as a Windows service");
         }
 
-        if (action != SetupAction.Repair)
+        foreach (var step in OnTheDatabase(machine, action, choices, identity))
         {
-            if (choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && choices.PostgresPassword is not null)
-            {
-                yield return Step(StepKind.KeepPostgresPassword, "Keeping the postgres password for this PC's administrators");
-            }
-
-            if (SetupPlanRules.SetsUpDatabase(machine, action))
-            {
-                yield return Step(StepKind.SetUpDatabase, "Setting PostgreSQL up for the app, as this Windows user");
-            }
-
-            if (choices.MakesSection)
-            {
-                yield return Step(StepKind.MakeSection, $"Making {identity.AppName}'s section of the database {choices.Database}");
-            }
-
-            if (api && SetupPlanRules.SetsUpApi(machine))
-            {
-                yield return Step(StepKind.SetUpApi, $"Setting the {identity.ApiTitle} up: its key, and the role it reads the database as");
-            }
-
-            if (api && SetupPlanRules.LetsApiRead(machine, action, choices.MakesSection))
-            {
-                yield return Step(StepKind.ReaderAccess, $"Letting the {identity.ApiTitle} read {identity.AppName}'s data, and only that");
-            }
-
-            yield return Step(StepKind.CopyDatabase, identity.IsShared(choices.Database)
-                ? $"Copying {identity.AppName}'s section of {choices.Database} aside, in case the update fails"
-                : $"Copying {choices.Database} aside, in case the update fails");
-            yield return Step(StepKind.UpdateDatabase, choices is { MoveFrom: { } from, MakesSection: true }
-                ? $"Bringing {choices.Database} up to this version, with {identity.AppName}'s data from {from} where it's still there (a backup first)"
-                : $"Bringing {choices.Database} up to this version (a backup first)");
+            yield return step;
         }
 
         yield return Step(StepKind.SwapFolder, $"Putting {identity.AppName} {version} in place");
         yield return Step(StepKind.Settings, "Its settings");
         yield return Step(StepKind.Shortcuts, "Start menu and Desktop shortcuts");
         yield return Step(StepKind.UninstallEntry, "Its entry in Apps & features");
+        foreach (var step in OtherPcs(choices, identity))
+        {
+            yield return step;
+        }
+
         if (api)
         {
             yield return Step(StepKind.FirewallRules, $"Windows Firewall: port {identity.Port} for the shop's other PCs");
@@ -226,6 +240,76 @@ public static class InstallPlanRules
             yield return Step(StepKind.CheckApi, $"Checking the {identity.ApiTitle} answers as {version}");
         }
     }
+
+    // What's done in PostgreSQL, or, where the database is another PC's, to reach it.
+    private static IEnumerable<PlannedStep> OnTheDatabase(Machine machine, SetupAction action, InstallChoices choices, InstallIdentity identity)
+    {
+        var api = choices.Api;
+        if (choices.Server is { } server)
+        {
+            // Nothing's done to another PC's database: that PC's setup made it, and the app brings it up to its version as it opens.
+            if (choices.RolePassword is not null)
+            {
+                yield return Step(StepKind.KeepOtherPcsPassword, $"Keeping {identity.AppName}'s password for {server}'s database, as this Windows user, and trying it");
+            }
+
+            // The one here closed to the other PCs, which needs postgres.
+            foreach (var step in KeepsTypedPassword(choices))
+            {
+                yield return step;
+            }
+
+            yield break;
+        }
+
+        if (action == SetupAction.Repair)
+        {
+            yield break;
+        }
+
+        foreach (var step in KeepsTypedPassword(choices))
+        {
+            yield return step;
+        }
+
+        if (SetupPlanRules.SetsUpDatabase(machine, action))
+        {
+            yield return Step(StepKind.SetUpDatabase, "Setting PostgreSQL up for the app, as this Windows user");
+        }
+
+        if (choices.MakesSection)
+        {
+            yield return Step(StepKind.MakeSection, $"Making {identity.AppName}'s section of the database {choices.Database}");
+        }
+
+        if (api && SetupPlanRules.SetsUpApi(machine))
+        {
+            yield return Step(StepKind.SetUpApi, $"Setting the {identity.ApiTitle} up: its key, and the role it reads the database as");
+        }
+
+        if (api && SetupPlanRules.LetsApiRead(machine, action, choices.MakesSection))
+        {
+            yield return Step(StepKind.ReaderAccess, $"Letting the {identity.ApiTitle} read {identity.AppName}'s data, and only that");
+        }
+
+        yield return Step(StepKind.CopyDatabase, identity.IsShared(choices.Database)
+            ? $"Copying {identity.AppName}'s section of {choices.Database} aside, in case the update fails"
+            : $"Copying {choices.Database} aside, in case the update fails");
+        yield return Step(StepKind.UpdateDatabase, choices is { MoveFrom: { } from, MakesSection: true }
+            ? $"Bringing {choices.Database} up to this version, with {identity.AppName}'s data from {from} where it's still there (a backup first)"
+            : $"Bringing {choices.Database} up to this version (a backup first)");
+    }
+
+    private static IEnumerable<PlannedStep> KeepsTypedPassword(InstallChoices choices) =>
+        choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && choices.PostgresPassword is not null
+            ? [Step(StepKind.KeepPostgresPassword, "Keeping the postgres password for this PC's administrators")]
+            : [];
+
+    // Let in, kept out, or neither: an update and a repair leave it as it is.
+    private static IEnumerable<PlannedStep> OtherPcs(InstallChoices choices, InstallIdentity identity) =>
+        choices.LetsOtherPcsIn ? [Step(StepKind.LetOtherPcsIn, $"Opening {identity.AppName}'s data to the shop's other PCs, encrypted (PostgreSQL's port {PostgresPortRules.Default})")]
+        : choices.KeepsOtherPcsOut ? [Step(StepKind.KeepOtherPcsOut, $"Closing {identity.AppName}'s data to the shop's other PCs")]
+        : [];
 
     /// <summary>What the transaction is called as it runs, after "::": what it does to the app.</summary>
     public static string Heading(SetupAction action, Machine machine, InstallIdentity identity) => action switch
@@ -235,6 +319,8 @@ public static class InstallPlanRules
         SetupAction.Repair => $"Repairing {identity.AppName} {machine.InstalledVersion}",
         SetupAction.Uninstall => $"Removing {identity.AppName} {machine.InstalledVersion}",
         SetupAction.AddApi => $"Making this PC the {identity.ApiTitle}'s",
+        SetupAction.LetOtherPcsIn => $"Letting the shop's other PCs open {identity.AppName}'s data",
+        SetupAction.KeepOtherPcsOut => $"Closing {identity.AppName}'s data to the shop's other PCs",
         SetupAction.RemoveApi => $"Taking the {identity.ApiTitle} off this PC",
         _ => $"Installing {identity.AppName} {machine.SetupVersion}",
     };

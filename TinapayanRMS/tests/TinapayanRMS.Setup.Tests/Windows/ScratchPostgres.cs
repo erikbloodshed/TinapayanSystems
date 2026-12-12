@@ -23,7 +23,8 @@ public sealed class ScratchPostgres : IAsyncInitializer, IAsyncDisposable
     /// <summary>postgres's password on it, and every role's the tests make.</summary>
     public string Password { get; } = PasswordGenerator.New();
 
-    private string Data => Path.Combine(root, "data");
+    /// <summary>Its data folder: its settings, and who it lets in.</summary>
+    public string Data => Path.Combine(root, "data");
 
     private string PassFile => Path.Combine(root, "pgpass.conf");
 
@@ -45,7 +46,7 @@ public sealed class ScratchPostgres : IAsyncInitializer, IAsyncDisposable
         await RunAsync("initdb", "--pgdata", Data, "--username", "postgres", "--pwfile", passwordFile, "--auth", "scram-sha-256",
             "--encoding", "UTF8", "--no-locale", "--no-sync");
         await RunAsync("pg_ctl", "start", "--wait", "--pgdata", Data, "--log", Path.Combine(root, "server.log"),
-            "--options", $"-p {port.ToString(CultureInfo.InvariantCulture)} -c listen_addresses=localhost -c fsync=off");
+            "--options", $"-p {port.ToString(CultureInfo.InvariantCulture)} -c listen_addresses=localhost,127.0.0.2 -c fsync=off");
     }
 
     public async ValueTask DisposeAsync()

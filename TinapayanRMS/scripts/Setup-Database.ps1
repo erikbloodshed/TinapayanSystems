@@ -60,6 +60,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Where the database is on another PC (setup's "uses another PC's"), nothing here holds the data.
+$holder = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseServer -ErrorAction SilentlyContinue).DatabaseServer
+if ($holder -and $Server -eq 'localhost') {
+    throw "TinapayanRMS's database is on $holder, where setup made it. For another Windows user of this PC, open TinapayanRMS: it asks for its account's password there."
+}
+
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
     throw 'A database or role name here is letters, digits and underscores.'
 }

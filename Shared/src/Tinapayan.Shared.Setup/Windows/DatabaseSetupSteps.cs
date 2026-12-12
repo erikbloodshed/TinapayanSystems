@@ -103,21 +103,24 @@ public static class AppRole
     public static string UserPassFile => SignedInUser.PassFile;
 
     /// <summary>Whether the file holds a password for the role on this PC's PostgreSQL (5432).</summary>
-    public static bool IsKnownIn(string role, string passFile) =>
-        File.Exists(passFile) && PgPassRules.PasswordOf(File.ReadAllLines(passFile), "localhost", PostgresPortRules.Default, "postgres", role) is not null;
+    public static bool IsKnownIn(string role, string passFile) => PasswordIn(role, passFile) is not null;
+
+    /// <summary>The role's password in the file, on this PC's PostgreSQL or another PC's (<paramref name="host"/>), or null when it holds none.</summary>
+    public static string? PasswordIn(string role, string passFile, string host = PostgresTarget.ThisPc) =>
+        File.Exists(passFile) ? PgPassRules.PasswordOf(File.ReadAllLines(passFile), host, PostgresPortRules.Default, "postgres", role) : null;
 
     /// <summary>
-    /// The role's line put first in the file, in place of any for it on this PC's port, the others kept as they are after
+    /// The role's line put first in the file, in place of any for it on <paramref name="host"/>'s port, the others kept as they are after
     /// it: libpq takes the first line that matches, so an older one for any host, port or role (*:*:*:the app's role:old)
     /// never wins over the password just set.
     /// </summary>
-    public static void WriteLine(string role, string passFile, string password)
+    public static void WriteLine(string role, string passFile, string password, string host = PostgresTarget.ThisPc)
     {
         var port = PostgresPortRules.Default.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        List<string> kept = [PgPassRules.Line("localhost", port, "*", role, password)];
+        List<string> kept = [PgPassRules.Line(host, port, "*", role, password)];
         if (File.Exists(passFile))
         {
-            kept.AddRange(File.ReadAllLines(passFile).Where(line => !line.StartsWith($"localhost:{port}:*:{role}:", StringComparison.Ordinal)));
+            kept.AddRange(File.ReadAllLines(passFile).Where(line => !line.StartsWith($"{PgPassRules.Field(host)}:{port}:*:{role}:", StringComparison.Ordinal)));
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(passFile)!);
