@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 
@@ -38,7 +40,7 @@ public interface IDatabaseLibrary
 }
 
 /// <inheritdoc cref="IDatabaseLibrary"/>
-public sealed class DatabaseLibrary(IDatabaseBackups backups, IDatabaseChoice choice) : IDatabaseLibrary
+public sealed class DatabaseLibrary(IAppDatabases backups, IDatabaseChoice choice) : IDatabaseLibrary
 {
     public string InstalledName => choice.Installed;
 

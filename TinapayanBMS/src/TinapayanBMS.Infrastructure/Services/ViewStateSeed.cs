@@ -1,5 +1,5 @@
 using System.Text.Json;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
 

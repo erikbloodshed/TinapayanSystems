@@ -3,7 +3,7 @@ using System.Reactive.Linq;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Tests.Common.Fixtures;

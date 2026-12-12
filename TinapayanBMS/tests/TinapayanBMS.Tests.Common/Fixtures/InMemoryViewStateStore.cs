@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanBMS.Tests.Common.Fixtures;
 

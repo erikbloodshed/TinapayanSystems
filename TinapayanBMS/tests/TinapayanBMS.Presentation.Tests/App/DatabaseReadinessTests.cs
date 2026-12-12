@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Presentation.Tests.Fixtures;
 using TinapayanBMS.Presentation.App;
@@ -35,7 +36,7 @@ public class DatabaseReadinessTests
             Runs++;
 
             await Release.Task;
-            return Fail ? throw new BusinessRuleException(BackupRules.DatabaseFromLaterVersionText) : new DatabaseUpdate(Updates, null, Created: false);
+            return Fail ? throw new BusinessRuleException(BackupTexts.Words.DatabaseFromLaterVersionText) : new DatabaseUpdate(Updates, null, Created: false);
         }
     }
 
@@ -96,7 +97,7 @@ public class DatabaseReadinessTests
         var readiness = Readiness(updater);
 
         var failed = () => readiness.EnsureReadyAsync();
-        await failed.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseFromLaterVersionText);
+        await failed.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseFromLaterVersionText);
 
         updater.Fail = false;
         await readiness.EnsureReadyAsync();

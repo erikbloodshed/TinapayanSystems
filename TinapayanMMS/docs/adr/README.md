@@ -42,6 +42,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
 | [0031](0031-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-10 |
 | [0032](0032-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11 |
+| [0033](0033-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
 
 ## Writing one
 

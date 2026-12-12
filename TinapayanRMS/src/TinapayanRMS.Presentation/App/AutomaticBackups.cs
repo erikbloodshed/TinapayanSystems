@@ -1,5 +1,6 @@
 using System.Globalization;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.UseCases.Database;
 using ILogger = Serilog.ILogger;
@@ -179,11 +180,9 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
             LastProof = $"On {now:MMMM d, yyyy}, the backup of {newest.TakenAt:MMMM d 'at' h:mm tt} was restored into a scratch copy in full: "
-                + $"{proof.RawMaterials:N0} raw materials, {proof.SubRecipes:N0} sub-recipes and {proof.Products:N0} products.";
+                + $"{proof.HoldsText}.";
             LastProofProblem = null;
-            _logger.Information(
-                "Proved the backup {Path}: restored with {Updates} updates, {RawMaterials} raw materials, {SubRecipes} sub-recipes and {Products} products",
-                newest.Path, proof.Updates, proof.RawMaterials, proof.SubRecipes, proof.Products);
+            _logger.Information("Proved the backup {Path}: restored with {Updates} updates, {Holds}", newest.Path, proof.Updates, proof.HoldsText);
             return proof;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -206,14 +205,25 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
             return null;
         }
 
-        var newest = await backups.NewestAsync(cancellationToken);
+        DatabaseBackup? newest = null;
+        string? since = null;
+        try
+        {
+            newest = await backups.NewestAsync(cancellationToken);
+        }
+        catch (BusinessRuleException)
+        {
+            // Another Windows user's folder: how old its newest backup is can't be told, and this user has none.
+            since = "The app can't look in its backups folder.";
+        }
+
         if (!BackupRules.IsOverdue(newest, now))
         {
             return null;
         }
 
         _hasWarned = true;
-        var since = newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {newest.TakenAt:MMMM d, yyyy}.";
+        since ??= newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {newest.TakenAt:MMMM d, yyyy}.";
         return since + " Automatic backups aren't working, so what's saved now isn't backed up."
             + Environment.NewLine + Environment.NewLine
             + problem

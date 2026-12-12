@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Reactive.Subjects;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;

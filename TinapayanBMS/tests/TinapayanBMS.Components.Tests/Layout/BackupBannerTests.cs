@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Components.Layout;
 using TinapayanBMS.Components.Shared;

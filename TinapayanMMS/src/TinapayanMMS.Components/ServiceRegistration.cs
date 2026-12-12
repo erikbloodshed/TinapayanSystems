@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
-using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.Client.ViewState;
 using TinapayanMMS.Components.Printing;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;

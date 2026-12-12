@@ -1,12 +1,13 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Tinapayan.Shared.Postgres;
 using TinapayanMMS.ApplicationCore.Interfaces;
 
 namespace TinapayanMMS.Infrastructure.Services;
 
-/// <inheritdoc cref="IDatabaseBackups"/>
-public sealed class DatabaseBackups : IDatabaseBackups
+/// <inheritdoc cref="IServerBackups"/>
+public sealed class DatabaseBackups : IServerBackups
 {
     private const string Extension = ".backup";
     private const string StampFormat = "yyyyMMdd_HHmmss";
@@ -19,7 +20,7 @@ public sealed class DatabaseBackups : IDatabaseBackups
     {
         _dbContextFactory = dbContextFactory;
         Folder = folder;
-        _tools = new PostgresTools(toolsFolder);
+        _tools = new PostgresTools("TinapayanMMS backups", toolsFolder, settingsFile: "server.json");
         _clock = clock ?? TimeProvider.System;
     }
 

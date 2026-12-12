@@ -1,4 +1,4 @@
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanSMS.Components.Tests.Fixtures;
 
@@ -21,6 +21,8 @@ public sealed class EmptyBackups : IDatabaseBackups
     public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
 
     public Task<DatabaseBackup> BackUpAsync(BackupKind kind, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task AnalyzeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
 

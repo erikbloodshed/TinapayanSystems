@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
 using TinapayanRMS.Components.Pages.Settings;

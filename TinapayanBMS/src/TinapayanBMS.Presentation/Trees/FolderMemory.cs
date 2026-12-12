@@ -1,6 +1,6 @@
 using System.Reactive;
 using System.Reactive.Subjects;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanBMS.Presentation.Trees;
 

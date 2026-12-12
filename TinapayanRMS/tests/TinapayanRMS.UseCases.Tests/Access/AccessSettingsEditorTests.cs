@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.UseCases.Access;

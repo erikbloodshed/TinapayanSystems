@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -87,7 +88,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             services.AddSingleton(clock);
         }
 
-        services.AddSingleton<IDatabaseBackups>(new NoBackups());
+        services.AddSingleton<IServerBackups>(new NoBackups());
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
         services.AddSingleton<RecordedChanges>();
         services.AddSingleton<IChangeFeed>(provider => provider.GetRequiredService<RecordedChanges>());
@@ -106,7 +107,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         public long SessionId => 0;
     }
 
-    private sealed class NoBackups : IDatabaseBackups
+    private sealed class NoBackups : IServerBackups
     {
         public string Folder => Path.GetTempPath();
 

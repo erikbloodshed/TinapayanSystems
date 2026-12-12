@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
@@ -82,12 +84,35 @@ public static class DatabaseHost
     public static IServiceCollection AddDatabaseUpdates(
         this IServiceCollection services, IConfiguration configuration, string backupsFolder, Func<IServiceProvider, IViewStateStore>? takenRecord = null)
     {
-        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+        services.AddSingleton<IAppDatabases>(provider => new DatabaseBackups(
             provider.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>(),
             backupsFolder,
             configuration["Backups:ToolsFolder"],
             takenRecord: takenRecord?.Invoke(provider)));
+        services.AddSingleton<IDatabaseBackups>(provider => provider.GetRequiredService<IAppDatabases>());
         services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
         return services;
+    }
+
+    /// <summary>
+    /// The app's --update-database (docs/adr/0023, <see cref="DatabaseUpdateCommand"/>) on <paramref name="configuration"/>'s
+    /// database: the installed one, never a Windows user's choice in Settings → Databases.
+    /// </summary>
+    /// <param name="backupsFolder">Where the Before update backup goes: the shop's backups folder, or a test's.</param>
+    public static async Task<int> UpdateDatabaseAsync(
+        IConfiguration configuration, string backupsFolder, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        await using var services = new ServiceCollection()
+            .AddTinapayanRMSDatabase(configuration)
+            .AddDatabaseUpdates(configuration, backupsFolder)
+            .BuildServiceProvider();
+        return await DatabaseUpdateCommand.RunAsync(
+            services.GetRequiredService<IDatabaseUpdater>(),
+            DatabaseUpdateCommand.RefusalsOf(DatabaseBackups.App.Words, DatabaseBackups.App.Oldest),
+            InstallationSettings.DatabaseOf(configuration),
+            backupsFolder,
+            output,
+            error,
+            cancellationToken);
     }
 }

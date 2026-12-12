@@ -1,4 +1,5 @@
-﻿using TinapayanRMS.Domain.Enums;
+﻿using Tinapayan.Shared.Core.Rules;
+using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.ApplicationCore.Rules;
 

@@ -3,6 +3,10 @@
     <Project Path="installer/TinapayanRMS.Setup.Core/TinapayanRMS.Setup.Core.csproj" />
     <Project Path="installer/TinapayanRMS.Setup/TinapayanRMS.Setup.csproj" />
   </Folder>
+  <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanRMS.ApplicationCore/TinapayanRMS.ApplicationCore.csproj" />
     <Project Path="src/TinapayanRMS.Components/TinapayanRMS.Components.csproj" />

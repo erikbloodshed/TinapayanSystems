@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -95,7 +96,7 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         var act = () => CreateEditor().AddAsync(" mill a ", Cancellation);
 
-        await act.Should().ThrowAsync<ApplicationCore.Rules.BusinessRuleException>()
+        await act.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("There's already a supplier named 'mill a'. Each supplier needs a name of its own.");
     }
 }

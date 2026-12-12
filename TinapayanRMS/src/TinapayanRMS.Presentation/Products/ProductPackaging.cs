@@ -3,7 +3,7 @@ using System.Collections.Specialized;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using DynamicData;
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Presentation.Shared;

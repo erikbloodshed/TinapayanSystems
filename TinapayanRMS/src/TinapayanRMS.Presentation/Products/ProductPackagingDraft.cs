@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using DynamicData;
 using System.Reactive.Linq;
 using DynamicData.Binding;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;

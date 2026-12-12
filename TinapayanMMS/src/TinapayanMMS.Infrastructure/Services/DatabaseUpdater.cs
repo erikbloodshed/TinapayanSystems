@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.ApplicationCore.Rules;
 
 namespace TinapayanMMS.Infrastructure.Services;
 
 /// <inheritdoc cref="IDatabaseUpdater"/>
-public sealed class DatabaseUpdater(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory, IDatabaseBackups backups) : IDatabaseUpdater
+public sealed class DatabaseUpdater(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory, IServerBackups backups) : IDatabaseUpdater
 {
     public const string TooNewText =
         "The database has updates this MMS Server doesn't know: a newer MMS Server has updated it. Install that version.";

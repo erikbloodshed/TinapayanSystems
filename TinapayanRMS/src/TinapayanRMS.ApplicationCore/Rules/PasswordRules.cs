@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Tinapayan.Shared.Core.Rules;
 
 namespace TinapayanRMS.ApplicationCore.Rules;
 

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Sms;
 

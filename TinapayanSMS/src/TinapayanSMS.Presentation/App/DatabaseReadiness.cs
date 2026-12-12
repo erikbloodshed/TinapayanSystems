@@ -1,4 +1,4 @@
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanSMS.Presentation.App;

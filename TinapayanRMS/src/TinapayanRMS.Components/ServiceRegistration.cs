@@ -1,6 +1,9 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
@@ -69,7 +72,7 @@ public static class ServiceRegistration
     /// exit code returned.
     /// </summary>
     public static Task<int> UpdateDatabaseAsync(IConfiguration configuration, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        DatabaseUpdateCommand.RunAsync(configuration, DatabaseBackups.DefaultFolder, output, error, cancellationToken);
+        DatabaseHost.UpdateDatabaseAsync(configuration, DatabaseBackups.DefaultFolder, output, error, cancellationToken);
 
     /// <summary>The exit code of a --update-database that stopped before it could say anything else (<see cref="UpdateDatabaseAsync"/>'s Failed).</summary>
     public const int DatabaseUpdateFailed = DatabaseUpdateCommand.Failed;

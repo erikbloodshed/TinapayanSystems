@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Tinapayan.Shared.Core.Rules;
 
 namespace TinapayanSMS.ApplicationCore.Rules;
 

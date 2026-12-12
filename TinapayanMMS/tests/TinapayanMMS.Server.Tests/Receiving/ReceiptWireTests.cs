@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;

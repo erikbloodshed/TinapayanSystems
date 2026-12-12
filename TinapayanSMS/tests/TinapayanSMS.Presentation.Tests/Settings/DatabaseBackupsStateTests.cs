@@ -3,7 +3,7 @@ using System.Reactive.Linq;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-using TinapayanSMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Tests.Common.Fixtures;

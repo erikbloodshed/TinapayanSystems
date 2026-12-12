@@ -1,6 +1,7 @@
 using FluentValidation;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.UseCases.Settings;

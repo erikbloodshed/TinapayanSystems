@@ -28,4 +28,32 @@ internal static class LinkedCostText
         var buffered = RawMaterialRules.LinkedCost(linkedTo.BufferedCostPerBaseUnit, weightShare.Value, costShare.Value);
         return $"{linkedToText} At {weightShare:0.##}% of its weight for {costShare:0.##}% of its cost, this costs {cost:N4}/g, buffered {buffered:N4}/g.";
     }
+
+    /// <summary>
+    /// "Also linked to Egg: Egg Yolk (30% of the weight, 70% of the cost). With this one, 100% of its weight and 100% of its cost."
+    /// The other parts come from the list's copies, so they're as of the last load; Save checks the saved ones.
+    /// </summary>
+    public static string Parts(
+        RawMaterial? linkedTo, IEnumerable<RawMaterial> materials, int editingId, decimal? weightShare, decimal? costShare)
+    {
+        if (linkedTo is null)
+        {
+            return string.Empty;
+        }
+
+        var others = materials
+            .Where(m => m.LinkedToId == linkedTo.Id && m.Id != editingId)
+            .ToList();
+        var totalWeight = others.Sum(m => m.WeightSharePercent ?? 0m) + (weightShare ?? 0m);
+        var totalCost = others.Sum(m => m.CostSharePercent ?? 0m) + (costShare ?? 0m);
+        var totals = $"{totalWeight:0.##}% of its weight and {totalCost:0.##}% of its cost";
+
+        if (others.Count == 0)
+        {
+            return $"Nothing else is linked to {linkedTo.Name}. This part takes {totals}.";
+        }
+
+        var parts = string.Join(", ", others.Select(m => $"{m.Name} ({m.WeightSharePercent:0.##}% of the weight, {m.CostSharePercent:0.##}% of the cost)"));
+        return $"Also linked to {linkedTo.Name}: {parts}. With this one, {totals} (at most 100% each).";
+    }
 }

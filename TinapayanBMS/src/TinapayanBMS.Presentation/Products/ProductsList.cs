@@ -1,4 +1,4 @@
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Trees;
 

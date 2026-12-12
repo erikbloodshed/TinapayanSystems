@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.ApplicationCore.Rules;
 
 namespace TinapayanSMS.ApplicationCore.Tests.Rules;

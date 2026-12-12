@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Components.Layout;
 using TinapayanSMS.Components.Tests.Fixtures;

@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using ILogger = Serilog.ILogger;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Shared;

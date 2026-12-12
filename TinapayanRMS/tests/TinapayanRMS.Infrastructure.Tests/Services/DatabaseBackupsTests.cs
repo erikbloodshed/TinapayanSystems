@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -456,7 +457,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         var restore = () => _backups.RestoreAsync(later, Cancellation);
 
-        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.LaterVersionText);
+        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.LaterVersionText);
         (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
         await using var dbContext = _database.CreateDbContext();
         (await dbContext.Database.GetAppliedMigrationsAsync(Cancellation)).Should().NotContain("99991231000000_FromTheFuture");
@@ -475,7 +476,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         var restore = () => _backups.RestoreAsync(unfinished, Cancellation);
 
-        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.TooOldText);
+        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.TooOldText);
         (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
     }
 
@@ -573,7 +574,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         var proof = await _backups.ProveAsync(backup, Cancellation);
 
-        proof.SubRecipes.Should().Be(1, "a backup is counted as it was taken, its sub-recipes still in sub_assemblies");
+        proof.Holds.Single(held => held.What == "sub-recipes").Count.Should().Be(1, "a backup is counted as it was taken, its sub-recipes still in sub_assemblies");
     }
 
     [Test]
@@ -607,7 +608,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
             var prove = () => _backups.ProveAsync(backup, Cancellation);
 
-            await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.ProvedNotThisAppsText);
+            await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.ProvedNotThisAppsText);
             (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse();
         }
         finally
@@ -742,26 +743,28 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         await swapping.OpenAsync(Cancellation);
         await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", swapping))
         {
-            take.Parameters.AddWithValue("key", DatabaseBackups.SwapLockKey);
+            take.Parameters.AddWithValue("key", DatabaseBackups.App.SwapLockKey);
             take.Parameters.AddWithValue("name", _database.Name);
             await take.ExecuteNonQueryAsync(Cancellation);
         }
 
         NpgsqlConnection.ClearAllPools();
         await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS false");
+        var recovering = _backups.RecoverInterruptedRestoreAsync(Cancellation);
         try
         {
-            (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse();
+            await Task.Delay(TimeSpan.FromSeconds(1), Cancellation);
 
+            recovering.IsCompleted.Should().BeFalse("told there's nothing to put back, the app would make an empty database between the swap's renames");
             (await AllowsConnectionsAsync()).Should().BeFalse();
         }
         finally
         {
             await MaintenanceAsync($"ALTER DATABASE \"{_database.Name}\" WITH ALLOW_CONNECTIONS true");
+            await swapping.CloseAsync();
         }
 
-        await swapping.CloseAsync();
-        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("it was opened again, as a swap ends");
+        (await recovering).Should().BeFalse("it was opened again, as a swap ends");
     }
 
     [Test]
@@ -1027,10 +1030,108 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         var fromLater = () => _backups.CreateFromBackupAsync(later, name, Cancellation);
         var overOpen = () => _backups.CreateFromBackupAsync(later, _database.Name, Cancellation);
 
-        await fromLater.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.LaterVersionText);
+        await fromLater.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.LaterVersionText);
         (await DatabaseExistsAsync(name)).Should().BeFalse();
         (await DatabaseExistsAsync(name + "_restoring")).Should().BeFalse();
         await overOpen.Should().ThrowAsync<BusinessRuleException>().WithMessage($"There's a database named {_database.Name} already*");
+    }
+
+    // Windows gives the folder's permissions to a file already in it only when this user may change the file's own, so one
+    // another Windows user wrote keeps its own entries. One with entries set apart from the folder's stands in for it here.
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public async Task A_backup_still_open_to_every_windows_user_is_closed_with_the_folder()
+    {
+        Directory.CreateDirectory(_folder);
+        var earlier = new FileInfo(Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddDays(-1))));
+        await File.WriteAllTextAsync(earlier.FullName, "an earlier backup", Cancellation);
+        var written = new DateTime(2026, 11, 2, 8, 30, 0, DateTimeKind.Utc);
+        earlier.LastWriteTimeUtc = written;
+        var open = new FileSecurity();
+        open.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        open.AddAccessRule(new FileSystemAccessRule(CurrentUser, FileSystemRights.FullControl, AccessControlType.Allow));
+        open.AddAccessRule(new FileSystemAccessRule(Sid(WellKnownSidType.BuiltinUsersSid), FileSystemRights.Modify, AccessControlType.Allow));
+        earlier.SetAccessControl(open);
+
+        _backups.EnsureFolder();
+
+        earlier.Refresh();
+        Accounts(Rules(earlier.GetAccessControl())).Should().NotContain(Sid(WellKnownSidType.BuiltinUsersSid));
+        (await File.ReadAllTextAsync(earlier.FullName, Cancellation)).Should().Be("an earlier backup");
+        earlier.LastWriteTimeUtc.Should().Be(written);
+        Directory.GetFiles(_folder).Should().ContainSingle("nothing else is left beside it");
+    }
+
+    [Test]
+    [SupportedOSPlatform("windows")]
+    public async Task A_folder_closed_to_this_windows_user_says_so()
+    {
+        _backups.EnsureFolder();
+        var directory = new DirectoryInfo(_folder);
+        var noListing = new FileSystemAccessRule(CurrentUser, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var security = directory.GetAccessControl();
+        security.AddAccessRule(noListing);
+        directory.SetAccessControl(security);
+        try
+        {
+            var newest = () => _backups.NewestAsync(Cancellation);
+
+            await newest.Should().ThrowAsync<BusinessRuleException>().WithMessage("*belongs to another Windows user*");
+        }
+        finally
+        {
+            security.RemoveAccessRule(noListing);
+            directory.SetAccessControl(security);
+        }
+    }
+
+    [Test]
+    public async Task A_backup_that_cant_be_recorded_is_still_taken()
+    {
+        using var backups = new DatabaseBackups(_database.CreateDbContextFactory(), _folder, takenRecord: new UnreadableBackups());
+
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+
+        File.Exists(backup.Path).Should().BeTrue();
+        (await backups.NewestTakenAsync(Cancellation)).Should().BeNull("only one recorded is proved");
+    }
+
+    /// <summary>Fails as hashing a backup another program holds open does, on the record's way to being written.</summary>
+    private sealed class UnreadableBackups : IViewStateStore
+    {
+        public IReadOnlyList<string>? ReadList(string key) => null;
+
+        public void WriteList(string key, IReadOnlyList<string> values) => throw new IOException("The process cannot access the file.");
+    }
+
+    // A proof cut short can't delete its copy, which holds the whole database; one another copy of the app is proving stays.
+    [Test]
+    public async Task A_proof_deletes_the_copies_an_earlier_one_left_behind()
+    {
+        using var backups = RecordingTaken(out _);
+        var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
+        string CopyMade(DateTime at)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"{DatabaseBackups.App.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
+            File.WriteAllText(path, "a copy");
+            File.SetCreationTimeUtc(path, at);
+            return path;
+        }
+
+        var leftBehind = CopyMade(DateTime.UtcNow.AddDays(-2));
+        var inUse = CopyMade(DateTime.UtcNow);
+        try
+        {
+            await backups.ProveAsync(backup, Cancellation);
+
+            File.Exists(leftBehind).Should().BeFalse();
+            File.Exists(inUse).Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(leftBehind);
+            File.Delete(inUse);
+        }
     }
 
     [Test]

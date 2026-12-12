@@ -1,5 +1,6 @@
 using System.Globalization;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
@@ -110,8 +111,9 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
     }
 
     /// <summary>
-    /// Takes the day's backup if it's due, and copies it to the second folder. The backup taken, or null when none was due or
-    /// it couldn't be taken, which <see cref="LastBackupProblem"/> says and the log has in full.
+    /// Takes the day's backup if it's due, copies it to the second folder, and then brings the database's statistics up to
+    /// date (<see cref="AnalyzeAsync"/>). The backup taken, or null when none was due or it couldn't be taken, which
+    /// <see cref="LastBackupProblem"/> says and the log has in full.
     /// </summary>
     public async Task<DatabaseBackup?> RunAsync(DateTime now, CancellationToken cancellationToken)
     {
@@ -132,9 +134,28 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
         {
             _logger.Information("Took the day's automatic backup: {Path}", backup.Path);
             await CopyAsync(backup, cancellationToken);
+            await AnalyzeAsync(cancellationToken);
         }
 
         return backup;
+    }
+
+    /// <summary>
+    /// PostgreSQL's statistics of the app's tables brought up to date, once a day, after its backup and the copy, which matter
+    /// more (IDatabaseBackups.AnalyzeAsync). Nothing the user needs to hear of: one that fails is only logged, and the next
+    /// day's tries again.
+    /// </summary>
+    private async Task AnalyzeAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await backups.AnalyzeAsync(cancellationToken);
+            _logger.Information("Brought the database's statistics up to date");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Warning(ex, "Couldn't bring the database's statistics up to date");
+        }
     }
 
     /// <summary>
@@ -157,11 +178,9 @@ public sealed class AutomaticBackups(IDatabaseBackups backups, IViewStateStore v
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
             LastProof = $"On {DateText.Of(now)}, the backup of {DateText.Of(newest.TakenAt)} at {DateText.TimeOf(newest.TakenAt)} was restored into a scratch copy in full: "
-                + $"{proof.Customers:N0} customers, {proof.Products:N0} products and {proof.SalesOrders:N0} sales orders.";
+                + $"{proof.HoldsText}.";
             LastProofProblem = null;
-            _logger.Information(
-                "Proved the backup {Path}: restored with {Updates} updates, {Customers} customers, {Products} products and {SalesOrders} sales orders",
-                newest.Path, proof.Updates, proof.Customers, proof.Products, proof.SalesOrders);
+            _logger.Information("Proved the backup {Path}: restored with {Updates} updates, {Holds}", newest.Path, proof.Updates, proof.HoldsText);
             return proof;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.Blazor;
-using TinapayanMMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.UseCases.Accounts;

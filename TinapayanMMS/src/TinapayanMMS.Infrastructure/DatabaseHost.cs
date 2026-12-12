@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rms;
 using TinapayanMMS.Infrastructure.Repositories;

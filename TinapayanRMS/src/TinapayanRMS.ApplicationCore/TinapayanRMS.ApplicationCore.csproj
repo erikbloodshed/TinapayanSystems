@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Core\Tinapayan.Shared.Core.csproj" />
     <ProjectReference Include="..\TinapayanRMS.Domain\TinapayanRMS.Domain.csproj" />
   </ItemGroup>
 

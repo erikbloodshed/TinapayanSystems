@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;

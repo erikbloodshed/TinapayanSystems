@@ -1,6 +1,6 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Planning;
-using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.ApplicationCore.Tests.Planning;

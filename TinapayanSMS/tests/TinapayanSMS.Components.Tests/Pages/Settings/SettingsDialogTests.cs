@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Shared;

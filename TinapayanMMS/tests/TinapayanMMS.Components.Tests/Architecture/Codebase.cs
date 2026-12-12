@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanMMS.Presentation.Shared;
 
 namespace TinapayanMMS.Components.Tests.Architecture;
@@ -10,6 +12,8 @@ namespace TinapayanMMS.Components.Tests.Architecture;
 /// </summary>
 internal static class Codebase
 {
+    public static readonly Assembly SharedCore = typeof(IUnitOfWork).Assembly;
+    public static readonly Assembly SharedPostgres = typeof(PostgresTools).Assembly;
     public static readonly Assembly Domain = System.Reflection.Assembly.Load("TinapayanMMS.Domain");
     public static readonly Assembly ApplicationCore = System.Reflection.Assembly.Load("TinapayanMMS.ApplicationCore");
     public static readonly Assembly Infrastructure = System.Reflection.Assembly.Load("TinapayanMMS.Infrastructure");

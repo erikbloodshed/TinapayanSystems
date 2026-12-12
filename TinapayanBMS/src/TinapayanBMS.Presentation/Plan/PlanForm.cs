@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rms;
@@ -402,7 +403,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
     private Task Weigh() =>
         HasSheet
             ? _view.Weigh(new PlanToWeigh(_sheet, Description(), MakeOn))
-            : throw new ApplicationCore.Rules.BusinessRuleException("There's nothing to weigh: the plan has no mixes yet.");
+            : throw new BusinessRuleException("There's nothing to weigh: the plan has no mixes yet.");
 
     /// <summary>The saved plan's label, "Saturday · Sat 7 Nov", while it's as saved; else its products, "Ube Roll × 40, …".</summary>
     private string Description() =>

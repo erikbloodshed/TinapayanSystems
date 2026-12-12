@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Domain.Enums;
 
 namespace TinapayanBMS.ApplicationCore.Rules;

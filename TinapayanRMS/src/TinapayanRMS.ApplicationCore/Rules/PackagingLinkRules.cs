@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Rules;
+
 namespace TinapayanRMS.ApplicationCore.Rules;
 
 public static class PackagingLinkRules

@@ -1,4 +1,4 @@
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Presentation.Settings;
@@ -66,7 +67,7 @@ public class ProductTagsStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         var act = () => CreateEditor().AddAsync(" holiday ", Cancellation);
 
-        await act.Should().ThrowAsync<ApplicationCore.Rules.BusinessRuleException>()
+        await act.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("There's already a tag named 'holiday'. Each tag needs a name of its own.");
     }
 }

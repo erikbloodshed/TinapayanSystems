@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Enums;

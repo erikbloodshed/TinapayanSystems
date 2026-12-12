@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Infrastructure;
-using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Infrastructure.Services;
@@ -44,7 +45,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         public Task<DatabaseUpdate> UpdateAsync(Action<int>? applying, CancellationToken cancellationToken)
         {
             Asked++;
-            throw new BusinessRuleException(BackupRules.DatabaseFromLaterVersionText);
+            throw new BusinessRuleException(BackupTexts.Words.DatabaseFromLaterVersionText);
         }
     }
 
@@ -205,7 +206,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await state.LoadCommand.ExecuteAsync();
 
         state.IsLoaded.Should().BeFalse("the password isn't read from a database this copy can't use");
-        state.ErrorMessage.Should().Be(BackupRules.DatabaseFromLaterVersionText);
+        state.ErrorMessage.Should().Be(BackupTexts.Words.DatabaseFromLaterVersionText);
         appLock.IsLocked.Should().BeTrue();
 
         await state.LoadCommand.ExecuteAsync();

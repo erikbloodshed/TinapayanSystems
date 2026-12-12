@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.ApplicationCore.Rules;

@@ -21,9 +21,9 @@ public class LayerTests
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
         ["Domain"] = [],
-        ["ApplicationCore"] = ["Domain"],
+        ["ApplicationCore"] = ["Domain", "Tinapayan.Shared.Core"],
         ["Pricing"] = ["ApplicationCore"],
-        ["Infrastructure"] = ["Domain", "ApplicationCore"],
+        ["Infrastructure"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Postgres"],
         ["UseCases"] = ["ApplicationCore", "Pricing"],
         ["Presentation"] = ["Domain", "ApplicationCore", "Pricing", "UseCases"],
         ["Components"] = ["Presentation", "Infrastructure"],

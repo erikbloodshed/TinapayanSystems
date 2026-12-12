@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Rules;
 
 namespace TinapayanRMS.Infrastructure.Services;

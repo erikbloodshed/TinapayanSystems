@@ -1,5 +1,5 @@
 using System.Data.Common;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;
 

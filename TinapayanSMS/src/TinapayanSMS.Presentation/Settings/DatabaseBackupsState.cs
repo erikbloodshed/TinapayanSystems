@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using ILogger = Serilog.ILogger;
 using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Shared;

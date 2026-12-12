@@ -3,6 +3,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;

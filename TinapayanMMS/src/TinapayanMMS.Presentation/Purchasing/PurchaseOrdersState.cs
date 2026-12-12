@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;

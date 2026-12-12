@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Infrastructure.Migrations;
 
 namespace TinapayanRMS.Infrastructure.Upgrades;

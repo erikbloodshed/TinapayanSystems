@@ -1,4 +1,4 @@
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;

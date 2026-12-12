@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Domain.Entities;

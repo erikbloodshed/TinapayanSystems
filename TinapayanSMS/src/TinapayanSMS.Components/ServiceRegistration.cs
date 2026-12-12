@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Presentation.App;

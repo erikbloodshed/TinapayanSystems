@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Printing;
 using TinapayanSMS.Presentation.Settings;

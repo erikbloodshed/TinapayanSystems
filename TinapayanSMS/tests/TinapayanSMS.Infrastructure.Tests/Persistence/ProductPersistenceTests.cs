@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
-using TinapayanSMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Infrastructure.Tests.Fixtures;

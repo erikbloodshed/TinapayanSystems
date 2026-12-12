@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
-using TinapayanBMS.ApplicationCore.Interfaces;
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Presentation.Tests.Fixtures;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
@@ -289,6 +289,44 @@ public sealed class AutomaticBackupsTests : IDisposable
         changes.Should().Be(2);
     }
 
+    [Test]
+    public Task The_days_backup_brings_the_statistics_up_to_date_and_a_check_that_takes_none_doesnt() => UiThread.RunAsync(async () =>
+    {
+        var backups = new FileBackups(BackupsFolder());
+        var automatic = new AutomaticBackups(backups, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+
+        await automatic.RunAsync(Today, Cancellation);
+        backups.Analyzed.Should().Be(1);
+
+        backups.IsDue = false;
+        await automatic.RunAsync(Today.AddHours(1), Cancellation);
+        backups.Analyzed.Should().Be(1, "the hourly checks find the day's backup taken, and nothing follows them");
+
+        backups.IsDue = true;
+        backups.Refusal = new PostgresFailure("no password supplied");
+        await automatic.RunAsync(Today.AddDays(1), Cancellation);
+        backups.Analyzed.Should().Be(1, "with no backup taken, nothing follows it");
+    });
+
+    [Test]
+    public Task Statistics_that_cant_be_brought_up_to_date_leave_the_days_backup_as_taken_and_copied() => UiThread.RunAsync(async () =>
+    {
+        var copies = Directory.CreateDirectory(Path.Combine(_root, "usb")).FullName;
+        var backups = new FileBackups(BackupsFolder()) { AnalyzeRefusal = new PostgresFailure("canceling statement due to statement timeout") };
+        var automatic = new AutomaticBackups(backups, new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger())
+        {
+            CopyFolder = copies,
+        };
+
+        var backup = await automatic.RunAsync(Today, Cancellation);
+
+        backup.Should().NotBeNull();
+        backups.Analyzed.Should().Be(1);
+        File.Exists(Path.Combine(copies, Path.GetFileName(backup!.Path))).Should().BeTrue("the copy comes before the statistics");
+        automatic.LastBackupProblem.Should().BeNull("the backup is what matters, and it was taken");
+        automatic.LastCopyProblem.Should().BeNull();
+    });
+
     private string BackupsFolder() => Directory.CreateDirectory(Path.Combine(_root, "backups")).FullName;
 
     private AutomaticBackups Create(string copyFolder) =>
@@ -317,6 +355,15 @@ public sealed class AutomaticBackupsTests : IDisposable
     {
         /// <summary>What taking the day's backup fails with; null when it goes through.</summary>
         public Exception? Refusal { get; set; }
+
+        /// <summary>Whether a check takes the day's backup; false as once it's taken, when a check takes none.</summary>
+        public bool IsDue { get; set; } = true;
+
+        /// <summary>How many times the statistics were brought up to date, whether it went through or not.</summary>
+        public int Analyzed { get; private set; }
+
+        /// <summary>What bringing the statistics up to date fails with; null when it goes through.</summary>
+        public Exception? AnalyzeRefusal { get; set; }
 
         public DatabaseBackup? Newest { get; set; }
 
@@ -347,8 +394,19 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult(NewestTaken);
 
+        public Task AnalyzeAsync(CancellationToken cancellationToken)
+        {
+            Analyzed++;
+            return AnalyzeRefusal is { } refusal ? Task.FromException(refusal) : Task.CompletedTask;
+        }
+
         public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken)
         {
+            if (!IsDue)
+            {
+                return Task.FromResult<DatabaseBackup?>(null);
+            }
+
             if (Refusal is { } refusal)
             {
                 return Task.FromException<DatabaseBackup?>(refusal);
@@ -388,7 +446,7 @@ public sealed class AutomaticBackupsTests : IDisposable
             Proved.Add(backup);
             return ProofRefusal is { } refusal
                 ? Task.FromException<BackupProof>(refusal)
-                : Task.FromResult(new BackupProof(backup, 42, 3, 1204, 12, 147));
+                : Task.FromResult(new BackupProof(backup, 42, [new("groups", 3), new("packs", 1204), new("saved plans", 12), new("mixes", 147)]));
         }
     }
 }

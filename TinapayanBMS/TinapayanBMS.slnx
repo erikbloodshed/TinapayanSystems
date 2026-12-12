@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
     <Project Path="src/TinapayanBMS.Components/TinapayanBMS.Components.csproj" />

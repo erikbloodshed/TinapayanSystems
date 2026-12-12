@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.ApplicationCore.Interfaces;
-using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.SalesOrderApi.Contracts;
 

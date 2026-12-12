@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Infrastructure.Repositories;

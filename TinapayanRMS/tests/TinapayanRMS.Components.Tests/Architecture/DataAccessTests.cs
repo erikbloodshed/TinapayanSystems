@@ -5,6 +5,8 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 
 namespace TinapayanRMS.Components.Tests.Architecture;
 
@@ -27,7 +29,7 @@ public class DataAccessTests
     /// Ports Infrastructure implements that aren't the database: the window's view state is a file of the user's. Before
     /// <see cref="DataAccess"/>, which reads it as it's made.
     /// </summary>
-    private static readonly HashSet<Type> NotTheDatabase = [typeof(ApplicationCore.Interfaces.IViewStateStore)];
+    private static readonly HashSet<Type> NotTheDatabase = [typeof(IViewStateStore)];
 
     [Test]
     public void The_screens_reach_the_database_only_where_they_still_did_on_2026_11_20()
@@ -77,6 +79,8 @@ public class DataAccessTests
     [Arguments(nameof(Planted.ResolvedByType))]
     [Arguments(nameof(Planted.ResolvedAfterAnAwait))]
     [Arguments(nameof(Planted.ContextMade))]
+    [Arguments(nameof(Planted.SharedPortResolved))]
+    [Arguments(nameof(Planted.SharedToolsMade))]
     [Arguments(nameof(Planted.ResolvedByATypeInAVariable))]
     [Arguments(nameof(Planted.MadeByATypeInAVariable))]
     public void Data_access_reached_without_being_held_is_found(string method) =>
@@ -87,9 +91,9 @@ public class DataAccessTests
         DataAccessUsedBy(typeof(Planted).GetMethod(nameof(Planted.UseCaseResolved))!).Should().BeEmpty();
 
     [Test]
-    public void A_context_or_a_connection_held_is_found() =>
+    public void A_context_a_connection_or_a_unit_of_work_held_is_found() =>
         DataAccessHeldBy(typeof(Planted.Holder)).Should().BeEquivalentTo(
-            nameof(DbContext), nameof(DbConnection));
+            nameof(DbContext), nameof(DbConnection), nameof(IUnitOfWork));
 
     private static class Planted
     {
@@ -108,6 +112,11 @@ public class DataAccessTests
 
         public static DbContext ContextMade(DbContextOptions options) => new(options);
 
+        // The shared projects' own: a port in Tinapayan.Shared.Core, and a class of Tinapayan.Shared.Postgres.
+        public static object SharedPortResolved(IServiceProvider services) => services.GetRequiredService<IUnitOfWork>();
+
+        public static PostgresTools SharedToolsMade() => new PostgresTools("Planted", null);
+
         // What a Type in a variable names can't be read: a screen asks by a type argument, which can.
         public static object? ResolvedByATypeInAVariable(IServiceProvider services, Type type) => services.GetService(type);
 
@@ -117,9 +126,9 @@ public class DataAccessTests
         public static object UseCaseResolved(IServiceProvider services) =>
             services.GetRequiredService<UseCases.SubRecipes.ISubRecipeEditor>();
 
-        public sealed class Holder(DbContext context, DbConnection connection)
+        public sealed class Holder(DbContext context, DbConnection connection, IUnitOfWork unitOfWork)
         {
-            public object[] Both => [context, connection];
+            public object[] All => [context, connection, unitOfWork];
         }
     }
 
@@ -196,9 +205,10 @@ public class DataAccessTests
         || type.IsAssignableTo(typeof(IDbCommand))
         || type.IsAssignableTo(typeof(DbDataSource));
 
-    /// <summary>Infrastructure's, EF Core's, Npgsql's or Dapper's.</summary>
+    /// <summary>Infrastructure's, the shared PostgreSQL project's, EF Core's, Npgsql's or Dapper's.</summary>
     private static bool IsDatabaseLibrary(Type type) =>
         type.Assembly == Codebase.Infrastructure
+        || type.Assembly == Codebase.SharedPostgres
         || (type.Assembly.GetName().Name is { } name
             && (name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
                 || name.StartsWith("Npgsql", StringComparison.Ordinal)
@@ -216,6 +226,7 @@ public class DataAccessTests
     {
         var implemented = Codebase.Infrastructure.GetTypes().SelectMany(type => type.GetInterfaces()).ToHashSet();
         var found = Codebase.ApplicationCore.GetTypes()
+            .Concat(Codebase.SharedCore.GetTypes())
             .Where(type => type.IsInterface && implemented.Contains(type) && !NotTheDatabase.Contains(type))
             .Concat(Codebase.WrittenTypes(Codebase.Infrastructure).Where(type => type.IsPublic || type.IsNestedPublic))
             .ToHashSet();

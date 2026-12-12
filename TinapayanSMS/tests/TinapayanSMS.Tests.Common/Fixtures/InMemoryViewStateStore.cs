@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanSMS.Tests.Common.Fixtures;
 

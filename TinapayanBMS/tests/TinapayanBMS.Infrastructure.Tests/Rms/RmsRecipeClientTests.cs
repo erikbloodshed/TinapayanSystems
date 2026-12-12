@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text;
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Rms;
-using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Infrastructure.Rms;
 using TinapayanBMS.Tests.Common.Fixtures;
 

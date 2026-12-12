@@ -15,6 +15,7 @@
     <InternalsVisibleTo Include="TinapayanMMS.Infrastructure.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Postgres\Tinapayan.Shared.Postgres.csproj" />
     <ProjectReference Include="..\TinapayanMMS.Domain\TinapayanMMS.Domain.csproj" />
     <ProjectReference Include="..\TinapayanMMS.ApplicationCore\TinapayanMMS.ApplicationCore.csproj" />
   </ItemGroup>

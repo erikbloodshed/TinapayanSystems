@@ -1,4 +1,4 @@
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Presentation.Settings;

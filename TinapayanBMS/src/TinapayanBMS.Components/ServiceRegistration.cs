@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Services;

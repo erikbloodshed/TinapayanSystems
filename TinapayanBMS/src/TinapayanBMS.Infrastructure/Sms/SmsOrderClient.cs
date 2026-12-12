@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using TinapayanBMS.ApplicationCore.Interfaces;
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Sms;
 
 namespace TinapayanBMS.Infrastructure.Sms;

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Domain.Enums;

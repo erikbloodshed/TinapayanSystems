@@ -101,7 +101,7 @@ public static class ServerHost
         });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);
-        services.AddSingleton<IDatabaseBackups>(provider => new DatabaseBackups(
+        services.AddSingleton<IServerBackups>(provider => new DatabaseBackups(
             provider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanMMSDbContext>>(),
             BackupsFolder(builder.Configuration),
             builder.Configuration["Backups:ToolsFolder"]));

@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
 

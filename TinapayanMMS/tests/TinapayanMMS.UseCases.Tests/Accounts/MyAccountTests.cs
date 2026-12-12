@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Settings;

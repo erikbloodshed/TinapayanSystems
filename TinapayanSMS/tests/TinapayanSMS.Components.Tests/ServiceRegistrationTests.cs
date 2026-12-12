@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Presentation.App;

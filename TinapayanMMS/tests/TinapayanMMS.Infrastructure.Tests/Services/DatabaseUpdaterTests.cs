@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Infrastructure.Services;
 using TinapayanMMS.Infrastructure.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -105,7 +105,7 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
         public TinapayanMMSDbContext CreateDbContext() => new(TinapayanMMSDbContext.CreateOptions(connectionString));
     }
 
-    private sealed class RecordingBackups : IDatabaseBackups
+    private sealed class RecordingBackups : IServerBackups
     {
         public List<string> Reasons { get; } = [];
 

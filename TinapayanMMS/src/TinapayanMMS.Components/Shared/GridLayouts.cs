@@ -1,6 +1,6 @@
 using Microsoft.JSInterop;
 using Syncfusion.Blazor.Grids;
-using TinapayanMMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using GridAction = Syncfusion.Blazor.Grids.Action;
 
 namespace TinapayanMMS.Components.Shared;

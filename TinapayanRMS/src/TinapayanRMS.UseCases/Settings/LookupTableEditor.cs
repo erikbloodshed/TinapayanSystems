@@ -1,5 +1,5 @@
-using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 
 namespace TinapayanRMS.UseCases.Settings;
 

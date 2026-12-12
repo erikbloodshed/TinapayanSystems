@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Services;
@@ -118,24 +119,6 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         (await File.ReadAllTextAsync(earlier.FullName, Cancellation)).Should().Be("an earlier backup");
         earlier.LastWriteTimeUtc.Should().Be(written);
         Directory.GetFiles(_folder).Should().ContainSingle("nothing else is left beside it");
-    }
-
-    // An administrator's copy of the app may change any folder's permissions, so whose it is has to be asked.
-    [Test]
-    [SupportedOSPlatform("windows")]
-    public void A_folder_is_another_windows_users_by_its_owner_unless_that_is_the_system_or_the_administrators()
-    {
-        BackupFolder.IsAnotherUsers(OwnedBy(new SecurityIdentifier("S-1-5-21-1-2-3-1001")), CurrentUser).Should().BeTrue();
-        BackupFolder.IsAnotherUsers(OwnedBy(CurrentUser), CurrentUser).Should().BeFalse();
-        BackupFolder.IsAnotherUsers(OwnedBy(Sid(WellKnownSidType.BuiltinAdministratorsSid)), CurrentUser).Should().BeFalse();
-        BackupFolder.IsAnotherUsers(OwnedBy(Sid(WellKnownSidType.LocalSystemSid)), CurrentUser).Should().BeFalse();
-
-        static DirectorySecurity OwnedBy(SecurityIdentifier owner)
-        {
-            var security = new DirectorySecurity();
-            security.SetOwner(owner);
-            return security;
-        }
     }
 
     [Test]
@@ -448,7 +431,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         var restore = () => _backups.RestoreAsync(later, Cancellation);
 
-        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.LaterVersionText);
+        await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.LaterVersionText);
         (await PlanNamesAsync()).Should().Equal("Breads", "Cakes");
         await using var dbContext = _database.CreateDbContext();
         (await dbContext.Database.GetAppliedMigrationsAsync(Cancellation)).Should().NotContain("99991231000000_FromTheFuture");
@@ -563,7 +546,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
             var prove = () => _backups.ProveAsync(backup, Cancellation);
 
-            await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.ProvedNotThisAppsText);
+            await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.ProvedNotThisAppsText);
             (await DatabaseExistsAsync(_database.Name + DatabaseBackups.ProvingSuffix)).Should().BeFalse();
         }
         finally
@@ -698,7 +681,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         await swapping.OpenAsync(Cancellation);
         await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(@key, hashtext(@name))", swapping))
         {
-            take.Parameters.AddWithValue("key", DatabaseBackups.SwapLockKey);
+            take.Parameters.AddWithValue("key", DatabaseBackups.App.SwapLockKey);
             take.Parameters.AddWithValue("name", _database.Name);
             await take.ExecuteNonQueryAsync(Cancellation);
         }
@@ -787,7 +770,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         var backup = await backups.BackUpAsync(BackupKind.Automatic, Cancellation);
         string CopyMade(DateTime at)
         {
-            var path = Path.Combine(Path.GetTempPath(), $"{DatabaseBackups.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
+            var path = Path.Combine(Path.GetTempPath(), $"{DatabaseBackups.App.ProofCopyPrefix}{Guid.NewGuid():N}{BackupRules.Extension}");
             File.WriteAllText(path, "a copy");
             File.SetCreationTimeUtc(path, at);
             return path;

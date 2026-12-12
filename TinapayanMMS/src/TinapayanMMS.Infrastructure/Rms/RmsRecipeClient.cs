@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rms;
-using TinapayanMMS.ApplicationCore.Rules;
 
 namespace TinapayanMMS.Infrastructure.Rms;
 

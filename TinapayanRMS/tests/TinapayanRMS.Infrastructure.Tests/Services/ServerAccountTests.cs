@@ -3,8 +3,8 @@ using System.Net.Sockets;
 using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Infrastructure.Services;
 
 namespace TinapayanRMS.Infrastructure.Tests.Services;

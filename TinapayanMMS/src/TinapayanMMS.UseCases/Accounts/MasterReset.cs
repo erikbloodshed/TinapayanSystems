@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.UseCases.Changes;
@@ -19,7 +21,7 @@ public interface IMasterReset
 }
 
 /// <inheritdoc cref="IMasterReset"/>
-internal sealed class MasterReset(IUnitOfWork unitOfWork, IDatabaseBackups backups, IDatabaseReset reset, ICurrentUser current, IChangeFeed changes) : IMasterReset
+internal sealed class MasterReset(IUnitOfWork unitOfWork, IServerBackups backups, IDatabaseReset reset, ICurrentUser current, IChangeFeed changes) : IMasterReset
 {
     /// <summary>The word typed, in capitals, to say a master reset is meant.</summary>
     public const string ConfirmationWord = "RESET";

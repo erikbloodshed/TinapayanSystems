@@ -1,6 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 
 namespace TinapayanRMS.ApplicationCore.Validators;
 

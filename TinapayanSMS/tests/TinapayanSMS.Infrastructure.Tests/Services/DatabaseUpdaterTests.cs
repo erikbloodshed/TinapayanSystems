@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Infrastructure.Tests.Fixtures;
@@ -191,7 +192,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseFromLaterVersionText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseFromLaterVersionText);
         (await AppliedAsync()).Should().Contain("99991231000000_FromTheFuture");
         (await PlanNamesAsync()).Should().Equal("Breads");
         _backups.List().Should().BeEmpty();
@@ -238,7 +239,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseNotThisAppsText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseNotThisAppsText);
         (await AppliedAsync()).Should().BeEmpty();
     }
 }

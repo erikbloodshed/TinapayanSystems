@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Presentation.Shared;

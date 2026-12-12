@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.ApplicationCore.Rules;

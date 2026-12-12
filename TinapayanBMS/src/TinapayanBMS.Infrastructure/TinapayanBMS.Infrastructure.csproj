@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Postgres\Tinapayan.Shared.Postgres.csproj" />
     <ProjectReference Include="..\TinapayanBMS.Domain\TinapayanBMS.Domain.csproj" />
     <ProjectReference Include="..\TinapayanBMS.ApplicationCore\TinapayanBMS.ApplicationCore.csproj" />
   </ItemGroup>

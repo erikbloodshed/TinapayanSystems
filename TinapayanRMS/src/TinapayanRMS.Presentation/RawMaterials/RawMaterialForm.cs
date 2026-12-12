@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -502,7 +503,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     public string LinkedCostPreviewText => LinkedCostText.Preview(EditingLinkedTo, EditingWeightSharePercent, EditingCostSharePercent);
 
     /// <summary>The linked-to ingredient's other parts, and how much of its weight and cost all of them take with this one.</summary>
-    public string LinkedPartsText => LinkedPartsSummary(EditingLinkedTo, EditingWeightSharePercent, EditingCostSharePercent);
+    public string LinkedPartsText => LinkedCostText.Parts(EditingLinkedTo, RawMaterials, _editingId, EditingWeightSharePercent, EditingCostSharePercent);
 
     /// <summary>A purchased material, saved or still being filled in, so a new one can be priced before its first Save.</summary>
     public bool ShowPurchaseSetup => Draft.ShowPurchaseSetup;
@@ -982,33 +983,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     /// <summary>IRecordScreen, for the Vim command line's <c>:e name</c>: the view opens it, in its tab or the preview tab.</summary>
     bool IRecordScreen.OpenByName(string text) => _view.OpenByName(text);
-
-    /// <summary>
-    /// "Also linked to Egg: Egg Yolk (30% of the weight, 70% of the cost). With this one, 100% of its weight and 100% of its cost."
-    /// The other parts come from the list's copies, so they're as of the last load; Save checks the saved ones.
-    /// </summary>
-    private string LinkedPartsSummary(RawMaterial? linkedTo, decimal? weightShare, decimal? costShare)
-    {
-        if (linkedTo is null)
-        {
-            return string.Empty;
-        }
-
-        var others = RawMaterials
-            .Where(m => m.LinkedToId == linkedTo.Id && m.Id != _editingId)
-            .ToList();
-        var totalWeight = others.Sum(m => m.WeightSharePercent ?? 0m) + (weightShare ?? 0m);
-        var totalCost = others.Sum(m => m.CostSharePercent ?? 0m) + (costShare ?? 0m);
-        var totals = $"{totalWeight:0.##}% of its weight and {totalCost:0.##}% of its cost";
-
-        if (others.Count == 0)
-        {
-            return $"Nothing else is linked to {linkedTo.Name}. This part takes {totals}.";
-        }
-
-        var parts = string.Join(", ", others.Select(m => $"{m.Name} ({m.WeightSharePercent:0.##}% of the weight, {m.CostSharePercent:0.##}% of the cost)"));
-        return $"Also linked to {linkedTo.Name}: {parts}. With this one, {totals} (at most 100% each).";
-    }
 
     /// <summary>
     /// SavedBaseUnitText. The saved base unit is looked up in the Units of Measure list, as the form's picker is, since

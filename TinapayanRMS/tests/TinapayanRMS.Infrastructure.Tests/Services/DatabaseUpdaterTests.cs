@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -217,7 +218,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseFromLaterVersionText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseFromLaterVersionText);
         (await AppliedAsync()).Should().Contain("99991231000000_FromTheFuture");
         (await CategoryNamesAsync()).Should().Equal("Breads");
         _backups.List().Should().BeEmpty();
@@ -237,7 +238,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseTooOldText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.DatabaseTooOldText);
         (await AppliedAsync()).Should().Equal(migrations[..(Array.IndexOf(migrations, before) + 1)]);
         _backups.List().Should().BeEmpty("nothing was changed, so nothing needed a way back");
     }
@@ -250,7 +251,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseTooOldText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.DatabaseTooOldText);
         _backups.List().Should().BeEmpty("nothing was changed, so nothing needed a way back");
     }
 
@@ -295,7 +296,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
 
         var update = () => CreateUpdater().UpdateAsync(null, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.DatabaseNotThisAppsText);
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseNotThisAppsText);
         (await AppliedAsync()).Should().BeEmpty();
     }
 }

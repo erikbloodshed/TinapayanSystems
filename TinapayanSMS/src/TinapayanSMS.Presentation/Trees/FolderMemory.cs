@@ -1,6 +1,6 @@
 using System.Reactive;
 using System.Reactive.Subjects;
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 
 namespace TinapayanSMS.Presentation.Trees;
 

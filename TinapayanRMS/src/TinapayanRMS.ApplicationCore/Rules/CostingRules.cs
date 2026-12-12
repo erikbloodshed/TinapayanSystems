@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.ApplicationCore.Rules;

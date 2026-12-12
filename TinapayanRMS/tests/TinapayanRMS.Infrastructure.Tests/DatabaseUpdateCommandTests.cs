@@ -1,14 +1,11 @@
-using System.Runtime.Versioning;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Rules;
-using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
 
@@ -51,7 +48,7 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
     }
 
     private Task<int> RunAsync(string connectionString) =>
-        DatabaseUpdateCommand.RunAsync(
+        DatabaseHost.UpdateDatabaseAsync(
             new ConfigurationBuilder().AddInMemoryCollection([new("ConnectionStrings:Default", connectionString)]).Build(),
             _folder, _output, _error, Cancellation);
 
@@ -141,7 +138,7 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
         var code = await RunAsync(database.ConnectionString);
 
         code.Should().Be(DatabaseUpdateCommand.Refused);
-        _error.ToString().Trim().Should().Be(BackupRules.DatabaseFromLaterVersionText);
+        _error.ToString().Trim().Should().Be(BackupTexts.Words.DatabaseFromLaterVersionText);
         Said.Should().BeEmpty();
         (await AppliedAsync(database)).Should().Equal(applied);
         Directory.Exists(_folder).Should().BeFalse();
@@ -158,49 +155,5 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
         code.Should().Be(DatabaseUpdateCommand.Failed);
         _error.ToString().Should().StartWith($"{nowhere.Database} couldn't be brought up to this version: ");
         Said.Should().BeEmpty();
-    }
-
-    [Test]
-    public void Only_the_apps_own_refusals_end_as_refused_any_other_rule_that_stops_it_is_a_failure()
-    {
-        foreach (var refusal in new[] { BackupRules.DatabaseFromLaterVersionText, BackupRules.DatabaseTooOldText, BackupRules.DatabaseNotThisAppsText })
-        {
-            DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(refusal)).Should().Be(DatabaseUpdateCommand.Refused, refusal);
-        }
-
-        DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(PostgresTools.NotFoundText)).Should().Be(DatabaseUpdateCommand.Failed,
-            "pg_dump not found is a PC to put right, not a database to leave alone");
-        DatabaseUpdateCommand.ExitCodeFor(new TimeoutException()).Should().Be(DatabaseUpdateCommand.Failed);
-        DatabaseUpdateCommand.ExitCodeFor(new DatabaseUpdateCommand.LeftToTheAppException()).Should().Be(DatabaseUpdateCommand.LeftToTheApp);
-    }
-
-    // The folder kept for one Windows user (BackupFolder): an update run as another, setup's, mustn't take it from them.
-    [Test]
-    [SupportedOSPlatform("windows")]
-    public void A_backups_folder_kept_for_another_user_is_theirs_and_one_open_or_this_users_own_isnt()
-    {
-        var me = WindowsIdentity.GetCurrent().User!;
-        var someoneElse = new SecurityIdentifier("S-1-5-21-1000000001-1000000002-1000000003-1001");
-
-        BackupFolder.IsAnotherUsers(PrivateTo(someoneElse, owner: someoneElse), me).Should().BeTrue();
-        BackupFolder.IsAnotherUsers(PrivateTo(me, owner: me), me).Should().BeFalse();
-        var open = new DirectorySecurity();
-        open.SetOwner(me);
-        open.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.Modify,
-            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        BackupFolder.IsAnotherUsers(open, me).Should().BeFalse("its owner closes it to themselves, as the app does");
-        open.SetOwner(someoneElse);
-        BackupFolder.IsAnotherUsers(open, me).Should().BeTrue();
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static DirectorySecurity PrivateTo(SecurityIdentifier user, SecurityIdentifier owner)
-    {
-        var security = new DirectorySecurity();
-        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        security.SetOwner(owner);
-        security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl,
-            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        return security;
     }
 }

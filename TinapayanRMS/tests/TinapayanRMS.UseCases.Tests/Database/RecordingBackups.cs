@@ -1,9 +1,10 @@
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.ApplicationCore.Interfaces;
 
 namespace TinapayanRMS.UseCases.Tests.Database;
 
 /// <summary>Takes nothing, but says what it was asked to take.</summary>
-internal sealed class RecordingBackups : IDatabaseBackups
+internal sealed class RecordingBackups : IAppDatabases
 {
     public List<BackupKind> Kinds { get; } = [];
 

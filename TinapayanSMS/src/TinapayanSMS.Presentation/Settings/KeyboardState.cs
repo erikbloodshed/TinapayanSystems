@@ -1,4 +1,4 @@
-using TinapayanSMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.Settings;

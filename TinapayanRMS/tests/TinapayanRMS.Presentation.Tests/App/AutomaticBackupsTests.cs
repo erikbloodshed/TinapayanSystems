@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
 using TinapayanRMS.Presentation.Settings;
@@ -264,6 +265,18 @@ public sealed class AutomaticBackupsTests : IDisposable
         automatic.ProofWarning.Should().BeNull();
     });
 
+    // The backups folder is another Windows user's: without this the failure was only in the log.
+    [Test]
+    public Task A_folder_the_app_cant_look_in_is_said_too() => UiThread.RunAsync(async () =>
+    {
+        var closed = new BusinessRuleException("The backups folder belongs to another Windows user.");
+        var backups = new FileBackups(BackupsFolder()) { Refusal = closed, NewestRefusal = closed };
+        var automatic = new AutomaticBackups(new BackupLibrary(backups), new InMemoryViewStateStore(), new LoggerConfiguration().CreateLogger());
+        await automatic.RunAsync(Today, Cancellation);
+
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().Contain("can't look in its backups folder").And.Contain("another Windows user");
+    });
+
     [Test]
     public Task The_days_backup_brings_the_statistics_up_to_date_and_a_check_that_takes_none_doesnt() => UiThread.RunAsync(async () =>
     {
@@ -339,7 +352,7 @@ public sealed class AutomaticBackupsTests : IDisposable
     private sealed class PostgresFailure(string message) : Exception(message);
 
     /// <summary>Backups as files in a folder: the day's is taken while it's due, and copying one copies its file.</summary>
-    private sealed class FileBackups(string folder) : IDatabaseBackups
+    private sealed class FileBackups(string folder) : IAppDatabases
     {
         /// <summary>What taking the day's backup fails with; null when it goes through.</summary>
         public Exception? Refusal { get; set; }
@@ -365,7 +378,11 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         public IReadOnlyList<DatabaseBackup> List() => [];
 
-        public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => Task.FromResult(Newest);
+        /// <summary>What looking for the newest backup fails with, as in another Windows user's folder; null when it doesn't.</summary>
+        public Exception? NewestRefusal { get; set; }
+
+        public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) =>
+            NewestRefusal is { } refusal ? Task.FromException<DatabaseBackup?>(refusal) : Task.FromResult(Newest);
 
         /// <summary>The newest backup the app recorded taking; <see cref="Newest"/> until set, as when it took them all.</summary>
         public DatabaseBackup? NewestTaken
@@ -442,7 +459,7 @@ public sealed class AutomaticBackupsTests : IDisposable
             Proved.Add(backup);
             return ProofRefusal is { } refusal
                 ? Task.FromException<BackupProof>(refusal)
-                : Task.FromResult(new BackupProof(backup, 42, 117, 30, 1088));
+                : Task.FromResult(new BackupProof(backup, 42, [new("raw materials", 117), new("sub-recipes", 30), new("products", 1088)]));
         }
     }
 }

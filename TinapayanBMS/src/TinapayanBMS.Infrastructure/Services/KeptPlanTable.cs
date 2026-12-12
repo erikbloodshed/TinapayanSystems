@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Planning;
 

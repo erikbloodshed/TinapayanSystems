@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using TinapayanRMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanRMS.Infrastructure;
 
 namespace TinapayanRMS.Presentation.Tests.Fixtures;

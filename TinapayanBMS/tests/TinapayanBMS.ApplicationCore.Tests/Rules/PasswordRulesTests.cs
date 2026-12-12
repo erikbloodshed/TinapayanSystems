@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Rules;
 
 namespace TinapayanBMS.ApplicationCore.Tests.Rules;

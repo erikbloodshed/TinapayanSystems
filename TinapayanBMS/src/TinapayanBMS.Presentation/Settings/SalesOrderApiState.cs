@@ -1,5 +1,5 @@
 using System.Globalization;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Shared;

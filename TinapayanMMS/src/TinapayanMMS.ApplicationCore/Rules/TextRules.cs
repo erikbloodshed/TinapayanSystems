@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Rules;
+
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>Text as it's kept: trimmed, required or not, and no longer than its column.</summary>

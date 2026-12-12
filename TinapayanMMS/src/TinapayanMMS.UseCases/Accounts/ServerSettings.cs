@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -29,7 +30,7 @@ public interface IServerSettings
 internal sealed class ServerSettings(
     ISessionRepository sessions,
     ISecuritySettingsRepository security,
-    IDatabaseBackups backups,
+    IServerBackups backups,
     ICurrentUser current,
     TimeProvider clock,
     IChangeFeed changes) : IServerSettings

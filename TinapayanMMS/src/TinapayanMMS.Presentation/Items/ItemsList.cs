@@ -1,4 +1,4 @@
-using TinapayanMMS.ApplicationCore.Interfaces;
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Trees;
 using TinapayanMMS.UseCases.Items;
