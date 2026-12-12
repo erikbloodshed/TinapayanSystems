@@ -1,0 +1,93 @@
+<Solution>
+  <Folder Name="/TinapayanRMS/installer/">
+    <Project Path="TinapayanRMS/installer/TinapayanRMS.Setup.Core/TinapayanRMS.Setup.Core.csproj" />
+    <Project Path="TinapayanRMS/installer/TinapayanRMS.Setup/TinapayanRMS.Setup.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanRMS/src/">
+    <Project Path="TinapayanRMS/src/TinapayanRMS.ApplicationCore/TinapayanRMS.ApplicationCore.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Components/TinapayanRMS.Components.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Domain/TinapayanRMS.Domain.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Infrastructure/TinapayanRMS.Infrastructure.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Maui/TinapayanRMS.Maui.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Mcp/TinapayanRMS.Mcp.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Presentation/TinapayanRMS.Presentation.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.Pricing/TinapayanRMS.Pricing.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.RecipeApi/TinapayanRMS.RecipeApi.csproj" />
+    <Project Path="TinapayanRMS/src/TinapayanRMS.UseCases/TinapayanRMS.UseCases.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanRMS/tests/">
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.ApplicationCore.Tests/TinapayanRMS.ApplicationCore.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Benchmarks/TinapayanRMS.Benchmarks.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Benchmarks.Tests/TinapayanRMS.Benchmarks.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Components.Tests/TinapayanRMS.Components.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Infrastructure.Tests/TinapayanRMS.Infrastructure.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Mcp.Tests/TinapayanRMS.Mcp.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.PageScripts.Tests/TinapayanRMS.PageScripts.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Presentation.Tests/TinapayanRMS.Presentation.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Pricing.Tests/TinapayanRMS.Pricing.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.RecipeApi.Tests/TinapayanRMS.RecipeApi.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Setup.Tests/TinapayanRMS.Setup.Tests.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.Tests.Common/TinapayanRMS.Tests.Common.csproj" />
+    <Project Path="TinapayanRMS/tests/TinapayanRMS.UseCases.Tests/TinapayanRMS.UseCases.Tests.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanBMS/src/">
+    <Project Path="TinapayanBMS/src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
+    <Project Path="TinapayanBMS/src/TinapayanBMS.Components/TinapayanBMS.Components.csproj" />
+    <Project Path="TinapayanBMS/src/TinapayanBMS.Domain/TinapayanBMS.Domain.csproj" />
+    <Project Path="TinapayanBMS/src/TinapayanBMS.Infrastructure/TinapayanBMS.Infrastructure.csproj" />
+    <Project Path="TinapayanBMS/src/TinapayanBMS.Maui/TinapayanBMS.Maui.csproj" />
+    <Project Path="TinapayanBMS/src/TinapayanBMS.Presentation/TinapayanBMS.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanBMS/tests/">
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.ApplicationCore.Tests/TinapayanBMS.ApplicationCore.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.Components.Tests/TinapayanBMS.Components.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.Infrastructure.Tests/TinapayanBMS.Infrastructure.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.PageScripts.Tests/TinapayanBMS.PageScripts.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.Presentation.Tests/TinapayanBMS.Presentation.Tests.csproj" />
+    <Project Path="TinapayanBMS/tests/TinapayanBMS.Tests.Common/TinapayanBMS.Tests.Common.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanSMS/src/">
+    <Project Path="TinapayanSMS/src/TinapayanSMS.ApplicationCore/TinapayanSMS.ApplicationCore.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.Components/TinapayanSMS.Components.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.Domain/TinapayanSMS.Domain.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.Infrastructure/TinapayanSMS.Infrastructure.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.Maui/TinapayanSMS.Maui.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.Presentation/TinapayanSMS.Presentation.csproj" />
+    <Project Path="TinapayanSMS/src/TinapayanSMS.SalesOrderApi/TinapayanSMS.SalesOrderApi.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanSMS/tests/">
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.ApplicationCore.Tests/TinapayanSMS.ApplicationCore.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.Components.Tests/TinapayanSMS.Components.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.Infrastructure.Tests/TinapayanSMS.Infrastructure.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.PageScripts.Tests/TinapayanSMS.PageScripts.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.Presentation.Tests/TinapayanSMS.Presentation.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.SalesOrderApi.Tests/TinapayanSMS.SalesOrderApi.Tests.csproj" />
+    <Project Path="TinapayanSMS/tests/TinapayanSMS.Tests.Common/TinapayanSMS.Tests.Common.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanMMS/installer/">
+    <Project Path="TinapayanMMS/installer/TinapayanMMS.Setup.Core/TinapayanMMS.Setup.Core.csproj" />
+    <Project Path="TinapayanMMS/installer/TinapayanMMS.Setup/TinapayanMMS.Setup.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanMMS/src/">
+    <Project Path="TinapayanMMS/src/TinapayanMMS.ApplicationCore/TinapayanMMS.ApplicationCore.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Client/TinapayanMMS.Client.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Components/TinapayanMMS.Components.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Domain/TinapayanMMS.Domain.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Infrastructure/TinapayanMMS.Infrastructure.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Maui/TinapayanMMS.Maui.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Presentation/TinapayanMMS.Presentation.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.Server/TinapayanMMS.Server.csproj" />
+    <Project Path="TinapayanMMS/src/TinapayanMMS.UseCases/TinapayanMMS.UseCases.csproj" />
+  </Folder>
+  <Folder Name="/TinapayanMMS/tests/">
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.ApplicationCore.Tests/TinapayanMMS.ApplicationCore.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Components.Tests/TinapayanMMS.Components.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Infrastructure.Tests/TinapayanMMS.Infrastructure.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.PageScripts.Tests/TinapayanMMS.PageScripts.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Presentation.Tests/TinapayanMMS.Presentation.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Server.Tests/TinapayanMMS.Server.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Setup.Tests/TinapayanMMS.Setup.Tests.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.Tests.Common/TinapayanMMS.Tests.Common.csproj" />
+    <Project Path="TinapayanMMS/tests/TinapayanMMS.UseCases.Tests/TinapayanMMS.UseCases.Tests.csproj" />
+  </Folder>
+</Solution>

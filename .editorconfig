@@ -6,15 +6,15 @@ end_of_line = lf
 
 [*.cs]
 # CA1716 flags member names that are keywords in other .NET languages, such as `Date` in Visual Basic.
-# This app is C# only, and entities name dates `Date`.
+# The apps are C# only, and entities name dates `Date`.
 dotnet_diagnostic.CA1716.severity = none
 
-# A using nothing needs: every build reports it (Directory.Build.props), and CI's fails on it.
+# A using nothing needs: every build reports it (Directory.Build.props), and the check before a push fails on it.
 dotnet_diagnostic.IDE0005.severity = warning
 
-# Code metrics (docs/adr/0013): a method's cyclomatic complexity over 25 (CA1502), and a type coupled to over 95 types
-# or a member to over 40 (CA1506), the analyzers' own thresholds. A place over them carries a SuppressMessage saying
-# why, and CI's build (warnings as errors) refuses anything new over them.
+# Code metrics (RMS's ADR 0004, MMS's 0013): a method's cyclomatic complexity over 25 (CA1502), and a type coupled to over 95 types
+# or a member to over 40 (CA1506), the analyzers' own thresholds. A place over them carries a
+# SuppressMessage saying why, so the check before a push (warnings as errors) refuses anything new over them.
 dotnet_diagnostic.CA1502.severity = warning
 dotnet_diagnostic.CA1506.severity = warning
 
@@ -33,17 +33,17 @@ dotnet_diagnostic.CA1861.severity = warning
 [**_razor.{g,decl.g}.cs]
 generated_code = false
 
-# Migrations are scaffolded by `dotnet ef migrations add` and never edited by hand,
-# so analyzer warnings in them can't be acted on.
-[src/TinapayanMMS.Infrastructure/Migrations/**.cs]
+# Migrations are scaffolded by `dotnet ef migrations add`, and the compiled model by `dotnet ef dbcontext optimize`, never
+# edited by hand, so analyzer warnings in them can't be acted on.
+[**/{Migrations,CompiledModels}/**.cs]
 generated_code = true
 
 # WinUI's XAML compiler writes this file into the app's build, with a Convert.ChangeType BannedSymbols.txt refuses
-# elsewhere: nothing in it can be changed (docs/adr/0013).
-[src/TinapayanMMS.Maui/obj/**/XamlTypeInfo.g.cs]
+# elsewhere: nothing in it can be changed (approved 2026-11-22, RMS's ADR 0010).
+[**/obj/**/XamlTypeInfo.g.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-[tests/**.cs]
+[**/tests/**.cs]
 # Test methods are named Method_Scenario_Result.
 dotnet_diagnostic.CA1707.severity = none
 

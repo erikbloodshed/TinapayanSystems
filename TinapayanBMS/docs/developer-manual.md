@@ -19,7 +19,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 - **Knowledge**: C#, Blazor components and Razor, EF Core, and PostgreSQL basics. .NET MAUI only as far as the window's host (`src/TinapayanBMS.Maui`), which is TinapayanRMS's.
 - **Software**:
-  - the .NET 11 SDK pinned in `global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
+  - the .NET 11 SDK pinned in `../global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
   - PostgreSQL 19 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
   - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
@@ -78,14 +78,14 @@ The WPF app, the projects TinapayanBMS.UI and TinapayanBMS.UI.Tests, is at the t
 
 **Folders are namespaces**, grouped by kind. Only app-startup plumbing and the DbContext pair sit at a project root.
 
-**Build settings** are in `Directory.Build.props` (target frameworks, analyzers, runtime async, code style and doc comments checked in the build, the banned APIs of `BannedSymbols.txt`), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `../Directory.Packages.props` (every package version, shared by the shop's four apps, so on TinapayanRMS's). `.editorconfig` and `.globalconfig` are RMS's; `.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
+**Build settings** are in `../Directory.Build.props` (target frameworks, analyzers, runtime async, code style and doc comments checked in the build, the banned APIs of `../BannedSymbols.txt`), `tests/Directory.Build.props` (the test packages, for `*.Tests` projects only) and `../Directory.Packages.props` (every package version, shared by the shop's four apps, so on TinapayanRMS's). `../.editorconfig` and `../.globalconfig` are RMS's; `../.editorconfig` marks `Migrations/` and `CompiledModels/` as generated code.
 
 **Other files**:
 
 - `scripts/Setup-Database.ps1` (the role and its pgpass line; with `-Backup`, a new PC's data from a backup) and `scripts/Reset-Password.ps1` (clears a forgotten password): TinapayanRMS's.
 - `scripts/Setup-Network.ps1`: `-Server` opens the database to the shop's network on the PC holding it (`listen_addresses`, a `pg_hba.conf` line for the role from `samenet`, a firewall rule for TCP 5432 on private networks, a service restart); `-Client -ServerHost` adds the role's pgpass line on another PC and points `appsettings.json`'s `Host=` there
-- `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): TinapayanRMS's.
-- `.github/dependabot.yml` (the weekly updates, grouped as the packages must move: TinapayanRMS's, which GitHub reads only at the repository's root, so not here). There's no CI (2026-12-11, as TinapayanRMS's ADR 0024): the build with warnings as errors, the missing-migration check and the whole suite run on the PC before every push.
+- `scripts/Test-Changed.ps1` (only the test projects a change reaches, skipping those that passed on it) and `scripts/Watch-Tests.ps1` (a class rerun on each save, by hot reload): the repository's `../scripts/`, for this app.
+- `../.github/dependabot.yml` (the weekly updates, grouped as the packages must move, for the shop's four apps). There's no CI (2026-12-11, as TinapayanRMS's ADR 0024): the build with warnings as errors, the missing-migration check and the whole suite run on the PC before every push, for every app a change reaches: the repository's `../scripts/Check-BeforePush.ps1`.
 - `.claude/skills/` (`run-tinapayanbms` for driving the window: TinapayanRMS's driver, on port 9223, with the window on the secondary monitor and the user's view state put back after; Syncfusion's Blazor skills, installed by `apm install` from `apm.yml` and kept out of git) and `.mcp.json` (Syncfusion's Blazor documentation server, `syncfusion-blazor`).
 
 ## 4. Architecture

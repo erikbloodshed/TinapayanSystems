@@ -1,6 +1,7 @@
-# Dependency updates as pull requests, each checked by the build workflow (.github/workflows/build.yml) before it's merged
-# on its own (docs/adr/0013). Weekly and grouped, so a week's updates are a few pull requests to check rather than one per
-# package. Packages that must move together are grouped together, as Directory.Packages.props says they must.
+# Dependency updates as pull requests for the shop's four apps and Shared/, each checked on the PC before it's merged on its
+# own (scripts/Check-BeforePush.ps1: there's no CI). Weekly and grouped, so a week's updates are a few pull requests to check
+# rather than one per package. Packages that must move together are grouped together, as Directory.Packages.props says they
+# must. GitHub reads this file at the repository's root only.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -21,16 +22,13 @@ updates:
       dotnet-runtime:
         patterns: ["Microsoft.Extensions.*", "Microsoft.AspNetCore.*"]
       testing:
-        patterns: ["TUnit*", "Microsoft.Testing.*", "AwesomeAssertions", "bunit", "CsCheck", "Respawn", "BenchmarkDotNet*"]
+        patterns: ["TUnit*", "Microsoft.Testing.*", "AwesomeAssertions", "bunit", "CsCheck", "Respawn", "BenchmarkDotNet*", "Microsoft.Playwright"]
+    ignore:
+      # Held at 5.0.2, the last WiX under the plain MS-RL licence (Directory.Packages.props, the user's choice, 2026-11-15).
+      - dependency-name: "WixToolset.*"
+        versions: [">= 6.0.0"]
 
   - package-ecosystem: dotnet-sdk
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-
-  # The build workflow's actions.
-  - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly

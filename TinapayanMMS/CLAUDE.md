@@ -19,7 +19,7 @@ pinned certificate. Everyone signs in with their own account.
 
 ## Commands
 
-Run everything from the repo root. The .NET 11 SDK (11.0.100) is pinned in `global.json`, which also sets `test.runner`
+Run everything from the repo root. The .NET 11 SDK (11.0.100) is pinned in `../global.json`, which also sets `test.runner`
 to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
 
 ```sh
@@ -63,10 +63,10 @@ pwsh -File scripts/Test-Setup.ps1                                               
   database is `tinapayanmms`; the tests use their own, never the dev one. `psql` isn't on the PATH:
   `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanmms -d tinapayanmms`. Every table and column
   name is snake_case.
-- **Build settings are centralized**: `Directory.Build.props` (compiler settings, analyzers, target frameworks),
+- **Build settings are centralized**: `../Directory.Build.props` (compiler settings, analyzers, target frameworks),
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and
   `../Directory.Packages.props` (every package's version, shared with the shop's other three apps: a `PackageReference`
-  never carries one).
+  never carries one). `../scripts/Check-BeforePush.ps1` runs the checks before a push for every app a change reaches.
 - **Python is `py` in Bash**: `python` resolves to the Microsoft Store's stub.
 - **Docker isn't used anywhere in this project.**
 

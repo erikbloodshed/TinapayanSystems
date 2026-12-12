@@ -21,7 +21,7 @@ How the code is put together and how to work on it. The design decisions and the
 
 - **Knowledge**: C#, Blazor components and Razor, EF Core, ASP.NET Core minimal APIs (the Sales Order API), PostgreSQL basics, and the BIR's rules for VAT, the Senior Citizen and PWD discount and expanded withholding tax as far as `SalesOrderRules` uses them.
 - **Software**:
-  - the .NET 11 SDK pinned in `global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
+  - the .NET 11 SDK pinned in `../global.json` (11.0.100), with the .NET MAUI workload (`dotnet workload install maui-windows`);
   - PostgreSQL 19 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
   - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
@@ -67,9 +67,9 @@ How the code is put together and how to work on it. The design decisions and the
 | `tests/TinapayanSMS.PageScripts.Tests` | `net11.0` | Components; Playwright | `app.js` and `vim.js` in headless Edge |
 | `tests/TinapayanSMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase` (with `AddShopAsync`), `InMemoryViewStateStore`, `TestClock` |
 
-**Folders are namespaces**, grouped by kind. **Build settings** are in `Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props` (every version, shared by the shop's four apps).
+**Folders are namespaces**, grouped by kind. **Build settings** are in `../Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props` (every version, shared by the shop's four apps). What's above the app's folder is the repository's, for all four: `../CLAUDE.md` and `../docs/adr/` say how, and `../scripts/Check-BeforePush.ps1` checks every app a change reaches before a push.
 
-**Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.github/` (Dependabot's settings, which GitHub reads only at the repository's root; there's no CI), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
+**Other files**: `scripts/` (`Setup-Database.ps1`, `Setup-Network.ps1`, `Reset-Password.ps1`, `Undo-Update.ps1`, `Test-Changed.ps1`, `Watch-Tests.ps1`, `Test-Window.ps1`, `Build-Installer.ps1`, `Install-`/`Uninstall-TinapayanSMS.ps1`), `installer/` (the WiX MSI), `.claude/skills/run-tinapayansms` (the window's driver, on port 9224).
 
 ## 4. Architecture
 

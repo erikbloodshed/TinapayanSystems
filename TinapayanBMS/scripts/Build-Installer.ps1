@@ -37,6 +37,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+. (Join-Path $repo '..\scripts\AppCommits.ps1')
 $project = Join-Path $repo 'src\TinapayanBMS.Maui\TinapayanBMS.Maui.csproj'
 $installerProject = Join-Path $repo 'installer\TinapayanBMS.Installer.wixproj'
 $artifacts = Join-Path $repo 'artifacts\installer'
@@ -45,10 +46,8 @@ $published = Join-Path $artifacts 'app'
 if (-not $Version) {
     $displayVersion = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.ApplicationDisplayVersion |
         Where-Object { $_ } | Select-Object -First 1
-    # This app's commits only: the repository holds the shop's other systems too. --full-history counts merges as the
-    # count did before they were brought together, so a version never drops below one already installed.
-    $commits = (git -C $repo rev-list --count --full-history HEAD -- .).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $displayVersion) {
+    $commits = Get-CommitCount $repo
+    if (-not $commits -or -not $displayVersion) {
         throw 'Could not work out the version: pass -Version.'
     }
     $Version = "$displayVersion.$commits"
@@ -67,7 +66,7 @@ if (-not ((dotnet workload list 2>$null) -match '^\s*maui-windows\b')) {
     throw 'The maui-windows workload is not installed. In an administrator terminal: dotnet workload install maui-windows --skip-manifest-update'
 }
 
-if (git -C $repo status --porcelain -- .) {
+if (Test-Uncommitted $repo) {
     Write-Warning 'The working tree has changes not committed: the MSI carries them, under the last commit''s version.'
 }
 

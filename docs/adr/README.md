@@ -1,0 +1,8 @@
+# Architecture decisions about the shop's four apps
+
+One decision a file, numbered in order and never rewritten once accepted: a later one says what it replaces. An app's own
+decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have them).
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-shared-core.md) | One shared core for the four apps, managed from the repository's root | Accepted 2026-12-12 |

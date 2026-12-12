@@ -1,0 +1,33 @@
+# CLAUDE.md
+
+This repository holds the shop's four apps, one folder each: TinapayanRMS (recipes and costing), TinapayanBMS (production),
+TinapayanSMS (sales orders) and TinapayanMMS (raw-materials stores). **Each app's own `CLAUDE.md` and `PLAN.md` are the guide
+for work in its folder.** This file covers only what's above them.
+
+## What's shared
+
+- **`Shared/`** holds the code two or more apps use, as projects named `Tinapayan.Shared.*` with their tests
+  (docs/adr/0001-shared-core.md). It never references an app or names one in code: what differs is passed in, or implemented
+  by the app. Code goes in only when at least two apps use it and it means the same in each.
+- **Copied code that isn't in `Shared/` yet is still one piece of work**: a fix to a file the other apps have too goes into
+  each of them in the same change.
+- **Build settings**: `Directory.Build.props`, `Directory.Packages.props` (every package's version), `global.json`,
+  `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy.
+- **Decisions about more than one app** are records in `docs/adr/`; an app's own stay in its `docs/adr/`.
+
+## Checks
+
+- **Before every push: `scripts/Check-BeforePush.ps1`** (`-List` says which apps and why). There's no CI. For each app the
+  commits reach it rebuilds with warnings as errors, looks for a missing migration and runs the whole suite. A change under
+  `Shared/` or to a build setting reaches all four.
+- **While developing**: `scripts/Test-Changed.ps1 <App>` and `scripts/Watch-Tests.ps1 <App> <Project>`, or the app's own
+  `scripts/`, which call them for it.
+- **Never run two suites of one app at once**: they reset the same test databases.
+- **An app's version counts its commits and the shared ones** (`scripts/AppCommits.ps1`), so a change to `Shared/` gives all
+  four a new version to install.
+
+## Conventions
+
+- Every text file is LF (`.gitattributes`).
+- Changes go straight to `main`, one structural change at a time, a structural one reviewed with `/code-review` first. Push only
+  when asked.

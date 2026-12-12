@@ -25,7 +25,7 @@ their own account (ADR 0004), and every app hears of every change as it's made (
 
 ## 2. Prerequisites
 
-- Windows 11, the .NET 11 SDK (11.0.100, `global.json`) and the `maui-windows` workload
+- Windows 11, the .NET 11 SDK (11.0.100, `../global.json`) and the `maui-windows` workload
   (`dotnet workload install maui-windows`, from an administrator terminal).
 - PostgreSQL 19 (EDB's installer, service `postgresql-x64-19`), with a `tinapayanmms` role that can create databases,
   its password in `%APPDATA%\postgresql\pgpass.conf`.

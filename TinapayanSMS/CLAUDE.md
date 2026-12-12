@@ -8,7 +8,7 @@ TinapayanSMS is the Sales Order Management System of Tinapayan Festival Bakeshop
 
 ## Commands
 
-Run everything from the repo root. The .NET 11 SDK (11.0.100) is pinned in `global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
+Run everything from the repo root. The .NET 11 SDK (11.0.100) is pinned in `../global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
 
 ```sh
 dotnet build TinapayanSMS.slnx
@@ -32,7 +32,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanSM
 - **A change to the Sales Order API's records is a change to TinapayanBMS's copy of them** (`../TinapayanBMS/src/TinapayanBMS.ApplicationCore/Sms/SmsContracts.cs`): add fields, never rename or remove one within `/api/v1`.
 - **The app, the database tests and `dotnet ef` need the local PostgreSQL 19 server** (`localhost:5432`), reached as the `tinapayansms` role, whose password is in `%APPDATA%\postgresql\pgpass.conf`. `scripts/Setup-Database.ps1` creates the role and the pgpass line; the app makes the dev database `tinapayansms` and applies the migrations itself as it opens, after a Before-update backup. Never set a password, restore or run `Reset-Password.ps1` on the dev database: check sign-in and backups on a copy of it. Query it with `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayansms -d tinapayansms`. Names are snake_case. Never print `pgpass.conf`.
 - **The build compiles the Syncfusion licence key into the app** from the `SYNCFUSION_LICENSE_KEY` user environment variable, as RMS does.
-- **Build settings are centralized** in `Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props`, which the shop's four apps share (Central Package Management: a `PackageReference` never carries a `Version`), so every package is on RMS's version, and a version moved there moves for RMS, BMS and MMS too. Keep the SDK (`global.json`) on RMS's.
+- **Build settings are centralized** in `../Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props`, which the shop's four apps share (Central Package Management: a `PackageReference` never carries a `Version`), so every package is on RMS's version, and a version moved there moves for RMS, BMS and MMS too. `../scripts/Check-BeforePush.ps1` runs the checks before a push for every app a change reaches.
 - **Docker isn't used anywhere in this project.**
 
 ## Architecture in brief

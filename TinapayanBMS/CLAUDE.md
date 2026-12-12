@@ -10,7 +10,7 @@ TinapayanBMS is a desktop app for a bakeshop. It keeps a copy of TinapayanRMS's 
 
 ## Commands
 
-Run everything from the repo root. The .NET 11 SDK (11.0.100, the release, as TinapayanRMS) is pinned in `global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
+Run everything from the repo root. The .NET 11 SDK (11.0.100, the release, as TinapayanRMS) is pinned in `../global.json`, which also sets `test.runner` to Microsoft.Testing.Platform. VSTest-style flags such as `--filter` and `--collect` don't work here.
 
 ```sh
 dotnet build TinapayanBMS.slnx
@@ -36,7 +36,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanBM
 - **Recipes come from TinapayanRMS's Recipe API**, by default at `http://localhost:5290`: run `dotnet run --project src/TinapayanRMS.RecipeApi` in `../TinapayanRMS`. `RmsSync` copies them into the `recipe_*` tables at startup, every 30 minutes and on Sync, and every screen reads that copy (`IRecipeCopyRepository`), never RMS. Its JSON records are copied in `ApplicationCore/Rms/RmsContracts.cs`; when RMS's `Contracts/RecipeContracts.cs` gains a field TinapayanBMS needs, copy it here and into the copy's tables too.
 - **Production planning lives here** (`ApplicationCore/Planning/`, the Plan screen): a port of RMS's `ProductionPlanRules` and `ProductionPlanBuilder`, with RMS's own Production Plan retired (2026-10-31). Its tests are RMS's, ported; a change to how batches are worked out is made here, with a test.
 - **The build compiles the Syncfusion licence key into the app** from the `SYNCFUSION_LICENSE_KEY` user environment variable, as RMS does.
-- **Build settings are centralized** in `Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props`, which the shop's four apps share (Central Package Management: a `PackageReference` never carries a `Version`), so every package is on RMS's version, and a version moved there moves for RMS, SMS and MMS too. Keep the SDK (`global.json`) on RMS's.
+- **Build settings are centralized** in `../Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props`, which the shop's four apps share (Central Package Management: a `PackageReference` never carries a `Version`), so every package is on RMS's version, and a version moved there moves for RMS, SMS and MMS too. `../scripts/Check-BeforePush.ps1` runs the checks before a push for every app a change reaches.
 - **Docker isn't used anywhere in this project.** `ilspycmd`, `dotnet-stack`, `dotnet-dump` and `dotnet-trace` are installed, as for RMS.
 
 ## Architecture in brief
