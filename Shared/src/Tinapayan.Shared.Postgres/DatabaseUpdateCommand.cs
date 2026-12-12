@@ -42,12 +42,15 @@ public static class DatabaseUpdateCommand
     /// <param name="updater">The app's updater, on the installed database.</param>
     /// <param name="refusals">What the app says of a database it refuses (<see cref="RefusalsOf"/>): any other rule that stops the update is a failure.</param>
     /// <param name="database">The database, as it's named to whoever runs setup.</param>
-    /// <param name="backupsFolder">Where the Before update backup goes: the shop's backups folder, or a test's.</param>
+    /// <param name="backupsFolder">
+    /// Where the Before update backup goes, when it's one Windows user's: the shop's backups folder, or a test's. Null for a
+    /// server's, which is kept for its service's account, not for whoever runs setup.
+    /// </param>
     public static async Task<int> RunAsync(
         IDatabaseUpdater updater,
         IReadOnlyCollection<string> refusals,
         string database,
-        string backupsFolder,
+        string? backupsFolder,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
@@ -57,7 +60,7 @@ public static class DatabaseUpdateCommand
             var update = await updater.UpdateAsync(count =>
             {
                 // Told before the backup is taken, so nothing has changed yet.
-                if (OperatingSystem.IsWindows() && BackupFolder.IsAnotherUsers(backupsFolder))
+                if (backupsFolder is not null && OperatingSystem.IsWindows() && BackupFolder.IsAnotherUsers(backupsFolder))
                 {
                     throw new LeftToTheAppException();
                 }

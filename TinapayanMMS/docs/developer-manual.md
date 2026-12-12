@@ -76,7 +76,7 @@ each step's way back, `UndoAction`s that put themselves back, to a write-ahead j
 a failure or a cancel puts back every step begun, last first; a setup that finds the journal finishes it,
 `RecoverAsync`); `Windows/`, the steps that change the PC (the registry, MMS Server's service through advapi32, its
 firewall rules through netsh, the MSI an older installer left, removed through msiexec and put back from Windows' copy,
-the database copied aside before an update with `CREATE DATABASE … TEMPLATE` and put back by renames, MMS Server set up
+MMS's section of the database copied aside before an update and put back by renames, MMS Server set up
 in PostgreSQL through `Setup-Database.ps1`, folders kept for Administrators and SYSTEM, shortcuts through the shell's
 ShellLink), behind `WindowsPorts`; and `Payloads/`, what setup carries (a zip on its own exe, every file's SHA-256 in
 its manifest). The exe (`SetupRun`) reads the PC (`MachineReader`), asks (`Questions`, Spectre.Console) or takes IT's
@@ -85,9 +85,17 @@ switches, installs the prerequisites for good, then runs the transaction with a 
 `%ProgramData%\TinapayanMMS\Setup\Logs`. `Setup.Tests` fails and cuts installs at every point, on real folders, files,
 registry and PostgreSQL, the service, firewall and Windows Installer faked (ADR 0014).
 
+**The database the shop's apps share** (the repository's
+[ADR 0004](../../docs/adr/0004-the-data-moves-into-one-database.md)) is `tinapayan`, with a section for each app, MMS's `mms`,
+which its role alone opens. An update of a server set up on the database MMS had to itself, `tinapayanmms`
+(`TinapayanMMSApp`'s `EarlierDatabase`), makes the section as postgres (`MakeSectionStep`), points `server.json` at it with
+`Database:MoveFrom` naming the old one (`PointServerStep`), and `--update-database` moves the data in: counted table by table,
+the old database then kept read-only. A server on a database of any other name stays on it. `DatabaseUpdaterTests` move one, and
+TinapayanRMS's `SharedDatabaseTests` run the steps the apps share as postgres, on a server of their own.
+
 **Trying setup for real** needs an administrator, and this PC's MMS Server is the shop's: `--test-instance Test`
 installs a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service
-TinapayanMMSServerTest on port 5296, the database and role `tinapayanmms_setuptest` (a role apart from the shop's, so
+TinapayanMMSServerTest on port 5296, the database `tinapayan_setuptest` and the role `tinapayanmms_setuptest` (apart from the shop's, so
 nothing done to it reaches the shop's MMS Server), its own registry key, firewall rules and recovery task, no
 shortcuts), and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback; a point
 the run never reaches (each kind of run passes its own: a first install copies no database aside, a repair updates none)
@@ -109,7 +117,8 @@ Address=`, `Fingerprint=`), which `MauiProgram` reads over `appsettings.json` an
 and Uninstall run setup's copy of itself in `%ProgramData%\TinapayanMMS\Setup\<version>`. `Setup-Server.ps1` still sets
 a server up by hand. `Install-TinapayanMMS.ps1` (`-ServerAddress`, `-Fingerprint`) installs a per-user copy from source
 and `Uninstall-TinapayanMMS.ps1` removes it; `Undo-Update.ps1` stops the service, restores the newest Before update
-backup over the database (the updated one kept aside) and, with `-Setup`, uninstalls setup's install and installs the
+backup of MMS's section (the updated one kept aside, as `mms_before_undo_…`) or, after the update that moved the data into
+`tinapayan` (the version in HKLM's `DataMovedBy`, or `-BeforeTheMove`), puts MMS Server back on `tinapayanmms` and, with `-Setup`, uninstalls setup's install and installs the
 older setup (`-Msi`: an older MSI, for a version from before setup).
 
 ## 4. The solution

@@ -207,7 +207,8 @@ scripts of only the components listed in `syncfusion.js`.
 
 - **The machine:** the .NET 11 SDK (11.0.100) with the `maui-windows` workload, PostgreSQL 19 (`postgresql-x64-19`,
   `localhost:5432`), `dotnet-ef` 11 as a global tool, Edge, and the `SYNCFUSION_LICENSE_KEY` user environment variable.
-- **The databases:** the dev database `tinapayanmms`, reached by the `tinapayanmms` role whose password is in the
+- **The databases:** the dev database `tinapayanmms` (an installed server's is `tinapayan`, which the shop's apps share: the
+  repository's [ADR 0004](../docs/adr/0004-the-data-moves-into-one-database.md)), reached by the `tinapayanmms` role whose password is in the
   developer's `pgpass.conf`; each database test project its own `tinapayanmms_test_<project>`.
 - **Done** means: the solution builds with no warnings, every test passes, any new migration applies cleanly, and the
   manuals say what changed (CLAUDE.md).

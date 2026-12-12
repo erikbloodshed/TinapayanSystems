@@ -6,8 +6,8 @@ internal static partial class ServerLog
     [LoggerMessage(Level = LogLevel.Information, Message = "MMS Server is starting; its certificate's fingerprint is {Fingerprint}")]
     public static partial void Starting(ILogger logger, string fingerprint);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Applied {Count} database updates: {Updates}")]
-    public static partial void DatabaseUpdated(ILogger logger, int count, string updates);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Brought the database up to date: {Count} updates applied; the backup taken first: {Backup}")]
+    public static partial void DatabaseUpdated(ILogger logger, int count, string backup);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The apps weren't told of a change to {Area} {Id}")]
     public static partial void ChangeNotSent(ILogger logger, Exception exception, string area, long id);

@@ -28,17 +28,23 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         var postgres = new LocalPostgres();
         var machine = (Machine)await KeptPassword.TriedAsync(MachineReader.Read(Identity, version, Ports), Identity.App, postgres, CancellationToken.None);
         Describe(machine, machine.HasServer ? ("MMS Server", "this PC's") : null);
-        var flow = new SetupFlow(machine, options.Uninstall);
+        var flow = new SetupFlow(machine, options.Uninstall, Identity);
         if (flow.Start == SetupStart.Newer)
         {
             Terminal.End(flow.NewerText, failed: true);
             return (null, machine, null, ExitCodes.Failed);
         }
 
+        if (flow.Start != SetupStart.Uninstall && ServerSettings.Problem(Identity) is { } unreadable)
+        {
+            Terminal.End($"{unreadable} Nothing was changed.", failed: true);
+            return (null, machine, null, ExitCodes.Failed);
+        }
+
         var servers = new NetworkServerLookup(Identity.Port);
         var host = new Host();
         InstallPlan PlanFor(SetupAnswers answers) =>
-            InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host, Identity), Identity);
+            InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host), Identity);
         var answers = options.Unattended ? await UnattendedAsync(flow) : await new Questions(flow, servers, postgres, PlanFor).AskAsync(CancellationToken.None);
         if (answers is null)
         {

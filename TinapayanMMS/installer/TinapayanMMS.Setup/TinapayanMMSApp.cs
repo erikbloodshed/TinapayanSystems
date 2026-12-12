@@ -15,8 +15,9 @@ public static class TinapayanMMSApp
         About = "The raw-materials stores of Tinapayan Festival Bakeshoppe.",
         Exe = "TinapayanMMS.Maui.exe",
         Role = "tinapayanmms",
-        Database = "tinapayanmms",
+        Database = "tinapayan",
         Section = "mms",
+        EarlierDatabase = "tinapayanmms",
         Keeps = "stock and purchases",
         MsiUpgradeCode = "{DA828E82-35A7-4A48-B7F7-9ED54684B7B9}",
         EarlierPasswordPlaces = ["TinapayanMMS", "TinapayanRMS"],
@@ -39,17 +40,19 @@ public static class TinapayanMMSApp
 
     /// <summary>
     /// A test copy of the server, named <paramref name="name"/> (letters and digits): Program Files\TinapayanMMS-Test, the
-    /// service TinapayanMMSServerTest on port 5296, the database and role tinapayanmms_setuptest.
+    /// service TinapayanMMSServerTest on port 5296, the role tinapayanmms_setuptest, and the database tinapayan_setuptest, which
+    /// the other apps' test copies share with it as the shop's do.
     /// </summary>
     public static InstallIdentity ForTest(string name) => InstallIdentity.ForTest(Description, name);
 
     extension(InstallIdentity identity)
     {
         /// <summary>
-        /// The role MMS Server reaches its database as: the shop's tinapayanmms; a test copy's its own, named as its
-        /// database, so nothing setup does to a test copy's role (made, given a new password, dropped) reaches the shop's.
+        /// The role MMS Server reaches its database as: the shop's tinapayanmms; a test copy's its own, named as the
+        /// database it had to itself before the apps shared one, so nothing setup does to a test copy's role (made, given a
+        /// new password, dropped) reaches the shop's.
         /// </summary>
-        public string ServerRole => identity.IsShop ? identity.App.Role : identity.Database;
+        public string ServerRole => identity.IsShop ? identity.App.Role : identity.EarlierDatabase!;
 
         /// <summary>MMS Server's backups, each the whole of its data.</summary>
         public string BackupsFolder => Path.Combine(identity.DataRoot, "Backups");

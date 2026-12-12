@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Setup;
 using Tinapayan.Shared.Setup.Windows;
+using TinapayanMMS.Setup.Servers;
 
 namespace TinapayanMMS.Setup;
 
@@ -16,6 +17,7 @@ public static class MachineReader
         return new Machine(Tinapayan.Shared.Setup.Windows.MachineReader.Read(identity, setupVersion, ports))
         {
             ServerConfigured = settings?.GetValue("ServerConfigured") is 1 or "1",
+            DatabaseName = ServerSettings.DatabaseIn(identity),
             ServerAddress = settings?.GetValue("ServerAddress") as string,
             ServerFingerprint = settings?.GetValue("ServerFingerprint") as string,
             ComputerName = Environment.MachineName,

@@ -11,12 +11,15 @@
       1. As PostgreSQL's postgres superuser (the password given, the one setup keeps on this PC, this user's pgpass.conf,
          or psql asks for the password chosen when PostgreSQL was installed), it creates MMS's login role, tinapayanmms,
          with a new random password and the right to create databases (CREATEDB: MMS Server makes its database on its
-         first start, and the tests make their own), unless it's there.
+         first start, and the tests make their own), unless it's there. In tinapayan, the database the shop's apps share,
+         it makes MMS's section, mms, which that role alone opens, and the database too where no app's setup has (the
+         repository's docs/adr/0004).
       2. It puts the role's password in the password file (this Windows user's %APPDATA%\postgresql\pgpass.conf unless
          -PgPassFile names another), which Npgsql, psql and pg_dump read, so no setting holds it. A role made by an
          earlier run keeps its password: this asks for it once, when the file has none, and checks it.
-      3. With -Backup, it restores that backup as MMS's database, only where the database isn't there yet. Without
-         -Backup, MMS Server makes the database, empty, the first time it starts.
+      3. With -Backup, it restores that backup as MMS's data, only where there's none yet. A backup from when MMS had a
+         database to itself is restored as that one, tinapayanmms, and MMS Server then moves it into tinapayan. Without
+         -Backup, MMS Server makes its tables, empty, the first time it starts.
 
 .PARAMETER Backup
     A TinapayanMMS backup to restore as MMS's database.
@@ -24,6 +27,10 @@
 .PARAMETER Database
     The app's database. Defaults to the one the MSI's Database page set on this PC (HKLM\Software\TinapayanMMS,
     DatabaseName), or else tinapayanmms (src\TinapayanMMS.Maui\appsettings.json).
+
+.PARAMETER Section
+    MMS's section of the database, when the shop's apps share it: mms in tinapayan, unless setup's test copy names its own
+    shared one.
 
 .PARAMETER Role
     MMS's role. Defaults to tinapayanmms.
@@ -61,6 +68,7 @@
 param(
     [string]$Backup,
     [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanMMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanmms' }),
+    [string]$Section = $(if ($Database -eq 'tinapayan') { 'mms' }),
     [string]$Role = 'tinapayanmms',
     [string]$Server = 'localhost',
     [int]$Port = 5432,
@@ -78,6 +86,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+if ($Section -and $Section -cnotmatch '^[a-z_]+$') { throw "A section's name here is small letters." }
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
     throw 'A database or role name here is letters, digits and underscores.'
 }
@@ -111,10 +120,10 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole, [stri
 }
 
 # The SQL goes in through standard input, as a role's password is in it: any program here can read another's command line.
-function Invoke-AsPostgres([string]$Sql) {
+function Invoke-AsPostgres([string]$Sql, [string]$In = 'postgres') {
     if (-not $PostgresPassword -and -not $keptPostgres -and -not $NonInteractive) {
         # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
-        $result = $Sql | & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -f -
+        $result = $Sql | & $psql -h $Server -p $Port -U postgres -d $In -v ON_ERROR_STOP=1 -q -At -f -
         if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE)." }
         return $result
     }
@@ -125,7 +134,7 @@ function Invoke-AsPostgres([string]$Sql) {
     try {
         if ($PostgresPassword) { $env:PGPASSWORD = $PostgresPassword }
         elseif ($keptPostgres) { $env:PGPASSFILE = $PostgresPassFile }
-        $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', 'postgres', '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-f', '-') -Typed $Sql
+        $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', 'postgres', '-d', $In, '--no-password', '-q', '-v', 'ON_ERROR_STOP=1', '-At', '-f', '-') -Typed $Sql
     }
     finally {
         $env:PGPASSWORD = $previous
@@ -143,8 +152,8 @@ function Invoke-AsPostgres([string]$Sql) {
     $run.Output
 }
 
-function Invoke-AsRole([string]$Sql) {
-    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $Role, '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql) -AsRole
+function Invoke-AsRole([string]$Sql, [string]$In = 'postgres') {
+    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $Role, '-d', $In, '--no-password', '-q', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql) -AsRole
     if ($run.ExitCode -ne 0) { throw "psql as $Role failed: $($run.Output -join ' ')" }
     $run.Output
 }
@@ -219,6 +228,19 @@ else {
     Write-Host "Created the role $Role, and put its password in $PgPassFile."
 }
 
+# The database the shop's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
+# made it would own the others' place. A database of the app's own it makes itself, as it opens.
+$shared = [bool]$Section
+$earlier = 'tinapayanmms'
+if ($shared) {
+    if ((Invoke-AsPostgres "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -ne '1') {
+        Invoke-AsPostgres "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
+        Invoke-AsPostgres "REVOKE ALL ON DATABASE `"$Database`" FROM PUBLIC; REVOKE ALL ON SCHEMA public FROM PUBLIC;" -In $Database | Out-Null
+        Write-Host "Made the database $Database, for the shop's apps."
+    }
+    Invoke-AsPostgres "SET client_min_messages = warning; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE `"$Database`" TO `"$Role`"; CREATE SCHEMA IF NOT EXISTS $Section AUTHORIZATION `"$Role`";" -In $Database | Out-Null
+}
+
 # The password file's line works: the app will get in as this user.
 try {
     Invoke-AsRole 'SELECT 1' | Out-Null
@@ -235,29 +257,39 @@ Write-Host "$Role signs in to PostgreSQL with the password in $PgPassFile."
 # The data, from a backup.
 
 if ($Backup) {
-    if ((Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -eq '1') {
-        throw "The database $Database is there already, so the backup wasn't restored. To replace its data, drop it first with MMS Server stopped."
-    }
-
     # A file pg_restore can't read is refused before anything is made, as the app refuses it.
     $listing = Invoke-Tool $pgRestore @('--list', $Backup)
     if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
         throw "$Backup isn't a backup of a whole database, so nothing was restored."
     }
 
-    Write-Host "Restoring $Backup as $Database..."
-    Invoke-AsRole "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
+    # Into the shared database goes a backup of the app's section. One from before it had one goes back as the database it's
+    # of, and is moved in from there.
+    $isSection = [bool]($listing.Output -match "\sSCHEMA - $Section ")
+    $into = if ($shared -and -not $isSection) { $earlier } else { $Database }
+    $intoSection = $shared -and $into -eq $Database
+    $held = if ($shared) { Invoke-AsRole "SELECT count(*) FROM pg_tables WHERE schemaname = '$Section'" -In $Database } else { '0' }
+    if ($held -ne '0' -or (-not $intoSection -and (Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$into'") -eq '1')) {
+        throw "TinapayanMMS's data is in the database $(if ($held -ne '0') { $Database } else { $into }) already, so the backup wasn't restored. To replace it, stop MMS Server, set what's there aside with the line below, then run this again:`n" +
+            $(if ($held -ne '0') { "  & `"$psql`" -h $Server -p $Port -U $Role -d $Database -c 'ALTER SCHEMA $Section RENAME TO ${Section}_set_aside'" }
+                else { "  & `"$psql`" -h $Server -p $Port -U $Role -d postgres -c 'ALTER DATABASE `"$into`" RENAME TO `"${into}_set_aside`"'" })
+    }
+
+    Write-Host "Restoring $Backup as $into..."
+    # The section is made by the backup, all or nothing, so an empty one gives way to it.
+    if ($intoSection) { Invoke-AsRole "DROP SCHEMA IF EXISTS $Section" -In $into | Out-Null }
+    else { Invoke-AsRole "CREATE DATABASE `"$into`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null }
     # As the app restores one: all or nothing, its objects the role's own, whoever owned them where it was taken.
     $restore = Invoke-Tool $pgRestore @('-h', $Server, '-p', "$Port", '-U', $Role, '--no-password', '--no-owner', '--no-privileges',
-        '--exit-on-error', '--single-transaction', '--dbname', $Database, $Backup) -AsRole
+        '--exit-on-error', '--single-transaction', '--dbname', $into, $Backup) -AsRole
     if ($restore.ExitCode -ne 0) {
-        Invoke-AsRole "DROP DATABASE IF EXISTS `"$Database`"" | Out-Null
-        throw "The backup couldn't be restored, so no database was left: $($restore.Output -join ' ')"
+        if ($intoSection) { Invoke-AsRole "CREATE SCHEMA IF NOT EXISTS $Section" -In $into | Out-Null }
+        else { Invoke-AsRole "DROP DATABASE IF EXISTS `"$into`"" | Out-Null }
+        throw "The backup couldn't be restored, so nothing of it was left: $($restore.Output -join ' ')"
     }
-    Write-Host "Restored. The first time MMS Server starts, it brings the data up to its version if the backup is from an earlier one."
+    if ($into -ne $Database) { Write-Host "Restored. MMS Server moves it into $Database the first time it starts, after a backup of its own." }
+    else { Write-Host "Restored. The first time MMS Server starts, it brings the data up to its version if the backup is from an earlier one." }
 }
 
 Write-Host ''
 Write-Host "PostgreSQL is ready for TinapayanMMS's database $Database. Start MMS Server: it makes the database if it isn't there."
-if (-not $Backup) {
-}

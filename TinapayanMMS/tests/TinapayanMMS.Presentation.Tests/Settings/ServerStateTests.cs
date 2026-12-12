@@ -36,7 +36,7 @@ public class ServerStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.ErrorMessage.Should().BeNull();
         (state.ResetWord, state.ResetPassword).Should().Be(("", ""));
-        told.Should().Equal("MMS is reset: everything is as on the day it was installed, but your account. How it was before is backed up on the server's PC, as before-reset.backup.");
+        told.Should().Equal("MMS is reset: everything is as on the day it was installed, but your account. How it was before is backed up on the server's PC, as BeforeStartOver.backup.");
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Should().BeEmpty();
     });
 

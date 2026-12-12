@@ -60,7 +60,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
   variable.** `dotnet publish` fails without it.
 - **MMS Server, `dotnet ef` and the tests need the local PostgreSQL 19 server** (service `postgresql-x64-19`,
   `localhost:5432`), reached as the `tinapayanmms` role, its password in `%APPDATA%\postgresql\pgpass.conf`. The dev
-  database is `tinapayanmms`; the tests use their own, never the dev one. `psql` isn't on the PATH:
+  database is `tinapayanmms` (an installed server's is `tinapayan`, shared with the shop's other apps: the repository's
+  `../docs/adr/0004-the-data-moves-into-one-database.md`); the tests use their own, never the dev one. `psql` isn't on the PATH:
   `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanmms -d "dbname=tinapayanmms options=-csearch_path=mms"` (the tables are in MMS's section, the
   schema `mms`: the repository's `../docs/adr/0002-one-database-a-section-an-app.md`). Every table and column
   name is snake_case.

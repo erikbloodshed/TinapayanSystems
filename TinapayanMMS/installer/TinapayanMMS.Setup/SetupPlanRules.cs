@@ -57,8 +57,23 @@ public sealed record SetupNeeds(
 /// </summary>
 public static class SetupPlanRules
 {
+    /// <summary>
+    /// The shop's data is to move out of the database MMS had to itself, into the one the shop's apps share (the repository's
+    /// docs/adr/0004): MMS Server is set up on the first, and this action updates it. A database of any other name is one
+    /// the shop chose (Setup-Server.ps1), and stays.
+    /// </summary>
+    public static bool MovesData(Machine machine, SetupAction action, PcRole role, InstallIdentity identity) =>
+        role == PcRole.Server && machine.ServerConfigured
+        && action is SetupAction.Install or SetupAction.Update or SetupAction.AddServer
+        && DatabaseAfter(machine, identity) != (machine.DatabaseName ?? identity.EarlierDatabase);
+
+    /// <summary>The database MMS Server keeps the shop's data in once setup is done: the one the apps share, or one the shop chose.</summary>
+    public static string DatabaseAfter(Machine machine, InstallIdentity identity) =>
+        machine is { ServerConfigured: true, DatabaseName: { } chosen } && chosen != identity.EarlierDatabase ? chosen : identity.Database;
+
     /// <summary>What the PC lacks to be <paramref name="role"/>, and where postgres's password comes from.</summary>
-    public static SetupNeeds Needs(Machine machine, PcRole role)
+    /// <param name="movesData"><see cref="MovesData"/>: postgres makes the database the data moves into.</param>
+    public static SetupNeeds Needs(Machine machine, PcRole role, bool movesData = false)
     {
         var server = role == PcRole.Server;
         var postgres = server && !machine.PostgresInstalled;
@@ -67,15 +82,15 @@ public static class SetupPlanRules
             DotNetRuntime: !machine.DotNetRuntime,
             AspNetCoreRuntime: server && !machine.AspNetCoreRuntime,
             PostgreSql: postgres,
-            Password: PasswordFor(machine, server),
+            Password: PasswordFor(machine, server, movesData),
             SetupServerAgain: postgres && machine.ServerConfigured);
     }
 
-    private static PasswordSource PasswordFor(Machine machine, bool server) =>
+    private static PasswordSource PasswordFor(Machine machine, bool server, bool movesData) =>
         (server, machine.PostgresInstalled) switch
         {
             (false, _) => PasswordSource.None,
-            (true, true) when machine.ServerConfigured => PasswordSource.None,
+            (true, true) when machine.ServerConfigured && !movesData => PasswordSource.None,
             (true, _) when machine.PostgresPasswordKept => PasswordSource.Kept,
             (true, true) => PasswordSource.Ask,
             (true, false) when machine.PostgresDataLeft => PasswordSource.AskUnchecked,

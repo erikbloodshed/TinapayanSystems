@@ -26,6 +26,9 @@ public sealed record AppDatabase<TContext>
     /// <summary>What a proof's private copy of a backup is named in the temporary folder, before a part of its own.</summary>
     public required string ProofCopyPrefix { get; init; }
 
+    /// <summary>The app's settings file, as it's named to whoever has to say in it where PostgreSQL's tools are.</summary>
+    public string SettingsFile { get; init; } = "appsettings.json";
+
     /// <summary>What a proof counts in the restored copy.</summary>
     public required IReadOnlyList<CountedTable> Counted { get; init; }
 

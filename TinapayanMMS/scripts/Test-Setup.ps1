@@ -7,18 +7,20 @@
 .DESCRIPTION
     Run it in an administrator PowerShell, after scripts\Build-Installer.ps1: it uses the newest
     artifacts\installer\TinapayanMMS-Setup-*.exe, or -Setup. The test copy is setup's --test-instance: Program
-    Files\TinapayanMMS-<Name>, the service TinapayanMMSServer<Name> on port 5296, the database and role
-    tinapayanmms_setup<name> (a role apart from the shop's), its own registry key, Apps & features entry, firewall rules and
+    Files\TinapayanMMS-<Name>, the service TinapayanMMSServer<Name> on port 5296, the database tinapayan_setup<name>, the
+    role tinapayanmms_setup<name> (apart from the shop's), its own registry key, Apps & features entry, firewall rules and
     recovery task.
 
     After each run it reads what the test copy has (its service, folders, registry key, entry and the version it shows,
-    firewall rules, database, role, the database's copies set aside, recovery task) and compares it with what it should
+    firewall rules, database and the sections in it, role, recovery task) and compares it with what it should
     be: what was there before, after a failure or a power cut put back; the install, after one that's done. Each kind of
     run is failed only at points it reaches: a run armed where it never goes is put back and ends 87, which is checked
     too. A failed update, repair or uninstall must leave the test copy answering as before.
 
     The update is the same setup over the test copy, its Apps & features entry made to say 1.0.0: setup takes it for an
-    older install and updates it, its database copied aside and brought up, its files set aside, as for a new version.
+    older install and updates it, its section of the database copied aside and brought up, its files set aside, as for a
+    new version. A second update starts from a database the test copy has to itself, tinapayanmms_setup<name>, and moves
+    the data into the shared one's copy (the repository's docs/adr/0004).
 
     Setup keeps the postgres password for this PC, as it does on any server's PC (%ProgramData%\Tinapayan\Postgres):
     where it isn't kept yet, it's taken from this Windows user's own pgpass.conf and given to setup (setup keeps it out
@@ -59,7 +61,10 @@ $data = Join-Path $env:ProgramData "TinapayanMMS-$Name"
 $key = "HKLM:\Software\TinapayanMMS-$Name"
 $entry = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\TinapayanMMS-$Name"
 $task = "TinapayanMMS-$Name setup recovery"
-$database = "tinapayanmms_setup$($Name.ToLowerInvariant())"
+$database = "tinapayan_setup$($Name.ToLowerInvariant())"
+$earlier = "tinapayanmms_setup$($Name.ToLowerInvariant())"
+$role = $earlier
+$serverSettings = Join-Path $data 'Server\server.json'
 $port = 5296
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 $ownPass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
@@ -68,9 +73,9 @@ $keptPass = 'Tinapayan', 'TinapayanMMS', 'TinapayanRMS' | ForEach-Object { Join-
 if (-not $keptPass) { $keptPass = Join-Path $env:ProgramData 'Tinapayan\Postgres\pgpass.conf' }
 
 # One value from PostgreSQL, as postgres: with the password setup keeps, or this user's own before setup keeps it.
-function Get-Postgres([string]$Sql) {
+function Get-Postgres([string]$Sql, [string]$In = 'postgres') {
     $env:PGPASSFILE = if (Test-Path -LiteralPath $keptPass) { $keptPass } else { $ownPass }
-    & $psql -h localhost -U postgres -d postgres --no-password -At -c $Sql
+    & $psql -h localhost -U postgres -d $In --no-password -q -At -c $Sql
 }
 
 function Get-Answer {
@@ -98,25 +103,25 @@ function Get-Shop {
 function Get-TestCopy {
     $rules = @(Get-NetFirewallRule -DisplayName "TinapayanMMS ($Name) Server*" -ErrorAction SilentlyContinue).Count
     $hasDatabase = (Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = '$database'") -eq '1'
-    $hasRole = (Get-Postgres "SELECT count(*) FROM pg_roles WHERE rolname = '$database'") -eq '1'
-    $copies = Get-Postgres "SELECT count(*) FROM pg_database WHERE datname LIKE '${database}\_setup\_%'"
+    $sections = if ($hasDatabase) { (Get-Postgres "SELECT string_agg(nspname, ',' ORDER BY nspname) FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public')" $database) }
+    $hasRole = (Get-Postgres "SELECT count(*) FROM pg_roles WHERE rolname = '$role'") -eq '1'
     $hasTask = [bool](schtasks /Query /TN $task 2>$null)
     $shown = (Get-ItemProperty -LiteralPath $entry -ErrorAction SilentlyContinue).DisplayVersion
     "service:$([bool](Get-Service $service -ErrorAction SilentlyContinue)) folder:$(Test-Path $folder) staged:$(Test-Path "$folder.new") aside:$(Test-Path "$folder.rollback") " +
-    "key:$(Test-Path $key) entry:$(Test-Path $entry) shown:$shown rules:$rules database:$hasDatabase role:$hasRole copies:$copies task:$hasTask"
+    "key:$(Test-Path $key) entry:$(Test-Path $entry) shown:$shown rules:$rules database:$hasDatabase sections:$sections role:$hasRole task:$hasTask"
 }
 
-$nothing = 'service:False folder:False staged:False aside:False key:False entry:False shown: rules:0 database:False role:False copies:0 task:False'
+$nothing = 'service:False folder:False staged:False aside:False key:False entry:False shown: rules:0 database:False sections: role:False task:False'
 function Get-Installed([string]$Shown) {
-    "service:True folder:True staged:False aside:False key:True entry:True shown:$Shown rules:2 database:True role:True copies:0 task:False"
+    "service:True folder:True staged:False aside:False key:True entry:True shown:$Shown rules:2 database:True sections:mms role:True task:False"
 }
 
-# What an uninstall leaves of the test copy (its database and role, its registry key with ServerConfigured, its data
+# What an uninstall leaves of the test copy (its database, the one it had before, its role, its registry key with ServerConfigured, its data
 # folder but setup's logs) taken away, and what couldn't be, said.
 function Remove-Leftovers {
     $problems = @()
-    $null = Get-Postgres "DROP DATABASE IF EXISTS `"$database`" WITH (FORCE)"
-    $null = Get-Postgres "DROP ROLE IF EXISTS `"$database`""
+    foreach ($left in $database, $earlier) { $null = Get-Postgres "DROP DATABASE IF EXISTS `"$left`" WITH (FORCE)" }
+    $null = Get-Postgres "DROP ROLE IF EXISTS `"$role`""
     # Through the hive's own handle, as setup and reg.exe delete: Remove-Item opens HKLM\Software for writing too, which
     # Windows can refuse even an administrator.
     if (Test-Path -LiteralPath $key) {
@@ -215,10 +220,10 @@ Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $star
 # 1. A first install: failing, and cut short, at points across it, each put back.
 $install = { param([string[]]$Extra) Invoke-Setup (@('--server') + $given + $Extra) }
 Test-Failing 'a first install' $install @('server database', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $nothing ''
-$code = & $install @('--fail-after', 'database copied')
+$code = & $install @('--fail-after', 'section copied')
 $saidSo = (Get-LastLog).Contains('which this run never reaches')
 $left = Get-TestCopy
-Test-That "a first install armed to fail where it never goes ('database copied': it has no data to copy) says so, ends 87 and leaves nothing" ($saidSo -and $code -eq 87 -and $left -eq $nothing) "said so: $saidSo, $code $left"
+Test-That "a first install armed to fail where it never goes ('section copied': it has no data to copy) says so, ends 87 and leaves nothing" ($saidSo -and $code -eq 87 -and $left -eq $nothing) "said so: $saidSo, $code $left"
 Test-PowerCut 'a first install' $install @('server database', 'swap in', 'service started') $nothing ''
 
 # 2. The install.
@@ -239,15 +244,43 @@ else {
     Set-ItemProperty -LiteralPath $entry -Name DisplayVersion -Value '1.0.0'
     $older = Get-Installed '1.0.0'
     $update = { param([string[]]$Extra) Invoke-Setup $Extra }
-    Test-Failing 'an update' $update @('database closed', 'database copied', 'swap aside', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $older $version
-    Test-PowerCut 'an update' $update @('database copied', 'swap aside', 'service started') $older $version
+    Test-Failing 'an update' $update @('section dumped', 'section copied', 'swap aside', 'swap in', 'registry ServerFingerprint', 'service started', 'server answered') $older $version
+    Test-PowerCut 'an update' $update @('section copied', 'swap aside', 'service started') $older $version
     $code = & $update @()
     $left = Get-TestCopy
-    Test-That "the update ends 0, its entry saying $version, its database's copy dropped" ($code -eq 0 -and $left -eq $installed) "$code $left"
+    Test-That "the update ends 0, its entry saying $version, its data as it was" ($code -eq 0 -and $left -eq $installed) "$code $left"
     $answer = Wait-Answer $version
     Test-That '... answering' ($answer -eq $version) $answer
 
-    # 4. A repair: failing, put back; done.
+    # 4. The update that moves the data into the shared database, from one the test copy had to itself: failing, and cut
+    # short, each leaving the data where it was; then done, the rows all there and the one they came from read-only.
+    $count = 'SELECT count(*) FROM mms.units_of_measure'
+    Stop-Service $service
+    $null = Get-Postgres "DROP DATABASE IF EXISTS `"$earlier`" WITH (FORCE)"
+    $null = Get-Postgres "CREATE DATABASE `"$earlier`" TEMPLATE `"$database`" OWNER `"$role`""
+    $rows = Get-Postgres $count $earlier
+    $null = Get-Postgres "DROP DATABASE `"$database`" WITH (FORCE)"
+    Set-ItemProperty -LiteralPath $entry -Name DisplayVersion -Value '1.0.0'
+    $settings = Get-Content -LiteralPath $serverSettings -Raw | ConvertFrom-Json
+    $settings.ConnectionStrings.Default = $settings.ConnectionStrings.Default -replace '(^|;)Database=[^;]+', "`${1}Database=$earlier"
+    $settings.PSObject.Properties.Remove('Database')
+    [IO.File]::WriteAllText($serverSettings, ($settings | ConvertTo-Json -Depth 8))
+    Start-Service $service
+    $apart = Get-TestCopy
+    Test-Failing 'the move into the shared database' $update @('database made', 'section made', 'swap in', 'service started') $apart $version
+    Test-PowerCut 'the move into the shared database' $update @('section made', 'swap aside', 'service started') $apart $version
+    $isOpen = Get-Postgres "SELECT count(*) FROM pg_db_role_setting WHERE setdatabase = (SELECT oid FROM pg_database WHERE datname = '$earlier')"
+    Test-That '... and the database it has to itself can still be written to' ($isOpen -eq '0') "$isOpen settings"
+    $code = & $update @()
+    $left = Get-TestCopy
+    Test-That 'the move ends 0, everything there as an install has it' ($code -eq 0 -and $left -eq $installed) "$code $left"
+    $moved = Get-Postgres $count $database
+    $kept = Get-Postgres 'SHOW default_transaction_read_only' $earlier
+    Test-That '... every row moved, and the database they came from kept read-only' ($moved -eq $rows -and $kept -eq 'on') "$moved of $rows rows, read-only $kept"
+    $answer = Wait-Answer $version
+    Test-That '... answering' ($answer -eq $version) $answer
+
+    # 5. A repair: failing, put back; done.
     $repair = { param([string[]]$Extra) Invoke-Setup (@('--repair') + $Extra) }
     Test-Failing 'a repair' $repair @('swap aside', 'service started') $installed $version
     $code = & $repair @()
@@ -256,7 +289,7 @@ else {
     $answer = Wait-Answer $version
     Test-That '... answering' ($answer -eq $version) $answer
 
-    # 5. The uninstall, as Apps & features runs it: failing, and cut short, each put back; then done, the data left. Each
+    # 6. The uninstall, as Apps & features runs it: failing, and cut short, each put back; then done, the data left. Each
     # run's copy in setup's Run folder takes itself away a moment after; setup's own copy, which Apps & features ran and
     # which waits for it, is moved out of its place, and goes as Windows next starts.
     $cached = Join-Path $data "Setup\$version\TinapayanMMS-Setup.exe"
@@ -265,7 +298,7 @@ else {
     Test-PowerCut 'an uninstall' $uninstall @('remove aside') $installed $version
     $code = & $uninstall @()
     $left = Get-TestCopy
-    Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True role:True copies:0 task:False') "$code $left"
+    Test-That 'the uninstall ends 0 and leaves the data alone' ($code -eq 0 -and $left -eq 'service:False folder:False staged:False aside:False key:True entry:False shown: rules:0 database:True sections:mms role:True task:False') "$code $left"
     Start-Sleep -Seconds 8
     $runLeft = @(Get-ChildItem -LiteralPath (Join-Path $data 'Setup\Run') -File -ErrorAction SilentlyContinue).Count
     $cachedLeft = Test-Path -LiteralPath $cached

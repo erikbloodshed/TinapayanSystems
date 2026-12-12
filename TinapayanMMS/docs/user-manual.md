@@ -182,9 +182,10 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
   goes, with every unit, category, location, department and other user, and every setting goes back to its default
   (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is
   signed out and can't sign in again until you add them. Type **RESET** in capitals and your password, then click
-  **Reset Everything**. MMS Server backs the data up first (a `before-reset` backup in **Backups**) and resets nothing
+  **Reset Everything**. MMS Server backs the data up first (a `before-start-over` backup in **Backups**) and resets nothing
   if it can't. If the reset was a mistake, that backup brings everything back: on the office PC, with MMS Server
-  stopped and its database dropped, `scripts\Setup-Database.ps1 -Backup <the backup>` restores it.
+  stopped, `scripts\Setup-Database.ps1 -Database tinapayan -Backup <the backup>` restores it, and says first how to set
+  the data there now aside.
 
 ## 4. Items
 
@@ -462,7 +463,10 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   every Windows user.
 - **An update** is the newer setup, run the same way: it keeps the PC as it was (its role and the server's address)
   and asks nothing but to go ahead. On the server's PC, MMS Server backs the data up before it brings it up to the new
-  version. It updates a TinapayanMMS the older installer (`TinapayanMMS-1.0.<n>-x64.msi`) installed, too.
+  version. Where MMS still has a database to itself (*tinapayanmms*), setup says so and moves the data into *tinapayan*,
+  the one database the shop's apps share, each in a part of its own that the others can't open: it counts every table's
+  rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read.
+  That once, setup asks for the *postgres* password if no setup on the PC keeps it yet. It updates a TinapayanMMS the older installer (`TinapayanMMS-1.0.<n>-x64.msi`) installed, too.
 - **Setup run again**, or **Modify** in **Settings → Apps**, offers to make a workstation the server's PC, to stop
   being the server's PC (the shop's data stays), to change the server's address, to repair TinapayanMMS, or to
   uninstall it.
@@ -473,5 +477,6 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   internet; `--help` lists them all. Exit codes: 0 done, 1602 cancelled, 1603 failed (and put back). Each run's log is
   in `%ProgramData%\TinapayanMMS\Setup\Logs`.
 - **If an update goes wrong after it's done**, `Undo-Update.ps1` (in the Scripts folder, on the server's PC, as an
-  administrator) puts the data back as it was before the update and keeps the updated data aside. With `-Setup <older
+  administrator) puts the data back as it was before the update and keeps the updated data aside. If that update was the one that
+  moved the data into *tinapayan*, MMS Server goes back to the database it had before. With `-Setup <older
   setup>` it installs the older version too, or with `-Msi <older installer>` for a version from before setup.

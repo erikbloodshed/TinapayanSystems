@@ -140,7 +140,7 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var file = await reset.ResetAsync(new MasterResetRequest(TestPassword, "RESET"), Cancellation);
         var bensReading = () => On<IMyAccount>(line).GetAsync(Cancellation);
 
-        file.Should().EndWith("before-reset.backup");
+        file.Should().EndWith("before-start-over.backup");
         (await On<IServerSettings>(office).ListBackupsAsync(Cancellation)).Select(b => b.Name).Should().Contain(file);
         (await On<IServerSettings>(office).ListSessionsAsync(Cancellation)).Should().ContainSingle(s => s.IsYours, "this window stays signed in");
         await bensReading.Should().ThrowAsync<NotSignedInException>();

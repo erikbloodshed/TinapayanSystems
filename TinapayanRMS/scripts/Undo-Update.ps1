@@ -173,8 +173,9 @@ else {
     $found = Get-ChildItem -LiteralPath $BackupsFolder -Filter "${named}_*_before-update.backup" -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match "^$([regex]::Escape($named))_\d{8}_\d{6}_before-update\.backup$" } |
         Sort-Object Name | Select-Object -Last 1
-    # With none of the shared database's, the last update moved the data into it: the one it was moved from is the way back.
-    if ((-not $found -or $BeforeTheMove) -and $shared -and (Test-Database $earlier)) {
+    # Where the version installed is the one that moved the data into the shared database, the one it was moved from is the
+    # way back, whatever backups of the section are there: they're from before an earlier undoing.
+    if ($shared -and (Test-Database $earlier)) {
         $isKept = Invoke-Sql ("SELECT count(*) FROM pg_db_role_setting WHERE setdatabase = (SELECT oid FROM pg_database WHERE datname = '$earlier') " +
             "AND setrole = 0 AND 'default_transaction_read_only=on' = ANY (setconfig)")
         # Only from the version that moved it, which setup recorded: a later one that changed nothing in the data took no
@@ -182,13 +183,15 @@ else {
         $movedBy = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DataMovedBy -ErrorAction SilentlyContinue).DataMovedBy
         $installed = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\TinapayanRMS' -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
         $backToEarlier = $isKept -eq '1' -and ($BeforeTheMove -or ($movedBy -and $movedBy -eq $installed))
-        if ($isKept -eq '1' -and -not $backToEarlier) {
+        if ($isKept -eq '1' -and -not $backToEarlier -and -not $found) {
             throw ("The update to the version installed now$(if ($installed) { " ($installed)" }) changed nothing in the data, so there's none to put back, and nothing was changed: " +
                 "uninstall TinapayanRMS in Settings > Apps, then run the older setup. To go back to before the data was moved into $Database$(if ($movedBy) { " (by $movedBy)" }), losing what was saved since, run this with -BeforeTheMove.")
         }
-        $found = Get-ChildItem -LiteralPath $BackupsFolder -Filter "${earlier}_*_before-update.backup" -ErrorAction SilentlyContinue |
-            Where-Object { $backToEarlier -and $_.Name -match "^$([regex]::Escape($earlier))_\d{8}_\d{6}_before-update\.backup$" } |
-            Sort-Object Name | Select-Object -Last 1
+        if ($backToEarlier -or $BeforeTheMove) {
+            $found = Get-ChildItem -LiteralPath $BackupsFolder -Filter "${earlier}_*_before-update.backup" -ErrorAction SilentlyContinue |
+                Where-Object { $backToEarlier -and $_.Name -match "^$([regex]::Escape($earlier))_\d{8}_\d{6}_before-update\.backup$" } |
+                Sort-Object Name | Select-Object -Last 1
+        }
     }
     if (-not $found) {
         throw "There's no Before update backup of $Database in $BackupsFolder, so there's nothing to go back to. Pass -Backup with the backup to put back."

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Tinapayan.Shared.Setup;
 using Tinapayan.Shared.Setup.Transactions;
 using Tinapayan.Shared.Setup.Windows;
@@ -11,10 +12,10 @@ namespace TinapayanMMS.Setup.Servers;
 /// MMS Server set up in PostgreSQL (docs/plan/server.md), as Setup-Server.ps1 does it by hand: its role and database and
 /// the role's password in the service's own pgpass.conf (Setup-Database.ps1, the postgres password read from where it's
 /// kept), its settings (server.json), its folders kept for itself and administrators, its certificate, and the values
-/// in HKLM that say it's set up. Undone by dropping the database and role it made (or giving the role back its old
-/// password), and putting the folders and registry back as they were.
+/// in HKLM that say it's set up. Undone by dropping the database, or the section of it, and the role it made (or giving
+/// the role back its old password), and putting the folders and registry back as they were.
 /// </summary>
-public sealed class SetUpServerStep(InstallIdentity identity, string staged, string postgresBin, string title) : ITransactionStep
+public sealed class SetUpServerStep(InstallIdentity identity, string database, string staged, string postgresBin, string title) : ITransactionStep
 {
     public string Title => title;
 
@@ -32,13 +33,16 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
             await File.WriteAllTextAsync(verifier, await Psql.RunAsync(context, Superuser, $"SELECT rolpassword FROM pg_authid WHERE rolname = '{Role}'", ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         }
 
-        var databaseExisted = await Psql.DatabaseExistsAsync(context, Superuser, identity.Database, ct).ConfigureAwait(false);
+        // In the database the apps share, only MMS's section is this step's to take away again.
+        UndoAction takeAway = identity.IsShared(database)
+            ? await DropSectionUndo.OfMakingAsync(context, Superuser, database, identity.App.Section, Role, ct).ConfigureAwait(false)
+            : new DropDatabaseUndo(Superuser, database, await Psql.DatabaseExistsAsync(context, Superuser, database, ct).ConfigureAwait(false));
         return StepChanges.UndoneBy(
             new RestoreRegistryKeyUndo(RegistryRoot.LocalMachine, identity.RegistryKey, RegistryPlaces.Key(RegistryRoot.LocalMachine, identity.RegistryKey)),
             FolderSnapshot.Take(context, identity.ServiceDataFolder),
             new RestoreFolderProtectionUndo(identity.BackupsFolder, Folders.Sddl(identity.BackupsFolder)),
             new RestoreRoleUndo(Superuser, Role, roleExisted, verifier),
-            new DropDatabaseUndo(Superuser, identity.Database, databaseExisted));
+            takeAway);
     }
 
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
@@ -46,18 +50,19 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
         var programs = context.Windows.Programs;
         Folders.Protect(identity.ServiceDataFolder, service: identity.ServiceName);
         var passFile = Path.Combine(identity.ServiceDataFolder, "pgpass.conf");
-        var database = await programs.RunAsync(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+        var made = await programs.RunAsync(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
             ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(staged, "Scripts", "Setup-Database.ps1"),
-                "-Database", identity.Database, "-Role", Role, "-Port", PostgresPortRules.Default.ToString(CultureInfo.InvariantCulture), "-PgPassFile", passFile,
+                "-Database", database, .. identity.IsShared(database) ? ["-Section", identity.App.Section] : Array.Empty<string>(), "-Role", Role,
+                "-Port", PostgresPortRules.Default.ToString(CultureInfo.InvariantCulture), "-PgPassFile", passFile,
                 "-PostgresBin", postgresBin, "-PostgresPassFile", KeptPassword.FileFor(identity.App), "-NonInteractive", "-ResetUnknownRolePassword"],
             null, detail, ct).ConfigureAwait(false);
-        if (database.ExitCode != 0)
+        if (made.ExitCode != 0)
         {
-            throw new InvalidOperationException($"MMS Server couldn't be given its database: {database.Said}");
+            throw new InvalidOperationException($"MMS Server couldn't be given its database: {made.Said}");
         }
 
         context.Faults.At("server database");
-        await File.WriteAllTextAsync(Path.Combine(identity.ServiceDataFolder, "server.json"), ServerSettings.Json(identity), new UTF8Encoding(false), ct).ConfigureAwait(false);
+        await File.WriteAllTextAsync(Path.Combine(identity.ServiceDataFolder, "server.json"), ServerSettings.Json(identity, database), new UTF8Encoding(false), ct).ConfigureAwait(false);
         Folders.Protect(identity.BackupsFolder, service: identity.ServiceName);
         var certificate = await programs.RunAsync(Path.Combine(staged, "Server", "TinapayanMMS.Server.exe"),
             ["--fingerprint", $"--Server:DataFolder={identity.ServiceDataFolder}"], null, null, ct).ConfigureAwait(false);
@@ -79,9 +84,74 @@ public sealed class SetUpServerStep(InstallIdentity identity, string staged, str
 /// </summary>
 public static class ServerSettings
 {
-    public static string Json(InstallIdentity identity)
+    // As MMS Server itself reads them: a comment or a last comma left by a hand doesn't stop it.
+    private static readonly JsonDocumentOptions AsTheServerReads = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    /// <summary>The settings file of the install's server.</summary>
+    public static string PathOf(InstallIdentity identity) => Path.Combine(identity.ServiceDataFolder, "server.json");
+
+    /// <summary>
+    /// The database the server here is set up on, or null where there's none, or this Windows user can't read its settings.
+    /// Settings that aren't JSON read as none, for an uninstall; anything else setup does stops at <see cref="Problem"/>.
+    /// </summary>
+    public static string? DatabaseIn(InstallIdentity identity)
     {
-        var connection = $"Host=localhost;Database={identity.Database};Username={identity.ServerRole};Passfile={Path.Combine(identity.ServiceDataFolder, "pgpass.conf")}";
+        try
+        {
+            return DatabaseIn(File.ReadAllText(PathOf(identity)));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Why the server's settings here can't be used, or null: taken for none, its data would be moved again.</summary>
+    public static string? Problem(InstallIdentity identity)
+    {
+        try
+        {
+            using var settings = File.Exists(PathOf(identity)) ? JsonDocument.Parse(File.ReadAllText(PathOf(identity)), AsTheServerReads) : null;
+            return null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return $"MMS Server's settings, {PathOf(identity)}, can't be read: {unread.Message} Put them right, then run setup again.";
+        }
+    }
+
+    /// <summary>The database <paramref name="json"/>'s connection names, or null when it names none.</summary>
+    public static string? DatabaseIn(string json) =>
+        JsonNode.Parse(json, documentOptions: AsTheServerReads)?["ConnectionStrings"]?["Default"]?.GetValue<string>() is { } connection
+            ? connection.Split(';').Select(part => part.Split('=', 2)).FirstOrDefault(IsDatabase)?[1].Trim()
+            : null;
+
+    /// <summary>
+    /// <paramref name="current"/> with its connection on <paramref name="database"/>, which the data is moved into from
+    /// <paramref name="moveFrom"/>; everything else in it kept (a port, the folder of PostgreSQL's tools).
+    /// </summary>
+    public static string On(string current, string database, string? moveFrom)
+    {
+        var settings = JsonNode.Parse(current, documentOptions: AsTheServerReads) as JsonObject ?? throw new InvalidOperationException("MMS Server's settings (server.json) aren't settings.");
+        var connection = settings["ConnectionStrings"]?["Default"]?.GetValue<string>()
+            ?? throw new InvalidOperationException("MMS Server's settings (server.json) name no database.");
+        settings["ConnectionStrings"]!["Default"] = string.Join(';',
+            connection.Split(';').Select(part => IsDatabase(part.Split('=', 2)) ? $"Database={database}" : part));
+        settings["Database"] = new JsonObject { ["MoveFrom"] = moveFrom };
+        using var written = new MemoryStream();
+        using (var json = new Utf8JsonWriter(written, new JsonWriterOptions { Indented = true }))
+        {
+            settings.WriteTo(json);
+        }
+
+        return Encoding.UTF8.GetString(written.ToArray());
+    }
+
+    private static bool IsDatabase(string[] part) => part.Length == 2 && part[0].Trim().Equals("Database", StringComparison.OrdinalIgnoreCase);
+
+    public static string Json(InstallIdentity identity, string database)
+    {
+        var connection = $"Host=localhost;Database={database};Username={identity.ServerRole};Passfile={Path.Combine(identity.ServiceDataFolder, "pgpass.conf")}";
         using var buffer = new MemoryStream();
         using (var json = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
         {
@@ -89,6 +159,13 @@ public static class ServerSettings
             json.WriteStartObject("ConnectionStrings");
             json.WriteString("Default", connection);
             json.WriteEndObject();
+            if (identity.IsShared(database))
+            {
+                json.WriteStartObject("Database");
+                json.WriteString("MoveFrom", identity.EarlierDatabase);
+                json.WriteEndObject();
+            }
+
             json.WriteStartObject("Server");
             json.WriteString("DataFolder", identity.ServiceDataFolder);
             if (!identity.IsShop)
@@ -118,14 +195,38 @@ public static class ServerSettings
 }
 
 /// <summary>
-/// The shop's database brought up to the new version by the new MMS Server (--update-database, docs/adr/0031), before
-/// its service starts: a Before update backup, then the updates, said as they're done. Undone by the database's copy.
+/// The settings of a server already set up pointed at the database the shop's apps share, the rest of them kept, so the
+/// update moves the data into it (the repository's docs/adr/0004). Undone by putting the file back.
 /// </summary>
-public sealed class UpdateServerDatabaseStep(InstallIdentity identity, string staged, string title) : ITransactionStep
+public sealed class PointServerStep(InstallIdentity identity, string database, string title) : ITransactionStep
+{
+    private WriteFileStep? write;
+
+    public string Title => title;
+
+    public async Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct)
+    {
+        var path = ServerSettings.PathOf(identity);
+        var json = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+        write = new WriteFileStep(path, new UTF8Encoding(false).GetBytes(ServerSettings.On(json, database, identity.EarlierDatabase)), title);
+        return await write.CaptureAsync(context, ct).ConfigureAwait(false);
+    }
+
+    public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct) => write!.RunAsync(context, detail, ct);
+}
+
+/// <summary>
+/// The shop's data brought up to the new version by the new MMS Server (--update-database, docs/adr/0031), before its
+/// service starts: a Before update backup, then the updates, said as they're done; moved in from <paramref name="moveFrom"/>
+/// first, where MMS's section of the database holds none (the repository's docs/adr/0004). Undone by the copy taken before,
+/// and by letting the database it was moved from be written to again.
+/// </summary>
+public sealed class UpdateServerDatabaseStep(InstallIdentity identity, string staged, PostgresTarget serverRole, string? moveFrom, string title) : ITransactionStep
 {
     public string Title => title;
 
-    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) => Task.FromResult(StepChanges.None);
+    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
+        ReopenDatabaseUndo.OfMoveAsync(context, serverRole, moveFrom, ct);
 
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
     {

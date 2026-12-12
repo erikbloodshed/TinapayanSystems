@@ -70,7 +70,7 @@ public sealed record UnattendedRequest(bool Uninstall, bool Repair, string? Role
 /// what it asks next, what it says, and what's chosen in the end, which <see cref="InstallPlanRules"/> makes a plan of.
 /// TinapayanMMS.Setup asks the questions; a run for IT takes them from its command line.
 /// </summary>
-public sealed class SetupFlow(Machine machine, bool uninstall)
+public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity identity)
 {
     public Machine Machine { get; } = machine;
 
@@ -97,7 +97,9 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
     public PcRole RoleAfter(SetupAnswers answers) =>
         SetupPlanRules.RoleAfter(Machine, Action(answers), answers.Role ?? PcRole.Workstation);
 
-    public SetupNeeds Needs(SetupAnswers answers) => SetupPlanRules.Needs(Machine, RoleAfter(answers));
+    public SetupNeeds Needs(SetupAnswers answers) => SetupPlanRules.Needs(Machine, RoleAfter(answers), MovesData(answers));
+
+    private bool MovesData(SetupAnswers answers) => SetupPlanRules.MovesData(Machine, Action(answers), RoleAfter(answers), identity);
 
     /// <summary>What setup run again offers this PC.</summary>
     public IReadOnlyList<SetupAction> ChangeOptions =>
@@ -152,7 +154,10 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
     public string UpdateText => Machine.InstalledComparedWithSetup() == 0
         ? $"TinapayanMMS {Machine.SetupVersion} is installed on this PC. Setup puts it back as this setup has it, keeping its settings."
         : $"TinapayanMMS {Machine.InstalledVersion} is installed on this PC. Setup updates it to {Machine.SetupVersion}, keeping its settings"
-          + (Machine.InstalledRole == PcRole.Server ? ", MMS Server and the shop's data." : " and the server it reaches.");
+          + (Machine.InstalledRole == PcRole.Server ? ", MMS Server and the shop's data." : " and the server it reaches.")
+          + (MovesData(new SetupAnswers())
+              ? $" The data moves into {identity.Database}, the one database the shop's apps share, each in its own section; {identity.EarlierDatabase} is kept as it is, read-only."
+              : "");
 
     public string NewerText =>
         $"TinapayanMMS {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.";
@@ -269,11 +274,12 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
     /// password (made here where setup installs PostgreSQL), whether PostgreSQL's port is taken where setup is to install
     /// it.
     /// </summary>
-    public InstallChoices Choose(SetupAnswers answers, ISetupHost host, InstallIdentity identity)
+    public InstallChoices Choose(SetupAnswers answers, ISetupHost host)
     {
         var action = Action(answers);
         var role = RoleAfter(answers);
-        var needs = SetupPlanRules.Needs(Machine, role);
+        var needs = Needs(answers);
+        var database = SetupPlanRules.DatabaseAfter(Machine, identity);
         var installsPostgres = SetupPlanRules.InstallsPrerequisite(needs, action, SetupPackages.PostgreSql);
         var server = role == PcRole.Server;
 
@@ -289,6 +295,9 @@ public sealed class SetupFlow(Machine machine, bool uninstall)
         {
             ServerAddress = address,
             ServerFingerprint = server ? null : fingerprint,
+            Database = database,
+            MoveFrom = identity.IsShared(database) ? identity.EarlierDatabase : null,
+            MovesData = MovesData(answers),
             PasswordSource = needs.Password,
             PostgresPassword = needs.Password switch
             {

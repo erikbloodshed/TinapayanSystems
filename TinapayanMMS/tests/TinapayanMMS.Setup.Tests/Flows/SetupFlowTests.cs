@@ -20,7 +20,7 @@ public class SetupFlowTests
     [Test]
     public void A_workstation_finds_the_shops_server_and_trusts_its_certificate()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Start.Should().Be(SetupStart.FirstInstall);
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Role);
@@ -32,7 +32,7 @@ public class SetupFlowTests
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
         flow.Next(answers with { Confirmed = true }).Should().BeNull();
 
-        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(answers, new FakeHost());
 
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB:CC");
@@ -42,28 +42,28 @@ public class SetupFlowTests
     [Test]
     public void A_server_that_doesnt_answer_is_taken_only_when_asked()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
         var silent = ServerCheck.Failed("https://shop-pc:5292", "No MMS Server answered at https://shop-pc:5292.");
 
         flow.Next(Workstation with { Server = silent }).Should().Be(SetupQuestion.Server);
         flow.Next(Workstation with { Server = silent, InstallAnyway = true }).Should().Be(SetupQuestion.Confirm);
-        flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost(), TinapayanMMSApp.Shop)
+        flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost())
             .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://shop-pc:5292" && choices.ServerFingerprint == null);
     }
 
     [Test]
     public void A_certificate_left_untrusted_is_left_for_the_app_to_ask_at_its_first_sign_in()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
-        flow.Choose(Workstation with { Server = Office, TrustCertificate = false }, new FakeHost(), TinapayanMMSApp.Shop)
+        flow.Choose(Workstation with { Server = Office, TrustCertificate = false }, new FakeHost())
             .ServerFingerprint.Should().BeNull();
     }
 
     [Test]
     public void A_server_of_another_version_is_noted()
     {
-        var flow = new SetupFlow(Machines.Bare with { SetupVersion = "1.0.41" }, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare with { SetupVersion = "1.0.41" }, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.VersionNote(Office).Should().Contain("older than this setup's 1.0.41");
         flow.VersionNote(Office with { Version = "1.0.41" }).Should().BeNull();
@@ -73,10 +73,10 @@ public class SetupFlowTests
     [Test]
     public void The_server_PC_without_PostgreSQL_is_asked_nothing_and_gets_a_password_made_for_it()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.Confirm);
-        var choices = flow.Choose(ServersPc, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(ServersPc, new FakeHost());
 
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length);
@@ -101,22 +101,22 @@ public class SetupFlowTests
 
     private static string? PortProblem(Machine machine, SetupAnswers answers, FakeHost host, bool uninstall = false)
     {
-        var flow = new SetupFlow(machine, uninstall);
-        var plan = InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host, TinapayanMMSApp.Shop), TinapayanMMSApp.Shop);
+        var flow = new SetupFlow(machine, uninstall, TinapayanMMSApp.Shop);
+        var plan = InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, host), TinapayanMMSApp.Shop);
         return ServerPortRules.ProblemFor(machine, plan);
     }
 
     [Test]
     public void The_server_PC_with_someone_elses_PostgreSQL_is_asked_its_password_once_and_has_it_checked()
     {
-        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false);
+        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
         flow.Next(ServersPc with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it's checked before it's taken");
         var answers = ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 
-        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(answers, new FakeHost());
         choices.PasswordSource.Should().Be(PasswordSource.Ask);
         choices.PostgresPassword.Should().Be("typed");
     }
@@ -124,7 +124,7 @@ public class SetupFlowTests
     [Test]
     public void A_password_PostgreSQLs_data_left_behind_holds_is_asked_and_checked_only_once_it_is_installed_again()
     {
-        var flow = new SetupFlow(Machines.Bare with { PostgresDataLeft = true }, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare with { PostgresDataLeft = true }, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
         flow.Next(ServersPc with { PostgresPassword = "old" }).Should().Be(SetupQuestion.Confirm);
@@ -133,7 +133,7 @@ public class SetupFlowTests
     [Test]
     public void Another_server_on_the_network_is_noted_when_this_PC_is_to_be_the_server()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.OtherServerNote(PcRole.Server, [Office]).Should().Contain("MMS Server already answers on OFFICE-PC");
         flow.OtherServerNote(PcRole.Workstation, [Office]).Should().BeNull();
@@ -143,7 +143,7 @@ public class SetupFlowTests
     [Test]
     public void An_update_of_the_server_PC_asks_nothing_and_keeps_its_role()
     {
-        var flow = new SetupFlow(Machines.InstalledServer, uninstall: false);
+        var flow = new SetupFlow(Machines.InstalledServer, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Start.Should().Be(SetupStart.Update);
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
@@ -154,20 +154,20 @@ public class SetupFlowTests
     [Test]
     public void A_newer_setup_over_its_own_older_install_updates_it_and_the_same_version_offers_changes()
     {
-        new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: false).Start
+        new SetupFlow(Machines.InstalledServer with { SetupInstalled = true }, uninstall: false, TinapayanMMSApp.Shop).Start
             .Should().Be(SetupStart.Update, "1.0.33 is older than this setup's 1.0.40: an update, its data copied aside, never a repair");
-        new SetupFlow(Machines.SetupsServer, uninstall: false).Start.Should().Be(SetupStart.Change);
-        new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.40" }, uninstall: false).Start
+        new SetupFlow(Machines.SetupsServer, uninstall: false, TinapayanMMSApp.Shop).Start.Should().Be(SetupStart.Change);
+        new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.40" }, uninstall: false, TinapayanMMSApp.Shop).Start
             .Should().Be(SetupStart.Update, "the MSI's own version is taken over");
-        new SetupFlow(Machines.SetupsServer with { InstalledVersion = "1.0.41" }, uninstall: false).Start.Should().Be(SetupStart.Newer);
+        new SetupFlow(Machines.SetupsServer with { InstalledVersion = "1.0.41" }, uninstall: false, TinapayanMMSApp.Shop).Start.Should().Be(SetupStart.Newer);
     }
 
     [Test]
     public void Setup_run_again_offers_what_it_can_change()
     {
-        new SetupFlow(Machines.SetupsWorkstation, uninstall: false).ChangeOptions
+        new SetupFlow(Machines.SetupsWorkstation, uninstall: false, TinapayanMMSApp.Shop).ChangeOptions
             .Should().Equal(SetupAction.AddServer, SetupAction.ChangeAddress, SetupAction.Repair, SetupAction.Uninstall);
-        new SetupFlow(Machines.SetupsServer, uninstall: false).ChangeOptions
+        new SetupFlow(Machines.SetupsServer, uninstall: false, TinapayanMMSApp.Shop).ChangeOptions
             .Should().Equal(SetupAction.RemoveServer, SetupAction.Repair, SetupAction.Uninstall);
         SetupFlow.Describe(SetupAction.RemoveServer).Title.Should().Be("Stop being the server's PC");
     }
@@ -175,11 +175,11 @@ public class SetupFlowTests
     [Test]
     public void A_workstation_made_the_server_gets_PostgreSQL_with_a_made_password()
     {
-        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false, TinapayanMMSApp.Shop);
         var answers = new SetupAnswers { Change = SetupAction.AddServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
-        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(answers, new FakeHost());
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.ServerAddress.Should().Be("https://localhost:5292");
     }
@@ -187,22 +187,22 @@ public class SetupFlowTests
     [Test]
     public void A_workstation_pointed_at_another_server_has_it_checked_first()
     {
-        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsWorkstation, uninstall: false, TinapayanMMSApp.Shop);
         var answers = new SetupAnswers { Change = SetupAction.ChangeAddress };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
-        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost(), TinapayanMMSApp.Shop)
+        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost())
             .ServerAddress.Should().Be("https://shop-pc:5292");
     }
 
     [Test]
     public void The_server_PC_given_up_points_its_app_at_the_new_server_and_never_at_itself()
     {
-        var flow = new SetupFlow(Machines.SetupsServer with { ServerAddress = "https://localhost:5292" }, uninstall: false);
+        var flow = new SetupFlow(Machines.SetupsServer with { ServerAddress = "https://localhost:5292" }, uninstall: false, TinapayanMMSApp.Shop);
         var answers = new SetupAnswers { Change = SetupAction.RemoveServer };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
-        var choices = flow.Choose(answers with { Server = Office }, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(answers with { Server = Office }, new FakeHost());
         flow.RoleAfter(answers).Should().Be(PcRole.Workstation);
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB:CC");
@@ -213,14 +213,14 @@ public class SetupFlowTests
     {
         var installed = Machines.InstalledWorkstation with { ServerFingerprint = "11:22" };
 
-        new SetupFlow(installed, uninstall: false).Choose(new SetupAnswers(), new FakeHost(), TinapayanMMSApp.Shop)
+        new SetupFlow(installed, uninstall: false, TinapayanMMSApp.Shop).Choose(new SetupAnswers(), new FakeHost())
             .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://office-pc:5292" && choices.ServerFingerprint == "11:22");
     }
 
     [Test]
     public void A_newer_TinapayanMMS_installed_is_left_alone()
     {
-        var flow = new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.52" }, uninstall: false);
+        var flow = new SetupFlow(Machines.InstalledServer with { InstalledVersion = "1.0.52" }, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Start.Should().Be(SetupStart.Newer);
         flow.Next(new SetupAnswers()).Should().BeNull();
@@ -230,14 +230,40 @@ public class SetupFlowTests
     [Test]
     public void A_test_copy_of_the_server_reaches_itself_on_its_own_port()
     {
-        new SetupFlow(Machines.Bare, uninstall: false).Choose(ServersPc, new FakeHost(), TinapayanMMSApp.ForTest("Test"))
+        new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.ForTest("Test")).Choose(ServersPc, new FakeHost())
             .ServerAddress.Should().Be("https://localhost:5296");
+    }
+
+    [Test]
+    public void An_update_that_moves_the_data_into_the_shops_database_says_so_and_asks_for_the_postgres_password_where_it_isnt_kept()
+    {
+        var flow = new SetupFlow(Machines.EarlierServer, uninstall: false, TinapayanMMSApp.Shop);
+
+        flow.UpdateText.Should().Contain("tinapayan").And.Contain("tinapayanmms is kept as it is, read-only");
+        flow.Needs(new SetupAnswers()).Password.Should().Be(PasswordSource.Ask);
+        new SetupFlow(Machines.EarlierServer with { PostgresPasswordKept = true }, uninstall: false, TinapayanMMSApp.Shop)
+            .Needs(new SetupAnswers()).Password.Should().Be(PasswordSource.Kept);
+
+        var moved = new SetupFlow(Machines.InstalledServer, uninstall: false, TinapayanMMSApp.Shop);
+        moved.UpdateText.Should().NotContain("read-only");
+        moved.Needs(new SetupAnswers()).Password.Should().Be(PasswordSource.None);
+    }
+
+    [Test]
+    public void MMS_Server_is_put_on_the_shops_database_unless_the_shop_chose_one_of_its_own()
+    {
+        InstallChoices For(Machine machine) => new SetupFlow(machine, uninstall: false, TinapayanMMSApp.Shop).Choose(ServersPc, new FakeHost());
+
+        For(Machines.Bare).Should().BeEquivalentTo(new { Database = "tinapayan", MoveFrom = "tinapayanmms", MovesData = false });
+        For(Machines.EarlierServer).Should().BeEquivalentTo(new { Database = "tinapayan", MoveFrom = "tinapayanmms", MovesData = true });
+        For(Machines.InstalledServer).Should().BeEquivalentTo(new { Database = "tinapayan", MoveFrom = "tinapayanmms", MovesData = false });
+        For(Machines.InstalledServer with { DatabaseName = "our_stores" }).Should().BeEquivalentTo(new { Database = "our_stores", MoveFrom = (string?)null, MovesData = false });
     }
 
     [Test]
     public void A_run_for_IT_installs_the_server_PC_with_nothing_given_where_setup_installs_PostgreSQL()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out var answers).Should().BeNull();
         answers.Role.Should().Be(PcRole.Server);
@@ -247,12 +273,12 @@ public class SetupFlowTests
     [Test]
     public void A_run_for_IT_takes_a_workstations_server_and_fingerprint_and_stops_without_them()
     {
-        var flow = new SetupFlow(Machines.Bare, uninstall: false);
+        var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Unattended(new UnattendedRequest(false, false, "workstation", null, null, null), out _)
             .Should().Contain("A workstation needs MMS Server's address");
         flow.Unattended(new UnattendedRequest(false, false, "workstation", "office-pc", "AA:BB", null), out var answers).Should().BeNull();
-        var choices = flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop);
+        var choices = flow.Choose(answers, new FakeHost());
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB");
         flow.Unattended(new UnattendedRequest(false, false, "cashier", null, null, null), out _).Should().Contain("isn't a role");
@@ -261,7 +287,7 @@ public class SetupFlowTests
     [Test]
     public void A_run_for_IT_on_someone_elses_PostgreSQL_needs_its_password_given()
     {
-        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false);
+        var flow = new SetupFlow(Machines.WithPostgres, uninstall: false, TinapayanMMSApp.Shop);
 
         flow.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out _).Should().Contain("--postgres-password");
         flow.Unattended(new UnattendedRequest(false, false, "server", null, null, "se\"cret"), out _).Should().Contain("double quote");
@@ -272,11 +298,11 @@ public class SetupFlowTests
     [Test]
     public void A_run_for_IT_updates_asking_nothing_and_a_role_given_to_an_installed_setup_changes_it()
     {
-        new SetupFlow(Machines.InstalledServer, uninstall: false).Unattended(new UnattendedRequest(false, false, null, null, null, null), out var update)
+        new SetupFlow(Machines.InstalledServer, uninstall: false, TinapayanMMSApp.Shop).Unattended(new UnattendedRequest(false, false, null, null, null, null), out var update)
             .Should().BeNull();
-        new SetupFlow(Machines.InstalledServer, uninstall: false).Action(update).Should().Be(SetupAction.Update);
+        new SetupFlow(Machines.InstalledServer, uninstall: false, TinapayanMMSApp.Shop).Action(update).Should().Be(SetupAction.Update);
 
-        var installed = new SetupFlow(Machines.SetupsWorkstation, uninstall: false);
+        var installed = new SetupFlow(Machines.SetupsWorkstation, uninstall: false, TinapayanMMSApp.Shop);
         installed.Unattended(new UnattendedRequest(false, false, "server", null, null, null), out var addServer).Should().BeNull();
         installed.Action(addServer).Should().Be(SetupAction.AddServer);
         installed.Unattended(new UnattendedRequest(false, true, null, null, null, null), out var repair).Should().BeNull();
@@ -286,7 +312,7 @@ public class SetupFlowTests
     [Test]
     public void A_run_for_IT_uninstalls_needing_nothing()
     {
-        var flow = new SetupFlow(Machines.SetupsServer, uninstall: true);
+        var flow = new SetupFlow(Machines.SetupsServer, uninstall: true, TinapayanMMSApp.Shop);
 
         flow.Unattended(new UnattendedRequest(true, false, null, null, null, null), out var answers).Should().BeNull();
         flow.Action(answers).Should().Be(SetupAction.Uninstall);
@@ -320,8 +346,12 @@ internal static class Machines
         InstalledVersion = "1.0.33",
         HasServer = true,
         ServerConfigured = true,
+        DatabaseName = "tinapayan",
         ServerAddress = "https://localhost:5292",
     };
+
+    /// <summary>The server's PC from before the shop's apps shared a database: its data is in the one MMS had to itself.</summary>
+    public static Machine EarlierServer { get; } = InstalledServer with { DatabaseName = "tinapayanmms" };
 
     /// <summary>The server's PC as this setup's own version installed it: setup run there again offers changes.</summary>
     public static Machine SetupsServer { get; } = InstalledServer with { SetupInstalled = true, InstalledVersion = Bare.SetupVersion };

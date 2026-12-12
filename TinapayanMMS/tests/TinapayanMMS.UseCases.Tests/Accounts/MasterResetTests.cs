@@ -52,7 +52,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         before.Keys.Should().Contain(["items", "suppliers", "supplier_items", "stock_levels", "stock_lots", "stock_movements", "form_series",
             "departments", "units_of_measure", "sublocations", "stores_settings", "security_settings", "user_sessions", "user_access_rights"],
             "the test fills the tables a reset empties");
-        file.Should().Be("before-reset.backup");
+        file.Should().Be("BeforeStartOver.backup");
         after.Should().BeEquivalentTo(new Dictionary<string, int> { ["users"] = 1, ["locations"] = 1 });
         await using (var dbContext = CreateDbContext())
         {

@@ -45,7 +45,7 @@ internal sealed class MasterReset(IUnitOfWork unitOfWork, IServerBackups backups
         var file = await unitOfWork.RunAsync(
             async () =>
             {
-                var taken = Path.GetFileName(await backups.BackUpAsync("before-reset", cancellationToken));
+                var taken = Path.GetFileName(await backups.BackUpAsync(BackupKind.BeforeStartOver, cancellationToken));
                 await reset.ResetAsync(user.Id, current.SessionId, cancellationToken);
                 return taken;
             },

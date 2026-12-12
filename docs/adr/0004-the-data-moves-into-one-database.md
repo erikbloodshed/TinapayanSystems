@@ -1,7 +1,7 @@
 # 0004. Each app's data moves into the one database, and the old one is kept read-only
 
-Accepted 2026-12-12. Finishes what [0002](0002-one-database-a-section-an-app.md) left to the setups. TinapayanRMS moves with it;
-TinapayanMMS, TinapayanBMS and TinapayanSMS follow, each in a change of its own.
+Accepted 2026-12-12. Finishes what [0002](0002-one-database-a-section-an-app.md) left to the setups. TinapayanRMS moved with it,
+then TinapayanMMS; TinapayanBMS and TinapayanSMS follow, each in a change of its own.
 
 ## Why
 
@@ -26,6 +26,8 @@ owns no app's data, each app has to keep to its own section of it, and the shop'
   that one is opened again if the next try fails.
 - **`installation.ini` names both** (`[Database] Name=` and `MoveFrom=`). `MoveFrom` counts only for the database `Name` gives: a
   practice copy a Windows user opened, or a check's scratch copy, takes nothing in.
+- **MMS Server's `server.json` names both** in the same way: `ConnectionStrings:Default`, and `Database:MoveFrom`. Setup points the one
+  already there at `tinapayan` and keeps the rest of it (`PointServerStep`), and `Undo-Update.ps1` points it back.
 - **A database the shop named itself stays that app's own.** Setup moves an app out of the database its name gave it
   (`AppDescription.EarlierDatabase`), and no other. A first install under such a name makes the database as that app's role's.
 - **Setup's copy before an update is of the section** (`CopySectionStep`: `pg_dump --schema`), not `CREATE DATABASE ... TEMPLATE`, which

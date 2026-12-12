@@ -12,6 +12,15 @@ public sealed record InstallChoices
     /// <summary>The server certificate's fingerprint the app trusts from the start, or null for it to ask.</summary>
     public string? ServerFingerprint { get; init; }
 
+    /// <summary>The database MMS Server keeps the shop's data in.</summary>
+    public string Database { get; init; } = TinapayanMMSApp.Shop.Database;
+
+    /// <summary>The database MMS had to itself, which the data is moved from where it's still there, when <see cref="Database"/> is the one the apps share.</summary>
+    public string? MoveFrom { get; init; }
+
+    /// <summary>A server set up on the database MMS had to itself is moved to the one the apps share.</summary>
+    public bool MovesData { get; init; }
+
     public PasswordSource PasswordSource { get; init; }
 
     /// <summary>The postgres password setup made, or the one typed; null when it's kept, or none is needed.</summary>
@@ -34,7 +43,13 @@ public enum StepKind
     StageFiles,
     StopService,
 
-    /// <summary>The shop's database copied aside, to put back if the update fails.</summary>
+    /// <summary>
+    /// The database the shop's apps share, and MMS's section in it, made as postgres, and MMS Server's settings pointed at
+    /// it, for the update to move the data into (the repository's docs/adr/0004).
+    /// </summary>
+    MakeSection,
+
+    /// <summary>The shop's database, or MMS's section of it, copied aside, to put back if the update fails.</summary>
     CopyDatabase,
 
     /// <summary>MMS Server set up in PostgreSQL: its role and database, settings, password file, certificate, folders.</summary>
@@ -93,7 +108,7 @@ public static class InstallPlanRules
 {
     public static InstallPlan For(Machine machine, SetupAction action, PcRole role, InstallChoices choices, InstallIdentity identity)
     {
-        var needs = SetupPlanRules.Needs(machine, role);
+        var needs = SetupPlanRules.Needs(machine, role, choices.MovesData);
         var prerequisites = needs.Prerequisites
             .Where(id => SetupPlanRules.InstallsPrerequisite(needs, action, id))
             .Select(id => new PlannedStep(StepKind.InstallPrerequisite, $"Installing the {SetupPackages.NameOf(id)}", id))
@@ -168,9 +183,15 @@ public static class InstallPlanRules
                 {
                     yield return Step(StepKind.SetUpServer, "Setting MMS Server up in PostgreSQL");
                 }
+                else if (choices.MovesData)
+                {
+                    yield return Step(StepKind.MakeSection, $"Making MMS's section of the database {choices.Database}");
+                }
 
                 yield return Step(StepKind.CopyDatabase, "Copying the shop's data aside, in case the update fails");
-                yield return Step(StepKind.UpdateDatabase, "Bringing the shop's data up to this version (a backup first)");
+                yield return Step(StepKind.UpdateDatabase, choices.MovesData
+                    ? $"Moving the shop's data into {choices.Database}, brought up to this version (a backup first)"
+                    : "Bringing the shop's data up to this version (a backup first)");
             }
         }
 

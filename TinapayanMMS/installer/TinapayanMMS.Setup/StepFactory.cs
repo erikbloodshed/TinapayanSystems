@@ -17,6 +17,8 @@ public sealed record StepInputs(InstallPlan Plan, Machine Machine, InstallIdenti
 /// </summary>
 public static class StepFactory
 {
+    private const string DataMovedByValue = Tinapayan.Shared.Setup.StepFactory.DataMovedByValue;
+
     public static IReadOnlyList<ITransactionStep> Build(StepInputs inputs) => [.. inputs.Plan.Steps.SelectMany(step => Make(inputs, step))];
 
     private static IEnumerable<ITransactionStep> Make(StepInputs inputs, PlannedStep step) => step.Kind switch
@@ -25,7 +27,7 @@ public static class StepFactory
             => Files(inputs, step),
         StepKind.Settings or StepKind.RemoveSettings or StepKind.Shortcuts or StepKind.RemoveShortcuts or StepKind.UninstallEntry or StepKind.RemoveUninstallEntry
             => Settings(inputs, step),
-        StepKind.SetUpServer or StepKind.CopyDatabase or StepKind.UpdateDatabase => Database(inputs, step),
+        StepKind.SetUpServer or StepKind.MakeSection or StepKind.CopyDatabase or StepKind.UpdateDatabase => Database(inputs, step),
         _ => Server(inputs, step),
     };
 
@@ -66,15 +68,21 @@ public static class StepFactory
         {
             case StepKind.Settings:
                 yield return new WriteFileStep(Path.Combine(identity.InstallFolder, "installation.ini"), InstallationIni(plan.Choices), step.Title);
-                yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey, new Dictionary<string, RegistryValueData?>
+                var values = new Dictionary<string, RegistryValueData?>
                 {
                     ["ServerAddress"] = RegistryValueData.Of("ServerAddress", plan.Choices.ServerAddress),
                     ["ServerFingerprint"] = plan.Choices.ServerFingerprint is { } fingerprint ? RegistryValueData.Of("ServerFingerprint", fingerprint) : null,
-                }, removeKey: false, "Its settings in the registry");
+                };
+                if (plan.Choices.MoveFrom is not null && plan.Steps.Any(planned => planned.Kind is StepKind.SetUpServer or StepKind.MakeSection))
+                {
+                    values[DataMovedByValue] = RegistryValueData.Of(DataMovedByValue, payload.Manifest.Version);
+                }
+
+                yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey, values, removeKey: false, "Its settings in the registry");
                 break;
             case StepKind.RemoveSettings:
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey,
-                    new Dictionary<string, RegistryValueData?> { ["ServerAddress"] = null, ["ServerFingerprint"] = null }, removeKey: false, step.Title);
+                    new Dictionary<string, RegistryValueData?> { ["ServerAddress"] = null, ["ServerFingerprint"] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
                 break;
             case StepKind.Shortcuts when identity.IsShop:
                 foreach (var shortcut in Tinapayan.Shared.Setup.StepFactory.Shortcuts(identity))
@@ -99,27 +107,37 @@ public static class StepFactory
         }
     }
 
-    // MMS Server's set-up in PostgreSQL, and the shop's database copied aside and brought up to the new version.
+    // MMS Server's set-up in PostgreSQL, and the shop's data copied aside and brought up to the new version.
     private static IEnumerable<ITransactionStep> Database(StepInputs inputs, PlannedStep step)
     {
         var (plan, machine, identity, _, _) = inputs;
+        var choices = plan.Choices;
         var postgresBin = Path.Combine(machine.PostgresFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL", "19"), "bin");
+        var serverRole = new PostgresTarget(postgresBin, PostgresPortRules.Default, identity.ServerRole, Path.Combine(identity.ServiceDataFolder, "pgpass.conf"));
+        if (step.Kind is StepKind.SetUpServer or StepKind.MakeSection
+            && choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && choices.PostgresPassword is { } typed)
+        {
+            yield return new KeepPostgresPasswordStep(typed, "Keeping the postgres password for this PC's administrators");
+        }
+
         switch (step.Kind)
         {
             case StepKind.SetUpServer:
-                if (plan.Choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && plan.Choices.PostgresPassword is { } typed)
-                {
-                    yield return new KeepPostgresPasswordStep(typed, "Keeping the postgres password for this PC's administrators");
-                }
-
-                yield return new SetUpServerStep(identity, identity.StagedFolder, postgresBin, step.Title);
+                yield return new SetUpServerStep(identity, choices.Database, identity.StagedFolder, postgresBin, step.Title);
+                break;
+            case StepKind.MakeSection:
+                yield return new MakeSectionStep(new PostgresTarget(postgresBin, PostgresPortRules.Default, "postgres",
+                        choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked ? KeptPassword.NewFile : KeptPassword.FileFor(identity.App)),
+                    choices.Database, identity.IsShared(choices.Database), identity.App.Section, identity.ServerRole, step.Title);
+                yield return new PointServerStep(identity, choices.Database, "MMS Server's settings");
                 break;
             case StepKind.CopyDatabase:
-                yield return new CopyDatabaseStep(new PostgresTarget(postgresBin, PostgresPortRules.Default, identity.ServerRole, Path.Combine(identity.ServiceDataFolder, "pgpass.conf")),
-                    identity.Database, step.Title);
+                yield return identity.IsShared(choices.Database)
+                    ? new CopySectionStep(serverRole, choices.Database, identity.App.Section, step.Title)
+                    : new CopyDatabaseStep(serverRole, choices.Database, step.Title);
                 break;
             case StepKind.UpdateDatabase:
-                yield return new UpdateServerDatabaseStep(identity, identity.StagedFolder, step.Title);
+                yield return new UpdateServerDatabaseStep(identity, identity.StagedFolder, serverRole, choices.MoveFrom, step.Title);
                 break;
         }
     }

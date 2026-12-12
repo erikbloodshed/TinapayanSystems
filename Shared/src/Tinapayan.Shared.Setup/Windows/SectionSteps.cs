@@ -17,11 +17,9 @@ public sealed class MakeSectionStep(PostgresTarget superuser, string database, b
 
     public async Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct)
     {
-        databaseExisted = await Psql.DatabaseExistsAsync(context, superuser, database, ct).ConfigureAwait(false);
-        var sectionExisted = databaseExisted && await Sections.IsThereAsync(context, superuser, database, section, ct).ConfigureAwait(false);
-        var roleHadRights = databaseExisted && await Psql.RunInAsync(context, superuser, database,
-            $"SELECT count(*) FROM pg_roles WHERE rolname = '{Psql.Name(role)}' AND has_database_privilege(oid, current_database(), 'CREATE')", ct).ConfigureAwait(false) == "1";
-        return StepChanges.UndoneBy(new DropSectionUndo(superuser, database, section, role, databaseExisted, sectionExisted, roleHadRights));
+        var undo = await DropSectionUndo.OfMakingAsync(context, superuser, database, section, role, ct).ConfigureAwait(false);
+        databaseExisted = undo.DatabaseExisted;
+        return StepChanges.UndoneBy(undo);
     }
 
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
@@ -59,6 +57,17 @@ internal static class Sections
 /// </summary>
 public sealed record DropSectionUndo(PostgresTarget Superuser, string Database, string Section, string Role, bool DatabaseExisted, bool SectionExisted, bool RoleHadRights) : UndoAction
 {
+    /// <summary>What undoes making <paramref name="section"/>, from what's there before it's made.</summary>
+    public static async Task<DropSectionUndo> OfMakingAsync(
+        TransactionContext context, PostgresTarget superuser, string database, string section, string role, CancellationToken ct)
+    {
+        var databaseExisted = await Psql.DatabaseExistsAsync(context, superuser, database, ct).ConfigureAwait(false);
+        var sectionExisted = databaseExisted && await Sections.IsThereAsync(context, superuser, database, section, ct).ConfigureAwait(false);
+        var roleHadRights = databaseExisted && await Psql.RunInAsync(context, superuser, database,
+            $"SELECT count(*) FROM pg_roles WHERE rolname = '{Psql.Name(role)}' AND has_database_privilege(oid, current_database(), 'CREATE')", ct).ConfigureAwait(false) == "1";
+        return new DropSectionUndo(superuser, database, section, role, databaseExisted, sectionExisted, roleHadRights);
+    }
+
     public override string Describe() => SectionExisted
         ? $"Left {Section}, the app's section of the database {Database}, as it was"
         : $"Dropped {Section}, the app's section of the database {Database}";
@@ -70,10 +79,12 @@ public sealed record DropSectionUndo(PostgresTarget Superuser, string Database, 
             return;
         }
 
+        // The role may not have been made yet, where one step makes both.
+        var isRoleThere = await Psql.RunAsync(context, Superuser, $"SELECT count(*) FROM pg_roles WHERE rolname = '{Psql.Name(Role)}'", ct).ConfigureAwait(false) == "1";
         await Psql.RunInAsync(context, Superuser, Database,
             $"""
             DROP SCHEMA IF EXISTS "{Psql.Name(Section)}" CASCADE;
-            {(RoleHadRights ? "" : $"REVOKE ALL ON DATABASE \"{Psql.Name(Database)}\" FROM \"{Psql.Name(Role)}\"")}
+            {(RoleHadRights || !isRoleThere ? "" : $"REVOKE ALL ON DATABASE \"{Psql.Name(Database)}\" FROM \"{Psql.Name(Role)}\"")}
             """, ct).ConfigureAwait(false);
         var others = await Psql.RunInAsync(context, Superuser, Database,
             "SELECT count(*) FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public')", ct).ConfigureAwait(false);

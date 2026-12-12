@@ -30,8 +30,8 @@ public class StepFactoryTests : IDisposable
 
     private static InstallPlan Plan(Machine machine, SetupAnswers answers, InstallIdentity identity, bool uninstall = false)
     {
-        var flow = new SetupFlow(machine, uninstall);
-        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost(), identity), identity);
+        var flow = new SetupFlow(machine, uninstall, identity);
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost()), identity);
     }
 
     [Test]
@@ -45,8 +45,32 @@ public class StepFactoryTests : IDisposable
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepPostgresPasswordStep), nameof(SetUpServerStep),
-            nameof(CopyDatabaseStep), nameof(UpdateServerDatabaseStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(RegistryKeyStep),
+            nameof(CopySectionStep), nameof(UpdateServerDatabaseStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(RegistryKeyStep),
             nameof(ShortcutStep), nameof(ShortcutStep), nameof(RegistryKeyStep), nameof(FirewallRulesStep), nameof(StartServiceStep), nameof(CheckServerStep));
+    }
+
+    [Test]
+    public void An_update_that_moves_the_data_makes_the_section_as_postgres_and_points_MMS_Server_at_it()
+    {
+        using var payload = Payload();
+        var machine = Machines.EarlierServer with { SetupVersion = "1.0.200", SetupInstalled = true };
+        var plan = Plan(machine, new SetupAnswers { PostgresPassword = "typed", PostgresPasswordChecked = true }, TinapayanMMSApp.Shop);
+
+        var steps = StepFactory.Build(new StepInputs(plan, machine, TinapayanMMSApp.Shop, payload, @"C:\setup.exe"));
+
+        steps.Select(step => step.GetType().Name).Should().ContainInConsecutiveOrder(
+            nameof(KeepPostgresPasswordStep), nameof(MakeSectionStep), nameof(PointServerStep), nameof(CopySectionStep), nameof(UpdateServerDatabaseStep));
+    }
+
+    [Test]
+    public void A_database_the_shop_chose_is_copied_whole()
+    {
+        using var payload = Payload();
+        var machine = Machines.InstalledServer with { SetupVersion = "1.0.200", SetupInstalled = true, DatabaseName = "our_stores" };
+
+        var steps = StepFactory.Build(new StepInputs(Plan(machine, new SetupAnswers(), TinapayanMMSApp.Shop), machine, TinapayanMMSApp.Shop, payload, @"C:\setup.exe"));
+
+        steps.Should().Contain(step => step is CopyDatabaseStep).And.NotContain(step => step is CopySectionStep || step is MakeSectionStep);
     }
 
     [Test]
@@ -65,7 +89,7 @@ public class StepFactoryTests : IDisposable
             $"\"{test.ServiceExe}\" \"--Server:DataFolder={test.ServiceDataFolder}\"", @"NT SERVICE\TinapayanMMSServerTest", true));
         StepFactory.FirewallRules(test).Select(rule => rule.Name).Should().Equal("TinapayanMMS (Test) Server", "TinapayanMMS (Test) Server (setup finding it)");
         test.InstallFolder.Should().EndWith(@"\TinapayanMMS-Test");
-        test.Database.Should().Be("tinapayanmms_setuptest");
+        test.Database.Should().Be("tinapayan_setuptest");
         test.ServerRole.Should().Be("tinapayanmms_setuptest");
         TinapayanMMSApp.Shop.ServerRole.Should().Be("tinapayanmms");
     }
@@ -96,16 +120,55 @@ public class StepFactoryTests : IDisposable
     [Test]
     public void MMS_Servers_settings_name_its_database_and_a_test_copys_its_own_port()
     {
-        var shop = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Shop));
+        var shop = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Shop, "tinapayan"));
         shop.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
-            .Should().Be($@"Host=localhost;Database=tinapayanmms;Username=tinapayanmms;Passfile={TinapayanMMSApp.Shop.ServiceDataFolder}\pgpass.conf");
+            .Should().Be($@"Host=localhost;Database=tinapayan;Username=tinapayanmms;Passfile={TinapayanMMSApp.Shop.ServiceDataFolder}\pgpass.conf");
+        shop.GetProperty("Database").GetProperty("MoveFrom").GetString().Should().Be("tinapayanmms");
+        JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Shop, "our_stores")).TryGetProperty("Database", out _)
+            .Should().BeFalse("nothing is moved into a database the shop chose");
         shop.TryGetProperty("Kestrel", out _).Should().BeFalse("the shop's port is the installed server.json's");
 
-        var test = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.ForTest("Test")));
+        var test = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.ForTest("Test"), "tinapayan_setuptest"));
         test.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
-            .Should().StartWith("Host=localhost;Database=tinapayanmms_setuptest;Username=tinapayanmms_setuptest;", "a test copy has a role of its own, apart from the shop's, on PostgreSQL's own port");
+            .Should().StartWith("Host=localhost;Database=tinapayan_setuptest;Username=tinapayanmms_setuptest;", "a test copy has a role of its own, apart from the shop's, on PostgreSQL's own port");
         test.GetProperty("Kestrel").GetProperty("Endpoints").GetProperty("Https").GetProperty("Url").GetString().Should().Be("https://*:5296");
         test.GetProperty("Server").GetProperty("Discovery").GetProperty("Port").GetInt32().Should().Be(5296);
+    }
+
+    [Test]
+    public void MMS_Servers_settings_are_pointed_at_the_shops_database_with_everything_else_in_them_kept()
+    {
+        const string before = """
+            { "ConnectionStrings": { "Default": "Host=localhost;Port=5433;Database=tinapayanmms;Username=tinapayanmms;Passfile=C:\\a b\\pgpass.conf" },
+              "Server": { "DataFolder": "C:\\data" }, "Backups": { "ToolsFolder": "D:\\pg" } }
+            """;
+        ServerSettings.DatabaseIn(before).Should().Be("tinapayanmms");
+
+        var after = ServerSettings.On(before, "tinapayan", "tinapayanmms");
+
+        ServerSettings.DatabaseIn(after).Should().Be("tinapayan");
+        var settings = JsonElement.Parse(after);
+        settings.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
+            .Should().Be(@"Host=localhost;Port=5433;Database=tinapayan;Username=tinapayanmms;Passfile=C:\a b\pgpass.conf");
+        settings.GetProperty("Database").GetProperty("MoveFrom").GetString().Should().Be("tinapayanmms");
+        settings.GetProperty("Server").GetProperty("DataFolder").GetString().Should().Be(@"C:\data");
+        settings.GetProperty("Backups").GetProperty("ToolsFolder").GetString().Should().Be(@"D:\pg");
+        ServerSettings.DatabaseIn("{}").Should().BeNull();
+    }
+
+    [Test]
+    public void MMS_Servers_settings_with_a_comment_and_a_last_comma_are_read_as_the_server_reads_them()
+    {
+        const string byHand = """
+            {
+              "ConnectionStrings": { "Default": "Host=localhost;Database=tinapayan" },
+              // PostgreSQL's tools are on D:
+              "Backups": { "ToolsFolder": "D:\\pg", },
+            }
+            """;
+
+        ServerSettings.DatabaseIn(byHand).Should().Be("tinapayan");
+        ServerSettings.DatabaseIn(ServerSettings.On(byHand, "our_stores", null)).Should().Be("our_stores");
     }
 
     public void Dispose()

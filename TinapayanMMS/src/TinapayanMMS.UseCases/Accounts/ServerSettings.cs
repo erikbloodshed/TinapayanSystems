@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -81,7 +82,7 @@ internal sealed class ServerSettings(
     public async Task<string> BackUpNowAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureAdministrator(current.User);
-        var file = Path.GetFileName(await backups.BackUpAsync("manual", cancellationToken));
+        var file = Path.GetFileName(await backups.BackUpAsync(BackupKind.Manual, cancellationToken));
         changes.Published(ChangeArea.ServerSettings, 0);
         return file;
     }

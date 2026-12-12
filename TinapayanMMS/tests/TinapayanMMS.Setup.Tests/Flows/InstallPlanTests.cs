@@ -12,8 +12,8 @@ public class InstallPlanTests
 {
     private static InstallPlan Plan(Machine machine, SetupAnswers answers, bool uninstall = false)
     {
-        var flow = new SetupFlow(machine, uninstall);
-        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost(), TinapayanMMSApp.Shop), TinapayanMMSApp.Shop);
+        var flow = new SetupFlow(machine, uninstall, TinapayanMMSApp.Shop);
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost()), TinapayanMMSApp.Shop);
     }
 
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);
@@ -63,6 +63,28 @@ public class InstallPlanTests
             StepKind.CacheSetup, StepKind.StageFiles, StepKind.StopService, StepKind.Service, StepKind.CopyDatabase, StepKind.UpdateDatabase,
             StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
             StepKind.FirewallRules, StepKind.StartService, StepKind.CheckServer);
+    }
+
+    [Test]
+    public void An_update_of_a_server_with_a_database_to_itself_makes_its_section_of_the_shops_before_the_data_moves_into_it()
+    {
+        var plan = Plan(Machines.EarlierServer with { PostgresPasswordKept = true }, new SetupAnswers());
+
+        plan.Prerequisites.Should().BeEmpty();
+        Kinds(plan).Should().Equal(
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.StopService, StepKind.Service, StepKind.MakeSection, StepKind.CopyDatabase, StepKind.UpdateDatabase,
+            StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
+            StepKind.FirewallRules, StepKind.StartService, StepKind.CheckServer);
+        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().StartWith("Moving the shop's data into tinapayan");
+    }
+
+    [Test]
+    public void A_repair_moves_no_data()
+    {
+        var plan = Plan(Machines.EarlierServer with { SetupInstalled = true, InstalledVersion = Machines.Bare.SetupVersion }, new SetupAnswers { Change = SetupAction.Repair });
+
+        Kinds(plan).Should().NotContain([StepKind.MakeSection, StepKind.UpdateDatabase]);
+        plan.Choices.MovesData.Should().BeFalse();
     }
 
     [Test]

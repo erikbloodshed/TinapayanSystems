@@ -1,54 +1,43 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Postgres;
 using TinapayanMMS.ApplicationCore.Interfaces;
 
 namespace TinapayanMMS.Infrastructure.Services;
 
-/// <inheritdoc cref="IServerBackups"/>
-public sealed class DatabaseBackups : IServerBackups
+/// <summary>
+/// MMS Server's backups over PostgreSQL's own tools (PostgresBackups), of TinapayanMMS's section of the database, and what
+/// the app's Settings asks of them (<see cref="IServerBackups"/>).
+/// </summary>
+/// <param name="folder">Where the backups go: the server's backups folder, or a test's own.</param>
+/// <param name="toolsFolder">The folder holding pg_dump and pg_restore (Backups:ToolsFolder), or null to look for them.</param>
+public sealed class DatabaseBackups(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory, string folder, string? toolsFolder = null)
+    : PostgresBackups<TinapayanMMSDbContext>(dbContextFactory, App, folder, toolsFolder), IServerBackups
 {
-    private const string Extension = ".backup";
-    private const string StampFormat = "yyyyMMdd_HHmmss";
-
-    private readonly IDbContextFactory<TinapayanMMSDbContext> _dbContextFactory;
-    private readonly PostgresTools _tools;
-    private readonly TimeProvider _clock;
-
-    public DatabaseBackups(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory, string folder, string? toolsFolder, TimeProvider? clock = null)
+    /// <summary>What the shared backups and updates need to know of TinapayanMMS's database. Its locks' keys are its own.</summary>
+    public static AppDatabase<TinapayanMMSDbContext> App { get; } = new()
     {
-        _dbContextFactory = dbContextFactory;
-        Folder = folder;
-        _tools = new PostgresTools("TinapayanMMS backups", toolsFolder, settingsFile: "server.json");
-        _clock = clock ?? TimeProvider.System;
-    }
+        Open = connectionString => new TinapayanMMSDbContext(TinapayanMMSDbContext.CreateOptions(connectionString)),
+        Words = new BackupWords("TinapayanMMS"),
+        SwapLockKey = 0x544D4D53,
+        ProvingLockKey = 0x544D4D50,
+        ProofCopyPrefix = "tinapayanmms-proof-",
+        SettingsFile = "server.json",
+        Counted =
+        [
+            new CountedTable("items", "items"),
+            new CountedTable("suppliers", "suppliers"),
+            new CountedTable("purchase orders", "purchase_orders"),
+        ],
+    };
 
-    public string Folder { get; }
+    /// <summary>The folder is the service's, closed to other Windows users by its setup (Setup-Server.ps1), so it's only made.</summary>
+    public override void EnsureFolder() => Directory.CreateDirectory(Folder);
 
-    public async Task<string> BackUpAsync(string reason, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var connection = new NpgsqlConnectionStringBuilder(dbContext.Database.GetConnectionString());
-        Directory.CreateDirectory(Folder);
-        var taken = _clock.GetLocalNow().DateTime.ToString(StampFormat, CultureInfo.InvariantCulture);
-        var path = Path.Combine(Folder, $"{connection.Database}_{taken}_{reason}{Extension}");
-        string[] section = await DatabaseSections.IsSetUpAsync(connection.ConnectionString, cancellationToken)
-            ? ["--schema", DatabaseSections.Of(connection.ConnectionString)!]
-            : [];
-        await _tools.RunAsync("pg_dump", connection, ["--format=custom", .. section, $"--file={path}", connection.Database!], cancellationToken);
-        return path;
-    }
+    async Task<string> IServerBackups.BackUpAsync(BackupKind kind, CancellationToken cancellationToken) =>
+        (await BackUpAsync(kind, cancellationToken)).Path;
 
-    public IReadOnlyList<BackupFile> List()
-    {
-        if (!Directory.Exists(Folder))
-        {
-            return [];
-        }
-
-        return [.. new DirectoryInfo(Folder).EnumerateFiles("*" + Extension)
-            .Select(file => new BackupFile(file.Name, file.LastWriteTime, file.Length))
-            .OrderByDescending(file => file.TakenAt)];
-    }
+    IReadOnlyList<BackupFile> IServerBackups.List() =>
+        [.. List().Select(backup => new BackupFile(Path.GetFileName(backup.Path), backup.TakenAt, backup.SizeBytes))];
 }

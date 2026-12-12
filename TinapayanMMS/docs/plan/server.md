@@ -82,7 +82,7 @@ ADR 0030.
 ## Setting it up
 
 `Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19, sets MMS Server up
-by hand: the `tinapayanmms` role and database, the service's `pgpass.conf` and its settings
+by hand: the `tinapayanmms` role and MMS's section of the database the shop's apps share, `tinapayan`, the service's `pgpass.conf` and its settings
 (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the installed `server.json`), the certificate and its
 fingerprint, the firewall rules for port 5292 on the local subnet (TCP for HTTPS, UDP for setup's question), the backups
 folder kept for the service and Administrators, and the service itself, started (but with `-NoStart`, which leaves it
@@ -91,8 +91,8 @@ server's PC, as steps of its transaction, each put back if the install fails: it
 and PostgreSQL 19 where they're missing, makes the service, sets the server up (`SetUpServerStep`: `Setup-Database.ps1`
 for the role and database, the postgres password read from where it's kept; `server.json`; the folders' protection; the
 certificate; `ServerConfigured` and `ServerCertificateFingerprint` in `HKLM\Software\TinapayanMMS`, which tell a later
-setup the server is set up, as it can't read the server's folder before it has an administrator's rights), copies the
-database aside, brings it up to date (`--update-database`), starts the service, and checks it answers with its new
+setup the server is set up, as it can't read the server's folder before it has an administrator's rights), copies
+MMS's section of the database aside, brings it up to date (`--update-database`), starts the service, and checks it answers with its new
 version before the install is kept.
 
 - **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in

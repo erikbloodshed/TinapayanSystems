@@ -9,7 +9,9 @@
 
       1. Runs Setup-Database.ps1 for the role tinapayanmms, its password going in the service's own password file,
          %ProgramData%\TinapayanMMS\Server\pgpass.conf, and writes the server's settings beside it (server.json): the
-         database's connection, which names that file, and PostgreSQL's port when it isn't 5432. A postgres password given
+         database's connection, which names that file, and PostgreSQL's port when it isn't 5432. The database is
+         tinapayan, which the shop's apps share, each in its own section (the repository's docs/adr/0004): where MMS had
+         one to itself, tinapayanmms, MMS Server moves the data in as it next starts. A postgres password given
          is kept for the next time, as setup keeps the one it makes (%ProgramData%\Tinapayan\Postgres\pgpass.conf,
          for administrators alone, the repository's docs/adr/0003), so it's never asked again on this PC.
       2. Lets only the service (NT SERVICE\TinapayanMMSServer), SYSTEM and Administrators read that folder, and the
@@ -29,6 +31,9 @@
 
 .PARAMETER Port
     The port MMS Server listens on. Defaults to 5292.
+
+.PARAMETER Database
+    The database MMS Server keeps the shop's data in. Defaults to tinapayan, the one the shop's apps share.
 
 .PARAMETER PostgresBin
     PostgreSQL's bin folder, with psql. Defaults to PostgreSQL 19's.
@@ -53,7 +58,7 @@
 param(
     [string]$ServerExe = (Join-Path $env:ProgramFiles 'TinapayanMMS\Server\TinapayanMMS.Server.exe'),
     [int]$Port = 5292,
-    [string]$Database = 'tinapayanmms',
+    [string]$Database = 'tinapayan',
     [string]$Role = 'tinapayanmms',
     [string]$PostgresBin = 'C:\Program Files\PostgreSQL\19\bin',
     [int]$PostgresPort,
@@ -96,7 +101,10 @@ $connection = "Host=localhost;$(if ($PostgresPort -ne 5432) { "Port=$PostgresPor
 $settings = @{
     ConnectionStrings = @{ Default = $connection }
     Server = @{ DataFolder = $folder }
-} | ConvertTo-Json -Depth 4
+}
+# Where the data is moved from as MMS Server starts, when the shared database holds none of it yet.
+if ($Database -eq 'tinapayan') { $settings.Database = @{ MoveFrom = 'tinapayanmms' } }
+$settings = $settings | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $folder 'server.json'), $settings)
 # The sign that the server is set up, where setup reads it before it has an administrator's rights: it can't read this folder.
 $installKey = 'HKLM:\Software\TinapayanMMS'
@@ -167,6 +175,12 @@ if ($NoStart) {
     Write-Host 'MMS Server is set up, and left stopped for setup to start once the database is up to date.'
 }
 else {
+    # The data brought up to the server's version first (moved into the shared database, where it's still in its own), as
+    # setup does: that can take longer than Windows gives a service to start. One running already starts again, on the
+    # settings just written.
+    Stop-Service -Name $serviceName
+    & $ServerExe --update-database "--Server:DataFolder=$folder"
+    if ($LASTEXITCODE) { throw "MMS Server couldn't bring $Database up to its version ($LASTEXITCODE), so it wasn't started." }
     Start-Service -Name $serviceName
     Write-Host "MMS Server is running on port $Port."
 }

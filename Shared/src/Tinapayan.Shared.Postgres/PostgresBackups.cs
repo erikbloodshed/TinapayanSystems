@@ -68,7 +68,7 @@ public class PostgresBackups<TContext>(
     /// </summary>
     private static readonly TimeSpan PartialAbandonedAfter = TimeSpan.FromDays(1);
 
-    private readonly PostgresTools _tools = new($"{app.Words.App} backups", toolsFolder, toolTimeout);
+    private readonly PostgresTools _tools = new($"{app.Words.App} backups", toolsFolder, toolTimeout, app.SettingsFile);
 
     /// <summary>
     /// The day's automatic backup starts in the background at startup, while Settings may already be taking one or
@@ -729,8 +729,11 @@ public class PostgresBackups<TContext>(
         Path.Combine(folder, BackupRules.FreeFileNameFor(databaseName, kind, takenAt, name =>
             File.Exists(Path.Combine(folder, name)) || File.Exists(Path.Combine(folder, name + BackupRules.PartialSuffix))));
 
-    /// <summary>Creates the folder if it's missing, and keeps it for the Windows user running the app (BackupFolder).</summary>
-    public void EnsureFolder()
+    /// <summary>
+    /// Creates the folder if it's missing, and keeps it for the Windows user running the app (BackupFolder). A server's, which
+    /// its setup keeps for the service's account, is only made.
+    /// </summary>
+    public virtual void EnsureFolder()
     {
         if (OperatingSystem.IsWindows())
         {

@@ -85,6 +85,9 @@ public static class BackupRules
         [BackupKind.BeforeStartOver] = "before-start-over",
     }.ToFrozenDictionary();
 
+    /// <summary>What a name written before the apps shared these ends in, for a backup taken before everything was reset: still read.</summary>
+    private const string EarlierBeforeStartOver = "before-reset";
+
     /// <summary>"bakeshop_20261003_081512_manual.backup": the database, when, and what made it.</summary>
     public static string FileNameFor(string databaseName, BackupKind kind, DateTime takenAt) =>
         $"{databaseName}_{takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture)}_{Suffixes[kind]}{Extension}";
@@ -127,7 +130,7 @@ public static class BackupRules
             return false;
         }
 
-        var suffix = parts[^1];
+        var suffix = parts[^1].Equals(EarlierBeforeStartOver, StringComparison.OrdinalIgnoreCase) ? Suffixes[BackupKind.BeforeStartOver] : parts[^1];
         var match = Suffixes.FirstOrDefault(pair => pair.Value.Equals(suffix, StringComparison.OrdinalIgnoreCase));
         if (match.Value is null
             || !DateTime.TryParseExact($"{parts[^3]}_{parts[^2]}", TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out takenAt))

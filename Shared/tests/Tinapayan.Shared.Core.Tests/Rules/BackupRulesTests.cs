@@ -59,6 +59,14 @@ public class BackupRulesTests
     }
 
     [Test]
+    public void A_backup_taken_before_a_reset_is_read_by_the_name_it_had_then()
+    {
+        BackupRules.TryParse("Bakeshop_20261003_081512_before-reset.backup", out var databaseName, out var kind, out var takenAt).Should().BeTrue();
+
+        (databaseName, kind, takenAt).Should().Be(("Bakeshop", BackupKind.BeforeStartOver, Morning));
+    }
+
+    [Test]
     [Arguments("Bakeshop.backup")]
     [Arguments("Bakeshop_before_CompositeProducts_20260929.backup")]
     [Arguments("Bakeshop_20261003_081512_weekly.backup")]

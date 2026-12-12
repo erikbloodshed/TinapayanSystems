@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Interfaces;
+
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
 /// <summary>
@@ -9,8 +11,8 @@ public interface IServerBackups
     /// <summary>The folder the backups go into.</summary>
     string Folder { get; }
 
-    /// <summary>Backs the database up now, its file named by when and <paramref name="reason"/>; the file's full path.</summary>
-    Task<string> BackUpAsync(string reason, CancellationToken cancellationToken);
+    /// <summary>Backs the database up now, its file named by when and what it's for; the file's full path.</summary>
+    Task<string> BackUpAsync(BackupKind kind, CancellationToken cancellationToken);
 
     /// <summary>The backups in the folder, newest first.</summary>
     IReadOnlyList<BackupFile> List();

@@ -111,7 +111,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     {
         public string Folder => Path.GetTempPath();
 
-        public Task<string> BackUpAsync(string reason, CancellationToken cancellationToken) => Task.FromResult(Path.Combine(Folder, reason + ".backup"));
+        public Task<string> BackUpAsync(BackupKind kind, CancellationToken cancellationToken) => Task.FromResult(Path.Combine(Folder, kind + ".backup"));
 
         public IReadOnlyList<BackupFile> List() => [];
     }

@@ -2,7 +2,9 @@
 
 **Status:** Accepted, 2026-12-08, as TinapayanRMS's ADR 0014, with MMS Server the only thing that connects (ADR 0002).
 Amended 2026-12-10 and 2026-12-11 (below), and 2026-12-12: MMS's tables are in a section of the database, `mms`
-([the repository's ADR 0002](../../../docs/adr/0002-one-database-a-section-an-app.md)).
+([the repository's ADR 0002](../../../docs/adr/0002-one-database-a-section-an-app.md)), which setup makes in `tinapayan`, the
+one the shop's apps share, and moves the data into from `tinapayanmms`
+([its ADR 0004](../../../docs/adr/0004-the-data-moves-into-one-database.md)).
 
 ## Context
 
