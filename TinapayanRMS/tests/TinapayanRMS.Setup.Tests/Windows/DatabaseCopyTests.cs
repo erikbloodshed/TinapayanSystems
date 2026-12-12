@@ -1,13 +1,14 @@
 using System.Diagnostics;
 using System.Globalization;
 using AwesomeAssertions;
-using TinapayanRMS.Setup.Core.Transactions;
-using TinapayanRMS.Setup.Core.Windows;
+using Tinapayan.Shared.Setup.Transactions;
+using Tinapayan.Shared.Setup.Windows;
+using Tinapayan.Shared.Testing.Setup;
 
 namespace TinapayanRMS.Setup.Tests.Windows;
 
 /// <summary>
-/// The shop's database copied aside before an update and put back if the update fails (docs/adr/0023), on the PostgreSQL
+/// The shop's database copied aside before an update and put back if the update fails (the repository's docs/adr/0003), on the PostgreSQL
 /// the tests run on, in Setup.Tests' own database (tests/CLAUDE.md), as the tinapayanrms role with its password in the
 /// developer's pgpass.conf: whatever point the update fails or is cut at, the tables and rows are as they were, and no
 /// copy is left behind.

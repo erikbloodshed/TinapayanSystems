@@ -22,7 +22,7 @@
     The update is the same setup over the test copy, its Apps & features entry made to say 1.0.0: setup takes it for an
     older install and updates it, its database copied aside and brought up, its files set aside, as for a new version.
 
-    Setup keeps the postgres password for this PC (%ProgramData%\TinapayanRMS\Postgres): where it isn't kept yet, it's
+    Setup keeps the postgres password for this PC (%ProgramData%\Tinapayan\Postgres): where it isn't kept yet, it's
     taken from this Windows user's own pgpass.conf and given to setup (setup keeps it out of its log). What an earlier run
     left of the test copy (not a service or an entry: uninstall those first) is taken away first. At the end the test
     copy is uninstalled, and its database, reader role, registry key and data folder, which an uninstall leaves, taken
@@ -68,7 +68,9 @@ $copies = "$database\_setup\_%"
 $port = 5297
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 $ownPass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
-$keptPass = Join-Path $env:ProgramData 'TinapayanRMS\Postgres\pgpass.conf'
+$keptPass = 'Tinapayan', 'TinapayanRMS', 'TinapayanMMS' | ForEach-Object { Join-Path $env:ProgramData "$_\Postgres\pgpass.conf" } |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $keptPass) { $keptPass = Join-Path $env:ProgramData 'Tinapayan\Postgres\pgpass.conf' }
 
 # Setup writes UTF-8.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -249,7 +251,7 @@ Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $star
 
 # 1. A first install with the Recipe API: failing, and cut short, at points across it, each put back.
 $install = { param([string[]]$Extra) Invoke-Setup (@('--database', $database, '--recipe-api') + $given + $Extra) }
-Test-Failing 'a first install' $install @('reader role', 'settings written', 'swap in', 'registry DatabaseName', 'service started', 'recipe api answered') $nothing ''
+Test-Failing 'a first install' $install @('reader role', 'settings written', 'swap in', 'registry DatabaseName', 'service started', 'api answered') $nothing ''
 $code = & $install @('--fail-after', 'swap aside')
 $saidSo = (Get-LastLog).Contains('which this run never reaches')
 $left = Get-TestCopy
@@ -274,7 +276,7 @@ else {
     Set-ItemProperty -LiteralPath $entry -Name DisplayVersion -Value '1.0.0'
     $older = Get-Installed '1.0.0'
     $update = { param([string[]]$Extra) Invoke-Setup $Extra }
-    Test-Failing 'an update' $update @('database closed', 'database copied', 'swap aside', 'swap in', 'registry DatabaseName', 'service started', 'recipe api answered') $older $version
+    Test-Failing 'an update' $update @('database closed', 'database copied', 'swap aside', 'swap in', 'registry DatabaseName', 'service started', 'api answered') $older $version
     Test-PowerCut 'an update' $update @('database copied', 'swap aside', 'service started') $older $version
     $code = & $update @()
     $left = Get-TestCopy
@@ -284,7 +286,7 @@ else {
 
     # 4. A repair: failing, put back; done.
     $repair = { param([string[]]$Extra) Invoke-Setup (@('--repair') + $Extra) }
-    Test-Failing 'a repair' $repair @('swap aside', 'service started', 'recipe api answered') $installed $version
+    Test-Failing 'a repair' $repair @('swap aside', 'service started', 'api answered') $installed $version
     $code = & $repair @()
     $left = Get-TestCopy
     Test-That 'a repair ends 0 and leaves the install as it was' ($code -eq 0 -and $left -eq $installed) "$code $left"

@@ -15,8 +15,8 @@ public class LayerTests
     /// The projects each project under src and installer may reference (TinapayanRMS. left off). A project not here fails:
     /// a new project is a new place in the layers, decided in an ADR first. Components is the composition root
     /// (ServiceRegistration), the one place above Infrastructure that sees it, with Maui, the app, above that. The setup is
-    /// apart from all of them (docs/adr/0023): its rules and transaction, Setup.Core, reach the app only by running it, and
-    /// its terminal program, Setup, reaches them alone.
+    /// apart from all of them (docs/adr/0023, 0026): it hands what this app is to the one setup the shop's apps share, which
+    /// reaches the app only by running it.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -30,8 +30,7 @@ public class LayerTests
         ["Maui"] = ["Components"],
         ["Mcp"] = ["Infrastructure", "Pricing"],
         ["RecipeApi"] = ["Infrastructure", "Pricing"],
-        ["Setup.Core"] = [],
-        ["Setup"] = ["Setup.Core"],
+        ["Setup"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
 
     /// <summary>The folders whose projects are in the layers: the app's and the servers', and the setup's.</summary>
@@ -75,8 +74,7 @@ public class LayerTests
 
     /// <summary>
     /// What each layer below the screens must not use, by assembly name: no UI framework below Components, and none of the
-    /// screens' Rx or DynamicData below Presentation, so the Recipe API and the MCP server stay plain net11.0. Setup's rules
-    /// use none of them, nor the app's database code, nor a console UI (docs/adr/0023): its terminal program draws them.
+    /// screens' Rx or DynamicData below Presentation, so the Recipe API and the MCP server stay plain net11.0.
     /// </summary>
     private static readonly (Assembly Layer, string[] Forbidden)[] Forbidden =
     [
@@ -86,7 +84,6 @@ public class LayerTests
         (Codebase.Infrastructure, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.UseCases, [.. UiFrameworks, .. ScreenLibraries, "Microsoft.EntityFrameworkCore"]),
         (Codebase.Presentation, UiFrameworks),
-        (Codebase.SetupCore, [.. UiFrameworks, .. ScreenLibraries, "TinapayanRMS.", "Microsoft.EntityFrameworkCore", "Npgsql", "Spectre.Console", "WixToolset"]),
     ];
 
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];

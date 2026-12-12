@@ -30,9 +30,10 @@ is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssemblies
 | [0020](0020-page-scripts-tested-in-headless-edge.md) | The page scripts are tested in headless Edge | Accepted |
 | [0021](0021-recipe-api-windows-service-in-the-msi.md) | The Recipe API as a Windows service in the app's MSI | Accepted; superseded where it says the MSI by 0023 |
 | [0022](0022-coderabbit-reviews-pull-requests-on-demand.md) | CodeRabbit reviews pull requests opened on demand | Accepted |
-| [0023](0023-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-11 |
+| [0023](0023-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-11; superseded where its rules are a project of this app's by 0026 |
 | [0024](0024-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11 |
 | [0025](0025-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
+| [0026](0026-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted 2026-12-12 |
 
 Records 0014 to 0019 are decisions taken before the records began (ADR 0001), or, for 0019, kept only in PLAN.md,
 written from the build plan's log, PLAN.md and the commits, with the owner's own reasons where those left them unsaid

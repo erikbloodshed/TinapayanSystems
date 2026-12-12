@@ -14,6 +14,8 @@ for work in its folder.** This file covers only what's above them.
 - **Build settings**: `Directory.Build.props`, `Directory.Packages.props` (every package's version), `global.json`,
   `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy.
 - **Decisions about more than one app** are records in `docs/adr/`; an app's own stay in its `docs/adr/`.
+- **The apps' setup is one program**, `Tinapayan.Shared.Setup` (docs/adr/0003-one-setup.md): an app's `installer/` only says
+  what the app is. TinapayanRMS is on it; the others follow.
 
 ## Checks
 

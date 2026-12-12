@@ -64,11 +64,10 @@ TinapayanRMS.slnx
 │                                       Remove-TinapayanRMS.ps1 (the app and its data, for good: a trial install's end);
 │                                       setup installs the administrator's ones (Setup-*, New-DatabaseReader, Reset-Password, Undo-Update,
 │                                       Uninstall-RecipeApi, Remove-TinapayanRMS) into Program Files\TinapayanRMS\Scripts
-├── installer/                        — TinapayanRMS.Setup.Core, setup's rules and transaction (ADR 0023: net11.0, NativeAOT-ready): SetupFlow,
-│                                       SetupPlanRules, InstallPlanRules, InstallIdentity, Transactions/ (the journal, undo and recovery),
-│                                       Windows/ (the steps that change the PC, behind WindowsPorts), Payloads/ (what setup carries), StepFactory,
-│                                       Prerequisites; TinapayanRMS.Setup, TinapayanRMS-Setup.exe (NativeAOT, Spectre.Console: SetupRun, Questions,
-│                                       Lifeline); prerequisites.json (what setup installs where a PC lacks it, each file's hash)
+├── installer/                        — TinapayanRMS.Setup, TinapayanRMS-Setup.exe (NativeAOT; ADR 0023, 0026): what this app is
+│                                       (TinapayanRMSApp), handed to the setup the shop's apps share, ../Shared/src/Tinapayan.Shared.Setup
+│                                       (its rules, transaction with rollback and Windows steps) and .Terminal (what it asks and says);
+│                                       prerequisites.json (what setup installs where a PC lacks it, each file's hash)
 ├── README.md                         — what the app is, and where the manuals and these guides are
 ├── docs/
 │   ├── user-manual.md                — for the shop's staff: every screen, and how costs are worked out

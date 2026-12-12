@@ -7,3 +7,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 |---|---|---|
 | [0001](0001-shared-core.md) | One shared core for the four apps, managed from the repository's root | Accepted 2026-12-12 |
 | [0002](0002-one-database-a-section-an-app.md) | One database for the shop, a section of it for each app | Accepted 2026-12-12 |
+| [0003](0003-one-setup.md) | One setup for the four apps | Accepted 2026-12-12 |

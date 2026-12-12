@@ -1,0 +1,39 @@
+# 0003. One setup for the four apps
+
+Accepted 2026-12-12. Takes over TinapayanRMS's ADR 0023 and TinapayanMMS's ADR 0031 where they say the setup's rules, steps and
+terminal program are the app's own; what those records decided about how a setup works stands.
+
+## Why
+
+TinapayanRMS and TinapayanMMS each had a terminal setup of about 6,000 lines, one ported from the other, and TinapayanBMS
+and TinapayanSMS were still installed by MSIs built with WiX 5, whose free security fixes ended on 2026-02-05. Two more
+ports would have made four copies of a program that runs as an administrator. Each setup also kept the postgres password in a
+folder of its own, so the second app installed on a PC asked for a password the first one had made.
+
+## Decision
+
+- **`Tinapayan.Shared.Setup` is the setup's rules, its transaction with rollback and its Windows steps;
+  `Tinapayan.Shared.Setup.Terminal` is what it asks and says, and the run from start to end** (`SetupProgram`). Both are
+  TinapayanRMS's, the newer.
+- **An app's setup is a small exe that hands them an `AppDescription`**: its names, its exe, its role in PostgreSQL, the
+  upgrade code of the MSI it had, and its API run as a Windows service, if it has one. An app with none is asked nothing
+  about one. Each exe stays its own (`<app>-Setup.exe`), built and versioned with its app.
+- **The postgres password is kept once on a PC**, in `%ProgramData%\Tinapayan\Postgres`, for its administrators alone. A
+  setup reads the places the earlier setups kept it in (`AppDescription.EarlierPasswordPlaces`) where that one has none,
+  and leaves them as they are, as an older setup may still look there. A kept one PostgreSQL refuses is asked for again.
+- **The folders only setup makes in ProgramData are the administrators'**: one already there that someone else made is taken
+  away first, with what they put in it (`Folders.TakeOver`), as anyone may make a folder there.
+- **Setup uses no app's code, no EF Core and no Npgsql**: it reaches a database through `psql` and the app's own
+  `--update-database`. Its terminal project alone uses Spectre.Console (`LayerTests`, in `Tinapayan.Shared.Setup.Tests`).
+- **Its tests run on an app made up for them** (`TestApps`). What's checked against an app's own rules, or needs its test
+  database, stays in that app's `Setup.Tests`.
+
+## Turned down
+
+- **One setup that installs any of the four**: each app has its own version and goes on the PCs of its own department.
+- **WiX 6 or 7**, which is free only below a yearly revenue and has no rollback for the database.
+
+## Consequences
+
+- A fix to the setup is made once, and gives every app a new version of its setup.
+- A change to it is tested against a made-up app in seconds, and for real with each app's `Test-Setup.ps1`.

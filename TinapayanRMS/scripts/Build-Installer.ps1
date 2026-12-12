@@ -180,7 +180,7 @@ Write-Host "Packing $name.exe..."
 $previous = $env:__COMPAT_LAYER
 $env:__COMPAT_LAYER = 'RunAsInvoker'
 try {
-    & (Join-Path $setupPublished 'TinapayanRMS-Setup.exe') --pack --version $Version --app $published --recipe-api-files $apiPublished `
+    & (Join-Path $setupPublished 'TinapayanRMS-Setup.exe') --pack --version $Version --app $published --service-files $apiPublished `
         --scripts $scripts --prerequisites $packed --out $setup
     if ($LASTEXITCODE -ne 0) {
         throw "Packing the setup failed with exit code $LASTEXITCODE."

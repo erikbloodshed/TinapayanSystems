@@ -210,7 +210,8 @@ $shared = Join-Path $env:ProgramData 'TinapayanRMS'
 if ((Test-Path -LiteralPath $shared) -and -not (Get-ChildItem -LiteralPath $shared -Force)) {
     Remove-Item -LiteralPath $shared -Force
 }
-# The postgres password setup keeps (%ProgramData%\TinapayanRMS\Postgres) stays with PostgreSQL, and so does the value
+# The postgres password setup keeps stays with PostgreSQL: in %ProgramData%\Tinapayan\Postgres, the shop's apps' one place,
+# or, from a setup before 2026-12-12, in %ProgramData%\TinapayanRMS\Postgres, and then so does the value in this key
 # that says it's kept: the next setup on this PC asks for it no more than this one did.
 if (Test-Path -LiteralPath $registryKey) {
     if ((Get-ItemProperty -LiteralPath $registryKey).PSObject.Properties['PostgresPasswordKept']) {
