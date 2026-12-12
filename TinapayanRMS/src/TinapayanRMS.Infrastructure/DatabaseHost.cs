@@ -90,7 +90,10 @@ public static class DatabaseHost
             configuration["Backups:ToolsFolder"],
             takenRecord: takenRecord?.Invoke(provider)));
         services.AddSingleton<IDatabaseBackups>(provider => provider.GetRequiredService<IAppDatabases>());
-        services.AddSingleton<IDatabaseUpdater, DatabaseUpdater>();
+        services.AddSingleton<IDatabaseUpdater>(provider => new DatabaseUpdater(
+            provider.GetRequiredService<IDbContextFactory<TinapayanRMSDbContext>>(),
+            provider.GetRequiredService<IDatabaseBackups>(),
+            InstallationSettings.MoveFromOf(configuration)));
         return services;
     }
 

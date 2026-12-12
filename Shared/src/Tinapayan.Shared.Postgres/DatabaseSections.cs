@@ -16,6 +16,9 @@ public static class DatabaseSections
     /// <summary>The schema every PostgreSQL database has, where each app kept its tables before it had a section.</summary>
     public const string Earlier = "public";
 
+    /// <summary>The database the shop's apps share, each in its section, as their setup makes it (docs/adr/0004).</summary>
+    public const string Shared = "tinapayan";
+
     /// <summary>EF Core's record of an app's updates, in its section: a section with one is an app's.</summary>
     internal const string UpdatesTable = HistoryRepository.DefaultTableName;
 
@@ -130,15 +133,17 @@ public static class DatabaseSections
     /// <summary>Whether <paramref name="section"/> has a record of an app's updates.</summary>
     internal static async Task<bool> HoldsUpdatesAsync(NpgsqlConnection connection, string section, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand("SELECT to_regclass(@table) IS NOT NULL", connection);
-        command.Parameters.AddWithValue("table", $"{Quote(section)}.{Quote(UpdatesTable)}");
+        // Not to_regclass: it fails on a schema the account may not use, as the public one of the database the apps share is.
+        await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = @section AND tablename = @table)", connection);
+        command.Parameters.AddWithValue("section", section);
+        command.Parameters.AddWithValue("table", UpdatesTable);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>Whether <paramref name="section"/> has any table.</summary>
     internal static async Task<bool> HoldsTablesAsync(NpgsqlConnection connection, string section, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = @section)", connection);
+        await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = @section)", connection);
         command.Parameters.AddWithValue("section", section);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }

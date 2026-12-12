@@ -94,8 +94,8 @@ public static class ApiSettings
 
 /// <summary>
 /// The app's API set up (the repository's docs/adr/0003), as New-DatabaseReader.ps1 and the app's own script do it by hand: its
-/// reader role (the install's own, made as postgres where it isn't there, given a new password, the right to read every
-/// table and none to write), its data folder kept for administrators and its service (the logs its service writes, everyone may read),
+/// reader role (the install's own, made as postgres where it isn't there, given a new password and no right to write; what
+/// it may read is <see cref="ReaderAccessStep"/>'s), its data folder kept for administrators and its service (the logs its service writes, everyone may read),
 /// its settings with its key (a new one where it had none, shown once at the end, for the shop's other apps) and the
 /// role's password in its own pgpass.conf. Undone by dropping the role it made (or giving it back its old password) and
 /// putting the folder back as it was.
@@ -130,7 +130,6 @@ public sealed class SetUpApiStep(InstallIdentity identity, PostgresTarget superu
             $"""
             DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{role}') THEN CREATE ROLE "{role}"; END IF; END $$;
             ALTER ROLE "{role}" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '{password}';
-            GRANT pg_read_all_data TO "{role}";
             """, ct).ConfigureAwait(false);
         context.Faults.At("reader role");
 

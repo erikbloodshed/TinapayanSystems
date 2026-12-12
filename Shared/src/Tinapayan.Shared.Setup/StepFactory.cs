@@ -39,7 +39,8 @@ public static class StepFactory
             => Files(inputs, step),
         StepKind.Settings or StepKind.RemoveSettings or StepKind.Shortcuts or StepKind.RemoveShortcuts or StepKind.UninstallEntry or StepKind.RemoveUninstallEntry
             => Settings(inputs, step),
-        StepKind.KeepPostgresPassword or StepKind.SetUpDatabase or StepKind.SetUpApi or StepKind.CopyDatabase or StepKind.UpdateDatabase
+        StepKind.KeepPostgresPassword or StepKind.SetUpDatabase or StepKind.MakeSection or StepKind.SetUpApi or StepKind.ReaderAccess
+            or StepKind.CopyDatabase or StepKind.UpdateDatabase
             => Database(inputs, step),
         _ => Api(inputs, step, databaseLeftToApp),
     };
@@ -80,21 +81,27 @@ public static class StepFactory
         switch (step.Kind)
         {
             case StepKind.Settings:
-                yield return new WriteFileStep(Path.Combine(identity.InstallFolder, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
+                yield return new WriteFileStep(Path.Combine(identity.InstallFolder, InstallationIniName), InstallationIni(plan.Choices.Database, plan.Choices.MoveFrom), step.Title);
                 if (plan.Choices.Api)
                 {
                     yield return new WriteFileStep(Path.Combine(Path.GetDirectoryName(identity.ServiceExe)!, InstallationIniName), InstallationIni(plan.Choices.Database), step.Title);
                 }
 
-                yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey, new Dictionary<string, RegistryValueData?>
+                var values = new Dictionary<string, RegistryValueData?>
                 {
                     [MachineReader.DatabaseNameValue] = RegistryValueData.Of(MachineReader.DatabaseNameValue, plan.Choices.Database),
-                }, removeKey: false, "Its settings in the registry");
+                };
+                if (plan.Choices is { MakesSection: true, MoveFrom: not null })
+                {
+                    values[DataMovedByValue] = RegistryValueData.Of(DataMovedByValue, payload.Manifest.Version);
+                }
+
+                yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey, values, removeKey: false, "Its settings in the registry");
                 break;
             case StepKind.RemoveSettings:
                 // The PC's kept postgres password stays (PostgresPasswordKept): PostgreSQL stays too.
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey,
-                    new Dictionary<string, RegistryValueData?> { [MachineReader.DatabaseNameValue] = null }, removeKey: false, step.Title);
+                    new Dictionary<string, RegistryValueData?> { [MachineReader.DatabaseNameValue] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
                 break;
             case StepKind.Shortcuts when identity.IsShop:
                 foreach (var shortcut in Shortcuts(identity))
@@ -136,14 +143,23 @@ public static class StepFactory
             case StepKind.SetUpDatabase:
                 yield return new SetUpDatabaseStep(identity.App.Role, superuser, userPassFile, step.Title);
                 break;
+            case StepKind.MakeSection:
+                yield return new MakeSectionStep(superuser, plan.Choices.Database, identity.IsShared(plan.Choices.Database), identity.App.Section, identity.App.Role, step.Title);
+                break;
             case StepKind.SetUpApi:
                 yield return new SetUpApiStep(identity, superuser, step.Title);
                 break;
+            case StepKind.ReaderAccess:
+                yield return new ReaderAccessStep(superuser, plan.Choices.Database, identity.App.Section, identity.App.Role, identity.ReaderRole, step.Title);
+                break;
             case StepKind.CopyDatabase:
-                yield return new AsAppRoleStep(new CopyDatabaseStep(appRole, plan.Choices.Database, step.Title), identity.App.Role, userPassFile);
+                yield return new AsAppRoleStep(identity.IsShared(plan.Choices.Database)
+                    ? new CopySectionStep(appRole, plan.Choices.Database, identity.App.Section, step.Title)
+                    : new CopyDatabaseStep(appRole, plan.Choices.Database, step.Title), identity.App.Role, userPassFile);
                 break;
             case StepKind.UpdateDatabase:
-                yield return new AsAppRoleStep(new UpdateDatabaseStep(identity.App, identity.StagedFolder, plan.Choices.Database, userPassFile, step.Title), identity.App.Role, userPassFile);
+                yield return new AsAppRoleStep(
+                    new UpdateDatabaseStep(identity.App, identity.StagedFolder, appRole, plan.Choices.Database, plan.Choices.MoveFrom, step.Title), identity.App.Role, userPassFile);
                 break;
         }
     }
@@ -184,8 +200,18 @@ public static class StepFactory
     /// <summary>The settings beside the app and the app's API, which they read over their own appsettings.json (InstallationSettings).</summary>
     public const string InstallationIniName = "installation.ini";
 
-    /// <summary>[Database] Name=, the database the app and the app's API open on this PC.</summary>
-    public static byte[] InstallationIni(string database) => new UTF8Encoding(false).GetBytes($"[Database]\r\nName={database}\r\n");
+    /// <summary>
+    /// The registry value naming the version whose install moved the data into the database the apps share: Undo-Update.ps1
+    /// goes back to the database it was moved from only from that one, as a later update's undoing would lose what was saved since.
+    /// </summary>
+    public const string DataMovedByValue = "DataMovedBy";
+
+    /// <summary>
+    /// [Database] Name=, the database the app and the app's API open on this PC, and MoveFrom=, the app's alone: the one it
+    /// had to itself, which it moves its data from as it opens where setup left that to it.
+    /// </summary>
+    public static byte[] InstallationIni(string database, string? moveFrom = null) =>
+        new UTF8Encoding(false).GetBytes($"[Database]\r\nName={database}\r\n" + (moveFrom is null ? "" : $"MoveFrom={moveFrom}\r\n"));
 
     // The database's name the MSI had, so a rollback puts it back with it.
     private static Dictionary<string, string> MsiProperties(Machine machine) =>

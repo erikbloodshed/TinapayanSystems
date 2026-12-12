@@ -16,7 +16,11 @@ namespace Tinapayan.Shared.Postgres;
 /// </summary>
 /// <param name="app">The app's DbContext, words and names.</param>
 /// <param name="backups">Takes the backup before an update. A backup that can't be taken stops the update: none goes ahead without a way back.</param>
-public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFactory, AppDatabase<TContext> app, IDatabaseBackups backups) : IDatabaseUpdater
+/// <param name="moveFrom">
+/// The database the app had to itself before the shop's apps shared one, when this is the shared one: where the app's section
+/// holds nothing yet, its data is moved in from there (<see cref="IDatabaseBackups.MoveInAsync"/>). Null anywhere else.
+/// </param>
+public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFactory, AppDatabase<TContext> app, IDatabaseBackups backups, string? moveFrom = null) : IDatabaseUpdater
     where TContext : DbContext
 {
     /// <summary>
@@ -36,7 +40,12 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
         List<string> known = [.. database.GetMigrations()];
 
         // A new PC, or a database name not used before: made, with every update, and nothing to back up.
-        if (!await database.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken))
+        var creator = database.GetService<IRelationalDatabaseCreator>();
+        if (moveFrom is not null && !await creator.ExistsAsync(cancellationToken))
+        {
+            await creator.CreateAsync(cancellationToken);
+        }
+        else if (!await creator.ExistsAsync(cancellationToken))
         {
             applying?.Invoke(known.Count);
             await database.MigrateAsync(cancellationToken);
@@ -85,17 +94,28 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
     /// <summary>
     /// The app's first update of a database it has no section in: one from before there were sections, whose tables become
     /// the section (DatabaseSections.TakeInAsync) after a backup, as one update more; or one with room for it, empty or
-    /// another app's section beside, given every update as a new database is. One whose tables are in neither place this
+    /// another app's section beside, given the data the app had in a database of its own (<c>moveFrom</c>), or else every
+    /// update as a new database is. One whose tables are in neither place this
     /// app keeps its own is refused, as it's some other program's.
     /// </summary>
     private async Task<DatabaseUpdate> FirstUpdateAsync(
         TContext dbContext, List<string> known, bool recovered, Action<int>? applying, CancellationToken cancellationToken)
     {
         var connectionString = dbContext.Database.GetConnectionString()!;
-        await using var earlier = app.Open(DatabaseSections.AtEarlier(connectionString));
-        List<string> applied = [.. await earlier.Database.GetAppliedMigrationsAsync(cancellationToken)];
+        var atEarlier = DatabaseSections.AtEarlier(connectionString);
+        await using var earlier = app.Open(atEarlier);
+
+        // Asked of EF Core only where there are any: in the database the apps share, the public schema isn't this account's to look in.
+        List<string> applied = await DatabaseSections.IsSetUpAsync(atEarlier, cancellationToken)
+            ? [.. await earlier.Database.GetAppliedMigrationsAsync(cancellationToken)]
+            : [];
         if (applied.Count == 0 && !await HoldsTablesAsync(connectionString, cancellationToken))
         {
+            if (moveFrom is not null && await backups.MoveInAsync(moveFrom, () => applying?.Invoke(1), cancellationToken) is { } moved)
+            {
+                return new DatabaseUpdate(moved.UpdatesApplied, moved.Backup, Created: false, recovered, moved);
+            }
+
             applying?.Invoke(known.Count);
             await dbContext.Database.MigrateAsync(cancellationToken);
             return new DatabaseUpdate(known.Count, null, Created: false, recovered);

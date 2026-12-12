@@ -23,6 +23,28 @@ public class InstallationSettingsTests
     }
 
     [Test]
+    public async Task The_database_to_move_the_data_from_is_for_the_installed_one_alone()
+    {
+        using var folder = new ScratchFolder();
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayanrms\r\n");
+        var choice = Path.Combine(folder.Path, "choice.ini");
+        await File.WriteAllTextAsync(choice, "[Database]\nName=practice\n");
+
+        InstallationSettings.MoveFromOf(Read(folder.Path)).Should().Be("tinapayanrms");
+        InstallationSettings.MoveFromOf(ReadWithChoice(folder.Path, choice)).Should().BeNull("a Windows user opened another database");
+        InstallationSettings.MoveFromOf(new ConfigurationBuilder()
+                .AddInMemoryCollection([new("ConnectionStrings:Default", AppConnection)])
+                .AddInstallationSettings(folder.Path)
+                .AddInMemoryCollection([new("ConnectionStrings:Default", "Host=localhost;Database=a_copy;Username=tinapayanrms")])
+                .Build())
+            .Should().BeNull("a check on a copy of the data takes nothing in");
+        InstallationSettings.MoveFromOf(new ConfigurationBuilder()
+                .AddInMemoryCollection([new("ConnectionStrings:Default", AppConnection), new(InstallationSettings.MoveFromKey, "tinapayanrms_old")])
+                .Build())
+            .Should().Be("tinapayanrms_old", "setup gives it to --update-database itself");
+    }
+
+    [Test]
     public void With_no_file_it_is_appsettings_database_as_a_copy_built_from_source_has_it()
     {
         using var folder = new ScratchFolder();

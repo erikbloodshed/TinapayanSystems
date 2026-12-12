@@ -77,6 +77,17 @@ public interface IDatabaseBackups
     Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Moves the app's data in from <paramref name="from"/>, the database it had to itself before the shop's apps shared one,
+    /// into its section of this one, which holds none of it yet: backed up, restored and brought up to date beside the
+    /// section, every table's rows counted as it was and as it arrived, and only then put in place. The database it came
+    /// from is kept as it was, read-only, so nothing more is saved where the app no longer looks. Whatever goes wrong,
+    /// both are as they were.
+    /// </summary>
+    /// <param name="moving">Told once the data's found, before anything changes.</param>
+    /// <returns>What was moved, or null when there's no such database, or the app never used it.</returns>
+    Task<MovedData?> MoveInAsync(string from, Action? moving, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Puts the database back under its own name when a restore was cut short as it swapped the restored copy in, between
     /// renaming the database aside and renaming the copy in its place: the app ended there (a power cut, the process
     /// killed), and no database has the app's name. True when it put one back; false, doing nothing, otherwise.
@@ -127,6 +138,9 @@ public sealed record BackupProof(DatabaseBackup Backup, int Updates, IReadOnlyLi
 
 /// <summary>How many of one thing a backup holds: 117 "raw materials".</summary>
 public sealed record HeldCount(string What, long Count);
+
+/// <summary>An app's data moved in from the database it had to itself: which, the backup taken of it first, and how many rows arrived.</summary>
+public sealed record MovedData(string From, DatabaseBackup Backup, int UpdatesApplied, long Rows);
 
 /// <summary>A restore that went through: the safety backup taken before it, and how many app updates the backup needed.</summary>
 public sealed record RestoredBackup(DatabaseBackup SafetyBackup, int UpdatesApplied);

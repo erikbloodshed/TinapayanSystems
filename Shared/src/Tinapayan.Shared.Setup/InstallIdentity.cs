@@ -18,7 +18,8 @@ public sealed record InstallIdentity
         DisplayName = test is null ? app.Name : $"{app.Name} ({test})";
         ServiceName = app.Service is { } service ? service.ServiceName + test : "";
         Port = (test is null ? app.Service?.Port : app.Service?.TestPort) ?? 0;
-        Database = test is null ? app.Database : $"{app.Role}_setup{test.ToLowerInvariant()}";
+        Database = test is null ? app.Database : $"{(app.EarlierDatabase is null ? app.Role : app.Database)}_setup{test.ToLowerInvariant()}";
+        EarlierDatabase = app.EarlierDatabase is null || test is null ? app.EarlierDatabase : $"{app.Role}_setup{test.ToLowerInvariant()}";
         ReaderRole = app.Api is null ? "" : test is null ? app.Api.ReaderRole : $"{app.Api.ReaderRole}_{test.ToLowerInvariant()}";
     }
 
@@ -27,7 +28,7 @@ public sealed record InstallIdentity
 
     /// <summary>
     /// A test copy, named <paramref name="name"/> (letters and digits): Program Files\&lt;app&gt;-Test, its API's service
-    /// and reader role of its own on the test port, and the database &lt;role&gt;_setuptest.
+    /// and reader role of its own on the test port, and the database tinapayan_setuptest.
     /// </summary>
     public static InstallIdentity ForTest(AppDescription app, string name) =>
         name.Length is 0 or > 20 || !name.All(char.IsAsciiLetterOrDigit)
@@ -61,8 +62,14 @@ public sealed record InstallIdentity
     /// <summary>Its service's port (TCP).</summary>
     public int Port { get; }
 
-    /// <summary>The database a first install gives the app, unless another is chosen.</summary>
+    /// <summary>The database a first install gives the app, unless another is chosen: the one the shop's apps share.</summary>
     public string Database { get; }
+
+    /// <summary>The database the app had to itself before, which its data is moved from, or null when it still has its own.</summary>
+    public string? EarlierDatabase { get; }
+
+    /// <summary>Whether <paramref name="database"/> is the one the shop's apps share, each in its section: nothing done to the whole of it is this app's to do.</summary>
+    public bool IsShared(string database) => EarlierDatabase is not null && database == Database;
 
     /// <summary>
     /// The role the API reads the database as: setup gives it a new password as it sets the API up, so a test copy has one

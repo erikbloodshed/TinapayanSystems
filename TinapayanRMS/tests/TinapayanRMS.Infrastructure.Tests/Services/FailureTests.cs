@@ -189,6 +189,22 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         failure.Should().Be(new Failure("The database was busy with another change. Try again.", IsRejection: false));
     }
 
+    // A database whose data was moved into the one the shop's apps share is kept so (PostgresBackups.MoveInAsync).
+    [Test]
+    public async Task Saving_in_a_database_kept_read_only_says_so()
+    {
+        var failure = await FailureOfAsync(async () =>
+        {
+            await using var dbContext = CreateDbContext();
+            await dbContext.Database.OpenConnectionAsync(Cancellation);
+            await dbContext.Database.ExecuteSqlRawAsync("SET default_transaction_read_only = on", Cancellation);
+            dbContext.RawMaterialCategories.Add(new RawMaterialCategory { Name = "Breads", Type = RawMaterialCategoryType.Ingredient });
+            await dbContext.SaveChangesAsync(Cancellation);
+        });
+
+        failure.Should().Be(new Failure(Failure.ReadOnlyText, IsRejection: true));
+    }
+
     [Test]
     public void A_deadlock_in_a_save_says_the_database_was_busy()
     {

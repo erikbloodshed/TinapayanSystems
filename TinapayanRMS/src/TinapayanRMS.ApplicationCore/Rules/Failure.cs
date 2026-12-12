@@ -34,6 +34,10 @@ public readonly record struct Failure(string Text, bool IsRejection)
 
     public const string OutOfDateText = "The database is out of date for this version of the app: its latest update hasn't been applied.";
 
+    /// <summary>A database whose data was moved into the one the shop's apps share, opened in Settings > Databases.</summary>
+    public const string ReadOnlyText =
+        "This database is only kept to be read, so nothing can be saved in it. If its data was moved into the database the shop's apps share, open that one, in Settings > Databases.";
+
     public const string TooLargeText = "A number is too large to save.";
 
     public const string FileInUseText = "Couldn't write the file. If it's open in another program, such as Excel, close it there and try again.";
@@ -93,7 +97,7 @@ public readonly record struct Failure(string Text, bool IsRejection)
     /// PostgreSQL's error codes: 23505 a unique index, 23001 a Restrict foreign key refusing a delete and 23503 any other
     /// foreign key (raised by ExecuteDeleteAsync directly, or by SaveChanges inside a DbUpdateException), 23514 a check
     /// constraint, 23502 a missing value, 22003 a number too large for its column, 22001 text too long, 40P01 and 40001 a
-    /// deadlock or a clash with another change, 57014 a command cancelled for taking too long, 42703 and 42P01 a column or
+    /// deadlock or a clash with another change, 57014 a command cancelled for taking too long, 25006 a database kept read-only, 42703 and 42P01 a column or
     /// table the database doesn't have yet, and classes 08, 28 and 57P0 a connection refused or lost, 3D000 a database
     /// that isn't there.
     /// </summary>
@@ -109,6 +113,7 @@ public readonly record struct Failure(string Text, bool IsRejection)
         "22001" => new("Some text is too long to save.", IsRejection: true),
         "40P01" or "40001" => new("The database was busy with another change. Try again.", IsRejection: false),
         "57014" => new(TimedOutText, IsRejection: false),
+        "25006" => new(ReadOnlyText, IsRejection: true),
         "42703" or "42P01" => new(OutOfDateText, IsRejection: false),
         "3D000" => new(UnreachableText, IsRejection: false),
         _ when code.StartsWith("08", StringComparison.Ordinal) || code.StartsWith("28", StringComparison.Ordinal)

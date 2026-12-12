@@ -29,8 +29,9 @@ public sealed class EarlierTablesGuard : DbConnectionInterceptor
 
     private static NpgsqlCommand Asked(DbConnection connection)
     {
-        var command = new NpgsqlCommand("SELECT to_regclass(@table) IS NOT NULL", (NpgsqlConnection)connection);
-        command.Parameters.AddWithValue("table", $"{DatabaseSections.Earlier}.{DatabaseSections.Quote(DatabaseSections.UpdatesTable)}");
+        var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = @section AND tablename = @table)", (NpgsqlConnection)connection);
+        command.Parameters.AddWithValue("section", DatabaseSections.Earlier);
+        command.Parameters.AddWithValue("table", DatabaseSections.UpdatesTable);
         return command;
     }
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Makes the PostgreSQL role the Recipe API reads the database as: one that can read every table and write none.
+    Makes the PostgreSQL role the Recipe API reads the database as: one that can read TinapayanRMS's data and write none.
 
 .DESCRIPTION
     Run it on the PC that holds the TinapayanRMS database, then set up the Recipe API's service with Setup-RecipeApi.ps1
@@ -11,14 +11,22 @@
     gets a new password, and pgpass.conf has it in place of the old one; run Setup-RecipeApi.ps1 again after it, or the
     service keeps signing in with the old one and answers 503.
 
-    The role is a member of PostgreSQL's pg_read_all_data, so it reads every table, one a migration adds and a restored
-    backup's included (a restore rebuilds the database, which would lose grants made inside it), and has no right to write
-    or change anything. It can read the server's other databases too, as postgres can, but write none of them.
+    The role reads TinapayanRMS's section of its database, rms, and no other app's (the repository's docs/adr/0004): what's
+    there, and whatever the app's own role makes in it from now on, a table an update adds and a restored backup's
+    included. It has no right to write or change anything. A role made before the apps shared a database could read every
+    database on the server: that's taken from it. The database has to be there: open TinapayanRMS once first, which makes it.
 
     It signs in as postgres to make the role, so postgres's password has to be in pgpass.conf as well.
 
 .PARAMETER Role
     The role's name: lower-case letters, digits and underscores. Defaults to tinapayanrms_reader.
+
+.PARAMETER Database
+    The database it reads. Defaults to the one setup installed on this PC (HKLM\Software\TinapayanRMS, DatabaseName), or
+    else tinapayanrms (src\TinapayanRMS.Maui\appsettings.json).
+
+.PARAMETER AppRole
+    The app's own role, which makes the tables. Defaults to tinapayanrms.
 
 .PARAMETER Psql
     PostgreSQL's psql. Defaults to PostgreSQL 19's.
@@ -26,6 +34,8 @@
 [CmdletBinding()]
 param(
     [string]$Role = 'tinapayanrms_reader',
+    [string]$Database = $(if ($installed = (Get-ItemProperty -LiteralPath 'HKLM:\Software\TinapayanRMS' -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName) { $installed } else { 'tinapayanrms' }),
+    [string]$AppRole = 'tinapayanrms',
     [string]$Server = 'localhost',
     [int]$Port = 5432,
     [string]$Psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
@@ -35,6 +45,9 @@ $ErrorActionPreference = 'Stop'
 
 if ($Role -cnotmatch '^[a-z_][a-z0-9_]*$') {
     throw "A role name here is lower-case letters, digits and underscores, and $Role isn't."
+}
+if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $AppRole -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
+    throw 'A database or role name here is letters, digits and underscores.'
 }
 if (-not (Test-Path -LiteralPath $Psql)) {
     throw "psql wasn't found at $Psql. Pass -Psql with where it is."
@@ -60,10 +73,23 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$Role') AS missing \gse
 CREATE ROLE $Role;
 \endif
 ALTER ROLE $Role WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '$password';
-GRANT pg_read_all_data TO $Role;
+GRANT CONNECT ON DATABASE "$Database" TO $Role;
+ALTER DEFAULT PRIVILEGES FOR ROLE "$AppRole" GRANT USAGE ON SCHEMAS TO $Role;
+ALTER DEFAULT PRIVILEGES FOR ROLE "$AppRole" GRANT SELECT ON TABLES TO $Role;
+DO `$`$
+DECLARE held name;
+BEGIN
+    FOR held IN SELECT nspname FROM pg_namespace WHERE nspname IN ('rms', 'public') LOOP
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO $Role', held);
+        EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO $Role', held);
+    END LOOP;
+    IF pg_has_role('$Role', 'pg_read_all_data', 'MEMBER') THEN
+        REVOKE pg_read_all_data FROM $Role;
+    END IF;
+END `$`$;
 "@
 $ErrorActionPreference = 'Continue'
-$output = $sql | & $Psql --host $Server --port $Port --username postgres --dbname postgres --no-password --no-psqlrc --quiet --file - 2>&1 | Out-String
+$output = $sql | & $Psql --host $Server --port $Port --username postgres --dbname $Database --no-password --no-psqlrc --quiet --single-transaction --file - 2>&1 | Out-String
 $exitCode = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 $output = $output.Replace($password, '<hidden>').Trim()
@@ -71,7 +97,7 @@ if ($output) {
     Write-Host $output
 }
 if ($exitCode -ne 0) {
-    throw "psql couldn't make the role (exit code $exitCode). postgres's password has to be in pgpass.conf."
+    throw "psql couldn't make the role (exit code $exitCode). postgres's password has to be in pgpass.conf, and the database $Database there (open TinapayanRMS once first)."
 }
 
 # This user's pgpass.conf: the role's line in place of any it had, the rest as they were.
@@ -88,14 +114,14 @@ $lines += "${Server}:${Port}:*:${Role}:$password"
 
 # Signs in as the role, with the password just kept, to check it is what it should be.
 $ErrorActionPreference = 'Continue'
-$check = (& $Psql --host $Server --port $Port --username $Role --dbname postgres --no-password --no-psqlrc --tuples-only --no-align `
-    --command "SELECT pg_has_role(current_user, 'pg_read_all_data', 'MEMBER') AND NOT pg_has_role(current_user, 'pg_write_all_data', 'MEMBER')" 2>&1 |
+$check = (& $Psql --host $Server --port $Port --username $Role --dbname $Database --no-password --no-psqlrc --tuples-only --no-align `
+    --command "SELECT count(*) > 0 AND bool_and(has_table_privilege(oid, 'SELECT') AND NOT has_table_privilege(oid, 'INSERT, UPDATE, DELETE, TRUNCATE')) FROM pg_class WHERE relkind = 'r' AND relnamespace = ANY (ARRAY[to_regnamespace('rms'), to_regnamespace('public')]::oid[])" 2>&1 |
     Out-String).Trim()
 $ErrorActionPreference = 'Stop'
 if ($check -ne 't') {
     throw "$Role was made but couldn't sign in as it, or isn't a reader alone: $check"
 }
 
-Write-Host "Made $Role, which reads every table and writes none. Its password is in $pgpass."
+Write-Host "Made $Role, which reads TinapayanRMS's data in $Database and writes none. Its password is in $pgpass."
 Write-Host 'Now set up the Recipe API to read as it, which also copies the new password to it, in an administrator PowerShell:'
 Write-Host "  powershell -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'Setup-RecipeApi.ps1')`" -ReadOnlyUser $Role"

@@ -47,9 +47,11 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
         await _error.DisposeAsync();
     }
 
-    private Task<int> RunAsync(string connectionString) =>
+    private Task<int> RunAsync(string connectionString, string? moveFrom = null) =>
         DatabaseHost.UpdateDatabaseAsync(
-            new ConfigurationBuilder().AddInMemoryCollection([new("ConnectionStrings:Default", connectionString)]).Build(),
+            new ConfigurationBuilder()
+                .AddInMemoryCollection([new("ConnectionStrings:Default", connectionString), new(InstallationSettings.MoveFromKey, moveFrom)])
+                .Build(),
             _folder, _output, _error, Cancellation);
 
     private string[] Said => _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -106,6 +108,26 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
             $"Backed {database.Name} up first, to {backup}",
             $"{database.Name} is up to date: 1 update applied");
         (await AppliedAsync(database)).Should().Equal(migrations);
+    }
+
+    [Test]
+    public async Task The_data_the_app_had_in_a_database_of_its_own_is_moved_in_each_step_said()
+    {
+        var earlier = await CreateDatabaseAsync();
+        var name = $"tinapayanrms_test_backup_{Guid.NewGuid():N}"[..33];
+        var database = ThrowawayDatabase.Of(fixture.ConnectionString, name);
+        _databases.Add(database);
+
+        var code = await RunAsync(database.ConnectionString, moveFrom: earlier.Name);
+
+        code.Should().Be(DatabaseUpdateCommand.Done);
+        var backup = Directory.GetFiles(_folder, "*.backup").Should().ContainSingle().Subject;
+        Said.Should().HaveCount(4);
+        Said[0].Should().Be($"1 update to apply to {name}");
+        Said[1].Should().Be($"Backed {earlier.Name} up first, to {backup}");
+        Said[2].Should().MatchRegex($"^Moved its data into {name}: [0-9,.]+ rows, each table's counted before and after$");
+        Said[3].Should().Be($"{earlier.Name} is kept as it was, read-only");
+        (await AppliedAsync(database)).Should().Equal(await MigrationsAsync(database));
     }
 
     [Test]

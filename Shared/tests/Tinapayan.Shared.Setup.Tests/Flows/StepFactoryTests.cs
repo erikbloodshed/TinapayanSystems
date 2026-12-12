@@ -41,15 +41,26 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Database = "tinapayancafe", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop(TestApps.WithApi));
+        var plan = Plan(machine, new SetupAnswers { Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop(TestApps.WithApi));
 
         var steps = Build(plan, machine, InstallIdentity.Shop(TestApps.WithApi), payload);
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepPostgresPasswordStep), nameof(SetUpDatabaseStep),
-            nameof(SetUpApiStep), nameof(AsAppRoleStep), nameof(AsAppRoleStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(WriteFileStep),
+            nameof(MakeSectionStep), nameof(SetUpApiStep), nameof(ReaderAccessStep), nameof(AsAppRoleStep), nameof(AsAppRoleStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(WriteFileStep),
             nameof(RegistryKeyStep), nameof(ShortcutStep), nameof(ShortcutStep), nameof(RegistryKeyStep), nameof(FirewallRulesStep),
             nameof(StartServiceStep), nameof(CheckApiStep));
+        steps.OfType<AsAppRoleStep>().Select(step => step.Step.GetType().Name).Should().Equal(nameof(CopySectionStep), nameof(UpdateDatabaseStep));
+    }
+
+    [Test]
+    public void A_database_the_shop_gave_the_app_alone_is_copied_whole()
+    {
+        using var payload = Payload();
+        var machine = Machines.Installed with { SetupVersion = "1.0.200" };
+
+        var steps = Build(Plan(machine, new SetupAnswers(), InstallIdentity.Shop(TestApps.WithApi)), machine, InstallIdentity.Shop(TestApps.WithApi), payload);
+
         steps.OfType<AsAppRoleStep>().Select(step => step.Step.GetType().Name).Should().Equal(nameof(CopyDatabaseStep), nameof(UpdateDatabaseStep));
     }
 
@@ -86,7 +97,8 @@ public class StepFactoryTests : IDisposable
             "Lets the shop's other apps, on its other PCs, read the menu and prices from the TinapayanCafe Price API."));
         StepFactory.FirewallRules(InstallIdentity.Shop(TestApps.WithApi)).Single().Name.Should().Be("TinapayanCafe Price API", "as the MSI named it");
         test.InstallFolder.Should().EndWith(@"\TinapayanCafe-Test");
-        test.Database.Should().Be("tinapayancafe_setuptest");
+        test.Database.Should().Be("tinapayan_setuptest");
+        test.EarlierDatabase.Should().Be("tinapayancafe_setuptest", "a test of the move never reads the shop's");
     }
 
     [Test]
@@ -107,6 +119,8 @@ public class StepFactoryTests : IDisposable
     public void The_settings_beside_the_app_name_its_database()
     {
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayancafe_shop")).Should().Be("[Database]\r\nName=tinapayancafe_shop\r\n");
+        Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", "tinapayancafe"))
+            .Should().Be("[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayancafe\r\n", "the app moves its data where setup left that to it");
     }
 
     public void Dispose()

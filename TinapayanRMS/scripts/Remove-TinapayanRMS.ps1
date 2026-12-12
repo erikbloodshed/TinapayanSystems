@@ -14,9 +14,12 @@
       Program Files\TinapayanRMS\Scripts: PowerShell has read it already, so it carries on;
     - drops the database, and the copies a restore, a backup's weekly proof, Undo-Update.ps1 or setup can leave beside
       it (<name>_rms_restoring, <name>_replaced, <name>_rms_proving, <name>_before_undo_<date>_<time>,
-      <name>_setup_<date>_<time>), after closing it as a restore does;
-    - deletes that database's backups from %ProgramData%\TinapayanRMS\Backups (<name>_<date>_<time>_<kind>.backup, and a
-      .partial one): another database's, such as a developer's on the same PC, stay;
+      <name>_setup_<date>_<time>), after closing it as a restore does. Of tinapayan, the database the shop's apps share
+      (the repository's docs/adr/0004), it drops TinapayanRMS's section alone, rms, and what's beside it
+      (rms_before_undo_<date>_<time>), and the database TinapayanRMS had to itself before, tinapayanrms, if its data was
+      moved from there and it was kept read-only: the other apps' data, and the shared database itself, stay;
+    - deletes that database's backups from %ProgramData%\TinapayanRMS\Backups (<name>_<date>_<time>_<kind>.backup, or
+      tinapayan_rms_<date>_<time>_<kind>.backup, and a .partial one): another database's, such as a developer's on the same PC, stay;
     - deletes the Recipe API's settings, key and log (%ProgramData%\TinapayanRMS\RecipeApi), setup's logs
       (%ProgramData%\TinapayanRMS\Setup), and HKLM\Software\TinapayanRMS if the uninstall left it;
     - deletes each Windows user's %LocalAppData%\TinapayanRMS\Maui (the lists' view state, the log, the web view's folder).
@@ -94,8 +97,8 @@ function Invoke-Tool([string]$File, [string[]]$Arguments) {
 
 # A statement on the server's maintenance database (postgres), as the app's role. --no-password, so a missing pgpass.conf
 # line fails at once rather than waiting at a prompt.
-function Invoke-Sql([string]$Sql) {
-    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $User, '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql)
+function Invoke-Sql([string]$Sql, [string]$In = 'postgres') {
+    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $User, '-d', $In, '--no-password', '-q', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql)
     if ($run.ExitCode -ne 0) { throw "psql failed: $($run.Output -join ' ')" }
     $run.Output
 }
@@ -126,20 +129,36 @@ $products = @($installer.RelatedProducts($upgradeCode))
 $setupEntry = Get-ItemProperty -LiteralPath $setupEntryKey -ErrorAction SilentlyContinue
 if (-not ($setupEntry -and $setupEntry.PSObject.Properties['TinapayanRMSSetup'])) { $setupEntry = $null }
 
-$databases = @(Invoke-Sql ("SELECT datname FROM pg_database WHERE datname = '$Database' OR datname ~ '^$Database" +
-    "((_rms)?_restoring|_replaced|(_rms)?_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})$' ORDER BY datname") | Where-Object { $_ })
+# In the database the shop's apps share, what goes is this app's section of it, and the database its data was moved from.
+$shared = $Database -eq 'tinapayan'
+$sections = @()
+$left = @()
+$beside = "((_rms)?_restoring|_replaced|(_rms)?_proving|_(before_undo|setup)_[0-9]{8}_[0-9]{6})"
+if ($shared) {
+    $databases = @(Invoke-Sql "SELECT datname FROM pg_database WHERE datname ~ '^tinapayan_rms_(restoring|proving)$' ORDER BY datname" | Where-Object { $_ })
+    # The database the data was moved from and the copies beside it, unless it's one somebody still saves in.
+    $earlier = @(Invoke-Sql "SELECT datname FROM pg_database WHERE datname = 'tinapayanrms' OR datname ~ '^tinapayanrms$beside$' ORDER BY datname" | Where-Object { $_ })
+    $inUse = (Invoke-Sql ("SELECT count(*) FROM pg_database d WHERE datname = 'tinapayanrms' AND NOT EXISTS " +
+        "(SELECT FROM pg_db_role_setting WHERE setdatabase = d.oid AND setrole = 0 AND 'default_transaction_read_only=on' = ANY (setconfig))")) -eq '1'
+    if ($inUse) { $left = $earlier } else { $databases += $earlier }
+    if ((Invoke-Sql "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -eq '1') {
+        $sections = @(Invoke-Sql "SELECT nspname FROM pg_namespace WHERE nspname ~ '^rms(_restoring|_replaced|_undone|_before_undo_[0-9]{8}_[0-9]{6})?$' ORDER BY nspname" -In $Database | Where-Object { $_ })
+    }
+}
+else {
+    $databases = @(Invoke-Sql "SELECT datname FROM pg_database WHERE datname = '$Database' OR datname ~ '^$Database$beside$' ORDER BY datname" | Where-Object { $_ })
 
-# Another app's section of the database (the repository's docs/adr/0002) would go with it.
-if ($databases -contains $Database) {
-    $others = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $User, '-d', $Database, '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
-        "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', 'rms', 'rms_restoring') ORDER BY nspname")
-    if ($others.ExitCode -ne 0) { throw "psql failed: $($others.Output -join ' ')" }
-    if ($others.Output) { throw "$Database holds other apps' data too ($($others.Output -join ', ')), so nothing was deleted." }
+    # Another app's section of the database (the repository's docs/adr/0002) would go with it.
+    if ($databases -contains $Database) {
+        $others = @(Invoke-Sql "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', 'rms', 'rms_restoring') ORDER BY nspname" -In $Database | Where-Object { $_ })
+        if ($others) { throw "$Database holds other apps' data too ($($others -join ', ')), so nothing was deleted." }
+    }
 }
 
 # BackupRules' names: <database>_<yyyyMMdd>_<HHmmss>_<kind>.backup, and .partial while one is written. Matched in full, so
-# tinapayanrms's never takes tinapayanrms_shop's.
-$backupPattern = '^' + [regex]::Escape($Database) + '_\d{8}_\d{6}_[a-z-]+\.backup(\.partial)?$'
+# tinapayanrms's never takes tinapayanrms_shop's. The shared database's are named after the app's section too.
+$named = if ($shared) { @('tinapayan_rms') + @($databases | Where-Object { $_ -eq 'tinapayanrms' }) } else { @($Database) }
+$backupPattern = '^(' + (($named | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')_\d{8}_\d{6}_[a-z-]+\.backup(\.partial)?$'
 $backups = @(if (Test-Path -LiteralPath $BackupsFolder) {
     Get-ChildItem -LiteralPath $BackupsFolder -File | Where-Object { $_.Name -cmatch $backupPattern }
 })
@@ -151,11 +170,13 @@ $viewStates = @($profiles | ForEach-Object { Join-Path $_ 'AppData\Local\Tinapay
 Write-Host 'This deletes, for good:'
 if ($setupEntry) { Write-Host "  TinapayanRMS $($setupEntry.DisplayVersion), installed by setup, and its Recipe API service if it has one" }
 if ($products) { Write-Host "  TinapayanRMS, installed by its MSI ($($products.Count) product), and its Recipe API service if it has one" }
-if ($databases) { $databases | ForEach-Object { Write-Host "  the database $_" } } else { Write-Host "  (no database named $Database, or beside it, on $Server)" }
-Write-Host "  $($backups.Count) backup(s) of $Database in $BackupsFolder"
+$sections | ForEach-Object { Write-Host "  TinapayanRMS's section $_ of the database $Database, and not the other apps'" }
+if ($databases) { $databases | ForEach-Object { Write-Host "  the database $_" } } elseif (-not $sections) { Write-Host "  (no database named $Database, or beside it, on $Server)" }
+Write-Host "  $($backups.Count) backup(s) of $($named -join ' and ') in $BackupsFolder"
 if (Test-Path -LiteralPath $recipeApiData) { Write-Host "  the Recipe API's key, settings and log, $recipeApiData" }
 if (Test-Path -LiteralPath $setupData) { Write-Host "  setup's logs, $setupData" }
 $viewStates | ForEach-Object { Write-Host "  $_" }
+if ($left) { Write-Host "Not the database$(if ($left.Count -gt 1) { 's' }) $($left -join ', '), which is still saved in: run this with -Database tinapayanrms to delete that data too." }
 Write-Host 'Not PostgreSQL''s roles, nor each user''s pgpass.conf, nor copies in an Also Copy To folder.'
 
 if (-not $Force) {
@@ -184,6 +205,13 @@ foreach ($product in $products) {
     if ($remove.ExitCode -notin 0, 3010) {
         throw "Uninstalling TinapayanRMS failed (msiexec exit code $($remove.ExitCode)), so nothing else was deleted. Close the app, then run this again."
     }
+}
+
+if ($sections) {
+    # The app's own sessions ended; another role's (the Recipe API's reader) are out of it within seconds, and the drop waits.
+    Write-Host "Dropping TinapayanRMS's section of $Database..."
+    $leave = 'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid();'
+    Invoke-Sql "$leave DROP SCHEMA $($sections -join ', ') CASCADE" -In $Database | Out-Null
 }
 
 foreach ($name in $databases) {
@@ -231,4 +259,4 @@ foreach ($folder in $viewStates) {
 }
 
 Write-Host ''
-Write-Host 'TinapayanRMS and its data are gone from this PC.'
+Write-Host "TinapayanRMS and its data are gone from this PC$(if ($left) { ", but for $($left -join ', ')" })."

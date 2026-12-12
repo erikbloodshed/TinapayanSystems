@@ -39,13 +39,30 @@ public static class Psql
         }
     }
 
-    public static async Task<string> RunAsync(TransactionContext context, PostgresTarget target, string sql, CancellationToken ct)
+    public static Task<string> RunAsync(TransactionContext context, PostgresTarget target, string sql, CancellationToken ct) =>
+        RunInAsync(context, target, "postgres", sql, ct);
+
+    /// <summary>SQL run in <paramref name="database"/>, all of it or none.</summary>
+    public static async Task<string> RunInAsync(TransactionContext context, PostgresTarget target, string database, string sql, CancellationToken ct)
     {
         var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, "psql.exe"),
-            ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", "postgres", "--no-password",
-                "-v", "ON_ERROR_STOP=1", "-At", "-c", sql],
+            ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password",
+                "--no-psqlrc", "-v", "ON_ERROR_STOP=1", "-q", "-At", "-c", sql],
             new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? result.Output.Trim() : throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");
+    }
+
+    /// <summary>pg_dump or pg_restore on <paramref name="database"/>, as the role.</summary>
+    public static async Task RunToolAsync(
+        TransactionContext context, PostgresTarget target, string tool, string database, IReadOnlyList<string> arguments, CancellationToken ct)
+    {
+        var result = await context.Windows.Programs.RunAsync(Path.Combine(target.Bin, tool + ".exe"),
+            ["-h", "localhost", "-p", target.Port.ToString(CultureInfo.InvariantCulture), "-U", target.Role, "-d", Name(database), "--no-password", .. arguments],
+            new Dictionary<string, string> { ["PGPASSFILE"] = target.PassFile, ["PGCLIENTENCODING"] = "UTF8" }, null, ct).ConfigureAwait(false);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"PostgreSQL refused: {result.Said}");
+        }
     }
 
     public static async Task<bool> DatabaseExistsAsync(TransactionContext context, PostgresTarget target, string database, CancellationToken ct) =>

@@ -9,5 +9,6 @@ namespace TinapayanRMS.Infrastructure.Services;
 /// their seeding (TinapayanRMSDbContext.UseAsyncSeeding), and one added after its migration ran here counts as an update
 /// too (DataUpgrades.OverdueAsync).
 /// </summary>
-public sealed class DatabaseUpdater(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory, IDatabaseBackups backups)
-    : PostgresUpdater<TinapayanRMSDbContext>(dbContextFactory, DatabaseBackups.App, backups);
+/// <param name="moveFrom">The database the data is moved from where there's none yet (InstallationSettings.MoveFromOf).</param>
+public sealed class DatabaseUpdater(IDbContextFactory<TinapayanRMSDbContext> dbContextFactory, IDatabaseBackups backups, string? moveFrom = null)
+    : PostgresUpdater<TinapayanRMSDbContext>(dbContextFactory, DatabaseBackups.App, backups, moveFrom);

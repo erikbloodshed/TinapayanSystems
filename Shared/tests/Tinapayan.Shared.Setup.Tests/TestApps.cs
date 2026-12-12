@@ -10,7 +10,9 @@ internal static class TestApps
         About = "Coffee for Tinapayan Festival Bakeshoppe.",
         Exe = "TinapayanCafe.Maui.exe",
         Role = "tinapayancafe",
-        Database = "tinapayancafe",
+        Database = "tinapayan",
+        Section = "cafe",
+        EarlierDatabase = "tinapayancafe",
         Keeps = "menu and prices",
         MsiUpgradeCode = "{A3C1D7A0-52D5-4B7B-9D1B-0C9C0C2E7A11}",
         Service = new ApiDescription

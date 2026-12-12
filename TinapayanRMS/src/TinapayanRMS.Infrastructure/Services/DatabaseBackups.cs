@@ -190,7 +190,7 @@ public sealed class DatabaseBackups(
                 var updates = $"{Quote(section)}.\"__EFMigrationsHistory\"";
                 await using (var readable = new NpgsqlCommand(ReadableHistorySql, connection))
                 {
-                    readable.Parameters.AddWithValue("updates", updates);
+                    readable.Parameters.AddWithValue("section", section);
                     if (!(bool)(await readable.ExecuteScalarAsync(cancellationToken))!)
                     {
                         continue;
@@ -232,11 +232,15 @@ public sealed class DatabaseBackups(
 
     /// <summary>
     /// Whether a section has an EF Core migration history this account may read, asked of the catalogue so that neither
-    /// answer is an error: to_regclass is null for a table that isn't there, and has_table_privilege of that null is null,
-    /// which AND makes false.
+    /// answer is an error, nor is a schema closed to it, as the public one of the database the shop's apps share is.
     /// </summary>
     private const string ReadableHistorySql = """
-        SELECT to_regclass(@updates) IS NOT NULL AND has_table_privilege(to_regclass(@updates), 'SELECT')
+        SELECT EXISTS (
+            SELECT 1
+            FROM pg_class
+            JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace
+            WHERE nspname = @section AND relname = '__EFMigrationsHistory'
+                AND has_schema_privilege(pg_namespace.oid, 'USAGE') AND has_table_privilege(pg_class.oid, 'SELECT'))
         """;
 
     /// <summary>

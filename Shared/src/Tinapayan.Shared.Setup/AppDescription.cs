@@ -22,8 +22,17 @@ public sealed record AppDescription
     /// <summary>The role it reaches PostgreSQL as, on every PC: its appsettings.json's, and Setup-Database.ps1's.</summary>
     public required string Role { get; init; }
 
-    /// <summary>The database a first install offers (its appsettings.json's).</summary>
+    /// <summary>The database a first install offers: the one the shop's apps share, each in its section.</summary>
     public required string Database { get; init; }
+
+    /// <summary>Its section of the database: the PostgreSQL schema its tables are in (the repository's docs/adr/0002).</summary>
+    public required string Section { get; init; }
+
+    /// <summary>
+    /// The database it had to itself before the shop's apps shared one, whose data an install moves into the shared one
+    /// (the repository's docs/adr/0004); null for an app that still has its own.
+    /// </summary>
+    public string? EarlierDatabase { get; init; }
 
     /// <summary>What its staff keep there, as setup says it when it asks for the database's name: "recipes and prices".</summary>
     public required string Keeps { get; init; }

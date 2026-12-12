@@ -26,6 +26,10 @@ namespace Tinapayan.Shared.Setup.Transactions;
 [JsonDerivedType(typeof(ReinstallMsiUndo), "reinstall-msi")]
 [JsonDerivedType(typeof(RestoreRoleUndo), "restore-role")]
 [JsonDerivedType(typeof(DropDatabaseUndo), "drop-database")]
+[JsonDerivedType(typeof(DropSectionUndo), "drop-section")]
+[JsonDerivedType(typeof(RestoreSectionUndo), "restore-section")]
+[JsonDerivedType(typeof(ReaderAccessUndo), "reader-access")]
+[JsonDerivedType(typeof(ReopenDatabaseUndo), "reopen-database")]
 [JsonDerivedType(typeof(PutBackCachedSetupUndo), "put-back-cached-setup")]
 public abstract record UndoAction
 {

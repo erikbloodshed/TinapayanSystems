@@ -23,9 +23,9 @@ public class SetupPlanRulesTests
     [Test]
     public void A_bare_PC_needs_everything_but_ASPNET_Core_unless_it_runs_the_Price_API()
     {
-        SetupPlanRules.Needs(Bare, SetupAction.Install, api: false).Prerequisites
+        SetupPlanRules.Needs(Bare, SetupAction.Install, api: false, makesSection: false).Prerequisites
             .Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSql);
-        SetupPlanRules.Needs(Bare, SetupAction.Install, api: true).Prerequisites
+        SetupPlanRules.Needs(Bare, SetupAction.Install, api: true, makesSection: false).Prerequisites
             .Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.AspNetCoreRuntime, SetupPackages.PostgreSql);
     }
 
@@ -39,9 +39,9 @@ public class SetupPlanRulesTests
         var silent = await KeptPassword.TriedAsync(machine, "kept", new Postgres(new("PostgreSQL 19 didn't answer.")), ct);
         var taken = await KeptPassword.TriedAsync(machine, "kept", new Postgres(new(null)), ct);
 
-        SetupPlanRules.Needs(refused, SetupAction.Install, api: false).Password.Should().Be(PasswordSource.Ask);
-        SetupPlanRules.Needs(silent, SetupAction.Install, api: false).Password.Should().Be(PasswordSource.Kept, "it may be right: PostgreSQL wasn't running to say");
-        SetupPlanRules.Needs(taken, SetupAction.Install, api: false).Password.Should().Be(PasswordSource.Kept);
+        SetupPlanRules.Needs(refused, SetupAction.Install, api: false, makesSection: false).Password.Should().Be(PasswordSource.Ask);
+        SetupPlanRules.Needs(silent, SetupAction.Install, api: false, makesSection: false).Password.Should().Be(PasswordSource.Kept, "it may be right: PostgreSQL wasn't running to say");
+        SetupPlanRules.Needs(taken, SetupAction.Install, api: false, makesSection: false).Password.Should().Be(PasswordSource.Kept);
     }
 
     private sealed class Postgres(PostgresCheckResult result) : IPostgresPasswordCheck
@@ -52,7 +52,7 @@ public class SetupPlanRulesTests
     [Test]
     public void Setup_installing_PostgreSQL_makes_the_password_and_the_role()
     {
-        var needs = SetupPlanRules.Needs(Bare, SetupAction.Install, api: false);
+        var needs = SetupPlanRules.Needs(Bare, SetupAction.Install, api: false, makesSection: false);
 
         needs.Password.Should().Be(PasswordSource.Generate);
         needs.AsksPassword.Should().BeFalse();
@@ -62,28 +62,50 @@ public class SetupPlanRulesTests
     [Test]
     public void Someone_elses_PostgreSQL_has_its_password_asked_where_a_role_is_to_be_made()
     {
-        SetupPlanRules.Needs(WithPostgres, SetupAction.Install, api: false).Password.Should().Be(PasswordSource.Ask);
-        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true }, SetupAction.Install, api: false).Password
+        SetupPlanRules.Needs(WithPostgres, SetupAction.Install, api: false, makesSection: false).Password.Should().Be(PasswordSource.Ask);
+        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true }, SetupAction.Install, api: false, makesSection: false).Password
             .Should().Be(PasswordSource.None, "this user is set up, and there's no Price API to set up");
-        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true }, SetupAction.Install, api: true).Password
+        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true }, SetupAction.Install, api: true, makesSection: false).Password
             .Should().Be(PasswordSource.Ask, "the Price API's role is made as postgres");
-        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true, ApiConfigured = true }, SetupAction.Install, api: true).Password
+        SetupPlanRules.Needs(WithPostgres with { RolePasswordKnown = true, ApiConfigured = true }, SetupAction.Install, api: true, makesSection: false).Password
             .Should().Be(PasswordSource.None);
+    }
+
+    [Test]
+    public void The_apps_section_is_made_as_postgres_by_a_first_install_or_an_update_that_moves_the_app_into_the_shared_database()
+    {
+        var shop = InstallIdentity.Shop(TestApps.WithApi);
+        var installed = WithPostgres with { RolePasswordKnown = true, InstalledVersion = "1.0.33", DatabaseName = "tinapayancafe" };
+
+        SetupPlanRules.MakesSection(WithPostgres, SetupAction.Install, shop, "tinapayan").Should().BeTrue();
+        SetupPlanRules.MakesSection(installed, SetupAction.Update, shop, "tinapayan").Should().BeTrue("it's moved out of a database of its own");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, SetupAction.Update, shop, "tinapayan").Should().BeFalse("it's there");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "bakeshop" }, SetupAction.Update, shop, "bakeshop").Should().BeFalse("the shop chose that one");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan", PostgresFolder = null }, SetupAction.Update, shop, "tinapayan")
+            .Should().BeTrue("PostgreSQL is installed again, with nothing in it");
+        foreach (var action in new[] { SetupAction.Repair, SetupAction.AddApi, SetupAction.RemoveApi, SetupAction.Uninstall })
+        {
+            SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, action, shop, "tinapayan").Should().BeFalse(action.ToString());
+        }
+
+        SetupPlanRules.Needs(installed, SetupAction.Update, api: false, makesSection: true).Password.Should().Be(PasswordSource.Ask);
+        SetupPlanRules.Needs(installed with { PostgresPasswordKept = true }, SetupAction.Update, api: false, makesSection: true).Password
+            .Should().Be(PasswordSource.Kept);
     }
 
     [Test]
     public void A_kept_password_is_used_rather_than_asked()
     {
-        SetupPlanRules.Needs(WithPostgres with { PostgresPasswordKept = true }, SetupAction.Install, api: false).Password
+        SetupPlanRules.Needs(WithPostgres with { PostgresPasswordKept = true }, SetupAction.Install, api: false, makesSection: false).Password
             .Should().Be(PasswordSource.Kept);
-        SetupPlanRules.Needs(Bare with { PostgresPasswordKept = true }, SetupAction.Install, api: false).Password
+        SetupPlanRules.Needs(Bare with { PostgresPasswordKept = true }, SetupAction.Install, api: false, makesSection: false).Password
             .Should().Be(PasswordSource.Kept, "PostgreSQL installed again takes the one kept");
     }
 
     [Test]
     public void PostgreSQL_uninstalled_with_its_data_left_has_the_old_password_asked_unchecked()
     {
-        SetupPlanRules.Needs(Bare with { PostgresDataLeft = true }, SetupAction.Install, api: false).Password
+        SetupPlanRules.Needs(Bare with { PostgresDataLeft = true }, SetupAction.Install, api: false, makesSection: false).Password
             .Should().Be(PasswordSource.AskUnchecked);
     }
 
@@ -93,7 +115,7 @@ public class SetupPlanRulesTests
         var installed = WithPostgres with { InstalledVersion = "1.0.33" };
 
         SetupPlanRules.SetsUpDatabase(installed, SetupAction.Update).Should().BeFalse();
-        SetupPlanRules.Needs(installed, SetupAction.Update, api: false).Password.Should().Be(PasswordSource.None);
+        SetupPlanRules.Needs(installed, SetupAction.Update, api: false, makesSection: false).Password.Should().Be(PasswordSource.None);
         SetupPlanRules.SetsUpDatabase(Bare with { InstalledVersion = "1.0.33" }, SetupAction.Update)
             .Should().BeTrue("PostgreSQL is installed again, with no role in it");
     }
@@ -103,21 +125,21 @@ public class SetupPlanRulesTests
     {
         foreach (var action in new[] { SetupAction.Repair, SetupAction.RemoveApi, SetupAction.Uninstall })
         {
-            SetupPlanRules.Needs(WithPostgres, action, api: true).Password.Should().Be(PasswordSource.None, action.ToString());
+            SetupPlanRules.Needs(WithPostgres, action, api: true, makesSection: false).Password.Should().Be(PasswordSource.None, action.ToString());
         }
     }
 
     [Test]
     public void Prerequisites_are_installed_by_an_install_an_update_or_the_Price_API_added_never_by_a_repair_or_an_uninstall()
     {
-        var needs = SetupPlanRules.Needs(Bare, SetupAction.Install, api: true);
+        var needs = SetupPlanRules.Needs(Bare, SetupAction.Install, api: true, makesSection: false);
 
         SetupPlanRules.InstallsPrerequisite(needs, SetupAction.Install, SetupPackages.PostgreSql).Should().BeTrue();
         SetupPlanRules.InstallsPrerequisite(needs, SetupAction.Update, SetupPackages.DotNetRuntime).Should().BeTrue();
         SetupPlanRules.InstallsPrerequisite(needs, SetupAction.AddApi, SetupPackages.AspNetCoreRuntime).Should().BeTrue();
         SetupPlanRules.InstallsPrerequisite(needs, SetupAction.Repair, SetupPackages.WebView2).Should().BeFalse();
         SetupPlanRules.InstallsPrerequisite(needs, SetupAction.Uninstall, SetupPackages.WebView2).Should().BeFalse();
-        SetupPlanRules.InstallsPrerequisite(SetupPlanRules.Needs(WithPostgres, SetupAction.Install, true), SetupAction.Install, SetupPackages.PostgreSql)
+        SetupPlanRules.InstallsPrerequisite(SetupPlanRules.Needs(WithPostgres, SetupAction.Install, api: true, makesSection: false), SetupAction.Install, SetupPackages.PostgreSql)
             .Should().BeFalse("it's there");
     }
 

@@ -74,18 +74,34 @@ public static class SetupPlanRules
     /// What the PC lacks to run the app, with the app's API or without, and where postgres's password comes from for
     /// <paramref name="action"/>.
     /// </summary>
-    public static SetupNeeds Needs(Machine machine, SetupAction action, bool api) => new(
+    /// <param name="makesSection"><see cref="MakesSection"/>: the database, or the app's section of it, is to be made.</param>
+    public static SetupNeeds Needs(Machine machine, SetupAction action, bool api, bool makesSection) => new(
         WebView2: !machine.WebView2,
         DotNetRuntime: !machine.DotNetRuntime,
         AspNetCoreRuntime: api && !machine.AspNetCoreRuntime,
         PostgreSql: !machine.PostgresInstalled,
-        Password: PasswordFor(machine, action, api));
+        Password: PasswordFor(machine, action, api, makesSection));
+
+    /// <summary>
+    /// The database and the app's section in it are to be made, as postgres (the repository's docs/adr/0004): on a first
+    /// install, on an update that moves the app into the database the shop's apps share, or with PostgreSQL installed again.
+    /// An app that still has a database of its own makes that itself, as it opens.
+    /// </summary>
+    public static bool MakesSection(Machine machine, SetupAction action, InstallIdentity identity, string database) =>
+        identity.EarlierDatabase is not null
+        && action switch
+        {
+            SetupAction.Install => true,
+            SetupAction.Update => !machine.PostgresInstalled || (identity.IsShared(database) && machine.DatabaseName != database),
+            SetupAction.AddApi => !machine.PostgresInstalled,
+            _ => false,
+        };
 
     /// <summary>
     /// The app's role is to be made, and its password put in the installing user's pgpass.conf: PostgreSQL is being
     /// installed (again), with no role in it yet, or a first install's user has none. An update by a user with none leaves
     /// the database to the app as it opens, as the role is there (made by another Windows user, whose password it keeps),
-    /// and setup asks no postgres password for nothing it could do (the repository's docs/adr/0003).
+    /// and setup asks no postgres password for it (the repository's docs/adr/0003).
     /// </summary>
     public static bool SetsUpDatabase(Machine machine, SetupAction action) =>
         !machine.PostgresInstalled || (action == SetupAction.Install && !machine.RolePasswordKnown);
@@ -93,10 +109,17 @@ public static class SetupPlanRules
     /// <summary>The app's API's role and settings are to be made: it isn't set up, or PostgreSQL is being installed (again).</summary>
     public static bool SetsUpApi(Machine machine) => !machine.PostgresInstalled || !machine.ApiConfigured;
 
+    /// <summary>
+    /// The API's role is to be let read the app's section: it or the section is being made, or the API is added to a PC that
+    /// had it before, its role and settings still there, whose data may have moved while it was off.
+    /// </summary>
+    public static bool LetsApiRead(Machine machine, SetupAction action, bool makesSection) =>
+        makesSection || SetsUpApi(machine) || action == SetupAction.AddApi;
+
     // The postgres account is needed to make a role: where nothing's left to make, none is asked.
-    private static PasswordSource PasswordFor(Machine machine, SetupAction action, bool api) =>
+    private static PasswordSource PasswordFor(Machine machine, SetupAction action, bool api, bool makesSection) =>
         action is SetupAction.Repair or SetupAction.RemoveApi or SetupAction.Uninstall
-        || (!SetsUpDatabase(machine, action) && !(api && SetsUpApi(machine))) ? PasswordSource.None
+        || (!SetsUpDatabase(machine, action) && !makesSection && !(api && LetsApiRead(machine, action, makesSection))) ? PasswordSource.None
         : machine.PostgresPasswordKept ? PasswordSource.Kept
         : machine.PostgresInstalled ? PasswordSource.Ask
         : machine.PostgresDataLeft ? PasswordSource.AskUnchecked

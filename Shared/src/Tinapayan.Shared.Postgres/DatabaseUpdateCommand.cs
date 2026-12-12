@@ -111,6 +111,14 @@ public static class DatabaseUpdateCommand
             yield return $"Put back the restore of {database} that was cut short";
         }
 
+        if (update.Moved is { } moved)
+        {
+            yield return $"Backed {moved.From} up first, to {moved.Backup.Path}";
+            yield return $"Moved its data into {database}: {moved.Rows:N0} rows, each table's counted before and after";
+            yield return $"{moved.From} is kept as it was, read-only";
+            yield break;
+        }
+
         if (update.Created)
         {
             yield return $"Made {database}, with all {Updates(update.Applied)}";

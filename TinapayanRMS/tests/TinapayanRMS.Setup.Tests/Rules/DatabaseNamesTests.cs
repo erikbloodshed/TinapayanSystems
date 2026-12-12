@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Setup;
 using Tinapayan.Shared.Setup.Windows;
 using TinapayanRMS.ApplicationCore.Rules;
@@ -15,6 +16,7 @@ public class DatabaseNamesTests
     public void The_names_setup_refuses_are_the_ones_the_apps_backups_and_tests_keep()
     {
         SetupPlanRules.ScratchSuffixes.Should().Equal(DatabaseNameRules.ScratchSuffixes);
+        ReopenDatabaseUndo.MovedComment.Should().Be(BackupRules.MovedComment);
         SetupPlanRules.TestPrefixes(TinapayanRMSApp.Description).Should().Equal(DatabaseNameRules.TestPrefixes);
         SetupPlanRules.DatabaseNameProblem(TinapayanRMSApp.Description, new string('a', DatabaseNameRules.MaxLength)).Should().BeNull();
         SetupPlanRules.DatabaseNameProblem(TinapayanRMSApp.Description, new string('a', DatabaseNameRules.MaxLength + 1)).Should().NotBeNull();

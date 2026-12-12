@@ -16,6 +16,7 @@ public static class TinapayanMMSApp
         Exe = "TinapayanMMS.Maui.exe",
         Role = "tinapayanmms",
         Database = "tinapayanmms",
+        Section = "mms",
         Keeps = "stock and purchases",
         MsiUpgradeCode = "{DA828E82-35A7-4A48-B7F7-9ED54684B7B9}",
         EarlierPasswordPlaces = ["TinapayanMMS", "TinapayanRMS"],

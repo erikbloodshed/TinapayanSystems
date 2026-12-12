@@ -33,12 +33,12 @@ public class InstallPlanTests
     [Test]
     public void A_PC_with_nothing_on_it_gets_every_prerequisite_then_PostgreSQL_and_the_Price_API_set_up_started_and_checked()
     {
-        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "tinapayancafe", Api = true });
+        var plan = Plan(Machines.Bare, new SetupAnswers { Database = "tinapayan", Api = true });
 
         plan.Prerequisites.Select(step => step.Package).Should().Equal(
             SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.AspNetCoreRuntime, SetupPackages.PostgreSql);
         Kinds(plan).Should().Equal(
-            StepKind.CacheSetup, StepKind.StageFiles, StepKind.Service, StepKind.SetUpDatabase, StepKind.SetUpApi,
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.Service, StepKind.SetUpDatabase, StepKind.MakeSection, StepKind.SetUpApi, StepKind.ReaderAccess,
             StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
             StepKind.FirewallRules, StepKind.StartService, StepKind.CheckApi);
         plan.Choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length, "the password made goes to PostgreSQL's install, and is kept");
@@ -51,7 +51,7 @@ public class InstallPlanTests
 
         plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSql);
         Kinds(plan).Should().Equal(
-            StepKind.CacheSetup, StepKind.StageFiles, StepKind.SetUpDatabase, StepKind.CopyDatabase, StepKind.UpdateDatabase,
+            StepKind.CacheSetup, StepKind.StageFiles, StepKind.SetUpDatabase, StepKind.MakeSection, StepKind.CopyDatabase, StepKind.UpdateDatabase,
             StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry);
         plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().Contain("bakeshop");
     }
@@ -59,7 +59,7 @@ public class InstallPlanTests
     [Test]
     public void Someone_elses_PostgreSQL_has_the_typed_password_kept_before_anything_is_made_with_it()
     {
-        var plan = Plan(Machines.WithPostgres, new SetupAnswers { Database = "tinapayancafe", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true });
+        var plan = Plan(Machines.WithPostgres, new SetupAnswers { Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true });
 
         var kinds = Kinds(plan).ToList();
         kinds.IndexOf(StepKind.KeepPostgresPassword).Should().BeLessThan(kinds.IndexOf(StepKind.SetUpDatabase));
@@ -76,6 +76,19 @@ public class InstallPlanTests
             StepKind.CacheSetup, StepKind.StageFiles, StepKind.StopService, StepKind.Service, StepKind.CopyDatabase, StepKind.UpdateDatabase,
             StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
             StepKind.FirewallRules, StepKind.StartService, StepKind.CheckApi);
+    }
+
+    [Test]
+    public void An_update_that_moves_the_app_into_the_shared_database_makes_its_section_and_lets_the_API_read_it_first()
+    {
+        var plan = Plan(Machines.InstalledWithApi with { DatabaseName = "tinapayancafe", PostgresPasswordKept = true }, new SetupAnswers());
+
+        Kinds(plan).Should().ContainInConsecutiveOrder(
+            StepKind.Service, StepKind.MakeSection, StepKind.ReaderAccess, StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.SwapFolder);
+        Kinds(plan).Should().NotContain([StepKind.SetUpDatabase, StepKind.SetUpApi], "the roles keep their passwords, and the API its key");
+        plan.Steps.Single(step => step.Kind == StepKind.CopyDatabase).Title.Should().Be("Copying TinapayanCafe's section of tinapayan aside, in case the update fails");
+        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title
+            .Should().Be("Bringing tinapayan up to this version, with TinapayanCafe's data from tinapayancafe where it's still there (a backup first)");
     }
 
     [Test]
@@ -103,7 +116,7 @@ public class InstallPlanTests
         var plan = Plan(Machines.InstalledWithApi with { PostgresFolder = null, PostgresPasswordKept = true }, new SetupAnswers());
 
         plan.Prerequisites.Select(step => step.Package).Should().Contain(SetupPackages.PostgreSql);
-        Kinds(plan).Should().Contain([StepKind.SetUpDatabase, StepKind.SetUpApi]);
+        Kinds(plan).Should().Contain([StepKind.SetUpDatabase, StepKind.MakeSection, StepKind.SetUpApi, StepKind.ReaderAccess]);
         plan.Choices.PasswordSource.Should().Be(PasswordSource.Kept);
         plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it's kept, never passed on");
     }
@@ -126,6 +139,17 @@ public class InstallPlanTests
         plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.AspNetCoreRuntime);
         Kinds(plan).Should().Contain([StepKind.Service, StepKind.SetUpApi, StepKind.FirewallRules, StepKind.StartService, StepKind.CheckApi]);
         plan.Choices.Api.Should().BeTrue();
+    }
+
+    [Test]
+    public void Adding_the_Price_API_back_lets_its_role_read_the_data_which_may_have_moved_while_it_was_off()
+    {
+        var machine = Machines.SetUp with { ApiConfigured = true };
+
+        var plan = Plan(machine, new SetupAnswers { Change = SetupAction.AddApi, PostgresPassword = "typed", PostgresPasswordChecked = true });
+
+        Kinds(plan).Should().Contain(StepKind.ReaderAccess).And.NotContain(StepKind.SetUpApi);
+        plan.Choices.PasswordSource.Should().Be(PasswordSource.Ask, "it's postgres that lets it");
     }
 
     [Test]

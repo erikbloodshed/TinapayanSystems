@@ -107,11 +107,11 @@ public class PostgresBackups<TContext>(
     }
 
     public async Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) =>
-        BackupRules.Newest(List(), (await TargetAsync(cancellationToken)).Database, DateTime.Now);
+        BackupRules.Newest(List(), (await TargetAsync(cancellationToken)).BackupsName, DateTime.Now);
 
     public async Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken)
     {
-        var database = (await TargetAsync(cancellationToken)).Database;
+        var database = (await TargetAsync(cancellationToken)).BackupsName;
         var taken = _taken is null ? List() : [.. List().Where(backup => _taken.Has(Path.GetFileName(backup.Path)))];
         return BackupRules.Newest(taken, database, DateTime.Now);
     }
@@ -143,7 +143,7 @@ public class PostgresBackups<TContext>(
         try
         {
             EnsureFolder();
-            return BackupRules.IsDailyBackupDue(List(), target.Database, now)
+            return BackupRules.IsDailyBackupDue(List(), target.BackupsName, now)
                 ? await BackUpInTurnAsync(target, BackupKind.Automatic, now, cancellationToken)
                 : null;
         }
@@ -195,7 +195,7 @@ public class PostgresBackups<TContext>(
     {
         var target = await TargetAsync(cancellationToken);
         EnsureFolder();
-        var path = FreePath(target.Database, BackupKind.CopiedIn, DateTime.Now);
+        var path = FreePath(target.BackupsName, BackupKind.CopiedIn, DateTime.Now);
         await CopyAsync(sourcePath, path, cancellationToken);
         return Describe(new FileInfo(path));
     }
@@ -257,6 +257,186 @@ public class PostgresBackups<TContext>(
         {
             _turn.Release();
         }
+    }
+
+    public async Task<MovedData?> MoveInAsync(string from, Action? moving, CancellationToken cancellationToken)
+    {
+        var target = await TargetAsync(cancellationToken);
+        return await InTurnAsync(async () =>
+        {
+            var source = target.WithDatabase(from);
+            await RecoverInTurnAsync(source, cancellationToken);
+            if (await HeldAtAsync(source, cancellationToken) is not { } held)
+            {
+                return null;
+            }
+
+            moving?.Invoke();
+            await using var turn = await TakeRestoringAsync(target, cancellationToken);
+            var isMoved = false;
+            var scratch = target.ScratchDatabase(RestoringSuffix);
+            // One moved from before, into a section that has been emptied since: it stays read-only whatever happens here. One
+            // that's read-only without saying so was closed to saves by a move cut short, and is opened again if this fails.
+            var wasMoved = await WasMovedAsync(held, cancellationToken);
+            try
+            {
+                await CloseToSavesAsync(held, cancellationToken);
+                var backup = await BackUpInTurnAsync(source, BackupKind.BeforeUpdate, DateTime.Now, cancellationToken);
+                var rows = await RowsAsync(held, cancellationToken);
+                await CreateDatabaseAsync(target, scratch.Database, cancellationToken);
+                await RestoreFileAsync(scratch, backup.Path, cancellationToken);
+                await DatabaseSections.TakeInAsync(scratch.Connection.ConnectionString, cancellationToken);
+                ThrowUnlessSame(rows, await RowsAsync(scratch, cancellationToken));
+
+                var updates = await BringUpToDateAsync(scratch, cancellationToken);
+                rows = await RowsAsync(scratch, cancellationToken);
+                await BringAcrossAsync(scratch, target, cancellationToken);
+                ThrowUnlessSame(rows, await RowsAsync(target.WithSection(target.Section + RestoringSuffix), cancellationToken));
+                await using (var connection = await OpenAsync(target, cancellationToken))
+                {
+                    await ExecuteAsync(connection, $"CREATE SCHEMA IF NOT EXISTS {Quote(target.Section)}", cancellationToken);
+                }
+
+                await SwapInAsync(target, cancellationToken);
+                isMoved = true;
+                await SayMovedAsync(source, target.Database);
+                return new MovedData(from, backup, updates, rows.Sum(table => table.Value));
+            }
+            finally
+            {
+                if (!isMoved && !wasMoved)
+                {
+                    await ReadOnlyAsync(source, isReadOnly: false, CancellationToken.None);
+                }
+
+                NpgsqlConnection.ClearAllPools();
+                await ClearUpAsync(isMoved, async () =>
+                {
+                    await DropRestoringSectionAsync(target, CancellationToken.None);
+                    await DropDatabaseAsync(target, scratch.Database, CancellationToken.None);
+                });
+            }
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Where the app's data is in <paramref name="source"/>: its section, or where its tables were before it had one. Null when
+    /// there's no such database, or it holds none of the app's updates. One a later version updated, or too old for this one,
+    /// is refused, as it would be opened.
+    /// </summary>
+    private async Task<Target?> HeldAtAsync(Target source, CancellationToken cancellationToken)
+    {
+        await using (var maintenance = await OpenMaintenanceAsync(source, cancellationToken))
+        {
+            await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = @name)", maintenance);
+            command.Parameters.AddWithValue("name", source.Database);
+            if (await command.ExecuteScalarAsync(cancellationToken) is not true)
+            {
+                return null;
+            }
+        }
+
+        foreach (var held in (Target[])[source, source.WithSection(DatabaseSections.Earlier)])
+        {
+            await using var dbContext = app.Open(held.Connection.ConnectionString);
+            List<string> applied = [.. await dbContext.Database.GetAppliedMigrationsAsync(cancellationToken)];
+            List<string> known = [.. dbContext.Database.GetMigrations()];
+            if (applied.Intersect(known, StringComparer.Ordinal).Any())
+            {
+                BackupRules.DatabaseUpdatesNeeded(applied, known, app.Words, app.Oldest);
+                return held;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The database the data's moved from, read-only from here on, the app's other sessions in it ended: anything saved there
+    /// after the backup would be left behind. A copy of the app opened on it from then on reads it and is refused a save.
+    /// </summary>
+    private static async Task CloseToSavesAsync(Target source, CancellationToken cancellationToken)
+    {
+        await ReadOnlyAsync(source, isReadOnly: true, cancellationToken);
+        await using var connection = await OpenAsync(source, cancellationToken);
+        await ExecuteAsync(
+            connection,
+            """
+            SELECT pg_terminate_backend(pid)
+            FROM pg_stat_activity
+            WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid() AND backend_type = 'client backend'
+            """,
+            cancellationToken);
+    }
+
+    private static async Task<bool> WasMovedAsync(Target source, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(source, cancellationToken);
+        await using var command = new NpgsqlCommand(
+            $"SELECT shobj_description(oid, 'pg_database') LIKE '{BackupRules.MovedComment}%' FROM pg_database WHERE datname = current_database()", connection);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
+    /// <summary>Says in the database's comment where its data went. The data is there by now, so one that can't be given its comment isn't a move that failed.</summary>
+    private static async Task SayMovedAsync(Target source, string into)
+    {
+        try
+        {
+            await using var connection = await OpenMaintenanceAsync(source, CancellationToken.None);
+            await ExecuteAsync(
+                connection,
+                $"COMMENT ON DATABASE {Quote(source.Database)} IS '{BackupRules.MovedComment}{into.Replace("'", "''", StringComparison.Ordinal)}'",
+                CancellationToken.None);
+        }
+        catch (NpgsqlException)
+        {
+            // It's read-only all the same; only a move into an emptied section that then fails would open it again.
+        }
+    }
+
+    private static async Task ReadOnlyAsync(Target source, bool isReadOnly, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenMaintenanceAsync(source, cancellationToken);
+        await ExecuteAsync(
+            connection,
+            $"ALTER DATABASE {Quote(source.Database)} {(isReadOnly ? "SET default_transaction_read_only = on" : "RESET default_transaction_read_only")}",
+            cancellationToken);
+    }
+
+    /// <summary>How many rows each table of <paramref name="held"/>'s section has.</summary>
+    private static async Task<SortedDictionary<string, long>> RowsAsync(Target held, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(held, cancellationToken);
+        List<string> tables = [];
+        await using (var command = new NpgsqlCommand("SELECT tablename FROM pg_tables WHERE schemaname = @section", connection))
+        {
+            command.Parameters.AddWithValue("section", held.Section);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                tables.Add(reader.GetString(0));
+            }
+        }
+
+        var rows = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        foreach (var table in tables)
+        {
+            await using var command = new NpgsqlCommand($"SELECT count(*) FROM {Quote(held.Section)}.{Quote(table)}", connection);
+            rows[table] = (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+        }
+
+        return rows;
+    }
+
+    private static void ThrowUnlessSame(SortedDictionary<string, long> before, SortedDictionary<string, long> after)
+    {
+        if (before.Keys.Union(after.Keys, StringComparer.Ordinal).FirstOrDefault(name => before.GetValueOrDefault(name, -1) != after.GetValueOrDefault(name, -1)) is { } table)
+        {
+            throw new BusinessRuleException(
+                $"The data didn't arrive whole, so nothing was moved: the table {table} has {Text(before, table)} where it was and {Text(after, table)} where it's going.");
+        }
+
+        static string Text(SortedDictionary<string, long> rows, string table) => rows.TryGetValue(table, out var count) ? $"{count:N0} rows" : "no such table";
     }
 
     /// <summary>Makes the database <paramref name="scratch"/>, restores <paramref name="backup"/> into it and brings it up to date: how many updates it lacked.</summary>
@@ -494,47 +674,45 @@ public class PostgresBackups<TContext>(
     public async Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken)
     {
         var target = await TargetAsync(cancellationToken);
+        return await InTurnAsync(() => RecoverInTurnAsync(target, cancellationToken), cancellationToken);
+    }
+
+    private async Task<bool> RecoverInTurnAsync(Target target, CancellationToken cancellationToken)
+    {
         var replaced = target.Database + ReplacedSuffix;
-        await _turn.WaitAsync(cancellationToken);
-        try
+
+        // Held until the connection closes, as this returns: a swap another copy starts meanwhile waits for it.
+        await using var connection = await TakeNameAsync(target, app.SwapLockKey, target.Database, cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT datname, datallowconn FROM pg_database WHERE datname = ANY(@names)", connection);
+        command.Parameters.AddWithValue("names", new[] { target.Database, replaced });
+        var present = new Dictionary<string, bool>(StringComparer.Ordinal);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            // Held until the connection closes, as this returns: a swap another copy starts meanwhile waits for it.
-            await using var connection = await TakeNameAsync(target, app.SwapLockKey, target.Database, cancellationToken);
-            await using var command = new NpgsqlCommand("SELECT datname, datallowconn FROM pg_database WHERE datname = ANY(@names)", connection);
-            command.Parameters.AddWithValue("names", new[] { target.Database, replaced });
-            var present = new Dictionary<string, bool>(StringComparer.Ordinal);
-            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+            while (await reader.ReadAsync(cancellationToken))
             {
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    present[reader.GetString(0)] = reader.GetBoolean(1);
-                }
+                present[reader.GetString(0)] = reader.GetBoolean(1);
             }
+        }
 
-            if (present.TryGetValue(target.Database, out var allowsConnections))
-            {
-                if (allowsConnections)
-                {
-                    return false;
-                }
-
-                await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", cancellationToken);
-                return true;
-            }
-
-            if (!present.ContainsKey(replaced))
+        if (present.TryGetValue(target.Database, out var allowsConnections))
+        {
+            if (allowsConnections)
             {
                 return false;
             }
 
-            await ExecuteAsync(connection, $"ALTER DATABASE {Quote(replaced)} RENAME TO {Quote(target.Database)}", cancellationToken);
             await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", cancellationToken);
             return true;
         }
-        finally
+
+        if (!present.ContainsKey(replaced))
         {
-            _turn.Release();
+            return false;
         }
+
+        await ExecuteAsync(connection, $"ALTER DATABASE {Quote(replaced)} RENAME TO {Quote(target.Database)}", cancellationToken);
+        await ExecuteAsync(connection, $"ALTER DATABASE {Quote(target.Database)} WITH ALLOW_CONNECTIONS true", cancellationToken);
+        return true;
     }
 
     public void Dispose()
@@ -579,7 +757,7 @@ public class PostgresBackups<TContext>(
     protected async Task<DatabaseBackup> BackUpInTurnAsync(Target target, BackupKind kind, DateTime takenAt, CancellationToken cancellationToken)
     {
         EnsureFolder();
-        var path = FreePath(target.Database, kind, takenAt);
+        var path = FreePath(target.BackupsName, kind, takenAt);
         var partial = path + BackupRules.PartialSuffix;
         try
         {
@@ -600,7 +778,7 @@ public class PostgresBackups<TContext>(
         DeleteAbandonedPartials();
         if (kind == BackupKind.Automatic)
         {
-            DeleteOldAutomaticBackups(target.Database);
+            DeleteOldAutomaticBackups(target.BackupsName);
         }
 
         return Describe(new FileInfo(path));
@@ -950,6 +1128,12 @@ public class PostgresBackups<TContext>(
         public NpgsqlConnectionStringBuilder Connection { get; }
 
         public string Database => Connection.Database!;
+
+        /// <summary>
+        /// What the backups of it are named after: the database, with the app's section where it's the one the shop's apps
+        /// share, so two apps' backups copied to one folder never take each other's name ("tinapayan_rms_20261212_…").
+        /// </summary>
+        public string BackupsName => Database == DatabaseSections.Shared ? $"{Database}_{Section}" : Database;
 
         /// <summary>The app's section of it, which every connection of the app's names (DatabaseSections.In).</summary>
         public string Section => DatabaseSections.Of(Connection.ConnectionString)

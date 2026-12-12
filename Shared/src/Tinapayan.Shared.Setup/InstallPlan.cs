@@ -6,6 +6,15 @@ public sealed record InstallChoices
     /// <summary>The database the app and the app's API open on this PC: installation.ini's, beside each.</summary>
     public required string Database { get; init; }
 
+    /// <summary>
+    /// The database the app had to itself, when <see cref="Database"/> is the one the shop's apps share: where its section
+    /// there holds nothing yet, its data is moved in from this one, by setup or by the app as it opens.
+    /// </summary>
+    public string? MoveFrom { get; init; }
+
+    /// <summary>The database, where it isn't there, and the app's section in it are to be made, as postgres.</summary>
+    public bool MakesSection { get; init; }
+
     /// <summary>This PC runs the app's API, for the shop's other apps.</summary>
     public bool Api { get; init; }
 
@@ -45,10 +54,16 @@ public enum StepKind
     /// <summary>The app's role made, where it isn't there, and its password in the installing user's pgpass.conf.</summary>
     SetUpDatabase,
 
+    /// <summary>The database made, where it isn't there, and the app's section in it, which its role owns and no other app's can open.</summary>
+    MakeSection,
+
     /// <summary>The app's API's role, the one it reads the database as, and its settings: its key and that role's password.</summary>
     SetUpApi,
 
-    /// <summary>The database copied aside, to put back if the update fails.</summary>
+    /// <summary>That role let read the app's section of the database, and nothing else on the server.</summary>
+    ReaderAccess,
+
+    /// <summary>The database, or the app's section of a shared one, copied aside, to put back if the update fails.</summary>
     CopyDatabase,
 
     /// <summary>The database brought up to the new version by the new app (--update-database).</summary>
@@ -97,7 +112,7 @@ public static class InstallPlanRules
 {
     public static InstallPlan For(Machine machine, SetupAction action, InstallChoices choices, InstallIdentity identity)
     {
-        var needs = SetupPlanRules.Needs(machine, action, choices.Api);
+        var needs = SetupPlanRules.Needs(machine, action, choices.Api, choices.MakesSection);
         var prerequisites = needs.Prerequisites
             .Where(id => SetupPlanRules.InstallsPrerequisite(needs, action, id))
             .Select(id => new PlannedStep(StepKind.InstallPrerequisite, $"Installing the {SetupPackages.NameOf(id)}", id))
@@ -177,13 +192,27 @@ public static class InstallPlanRules
                 yield return Step(StepKind.SetUpDatabase, "Setting PostgreSQL up for the app, as this Windows user");
             }
 
+            if (choices.MakesSection)
+            {
+                yield return Step(StepKind.MakeSection, $"Making {identity.AppName}'s section of the database {choices.Database}");
+            }
+
             if (api && SetupPlanRules.SetsUpApi(machine))
             {
                 yield return Step(StepKind.SetUpApi, $"Setting the {identity.ApiTitle} up: its key, and the role it reads the database as");
             }
 
-            yield return Step(StepKind.CopyDatabase, $"Copying {choices.Database} aside, in case the update fails");
-            yield return Step(StepKind.UpdateDatabase, $"Bringing {choices.Database} up to this version (a backup first)");
+            if (api && SetupPlanRules.LetsApiRead(machine, action, choices.MakesSection))
+            {
+                yield return Step(StepKind.ReaderAccess, $"Letting the {identity.ApiTitle} read {identity.AppName}'s data, and only that");
+            }
+
+            yield return Step(StepKind.CopyDatabase, identity.IsShared(choices.Database)
+                ? $"Copying {identity.AppName}'s section of {choices.Database} aside, in case the update fails"
+                : $"Copying {choices.Database} aside, in case the update fails");
+            yield return Step(StepKind.UpdateDatabase, choices is { MoveFrom: { } from, MakesSection: true }
+                ? $"Bringing {choices.Database} up to this version, with {identity.AppName}'s data from {from} where it's still there (a backup first)"
+                : $"Bringing {choices.Database} up to this version (a backup first)");
         }
 
         yield return Step(StepKind.SwapFolder, $"Putting {identity.AppName} {version} in place");

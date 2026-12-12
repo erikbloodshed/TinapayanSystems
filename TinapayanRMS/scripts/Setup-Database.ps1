@@ -13,12 +13,15 @@
       1. As PostgreSQL's postgres superuser (from pgpass.conf, or psql asks for the password chosen when PostgreSQL was
          installed), it creates the app's login role, tinapayanrms, with a new random password and the right to create
          databases (CREATEDB: a restore and the weekly check of a backup make databases of their own), unless it's there.
+         In tinapayan, the database the shop's apps share, it makes TinapayanRMS's section, rms, which that role alone
+         opens, and the database too where no app's setup has (the repository's docs/adr/0004).
       2. It puts the role's password in this Windows user's %APPDATA%\postgresql\pgpass.conf, which the app, psql,
          pg_dump and pg_restore read, so no setting holds it. A role made by an earlier run, or for another Windows user,
          keeps its password: this asks for it once, when this user's file has none, and checks it.
       3. With -Backup, it restores that backup as the app's database: a backup copied from the old PC, by Also Copy To or
-         Copy To.... Only onto a PC where the app's database isn't there yet; on one where it is, restore from the app's
-         Settings > Database instead. A backup from an earlier version of the app is brought up to date the first time
+         Copy To.... Only onto a PC where the app has no data yet; on one where it has, restore from the app's
+         Settings > Database instead. A backup from when TinapayanRMS had a database to itself is restored as that one,
+         tinapayanrms, and setup or the app then moves it into tinapayan. A backup from an earlier version of the app is brought up to date the first time
          the app opens, after a backup of its own. Without -Backup, the app makes the database, empty, the first time it
          opens, and asks for a password to set.
 
@@ -87,15 +90,15 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$AsRole) {
 }
 
 # The SQL goes in through standard input, as a role's password is in it: any program here can read another's command line.
-function Invoke-AsPostgres([string]$Sql) {
+function Invoke-AsPostgres([string]$Sql, [string]$In = 'postgres') {
     # Not through Invoke-Tool: psql may need to ask for postgres's password, on this console.
-    $result = $Sql | & $psql -h $Server -p $Port -U postgres -d postgres -v ON_ERROR_STOP=1 -At -f -
+    $result = $Sql | & $psql -h $Server -p $Port -U postgres -d $In -v ON_ERROR_STOP=1 -q -At -f -
     if ($LASTEXITCODE -ne 0) { throw "psql as postgres failed (exit code $LASTEXITCODE)." }
     $result
 }
 
-function Invoke-AsRole([string]$Sql) {
-    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $Role, '-d', 'postgres', '--no-password', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql) -AsRole
+function Invoke-AsRole([string]$Sql, [string]$In = 'postgres') {
+    $run = Invoke-Tool $psql @('-h', $Server, '-p', "$Port", '-U', $Role, '-d', $In, '--no-password', '-q', '-v', 'ON_ERROR_STOP=1', '-At', '-c', $Sql) -AsRole
     if ($run.ExitCode -ne 0) { throw "psql as $Role failed: $($run.Output -join ' ')" }
     $run.Output
 }
@@ -141,6 +144,19 @@ else {
     Write-Host "Created the role $Role, and put its password in $PgPassFile."
 }
 
+# The database the shop's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
+# made it would own the others' place. A database of the app's own it makes itself, as it opens.
+$shared = $Database -eq 'tinapayan'
+$earlier = 'tinapayanrms'
+if ($shared) {
+    if ((Invoke-AsPostgres "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -ne '1') {
+        Invoke-AsPostgres "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
+        Invoke-AsPostgres "REVOKE ALL ON DATABASE `"$Database`" FROM PUBLIC; REVOKE ALL ON SCHEMA public FROM PUBLIC;" -In $Database | Out-Null
+        Write-Host "Made the database $Database, for the shop's apps."
+    }
+    Invoke-AsPostgres "SET client_min_messages = warning; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE `"$Database`" TO `"$Role`"; CREATE SCHEMA IF NOT EXISTS rms AUTHORIZATION `"$Role`";" -In $Database | Out-Null
+}
+
 # The password file's line works: the app will get in as this user.
 try {
     Invoke-AsRole 'SELECT 1' | Out-Null
@@ -154,26 +170,35 @@ Write-Host "$Role signs in to PostgreSQL with the password in $PgPassFile."
 # The data, from a backup.
 
 if ($Backup) {
-    if ((Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -eq '1') {
-        throw "The database $Database is there already, so the backup wasn't restored. To replace its data, open TinapayanRMS and use Restore from File... in Settings > Database, which takes a safety backup first."
-    }
-
     # A file pg_restore can't read is refused before anything is made, as the app refuses it.
     $listing = Invoke-Tool $pgRestore @('--list', $Backup)
     if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
         throw "$Backup isn't a backup of a whole database, so nothing was restored."
     }
 
-    Write-Host "Restoring $Backup as $Database..."
-    Invoke-AsRole "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
+    # Into the shared database goes a backup of the app's section. One from before it had one goes back as the database it's
+    # of, and is moved in from there.
+    $isSection = [bool]($listing.Output -match '\sSCHEMA - rms ')
+    $into = if ($shared -and -not $isSection) { $earlier } else { $Database }
+    $held = if ($shared) { Invoke-AsRole "SELECT count(*) FROM pg_tables WHERE schemaname = 'rms'" -In $Database } else { '0' }
+    if ($held -ne '0' -or ($into -ne 'tinapayan' -and (Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$into'") -eq '1')) {
+        throw "TinapayanRMS's data is in the database $(if ($held -ne '0') { $Database } else { $into }) already, so the backup wasn't restored. To replace it, open TinapayanRMS and use Restore from File... in Settings > Database, which takes a safety backup first."
+    }
+
+    Write-Host "Restoring $Backup as $into..."
+    # The section is made by the backup, all or nothing, so an empty one gives way to it.
+    if ($into -eq 'tinapayan') { Invoke-AsRole 'DROP SCHEMA IF EXISTS rms' -In $into | Out-Null }
+    else { Invoke-AsRole "CREATE DATABASE `"$into`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null }
     # As the app restores one: all or nothing, its objects the role's own, whoever owned them where it was taken.
     $restore = Invoke-Tool $pgRestore @('-h', $Server, '-p', "$Port", '-U', $Role, '--no-password', '--no-owner', '--no-privileges',
-        '--exit-on-error', '--single-transaction', '--dbname', $Database, $Backup) -AsRole
+        '--exit-on-error', '--single-transaction', '--dbname', $into, $Backup) -AsRole
     if ($restore.ExitCode -ne 0) {
-        Invoke-AsRole "DROP DATABASE IF EXISTS `"$Database`"" | Out-Null
-        throw "The backup couldn't be restored, so no database was left: $($restore.Output -join ' ')"
+        if ($into -eq 'tinapayan') { Invoke-AsRole 'CREATE SCHEMA IF NOT EXISTS rms' -In $into | Out-Null }
+        else { Invoke-AsRole "DROP DATABASE IF EXISTS `"$into`"" | Out-Null }
+        throw "The backup couldn't be restored, so nothing of it was left: $($restore.Output -join ' ')"
     }
-    Write-Host "Restored. The first time TinapayanRMS opens, it brings the data up to its version if the backup is from an earlier one."
+    if ($into -ne $Database) { Write-Host "Restored. TinapayanRMS moves it into $Database the first time it opens, after a backup of its own." }
+    else { Write-Host "Restored. The first time TinapayanRMS opens, it brings the data up to its version if the backup is from an earlier one." }
 }
 
 Write-Host ''

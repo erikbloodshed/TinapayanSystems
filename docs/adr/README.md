@@ -6,5 +6,6 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-shared-core.md) | One shared core for the four apps, managed from the repository's root | Accepted 2026-12-12 |
-| [0002](0002-one-database-a-section-an-app.md) | One database for the shop, a section of it for each app | Accepted 2026-12-12 |
+| [0002](0002-one-database-a-section-an-app.md) | One database for the shop, a section of it for each app | Accepted 2026-12-12; finished by 0004 |
 | [0003](0003-one-setup.md) | One setup for the four apps | Accepted 2026-12-12 |
+| [0004](0004-the-data-moves-into-one-database.md) | Each app's data moves into the one database, and the old one is kept read-only | Accepted 2026-12-12 |

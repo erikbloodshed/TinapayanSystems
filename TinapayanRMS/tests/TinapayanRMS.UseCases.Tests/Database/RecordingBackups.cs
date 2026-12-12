@@ -52,6 +52,8 @@ internal sealed class RecordingBackups : IAppDatabases
 
     public Task<RestoredBackup> RestoreAsync(DatabaseBackup backup, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public Task<MovedData?> MoveInAsync(string from, Action? moving, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public void Delete(DatabaseBackup backup) => throw new NotSupportedException();
 
     public Task<bool> RecoverInterruptedRestoreAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

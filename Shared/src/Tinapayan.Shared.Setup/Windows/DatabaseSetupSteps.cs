@@ -228,9 +228,11 @@ public sealed class AsAppRoleStep(ITransactionStep step, string role, string use
 /// each said as it's done; a database that isn't there made. It runs as the Windows user installing, with the role's
 /// password from their own pgpass.conf, on the database the install names (ConnectionStrings__Default, over the staged
 /// app's own, which has no installation.ini yet). Where the backups folder is another Windows user's, the app leaves the
-/// update to itself as it opens for them. Undone by the database's copy.
+/// update to itself as it opens for them. Given the database the app had to itself (<paramref name="moveFrom"/>), it moves
+/// the data in from there first, where its section holds none (the repository's docs/adr/0004). Undone by the copy of the
+/// database, or of its section, and by letting the one it moved from be written to again.
 /// </summary>
-public sealed class UpdateDatabaseStep(AppDescription app, string staged, string database, string userPassFile, string title) : ITransactionStep
+public sealed class UpdateDatabaseStep(AppDescription app, string staged, PostgresTarget appRole, string database, string? moveFrom, string title) : ITransactionStep
 {
     /// <summary>The app's exit codes for --update-database (DatabaseUpdateCommand).</summary>
     public const int Done = 0, Refused = 1, LeftToTheApp = 3;
@@ -240,16 +242,22 @@ public sealed class UpdateDatabaseStep(AppDescription app, string staged, string
     /// <summary>Whether the app left the update to itself as it next opens (the backups folder another Windows user's).</summary>
     public bool LeftToApp { get; private set; }
 
-    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) => Task.FromResult(StepChanges.None);
+    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
+        ReopenDatabaseUndo.OfMoveAsync(context, appRole, moveFrom, ct);
 
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
     {
-        var update = await context.Windows.Programs.RunAsync(Path.Combine(staged, app.Exe), ["--update-database"],
-            new Dictionary<string, string>
-            {
-                ["ConnectionStrings__Default"] = $"Host=localhost;Database={Psql.Name(database)};Username={app.Role}",
-                ["PGPASSFILE"] = userPassFile,
-            }, detail, ct).ConfigureAwait(false);
+        var settings = new Dictionary<string, string>
+        {
+            ["ConnectionStrings__Default"] = $"Host=localhost;Database={Psql.Name(database)};Username={app.Role}",
+            ["PGPASSFILE"] = appRole.PassFile,
+        };
+        if (moveFrom is not null)
+        {
+            settings["Database__MoveFrom"] = Psql.Name(moveFrom);
+        }
+
+        var update = await context.Windows.Programs.RunAsync(Path.Combine(staged, app.Exe), ["--update-database"], settings, detail, ct).ConfigureAwait(false);
         switch (update.ExitCode)
         {
             case Done:

@@ -18,6 +18,16 @@ public static class InstallationSettings
     /// <summary>The database's name: [Database] Name= in the file, and in the user's choice.</summary>
     public const string DatabaseNameKey = "Database:Name";
 
+    /// <summary>
+    /// The database TinapayanRMS had to itself before the shop's apps shared one: [Database] MoveFrom= in the file, whose data
+    /// is moved into the app's section of the installed one where that holds none (the repository's docs/adr/0004). Setup
+    /// gives it to --update-database in the environment too.
+    /// </summary>
+    public const string MoveFromKey = "Database:MoveFrom";
+
+    /// <summary>The database the file's <see cref="MoveFromKey"/> is for: the one it names.</summary>
+    private const string MoveToKey = "Database:MoveTo";
+
     /// <summary>The installed database, the one the Recipe API reads: what the connection string named before the user's choice.</summary>
     public const string InstalledDatabaseKey = "Database:Installed";
 
@@ -28,8 +38,25 @@ public static class InstallationSettings
     /// Adds <see cref="FileName"/> in <paramref name="folder"/>, when it's there, and puts the database name it holds into
     /// ConnectionStrings:Default, the rest of that connection string as it was.
     /// </summary>
-    public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder config, string folder) =>
-        config.AddDatabaseName(Path.Combine(folder, FileName));
+    public static IConfigurationBuilder AddInstallationSettings(this IConfigurationBuilder config, string folder)
+    {
+        var path = Path.Combine(folder, FileName);
+        config.AddDatabaseName(path);
+        if (File.Exists(path)
+            && new ConfigurationBuilder().AddIniFile(path, optional: true, reloadOnChange: false).Build()[MoveFromKey] is { Length: > 0 } from)
+        {
+            config.AddInMemoryCollection([new(MoveFromKey, from), new(MoveToKey, DatabaseOf(config.Build()))]);
+        }
+
+        return config;
+    }
+
+    /// <summary>
+    /// The database to move the data from (<see cref="MoveFromKey"/>), or null: only into the one the installation names,
+    /// never one a Windows user opened in Settings → Databases, or a check's scratch copy.
+    /// </summary>
+    public static string? MoveFromOf(IConfiguration settings) =>
+        settings[MoveFromKey] is { Length: > 0 } from && (settings[MoveToKey] is not { } to || to == DatabaseOf(settings)) ? from : null;
 
     /// <summary>
     /// The database this Windows user opened in Settings → Databases, kept in <paramref name="choiceFile"/>, over the

@@ -88,24 +88,37 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
 
     /// <summary>The database the app and the app's API open once setup is done: the one chosen on a first install, else the one installed.</summary>
     public string DatabaseAfter(SetupAnswers answers) =>
-        Start != SetupStart.FirstInstall ? InstalledDatabase
+        Start != SetupStart.FirstInstall ? SharedInPlaceOfEarlier(InstalledDatabase)
         : answers.Database is { } typed ? SetupPlanRules.CleanDatabaseName(typed)
         : DefaultDatabase;
 
+    // The database the app had to itself is left for the one the shop's apps share, its data moved in; any other name is
+    // one the shop chose, and stays.
+    private string SharedInPlaceOfEarlier(string database) => database == Identity.EarlierDatabase ? Identity.Database : database;
+
+    // Whether the database, or the app's section in it, is to be made.
+    private bool MakesSection(SetupAnswers answers) => SetupPlanRules.MakesSection(Machine, Action(answers), Identity, DatabaseAfter(answers));
+
     /// <summary>Why the database's name typed can't be taken, or null (none typed yet included): it's asked again.</summary>
     public string? DatabaseProblem(SetupAnswers answers) =>
-        answers.Database is { } typed ? SetupPlanRules.DatabaseNameProblem(Identity.App, SetupPlanRules.CleanDatabaseName(typed)) : null;
+        answers.Database is { } typed ? DatabaseProblem(SetupPlanRules.CleanDatabaseName(typed)) : null;
+
+    private string? DatabaseProblem(string database) =>
+        database == Identity.EarlierDatabase
+            ? $"{database} is the database {Identity.AppName} had to itself: setup moves what's in it into {Identity.Database}, which the shop's apps share. Choose {Identity.Database}, or another name."
+            : SetupPlanRules.DatabaseNameProblem(Identity.App, database);
 
     /// <summary>Why the postgres password typed can't be taken, or null (none typed yet included): it's asked again.</summary>
     public static string? PostgresPasswordProblem(SetupAnswers answers) =>
         answers.PostgresPassword is { } typed ? PostgresInstallRules.PasswordProblem(typed) : null;
 
     /// <summary>The database a first install offers: the one installed here before, if any, or the app's own.</summary>
-    public string DefaultDatabase => Machine.DatabaseName is { Length: > 0 } before ? before : Identity.Database;
+    public string DefaultDatabase => Machine.DatabaseName is { Length: > 0 } before ? SharedInPlaceOfEarlier(before) : Identity.Database;
 
-    private string InstalledDatabase => Machine.DatabaseName is { Length: > 0 } installed ? installed : Identity.Database;
+    // An install whose database's name nothing recorded had the app's own.
+    private string InstalledDatabase => Machine.DatabaseName is { Length: > 0 } installed ? installed : Identity.EarlierDatabase ?? Identity.Database;
 
-    public SetupNeeds Needs(SetupAnswers answers) => SetupPlanRules.Needs(Machine, Action(answers), ApiAfter(answers));
+    public SetupNeeds Needs(SetupAnswers answers) => SetupPlanRules.Needs(Machine, Action(answers), ApiAfter(answers), MakesSection(answers));
 
     /// <summary>What setup run again offers this PC.</summary>
     public IReadOnlyList<SetupAction> ChangeOptions =>
@@ -150,9 +163,14 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     }
 
     public string UpdateText => Machine.InstalledComparedWithSetup() == 0
-        ? $"{Identity.AppName} {Machine.SetupVersion} is installed on this PC. Setup puts it back as this setup has it, keeping its settings."
+        ? $"{Identity.AppName} {Machine.SetupVersion} is installed on this PC. Setup puts it back as this setup has it, keeping its settings." + MoveText
         : $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC. Setup updates it to {Machine.SetupVersion}, keeping its settings, "
-          + $"its database ({InstalledDatabase})" + (Machine.HasApi ? $" and the {Identity.ApiTitle}." : ".");
+          + $"its database ({InstalledDatabase})" + (Machine.HasApi ? $" and the {Identity.ApiTitle}." : ".") + MoveText;
+
+    // Said only where an update moves the data.
+    private string MoveText => InstalledDatabase == Identity.EarlierDatabase
+        ? $" The data moves into {Identity.Database}, the one database the shop's apps share, each in its own section; {InstalledDatabase} is kept as it is, read-only."
+        : "";
 
     public string NewerText =>
         $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.";
@@ -192,12 +210,13 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         if (request.Database is { Length: > 0 } named)
         {
             var database = SetupPlanRules.CleanDatabaseName(named);
-            if (SetupPlanRules.DatabaseNameProblem(Identity.App, database) is { } problem)
+            var isInstalled = Start != SetupStart.FirstInstall && (database == InstalledDatabase || database == SharedInPlaceOfEarlier(InstalledDatabase));
+            if (!isInstalled && DatabaseProblem(database) is { } problem)
             {
                 return $"--database {named}: {problem}";
             }
 
-            if (Start != SetupStart.FirstInstall && !string.Equals(database, InstalledDatabase, StringComparison.Ordinal))
+            if (Start != SetupStart.FirstInstall && !isInstalled)
             {
                 return $"{Identity.AppName} is installed on the database {InstalledDatabase}, which setup keeps: leave out --database, or give that one.";
             }
@@ -267,9 +286,12 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         var action = Action(answers);
         var needs = Needs(answers);
         var installsPostgres = SetupPlanRules.InstallsPrerequisite(needs, action, SetupPackages.PostgreSql);
+        var database = DatabaseAfter(answers);
         return new InstallChoices
         {
-            Database = DatabaseAfter(answers),
+            Database = database,
+            MoveFrom = Identity.IsShared(database) ? Identity.EarlierDatabase : null,
+            MakesSection = MakesSection(answers),
             Api = ApiAfter(answers),
             PasswordSource = needs.Password,
             PostgresPassword = needs.Password switch

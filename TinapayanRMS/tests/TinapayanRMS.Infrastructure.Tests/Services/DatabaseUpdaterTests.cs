@@ -373,6 +373,139 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
         await ExecuteAsync("INSERT INTO neighbour.orders VALUES (2)");
     }
 
+    /// <summary>
+    /// The shared database as setup makes it for the app's first time in it (the repository's docs/adr/0004): this app's
+    /// section, empty, beside another app's, and the public schema closed to it, which it isn't the owner of there.
+    /// </summary>
+    private async Task MakeTheSharedOneAsync()
+    {
+        await DropDatabaseAsync();
+        await using (var dbContext = _database.CreateDbContext())
+        {
+            await dbContext.GetService<IRelationalDatabaseCreator>().CreateAsync(Cancellation);
+        }
+
+        await ExecuteAsync("REVOKE ALL ON SCHEMA public FROM PUBLIC, pg_database_owner; CREATE SCHEMA rms; CREATE SCHEMA neighbour; CREATE TABLE neighbour.orders (id integer PRIMARY KEY); INSERT INTO neighbour.orders VALUES (1)");
+    }
+
+    /// <summary>A database TinapayanRMS had to itself, with a category in it.</summary>
+    private async Task<ThrowawayDatabase> MakeTheEarlierOneAsync(bool hasSection)
+    {
+        var earlier = await ThrowawayDatabase.CreateAsync(fixture.ConnectionString, Cancellation);
+        await using (var dbContext = earlier.CreateDbContext())
+        {
+            dbContext.RawMaterialCategories.Add(new RawMaterialCategory { Name = "Breads", Type = RawMaterialCategoryType.Ingredient });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        if (!hasSection)
+        {
+            await earlier.MoveOutOfItsSectionAsync(Cancellation);
+        }
+
+        return earlier;
+    }
+
+    private DatabaseUpdater MovingFrom(string earlier, IDatabaseBackups? backups = null) => new(_database.CreateDbContextFactory(), backups ?? _backups, earlier);
+
+    private static async Task SaveInAsync(ThrowawayDatabase database, string section)
+    {
+        await using var dbContext = database.CreateDbContext();
+        var save = $"UPDATE {section}.raw_material_categories SET name = name || '!'";
+        await dbContext.Database.ExecuteSqlRawAsync(save, Cancellation);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task The_data_the_app_had_in_a_database_of_its_own_is_moved_into_its_section_once_and_kept_there_read_only(bool hasSection)
+    {
+        await MakeTheSharedOneAsync();
+        await using var earlier = await MakeTheEarlierOneAsync(hasSection);
+        var told = 0;
+
+        var update = await MovingFrom(earlier.Name).UpdateAsync(count => told = count, Cancellation);
+
+        told.Should().Be(1);
+        update.Moved!.From.Should().Be(earlier.Name);
+        update.Moved.Rows.Should().BeGreaterThan(1);
+        update.Backup.Should().Match<DatabaseBackup>(backup => backup.Kind == BackupKind.BeforeUpdate && backup.DatabaseName == earlier.Name);
+        (await CategoryNamesAsync()).Should().Equal("Breads");
+        (await AppliedAsync()).Should().Equal(await MigrationsAsync());
+        await ExecuteAsync("INSERT INTO neighbour.orders VALUES (2)");
+        var save = () => SaveInAsync(earlier, hasSection ? "rms" : "public");
+        (await save.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.ReadOnlySqlTransaction, "what's saved there now would be left behind");
+
+        await AddCategoryAsync("Cakes");
+        (await MovingFrom(earlier.Name).UpdateAsync(null, Cancellation)).Should().Be(new DatabaseUpdate(0, null, Created: false));
+        (await CategoryNamesAsync()).Should().Equal(["Breads", "Cakes"], "it's moved once");
+    }
+
+    [Test]
+    public async Task With_nothing_to_move_the_section_is_given_every_update()
+    {
+        await MakeTheSharedOneAsync();
+
+        var update = await MovingFrom("tinapayanrms_test_backup_none").UpdateAsync(null, Cancellation);
+
+        update.Moved.Should().BeNull();
+        update.Applied.Should().Be((await MigrationsAsync()).Length);
+    }
+
+    [Test]
+    public async Task A_move_that_fails_leaves_the_section_empty_and_the_earlier_database_as_it_was()
+    {
+        await MakeTheSharedOneAsync();
+        await using var earlier = await MakeTheEarlierOneAsync(hasSection: true);
+        using var tooSlow = new DatabaseBackups(_database.CreateDbContextFactory(), _folder, toolTimeout: TimeSpan.FromMilliseconds(1));
+
+        var update = () => MovingFrom(earlier.Name, tooSlow).UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<Exception>();
+        await SaveInAsync(earlier, "rms");
+        (await AppliedAsync()).Should().BeEmpty();
+        (await MovingFrom(earlier.Name).UpdateAsync(null, Cancellation)).Moved.Should().NotBeNull("it's moved the next time");
+        (await CategoryNamesAsync()).Should().Equal("Breads!");
+    }
+
+    /// <summary>The power cut as the app moved the data: the old database closed to saves, and nothing moved.</summary>
+    [Test]
+    public async Task A_move_cut_short_then_failing_opens_the_earlier_database_to_saves_again()
+    {
+        await MakeTheSharedOneAsync();
+        await using var earlier = await MakeTheEarlierOneAsync(hasSection: true);
+        await using (var dbContext = earlier.CreateDbContext())
+        {
+            var close = $"ALTER DATABASE {earlier.Name} SET default_transaction_read_only = on";
+            await dbContext.Database.ExecuteSqlRawAsync(close, Cancellation);
+        }
+
+        using var tooSlow = new DatabaseBackups(_database.CreateDbContextFactory(), _folder, toolTimeout: TimeSpan.FromMilliseconds(1));
+        var update = () => MovingFrom(earlier.Name, tooSlow).UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<Exception>();
+        await SaveInAsync(earlier, "rms");
+    }
+
+    [Test]
+    public async Task An_earlier_database_a_newer_copy_updated_is_refused_and_left_as_it_was()
+    {
+        await MakeTheSharedOneAsync();
+        await using var earlier = await MakeTheEarlierOneAsync(hasSection: true);
+        await using (var dbContext = earlier.CreateDbContext())
+        {
+            await dbContext.Database.ExecuteSqlRawAsync(
+                """INSERT INTO "__EFMigrationsHistory" (migration_id, product_version) VALUES ('99991231000000_FromTheFuture', '99.0.0')""", Cancellation);
+        }
+
+        var update = () => MovingFrom(earlier.Name).UpdateAsync(null, Cancellation);
+
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupTexts.Words.DatabaseFromLaterVersionText);
+        await SaveInAsync(earlier, "rms");
+        _backups.List().Should().BeEmpty();
+        (await AppliedAsync()).Should().BeEmpty();
+    }
+
     [Test]
     public async Task An_empty_database_is_given_every_update()
     {

@@ -28,6 +28,8 @@ folder of its own, so the second app installed on a PC asked for a password the 
   and leaves them as they are, as an older setup may still look there. A kept one PostgreSQL refuses is asked for again.
 - **The folders only setup makes in ProgramData are the administrators'**: one already there that someone else made is taken
   away first, with what they put in it (`Folders.TakeOver`), as anyone may make a folder there.
+- **An app's section of the database the apps share is made by its setup**, and its data moved there
+  ([0004](0004-the-data-moves-into-one-database.md)).
 - **Setup uses no app's code, no EF Core and no Npgsql**: it reaches a database through `psql` and the app's own
   `--update-database`. Its terminal project alone uses Spectre.Console (`LayerTests`, in `Tinapayan.Shared.Setup.Tests`).
 - **Its tests run on an app made up for them** (`TestApps`). What's checked against an app's own rules, or needs its test

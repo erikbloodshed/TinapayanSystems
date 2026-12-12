@@ -1,7 +1,7 @@
 # 0002. One database for the shop, a section of it for each app
 
 Accepted 2026-12-12. Replaces, for all four apps, a database each (TinapayanRMS's ADR 0014 and TinapayanMMS's ADR 0008 say
-which, and stay true of the rest).
+which, and stay true of the rest). How the data gets there is [0004](0004-the-data-moves-into-one-database.md)'s.
 
 ## Why
 
@@ -24,7 +24,7 @@ database with a place in it for each app.
   database. `dotnet ef database update` refuses one no app has taken in yet (`EarlierTablesGuard`), as it would fill an empty
   section beside the data. The read-only servers read the tables where they were until an app has opened it.
 - **`Undo-Update.ps1` and `Remove-TinapayanRMS.ps1` still work on a whole database**, so they refuse one that holds another
-  app's section, until they work on a section too (with the setups).
+  app's section, until they work on a section too (with the setups: 0004).
 - **A backup is of the app's section alone** (`pg_dump --schema`), and the file says which. A restore is checked and brought up
   to date in a scratch database, brought across beside the app's section, and the two change names in one transaction. The
   other apps' sections, and every connection of theirs, are untouched, and a restore cut short at any point leaves the data as

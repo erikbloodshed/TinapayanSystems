@@ -15,6 +15,12 @@ public static class BackupRules
     /// <summary>The automatic backups kept: two weeks of them. Manual and safety backups are kept until deleted by hand.</summary>
     public const int AutomaticBackupsKept = 14;
 
+    /// <summary>
+    /// How the comment begins that a database is given once an app's data has been moved out of it, into the one named after:
+    /// what tells it from one only closed to saves for a move that was cut short.
+    /// </summary>
+    public const string MovedComment = "Moved into ";
+
     /// <summary>pg_dump's custom format, the one pgAdmin names .backup too.</summary>
     public const string Extension = ".backup";
 
