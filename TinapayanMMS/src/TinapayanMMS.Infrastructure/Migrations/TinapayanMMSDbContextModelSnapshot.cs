@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213082409_AddAppKeysAndSourceIds";
+    public override string LastMigrationId => "20261213111545_AddPriceListKeysAndPriceDates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,7 +41,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("created_at");
 
-                b.Property<int>("DepartmentId")
+                b.Property<int?>("DepartmentId")
                     .HasColumnType("integer")
                     .HasColumnName("department_id");
 
@@ -61,7 +61,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("name")
                     .UseCollation("case_insensitive");
 
-                b.Property<int>("UserId")
+                b.Property<int>("Opens")
+                    .HasColumnType("integer")
+                    .HasColumnName("opens");
+
+                b.Property<int?>("UserId")
                     .HasColumnType("integer")
                     .HasColumnName("user_id");
 
@@ -78,7 +82,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_app_keys_user_id");
 
-                b.ToTable("app_keys");
+                b.ToTable("app_keys", t =>
+                    {
+                        t.HasCheckConstraint("CK_AppKeys_Opens", "opens = 1 OR (opens = 0 AND user_id IS NOT NULL AND department_id IS NOT NULL)");
+                    });
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.CountSheet", b =>
@@ -2182,6 +2189,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("pack_unit_id");
 
+                b.Property<DateOnly?>("PricedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("priced_on");
+
                 b.Property<string>("SupplierCode")
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
@@ -2571,14 +2582,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("DepartmentId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
                     .HasConstraintName("fk_app_keys_departments_department_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.User", "User")
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
                     .HasConstraintName("fk_app_keys_users_user_id");
 
                 b.Navigation("User");

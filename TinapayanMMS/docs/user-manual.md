@@ -189,11 +189,16 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
   - While there's no second folder, a reminder shows across an administrator's window: **Set a Folder** opens this tab, and
     **×** hides it until the app starts again. If daily backups stop for some days, or one won't restore, that shows there
     too, with why, until it's put right.
-- **Connected Apps**: the keys the shop's other apps ask MMS for things with. TinapayanBMS uses one to see what the warehouse
-  has, to ask for production's materials, and to say what never arrived. The key opens nothing else. To connect it:
+- **Connected Apps**: the keys the shop's other apps ask MMS for things with. Each opens only what it was made for.
+
+  **TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
+  read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → MMS Server on each PC that uses it.
+  **It shows only once.**
+
+  **TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
   1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in
      **Requisitions** and **Returns** and no other. Nobody signs in as it: give it a long password and forget it.
-  2. Here, pick that user under **Raised By**, pick **Production** under **Department**, and click **Make a Key**.
+  2. Here, pick **Production's requisitions** under **Opens**, that user under **Raised By**, pick **Production** under **Department**, and click **Make a Key**.
   3. Copy the key into TinapayanBMS's Settings → MMS Server, on each PC that uses it. **It shows only once.**
 
   **Last Used** says when each key last asked for something. **Remove** takes a key away at once, for a PC that's lost or

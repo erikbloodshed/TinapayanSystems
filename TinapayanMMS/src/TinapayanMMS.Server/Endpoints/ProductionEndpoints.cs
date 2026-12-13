@@ -1,3 +1,4 @@
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Sessions;
 using TinapayanMMS.UseCases.Production;
 
@@ -8,8 +9,7 @@ internal static class ProductionEndpoints
 {
     public static IEndpointRouteBuilder MapProduction(this IEndpointRouteBuilder endpoints)
     {
-        var production = endpoints.MapGroup("/api/v1/production")
-            .RequireAuthorization(policy => policy.AddAuthenticationSchemes(AppKeyAuthentication.SchemeName).RequireAuthenticatedUser());
+        var production = endpoints.MapGroup("/api/v1/production").RequireAuthorization(AppKeyAuthentication.Opening(AppKeyUse.Production));
         production.MapGet("/status", (IProductionDesk desk, CancellationToken ct) => desk.GetStatusAsync(StatusEndpoints.Version, ct));
         production.MapGet("/stock", (DateOnly inDateOn, Guid? besides, IProductionDesk desk, CancellationToken ct) => desk.GetStockAsync(inDateOn, besides, ct));
         production.MapPut("/requisitions/{sourceId:guid}", (Guid sourceId, ProductionRequest request, IProductionDesk desk, CancellationToken ct) => desk.FileAsync(sourceId, request, ct));

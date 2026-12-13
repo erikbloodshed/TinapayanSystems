@@ -12,7 +12,7 @@ public sealed class AppKeyRepository(IDbContextFactory<TinapayanMMSDbContext> db
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await dbContext.AppKeys.AsNoTracking()
             .Include(k => k.User!).ThenInclude(u => u.Rights)
-            .SingleOrDefaultAsync(k => k.KeyHash == keyHash && k.User!.IsActive, cancellationToken);
+            .SingleOrDefaultAsync(k => k.KeyHash == keyHash && (k.UserId == null || k.User!.IsActive), cancellationToken);
     }
 
     public async Task<IReadOnlyList<AppKey>> ListAsync(CancellationToken cancellationToken)

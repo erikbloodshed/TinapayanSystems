@@ -1,9 +1,12 @@
+using TinapayanMMS.Domain.Enums;
+
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A key another of the shop's apps connects with (docs/adr/0038, Settings → Server): TinapayanBMS, to ask for production's
-/// materials. Only its SHA-256 is kept, so the key itself shows once, as it's made. What comes in with it is raised by its
-/// user, one of its own with no more rights than that needs, for its department. Removed, it opens nothing.
+/// materials, or TinapayanRMS, to read prices (docs/adr/0039). Only its SHA-256 is kept, so the key itself shows once, as it's
+/// made. What production files with it is raised by its user, one of its own with no more rights than that needs, for its
+/// department; a key that only reads has neither. Removed, it opens nothing.
 /// </summary>
 public sealed class AppKey
 {
@@ -17,11 +20,13 @@ public sealed class AppKey
     /// <summary>The key's SHA-256.</summary>
     public byte[] KeyHash { get; set; } = [];
 
-    public int UserId { get; set; }
+    public AppKeyUse Opens { get; set; }
+
+    public int? UserId { get; set; }
 
     public User? User { get; set; }
 
-    public int DepartmentId { get; set; }
+    public int? DepartmentId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

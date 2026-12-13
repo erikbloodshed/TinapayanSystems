@@ -99,6 +99,9 @@ public sealed class SupplierItem
     /// <summary>The last price per pack, from the last purchase order (Phase 7).</summary>
     public decimal? LastPrice { get; set; }
 
+    /// <summary>The day <see cref="LastPrice"/> was set, by an order placed or by hand; null with none, or from before it was kept.</summary>
+    public DateOnly? PricedOn { get; set; }
+
     public int? LeadTimeDays { get; set; }
 }
 

@@ -138,6 +138,7 @@ public static class ServerHost
         app.MapReports();
         app.MapData();
         app.MapProduction();
+        app.MapPriceList();
         app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }

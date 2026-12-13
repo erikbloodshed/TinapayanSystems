@@ -87,7 +87,7 @@ internal sealed class ProductionDesk(
         var by = TextRules.Required(request.RequestedBy, Release.ReceivedByMaxLength, "who asks for the materials");
         var remarks = TextRules.Optional(request.Remarks, Requisition.RemarksMaxLength - Release.ReceivedByMaxLength - 60, "the remarks");
         var detail = new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, request.RequestedOn, request.NeededOn, app.Key.DepartmentId, await IssueFromAsync(cancellationToken),
+            0, null, RequisitionStatus.Draft, request.RequestedOn, request.NeededOn, app.Key.DepartmentId!.Value, await IssueFromAsync(cancellationToken),
             $"Asked for by {by} in {app.Key.Name}.{(remarks is null ? string.Empty : " " + remarks)}", null, 0, null, null, null, null, lines);
         await requisitionEditor.SubmitAsync(new RequisitionSaveRequest(detail, null), sourceId, cancellationToken);
         return await GetAsync(sourceId, cancellationToken);

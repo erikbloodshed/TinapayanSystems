@@ -13,6 +13,12 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return await dbContext.Items.AsNoTracking().OrderBy(i => i.Name).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Item>> ListWithCatalogsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.Items.AsNoTracking().Include(i => i.Suppliers.OrderBy(s => s.Id)).OrderBy(i => i.Name).AsSplitQuery().ToListAsync(cancellationToken);
+    }
+
     public async Task<Item?> FindAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -75,6 +81,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
 
         var packFactor = entry.PackFactor ?? item.PurchasingFactor ?? 1m;
         entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, packFactor);
+        entry.PricedOn = DateOnly.FromDateTime(dbContext.LocalNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -86,6 +93,8 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         item.UpdatedAt = dbContext.LocalNow();
         var suppliers = item.Suppliers;
         item.Suppliers = [];
+        var before = item.Id == 0 ? [] : await dbContext.Set<SupplierItem>().AsNoTracking().Where(s => s.ItemId == item.Id).ToDictionaryAsync(s => s.SupplierId, cancellationToken);
+        var today = DateOnly.FromDateTime(item.UpdatedAt.Value);
         if (item.Id == 0)
         {
             dbContext.Items.Add(item);
@@ -107,6 +116,9 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
                 PackUnitId = entry.PackUnitId,
                 PackFactor = entry.PackFactor,
                 LastPrice = entry.LastPrice,
+                PricedOn = entry.LastPrice is null ? null
+                    : before.TryGetValue(entry.SupplierId, out var was) && was.LastPrice == entry.LastPrice && was.PackFactor == entry.PackFactor ? was.PricedOn
+                    : today,
                 LeadTimeDays = entry.LeadTimeDays,
             });
         }

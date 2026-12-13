@@ -8,6 +8,9 @@ public interface IItemRepository
     /// <summary>Every item, active or not, by name, without their catalogs.</summary>
     Task<IReadOnlyList<Item>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>Every item, active or not, by name, with their catalogs.</summary>
+    Task<IReadOnlyList<Item>> ListWithCatalogsAsync(CancellationToken cancellationToken);
+
     /// <summary>The item with its catalog.</summary>
     Task<Item?> FindAsync(int id, CancellationToken cancellationToken);
 
@@ -28,11 +31,11 @@ public interface IItemRepository
 
     /// <summary>
     /// The supplier's last price for the item, as a placed purchase order confirms it: per their pack (their own, or the
-    /// item's purchasing unit), its catalog entry made when there's none.
+    /// item's purchasing unit), dated today, its catalog entry made when there's none.
     /// </summary>
     Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
 
-    /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole; its id.</summary>
+    /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole, a price changed there dated today; its id.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);
 }
 

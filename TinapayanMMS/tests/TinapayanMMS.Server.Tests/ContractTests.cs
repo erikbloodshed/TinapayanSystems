@@ -17,7 +17,9 @@ public class ContractTests
     /// </summary>
     private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser), typeof(UseCases.Changes.IChangeFeed), typeof(UseCases.Changes.IChangeNotices),
         // Another app's, with its key (docs/adr/0038): TinapayanBMS's own client calls it.
-        typeof(UseCases.Production.IProductionDesk), typeof(UseCases.Production.ICurrentApp)];
+        typeof(UseCases.Production.IProductionDesk), typeof(UseCases.Production.ICurrentApp),
+        // TinapayanRMS's (docs/adr/0039).
+        typeof(UseCases.Prices.IPriceList)];
 
     // An open generic (ILookupTableEditor<T>) is the shape several use cases share, which no screen can hold: each named
     // one built on it is checked instead.

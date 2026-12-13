@@ -1,0 +1,125 @@
+using System.Net;
+using AwesomeAssertions;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Server.Tests.Fixtures;
+using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Prices;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
+using TinapayanMMS.UseCases.Wire;
+
+namespace TinapayanMMS.Server.Tests.Prices;
+
+/// <summary>TinapayanRMS reading prices (docs/adr/0039), over the wire as it calls: what its key opens and what it doesn't, and each supplier's price as it stands.</summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
+{
+    [Test]
+    public async Task Its_key_opens_the_price_list_alone_and_production_s_doesnt_open_it()
+    {
+        var shop = await ShopAsync();
+        var own = await SeedUserAsync("bms", rights: [Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Returns, edit: true)]);
+        await On<IDepartmentEditor>(shop.Office).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
+        var department = (await On<IDepartmentEditor>(shop.Office).GetAllAsync(Cancellation)).Single().Id;
+        var production = await On<IAppKeys>(shop.Office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, department), Cancellation);
+        using var rms = NewCaller(shop.Key);
+        using var bms = NewCaller(production);
+        using var nobody = NewCaller(null);
+
+        (await rms.GetFromJsonAsync(new Uri("/api/v1/prices/status", UriKind.Relative), ProductionWireJson.Default.PriceListStatus, Cancellation))!.Name.Should().Be("TinapayanMMS");
+        foreach (var path in new[] { "/api/v1/production/status", "/api/v1/items", "/api/v1/suppliers", "/api/v1/purchase-orders", "/api/v1/server/app-keys" })
+        {
+            (await rms.GetAsync(new Uri(path, UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, path);
+        }
+
+        (await bms.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var refused = await bms.GetAsync(new Uri("/api/v1/prices/items", UriKind.Relative), Cancellation);
+        (refused.StatusCode, (await refused.Content.ReadAsStringAsync(Cancellation)).Contains("another app", StringComparison.Ordinal)).Should().Be((HttpStatusCode.Unauthorized, true));
+        (await nobody.GetAsync(new Uri("/api/v1/prices/items", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task Each_item_in_use_is_told_with_its_suppliers_packs_prices_and_VAT()
+    {
+        var shop = await ShopAsync();
+        var kg = await UnitAsync(shop, "kilogram", "kg");
+        var bag = await UnitAsync(shop, "bag", "bag");
+        var mill = await SupplierAsync(shop, "Mill", vat: true);
+        var market = await SupplierAsync(shop, "Market", vat: false);
+        var closed = await SupplierAsync(shop, "Closed", vat: false, active: false);
+        await ItemAsync(shop, "Flour, Swan", kg, bag, 25m, [new(mill, "SW25", null, null, 1180m, null), new(market, null, kg, 1m, 50m, null), new(closed, null, null, null, 1m, null)]);
+        await ItemAsync(shop, "Flour, old", kg, null, null, [], active: false);
+        await ItemAsync(shop, "Salt", kg, null, null, [new(market, null, null, null, null, null)]);
+
+        var items = await ItemsAsync(shop);
+
+        items.Select(i => (i.Name, i.Unit)).Should().Equal(("Flour, Swan", "kg"), ("Salt", "kg"));
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        items[0].Suppliers.Select(s => s with { PricedOn = null }).Should().Equal(
+            new SupplierPrice(mill, "Mill", "SW25", "bag", 25m, 1180m, 12m, null), new SupplierPrice(market, "Market", null, "kg", 1m, 50m, 0m, null));
+        items[0].Suppliers.Should().OnlyContain(s => s.PricedOn != null && s.PricedOn.Value.DayNumber >= today.DayNumber - 1);
+        items[1].Suppliers.Single().Should().Be(new SupplierPrice(market, "Market", null, "kg", 1m, null, 0m, null), "it has no price yet");
+    }
+
+    [Test]
+    public async Task A_price_keeps_its_day_until_it_changes()
+    {
+        var shop = await ShopAsync();
+        var kg = await UnitAsync(shop, "kilogram", "kg");
+        var mill = await SupplierAsync(shop, "Mill", vat: false);
+        var id = await ItemAsync(shop, "Flour", kg, null, null, [new(mill, null, null, null, 40m, null)]);
+        await using (var dbContext = CreateDbContext())
+        {
+            (await dbContext.Items.FindAsync([id], Cancellation))!.Suppliers = [];
+            foreach (var entry in dbContext.Set<Domain.Entities.SupplierItem>())
+            {
+                entry.PricedOn = new DateOnly(2026, 1, 5);
+            }
+
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        await SaveAgainAsync(shop, id, i => i with { Remarks = "For breads" });
+        (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().Be(new DateOnly(2026, 1, 5));
+
+        await SaveAgainAsync(shop, id, i => i with { Suppliers = [i.Suppliers[0] with { LastPrice = 42m }] });
+        (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().NotBe(new DateOnly(2026, 1, 5));
+    }
+
+    private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
+
+    private async Task<Shop> ShopAsync()
+    {
+        await SeedUserAsync("admin", isAdministrator: true);
+        var office = NewPc();
+        await On<ISignIn>(office).SignInAsync(new SignInRequest("admin", TestPassword, "OFFICE"), Cancellation);
+        return new(office, await On<IAppKeys>(office).CreateAsync(new AppKeyRequest("TinapayanRMS", null, null, AppKeyUse.Prices), Cancellation));
+    }
+
+    private async Task<IReadOnlyList<PricedItem>> ItemsAsync(Shop shop)
+    {
+        using var rms = NewCaller(shop.Key);
+        return (await rms.GetFromJsonAsync(new Uri("/api/v1/prices/items", UriKind.Relative), ProductionWireJson.Default.IReadOnlyListPricedItem, Cancellation))!;
+    }
+
+    private static async Task<int> UnitAsync(Shop shop, string name, string abbreviation)
+    {
+        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, name, abbreviation)], [], []), Cancellation);
+        return (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == abbreviation).Id;
+    }
+
+    private static Task<int> SupplierAsync(Shop shop, string name, bool vat, bool active = true) => On<ISupplierEditor>(shop.Office).SaveAsync(
+        new SupplierSaveRequest(new SupplierDetail(0, name, null, null, null, null, null, null, null, null, active, null, vat), null), Cancellation);
+
+    private static Task<int> ItemAsync(Shop shop, string name, int unit, int? buyUnit, decimal? buyFactor, IReadOnlyList<CatalogEntry> suppliers, bool active = true) =>
+        On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(new(
+            0, "C-" + name, name, null, null, unit, buyUnit, buyFactor, null, null, null, null, null, null, null, string.Empty, false, null, null, active, null, null, suppliers), null), Cancellation);
+
+    private static async Task SaveAgainAsync(Shop shop, int id, Func<ItemDetail, ItemDetail> change)
+    {
+        var opened = await On<IItemQueries>(shop.Office).GetAsync(id, Cancellation);
+        await On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(change(opened), opened.UpdatedAt), Cancellation);
+    }
+}

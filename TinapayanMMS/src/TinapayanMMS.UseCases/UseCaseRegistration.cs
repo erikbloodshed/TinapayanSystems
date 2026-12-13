@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Data;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Prices;
 using TinapayanMMS.UseCases.Production;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.QuickFind;
@@ -65,6 +66,7 @@ public static class UseCaseRegistration
         services.AddScoped<StoresReturnEditor>();
         services.AddScoped<IStoresReturnEditor>(provider => provider.GetRequiredService<StoresReturnEditor>());
         services.AddScoped<IProductionDesk, ProductionDesk>();
+        services.AddScoped<IPriceList, PriceList>();
         services.AddScoped<IStockControlQueries, StockControlQueries>();
         services.AddScoped<IReportQueries, ReportQueries>();
         services.AddScoped<IQuickFindQueries, QuickFindQueries>();

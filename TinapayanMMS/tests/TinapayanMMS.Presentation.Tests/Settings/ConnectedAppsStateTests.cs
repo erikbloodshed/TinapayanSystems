@@ -26,6 +26,8 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
         var state = new ConnectedAppsState(UseCase<IAppKeys>(services), UseCase<IUserEditor>(services), UseCase<IDepartmentEditor>(services), new LoggerConfiguration().CreateLogger());
 
         await state.LoadCommand.ExecuteAsync();
+        state.Opens = AppKeyUseChoice.Of(AppKeyUse.Production);
+        state.Name.Should().Be("TinapayanBMS");
         (state.Users.Select(u => u.UserName).Single(), state.Department?.Name, state.CreateCommand.CanExecute()).Should().Be(("bms", "Production", false));
         state.User = state.Users[0];
         await state.CreateCommand.ExecuteAsync();
@@ -41,5 +43,24 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
         await state.RemoveAsync(state.Keys[0]);
         state.Keys.Should().BeEmpty();
         state.SuccessMessage.Should().Contain("TinapayanBMS's key is removed");
+    });
+
+    [Test]
+    public Task A_key_to_the_price_list_needs_no_user_or_department() => UiThread.RunAsync(async () =>
+    {
+        using var services = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        var state = new ConnectedAppsState(UseCase<IAppKeys>(services), UseCase<IUserEditor>(services), UseCase<IDepartmentEditor>(services), new LoggerConfiguration().CreateLogger());
+        await state.LoadCommand.ExecuteAsync();
+
+        (state.Opens.Use, state.Name, state.AsksForProduction, state.CreateCommand.CanExecute()).Should().Be((AppKeyUse.Prices, "TinapayanRMS", false, true));
+        state.Name = "Costing";
+        state.Opens = AppKeyUseChoice.Of(AppKeyUse.Production);
+        state.Name.Should().Be("Costing", "it was typed");
+        state.CreateCommand.CanExecute().Should().BeFalse("production's needs a user and a department");
+        state.Opens = AppKeyUseChoice.Of(AppKeyUse.Prices);
+        await state.CreateCommand.ExecuteAsync();
+
+        (state.ErrorMessage, state.MadeFor).Should().Be((null, "TinapayanRMS's Settings → MMS Server"));
+        state.Keys.Select(k => (k.Name, k.Opens, k.User, k.Department)).Should().Equal(("Costing", AppKeyUse.Prices, null, null));
     });
 }

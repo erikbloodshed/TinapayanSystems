@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -21,7 +22,7 @@ public partial class AppKeyEntityType
             "TinapayanMMS.Domain.Entities.AppKey",
             typeof(AppKey),
             baseEntityType,
-            propertyCount: 7,
+            propertyCount: 8,
             navigationCount: 1,
             foreignKeyCount: 2,
             unnamedIndexCount: 3,
@@ -50,10 +51,10 @@ public partial class AppKeyEntityType
 
         var departmentId = runtimeEntityType.AddProperty(
             "DepartmentId",
-            typeof(int),
+            typeof(int?),
             propertyInfo: typeof(AppKey).GetProperty("DepartmentId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(AppKey).GetField("<DepartmentId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
+            nullable: true);
         departmentId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         departmentId.AddAnnotation("Relational:ColumnName", "department_id");
 
@@ -84,12 +85,21 @@ public partial class AppKeyEntityType
         name.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         name.AddAnnotation("Relational:ColumnName", "name");
 
+        var opens = runtimeEntityType.AddProperty(
+            "Opens",
+            typeof(AppKeyUse),
+            propertyInfo: typeof(AppKey).GetProperty("Opens", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(AppKey).GetField("<Opens>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+        opens.SetSentinelFromProviderValue(0);
+        opens.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        opens.AddAnnotation("Relational:ColumnName", "opens");
+
         var userId = runtimeEntityType.AddProperty(
             "UserId",
-            typeof(int),
+            typeof(int?),
             propertyInfo: typeof(AppKey).GetProperty("UserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(AppKey).GetField("<UserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
+            nullable: true);
         userId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         userId.AddAnnotation("Relational:ColumnName", "user_id");
 
@@ -119,8 +129,7 @@ public partial class AppKeyEntityType
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
+            deleteBehavior: DeleteBehavior.Restrict);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_app_keys_departments_department_id");
         return runtimeForeignKey;
@@ -131,8 +140,7 @@ public partial class AppKeyEntityType
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
+            deleteBehavior: DeleteBehavior.Restrict);
 
         var user = declaringEntityType.AddNavigation("User",
             runtimeForeignKey,

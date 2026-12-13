@@ -59,6 +59,15 @@ key opens nothing else. `{id}` is the sender's own, a GUID.
 - **`POST /api/v1/production/requisitions/{id}/cancel`**: cancelled before anything is released, closed short once something is.
 - **`PUT /api/v1/production/returns/{id}`**: a draft return of what never arrived.
 
+## The price list
+
+TinapayanRMS's, with a key made for it in `X-Api-Key` (ADR 0039; `PriceListEndpoints`, `IPriceList`). It's read only, and the key opens
+nothing else, as production's doesn't open this.
+
+- **`GET /api/v1/prices/status`**: the server's name and version.
+- **`GET /api/v1/prices/items`**: each item in use with its standard unit, and each supplier's pack, last price before discount and VAT,
+  VAT rate, and the day the price was set.
+
 ## Sessions
 
 - A sign-in makes a random 32-byte token, of which the server keeps only the SHA-256 hash, in `user_sessions`, with the

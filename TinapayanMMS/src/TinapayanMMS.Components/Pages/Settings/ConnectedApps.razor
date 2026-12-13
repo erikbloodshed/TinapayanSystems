@@ -7,16 +7,17 @@
    shows here once, in a box it can be copied from. *@
 <section class="card fixed-card" id="connected-apps">
     <h2 class="section-header">Connected Apps</h2>
-    <p class="caption">TinapayanBMS asks the warehouse for production's materials with a key made here. The key opens nothing else in MMS. What it files is raised by the user picked, so give it a user of its own (Settings → Users), with the Edit right in Requisitions and Returns alone.</p>
+    <p class="caption">The shop's other apps ask MMS for things with a key made here: TinapayanRMS reads prices, and TinapayanBMS asks the warehouse for production's materials. A key opens only what it was made for.</p>
     @if (State!.Keys.Count > 0)
     {
         <table class="sheet-table">
-            <thead><tr><th>App</th><th>Raised By</th><th>For</th><th>Last Used</th><th></th></tr></thead>
+            <thead><tr><th>App</th><th>Opens</th><th>Raised By</th><th>For</th><th>Last Used</th><th></th></tr></thead>
             <tbody>
                 @foreach (var key in State!.Keys)
                 {
                     <tr @key="key.Id">
                         <td>@key.Name</td>
+                        <td>@AppKeyUseChoice.Of(key.Opens).Label</td>
                         <td>@key.User</td>
                         <td>@key.Department</td>
                         <td>@(key.LastUsedAt?.ToString("g", CultureInfo.CurrentCulture) ?? "Never")</td>
@@ -27,15 +28,22 @@
         </table>
     }
     <div class="form-extra">
+        <FormRow Label="Opens" For="app-key-opens">
+            <PickField ID="app-key-opens" TItem="AppKeyUseChoice" Items="AppKeyUseChoice.All" TextField="Label" @bind-Value="State!.Opens" />
+        </FormRow>
         <FormRow Label="App" For="app-key-name">
             <TextField ID="app-key-name" @bind-Value="State!.Name" />
         </FormRow>
-        <FormRow Label="Raised By" For="app-key-user">
-            <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User" />
-        </FormRow>
-        <FormRow Label="Department" For="app-key-department">
-            <PickField ID="app-key-department" TItem="DepartmentDetail" Items="State!.Departments" TextField="Name" @bind-Value="State!.Department" />
-        </FormRow>
+        @if (State!.AsksForProduction)
+        {
+            <p class="caption">What it files is raised by the user picked, so give it a user of its own (Settings → Users), with the Edit right in Requisitions and Returns alone.</p>
+            <FormRow Label="Raised By" For="app-key-user">
+                <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User" />
+            </FormRow>
+            <FormRow Label="Department" For="app-key-department">
+                <PickField ID="app-key-department" TItem="DepartmentDetail" Items="State!.Departments" TextField="Name" @bind-Value="State!.Department" />
+            </FormRow>
+        }
         <div class="button-row">
             <CommandButton Command="State!.CreateCommand" Icon="AppIcon.Add" Label="Make a Key" />
         </div>
@@ -45,7 +53,7 @@
         <FormRow Label="The Key" For="app-key-made">
             <TextField ID="app-key-made" Value="@made" ReadOnly="true" />
         </FormRow>
-        <p class="warning-text">Copy it now into TinapayanBMS's Settings → MMS Server, on each PC: it isn't shown again. If it's lost, remove it and make another.</p>
+        <p class="warning-text">Copy it now into @State!.MadeFor, on each PC: it isn't shown again. If it's lost, remove it and make another.</p>
     }
 </section>
 
