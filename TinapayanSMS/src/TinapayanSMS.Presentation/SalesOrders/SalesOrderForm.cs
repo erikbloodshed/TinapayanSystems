@@ -104,6 +104,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
             () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Completed, "completed.")), () => Status == SalesOrderStatus.Confirmed);
         CancelOrderCommand = new ScreenCommand(() => RunSaveAsync(CancelAsync), () => EditingId != 0 && Status is SalesOrderStatus.Draft or SalesOrderStatus.Confirmed);
         CopyCommand = ScreenCommand.Of(() => _view.StartCopy(Build(SalesOrderStatus.Draft)), () => Lines.Any(l => l.HasProduct) && !History.IsDirty);
+        PrintCommand = ScreenCommand.Of(() => _view.Print(new SalesOrderPrintout(_saved!, _clock.GetLocalNow().DateTime)), () => EditingId != 0 && !History.IsDirty);
         CustomerPicker = NewCustomerPicker();
         ClearForm();
     }
@@ -220,6 +221,9 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
     /// <summary>Copy to New: a new draft with this order's customer and lines, taken today.</summary>
     public ScreenCommand CopyCommand { get; }
+
+    /// <summary>Print: the order as saved, and its slip once it's confirmed. Not while there are changes it wouldn't show.</summary>
+    public ScreenCommand PrintCommand { get; }
 
     /// <summary>Asked for the reason an order is cancelled; null when cancelled.</summary>
     public Interaction<TextPromptRequest, string?> AskText { get; } = new();

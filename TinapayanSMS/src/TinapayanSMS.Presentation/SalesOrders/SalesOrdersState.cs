@@ -1,3 +1,4 @@
+using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanSMS.ApplicationCore.Interfaces;
@@ -17,7 +18,7 @@ namespace TinapayanSMS.Presentation.SalesOrders;
 /// customer's own prices and the rates a new order starts with) is read with the list, so picking a customer prices the
 /// lines at once.
 /// </summary>
-public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFolderedListHost<SalesOrderSummary>
+public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFolderedListHost<SalesOrderSummary>, IPrintScreen
 {
     private readonly ISalesOrderRepository _orders;
     private readonly ICustomerRepository _customers;
@@ -25,6 +26,7 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
     private readonly ISalesSettingsRepository _settings;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
+    private readonly Subject<SalesOrderPrintout> _printRequests = new();
 
     public SalesOrdersState(
         ISalesOrderRepository orders, ICustomerRepository customers, IProductRepository products, ISalesSettingsRepository settings, TimeProvider clock, ILogger logger)
@@ -39,6 +41,7 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
         List = new SalesOrdersList(this);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => OpenDraft(form => form.StartNew()));
+        PrintCommand = new ScreenCommand(() => Form?.PrintCommand.ExecuteAsync() ?? Task.CompletedTask, () => Form?.PrintCommand.CanExecute() == true);
 
         // The view opens on a blank form in its preview tab, as TinapayanRMS's record views do.
         Show(AddTab(isPreview: true));
@@ -49,6 +52,14 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
     public override ScreenCommand LoadCommand { get; }
 
     public override ScreenCommand NewCommand { get; }
+
+    /// <summary>The Vim keys' <c>:print</c>: the order showing.</summary>
+    public ScreenCommand PrintCommand { get; }
+
+    /// <summary>Asked to print an order: the window's links show it in the Print dialog.</summary>
+    public IObservable<SalesOrderPrintout> PrintRequests => _printRequests;
+
+    internal void Print(SalesOrderPrintout printout) => _printRequests.OnNext(printout);
 
     private IReadOnlyList<Customer> _customerList = [];
 

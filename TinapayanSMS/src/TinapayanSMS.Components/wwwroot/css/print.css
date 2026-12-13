@@ -166,7 +166,8 @@
     font-style: normal;
 }
 
-.print-running-head {
+.print-running-head,
+.print-table .print-running-row td {
     color: #5c5f77;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: italic;
@@ -180,7 +181,8 @@
 
 /* On the screen, each page after a part's first starts under a dashed line saying its number. */
 @media screen {
-    .print-running-head {
+    .print-running-head,
+    .print-table .print-running-row td {
         position: relative;
         padding-top: 10mm;
         background-image: repeating-linear-gradient(to right, #9ca0b0 0 4px, transparent 4px 8px);
@@ -189,7 +191,8 @@
         background-repeat: no-repeat;
     }
 
-    .print-running-head::before {
+    .print-running-head::before,
+    .print-table .print-running-row td::before {
         content: attr(data-page);
         position: absolute;
         top: calc(5mm - 0.7em);
@@ -200,6 +203,139 @@
         font-size: 8pt;
         font-style: normal;
     }
+}
+
+/* ---- The printouts' tables, as TinapayanRMS's and TinapayanBMS's. ---- */
+
+.print-table .print-tick {
+    width: 1%;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.print-tick-box {
+    display: inline-block;
+    width: 4mm;
+    height: 4mm;
+    border: 1px solid #1f2233;
+    border-radius: 1px;
+    vertical-align: middle;
+}
+
+.print-muted {
+    color: #5c5f77;
+}
+
+.print-small {
+    color: #5c5f77;
+    font-size: calc(9pt * var(--type-scale, 1));
+    margin: 4px 0 0;
+}
+
+.print-section {
+    margin: 12px 0 4px;
+    font-size: calc(11pt * var(--type-scale, 1));
+    font-weight: 600;
+    break-after: avoid;
+}
+
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-table th,
+.print-table td {
+    padding: 3px 6px;
+    border-bottom: 1px solid #ccd0da;
+    text-align: left;
+    vertical-align: top;
+}
+
+.print-table th {
+    font-weight: 600;
+    background: #e6e9ef;
+    border-bottom: 1px solid #9ca0b0;
+}
+
+.print-table .n {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.print-table .nw {
+    white-space: nowrap;
+}
+
+.print-paged .print-table thead {
+    display: table-row-group;
+}
+
+.print-table .print-running-row td {
+    padding: 0 6px 4px;
+    border-bottom: none;
+}
+
+.print-table .print-continued td {
+    padding: 4px 6px 2px;
+    border-bottom: none;
+    text-align: right;
+    font-size: calc(9pt * var(--type-scale, 1));
+    font-style: italic;
+    color: #5c5f77;
+}
+
+.print-table .print-total td {
+    font-size: calc(11.5pt * var(--type-scale, 1));
+    padding: 6px;
+}
+
+/* A part's blocks, one under another. */
+.print-block {
+    margin-top: 10px;
+}
+
+/* ---- A sales order and its slip. ---- */
+
+/* DRAFT or CANCELLED, across a printout nobody should act on. */
+.print-title .print-mark {
+    margin-top: 6px;
+    padding: 4px 10px;
+    border: 2px solid #bd0e33;
+    color: #bd0e33;
+    font-size: calc(13pt * var(--type-scale, 1));
+    font-weight: 600;
+}
+
+/* Who, when and how: two fields to a row, each name narrow beside its value. */
+.print-fields th {
+    width: 17%;
+}
+
+.print-fields td {
+    width: 33%;
+}
+
+/* What the order comes to on the right, under its amounts; the VAT split on the left. */
+.print-sums {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12mm;
+}
+
+.print-sums .print-table {
+    width: 42%;
+}
+
+.print-totals .print-total td {
+    border-top: 1px solid #9ca0b0;
+    font-weight: 600;
+}
+
+/* Room over each line for a signature. */
+.print-signatures p {
+    margin: 12mm 0 0;
 }
 
 .print-keep,

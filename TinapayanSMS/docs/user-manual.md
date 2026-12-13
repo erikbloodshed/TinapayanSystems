@@ -135,7 +135,7 @@ A category is also added from a product's **Category** picker (below), and every
 
 ### Printing
 
-The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each. Printing a sales order is still to come.
+The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each: a sales order and its slip (see [Printing an order](#printing-an-order)).
 
 ### Keyboard
 
@@ -230,6 +230,17 @@ Over the fields, in amber, the order says what's worth a second look without ref
 - **Cancel Order** asks the reason, and cancels it. It stays on record with its reason. If TinapayanBMS took it already, it hears of the cancellation at its next sync.
 - **Delete** deletes a draft, after asking. A confirmed order can't be deleted, only cancelled.
 - **Copy to New** starts a new draft with this order's customer and products, dated today: for a customer who orders the same again.
+
+### Printing an order
+
+Press the **Print** button over the order (the printer). It opens a preview, with a choice of what to print at its top left:
+
+- **Sales Order**: for the customer. The order's number and dates, the customer, every product with its price, discount and amount, the totals and the VAT split. A draft prints with **DRAFT** across its top, and a cancelled order with **CANCELLED** and the reason.
+- **Delivery Slip** (or **Pickup Slip**): goes with the goods, once the order is confirmed. The products and quantities with a box to tick for each, where they go, and lines for whoever releases them and whoever receives them to sign. **It has no prices on it**, so it can go past people they aren't for.
+
+Then **Print** opens the computer's print window, and **Export to PDF** saves the same pages to a file, to e-mail for instance.
+
+Neither is an official receipt or invoice, and each says so at its foot: use the shop's own registered forms for those. What prints is the order **as saved**, so the button waits while there are changes you haven't saved.
 
 ## 8. How an order is worked out
 

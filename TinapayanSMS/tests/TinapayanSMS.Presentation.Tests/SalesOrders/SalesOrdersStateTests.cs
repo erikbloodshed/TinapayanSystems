@@ -207,6 +207,30 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         form.Lines.Select(l => l.ProductName).Should().Equal("Ensaymada", "Pandesal");
     });
 
+    [Test]
+    public Task Print_asks_for_the_order_as_saved_and_waits_for_changes_to_be_saved_first() => UiThread.RunAsync(async () =>
+    {
+        var (view, shop) = await ShopAsync();
+        var asked = new List<SalesOrderPrintout>();
+        using var printing = view.PrintRequests.Subscribe(asked.Add);
+        var form = view.Form!;
+        view.PrintCommand.CanExecute().Should().BeFalse("a new order isn't saved yet");
+        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        await AddAsync(form, shop.Pandesal, 100m);
+        await form.ConfirmCommand.ExecuteAsync();
+
+        await view.PrintCommand.ExecuteAsync();
+        form.Notes = "Ring twice";
+        var withChanges = view.PrintCommand.CanExecute();
+        await form.SaveCommand.ExecuteAsync();
+        await form.PrintCommand.ExecuteAsync();
+
+        withChanges.Should().BeFalse("what's typed isn't on the order yet");
+        asked.Select(p => (p.Number, p.HasSlip, p.Order.Notes, p.PrintedAt)).Should().Equal(("SO-2026-0001", true, null, Now), ("SO-2026-0001", true, "Ring twice", Now));
+        asked[1].Order.Totals.AmountDue.Should().Be(445.98m);
+        asked[1].Order.Lines.Single().Amount.Should().Be(450m);
+    });
+
     private async Task<(SalesOrdersState View, (Product Pandesal, Product Ensaymada, Customer Business, Customer Senior) Shop)> ShopAsync()
     {
         var shop = await AddShopAsync();

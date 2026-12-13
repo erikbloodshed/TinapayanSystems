@@ -1,0 +1,84 @@
+@* A sales order for the customer: who it's for, when and how it's wanted, its products at their prices, and what it comes
+   to, with the VAT split as the BIR asks for it. As saved (SalesOrderPrintout). A draft or a cancelled order says so in
+   large letters. *@
+<PrintDocument>
+    <section class="print-sheet print-order">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>Sales Order @Printout.Number</h1>
+            <p class="print-muted">Printed @Printout.PrintedText</p>
+            @if (Printout.Mark is { } mark)
+            {
+                <p class="print-mark">@mark@(Printout.Order.CancelReason is { } reason ? $": {reason}" : "")</p>
+            }
+        </header>
+
+        <section class="print-block">
+            <table class="print-table print-fields">
+                <tbody>
+                    <tr><th>Customer</th><td>@Printout.Order.CustomerName</td><th>Order Date</th><td>@Printout.OrderedText</td></tr>
+                    <tr><th>Address</th><td>@Printout.Order.CustomerAddress</td><th>Needed</th><td>@Printout.NeededText</td></tr>
+                    <tr><th>TIN</th><td>@Printout.Order.CustomerTin</td><th>Payment Terms</th><td>@Printout.TermsText</td></tr>
+                    <tr><th>Their Reference</th><td>@Printout.Order.CustomerReference</td><th>Pickup or Delivery</th><td>@Printout.FulfillmentText</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="print-block">
+            <h2 class="print-section">Products</h2>
+            <table class="print-table">
+                <thead>
+                    <tr><th>Code</th><th>Product</th><th class="n">Quantity</th><th>Unit</th><th class="n">Unit Price</th><th class="n">Discount</th><th class="n">Amount</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in Printout.Order.Lines.OrderBy(l => l.SortOrder))
+                    {
+                        <tr>
+                            <td class="nw">@line.ProductCode</td>
+                            <td>@line.ProductName@(line.IsVatable ? "" : " (VAT-exempt)")</td>
+                            <td class="n">@SalesOrderPrintout.QuantityOf(line)</td>
+                            <td>@line.Unit</td>
+                            <td class="n">@SalesOrderText.Money(line.UnitPrice)</td>
+                            <td class="n">@SalesOrderPrintout.DiscountOf(line)</td>
+                            <td class="n">@SalesOrderText.Money(line.Amount)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        @* Under a heading of their own: app.js writes "(continued)" right above what a page starts with, and above one of two
+           tables side by side it would be squeezed in beside them. *@
+        <section class="print-block print-keep">
+            <h2 class="print-section">Totals</h2>
+            <div class="print-sums">
+                @Figures("print-vat", Printout.VatBreakdown)
+                @Figures("print-totals", Printout.Totals)
+            </div>
+        </section>
+
+        @if (Printout.CardText is { } card)
+        {
+            <p class="print-small">@card</p>
+        }
+        @if (Printout.Order.Notes is { Length: > 0 } notes)
+        {
+            <p class="print-small">Notes: @notes</p>
+        }
+        <p class="print-small">Prices include VAT where it applies. @SalesOrderPrintout.NotOfficialText</p>
+    </section>
+</PrintDocument>
+
+@code {
+    [Parameter, EditorRequired] public SalesOrderPrintout Printout { get; set; } = null!;
+
+    private static RenderFragment Figures(string cssClass, IReadOnlyList<PrintedFigure> figures) =>
+        @<table class="print-table @cssClass">
+            <tbody>
+                @foreach (var figure in figures)
+                {
+                    <tr class="@(figure.IsTotal ? "print-total" : null)"><td>@figure.Label</td><td class="n">@SalesOrderText.Money(figure.Amount)</td></tr>
+                }
+            </tbody>
+        </table>;
+}

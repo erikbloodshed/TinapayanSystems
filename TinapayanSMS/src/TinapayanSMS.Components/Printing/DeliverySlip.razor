@@ -1,0 +1,49 @@
+@* The slip that goes with the goods: what's handed over and to whom, with no price anywhere, and lines for whoever releases
+   them and whoever takes them to sign. As saved (SalesOrderPrintout), for a confirmed or completed order. *@
+<PrintDocument>
+    <section class="print-sheet print-order">
+        <ShopHeading />
+        <header class="print-title">
+            <h1>@Printout.SlipTitle: @Printout.Number</h1>
+            <p class="print-muted">Printed @Printout.PrintedText</p>
+        </header>
+
+        <section class="print-block">
+            <table class="print-table print-fields">
+                <tbody>
+                    <tr><th>Customer</th><td>@Printout.Order.CustomerName</td><th>Needed</th><td>@Printout.NeededText</td></tr>
+                    <tr><th>Their Reference</th><td>@Printout.Order.CustomerReference</td><th>Pickup or Delivery</th><td>@Printout.FulfillmentText</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="print-block">
+            <h2 class="print-section">Products</h2>
+            <table class="print-table">
+                <thead><tr><th>Code</th><th>Product</th><th class="n">Quantity</th><th>Unit</th><th class="print-tick">Checked</th></tr></thead>
+                <tbody>
+                    @foreach (var line in Printout.Order.Lines.OrderBy(l => l.SortOrder))
+                    {
+                        <tr>
+                            <td class="nw">@line.ProductCode</td>
+                            <td>@line.ProductName</td>
+                            <td class="n">@SalesOrderPrintout.QuantityOf(line)</td>
+                            <td>@line.Unit</td>
+                            <td class="print-tick"><span class="print-tick-box"></span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="print-block print-keep print-signatures">
+            <p>Released by: ______________________________ &nbsp; Date and time: ____________________</p>
+            <p>Received in good order by: ______________________________ &nbsp; Date and time: ____________________</p>
+        </section>
+        <p class="print-small">@SalesOrderPrintout.NotOfficialText</p>
+    </section>
+</PrintDocument>
+
+@code {
+    [Parameter, EditorRequired] public SalesOrderPrintout Printout { get; set; } = null!;
+}
