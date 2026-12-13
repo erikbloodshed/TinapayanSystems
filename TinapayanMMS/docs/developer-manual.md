@@ -43,8 +43,9 @@ dotnet run --project src/TinapayanMMS.Maui     # the app's window
 ```
 
 While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test projects a change reaches, and
-`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. There's no CI (ADR
-0032): before every push, build with warnings as errors, run the missing-migration check and run the whole suite.
+`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. Before every
+push, build with warnings as errors, run the missing-migration check and run the whole suite: `../scripts/Check-BeforePush.ps1`
+does. GitHub checks the same after it (the repository's ADR 0009).
 
 **Before an install**, `pwsh -File scripts/Test-Window.ps1` checks the window, which no test opens: it runs MMS
 Server on a scratch database (`tinapayanmms_window`), seeds it over the API, starts the Debug app signed in through the

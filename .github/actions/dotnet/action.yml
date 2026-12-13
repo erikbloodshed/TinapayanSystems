@@ -1,0 +1,45 @@
+# What every job that builds needs: the SDK global.json names and the NuGet packages, kept between runs. With maui, the
+# workload the apps' windows need too; with ef, the migrations tool at EF Core's version.
+name: .NET
+description: The .NET SDK, the NuGet packages' cache and, if asked for, the MAUI workload and dotnet-ef
+
+inputs:
+  maui:
+    description: "'true' to install the MAUI workload, which takes some minutes"
+    default: 'false'
+  ef:
+    description: "'true' to install dotnet-ef"
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    # One cache for the jobs with the workload and one for those without. A package it lacks is downloaded as usual.
+    - uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-maui-${{ inputs.maui }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+        restore-keys: nuget-${{ runner.os }}-maui-${{ inputs.maui }}-
+
+    # The newest for the SDK, its manifests updated with it. Not with --skip-manifest-update: beside the runner image's
+    # Visual Studio workloads that removed the MAUI manifest it had installed from, so the build found no MAUI SDK (RMS,
+    # 2026-11-25). Listed, for the record.
+    - name: MAUI workload
+      if: inputs.maui == 'true'
+      shell: pwsh
+      run: |
+        dotnet workload install maui-windows
+        if ($LASTEXITCODE) { throw "The MAUI workload didn't install ($LASTEXITCODE)" }
+        dotnet workload list
+
+    - name: dotnet-ef
+      if: inputs.ef == 'true'
+      shell: pwsh
+      run: |
+        $version = ([xml](Get-Content Directory.Packages.props -Raw)).SelectSingleNode('//EFCoreVersion').InnerText
+        dotnet tool install --global dotnet-ef --version $version
+        if ($LASTEXITCODE) { throw "dotnet-ef didn't install ($LASTEXITCODE)" }

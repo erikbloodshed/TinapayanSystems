@@ -50,8 +50,9 @@ pwsh -File scripts/Test-Setup.ps1                                               
   migrations as it starts. After any model change, regenerate the compiled model (`dotnet ef dbcontext optimize`, above);
   `CompiledModelTests` fail while it's stale.
 - **Work counts as done** when the solution builds with no warnings, all tests pass, and any new migration applies
-  cleanly to the local database. **There's no CI** (ADR 0032): check them before every push, with the full rebuild
-  above, `dotnet ef migrations has-pending-model-changes` and the whole suite; changes go straight to `main`. A change
+  cleanly to the local database. Check them before every push, with the full rebuild above,
+  `dotnet ef migrations has-pending-model-changes` and the whole suite; GitHub checks the same after it (the repository's
+  ADR 0009). Changes go straight to `main`. A change
   users can see also updates the user manual, `docs/user-manual.md`, in the same change;
   a change to anything the developer manual, `docs/developer-manual.md`, describes updates it too.
 - **Building the app needs the .NET MAUI workload**, `maui-windows` (11.0.0). A running copy of the app locks its

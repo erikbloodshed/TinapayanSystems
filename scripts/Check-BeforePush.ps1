@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
-    The check before a push, for every app the commits and changes not yet pushed reach. There's no CI, so this is what
-    keeps a change to Shared\ from breaking an app nobody opened.
+    The whole check on the PC, for every app the commits and changes not yet pushed reach: what keeps a change to Shared\
+    from breaking an app nobody opened. GitHub's CI makes the same check after the push (docs/adr/0009-ci-in-parallel.md).
 
 .DESCRIPTION
-    For each app, one after another: its whole solution rebuilt with warnings as errors (NuGet's vulnerability audit only
-    reporting), no model change without its migration, and its whole test suite. A change under Shared\, or to a build
-    setting at the repository's root, reaches all four apps and the shared projects' own tests; one in an app's folder,
-    that app alone; one to the root's docs, none. It stops at the first app that fails, and says how long each took.
+    For each app, one after another (scripts\Check-App.ps1): its whole solution rebuilt with warnings as errors (NuGet's
+    vulnerability audit only reporting), no model change without its migration, and its whole test suite. Which apps a
+    change reaches is scripts\Get-ReachedApps.ps1's to say: one under Shared\, or to a build setting at the repository's
+    root, reaches all four apps and the shared projects' own tests; one in an app's folder, that app alone; one to the
+    root's docs, none. It stops at the first app that fails, and says how long each took.
 
 .PARAMETER App
     Only these apps, whatever changed.
@@ -34,77 +35,29 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$top = Split-Path -Parent $PSScriptRoot
-$everyApp = @('Shared', 'TinapayanRMS', 'TinapayanBMS', 'TinapayanSMS', 'TinapayanMMS' |
-    Where-Object { Test-Path -LiteralPath (Join-Path $top "$_\$_.slnx") })
+$ask = if ($All) { @{ All = $true } } elseif ($App) { @{ App = $App } } else { @{ Since = $Since } }
+$reached = @(& (Join-Path $PSScriptRoot 'Get-ReachedApps.ps1') @ask)
 
-$why = [ordered]@{}
-if ($App -or $All) {
-    foreach ($name in $(if ($All) { $everyApp } else { $App })) {
-        $why[$name] = 'asked for'
-    }
-} else {
-    $changed = @(& git -C $top diff --no-renames --name-only $Since --)
-    if ($LASTEXITCODE -ne 0) {
-        throw "git couldn't compare with '$Since'."
-    }
-    $changed = @($changed + @(& git -C $top ls-files --others --exclude-standard) | Where-Object { $_ } | Sort-Object -Unique)
-    $reachesAll = @($changed | Where-Object {
-        $_ -match '^Shared/' -or $_ -match '^(Directory\.(Build|Packages)\.(props|targets)|global\.json|\.editorconfig|\.globalconfig|BannedSymbols\.txt|NuGet\.config)$'
-    })
-    foreach ($name in $everyApp) {
-        $own = @($changed | Where-Object { $_.StartsWith("$name/", [StringComparison]::Ordinal) })
-        if ($reachesAll.Count -gt 0) {
-            $why[$name] = "shared: $($reachesAll[0])$(if ($reachesAll.Count -gt 1) { " and $($reachesAll.Count - 1) more" })"
-        } elseif ($own.Count -gt 0) {
-            $why[$name] = "$($own.Count) of its files changed"
-        }
-    }
-}
-
-if ($why.Count -eq 0) {
+if ($reached.Count -eq 0) {
     Write-Output "Nothing changed since $Since reaches an app, so there's nothing to check."
     return
 }
-foreach ($name in $why.Keys) {
-    Write-Output ('  {0,-14} {1}' -f $name, $why[$name])
+foreach ($one in $reached) {
+    Write-Output ('  {0,-14} {1}' -f $one.Name, $one.Why)
 }
 if ($List) {
     return
 }
 
-function Stop-Failed([string]$Name, [string]$What) {
-    Write-Output ''
-    Write-Output "$Name failed: $What."
-    exit 1
-}
-
-foreach ($name in $why.Keys) {
-    $folder = Join-Path $top $name
-    $solution = Join-Path $folder "$name.slnx"
+foreach ($one in $reached) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Write-Output ''
-    Write-Output "== $name"
-    Push-Location $folder
-    try {
-        & dotnet build $solution --no-incremental -warnaserror '-warnnotaserror:NU1900,NU1901,NU1902,NU1903,NU1904' --nologo -v quiet
-        if ($LASTEXITCODE -ne 0) {
-            Stop-Failed $name 'the build, with warnings as errors'
-        }
-        if (Test-Path -LiteralPath (Join-Path $folder '.config\dotnet-ef.json')) {
-            & dotnet ef migrations has-pending-model-changes --no-build
-            if ($LASTEXITCODE -ne 0) {
-                Stop-Failed $name 'a model change has no migration'
-            }
-        }
-        & dotnet test --solution $solution --no-build
-        if ($LASTEXITCODE -ne 0) {
-            Stop-Failed $name 'its tests'
-        }
-    } finally {
-        Pop-Location
+    Write-Output "== $($one.Name)"
+    & (Join-Path $PSScriptRoot 'Check-App.ps1') $one.Name
+    if ($LASTEXITCODE -ne 0) {
+        exit 1
     }
-    Write-Output "$name passed, in $([int]$clock.Elapsed.TotalMinutes) min."
+    Write-Output "$($one.Name) passed, in $([int]$clock.Elapsed.TotalMinutes) min."
 }
 Write-Output ''
 Write-Output 'Every app checked passed.'

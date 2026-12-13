@@ -1,0 +1,94 @@
+# The whole check of every app a change reaches, on GitHub, at once (docs/adr/0009-ci-in-parallel.md): after each push to
+# main, on each pull request, and by hand from the Actions tab. Nothing waits for it: a push is already in main.
+#
+# The repository is public, so GitHub's runners cost nothing: private, these would spend the account's minutes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: The app to check
+        type: choice
+        default: All
+        options: [All, TinapayanRMS, TinapayanBMS, TinapayanSMS, TinapayanMMS, Shared]
+
+# A pull request's newer push cancels its older run. Each push to main has a group, so an answer, of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: What it reaches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.reached.outputs.apps }}
+    steps:
+      # The whole history without its files' old contents, to compare with any commit.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # A pull request's checkout is its merge, so its first parent is what it's compared with. A push whose last commit
+      # GitHub no longer has (a forced one), or one to the CI itself, checks every app.
+      - id: reached
+        shell: pwsh
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          APP: ${{ inputs.app }}
+        run: |
+          $since = if ($env:EVENT -eq 'pull_request') { 'HEAD^1' } else { $env:BEFORE }
+          if ($env:EVENT -eq 'workflow_dispatch') {
+              $ask = if ($env:APP -and $env:APP -ne 'All') { @{ App = $env:APP } } else { @{ All = $true } }
+          } else {
+              git rev-parse --quiet --verify "$since^{commit}" | Out-Null
+              if ($LASTEXITCODE) {
+                  $ask = @{ All = $true }
+              } else {
+                  $own = git diff --name-only $since -- .github/workflows .github/actions scripts/Check-App.ps1 scripts/Get-ReachedApps.ps1
+                  $ask = if ($own) { @{ All = $true } } else { @{ Since = $since } }
+              }
+          }
+          $reached = @(./scripts/Get-ReachedApps.ps1 @ask)
+          "apps=$(ConvertTo-Json @($reached.Name | Where-Object { $_ }) -Compress)" >> $env:GITHUB_OUTPUT
+          $said = if ($reached.Count) { $reached | ForEach-Object { "- **$($_.Name)**: $($_.Why)" } } else { 'No app: nothing to check.' }
+          $said | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          exit 0
+
+  app:
+    name: ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    strategy:
+      # One app's failure says nothing of the others', so each is told.
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.changes.outputs.apps) }}
+    uses: ./.github/workflows/check-app.yml
+    with:
+      app: ${{ matrix.app }}
+
+  # One answer for the whole run, whichever apps it checked.
+  passed:
+    name: Passed
+    needs: [changes, app]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          APPS: ${{ needs.app.result }}
+        run: |
+          echo "What it reaches: $CHANGES. The apps: $APPS."
+          [ "$CHANGES" = success ] && { [ "$APPS" = success ] || [ "$APPS" = skipped ]; }

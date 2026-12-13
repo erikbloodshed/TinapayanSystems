@@ -1,0 +1,65 @@
+# A PostgreSQL server of the job's own, set up as the developer's PC has it: EDB's build in Program Files\PostgreSQL\19, where
+# the backups look for pg_dump and pg_restore and the setups' tests for initdb, and a role for the app that can create its
+# test databases, its password in pgpass.conf.
+name: PostgreSQL
+description: PostgreSQL as the developer's PC has it, with a role for the app
+
+inputs:
+  version:
+    description: EDB's version, the developer's PC's
+    default: '19.0-3'
+  role:
+    description: The app's role, made with CREATEDB. None for empty.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/postgresql.zip
+        key: postgresql-${{ inputs.version }}-windows-x64
+
+    - name: PostgreSQL ${{ inputs.version }}
+      shell: pwsh
+      env:
+        VERSION: ${{ inputs.version }}
+        ROLE: ${{ inputs.role }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $zip = Join-Path $env:RUNNER_TEMP 'postgresql.zip'
+        if (-not (Test-Path $zip)) {
+            Invoke-WebRequest "https://get.enterprisedb.com/postgresql/postgresql-$env:VERSION-windows-x64-binaries.zip" -OutFile $zip
+        }
+        # Windows' own tar, which reads a zip: Git's, found first in some shells, doesn't.
+        & "$env:SystemRoot\System32\tar.exe" -xf $zip -C $env:RUNNER_TEMP --exclude 'pgsql/pgAdmin 4' --exclude 'pgsql/symbols' --exclude 'pgsql/doc'
+        if ($LASTEXITCODE) { throw "Couldn't unpack PostgreSQL ($LASTEXITCODE)" }
+        $root = "C:\Program Files\PostgreSQL\$($env:VERSION.Split('.')[0])"
+        if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+        New-Item -ItemType Directory -Force (Split-Path $root) | Out-Null
+        Move-Item (Join-Path $env:RUNNER_TEMP 'pgsql') $root
+        $bin = Join-Path $root 'bin'
+        & "$bin\postgres.exe" --version
+
+        $password = [Guid]::NewGuid().ToString('N')
+        Write-Output "::add-mask::$password"
+        $pwfile = Join-Path $env:RUNNER_TEMP 'pwfile'
+        [IO.File]::WriteAllText($pwfile, $password)
+
+        # UTF-8 and the developer's PC's locale, so names sort and compare as they do there.
+        $data = Join-Path $env:RUNNER_TEMP 'pgdata'
+        & "$bin\initdb.exe" -D $data -U postgres "--pwfile=$pwfile" --auth=scram-sha-256 --encoding=UTF8 --locale-provider=libc "--locale=English_United States.1252"
+        if ($LASTEXITCODE) { throw "initdb failed ($LASTEXITCODE)" }
+        Remove-Item $pwfile
+        & "$bin\pg_ctl.exe" -D $data -l (Join-Path $env:RUNNER_TEMP 'postgres.log') -w start
+        if ($LASTEXITCODE) { throw "pg_ctl start failed ($LASTEXITCODE)" }
+
+        if ($env:ROLE) {
+            $env:PGPASSWORD = $password
+            & "$bin\psql.exe" -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE $env:ROLE LOGIN CREATEDB PASSWORD '$password'"
+            if ($LASTEXITCODE) { throw "Couldn't create the role $env:ROLE ($LASTEXITCODE)" }
+            $pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
+            New-Item -ItemType Directory -Force (Split-Path $pgpass) | Out-Null
+            [IO.File]::WriteAllText($pgpass, "localhost:5432:*:$($env:ROLE):$password`n")
+        }
