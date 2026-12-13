@@ -1,12 +1,7 @@
 /* Reports and the Price Simulator: tables that fill their cards, under a heading with its commands. */
-
 .report-card {
     flex: 1;
     min-height: 0;
-}
-
-.report-tabs.e-tab > .e-tab-header {
-    order: -1;
 }
 
 .report {
@@ -22,20 +17,8 @@
     min-height: 0;
 }
 
-.report-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
 .report-heading .section-header {
     margin: 0;
-}
-
-.report-heading .button-row {
-    align-items: center;
 }
 
 .report-filter {

@@ -1,13 +1,8 @@
 /* Reports: a card of tabs that fills the page, each tab a report (Pages/Reports/Reports.razor): a heading with what it's
    for and its commands, a caption, and a table that fills the rest. */
-
 .report-card {
     flex: 1;
     min-height: 0;
-}
-
-.report-tabs.e-tab > .e-tab-header {
-    order: -1;
 }
 
 .report {
@@ -23,22 +18,9 @@
     min-height: 0;
 }
 
-/* The title keeps the left; what the report is for (a day, or an item and two days) and its buttons the right. */
-.report-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
 .report-heading .section-header {
     margin: 0;
     margin-right: auto;
-}
-
-.report-heading .button-row {
-    align-items: center;
 }
 
 .report-field {

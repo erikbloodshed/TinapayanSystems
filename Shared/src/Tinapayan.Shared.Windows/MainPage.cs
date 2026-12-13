@@ -55,7 +55,7 @@ public sealed class MainPage : ContentPage
     }
 
     /// <summary>
-    /// The theme (tailwind3-lite.css) asks Google Fonts for its Inter, which the app doesn't use (app.css keeps Segoe UI):
+    /// The theme (tailwind3-lite.css) asks Google Fonts for its Inter, which the app doesn't use (base.css keeps Segoe UI):
     /// the window answers with an empty stylesheet, so the page never goes to the internet as it opens, nor logs a failure
     /// where there's none.
     /// </summary>

@@ -1,6 +1,5 @@
 /* The Products screen's own pieces: the header's tags, the Recipe Structure's section tabs and
    form, and the Costing tab. */
-
 .header-title-group {
     display: flex;
     flex-wrap: wrap;
@@ -55,7 +54,6 @@
 }
 
 /* ---- Recipe Structure. ---- */
-
 .panel-header {
     margin: 0 0 8px;
     font-size: 16px;
@@ -333,7 +331,6 @@
 }
 
 /* ---- Costing. ---- */
-
 .costing {
     padding: 12px;
 }
@@ -381,10 +378,18 @@
     font-size: 13px;
 }
 
-.cost-labor { border-left-color: #fe640b; }           /* Latte Peach */
-.cost-overhead { border-left-color: #df8e1d; }        /* Latte Yellow */
-.cost-administrative { border-left-color: #40a02b; }  /* Latte Green */
-.cost-markup { border-left-color: #179299; }          /* Latte Teal */
+.cost-labor { border-left-color: #fe640b; }
+
+/* Latte Peach */
+.cost-overhead { border-left-color: #df8e1d; }
+
+/* Latte Yellow */
+.cost-administrative { border-left-color: #40a02b; }
+
+/* Latte Green */
+.cost-markup { border-left-color: #179299; }
+
+/* Latte Teal */
 
 /* The suggested price beside the store's, in the breakdown's table under its subtotal, so Suggested Price lines up with
    the breakdown's amounts and Current Price with its % of Price. A blank row parts the two, and the prices' own heading

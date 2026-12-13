@@ -127,7 +127,7 @@ TinapayanRMS.slnx
 │   │   ├── Printing/                 — PrintDocument (a printout as HTML), PrintPane, PdfExport (Products' Export to PDF),
 │   │   │                               PrintPreviews, GridPrints (a Reports table printed) and CostingWorkbook
 │   │   ├── Vim/                      — the Vim keys' C#: the key table, the command line, the hint labels, the sums
-│   │   └── wwwroot/                  — the screens' styles and scripts, served at _content/TinapayanRMS.Components/: app.css and css/,
+│   │   └── wwwroot/                  — the screens' styles and scripts, served at _content/TinapayanRMS.Components/: app.css (the accent) and css/,
 │   │                                   app.js (page helpers, the title bar's caption), vim.js, and syncfusion.js (the screens' Syncfusion
 │   │                                   scripts), which TinapayanRMS.Components.lib.module.js (their JS initializer) has Blazor's start wait for
 │   ├── TinapayanRMS.Maui             — the app, the screens' host: MauiProgram, App and MainPage (the BlazorWebView) at the root; Windows only
