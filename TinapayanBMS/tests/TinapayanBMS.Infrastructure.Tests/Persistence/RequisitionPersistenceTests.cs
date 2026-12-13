@@ -52,10 +52,10 @@ public class RequisitionPersistenceTests(DatabaseFixture fixture) : PersistenceT
         var released = (await repository.GetAllAsync(Cancellation)).Single();
         var counts = released.Releases.ToDictionary(r => r.Id, r => (decimal?)(r.Lot == "SALT" ? 22000m : r.ReleasedGrams));
 
-        var officer = () => repository.CountInAsync(released.Id, released.Version, counts, "Pia Santos", Now, Cancellation);
+        var officer = () => repository.CountInAsync(released.Id, counts, "Pia Santos", Now, Cancellation);
         await officer.Should().ThrowAsync<BusinessRuleException>();
-        await repository.CountInAsync(released.Id, released.Version, counts, "Dana Go", Now, Cancellation);
-        var twice = () => repository.CountInAsync(released.Id, released.Version, counts, "Dana Go", Now, Cancellation);
+        await repository.CountInAsync(released.Id, counts, "Dana Go", Now, Cancellation);
+        var twice = () => repository.CountInAsync(released.Id, counts, "Dana Go", Now, Cancellation);
 
         (await twice.Should().ThrowAsync<BusinessRuleException>()).WithMessage("MRS-2026-0001 is done*");
         (await new StockRepository(CreateDbContextFactory()).GetLotsAsync(Cancellation)).Select(l => (l.Lot, l.Expiry, l.Grams)).Should().Equal(
@@ -65,6 +65,20 @@ public class RequisitionPersistenceTests(DatabaseFixture fixture) : PersistenceT
         var counted = (await repository.GetAllAsync(Cancellation)).Single();
         RequisitionRules.StepOf(counted).Should().Be(RequisitionStep.Done);
         RequisitionRules.ReturnsToSend(counted).Single().Missing.Lines.Should().Equal(new MmsReturnLine(2, 1000m));
+    }
+
+    [Test]
+    public async Task A_count_in_stands_though_the_warehouse_was_asked_again_meanwhile()
+    {
+        var repository = new RequisitionRepository(CreateDbContextFactory());
+        var issued = await repository.IssueAsync(await AddScheduleToIssueAsync(), null, "Ana Reyes", Now, Cancellation);
+        await repository.TakeAsync(issued.Id, Released(issued.SourceId, (1, "GM-2", 25000m, new DateOnly(2026, 12, 10))), Now, Cancellation);
+        var opened = (await repository.GetAllAsync(Cancellation)).Single();
+
+        await repository.TakeAsync(issued.Id, Released(issued.SourceId, (1, "GM-2", 25000m, new DateOnly(2026, 12, 10))), Now.AddMinutes(1), Cancellation);
+        await repository.CountInAsync(opened.Id, new Dictionary<int, decimal?> { [opened.Releases[0].Id] = 25000m }, "Dana Go", Now, Cancellation);
+
+        (await repository.GetAllAsync(Cancellation)).Single().Releases.Single().CountedInGrams.Should().Be(25000m);
     }
 
     private static MmsRequisition Released(Guid id, params (int Line, string Lot, decimal Grams, DateOnly? Expiry)[] lots) => new(

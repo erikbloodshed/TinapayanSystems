@@ -24,8 +24,10 @@
                     <PickField ID="sar-material" TItem="StockMaterial" Items="State!.Materials" TextField="Name" @bind-Value="State!.NewMaterial" Placeholder="The material" />
                 </div>
                 <TextField ID="sar-new-lot" @bind-Value="State!.NewLot" Placeholder="Lot" Tooltip="The lot number on its label." />
-                <SfDatePicker ID="sar-new-expiry" TValue="DateTime?" Value="State!.NewExpiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Expiry, if it has one"
-                              ValueChanged="(DateTime? d) => State!.NewExpiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
+                <div class="stock-expiry-pick">
+                    <SfDatePicker ID="sar-new-expiry" TValue="DateTime?" Value="State!.NewExpiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Expiry, if it has one"
+                                  ValueChanged="(DateTime? d) => State!.NewExpiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
+                </div>
             }
             else
             {

@@ -22,7 +22,7 @@ public partial class MaterialRequisitionLineEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequisitionLine",
             typeof(MaterialRequisitionLine),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 10,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -37,6 +37,17 @@ public partial class MaterialRequisitionLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var approvedGrams = runtimeEntityType.AddProperty(
+            "ApprovedGrams",
+            typeof(decimal?),
+            propertyInfo: typeof(MaterialRequisitionLine).GetProperty("ApprovedGrams", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionLine).GetField("<ApprovedGrams>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        approvedGrams.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        approvedGrams.AddAnnotation("Relational:ColumnName", "approved_grams");
 
         var fromPreWeighGrams = runtimeEntityType.AddProperty(
             "FromPreWeighGrams",

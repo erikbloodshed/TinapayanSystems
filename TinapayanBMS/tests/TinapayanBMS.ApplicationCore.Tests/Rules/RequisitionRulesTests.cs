@@ -88,17 +88,42 @@ public class RequisitionRulesTests
     }
 
     [Test]
-    public void One_another_took_the_place_of_is_replaced_until_something_is_released_against_it()
+    public void One_another_took_the_place_of_is_called_off_while_the_warehouse_may_still_release_it()
     {
-        var (unsent, waiting, rejected, cancelled, other) = (
-            Slip(1000m, 1), Slip(1000m, 2, MmsRequisitionStatus.Submitted), Slip(1000m, 3, MmsRequisitionStatus.Rejected), Slip(1000m, 4, MmsRequisitionStatus.Cancelled), Slip(1000m, 5, MmsRequisitionStatus.Approved));
-        other.SavedPlanId = 6;
-        var latest = Slip(1000m, 6);
-        MaterialRequisition[] all = [latest, other, cancelled, rejected, waiting, unsent];
+        bool Replaced(MmsRequisitionStatus? status)
+        {
+            var slip = Slip(1000m, status: status);
+            slip.ReplacedBy = Guid.NewGuid();
+            return RequisitionRules.IsReplaced(slip);
+        }
 
-        all.Where(r => RequisitionRules.IsReplaced(r, all)).Should().Equal(rejected, waiting, unsent);
-        waiting.Releases.Add(new MaterialRequisitionRelease());
-        RequisitionRules.IsReplaced(waiting, all).Should().BeFalse("its lots are counted in");
+        new MmsRequisitionStatus?[] { null, MmsRequisitionStatus.Submitted, MmsRequisitionStatus.Approved, MmsRequisitionStatus.PartlyReleased, MmsRequisitionStatus.Rejected }
+            .Select(Replaced).Should().AllBeEquivalentTo(true);
+        new MmsRequisitionStatus?[] { MmsRequisitionStatus.Released, MmsRequisitionStatus.ClosedShort, MmsRequisitionStatus.Cancelled }.Select(Replaced).Should().AllBeEquivalentTo(false);
+        RequisitionRules.IsReplaced(Slip(1000m)).Should().BeFalse("it's the schedule's own");
+    }
+
+    [Test]
+    public void One_closed_short_no_longer_stands_once_whats_come_is_counted_in()
+    {
+        var slip = Slip(1000m, status: MmsRequisitionStatus.ClosedShort);
+        slip.Releases.Add(new MaterialRequisitionRelease { ReleasedGrams = 400m });
+
+        RequisitionRules.Stands(slip).Should().BeTrue("a lot is to count in");
+        slip.Releases[0].CountedInAt = Now;
+        RequisitionRules.Stands(slip).Should().BeFalse();
+        RequisitionRules.Stands(Slip(1000m, status: MmsRequisitionStatus.Released)).Should().BeTrue();
+    }
+
+    [Test]
+    public void What_the_warehouse_approved_less_of_is_told()
+    {
+        var slip = Slip(1000m);
+
+        RequisitionRules.Take(slip, Said(MmsRequisitionStatus.Submitted) with { Lines = [new MmsRequisitionLine(1, "Flour", "g", 1000m, null, 0m)] }, Now);
+        RequisitionRules.Cut(slip).Should().BeEmpty("it isn't decided yet");
+        RequisitionRules.Take(slip, Said(MmsRequisitionStatus.Approved) with { Lines = [new MmsRequisitionLine(1, "Flour", "g", 1000m, 600m, 0m)] }, Now);
+        RequisitionRules.Cut(slip).Should().ContainSingle().Which.ApprovedGrams.Should().Be(600m);
     }
 
     [Test]
@@ -115,6 +140,7 @@ public class RequisitionRulesTests
         RequisitionRules.EnsureCountedIn(arrived, new Dictionary<int, decimal?> { [7] = 900m });
         FluentActions.Invoking(() => RequisitionRules.EnsureCountedIn(arrived, new Dictionary<int, decimal?> { [7] = 1001m })).Should().Throw<BusinessRuleException>();
         FluentActions.Invoking(() => RequisitionRules.EnsureCountedIn(arrived, new Dictionary<int, decimal?> { [7] = null })).Should().Throw<BusinessRuleException>();
+        FluentActions.Invoking(() => RequisitionRules.EnsureCountedIn(arrived, new Dictionary<int, decimal?> { [6] = 1m, [7] = 1m })).Should().Throw<BusinessRuleException>().WithMessage("Some of it was counted in already*");
         RequisitionRules.SheetsText(["BS-2026-0001", "BS-2026-0002", "BS-2026-0003"]).Should().Be("BS-2026-0001 to BS-2026-0003");
         RequisitionRules.TidyShift("  ").Should().BeNull();
     }

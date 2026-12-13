@@ -80,7 +80,7 @@
             }
 
             <table class="sheet-table sheets-table">
-                <thead><tr><th>Material</th><th>Kit</th><th class="col-number">Needed (g)</th><th class="col-number">From Pre-weigh</th><th class="col-number">From the Warehouse</th></tr></thead>
+                <thead><tr><th>Material</th><th>Kit</th><th class="col-number">Needed (g)</th><th class="col-number">From Pre-weigh</th><th class="col-number">From the Warehouse</th><th class="col-number">Approved</th></tr></thead>
                 <tbody>
                     @foreach (var line in requisition.Lines)
                     {
@@ -90,6 +90,7 @@
                             <td class="cell-number">@RequisitionsState.Grams(line.NeededGrams)</td>
                             <td class="cell-number">@RequisitionsState.Grams(line.FromPreWeighGrams)</td>
                             <td class="cell-number">@RequisitionsState.Grams(line.ToTransferGrams)</td>
+                            <td class="cell-number @(line.ApprovedGrams < line.ToTransferGrams ? "warning-text" : null)">@(line.ApprovedGrams is { } approved ? RequisitionsState.Grams(approved) : string.Empty)</td>
                         </tr>
                     }
                 </tbody>

@@ -232,6 +232,15 @@
     min-width: 320px;
 }
 
+.stock-expiry-pick {
+    width: 220px;
+}
+
+/* Settings → MMS Server: a certificate's fingerprint has no spaces to wrap at. */
+.fingerprint {
+    overflow-wrap: anywhere;
+}
+
 /* Requirements: a count that differs from its cards, in orange, the box's text and border both. */
 .requirement-lines td.warning-text .e-input-group input.e-input {
     color: var(--warning-foreground);

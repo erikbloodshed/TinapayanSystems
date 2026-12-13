@@ -123,16 +123,15 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
         _warehouse.Trouble = Off;
 
         var (_, notSent) = await IssueAsync(planId);
-        _warehouse.Filed.Single().Status.Should().Be(MmsRequisitionStatus.Submitted);
+        (notSent, _warehouse.Filed.Single().Status).Should().Be((null, MmsRequisitionStatus.Submitted), "the new one asks for nothing");
         _warehouse.Trouble = null;
         (await Service.RefreshAsync(Cancellation)).Should().BeNull();
 
-        notSent.Should().Be(Off.Message, "the new one asks for nothing, but the warehouse still has the old one to cancel");
         _warehouse.Filed.Single().Status.Should().Be(MmsRequisitionStatus.Cancelled);
     }
 
     [Test]
-    public async Task A_replaced_one_that_never_reached_the_warehouse_is_dropped_and_one_whose_answer_was_lost_cancelled()
+    public async Task Of_those_replaced_one_that_never_reached_the_warehouse_is_dropped_and_one_whose_answer_was_lost_cancelled()
     {
         var planId = await AddScheduleToIssueAsync();
         _warehouse.Trouble = Off;
@@ -141,7 +140,6 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
         (_warehouse.Trouble, _warehouse.LosesTheAnswer) = (null, true);
 
         await IssueAsync(planId);
-        (await Service.GetAllAsync(Cancellation)).Should().ContainSingle("the first never reached the warehouse").Which.WarehouseStatus.Should().BeNull();
         await ReviseScheduleAsync(planId);
         await IssueAsync(planId);
 
@@ -150,17 +148,116 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task An_earlier_one_released_against_meanwhile_stands_and_its_lots_are_counted_in()
+    public async Task An_earlier_one_released_against_is_closed_short_and_what_came_isnt_asked_for_again()
     {
         var planId = await AddScheduleToIssueAsync();
         var (first, _) = await IssueAsync(planId);
         _warehouse.Decide(first.SourceId);
-        _warehouse.Release(first.SourceId, 1, "GM-1", new DateOnly(2027, 1, 1), 48000m);
+        _warehouse.Release(first.SourceId, 1, "GM-1", new DateOnly(2027, 1, 1), 25000m, isLast: false);
         await ReviseScheduleAsync(planId);
+
+        var (second, _) = await IssueAsync(planId);
+
+        second.Lines.Single().ToTransferGrams.Should().Be(23000m, "12 kg is in pre-weigh and 25 kg on its way there");
+        _warehouse.Filed.Single(f => f.SourceId == first.SourceId).Status.Should().Be(MmsRequisitionStatus.ClosedShort, "its last 23 kg would be released twice");
+        (await Service.GetAllAsync(Cancellation)).Select(RequisitionRules.StepOf).Should().Equal(RequisitionStep.ToApprove, RequisitionStep.ToCountIn);
+    }
+
+    [Test]
+    public async Task One_not_sent_while_the_server_was_off_goes_before_the_last_is_called_off()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        await IssueAsync(planId);
+        await ReviseScheduleAsync(planId);
+        _warehouse.Trouble = Off;
+        await IssueAsync(planId);
+        _warehouse.Trouble = null;
+
+        (await Service.RefreshAsync(Cancellation)).Should().BeNull();
+
+        (await Service.GetAllAsync(Cancellation)).Select(RequisitionRules.StepOf).Should().Equal([RequisitionStep.ToApprove, RequisitionStep.Cancelled], "the warehouse always has one to work from");
+    }
+
+    [Test]
+    public async Task A_new_one_the_warehouse_refuses_leaves_the_last_standing()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        var (first, _) = await IssueAsync(planId);
+        await ReviseScheduleAsync(planId);
+        _warehouse.Trouble = Off;
+        await IssueAsync(planId);
+        _warehouse.Trouble = null;
+        _warehouse.RefusesRequests = "MMS has no item in use for Flour.";
+
+        (await Service.RefreshAsync(Cancellation)).Should().StartWith("PS-2026-0001's requisition: MMS has no item in use for Flour. It was taken back");
+
+        var left = (await Service.GetAllAsync(Cancellation)).Should().ContainSingle().Subject;
+        (left.SourceId, left.ReplacedBy, RequisitionRules.StepOf(left)).Should().Be((first.SourceId, null, RequisitionStep.ToApprove));
+    }
+
+    [Test]
+    public async Task One_from_a_screen_thats_behind_isnt_sent_once_another_took_its_place()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        _warehouse.Trouble = Off;
+        var (first, _) = await IssueAsync(planId);
+        await ReviseScheduleAsync(planId);
+        await IssueAsync(planId);
+        _warehouse.Trouble = null;
+
+        var replaced = () => Service.SendAsync(first, Cancellation);
+        (await replaced.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Another requisition took the place of PS-2026-0001's*");
+        await Service.RefreshAsync(Cancellation);
+        var gone = () => Service.SendAsync(first, Cancellation);
+
+        (await gone.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001's requisition isn't here any more*");
+        _warehouse.Filed.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task A_warehouse_put_back_to_before_the_last_one_still_takes_the_next_though_it_numbers_it_the_same()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        await IssueAsync(planId);
+        await ReviseScheduleAsync(planId);
+        _warehouse.Forget();
 
         await IssueAsync(planId);
 
-        (await Service.GetAllAsync(Cancellation)).Select(RequisitionRules.StepOf).Should().Equal(RequisitionStep.ToApprove, RequisitionStep.ToCountIn);
+        (await Service.GetAllAsync(Cancellation)).Select(r => (r.Number, RequisitionRules.StepOf(r), r.WarehouseReason)).Should().Equal(
+            ("MRS-2026-0001", RequisitionStep.ToApprove, null), ("MRS-2026-0001", RequisitionStep.Cancelled, "TinapayanMMS doesn't have it any more."));
+    }
+
+    [Test]
+    public async Task One_closed_short_is_followed_by_another_for_the_same_revision()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        var (first, _) = await IssueAsync(planId);
+        _warehouse.Decide(first.SourceId);
+        _warehouse.CloseShort(first.SourceId, "The flour was spoiled.");
+        await Service.RefreshAsync(Cancellation);
+
+        var (second, notSent) = await IssueAsync(planId);
+
+        notSent.Should().BeNull();
+        second.Lines.Single().ToTransferGrams.Should().Be(48000m);
+    }
+
+    [Test]
+    public async Task A_return_the_warehouse_refuses_is_told_of_once_and_the_rest_still_comes()
+    {
+        var (slip, _) = await IssueAsync(await AddScheduleToIssueAsync());
+        _warehouse.Decide(slip.SourceId);
+        _warehouse.Release(slip.SourceId, 1, "GM-1", new DateOnly(2027, 1, 1), 25000m, isLast: false);
+        await Service.RefreshAsync(Cancellation);
+        await CountInAsync(24000m);
+        _warehouse.RefusesReturns = "Only 0 g of it is still out.";
+        _warehouse.Release(slip.SourceId, 1, "GM-2", new DateOnly(2027, 1, 1), 23000m);
+
+        (await Service.RefreshAsync(Cancellation)).Should().Be("MRS-2026-0001: MMS didn't take what was short. Only 0 g of it is still out. Settle it with the warehouse.");
+
+        RequisitionRules.ToCountIn(await LatestAsync()).Select(r => r.Lot).Should().Equal("GM-2");
+        (await Service.RefreshAsync(Cancellation)).Should().BeNull();
     }
 
     [Test]

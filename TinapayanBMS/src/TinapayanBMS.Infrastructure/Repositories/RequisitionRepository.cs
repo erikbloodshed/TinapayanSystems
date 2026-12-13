@@ -11,6 +11,8 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 
 public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IRequisitionRepository
 {
+    private const string ReleaseLineIndex = "ix_material_requisition_release_mms_release_line_id";
+
     public async Task<IReadOnlyList<MaterialRequisition>> GetAllAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -37,8 +39,13 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), requestedBy, StaffRoles.ProductionPlanner, "requested it");
         var tidyShift = RequisitionRules.TidyShift(shift);
         requirement!.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        var preWeigh = await MaterialRequirementRepository.UsableBalancesAsync(
-            dbContext, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken);
+        var preWeigh = new Dictionary<int, decimal>(await MaterialRequirementRepository.UsableBalancesAsync(
+            dbContext, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken));
+        foreach (var (material, grams) in await OnTheWayAsync(dbContext, requirement.ProductionDay, cancellationToken))
+        {
+            preWeigh[material] = preWeigh.GetValueOrDefault(material) + grams;
+        }
+
         var sheets = await SheetNumbersAsync(dbContext, plan, cancellationToken);
 
         var requisition = new MaterialRequisition
@@ -48,8 +55,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
             SheetNumbers = RequisitionRules.SheetsText(sheets), RequestedBy = requestedBy.Trim(), RequestedAt = at,
             Lines = [.. RequisitionRules.Lines(requirement, preWeigh)],
         };
-        dbContext.MaterialRequisitions.Add(requisition);
-        await SaveNewAsync(dbContext, plan, cancellationToken);
+        await SaveNewAsync(dbContext, plan, requisition, cancellationToken);
         return requisition;
     }
 
@@ -60,23 +66,64 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
             .OrderBy(s => s.Number).Select(s => s.Number)
             .ToListAsync(cancellationToken);
 
-    /// <summary>Saves a new slip, refused when another PC issued the revision's slip just now.</summary>
-    private static async Task SaveNewAsync(TinapayanBMSDbContext dbContext, SavedPlan plan, CancellationToken cancellationToken)
+    /// <summary>What's released to pre-weigh in date on the day and not counted in yet, by material: asked for already.</summary>
+    private static async Task<Dictionary<int, decimal>> OnTheWayAsync(TinapayanBMSDbContext dbContext, DateOnly day, CancellationToken cancellationToken) =>
+        await dbContext.Set<MaterialRequisitionRelease>().Where(r => r.CountedInAt == null && r.Expiry >= day)
+            .GroupBy(r => r.RmsMaterialId).Select(g => new { g.Key, Grams = g.Sum(r => r.ReleasedGrams) })
+            .ToDictionaryAsync(g => g.Key, g => g.Grams, cancellationToken);
+
+    /// <summary>
+    /// Saves a new slip in the place of the schedule's last, when that no longer stands for this revision; refused when it does, or
+    /// when another PC issued one just now.
+    /// </summary>
+    private static async Task SaveNewAsync(TinapayanBMSDbContext dbContext, SavedPlan plan, MaterialRequisition requisition, CancellationToken cancellationToken)
     {
+        var already = $"{plan.ScheduleNumber} has its requisition for this revision already.";
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var last = await dbContext.MaterialRequisitions.Include(r => r.Lines).Include(r => r.Releases).AsSplitQuery()
+            .Where(r => r.SavedPlanId == plan.Id && r.ReplacedBy == null).ToListAsync(cancellationToken);
+        if (last.Any(r => r.ScheduleRevision == plan.Revision && RequisitionRules.Stands(r)))
+        {
+            throw new BusinessRuleException(already);
+        }
+
         try
         {
+            last.ForEach(r => r.ReplacedBy = requisition.SourceId);
             await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.MaterialRequisitions.Add(requisition);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
         {
-            throw new BusinessRuleException($"{plan.ScheduleNumber} has its requisition for this revision already.", ex);
+            throw new BusinessRuleException(already, ex);
         }
     }
 
     public async Task DeleteUnsentAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await dbContext.MaterialRequisitions.Where(r => r.Id == id && r.WarehouseStatus == null).ExecuteDeleteAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var slip = await dbContext.MaterialRequisitions.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id && r.WarehouseStatus == null, cancellationToken);
+        if (slip is null || await dbContext.MaterialRequisitions.Where(r => r.Id == id && r.WarehouseStatus == null).ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            return;
+        }
+
+        await dbContext.MaterialRequisitions.Where(r => r.ReplacedBy == slip.SourceId)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.ReplacedBy, slip.ReplacedBy), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task MarkGoneAsync(int id, DateTime at, CancellationToken cancellationToken)
+    {
+        await DeleteUnsentAsync(id, cancellationToken);
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.MaterialRequisitions.Where(r => r.Id == id).ExecuteUpdateAsync(
+            set => set.SetProperty(r => r.WarehouseStatus, nameof(MmsRequisitionStatus.Cancelled))
+                .SetProperty(r => r.WarehouseReason, "TinapayanMMS doesn't have it any more.").SetProperty(r => r.WarehouseReadAt, at),
+            cancellationToken);
     }
 
     public async Task TakeAsync(int id, MmsRequisition said, DateTime at, CancellationToken cancellationToken)
@@ -94,7 +141,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ReleaseLineIndex } })
         {
             // Another PC asked after it this very moment and kept the answer, its lots among it.
         }
@@ -107,14 +154,14 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.ReturnSentAt, at), cancellationToken);
     }
 
-    public async Task CountInAsync(int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken)
+    public async Task CountInAsync(int id, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         StaffRules.EnsureSigns(
             await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), countedBy, StockRules.Custodian, "counted it in", StockRules.CustodianName);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockRepository.StockLock})", cancellationToken);
-        var requisition = await RequisitionAsync(dbContext, id, version, cancellationToken);
+        var requisition = await RequisitionAsync(dbContext, id, cancellationToken);
         EnsureAt(requisition, RequisitionStep.ToCountIn);
         var arrived = RequisitionRules.ToCountIn(requisition);
         RequisitionRules.EnsureCountedIn(arrived, counts);
@@ -136,9 +183,9 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
             }
         }
 
-        // The slip's own row is written too, though only its lots change, so a count-in over another PC's is refused by its version.
-        dbContext.Entry(requisition).Property(r => r.RequestedAt).IsModified = true;
-        await SaveAsync(dbContext, requisition, cancellationToken);
+        // Only its lots are written, never the slip's own row: MMS's answers, asked for by every PC, change that meanwhile. What another
+        // PC has counted in is seen here, under the stock's lock.
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -151,26 +198,13 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         }
     }
 
-    private static async Task<MaterialRequisition> RequisitionAsync(TinapayanBMSDbContext dbContext, int id, uint version, CancellationToken cancellationToken)
+    private static async Task<MaterialRequisition> RequisitionAsync(TinapayanBMSDbContext dbContext, int id, CancellationToken cancellationToken)
     {
         var requisition = await dbContext.MaterialRequisitions.Include(r => r.Lines).Include(r => r.Releases).AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new BusinessRuleException("That requisition is no longer there.");
-        dbContext.Entry(requisition).Property(r => r.Version).OriginalValue = version;
         Sort(requisition);
         return requisition;
-    }
-
-    private static async Task SaveAsync(TinapayanBMSDbContext dbContext, MaterialRequisition requisition, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw SavedVersionRules.SavedSince(RequisitionRules.NameOf(requisition), ex);
-        }
     }
 
     private static void Sort(MaterialRequisition requisition)

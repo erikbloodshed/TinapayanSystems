@@ -21,10 +21,10 @@ public partial class MaterialRequisitionEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequisition",
             typeof(MaterialRequisition),
             baseEntityType,
-            propertyCount: 16,
+            propertyCount: 17,
             navigationCount: 2,
             foreignKeyCount: 1,
-            unnamedIndexCount: 3,
+            unnamedIndexCount: 2,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -66,6 +66,15 @@ public partial class MaterialRequisitionEntityType
             sentinel: new DateOnly(1, 1, 1));
         productionDay.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         productionDay.AddAnnotation("Relational:ColumnName", "production_day");
+
+        var replacedBy = runtimeEntityType.AddProperty(
+            "ReplacedBy",
+            typeof(Guid?),
+            propertyInfo: typeof(MaterialRequisition).GetProperty("ReplacedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisition).GetField("<ReplacedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        replacedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        replacedBy.AddAnnotation("Relational:ColumnName", "replaced_by");
 
         var requestedAt = runtimeEntityType.AddProperty(
             "RequestedAt",
@@ -190,20 +199,15 @@ public partial class MaterialRequisitionEntityType
         key.AddAnnotation("Relational:Name", "pk_material_requisitions");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { number },
-            unique: true);
-        index.AddAnnotation("Relational:Name", "ix_material_requisitions_number");
-
-        var index0 = runtimeEntityType.AddIndex(
             new[] { sourceId },
             unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_material_requisitions_source_id");
+        index.AddAnnotation("Relational:Name", "ix_material_requisitions_source_id");
 
-        var index1 = runtimeEntityType.AddIndex(
+        var index0 = runtimeEntityType.AddIndex(
             new[] { savedPlanId, scheduleRevision },
             unique: true);
-        index1.AddAnnotation("Relational:Filter", "warehouse_status IS NULL OR warehouse_status NOT IN ('Rejected', 'Cancelled')");
-        index1.AddAnnotation("Relational:Name", "ix_material_requisitions_saved_plan_id_schedule_revision");
+        index0.AddAnnotation("Relational:Filter", "replaced_by IS NULL");
+        index0.AddAnnotation("Relational:Name", "ix_material_requisitions_saved_plan_id_schedule_revision");
 
         return runtimeEntityType;
     }

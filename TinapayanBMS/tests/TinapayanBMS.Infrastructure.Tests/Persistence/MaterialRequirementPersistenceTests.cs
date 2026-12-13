@@ -73,6 +73,23 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
     }
 
     [Test]
+    public async Task The_warehouses_stock_is_asked_for_besides_whats_promised_to_the_schedules_own_requisition()
+    {
+        var planId = await AddScheduleToIssueAsync();
+        var requisitions = new RequisitionRepository(CreateDbContextFactory());
+        var warehouse = new FakeWarehouse { Stock = { new MmsStock(1, "Flour", "g", 48000m, 0m) } };
+        var service = new WarehouseRequirements(CreateRepository(), requisitions, warehouse, new TestClock(Now));
+        var requirement = (await service.GetAllAsync(Cancellation)).Single();
+
+        await service.ReadWarehouseAsync(requirement, Cancellation);
+        warehouse.AskedBesides.Should().BeNull("none is issued yet");
+        var slip = await requisitions.IssueAsync(planId, null, "Ana Reyes", Now, Cancellation);
+        await service.ReadWarehouseAsync(requirement, Cancellation);
+
+        warehouse.AskedBesides.Should().Be(slip.SourceId);
+    }
+
+    [Test]
     public async Task A_plan_thats_not_a_schedule_has_no_requirement_and_a_schedule_with_one_is_kept()
     {
         await AddStockSetupAsync();

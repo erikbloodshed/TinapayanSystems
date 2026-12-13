@@ -8,7 +8,7 @@ namespace TinapayanBMS.ApplicationCore.Mms;
 /// The Material Requirements with the warehouse's stock beside pre-weigh's (SOP-PRD-001, steps 5–6): kept here, and read from
 /// TinapayanMMS as one is worked out and whenever it's asked for again. A requirement is worked out whether MMS answers or not.
 /// </summary>
-public sealed class WarehouseRequirements(IMaterialRequirementRepository requirements, IMmsWarehouse warehouse, TimeProvider clock)
+public sealed class WarehouseRequirements(IMaterialRequirementRepository requirements, IRequisitionRepository requisitions, IMmsWarehouse warehouse, TimeProvider clock)
 {
     private DateTime Now => clock.GetLocalNow().DateTime;
 
@@ -34,10 +34,14 @@ public sealed class WarehouseRequirements(IMaterialRequirementRepository require
     public Task RecordCountAsync(MaterialRequirement requirement, IReadOnlyDictionary<int, decimal?> counts, string countedBy, CancellationToken cancellationToken) =>
         requirements.RecordCountAsync(requirement.Id, requirement.Version, counts, countedBy, Now, cancellationToken);
 
-    /// <summary>Reads what the warehouse has in date on the requirement's production day, and keeps it on its lines.</summary>
+    /// <summary>
+    /// Reads what the warehouse has in date on the requirement's production day and hasn't promised to others, and keeps it on its
+    /// lines: what's promised to the schedule's own requisition is there for it.
+    /// </summary>
     public async Task ReadWarehouseAsync(MaterialRequirement requirement, CancellationToken cancellationToken)
     {
-        var stock = await warehouse.GetStockAsync(requirement.ProductionDay, cancellationToken);
+        var own = (await requisitions.GetAllAsync(cancellationToken)).FirstOrDefault(r => r.SavedPlanId == requirement.SavedPlanId && r.ReplacedBy is null);
+        var stock = await warehouse.GetStockAsync(requirement.ProductionDay, own?.SourceId, cancellationToken);
         await requirements.TakeWarehouseAsync(requirement.Id, stock, Now, cancellationToken);
     }
 }

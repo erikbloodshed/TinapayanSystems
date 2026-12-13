@@ -57,8 +57,8 @@ public static class RequisitionRules
     public static string StepText(RequisitionStep step) => step switch
     {
         RequisitionStep.ToSend => "Not sent yet",
-        RequisitionStep.ToApprove => "Waiting for approval",
-        RequisitionStep.ToRelease => "Waiting for the warehouse",
+        RequisitionStep.ToApprove => "To approve",
+        RequisitionStep.ToRelease => "To release",
         RequisitionStep.ToCountIn => "To count in",
         RequisitionStep.Rejected => "Rejected",
         RequisitionStep.Cancelled => "Cancelled",
@@ -68,21 +68,25 @@ public static class RequisitionRules
     /// <summary>What a sentence calls it: its number, or whose slip it is while it has none.</summary>
     public static string NameOf(MaterialRequisition requisition) => requisition.Number ?? $"{requisition.ScheduleNumber}'s requisition";
 
-    /// <summary>Whether it still stands for its schedule: not once it's rejected or cancelled, when another can be issued.</summary>
-    public static bool Stands(MaterialRequisition requisition) => StepOf(requisition) is not (RequisitionStep.Rejected or RequisitionStep.Cancelled);
+    /// <summary>Whether it still stands for its schedule: not once it's rejected, cancelled or closed short, when another can be issued.</summary>
+    public static bool Stands(MaterialRequisition requisition) => StepOf(requisition) switch
+    {
+        RequisitionStep.Rejected or RequisitionStep.Cancelled => false,
+        RequisitionStep.Done => StatusOf(requisition) != MmsRequisitionStatus.ClosedShort,
+        _ => true,
+    };
 
     /// <summary>Whether MMS may still have something to say of it.</summary>
     public static bool IsOpen(MaterialRequisition requisition) =>
         AsksTheWarehouse(requisition) && StatusOf(requisition) is MmsRequisitionStatus.Draft or MmsRequisitionStatus.Submitted or MmsRequisitionStatus.Approved
             or MmsRequisitionStatus.PartlyReleased or MmsRequisitionStatus.Rejected;
 
-    /// <summary>
-    /// Whether another slip took its place for the schedule (<paramref name="all"/> are every slip) while the warehouse may still
-    /// release it: an earlier revision's, or a rejected one. Not once something is released against it, which is counted in.
-    /// </summary>
-    public static bool IsReplaced(MaterialRequisition requisition, IReadOnlyList<MaterialRequisition> all) =>
-        requisition.Releases.Count == 0 && (IsOpen(requisition) || StepOf(requisition) == RequisitionStep.ToSend)
-        && all.Any(r => r.SavedPlanId == requisition.SavedPlanId && r.Id > requisition.Id);
+    /// <summary>Whether another slip took its place while the warehouse may still release it, or the rest of it: it's called off there.</summary>
+    public static bool IsReplaced(MaterialRequisition requisition) =>
+        requisition.ReplacedBy is not null && AsksTheWarehouse(requisition) && (StatusOf(requisition) is null || IsOpen(requisition));
+
+    /// <summary>The materials the warehouse approved less of than was asked for.</summary>
+    public static IReadOnlyList<MaterialRequisitionLine> Cut(MaterialRequisition requisition) => [.. requisition.Lines.Where(l => l.ApprovedGrams < l.ToTransferGrams)];
 
     /// <summary>Refuses a schedule that isn't approved (nothing is transferred before it is, C8), or a requirement of another revision.</summary>
     public static void EnsureCanIssue(SavedPlan plan, MaterialRequirement? requirement)
@@ -100,7 +104,7 @@ public static class RequisitionRules
 
     /// <summary>
     /// The slip's lines: each material the requirement needs, taken from pre-weigh's stock in date on the day as far as it
-    /// goes (<paramref name="preWeigh"/>), the rest to come from the warehouse.
+    /// goes (<paramref name="preWeigh"/>, with what's released to it and not counted in yet), the rest to come from the warehouse.
     /// </summary>
     public static IReadOnlyList<MaterialRequisitionLine> Lines(MaterialRequirement requirement, IReadOnlyDictionary<int, decimal> preWeigh) =>
     [
@@ -129,6 +133,11 @@ public static class RequisitionRules
     {
         (requisition.Number, requisition.WarehouseStatus, requisition.WarehouseReason, requisition.DecidedBy, requisition.WarehouseReadAt) =
             (said.Number, said.Status.ToString(), said.Reason, said.DecidedBy, at);
+        foreach (var line in requisition.Lines.Where(l => l.ToTransferGrams > 0m))
+        {
+            line.ApprovedGrams = said.Lines.FirstOrDefault(l => l.RmsMaterialId == line.RmsMaterialId)?.Approved;
+        }
+
         var known = requisition.Releases.Select(r => r.MmsReleaseLineId).ToHashSet();
         requisition.Releases.AddRange(said.Released.Where(l => !known.Contains(l.ReleaseLineId)).Select(l => new MaterialRequisitionRelease
         {
@@ -143,6 +152,11 @@ public static class RequisitionRules
     /// <summary>Refuses a count-in with a lot left out, below 0, or above what was released.</summary>
     public static void EnsureCountedIn(IReadOnlyList<MaterialRequisitionRelease> releases, IReadOnlyDictionary<int, decimal?> counts)
     {
+        if (counts.Keys.Except(releases.Select(r => r.Id)).Any())
+        {
+            throw new BusinessRuleException("Some of it was counted in already, on another PC or screen. Refresh, then count in what's left.");
+        }
+
         foreach (var release in releases)
         {
             if (!counts.TryGetValue(release.Id, out var counted) || counted is null)

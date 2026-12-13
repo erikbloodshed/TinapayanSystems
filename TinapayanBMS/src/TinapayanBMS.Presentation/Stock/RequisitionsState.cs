@@ -64,7 +64,7 @@ public sealed class RequisitionsState : ScreenState
         _staff = staff;
         LoadCommand = new ScreenCommand(LoadAsync);
         IssueCommand = new ScreenCommand(() => RunSafelyAsync(IssueAsync), () => ScheduleToIssue is not null && RequestedBy is not null);
-        SendCommand = new ScreenCommand(() => RunSafelyAsync(SendAsync), () => Step == RequisitionStep.ToSend);
+        SendCommand = new ScreenCommand(() => RunSafelyAsync(SendAsync), () => Step == RequisitionStep.ToSend && Selected!.ReplacedBy is null);
         CancelCommand = new ScreenCommand(
             () => RunSafelyAsync(CancelAsync),
             () => Step is RequisitionStep.ToApprove or RequisitionStep.ToRelease or RequisitionStep.Rejected && Selected!.Releases.Count == 0);
@@ -225,18 +225,24 @@ public sealed class RequisitionsState : ScreenState
     {
         var reason = requisition.WarehouseReason is { } why ? $" {why}" : string.Empty;
         var by = requisition.DecidedBy is { } name ? $" by {name}" : string.Empty;
+        if (RequisitionRules.IsReplaced(requisition))
+        {
+            return "Another took its place. It's called off in TinapayanMMS as soon as MMS Server answers.";
+        }
+
+        var cut = RequisitionRules.Cut(requisition) is { Count: > 0 } less ? $" The warehouse approved less than was asked for: {string.Join(", ", less.Select(l => l.MaterialName))}." : string.Empty;
         return RequisitionRules.StepOf(requisition) switch
         {
             RequisitionStep.ToSend => "The warehouse doesn't have it yet. Send Again once MMS Server answers: it's filed once, however often it's sent.",
             RequisitionStep.ToApprove => "Someone with the Approve right in TinapayanMMS approves it, or cuts it, on its Requisitions screen.",
-            RequisitionStep.ToRelease => $"Approved{by}. The warehouse releases it in TinapayanMMS, earliest expiry first.",
+            RequisitionStep.ToRelease => $"Approved{by}. The warehouse releases it in TinapayanMMS, earliest expiry first.{cut}",
             RequisitionStep.ToCountIn =>
-                "Count each lot in against the slip: quantity, lot and expiry. What didn't come is told to the warehouse, which looks into it and puts back what it finds.",
+                $"Count each lot in against the slip: quantity, lot and expiry. What didn't come is told to the warehouse, which looks into it and puts back what it finds.{cut}",
             RequisitionStep.Rejected => $"Rejected in TinapayanMMS{by}.{reason} Issue another for the schedule, or put this one right there.",
             RequisitionStep.Cancelled => $"Cancelled.{reason}",
             _ when !RequisitionRules.AsksTheWarehouse(requisition) => "Nothing to transfer: pre-weigh's stock covers it all.",
-            _ when RequisitionRules.StatusOf(requisition) == MmsRequisitionStatus.ClosedShort => $"Closed short in TinapayanMMS: the rest won't be released.{reason}",
-            _ => "Everything released is counted in.",
+            _ when RequisitionRules.StatusOf(requisition) == MmsRequisitionStatus.ClosedShort => $"Closed short in TinapayanMMS: the rest won't be released.{reason} Issue another for the schedule if it's still needed.",
+            _ => $"Everything released is counted in.{cut}",
         };
     }
 

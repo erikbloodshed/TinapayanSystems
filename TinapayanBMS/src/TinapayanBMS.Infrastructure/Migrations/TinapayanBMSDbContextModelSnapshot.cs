@@ -16,7 +16,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213083915_MoveTheWarehouseToMms";
+    public override string LastMigrationId => "20261213092437_KeepReplacedRequisitions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -601,6 +601,10 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("production_day");
 
+                b.Property<Guid?>("ReplacedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("replaced_by");
+
                 b.Property<DateTime>("RequestedAt")
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("requested_at");
@@ -669,10 +673,6 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_material_requisitions");
 
-                b.HasIndex("Number")
-                    .IsUnique()
-                    .HasDatabaseName("ix_material_requisitions_number");
-
                 b.HasIndex("SourceId")
                     .IsUnique()
                     .HasDatabaseName("ix_material_requisitions_source_id");
@@ -680,7 +680,7 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SavedPlanId", "ScheduleRevision")
                     .IsUnique()
                     .HasDatabaseName("ix_material_requisitions_saved_plan_id_schedule_revision")
-                    .HasFilter("warehouse_status IS NULL OR warehouse_status NOT IN ('Rejected', 'Cancelled')");
+                    .HasFilter("replaced_by IS NULL");
 
                 b.ToTable("material_requisitions");
             });
@@ -693,6 +693,11 @@ partial class TinapayanBMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal?>("ApprovedGrams")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("approved_grams");
 
                 b.Property<decimal>("FromPreWeighGrams")
                     .HasPrecision(18, 4)

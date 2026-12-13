@@ -155,7 +155,7 @@ Do this once, in this order:
 3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → Server, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
 4. It then says which department the requisitions are for. If that's not production's, make the key again in TinapayanMMS for the right one.
 
-Each raw material needs its item in TinapayanMMS, brought in there with **Import from TinapayanRMS** on its Items screen, and kept in grams (**g**) as its standard unit. Like the Recipe API, the address and key are kept for each Windows user on each PC.
+Each raw material needs its item in TinapayanMMS, brought in there with **Import from TinapayanRMS** on its Items screen. TinapayanMMS counts them in kilograms and TinapayanBMS in grams: the two convert between them by themselves. Like the Recipe API, the address and key are kept for each Windows user on each PC.
 
 ### Keyboard
 
@@ -499,7 +499,7 @@ The **Material Requirement** (steps 5–6, controls C4 and C5): what a Productio
 
 1. **Work it out.** Pick a schedule (those whose current revision has no requirement yet) and the Production Planner, then press **Work Out**. It's numbered (MRQ-2026-0001) and lists each raw ingredient with the grams the schedule's whole batches need, made ingredients down to what they're made of, and its **Kit**: the groups the mixes weigh it in (Dry, Wet, …). A revised schedule's requirement is worked out again; the old one stays as it was.
 2. **Count pre-weigh** on the shelf, not from the cards (C4): only what's in date on the production day and in good condition, the excess from earlier transfers included. Type the grams under **Pre-weigh Counted**, 0 for none, pick the Storekeeper who counted, and press **Record Pre-weigh Count**. It can be recorded again. **Pre-weigh Card** shows what the cards hold of lots in date on that day. A count in **orange** differs from its card: raise a Stock Adjustment Request for it on the **Adjustments** tab.
-3. **The warehouse** (C5) is read from TinapayanMMS as the requirement is worked out: what it has in date on the production day and hasn't promised to another requisition. Nobody counts or types it here. **Read Again** asks once more, after a delivery there, or when MMS Server couldn't be reached. *Not in MMS* means TinapayanMMS has no item in grams for the material: bring it in there first.
+3. **The warehouse** (C5) is read from TinapayanMMS as the requirement is worked out: what it has in date on the production day and hasn't promised to another requisition; what's promised to this schedule's own is counted as there for it. Nobody counts or types it here. **Read Again** asks once more, after a delivery there, or when MMS Server couldn't be reached. *Not in MMS* means TinapayanMMS has no item for the material: bring it in there first.
 4. **Short**, in red, is what neither has: tell the P&W Officer, who buys it in TinapayanMMS.
 
 The list shows each requirement's schedule, production day and where it is: *To count*, *Warehouse not read*, how many aren't in MMS, how many are short, or *Nothing short*.
@@ -521,24 +521,24 @@ The list shows each request's material, lot, difference and step; pick one to ta
 
 The **Material Requisition & Transfer** slip (steps 11–13, controls C9 and C10) brings what a schedule needs from the warehouse to pre-weigh. It's issued and counted in here, and approved and released in TinapayanMMS.
 
-1. **Issue and Send** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue and Send**. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers (**From Pre-weigh**), and what's asked **From the Warehouse**. Nothing is asked for a schedule that isn't approved. TinapayanMMS gives it its number (MRS-2026-0001).
-2. **The warehouse** approves it, or cuts or rejects it, and releases it, earliest expiry first (C9), all in TinapayanMMS on its Requisitions screen.
+1. **Issue and Send** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue and Send**. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers, with what's released to it and not counted in yet (**From Pre-weigh**), and what's asked **From the Warehouse**. Nothing is asked for a schedule that isn't approved. TinapayanMMS gives it its number (MRS-2026-0001).
+2. **The warehouse** approves it, or cuts or rejects it, and releases it, earliest expiry first (C9), all in TinapayanMMS on its Requisitions screen. **Approved** shows how much of each was approved, in orange when it's less than was asked for.
 3. **Count In** (a Storekeeper, C10): the lots released show under **Released and Counted In** when the tab opens, or when you press **Refresh**. Count each in at pre-weigh: quantity, lot and expiry. Type what came under **Counted In** (what was released, to start with), pick who counted it, and press **Count In**. What came goes onto pre-weigh's cards. What didn't is told to TinapayanMMS as a draft return, for the warehouse to look into and post: until then neither app counts it as stock. More than was released can't be counted in: settle it there and then.
 
 Each slip's step:
 
 | Step | What it waits for |
 |---|---|
-| *Not sent yet* | MMS Server couldn't be reached. Press **Send Again** once it's on. It's filed once, however often it's sent |
-| *Waiting for approval* | Someone with the Approve right in TinapayanMMS |
-| *Waiting for the warehouse* | The release, or the rest of it: some may be counted in already |
+| *Not sent yet* | MMS Server couldn't be reached. It goes by itself the next time this tab opens with it on, or press **Send Again**. It's filed once, however often it's sent |
+| *To approve* | Someone with the Approve right in TinapayanMMS |
+| *To release* | The release, or the rest of it: some may be counted in already |
 | *To count in* | A Storekeeper, here |
-| *Done* | Nothing. A slip that pre-weigh's stock covers in full is done as it's issued |
+| *Done* | Nothing. A slip that pre-weigh's stock covers in full is done as it's issued. One the warehouse closed short says so, and another can be issued for the schedule |
 | *Rejected* | You: it says why. Issue another, which cancels this one |
 | *Cancelled* | Nothing |
 
 - **Cancel Requisition** takes back one that nothing has been released against, asking why.
-- **A revised schedule** needs its requirement and its requisition again. Sending the new one cancels the earlier one in TinapayanMMS. If something was already released against the earlier one, it stays: count its lots in, and have the rest closed short in TinapayanMMS.
+- **A revised schedule** needs its requirement and its requisition again. Sending the new one cancels the earlier one in TinapayanMMS, or closes it short there if something was already released against it: count those lots in. They aren't asked for again.
 - **If MMS Server can't be reached**, an orange line says so, and what shows is as it last said.
 
 ### Usage
@@ -747,7 +747,7 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | "Couldn't reach MMS Server at …" | Check that the PC MMS Server runs on is on, then the address in [Settings → MMS Server](#mms-server). Nothing is lost meanwhile: a requisition stays as *Not sent yet* |
 | "MMS Server didn't accept this PC's key" | The key was revoked or mistyped. Make another in TinapayanMMS's Settings → Server, under Connected Apps, and paste it into Settings → MMS Server on each PC |
 | "MMS has no item in use for …" when sending a requisition | Bring the material in with **Import from TinapayanRMS** on TinapayanMMS's Items screen, then issue the requisition again |
-| "MMS keeps these in another unit than TinapayanRMS: …" | The item's standard unit in TinapayanMMS has to be grams (g). Put it right there, then issue the requisition again |
+| "MMS keeps these in another unit than TinapayanRMS: …" | The item's standard unit in TinapayanMMS has to be kilograms (kg) or grams (g). Put it right there, then issue the requisition again |
 | "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |
 | "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |

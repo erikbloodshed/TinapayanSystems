@@ -51,7 +51,7 @@ public sealed class MmsWarehouseClientTests : IDisposable
     [Test]
     public async Task The_stock_is_asked_for_a_day_and_what_s_promised_isn_t_there_for_another()
     {
-        var stock = await Client(HttpStatusCode.OK, """[{"rmsMaterialId":101,"name":"Bread Flour","unit":"g","inStock":5000.0,"promised":6000.0}]""").GetStockAsync(new DateOnly(2026, 12, 15), Cancellation);
+        var stock = await Client(HttpStatusCode.OK, """[{"rmsMaterialId":101,"name":"Bread Flour","unit":"g","inStock":5000.0,"promised":6000.0}]""").GetStockAsync(new DateOnly(2026, 12, 15), null, Cancellation);
 
         _asked.Single().Address.PathAndQuery.Should().Be("/api/v1/production/stock?inDateOn=2026-12-15");
         stock.Single().Available.Should().Be(0m);

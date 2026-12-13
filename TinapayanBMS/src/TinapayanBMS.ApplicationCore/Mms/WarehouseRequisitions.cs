@@ -19,67 +19,91 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
 
     /// <summary>A Storekeeper counts in the lots released (IRequisitionRepository.CountInAsync): what's short is told on the next <see cref="RefreshAsync"/>.</summary>
     public Task CountInAsync(MaterialRequisition slip, IReadOnlyDictionary<int, decimal?> counts, string countedBy, CancellationToken cancellationToken) =>
-        requisitions.CountInAsync(slip.Id, slip.Version, counts, countedBy, Now, cancellationToken);
+        requisitions.CountInAsync(slip.Id, counts, countedBy, Now, cancellationToken);
 
-    /// <summary>Issues the schedule's slip and sends it, once those it takes the place of are cancelled (<see cref="SendAsync"/>).</summary>
+    /// <summary>
+    /// Issues the schedule's slip and sends it (<see cref="SendAsync"/>), after asking how its last one stands, so lots released
+    /// against that meanwhile aren't asked for again.
+    /// </summary>
     /// <returns>The slip as it was issued, and why it isn't sent yet; null when it is, or there's nothing to ask for.</returns>
     public async Task<(MaterialRequisition Slip, string? NotSent)> IssueAsync(int savedPlanId, string? shift, string requestedBy, CancellationToken cancellationToken)
     {
+        foreach (var last in (await requisitions.GetAllAsync(cancellationToken)).Where(r => r.SavedPlanId == savedPlanId && RequisitionRules.IsOpen(r)))
+        {
+            await AskIfReachedAsync(last, cancellationToken);
+        }
+
         var slip = await requisitions.IssueAsync(savedPlanId, shift, requestedBy, Now, cancellationToken);
         return (slip, await SendAsync(slip, cancellationToken));
     }
 
     /// <summary>
-    /// Sends a slip the warehouse hasn't said it has, first cancelling there what it takes the place of: an earlier revision's,
-    /// or one that was rejected, unless something was released against it. One the warehouse refuses is deleted here and its
-    /// reason thrown, as nothing was asked for.
+    /// Sends a slip the warehouse hasn't said it has, then calls off there what it took the place of. One the warehouse refuses is
+    /// deleted here and its reason thrown, as nothing was asked for; its schedule's last one stands again.
     /// </summary>
     /// <returns>Why it isn't sent yet, when MMS Server can't be reached; null once it is.</returns>
     public async Task<string?> SendAsync(MaterialRequisition slip, CancellationToken cancellationToken)
     {
+        var all = await requisitions.GetAllAsync(cancellationToken);
+        var kept = all.FirstOrDefault(r => r.Id == slip.Id) ?? throw new BusinessRuleException($"{RequisitionRules.NameOf(slip)} isn't here any more: it was taken back on another PC.");
+        if (kept.ReplacedBy is not null)
+        {
+            throw new BusinessRuleException($"Another requisition took the place of {RequisitionRules.NameOf(slip)}, so it isn't sent.");
+        }
+
         try
         {
-            var all = await requisitions.GetAllAsync(cancellationToken);
-            foreach (var replaced in all.Where(r => r.SavedPlanId == slip.SavedPlanId && r.Id < slip.Id && RequisitionRules.IsReplaced(r, all)))
+            if (RequisitionRules.AsksTheWarehouse(kept) && RequisitionRules.StatusOf(kept) is null)
             {
-                await CancelReplacedAsync(replaced, cancellationToken);
+                await FileAsync(kept, cancellationToken);
             }
-
-            if (RequisitionRules.AsksTheWarehouse(slip))
-            {
-                await FileAsync(slip, cancellationToken);
-            }
-
-            return null;
         }
         catch (MmsUnavailableException ex)
         {
             return ex.Message;
         }
+
+        try
+        {
+            foreach (var replaced in all.Where(r => r.SavedPlanId == kept.SavedPlanId && RequisitionRules.IsReplaced(r)))
+            {
+                await CallOffAsync(replaced, $"Another took its place for {replaced.ScheduleNumber}.", cancellationToken);
+            }
+        }
+        catch (MmsUnavailableException)
+        {
+            // This one is sent; the last is called off when MMS Server next answers (RefreshAsync).
+        }
+
+        return null;
     }
 
     /// <summary>
-    /// Asks after every slip MMS may still have something to say of, cancels those another took the place of while it couldn't be
-    /// reached, and tells it what count-ins found short and it hasn't heard yet. A slip it refuses to answer for doesn't stop the
-    /// others; a server that can't be reached does, as it wouldn't answer for the next either.
+    /// Brings every slip up to date with MMS, newest first: sends what isn't sent yet, calls off what another took the place of,
+    /// tells it what count-ins found short, and asks after those it may still have something to say of. A slip it refuses doesn't
+    /// stop the others; a server that can't be reached does, as it wouldn't answer for the next either.
     /// </summary>
     /// <returns>Why it couldn't, for one or for all; null when it could, or there was nothing to ask.</returns>
     public async Task<string?> RefreshAsync(CancellationToken cancellationToken)
     {
         string? trouble = null;
-        var all = await requisitions.GetAllAsync(cancellationToken);
-        foreach (var slip in all)
+        var refused = new HashSet<Guid>();
+        foreach (var slip in await requisitions.GetAllAsync(cancellationToken))
         {
             try
             {
-                await TellShortAsync(slip, cancellationToken);
-                if (RequisitionRules.IsReplaced(slip, all))
+                trouble = await TellShortAsync(slip, cancellationToken) ?? trouble;
+                if (RequisitionRules.IsReplaced(slip) && !refused.Contains(slip.ReplacedBy!.Value))
                 {
-                    await CancelReplacedAsync(slip, cancellationToken);
+                    await CallOffAsync(slip, $"Another took its place for {slip.ScheduleNumber}.", cancellationToken);
+                }
+                else if (RequisitionRules.StepOf(slip) == RequisitionStep.ToSend)
+                {
+                    await FileAsync(slip, cancellationToken);
                 }
                 else if (RequisitionRules.IsOpen(slip))
                 {
-                    await requisitions.TakeAsync(slip.Id, await warehouse.GetAsync(slip.SourceId, cancellationToken), Now, cancellationToken);
+                    await AskAsync(slip, cancellationToken);
                 }
             }
             catch (MmsUnavailableException ex)
@@ -88,16 +112,35 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
             }
             catch (BusinessRuleException ex)
             {
-                trouble ??= $"{RequisitionRules.NameOf(slip)}: {ex.Message}";
+                trouble = $"{RequisitionRules.NameOf(slip)}: {ex.Message}";
+                if (RequisitionRules.StepOf(slip) == RequisitionStep.ToSend)
+                {
+                    refused.Add(slip.SourceId);
+                    trouble += " It was taken back: issue it again once that's put right.";
+                }
             }
         }
 
         return trouble;
     }
 
-    /// <summary>Cancels a slip nothing has been released against, in MMS; its own words when it won't.</summary>
-    public async Task CancelAsync(MaterialRequisition slip, string reason, CancellationToken cancellationToken) =>
-        await requisitions.TakeAsync(slip.Id, await warehouse.CancelAsync(slip.SourceId, reason, cancellationToken), Now, cancellationToken);
+    /// <summary>Cancels a slip nothing has been released against, in MMS. One MMS no longer has is cancelled here.</summary>
+    public Task CancelAsync(MaterialRequisition slip, string reason, CancellationToken cancellationToken) => CallOffAsync(slip, reason, cancellationToken);
+
+    private async Task AskAsync(MaterialRequisition slip, CancellationToken cancellationToken) =>
+        await requisitions.TakeAsync(slip.Id, await warehouse.GetAsync(slip.SourceId, cancellationToken), Now, cancellationToken);
+
+    private async Task AskIfReachedAsync(MaterialRequisition slip, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AskAsync(slip, cancellationToken);
+        }
+        catch (Exception ex) when (ex is MmsUnavailableException or BusinessRuleException)
+        {
+            // It's issued on what's known here.
+        }
+    }
 
     private async Task FileAsync(MaterialRequisition slip, CancellationToken cancellationToken)
     {
@@ -115,45 +158,49 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
         await requisitions.TakeAsync(slip.Id, filed, Now, cancellationToken);
     }
 
-    private async Task CancelReplacedAsync(MaterialRequisition replaced, CancellationToken cancellationToken)
+    /// <summary>Cancels it in MMS, or closes it short when something was released against it. When MMS won't, it's as MMS says it stands.</summary>
+    private async Task CallOffAsync(MaterialRequisition slip, string reason, CancellationToken cancellationToken)
     {
-        if (RequisitionRules.StatusOf(replaced) is null && !await ReachedItAsync(replaced, cancellationToken))
-        {
-            await requisitions.DeleteUnsentAsync(replaced.Id, cancellationToken);
-            return;
-        }
-
+        MmsRequisition said;
         try
         {
-            await CancelAsync(replaced, $"Another took its place for {replaced.ScheduleNumber}.", cancellationToken);
+            said = await warehouse.CancelAsync(slip.SourceId, reason, cancellationToken);
         }
         catch (BusinessRuleException)
         {
-            // Released against since it was last asked after: it stands, and its lots are counted in.
-            await requisitions.TakeAsync(replaced.Id, await warehouse.GetAsync(replaced.SourceId, cancellationToken), Now, cancellationToken);
+            try
+            {
+                said = await warehouse.GetAsync(slip.SourceId, cancellationToken);
+            }
+            catch (BusinessRuleException)
+            {
+                // It never got there, or MMS was put back to a time before it did.
+                await requisitions.MarkGoneAsync(slip.Id, Now, cancellationToken);
+                return;
+            }
         }
+
+        await requisitions.TakeAsync(slip.Id, said, Now, cancellationToken);
     }
 
-    /// <summary>Whether MMS has a slip it never answered for: only its answer was lost.</summary>
-    private async Task<bool> ReachedItAsync(MaterialRequisition slip, CancellationToken cancellationToken)
+    /// <summary>Tells MMS once. A return it refuses isn't told again: the warehouse has put that lot right its own way.</summary>
+    private async Task<string?> TellShortAsync(MaterialRequisition slip, CancellationToken cancellationToken)
     {
-        try
-        {
-            await warehouse.GetAsync(slip.SourceId, cancellationToken);
-            return true;
-        }
-        catch (BusinessRuleException)
-        {
-            return false;
-        }
-    }
-
-    private async Task TellShortAsync(MaterialRequisition slip, CancellationToken cancellationToken)
-    {
+        string? refusal = null;
         foreach (var (id, missing) in RequisitionRules.ReturnsToSend(slip))
         {
-            await warehouse.ReturnAsync(id, missing, cancellationToken);
+            try
+            {
+                await warehouse.ReturnAsync(id, missing, cancellationToken);
+            }
+            catch (BusinessRuleException ex)
+            {
+                refusal = $"{RequisitionRules.NameOf(slip)}: MMS didn't take what was short. {ex.Message} Settle it with the warehouse.";
+            }
+
             await requisitions.MarkReturnSentAsync(id, Now, cancellationToken);
         }
+
+        return refusal;
     }
 }

@@ -13,8 +13,8 @@ public interface IMmsWarehouse
     /// </summary>
     Task<MmsStatus> GetStatusAsync(CancellationToken cancellationToken);
 
-    /// <summary>The warehouse's stock of each material it has an item for, in date on <paramref name="inDateOn"/>.</summary>
-    Task<IReadOnlyList<MmsStock>> GetStockAsync(DateOnly inDateOn, CancellationToken cancellationToken);
+    /// <summary>The warehouse's stock of each material it has an item for, in date on <paramref name="inDateOn"/>, and what's promised of it but to <paramref name="besides"/>, a requisition of ours.</summary>
+    Task<IReadOnlyList<MmsStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken);
 
     Task<MmsRequisition> FileAsync(Guid id, MmsRequest request, CancellationToken cancellationToken);
 

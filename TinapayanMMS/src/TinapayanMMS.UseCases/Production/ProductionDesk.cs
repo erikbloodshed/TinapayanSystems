@@ -24,8 +24,9 @@ public interface IProductionDesk
 {
     Task<ProductionStatus> GetStatusAsync(string version, CancellationToken cancellationToken);
 
-    /// <summary>Every item in use that's linked to a material of TinapayanRMS's, with what's in date on <paramref name="inDateOn"/>.</summary>
-    Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, CancellationToken cancellationToken);
+    /// <summary>Every item in use that's linked to a material of TinapayanRMS's, with what's in date on <paramref name="inDateOn"/>, and what's promised of it.
+    /// What's promised to <paramref name="besides"/>, a requisition of the sender's own, is left out: it's set aside for who asks.</summary>
+    Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken);
 
     /// <summary>
     /// Files a requisition as Submitted, under the id the sender gives it: the same id again files nothing more, and answers
@@ -35,7 +36,7 @@ public interface IProductionDesk
 
     Task<ProductionRequisition> GetAsync(Guid sourceId, CancellationToken cancellationToken);
 
-    /// <summary>Cancels one nothing has been released against; one cancelled already stays so.</summary>
+    /// <summary>Calls one off: cancelled when nothing has been released against it, closed short when something has. One finished with stays as it is.</summary>
     Task<ProductionRequisition> CancelAsync(Guid sourceId, ProductionCancel cancel, CancellationToken cancellationToken);
 
     /// <summary>Makes the draft return, under the id the sender gives it: the same id again makes nothing more.</summary>
@@ -56,16 +57,24 @@ internal sealed class ProductionDesk(
         return new(Status.ServerStatus.AppName, version, department.Name);
     }
 
-    public async Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken)
     {
         var inDate = (await stock.AllLotsAsync(cancellationToken))
             .Where(l => l.ExpiryDate is not { } expiry || expiry >= inDateOn)
             .ToLookup(l => l.ItemId, l => l.Quantity);
         var promised = await requisitions.CommittedAsync(cancellationToken);
-        var unitOf = await UnitsAsync(cancellationToken);
+        var own = await OwnPromiseAsync(besides, cancellationToken);
+        var unitsOf = await UnitsAsync(cancellationToken);
         return [.. (await LinkedItemsAsync(cancellationToken)).Values.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(i => new ProductionStock(i.RmsMaterialId!.Value, i.Name, unitOf[i.StandardUnitId], inDate[i.Id].Sum(), promised.GetValueOrDefault(i.Id)))];
+            .Select(i => new ProductionStock(
+                i.RmsMaterialId!.Value, i.Name, unitsOf.ToldIn(i), unitsOf.Tell(i, inDate[i.Id].Sum()), unitsOf.Tell(i, promised.GetValueOrDefault(i.Id) - own.GetValueOrDefault(i.Id))))];
     }
+
+    // What's approved and not released of the requisition asked besides: the stock is set aside for the one who asks.
+    private async Task<Dictionary<int, decimal>> OwnPromiseAsync(Guid? besides, CancellationToken cancellationToken) =>
+        besides is { } sourceId && await requisitions.FindBySourceAsync(sourceId, cancellationToken) is { Status: RequisitionStatus.Approved or RequisitionStatus.PartlyReleased } own
+            ? EnsureOurs(own).Lines.GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Sum(l => Math.Max(0m, (l.ApprovedStandardQuantity ?? 0m) - l.ReleasedStandardQuantity)))
+            : [];
 
     public async Task<ProductionRequisition> FileAsync(Guid sourceId, ProductionRequest request, CancellationToken cancellationToken)
     {
@@ -90,9 +99,14 @@ internal sealed class ProductionDesk(
     public async Task<ProductionRequisition> CancelAsync(Guid sourceId, ProductionCancel cancel, CancellationToken cancellationToken)
     {
         var found = await FindAsync(sourceId, cancellationToken);
-        if (found.Status != RequisitionStatus.Cancelled)
+        var step = new RequisitionStep(found.Id, found.UpdatedAt, cancel.Reason);
+        if (found.Status == RequisitionStatus.PartlyReleased)
         {
-            await requisitionEditor.CancelAsync(new RequisitionStep(found.Id, found.UpdatedAt, cancel.Reason), cancellationToken);
+            await requisitionEditor.CloseShortAsync(step, cancellationToken);
+        }
+        else if (found.Status is not (RequisitionStatus.Cancelled or RequisitionStatus.Released or RequisitionStatus.ClosedShort))
+        {
+            await requisitionEditor.CancelAsync(step, cancellationToken);
         }
 
         return await GetAsync(sourceId, cancellationToken);
@@ -106,17 +120,25 @@ internal sealed class ProductionDesk(
         }
 
         var requisition = await FindAsync(missing.RequisitionSourceId, cancellationToken);
-        var released = (await releases.OfRequisitionAsync(requisition.Id, cancellationToken)).SelectMany(r => r.Lines).Select(l => l.Id).ToHashSet();
-        if (missing.Lines.Any(l => !released.Contains(l.ReleaseLineId)))
+        var released = (await releases.OfRequisitionAsync(requisition.Id, cancellationToken)).SelectMany(r => r.Lines).ToDictionary(l => l.Id, l => l.ItemId);
+        if (missing.Lines.Any(l => !released.ContainsKey(l.ReleaseLineId)))
         {
             throw new BusinessRuleException($"What's missing has to be of {requisition.Number}'s own releases.");
+        }
+
+        var byId = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
+        var unitsOf = await UnitsAsync(cancellationToken);
+        var lines = missing.Lines.Select(l => new StoresReturnLineDetail(l.ReleaseLineId, unitsOf.Count(byId[released[l.ReleaseLineId]], l.Quantity))).Where(l => l.Quantity > 0m).ToList();
+        if (lines.Count == 0)
+        {
+            return;
         }
 
         var by = TextRules.Required(missing.ReportedBy, Release.ReceivedByMaxLength, "who counted the materials in");
         var detail = new StoresReturnDetail(
             0, null, ReceiptStatus.Draft, missing.ReturnedOn, requisition.DepartmentId,
             $"Released against {requisition.Number} but not there when {by} counted it in, in {app.Key.Name}. Look into it, then post what's back in stock.", null, null, null,
-            [.. missing.Lines.Select(l => new StoresReturnLineDetail(l.ReleaseLineId, l.Quantity))]);
+            lines);
         await returnEditor.SaveAsync(new StoresReturnSaveRequest(detail, null), sourceId, cancellationToken);
     }
 
@@ -130,14 +152,14 @@ internal sealed class ProductionDesk(
     private async Task<IReadOnlyDictionary<int, Item>> LinkedItemsAsync(CancellationToken cancellationToken) =>
         (await items.ListAsync(cancellationToken)).Where(i => i is { IsActive: true, RmsMaterialId: not null }).ToDictionary(i => i.RmsMaterialId!.Value);
 
-    private async Task<Dictionary<int, string>> UnitsAsync(CancellationToken cancellationToken) =>
-        (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
+    private async Task<ProductionUnits> UnitsAsync(CancellationToken cancellationToken) =>
+        new((await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation));
 
-    // Each material's item, in its standard unit. Nothing is guessed at or converted: everything that doesn't match is named.
+    // Each material's item, in its standard unit. Nothing is guessed at: everything that doesn't match is named.
     private async Task<IReadOnlyList<RequisitionLineDetail>> LinesAsync(IReadOnlyList<ProductionLine> asked, CancellationToken cancellationToken)
     {
         var linked = await LinkedItemsAsync(cancellationToken);
-        var unitOf = await UnitsAsync(cancellationToken);
+        var unitsOf = await UnitsAsync(cancellationToken);
         var missing = asked.Where(l => !linked.ContainsKey(l.RmsMaterialId)).Select(l => l.Name).ToList();
         if (missing.Count > 0)
         {
@@ -145,10 +167,10 @@ internal sealed class ProductionDesk(
                 $"MMS has no item in use for {string.Join(", ", missing)}. Bring them in with Import from TinapayanRMS on MMS's Items screen, which links them.");
         }
 
-        var otherUnit = asked.Where(l => !unitOf[linked[l.RmsMaterialId].StandardUnitId].Equals(l.Unit, StringComparison.OrdinalIgnoreCase))
-            .Select(l => $"{l.Name} ({unitOf[linked[l.RmsMaterialId].StandardUnitId]} in MMS, {l.Unit} in TinapayanRMS)").ToList();
+        var otherUnit = asked.Where(l => !unitsOf.ToldIn(linked[l.RmsMaterialId]).Equals(l.Unit, StringComparison.OrdinalIgnoreCase))
+            .Select(l => $"{l.Name} ({unitsOf.StandardOf(linked[l.RmsMaterialId])} in MMS, {l.Unit} in TinapayanRMS)").ToList();
         return otherUnit.Count == 0
-            ? [.. asked.Select(l => new RequisitionLineDetail(0, linked[l.RmsMaterialId].Id, linked[l.RmsMaterialId].StandardUnitId, l.Quantity))]
+            ? [.. asked.Select(l => new RequisitionLineDetail(0, linked[l.RmsMaterialId].Id, linked[l.RmsMaterialId].StandardUnitId, unitsOf.Ask(linked[l.RmsMaterialId], l.Quantity)))]
             : throw new BusinessRuleException($"MMS keeps these in another unit than TinapayanRMS: {string.Join(", ", otherUnit)}. Their standard unit in MMS has to be the same.");
     }
 
@@ -163,7 +185,7 @@ internal sealed class ProductionDesk(
     private async Task<ProductionRequisition> DetailAsync(Requisition r, CancellationToken cancellationToken)
     {
         var byId = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
-        var unitOf = await UnitsAsync(cancellationToken);
+        var unitsOf = await UnitsAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var released = await releases.OfRequisitionAsync(r.Id, cancellationToken);
         var lots = await stock.LotsByIdAsync([.. released.SelectMany(x => x.Lines).Select(l => l.LotId).Distinct()], cancellationToken);
@@ -171,8 +193,10 @@ internal sealed class ProductionDesk(
         return new(
             r.SourceId!.Value, r.Number!, r.Status, r.Reason, decidedBy, r.ApprovedAt,
             [.. r.Lines.Select(l => new ProductionRequisitionLine(
-                byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, unitOf[byId[l.ItemId].StandardUnitId], l.StandardQuantity, l.ApprovedStandardQuantity, l.ReleasedStandardQuantity))],
+                byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, unitsOf.ToldIn(byId[l.ItemId]), unitsOf.Tell(byId[l.ItemId], l.StandardQuantity),
+                l.ApprovedStandardQuantity is { } approved ? unitsOf.Tell(byId[l.ItemId], approved) : null, unitsOf.Tell(byId[l.ItemId], l.ReleasedStandardQuantity)))],
             [.. released.SelectMany(x => x.Lines.OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
-                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId].LotNumber, lots[l.LotId].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"), l.Quantity)))]);
+                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId].LotNumber, lots[l.LotId].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"),
+                unitsOf.Tell(byId[l.ItemId], l.Quantity))))]);
     }
 }

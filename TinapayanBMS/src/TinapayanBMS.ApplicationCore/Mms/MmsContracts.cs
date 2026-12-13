@@ -4,7 +4,7 @@ namespace TinapayanBMS.ApplicationCore.Mms;
 
 // What TinapayanBMS and MMS Server say to each other, copied by hand from TinapayanMMS's UseCases/Production/ProductionRecords.cs
 // (its docs/adr/0038). Change them together. A material is TinapayanRMS's, by its id; a quantity is in grams, as the recipe copy
-// has it: MMS refuses a material it keeps in another unit.
+// has it, though MMS counts most materials in kilograms: it converts those, and refuses a material kept in any other unit.
 
 /// <summary>Which server answered, and the department this app's key asks for.</summary>
 public sealed record MmsStatus(string Name, string Version, string Department)
@@ -12,7 +12,7 @@ public sealed record MmsStatus(string Name, string Version, string Department)
     public const string AppName = "TinapayanMMS";
 }
 
-/// <summary>A material's stock in the warehouse in date on the day asked about, and what's promised of it to requisitions approved already.</summary>
+/// <summary>A material's stock in the warehouse in date on the day asked about, and what's promised of it to other requisitions approved already.</summary>
 public sealed record MmsStock(int RmsMaterialId, string Name, string Unit, decimal InStock, decimal Promised)
 {
     /// <summary>What's there for another requisition.</summary>

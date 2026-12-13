@@ -35,7 +35,7 @@ public class RequirementsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var factory = CreateDbContextFactory();
         var warehouse = new FakeWarehouse { Trouble = new MmsUnavailableException("MMS Server is off.") };
         var state = new RequirementsState(
-            new SavedPlanRepository(factory), new RecipeCopyRepository(factory), new WarehouseRequirements(new MaterialRequirementRepository(factory), warehouse, new TestClock(Now)),
+            new SavedPlanRepository(factory), new RecipeCopyRepository(factory), new WarehouseRequirements(new MaterialRequirementRepository(factory), new RequisitionRepository(factory), warehouse, new TestClock(Now)),
             new StaffRepository(factory), new LoggerConfiguration().CreateLogger());
         await state.LoadCommand.ExecuteAsync();
 

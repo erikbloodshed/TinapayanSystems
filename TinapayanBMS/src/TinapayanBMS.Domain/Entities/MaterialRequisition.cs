@@ -53,6 +53,9 @@ public sealed class MaterialRequisition
     /// <summary>When MMS last said how it stands.</summary>
     public DateTime? WarehouseReadAt { get; set; }
 
+    /// <summary>The <see cref="SourceId"/> of the slip issued in its place: a revision's, or one after it was rejected or closed short; null while it's the schedule's own.</summary>
+    public Guid? ReplacedBy { get; set; }
+
     public uint Version { get; set; }
 
     public List<MaterialRequisitionLine> Lines { get; set; } = [];
@@ -81,6 +84,9 @@ public sealed class MaterialRequisitionLine
     public decimal FromPreWeighGrams { get; set; }
 
     public decimal ToTransferGrams { get; set; }
+
+    /// <summary>What the warehouse approved of it; null until it has, and for what isn't asked of it.</summary>
+    public decimal? ApprovedGrams { get; set; }
 }
 
 /// <summary>

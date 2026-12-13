@@ -19,7 +19,7 @@ public interface IRequisitionRepository
     /// </summary>
     Task<MaterialRequisition> IssueAsync(int savedPlanId, string? shift, string requestedBy, DateTime at, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a slip the warehouse refused, which it never had.</summary>
+    /// <summary>Deletes a slip the warehouse refused, which it never had: the one it took the place of is the schedule's again.</summary>
     Task DeleteUnsentAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
@@ -32,8 +32,11 @@ public interface IRequisitionRepository
     /// A Storekeeper counts in each lot released and not counted in yet (control C10): what's counted goes onto pre-weigh's
     /// card; what isn't is kept to be told to the warehouse.
     /// </summary>
-    Task CountInAsync(int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken);
+    Task CountInAsync(int id, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken);
 
     /// <summary>Records that the warehouse has been told what one count-in found short.</summary>
+    /// <summary>A slip the warehouse no longer knows of is over: cancelled here, or deleted when it never said it had it.</summary>
+    Task MarkGoneAsync(int id, DateTime at, CancellationToken cancellationToken);
+
     Task MarkReturnSentAsync(Guid returnId, DateTime at, CancellationToken cancellationToken);
 }

@@ -4,19 +4,19 @@ using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.Infrastructure.Configurations;
 
-/// <summary>The Material Requisition &amp; Transfer slips: a unique id and MMS number, one standing a schedule's revision, an <c>xmin</c> version.</summary>
+/// <summary>The Material Requisition &amp; Transfer slips: a unique id, MMS's number, one standing a schedule's revision, an <c>xmin</c> version.</summary>
 public sealed class MaterialRequisitionConfiguration : IEntityTypeConfiguration<MaterialRequisition>
 {
     public void Configure(EntityTypeBuilder<MaterialRequisition> builder)
     {
         builder.Property(r => r.Number).HasMaxLength(MaterialRequisition.NumberMaxLength);
-        builder.HasIndex(r => r.Number).IsUnique();
         builder.HasIndex(r => r.SourceId).IsUnique();
         builder.Property(r => r.ScheduleNumber).HasMaxLength(MaterialRequisition.NumberMaxLength).IsRequired();
 
-        // Another is issued only once the warehouse has rejected or cancelled the one before.
+        // One a revision that no other took the place of (RequisitionRepository.SaveNewAsync). MMS's number isn't unique here: MMS starts its
+        // numbers again when it's put back to an earlier backup.
         builder.HasIndex(r => new { r.SavedPlanId, r.ScheduleRevision }).IsUnique()
-            .HasFilter("warehouse_status IS NULL OR warehouse_status NOT IN ('Rejected', 'Cancelled')");
+            .HasFilter("replaced_by IS NULL");
         builder.Property(r => r.Shift).HasMaxLength(MaterialRequisition.ShiftMaxLength);
         builder.Property(r => r.SheetNumbers).HasMaxLength(MaterialRequisition.SheetsMaxLength).IsRequired();
         builder.Property(r => r.RequestedBy).HasMaxLength(StaffMember.NameMaxLength).IsRequired();

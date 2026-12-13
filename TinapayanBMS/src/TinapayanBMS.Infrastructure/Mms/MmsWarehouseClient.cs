@@ -30,8 +30,8 @@ public sealed class MmsWarehouseClient(IViewStateStore viewState, HttpMessageHan
             : throw new MmsUnavailableException("What answered there isn't MMS Server. Check the address in Settings: MMS Server's is on port 5292.");
     }
 
-    public Task<IReadOnlyList<MmsStock>> GetStockAsync(DateOnly inDateOn, CancellationToken cancellationToken) =>
-        AskAsync<IReadOnlyList<MmsStock>>(HttpMethod.Get, $"stock?inDateOn={inDateOn:yyyy-MM-dd}", null, cancellationToken);
+    public Task<IReadOnlyList<MmsStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken) =>
+        AskAsync<IReadOnlyList<MmsStock>>(HttpMethod.Get, $"stock?inDateOn={inDateOn:yyyy-MM-dd}{(besides is { } own ? $"&besides={own}" : string.Empty)}", null, cancellationToken);
 
     public Task<MmsRequisition> FileAsync(Guid id, MmsRequest request, CancellationToken cancellationToken) =>
         AskAsync<MmsRequisition>(HttpMethod.Put, $"requisitions/{id}", request, cancellationToken);

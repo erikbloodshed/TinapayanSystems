@@ -52,11 +52,11 @@ TinapayanBMS's, with its key in `X-Api-Key` (ADR 0038; `ProductionEndpoints`, `I
 key opens nothing else. `{id}` is the sender's own, a GUID.
 
 - **`GET /api/v1/production/status`**: the server's name and version, and the department the key asks for.
-- **`GET /api/v1/production/stock?inDateOn=`**: each item in use linked to TinapayanRMS, with its stock in date that day and
-  what approved requisitions haven't taken.
+- **`GET /api/v1/production/stock?inDateOn=&besides=`**: each item in use linked to TinapayanRMS, with its stock in date that day and
+  what approved requisitions haven't taken, the sender's own `besides` left out when it's given.
 - **`PUT /api/v1/production/requisitions/{id}`**: files one as Submitted. Again with the same id, it answers with the one filed.
 - **`GET /api/v1/production/requisitions/{id}`**: where it is, who decided it and why, and the lots released.
-- **`POST /api/v1/production/requisitions/{id}/cancel`**: before anything is released.
+- **`POST /api/v1/production/requisitions/{id}/cancel`**: cancelled before anything is released, closed short once something is.
 - **`PUT /api/v1/production/returns/{id}`**: a draft return of what never arrived.
 
 ## Sessions

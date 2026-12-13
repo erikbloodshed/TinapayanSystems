@@ -21,8 +21,9 @@ what became of it, and say what never arrived: four things, and nothing else of 
 - **A requisition arrives as Submitted**, like any department's, and is approved, cut or rejected in MMS.
 - **The sender gives each form an id** (`source_id`, unique), and the calls name it: a request sent again after a lost answer
   files nothing more, and the sender can always ask after what it sent.
-- **A material is TinapayanRMS's id** (ADR 0020), in the item's standard unit. One MMS has no item for, or keeps in another
-  unit, is named and refused: nothing is converted or guessed.
+- **A material is TinapayanRMS's id** (ADR 0020), **and a quantity is in its grams** for an item kept in kilograms, as the import
+  makes every ingredient (`ProductionUnits`): a kilogram is always 1,000 grams. What's asked for is rounded up to the next
+  0.1 g. One MMS has no item for, or keeps in any other unit than TinapayanRMS, is named and refused: nothing is guessed.
 - **What was released but never arrived comes back as a draft return**, for the warehouse to look into and post. Stock moves
   only when one of its own people says so.
 

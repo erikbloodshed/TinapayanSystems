@@ -107,6 +107,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var filed = await FileAsync(bms, Guid.NewGuid(), 6000m);
         await ApproveAsync(shop, filed, 6000m);
         (await StockAsync(bms, Today)).Single().Promised.Should().Be(6000m);
+        (await GetAsync(bms, $"stock?inDateOn={Today:yyyy-MM-dd}&besides={filed.SourceId}", ProductionWireJson.Default.IReadOnlyListProductionStock)).Single().Promised.Should().Be(0m, "that's set aside for the one who asks");
     }
 
     [Test]
@@ -145,23 +146,24 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     }
 
     [Test]
-    public async Task A_requisition_is_cancelled_until_something_is_released_against_it()
+    public async Task A_requisition_is_cancelled_or_closed_short_once_something_is_released_against_it()
     {
         var shop = await ShopAsync();
         using var bms = NewCaller(shop.Key);
         var (dropped, taken) = (Guid.NewGuid(), Guid.NewGuid());
         await FileAsync(bms, dropped, 1000m);
-        var second = await FileAsync(bms, taken, 1000m);
-        await ApproveAsync(shop, second, 1000m);
+        var second = await FileAsync(bms, taken, 30000m);
+        await ApproveAsync(shop, second, 30000m);
         await ReleaseAsync(shop, (await On<IRequisitionQueries>(shop.Office).ListAsync(Cancellation)).Single(r => r.Number == second.Number).Id);
 
         var cancelled = await CancelAsync(bms, dropped);
         var again = await CancelAsync(bms, dropped);
-        var tooLate = await CancelAsync(bms, taken);
+        var begun = await CancelAsync(bms, taken);
 
         (cancelled.StatusCode, again.StatusCode).Should().Be((HttpStatusCode.OK, HttpStatusCode.OK));
         (await cancelled.Content.ReadFromJsonAsync(ProductionWireJson.Default.ProductionRequisition, Cancellation))!.Reason.Should().Be("The schedule was revised");
-        tooLate.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var closed = (await begun.Content.ReadFromJsonAsync(ProductionWireJson.Default.ProductionRequisition, Cancellation))!;
+        (closed.Status, closed.Lines.Single().Released).Should().Be((RequisitionStatus.ClosedShort, 25000m), "there were 25 kg to release of the 30 asked for");
     }
 
     [Test]
@@ -176,6 +178,36 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         (await lacking.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().Contain("Saffron, Anise").And.NotContain("Flour");
         (await otherUnit.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().Contain("Bread Flour (g in MMS, kg in TinapayanRMS)");
         (await On<IRequisitionQueries>(shop.Office).ListAsync(Cancellation)).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task An_item_kept_in_kilograms_as_the_import_makes_it_is_told_and_asked_for_in_grams()
+    {
+        var shop = await ShopAsync();
+        using var bms = NewCaller(shop.Key);
+        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
+        var kilogram = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Items.ExecuteUpdateAsync(set => set.SetProperty(i => i.StandardUnitId, kilogram), Cancellation);
+            await dbContext.StockLevels.ExecuteUpdateAsync(set => set.SetProperty(s => s.Quantity, s => s.Quantity / 1000m), Cancellation);
+        }
+
+        (await StockAsync(bms, Today)).Single().Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
+        var id = Guid.NewGuid();
+        var filed = await FileAsync(bms, id, 7067.53m);
+        var inMms = await On<IRequisitionQueries>(shop.Office).GetAsync((await On<IRequisitionQueries>(shop.Office).ListAsync(Cancellation)).Single().Id, Cancellation);
+        await ApproveAsync(shop, filed, 7.0676m);
+        await ReleaseAsync(shop, inMms.Id);
+        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
+        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m), new ProductionReturnLine(released.Released[0].ReleaseLineId, 0.01m)]);
+        (await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        inMms.Lines.Single().Quantity.Should().Be(7.0676m, "up to the next 0.1 g, never less than asked for");
+        released.Lines.Single().Should().Be(new ProductionRequisitionLine(RmsFlour, "Bread Flour", "g", 7067.6m, 7067.6m, 7067.6m));
+        released.Released.Select(l => l.Quantity).Should().Equal(5000m, 2067.6m);
+        var draft = (await On<IStoresReturnQueries>(shop.Office).ListAsync(Cancellation)).Single();
+        (await On<IStoresReturnQueries>(shop.Office).GetAsync(draft.Id, Cancellation)).Lines.Should().ContainSingle("0.01 g is nothing to look for").Which.Quantity.Should().Be(0.15m);
     }
 
     [Test]
