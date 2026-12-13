@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Data;
@@ -27,11 +28,12 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name,Phone,Lead Time Days\r\nMills Co,0917,3\r\n"), Cancellation);
         var imported = await transfer.ImportAsync(new(DataKind.Items,
             """
-            Code,Name,Standard Unit,Purchasing Unit,Purchasing Factor,Reorder Point,Preferred Supplier,Tracks Expiry,Default Location,Default Sublocation
-            F1,Flour,kg,sk,25,80,Mills Co,Yes,Warehouse,A1
-            S1,Sugar,kilogram,,,,,No,,
-            ,Salt,,,,,,,,
-            F9,Yeast,kg,,,,Nobody,,,
+            Code,Name,Standard Unit,Purchasing Unit,Purchasing Factor,Reorder Point,Preferred Supplier,Tracks Expiry,Default Location,Default Sublocation,Net Weight,Length
+            F1,Flour,kg,sk,25,80,Mills Co,Yes,Warehouse,A1,,
+            S1,Sugar,kilogram,,,,,No,,,0.5 kg,12in
+            ,Salt,,,,,,,,,,
+            F9,Yeast,kg,,,,Nobody,,,,,
+            T1,Milk,kg,,,,,,,,360,
             """), Cancellation);
 
         var items = await transfer.ExportAsync(DataKind.Items, Cancellation);
@@ -41,13 +43,17 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var flour = (await UseCase<IItemQueries>(admin).ListAsync(Cancellation)).Single(i => i.Code == "F1");
         var notAdmin = () => UseCase<IDataTransfer>(keeper).ExportAsync(DataKind.Items, Cancellation);
 
-        imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.");
+        imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.",
+            "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
-        items.Text.Should().StartWith("Code,Name,Description,Category,Standard Unit,").And.Contain("F1,Flour,,,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,Yes");
+        items.Text.Should().StartWith("Code,Name,Description,Category,Standard Unit,").And.Contain("F1,Flour,,,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,,,,,Yes").And.Contain(",No,,0.5 kg,12 in,,,,Yes");
         suppliers.Text.Should().Contain("Mills Co,,0917,,,,,3,No,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));
         (await UseCase<IItemQueries>(admin).GetAsync(flour.Id, Cancellation)).Should().Match<ItemDetail>(
             i => i.Name == "Bread Flour" && i.PurchasingFactor == 25m && i.ReorderPoint == 80m && i.TracksExpiry && i.DefaultSublocation == "A1");
+        var sugar = (await UseCase<IItemQueries>(admin).ListAsync(Cancellation)).Single(i => i.Code == "S1");
+        (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(
+            new ItemMeasurements { NetWeight = 0.5m, NetWeightUnit = WeightUnit.Kilogram, Length = 12m, LengthUnit = LengthUnit.Inch });
         (await UseCase<ISupplierEditor>(admin).ListAsync(Cancellation)).Single().LeadTimeDays.Should().Be(3);
         await notAdmin.Should().ThrowAsync<NoRightException>();
     }

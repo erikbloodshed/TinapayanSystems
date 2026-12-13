@@ -21,6 +21,17 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.Property(i => i.PurchasingFactor).HasPrecision(18, FactorScale);
         builder.Property(i => i.IssuingFactor).HasPrecision(18, FactorScale);
         builder.HasIndex(i => i.RmsMaterialId).IsUnique();
+        builder.ComplexProperty(i => i.Measurements, measured =>
+        {
+            measured.Property(m => m.NetWeight).HasColumnName("net_weight");
+            measured.Property(m => m.NetWeightUnit).HasColumnName("net_weight_unit");
+            measured.Property(m => m.Length).HasColumnName("length");
+            measured.Property(m => m.LengthUnit).HasColumnName("length_unit");
+            measured.Property(m => m.Width).HasColumnName("width");
+            measured.Property(m => m.WidthUnit).HasColumnName("width_unit");
+            measured.Property(m => m.Height).HasColumnName("height");
+            measured.Property(m => m.HeightUnit).HasColumnName("height_unit");
+        });
 
         // What an item refers to can't be deleted while it does.
         builder.HasOne<ItemCategory>().WithMany().HasForeignKey(i => i.CategoryId).OnDelete(DeleteBehavior.Restrict);
@@ -36,6 +47,7 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         {
             table.HasCheckConstraint("CK_Items_PurchasingFactor", "(purchasing_unit_id IS NULL) = (purchasing_factor IS NULL) AND (purchasing_factor IS NULL OR purchasing_factor > 0)");
             table.HasCheckConstraint("CK_Items_IssuingFactor", "(issuing_unit_id IS NULL) = (issuing_factor IS NULL) AND (issuing_factor IS NULL OR issuing_factor > 0)");
+            table.HasCheckConstraint("CK_Items_Measurements", "(net_weight IS NULL OR net_weight > 0) AND (length IS NULL OR length > 0) AND (width IS NULL OR width > 0) AND (height IS NULL OR height > 0)");
             table.HasCheckConstraint("CK_Items_Reorder", "(reorder_point IS NULL OR reorder_point >= 0) AND (reorder_quantity IS NULL OR reorder_quantity >= 0)");
         });
     }

@@ -62,6 +62,9 @@ public sealed class Item
     /// <summary>Days from receipt to expiry, as a rule: a receipt's lot suggests its expiry from it.</summary>
     public int? ShelfLifeDays { get; set; }
 
+    /// <summary>What one of its standard unit weighs and measures, as far as it was typed.</summary>
+    public ItemMeasurements Measurements { get; set; } = ItemMeasurements.None;
+
     public string? Remarks { get; set; }
 
     public bool IsActive { get; set; } = true;

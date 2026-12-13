@@ -108,6 +108,7 @@ internal sealed class ItemEditor(
                     // Set by the app itself, never by the form.
                     item.LastSupplierId = stored.LastSupplierId;
                     item.RmsMaterialId = stored.RmsMaterialId;
+                    item.Measurements = request.Item.Measurements ?? stored.Measurements;
                 }
 
                 if (string.IsNullOrWhiteSpace(item.Code) && item.CategoryId is { } categoryId)
@@ -186,7 +187,7 @@ internal static class ItemMapping
         i.Id, i.Code, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation, i.TracksExpiry,
         i.ShelfLifeDays, i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
-        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
+        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements);
 
     public static Item Entity(ItemDetail d) => new()
     {
@@ -207,6 +208,7 @@ internal static class ItemMapping
         DefaultSublocation = d.DefaultSublocation,
         TracksExpiry = d.TracksExpiry,
         ShelfLifeDays = d.ShelfLifeDays,
+        Measurements = d.Measurements ?? ItemMeasurements.None,
         Remarks = d.Remarks,
         IsActive = d.IsActive,
         Suppliers = [.. d.Suppliers.Select(s => new SupplierItem

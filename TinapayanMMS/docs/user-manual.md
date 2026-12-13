@@ -149,7 +149,8 @@ a column it leaves out changes nothing.
 - **Items**: found by **Code**, else by **Name**; a new one is added. Units are named by their abbreviation or name (add
   them in Units of Measure first), and the category, preferred supplier and default location by name (the shop's
   default location if none is given). A new item needs
-  its **Standard Unit**, and a code unless its category gives one.
+  its **Standard Unit**, and a code unless its category gives one. **Net Weight**, **Length**, **Width** and **Height** are
+  written with their unit: 360 g, 50 m.
 - **Suppliers**: found by **Name**. **VAT Registered** is Yes or No.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
   **Item** name, **Supplier's Code**, **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time Days**. A row adds
@@ -241,6 +242,13 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
   - **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a receipt puts it away. Tick **Its
     lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the expiry
     from it.
+  - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is
+    worked out from them.
+    - **Net Weight** is what's inside, without the tin or the wrapper, in g or kg. TinapayanRMS costs an ingredient by it, so a tin
+      with its weight here is matched there without being asked how much one is. An item kept in kg or g needs none.
+    - **Length** does the same for tape and ribbon kept by the roll. **Width** and **Height** are for your own reference.
+    - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
+      purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
 - **Stock**: its lots on hand, each at its place, earliest expiry first, and the total. A lot within the near-expiry days
   (Settings → Stores) shows orange; one past its date shows red.

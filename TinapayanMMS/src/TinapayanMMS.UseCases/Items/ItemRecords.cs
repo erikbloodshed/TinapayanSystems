@@ -1,3 +1,4 @@
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Items;
@@ -18,12 +19,13 @@ public sealed record ItemMoves(IReadOnlyList<ItemMove> Moves, IReadOnlyList<Appl
 public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays);
 
 /// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
+/// <param name="Measurements">Its weight and dimensions; null from a window from before they were kept, which leaves them as they are.</param>
 public sealed record ItemDetail(
     int Id, string Code, string Name, string? Description, int? CategoryId,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
     int? DefaultLocationId, string DefaultSublocation, bool TracksExpiry, int? ShelfLifeDays, string? Remarks, bool IsActive,
-    int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers);
+    int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null);
 
 /// <summary>An item's Save: a new one has Id 0, and an empty code takes its category's next; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record ItemSaveRequest(ItemDetail Item, DateTime? OpenedSavedAt);

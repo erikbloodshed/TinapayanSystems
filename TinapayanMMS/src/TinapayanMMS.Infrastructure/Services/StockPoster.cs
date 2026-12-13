@@ -43,7 +43,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
         int[] itemIds = [.. postings.Select(p => p.ItemId).Distinct().Order()];
         var items = (await dbContext.Items
                 .FromSql($"SELECT * FROM items WHERE id = ANY({itemIds}) ORDER BY id FOR UPDATE")
-                .AsNoTracking()
+                .Select(i => new LockedItem(i.Id, i.Name, i.StandardUnitId))
                 .ToListAsync(cancellationToken))
             .ToDictionary(i => i.Id);
         var now = dbContext.LocalNow();
@@ -134,7 +134,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
     }
 
     private static async Task<string> ShortTextAsync(
-        TinapayanMMSDbContext dbContext, Item item, StockPosting posting, StockPlace from, decimal onHand, CancellationToken cancellationToken)
+        TinapayanMMSDbContext dbContext, LockedItem item, StockPosting posting, StockPlace from, decimal onHand, CancellationToken cancellationToken)
     {
         var lot = await dbContext.StockLots.AsNoTracking().Where(l => l.Id == posting.LotId).Select(l => l.LotNumber).SingleOrDefaultAsync(cancellationToken) ?? "?";
         var location = await dbContext.Locations.AsNoTracking().Where(l => l.Id == from.LocationId).Select(l => l.Name).SingleOrDefaultAsync(cancellationToken) ?? "?";
@@ -142,4 +142,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
         var place = from.Sublocation.Length == 0 ? location : $"{location}/{from.Sublocation}";
         return StockRules.ShortText(item.Name, lot, place, onHand, posting.Quantity, unit);
     }
+
+    /// <summary>What's read of an item as its row is locked: raw SQL can't fill its measurements (EF Core looks for them under names of its own).</summary>
+    private sealed record LockedItem(int Id, string Name, int StandardUnitId);
 }

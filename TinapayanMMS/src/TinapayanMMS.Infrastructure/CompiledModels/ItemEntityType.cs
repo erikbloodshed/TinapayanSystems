@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -22,6 +23,7 @@ public partial class ItemEntityType
             typeof(Item),
             baseEntityType,
             propertyCount: 22,
+            complexPropertyCount: 1,
             navigationCount: 1,
             foreignKeyCount: 7,
             unnamedIndexCount: 10,
@@ -238,6 +240,7 @@ public partial class ItemEntityType
         updatedAt.AddAnnotation("Relational:ColumnName", "updated_at");
         updatedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
 
+        MeasurementsComplexProperty.Create(runtimeEntityType);
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -287,6 +290,109 @@ public partial class ItemEntityType
         index8.AddAnnotation("Relational:Name", "ix_items_standard_unit_id");
 
         return runtimeEntityType;
+    }
+
+    public static class MeasurementsComplexProperty
+    {
+        public static RuntimeComplexProperty Create(RuntimeEntityType declaringType)
+        {
+            var complexProperty = declaringType.AddComplexProperty("Measurements",
+                typeof(ItemMeasurements),
+                "TinapayanMMS.Domain.Entities.Item.Measurements#ItemMeasurements",
+                typeof(ItemMeasurements),
+                propertyInfo: typeof(Item).GetProperty("Measurements", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Item).GetField("<Measurements>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyCount: 8);
+
+            var complexType = complexProperty.ComplexType;
+            var height = complexType.AddProperty(
+                "Height",
+                typeof(decimal?),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("Height", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<Height>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true,
+                precision: 18,
+                scale: 4);
+            height.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            height.AddAnnotation("Relational:ColumnName", "height");
+
+            var heightUnit = complexType.AddProperty(
+                "HeightUnit",
+                typeof(LengthUnit),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("HeightUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<HeightUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            heightUnit.SetSentinelFromProviderValue(0);
+            heightUnit.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            heightUnit.AddAnnotation("Relational:ColumnName", "height_unit");
+
+            var length = complexType.AddProperty(
+                "Length",
+                typeof(decimal?),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("Length", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<Length>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true,
+                precision: 18,
+                scale: 4);
+            length.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            length.AddAnnotation("Relational:ColumnName", "length");
+
+            var lengthUnit = complexType.AddProperty(
+                "LengthUnit",
+                typeof(LengthUnit),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("LengthUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<LengthUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            lengthUnit.SetSentinelFromProviderValue(0);
+            lengthUnit.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            lengthUnit.AddAnnotation("Relational:ColumnName", "length_unit");
+
+            var netWeight = complexType.AddProperty(
+                "NetWeight",
+                typeof(decimal?),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("NetWeight", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<NetWeight>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true,
+                precision: 18,
+                scale: 4);
+            netWeight.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            netWeight.AddAnnotation("Relational:ColumnName", "net_weight");
+
+            var netWeightUnit = complexType.AddProperty(
+                "NetWeightUnit",
+                typeof(WeightUnit),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("NetWeightUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<NetWeightUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            netWeightUnit.SetSentinelFromProviderValue(0);
+            netWeightUnit.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            netWeightUnit.AddAnnotation("Relational:ColumnName", "net_weight_unit");
+
+            var width = complexType.AddProperty(
+                "Width",
+                typeof(decimal?),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("Width", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<Width>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true,
+                precision: 18,
+                scale: 4);
+            width.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            width.AddAnnotation("Relational:ColumnName", "width");
+
+            var widthUnit = complexType.AddProperty(
+                "WidthUnit",
+                typeof(LengthUnit),
+                propertyInfo: typeof(ItemMeasurements).GetProperty("WidthUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ItemMeasurements).GetField("<WidthUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            widthUnit.SetSentinelFromProviderValue(0);
+            widthUnit.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+            widthUnit.AddAnnotation("Relational:ColumnName", "width_unit");
+
+            complexType.AddAnnotation("Relational:FunctionName", null);
+            complexType.AddAnnotation("Relational:Schema", null);
+            complexType.AddAnnotation("Relational:SqlQuery", null);
+            complexType.AddAnnotation("Relational:TableName", "items");
+            complexType.AddAnnotation("Relational:ViewName", null);
+            complexType.AddAnnotation("Relational:ViewSchema", null);
+            return complexProperty;
+        }
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)

@@ -1,4 +1,5 @@
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.UseCases.Prices;
@@ -10,7 +11,13 @@ namespace TinapayanMMS.UseCases.Prices;
 public sealed record PriceListStatus(string Name, string Version);
 
 /// <summary>An item in use, its standard unit, and what each supplier in its catalog sells it at.</summary>
-public sealed record PricedItem(int Id, string Code, string Name, string? Category, string Unit, IReadOnlyList<SupplierPrice> Suppliers);
+/// <param name="NetWeight">What one of its standard unit weighs, without what it comes in (docs/adr/0040); null when it wasn't typed.</param>
+/// <param name="Length">How long one is; null when it wasn't typed.</param>
+public sealed record PricedItem(
+    int Id, string Code, string Name, string? Category, string Unit, IReadOnlyList<SupplierPrice> Suppliers, PricedMeasure? NetWeight, PricedMeasure? Length);
+
+/// <summary>A measurement, as it was typed: 360 and "g", 50 and "m".</summary>
+public sealed record PricedMeasure(decimal Value, string Unit);
 
 /// <summary>A supplier's price for an item: the last one ordered at or typed, before discount and before VAT.</summary>
 /// <param name="Pack">What it's sold in: the supplier's own pack, the item's purchasing unit, or its standard unit.</param>
@@ -48,9 +55,13 @@ internal sealed class PriceList(
         [
             .. (await items.ListWithCatalogsAsync(cancellationToken)).Where(i => i.IsActive).Select(i => new PricedItem(
                 i.Id, i.Code, i.Name, i.CategoryId is { } category ? categoryOf.GetValueOrDefault(category) : null, unitOf[i.StandardUnitId],
-                [.. i.Suppliers.Where(s => supplierOf.ContainsKey(s.SupplierId)).Select(s => PriceOf(i, s, supplierOf[s.SupplierId], unitOf, vat))])),
+                [.. i.Suppliers.Where(s => supplierOf.ContainsKey(s.SupplierId)).Select(s => PriceOf(i, s, supplierOf[s.SupplierId], unitOf, vat))],
+                MeasureOf(i.Measurements.NetWeight, MeasurementRules.TextOf(i.Measurements.NetWeightUnit)),
+                MeasureOf(i.Measurements.Length, MeasurementRules.TextOf(i.Measurements.LengthUnit)))),
         ];
     }
+
+    private static PricedMeasure? MeasureOf(decimal? value, string unit) => value is { } typed ? new(typed, unit) : null;
 
     private static SupplierPrice PriceOf(Item item, SupplierItem entry, Supplier supplier, Dictionary<int, string> unitOf, decimal vat)
     {

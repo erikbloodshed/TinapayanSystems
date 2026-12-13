@@ -32,6 +32,7 @@ public static class ItemRules
         (item.IssuingUnitId, item.IssuingFactor) = Unit(item.StandardUnitId, item.IssuingUnitId, item.IssuingFactor, "issuing unit");
         item.ReorderPoint = Quantity(item.ReorderPoint, "The reorder point");
         item.ReorderQuantity = Quantity(item.ReorderQuantity, "The reorder quantity");
+        item.Measurements = MeasurementRules.Normalize(item.Measurements);
         if (item.ShelfLifeDays is < 1 or > MaxShelfLifeDays)
         {
             throw new BusinessRuleException($"A shelf life is from 1 to {MaxShelfLifeDays} days.");

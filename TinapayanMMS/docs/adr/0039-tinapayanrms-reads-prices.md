@@ -14,6 +14,8 @@ Family. MMS keeps each of those as an item of its own, with a catalog of supplie
 
 - **MMS gives a price list and knows nothing of who reads it**: `GET /api/v1/prices/items`, every item in use with each supplier's
   pack, last price, VAT rate and the day the price was set. Which of its materials an item is, TinapayanRMS keeps.
+- **It also tells what one of an item's standard unit weighs and how long it is**, when they were typed (ADR 0040), so a tin can be
+  grams there without anyone being asked.
 - **A key says what it opens** (`AppKeyUse`): production's calls (ADR 0038) or the price list. One made for the one is refused by
   the other. A key that only reads has no user or department, as it files nothing.
 - **The price is the catalog's, as it was**: before discount, set when an order is placed or typed there. It's told before VAT

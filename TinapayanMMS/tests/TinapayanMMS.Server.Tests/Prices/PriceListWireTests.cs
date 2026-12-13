@@ -65,6 +65,21 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
+    public async Task What_one_weighs_and_how_long_it_is_are_told_as_they_were_typed_and_not_at_all_when_they_werent()
+    {
+        var shop = await ShopAsync();
+        var tin = await UnitAsync(shop, "tin", "tin");
+        var milk = await ItemAsync(shop, "Milk", tin, null, null, []);
+        await ItemAsync(shop, "Peaches", tin, null, null, []);
+        await SaveAgainAsync(shop, milk, i => i with { Measurements = new() { NetWeight = 0.36m, NetWeightUnit = WeightUnit.Kilogram, Length = 4m, LengthUnit = LengthUnit.Inch, Width = 7m } });
+
+        var items = await ItemsAsync(shop);
+
+        (items[0].NetWeight, items[0].Length).Should().Be((new PricedMeasure(0.36m, "kg"), new PricedMeasure(4m, "in")));
+        (items[1].NetWeight, items[1].Length).Should().Be((null, null));
+    }
+
+    [Test]
     public async Task A_price_keeps_its_day_until_it_changes()
     {
         var shop = await ShopAsync();

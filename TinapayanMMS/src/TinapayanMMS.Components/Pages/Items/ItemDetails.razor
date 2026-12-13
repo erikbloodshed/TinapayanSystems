@@ -1,5 +1,8 @@
+@using TinapayanMMS.ApplicationCore.Rules
+@using TinapayanMMS.Domain.Entities
+
 @* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
-   figures, where it's kept, its expiry. *@
+   figures, where it's kept, its expiry, and what one measures. *@
 <div class="tab-card item-details">
     <div class="detail-columns">
         <div>
@@ -61,6 +64,34 @@
                 </FormRow>
             }
 
+            <h3 class="form-subheader">@(State.StandardUnit is { } one ? $"Measurements of one {one.Name}" : "Measurements")</h3>
+            <FormRow Label="Net Weight" For="item-net-weight">
+                <div class="unit-pair">
+                    <NumberField ID="item-net-weight" TValue="decimal?" Value="Measured.NetWeight" ValueChanged="v => State.Measurements = Measured with { NetWeight = v }" Format="#,0.####" Min="0" ReadOnly="@(!CanEdit || (State.IsKeptByWeight && Measured.NetWeight is null))"
+                                 Placeholder="@(State.IsKeptByWeight ? "Kept by weight" : null)" Tooltip="What's in it, without the tin or the wrapper: TinapayanRMS costs an ingredient by it" />
+                    <PickField TItem="WeightUnit" Items="MeasurementRules.WeightUnits" Value="Measured.NetWeightUnit" ValueChanged="v => State.Measurements = Measured with { NetWeightUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="@(!CanEdit || (State.IsKeptByWeight && Measured.NetWeight is null))" />
+                </div>
+            </FormRow>
+            <FormRow Label="Length" For="item-length">
+                <div class="unit-pair">
+                    <NumberField ID="item-length" TValue="decimal?" Value="Measured.Length" ValueChanged="v => State.Measurements = Measured with { Length = v }" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
+                                 Tooltip="TinapayanRMS costs tape and ribbon by it: how long one roll is" />
+                    <PickField TItem="LengthUnit" Items="MeasurementRules.LengthUnits" Value="Measured.LengthUnit" ValueChanged="v => State.Measurements = Measured with { LengthUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="!CanEdit" />
+                </div>
+            </FormRow>
+            <FormRow Label="Width" For="item-width">
+                <div class="unit-pair">
+                    <NumberField ID="item-width" TValue="decimal?" Value="Measured.Width" ValueChanged="v => State.Measurements = Measured with { Width = v }" Format="#,0.####" Min="0" ReadOnly="!CanEdit" />
+                    <PickField TItem="LengthUnit" Items="MeasurementRules.LengthUnits" Value="Measured.WidthUnit" ValueChanged="v => State.Measurements = Measured with { WidthUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="!CanEdit" />
+                </div>
+            </FormRow>
+            <FormRow Label="Height" For="item-height">
+                <div class="unit-pair">
+                    <NumberField ID="item-height" TValue="decimal?" Value="Measured.Height" ValueChanged="v => State.Measurements = Measured with { Height = v }" Format="#,0.####" Min="0" ReadOnly="!CanEdit" />
+                    <PickField TItem="LengthUnit" Items="MeasurementRules.LengthUnits" Value="Measured.HeightUnit" ValueChanged="v => State.Measurements = Measured with { HeightUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="!CanEdit" />
+                </div>
+            </FormRow>
+
             <h3 class="form-subheader">Other</h3>
             <FormRow Label="Description" For="item-description">
                 <TextField ID="item-description" @bind-Value="State.Description" ReadOnly="!CanEdit" />
@@ -79,6 +110,8 @@
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
 
     [Parameter] public bool CanEdit { get; set; }
+
+    private ItemMeasurements Measured => State.Measurements;
 
     private static string UnitText(UnitOfMeasureDetail unit) => $"{unit.Name} ({unit.Abbreviation})";
 }

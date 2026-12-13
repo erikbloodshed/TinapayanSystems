@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
@@ -191,6 +192,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             {
                 RaisePropertyChanged(nameof(PurchasingText));
                 RaisePropertyChanged(nameof(IssuingText));
+                RaisePropertyChanged(nameof(IsKeptByWeight));
             }
         }
     }
@@ -278,6 +280,14 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
     private decimal? _shelfLifeDays;
 
     public decimal? ShelfLifeDays { get => _shelfLifeDays; set => RaiseAndSetIfChanged(ref _shelfLifeDays, value); }
+
+    private ItemMeasurements _measurements = ItemMeasurements.None;
+
+    /// <summary>What one of its standard unit weighs and measures (docs/adr/0040), as typed.</summary>
+    public ItemMeasurements Measurements { get => _measurements; set => RaiseAndSetIfChanged(ref _measurements, value); }
+
+    /// <summary>Whether its standard unit is a weight itself, so there's no net weight to type.</summary>
+    public bool IsKeptByWeight => StandardUnit is { } unit && (MeasurementRules.IsWeight(unit.Abbreviation) || MeasurementRules.IsWeight(unit.Name));
 
     private string _remarks = string.Empty;
 
@@ -438,7 +448,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             SelectedItem = null;
             Show(new ItemFormSnapshot(
                 0, string.Empty, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty, false, null,
-                string.Empty, true, []));
+                string.Empty, true, ItemMeasurements.None, []));
         });
         AreDetailsReady = true;
         History.MarkClean();
@@ -454,7 +464,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
         d.Id, d.Code, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.TracksExpiry, d.ShelfLifeDays, d.Remarks ?? string.Empty,
-        d.IsActive, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
+        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
 
     // Every field as the snapshot has it, its picks found in the view's lists by id.
     private void Show(ItemFormSnapshot s)
@@ -477,6 +487,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         DefaultSublocation = s.DefaultSublocation;
         TracksExpiry = s.TracksExpiry;
         ShelfLifeDays = s.ShelfLifeDays;
+        Measurements = s.Measurements;
         Remarks = s.Remarks;
         IsActive = s.IsActive;
         Suppliers.Clear();
@@ -509,7 +520,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
 
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Code, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
-        ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive,
+        ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
         [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))]);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
@@ -548,7 +559,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
             s.TracksExpiry, s.ShelfLifeDays is { } days ? CatalogRow.Whole(days) : null, Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
-            [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())]);
+            [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())], s.Measurements);
     }
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();

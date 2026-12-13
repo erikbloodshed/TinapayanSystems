@@ -1,4 +1,6 @@
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
@@ -16,7 +18,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     [
         "Code", "Name", "Description", "Category", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
         "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation", "Tracks Expiry", "Shelf Life Days",
-        "Remarks", "Active",
+        "Net Weight", "Length", "Width", "Height", "Remarks", "Active",
     ];
 
     private static readonly string[] CatalogColumns =
@@ -37,7 +39,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
                 CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
                 choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation, CsvLines.YesOrNo(i.TracksExpiry),
-                CsvLines.Number(i.ShelfLifeDays), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
+                CsvLines.Number(i.ShelfLifeDays), .. Measured(i.Measurements ?? ItemMeasurements.None), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
             ]);
         }
 
@@ -140,6 +142,28 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("Default Sublocation", v => item = item with { DefaultSublocation = v });
             line.Apply("Tracks Expiry", v => item = item with { TracksExpiry = CsvLine.YesOrNo("Tracks Expiry", v) });
             line.Apply("Shelf Life Days", v => item = item with { ShelfLifeDays = CsvLine.OptionalFigure("Shelf Life Days", v) is { } d ? (int)d : null });
+            var measured = item.Measurements ?? ItemMeasurements.None;
+            line.Apply("Net Weight", v =>
+            {
+                var (value, unit) = MeasurementRules.ReadWeight("Net Weight", v);
+                measured = measured with { NetWeight = value, NetWeightUnit = unit };
+            });
+            line.Apply("Length", v =>
+            {
+                var (value, unit) = MeasurementRules.ReadLength("Length", v);
+                measured = measured with { Length = value, LengthUnit = unit };
+            });
+            line.Apply("Width", v =>
+            {
+                var (value, unit) = MeasurementRules.ReadLength("Width", v);
+                measured = measured with { Width = value, WidthUnit = unit };
+            });
+            line.Apply("Height", v =>
+            {
+                var (value, unit) = MeasurementRules.ReadLength("Height", v);
+                measured = measured with { Height = value, HeightUnit = unit };
+            });
+            item = item with { Measurements = measured };
             line.Apply("Remarks", v => item = item with { Remarks = Text(v) });
             line.Apply("Active", v => item = item with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
             if (item.StandardUnitId == 0)
@@ -181,6 +205,13 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     }
 
     private static string? Text(string value) => value.Length == 0 ? null : value;
+
+    // The weight and dimensions as their columns have them, each with its unit: "360 g".
+    private static string[] Measured(ItemMeasurements m) =>
+    [
+        MeasurementRules.Write(m.NetWeight, MeasurementRules.TextOf(m.NetWeightUnit)), MeasurementRules.Write(m.Length, MeasurementRules.TextOf(m.LengthUnit)),
+        MeasurementRules.Write(m.Width, MeasurementRules.TextOf(m.WidthUnit)), MeasurementRules.Write(m.Height, MeasurementRules.TextOf(m.HeightUnit)),
+    ];
 
     private static string NameOf(IReadOnlyList<Choice> choices, int? id) => choices.FirstOrDefault(c => c.Id == id)?.Name ?? string.Empty;
 

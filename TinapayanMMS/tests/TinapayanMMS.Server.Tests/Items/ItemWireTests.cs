@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
@@ -26,11 +27,14 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         (await On<IItemQueries>(pc).NextCodeAsync(category, Cancellation)).Text.Should().Be("FLR-01");
         var item = new ItemDetail(0, "", "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", true, 180, null, true, null, null,
-            [new CatalogEntry(mills, "MC-1", null, null, 1250.5m, 2)]);
+            [new CatalogEntry(mills, "MC-1", null, null, 1250.5m, 2)],
+            new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch });
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
 
         var saved = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
         saved.Should().BeEquivalentTo(item with { Id = id, Code = "FLR-01" }, o => o.Excluding(i => i.UpdatedAt));
+        await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(saved with { Measurements = null }, saved.UpdatedAt), Cancellation);
+        (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).Measurements.Should().Be(item.Measurements, "a window from before they were kept says nothing of them");
         (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Code.Should().Be("FLR-01");
         (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().LastPrice.Should().Be(1250.5m);
 

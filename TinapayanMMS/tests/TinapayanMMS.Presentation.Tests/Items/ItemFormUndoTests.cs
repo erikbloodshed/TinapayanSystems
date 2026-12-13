@@ -3,6 +3,7 @@ using CsCheck;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.UseCases.Items;
@@ -23,6 +24,8 @@ public class ItemFormUndoTests
         Gen.Int[0, 3].Select(n => (Step)new TypeName(n)),
         Gen.Int[0, 4].Select(n => (Step)new TypeReorderPoint(n)),
         Gen.Const<Step>(new ToggleExpiry()),
+        Gen.Int[0, 3].Select(n => (Step)new TypeNetWeight(n)),
+        Gen.Int[0, 1].Select(n => (Step)new PickLengthUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
         Gen.Select(Gen.Int[0, 1], Gen.Int[0, 3]).Select((s, p) => (Step)new AddSupplier(s, p)),
         Gen.Int[0, 2].Select(n => (Step)new RemoveSupplier(n)),
@@ -65,6 +68,12 @@ public class ItemFormUndoTests
     {
         switch (step)
         {
+            case TypeNetWeight(var n):
+                form.Measurements = form.Measurements with { NetWeight = n == 0 ? null : n * 100m };
+                break;
+            case PickLengthUnit(var n):
+                form.Measurements = form.Measurements with { LengthUnit = (LengthUnit)n };
+                break;
             case TypeName(var n):
                 form.Name = Names[n];
                 break;
@@ -113,6 +122,10 @@ public class ItemFormUndoTests
     private abstract record Step;
 
     private sealed record TypeName(int Name) : Step;
+
+    private sealed record TypeNetWeight(int Hundreds) : Step;
+
+    private sealed record PickLengthUnit(int Unit) : Step;
 
     private sealed record TypeReorderPoint(int Tens) : Step;
 
