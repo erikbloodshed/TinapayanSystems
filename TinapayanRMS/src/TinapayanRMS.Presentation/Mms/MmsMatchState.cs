@@ -270,7 +270,7 @@ public sealed class MmsMatchState : ScreenState
             row.ContentsQuantity = picked.Supplier.PackFactor * size / (row.Quantity ?? 1m);
 
             // Contents show to one decimal, so a tin of 825 g isn't put as 0.8 kg.
-            if (row.ContentsQuantity is { } contents && decimal.Round(contents, 1) != contents)
+            if (row.ContentsQuantity is { } contents && decimal.Round(contents, 1, MidpointRounding.AwayFromZero) != contents)
             {
                 (row.ContentsUnitKey, row.ContentsQuantity) = (PurchaseUnitChoice.BaseUnitKey, picked.Supplier.PackFactor * size);
             }
