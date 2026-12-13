@@ -771,10 +771,15 @@
     padding: 0 8px;
 }
 
-.line-grid .empty-row td {
+/* The table's caption, not a row: one cell across would be a column of its own in a table laid out by its headings. */
+.line-grid .empty-row {
+    caption-side: bottom;
     padding: 12px;
     text-align: center;
     color: var(--muted-foreground);
+    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-top: none;
 }
 
 /* ---- Unit Conversion Overview, Usage Example and Dependents. ---- */

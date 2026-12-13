@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Components.App;
 using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Components.Shared;

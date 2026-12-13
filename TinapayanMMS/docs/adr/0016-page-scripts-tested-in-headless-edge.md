@@ -1,6 +1,7 @@
 # 0016. The page scripts are tested in headless Edge
 
 **Status:** Accepted, 2026-12-08, as TinapayanRMS's ADR 0020.
+Amended 2026-12-13 by [ADR 0036](0036-the-components-are-shared.md): the scripts and their tests are the repository's shared ones.
 
 ## Context
 

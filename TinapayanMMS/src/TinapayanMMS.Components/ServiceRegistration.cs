@@ -4,6 +4,7 @@ using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.App;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Components.Printing;
@@ -94,16 +95,12 @@ public static class ServiceRegistration
         services.AddSingleton(new AppLock(TimeProvider.System));
 
         // The Vim keys, for this page: ticking the box in Settings → Keyboard turns them on or off at once.
-        services.AddScoped<VimKeysState>();
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
 
-        services.AddSingleton<AppStatus>();
-        services.AddScoped<Notices>();
-        services.AddScoped<Confirmations>();
-        services.AddScoped<Prompts>();
-        services.AddScoped<UnsavedChangesGuard>();
-        services.AddScoped<Pages.Settings.SettingsSections>();
+        services.AddScreenReloads<ChangeReloads>();
+        services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you haven't saved.");
+        services.AddSettingsDialog<Pages.Settings.SettingsSections>();
 
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();

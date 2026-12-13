@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Presentation.App;
@@ -12,7 +14,6 @@ using TinapayanSMS.Presentation.Customers;
 using TinapayanSMS.Presentation.Products;
 using TinapayanSMS.Presentation.Reports;
 using TinapayanSMS.Presentation.SalesOrders;
-using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Components.Tests.Fixtures;
 using TinapayanSMS.Components.Vim;
 

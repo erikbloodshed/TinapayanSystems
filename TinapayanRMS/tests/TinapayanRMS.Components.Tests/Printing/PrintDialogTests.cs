@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Testing.Components;
 using TinapayanRMS.Components.Printing;
-using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.Printing;
 

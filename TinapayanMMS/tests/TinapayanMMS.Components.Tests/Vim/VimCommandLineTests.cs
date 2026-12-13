@@ -1,6 +1,7 @@
 using AwesomeAssertions;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Components.Vim;
 using TinapayanMMS.Components.Vim;
+using TinapayanMMS.Presentation.Shared;
 
 namespace TinapayanMMS.Components.Tests.Vim;
 
@@ -20,7 +21,7 @@ public class VimCommandLineTests
     [Arguments("HELP", VimCommandKind.Help)]
     public void A_command_is_read_by_its_name_or_the_start_of_it(string line, VimCommandKind kind)
     {
-        var command = VimCommandLine.Parse(line, out var error);
+        var command = VimCommands.Line.Parse(line, out var error);
 
         error.Should().BeEmpty();
         command.Should().Be(new VimCommand(kind));
@@ -39,13 +40,13 @@ public class VimCommandLineTests
     [Arguments("rep", AppScreen.Reports)]
     public void A_screen_is_named_by_its_command(string line, AppScreen screen)
     {
-        VimCommandLine.Parse(line, out _).Should().Be(new VimCommand(VimCommandKind.Screen, Screen: screen));
+        VimCommands.Line.Parse(line, out _).Should().Be(new VimCommand(VimCommandKind.Screen, Url: VimKeysState.UrlOf(screen)));
     }
 
     [Test]
     public void Edit_takes_the_rest_of_the_line_as_the_name_to_open()
     {
-        VimCommandLine.Parse("e  cream loaf ", out var error).Should().Be(new VimCommand(VimCommandKind.Open, "cream loaf"));
+        VimCommands.Line.Parse("e  cream loaf ", out var error).Should().Be(new VimCommand(VimCommandKind.Open, "cream loaf"));
         error.Should().BeEmpty();
     }
 
@@ -61,19 +62,19 @@ public class VimCommandLineTests
     [Arguments("w now", ":w takes nothing after it")]
     public void What_isnt_a_command_says_why(string line, string reason)
     {
-        VimCommandLine.Parse(line, out var error).Should().BeNull();
+        VimCommands.Line.Parse(line, out var error).Should().BeNull();
         error.Should().StartWith(reason);
     }
 
     [Test]
     public void Every_way_of_shortening_a_command_names_that_command_alone()
     {
-        foreach (var command in VimCommandLine.Commands)
+        foreach (var command in VimCommands.Line.Commands)
         {
             for (var length = command.ShortestLength; length <= command.Name.Length; length++)
             {
                 var typed = command.Name[..length];
-                VimCommandLine.Commands.Where(other => other.IsNamedBy(typed)).Should().ContainSingle($":{typed} is {command.Name}'s").Which.Should().Be(command);
+                VimCommands.Line.Commands.Where(other => other.IsNamedBy(typed)).Should().ContainSingle($":{typed} is {command.Name}'s").Which.Should().Be(command);
             }
         }
     }

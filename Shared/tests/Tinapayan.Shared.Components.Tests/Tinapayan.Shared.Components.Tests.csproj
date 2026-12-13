@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The components the apps share, rendered with bUnit, with no app, no web view and no MAUI. -->
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\testing\Components\*.cs" LinkBase="Testing" />
+    <!-- AppIconsTests: the theme the apps' pages link, which defines Syncfusion's icons. -->
+    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.themes\$(SyncfusionVersion)\staticwebassets\tailwind3-lite.css" Link="tailwind3-lite.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <PackageDownload Include="Syncfusion.Blazor.Themes" Version="[$(SyncfusionVersion)]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bunit" />
+    <!-- bUnit still has a TestContext of its own (obsolete since 2.0): TUnit's is the one meant here. -->
+    <Using Include="TUnit.Core.TestContext" Alias="TestContext" />
+  </ItemGroup>
+
+</Project>

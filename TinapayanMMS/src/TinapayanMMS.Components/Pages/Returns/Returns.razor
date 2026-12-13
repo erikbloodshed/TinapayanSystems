@@ -2,6 +2,7 @@
 @page "/returns/{Id:int}"
 @page "/returns/new/{Number:int}"
 @inherits RecordViewBase<StoresReturnsState, StoresReturnForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Returns") · TinapayanMMS</PageTitle>
@@ -38,7 +39,7 @@
 
     protected override string AddressRoot => "returns";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Returns, ChangeArea.Releases, ChangeArea.Items];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Returns, ChangeArea.Releases, ChangeArea.Items];
 
     protected override void OnInitialized()
     {

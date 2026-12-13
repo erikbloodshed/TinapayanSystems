@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Components.Controls;
+
 namespace TinapayanMMS.Components.Pages.Settings;
 
 /// <summary>Settings' tabs, in the order the dialog lists them (SettingsDialog).</summary>
@@ -23,7 +25,7 @@ public enum SettingsSection
 /// unsaved edits and all, and reads again what Settings may have changed once it has closed (<see cref="OnClosed"/>). One per
 /// page the window loads.
 /// </summary>
-public sealed class SettingsSections
+public sealed class SettingsSections : ISettingsDialog
 {
     /// <summary>The tab Settings opens on when nothing asks for another: the first SettingsDialog lists.</summary>
     public static SettingsSection FirstSection { get; set; } = SettingsSection.MyAccount;

@@ -1,6 +1,7 @@
 @page "/reports"
 @using Tinapayan.Shared.Core.Interfaces
 @inherits ScreenBase<ReportsState>
+@implements IReloadsOnChanges
 @inject IViewStateStore ViewState
 @inject IFileDialogs Dialogs
 @inject NavigationManager Navigation
@@ -242,7 +243,7 @@
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
     // Whatever moves stock, or changes what the reports name, reads them again.
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
     [
         ChangeArea.Stock, ChangeArea.Items, ChangeArea.Categories, ChangeArea.UnitsOfMeasure, ChangeArea.Locations, ChangeArea.Suppliers,
         ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.StoresSettings,

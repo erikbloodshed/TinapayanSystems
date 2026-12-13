@@ -2,7 +2,7 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using TinapayanRMS.Components.Shared;
+using Tinapayan.Shared.Components.Controls;
 
 namespace TinapayanRMS.Components.Tests;
 
@@ -38,12 +38,15 @@ public partial class SyncfusionScriptsTests
     }
 
     /// <summary>
-    /// The Syncfusion components the Components assembly names (its type references): everything a screen or a shared
-    /// component draws, as SfGrid`1.
+    /// The Syncfusion components the app's Components and the shared ones name (their type references): everything a screen or a
+    /// shared component draws, as SfGrid`1.
     /// </summary>
-    private static List<string> SyncfusionComponentsTheScreensUse()
+    private static List<string> SyncfusionComponentsTheScreensUse() =>
+        [.. new[] { typeof(ServiceRegistration).Assembly, typeof(ScreenBase<>).Assembly }.SelectMany(SyncfusionComponentsOf).Distinct()];
+
+    private static List<string> SyncfusionComponentsOf(System.Reflection.Assembly components)
     {
-        using var stream = File.OpenRead(typeof(ScreenBase<>).Assembly.Location);
+        using var stream = File.OpenRead(components.Location);
         using var assembly = new PEReader(stream);
         var metadata = assembly.GetMetadataReader();
 
@@ -52,7 +55,6 @@ public partial class SyncfusionScriptsTests
             .Where(type => metadata.GetString(type.Namespace).StartsWith("Syncfusion.Blazor", StringComparison.Ordinal))
             .Select(type => metadata.GetString(type.Name).Split('`')[0])
             .Where(name => name.StartsWith("Sf", StringComparison.Ordinal))
-            .Distinct()
             .ToList();
     }
 

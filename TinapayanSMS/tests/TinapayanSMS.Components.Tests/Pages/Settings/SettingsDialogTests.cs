@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Testing.Components;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Components.Pages.Settings;
-using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Components.Tests.Fixtures;
 using TinapayanSMS.Components.Vim;
 

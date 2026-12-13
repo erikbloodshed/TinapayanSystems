@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Presentation.App;

@@ -19,8 +19,8 @@ about 45 files, of which most were the same line for line. TinapayanRMS's had gu
   TinapayanBMS and TinapayanSMS its row's `xmin`. The shared `RecordScreenState<TSnapshot, TVersion, TCheck>`,
   `RecordViewState<TForm, TCheck>` and `IRecordListHost<TCheck>` take the two as types, and each app closes them in a thin class
   of the same short name, so its screens read as before.
-- **`AppIcon` is one list with every app's icons**, as the trees and menus that name one are shared. Each app still says which
-  of Syncfusion's icons draws each.
+- **`AppIcon` is one list with every app's icons**, as the trees and menus that name one are shared. Which of Syncfusion's icons
+  draws each is ADR 0007's.
 - **`AppScreen`, the links between screens, sign-in and what one app alone has stay in the app**, as do `PrintRules`, which word
   each app's own paper sizes.
 - **The apps' architecture tests check the shared assembly as well as the app's own.** They found the app's through a type that

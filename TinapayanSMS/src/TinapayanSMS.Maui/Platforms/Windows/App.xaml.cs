@@ -1,4 +1,4 @@
-using Serilog;
+using Tinapayan.Shared.Windows;
 using TinapayanSMS.Components;
 
 namespace TinapayanSMS.Maui.WinUI;
@@ -22,22 +22,9 @@ public partial class App : MauiWinUIApplication
             return;
         }
 
-        // Started again, it brings the window that's open forward instead; or another sign-in has it open, which it has
-        // said.
-        if (!SingleInstance.Claim())
-        {
-            Environment.Exit(0);
-        }
-
+        AppStartAndEnd.ClaimOrEnd("TinapayanSMS", MauiProgram.CopyKey);
         InitializeComponent();
-
-        // An exception on the window's own thread that nothing caught: WinUI ends the app, and MAUI logs nothing of it.
-        // Logged, and left unhandled, since what was running is in a state nothing planned for.
-        UnhandledException += (_, e) =>
-        {
-            Log.Fatal(e.Exception, "An exception nothing caught on the window's thread, and the app is ending: {Message}", e.Message);
-            Log.CloseAndFlush();
-        };
+        AppStartAndEnd.LogWhatEndsIt(this);
     }
 
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

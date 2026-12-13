@@ -39,6 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Components\Tinapayan.Shared.Components.csproj" />
     <ProjectReference Include="..\TinapayanMMS.Client\TinapayanMMS.Client.csproj" />
     <ProjectReference Include="..\TinapayanMMS.Presentation\TinapayanMMS.Presentation.csproj" />
   </ItemGroup>

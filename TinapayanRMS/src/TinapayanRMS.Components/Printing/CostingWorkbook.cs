@@ -1,5 +1,5 @@
 using System.Globalization;
-using TinapayanRMS.Components.Shared;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Pricing;
 

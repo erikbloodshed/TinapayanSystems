@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Testing.Components;
 using TinapayanMMS.Components.Layout;
-using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
 
 namespace TinapayanMMS.Components.Tests.Layout;

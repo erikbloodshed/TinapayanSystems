@@ -1,4 +1,5 @@
 @inherits ScreenBase<UnitsOfMeasureState>
+@implements IReloadsOnChanges
 
 @* Settings → Units of Measure (docs/adr/0021): a table typed straight into (LookupTable). *@
 <LookupTable TRow="UnitOfMeasureRow" TItem="UnitOfMeasureDetail" State="State!" Title="Units of Measure"
@@ -21,5 +22,5 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.UnitsOfMeasure];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.UnitsOfMeasure];
 }

@@ -18,7 +18,7 @@ only a window has. MMS adds a network between the screens and the use cases, whi
 | The wire | Every use case through `Client` to MMS Server | `Microsoft.AspNetCore.TestHost` over PostgreSQL (Server.Tests): each method's round trip, 401, 403, 409, 422, the pinned certificate |
 | Screens | A view or form over the use cases in process | Presentation.Tests, on `UiThread`, over PostgreSQL |
 | Components | Drawing, binding, keys | bUnit (Components.Tests) |
-| Page scripts | `app.js` and `vim.js` | Headless Edge (PageScripts.Tests, ADR 0016) |
+| Page scripts | `app.js` and `vim.js` | Headless Edge (Tinapayan.Shared.PageScripts.Tests, ADR 0016 and 0036) |
 | The architecture | Layers, data access, the wire, sizes, numbers | Components.Tests' `Architecture/` (ADR 0013) |
 | The window | Focus, typing, printing, dialogs, the title bar | The `run-tinapayanmms` driver, by hand for each screen a change reaches |
 

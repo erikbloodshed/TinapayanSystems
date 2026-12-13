@@ -1,5 +1,5 @@
+using Tinapayan.Shared.Components.Controls;
 using TinapayanBMS.ApplicationCore.Planning;
-using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Presentation.Plan;
 
 namespace TinapayanBMS.Components.Pages.Plan;

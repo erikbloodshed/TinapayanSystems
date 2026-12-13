@@ -22,6 +22,9 @@ internal static class Codebase
 
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
 
+    /// <summary>The components the apps share: held to what the app's own are.</summary>
+    public static readonly Assembly SharedComponents = typeof(Tinapayan.Shared.Components.App.SharedComponents).Assembly;
+
     /// <summary>The folder holding TinapayanSMS.slnx.</summary>
     public static string RepositoryRoot()
     {

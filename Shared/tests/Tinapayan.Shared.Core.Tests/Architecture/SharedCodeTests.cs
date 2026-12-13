@@ -13,10 +13,12 @@ public sealed partial class SharedCodeTests
     /// <summary>The shared projects each may reference. A project not here fails: its place is decided in an ADR first.</summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
+        ["Tinapayan.Shared.Components"] = ["Tinapayan.Shared.Presentation"],
         ["Tinapayan.Shared.Core"] = [],
         ["Tinapayan.Shared.Postgres"] = ["Tinapayan.Shared.Core"],
         ["Tinapayan.Shared.Presentation"] = ["Tinapayan.Shared.Core"],
         ["Tinapayan.Shared.Setup"] = [],
+        ["Tinapayan.Shared.Windows"] = ["Tinapayan.Shared.Components"],
         ["Tinapayan.Shared.Setup.Terminal"] = ["Tinapayan.Shared.Setup"],
     };
 

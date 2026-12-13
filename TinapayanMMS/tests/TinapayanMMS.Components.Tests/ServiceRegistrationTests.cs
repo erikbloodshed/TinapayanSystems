@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Settings;
-using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Components.Vim;
 

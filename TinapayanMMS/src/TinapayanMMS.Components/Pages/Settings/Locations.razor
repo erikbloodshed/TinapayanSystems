@@ -1,4 +1,5 @@
 @inherits ScreenBase<LocationsState>
+@implements IReloadsOnChanges
 
 @* Settings → Locations (docs/adr/0022): a table typed straight into (LookupTable), each location with its sublocations
    and address. One is the shop's default (Default ticks one, unticking the rest). A saved location is deleted only while
@@ -28,5 +29,5 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
 }

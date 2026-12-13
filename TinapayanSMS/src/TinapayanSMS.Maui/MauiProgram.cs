@@ -4,15 +4,14 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.LifecycleEvents;
 using Serilog;
 using Syncfusion.Blazor;
 using Syncfusion.Licensing;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Windows;
 using TinapayanSMS.Components;
-using TinapayanSMS.Components.Shared;
-using TinapayanSMS.Maui.Services;
-using TinapayanSMS.Maui.WinUI;
 
 namespace TinapayanSMS.Maui;
 
@@ -109,12 +108,7 @@ public static class MauiProgram
 #endif
             builder.Services.AddSyncfusionBlazor();
             builder.Services.AddTinapayanSMS(builder.Configuration, ViewStateFile);
-            builder.Services.AddSingleton<IFileDialogs, FileDialogs>();
-            builder.Services.AddSingleton<AppWindowChrome>();
-            builder.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<AppWindowChrome>());
-            builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows
-                .OnWindowCreated(WindowsWindow.Configure)
-                .OnPlatformMessage(WindowsWindow.OnMessage)));
+            builder.UseSharedWindow();
 
             var app = builder.Build();
 #if DEBUG
@@ -136,6 +130,7 @@ public static class MauiProgram
 
             // A MAUI app that throws as it starts just disappears: say why, and where the details are.
             StartupMessage.ShowError(
+                "TinapayanSMS",
                 $"TinapayanSMS couldn't start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
                 + $"The details are in its log, in {Path.Combine(DataFolder, "logs")}.");
             throw;

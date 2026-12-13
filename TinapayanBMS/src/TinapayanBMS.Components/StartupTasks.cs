@@ -1,6 +1,6 @@
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Components.App;
 using TinapayanBMS.Presentation.App;
-using TinapayanBMS.Components.Shared;
 
 namespace TinapayanBMS.Components;
 

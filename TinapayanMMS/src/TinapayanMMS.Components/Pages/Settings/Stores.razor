@@ -1,4 +1,5 @@
 @inherits ScreenBase<StoresState>
+@implements IReloadsOnChanges
 
 @* Settings → Stores: the warehouse's own settings (docs/adr/0023, 0027). *@
 <section class="card fixed-card">
@@ -19,5 +20,5 @@
 @code {
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StoresSettings];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StoresSettings];
 }

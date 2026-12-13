@@ -26,8 +26,8 @@ public class LayerTests
         ["Server"] = ["Infrastructure", "UseCases"],
         ["Client"] = ["UseCases"],
         ["Presentation"] = ["ApplicationCore", "UseCases", "Tinapayan.Shared.Presentation"],
-        ["Components"] = ["Presentation", "Client"],
-        ["Maui"] = ["Components"],
+        ["Components"] = ["Presentation", "Client", "Tinapayan.Shared.Components"],
+        ["Maui"] = ["Components", "Tinapayan.Shared.Windows"],
         ["Setup"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
 
@@ -85,6 +85,7 @@ public class LayerTests
         (Codebase.Presentation, [.. UiFrameworks, .. DatabaseLibraries]),
         (Codebase.SharedPresentation, [.. UiFrameworks, .. DatabaseLibraries]),
         (Codebase.Components, DatabaseLibraries),
+        (Codebase.SharedComponents, DatabaseLibraries),
         (Codebase.Setup, [.. UiFrameworks, .. WindowsDesktop, .. ScreenLibraries, .. DatabaseLibraries]),
     ];
 

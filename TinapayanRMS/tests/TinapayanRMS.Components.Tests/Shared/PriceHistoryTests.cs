@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanRMS.Components.Pages.RawMaterials;
-using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.RawMaterials;
 

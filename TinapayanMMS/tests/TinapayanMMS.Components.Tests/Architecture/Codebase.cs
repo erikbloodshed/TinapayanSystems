@@ -25,6 +25,9 @@ internal static class Codebase
     public static readonly Assembly SharedPresentation = typeof(ScreenState).Assembly;
 
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
+
+    /// <summary>The components the apps share: held to what the app's own are.</summary>
+    public static readonly Assembly SharedComponents = typeof(Tinapayan.Shared.Components.App.SharedComponents).Assembly;
     public static readonly Assembly Setup = System.Reflection.Assembly.Load("TinapayanMMS-Setup");
 
     /// <summary>The layers below the screens, which hold no double and round with a named mode (docs/adr/0013).</summary>

@@ -1,8 +1,8 @@
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Components.App;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Shared;
-using TinapayanSMS.Components.Shared;
 
 namespace TinapayanSMS.Components;
 

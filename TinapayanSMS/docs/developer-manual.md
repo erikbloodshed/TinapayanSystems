@@ -25,7 +25,7 @@ How the code is put together and how to work on it. The design decisions and the
   - PostgreSQL 19 on `localhost:5432`, with its `postgres` superuser in your `%APPDATA%\postgresql\pgpass.conf` for the setup script;
   - the `dotnet-ef` tool;
   - the `SYNCFUSION_LICENSE_KEY` user environment variable, which the app's build compiles in;
-  - Microsoft Edge, which `PageScripts.Tests` drives, and Node.js, which the `run-tinapayansms` skill drives the window with;
+  - Microsoft Edge, which `Tinapayan.Shared.PageScripts.Tests` drives, and Node.js, which the `run-tinapayansms` skill drives the window with;
   - for the link to Production, a checkout of `../TinapayanBMS`.
 
 ## 2. Getting started
@@ -64,7 +64,6 @@ How the code is put together and how to work on it. The design decisions and the
 | `tests/TinapayanSMS.SalesOrderApi.Tests` | `net11.0` | SalesOrderApi, Tests.Common; TestHost | The API served in memory over its own database |
 | `tests/TinapayanSMS.Presentation.Tests` | `net11.0` | Presentation, Tests.Common | The screen states, on their own database |
 | `tests/TinapayanSMS.Components.Tests` | `net11.0` | Components, Tests.Common; bUnit | The components, the DI wiring and the architecture's rules, no database |
-| `tests/TinapayanSMS.PageScripts.Tests` | `net11.0` | Components; Playwright | `app.js` and `vim.js` in headless Edge |
 | `tests/TinapayanSMS.Tests.Common` | `net11.0` | Infrastructure; Respawn | `DatabaseFixtureBase`, `PersistenceTestBase` (with `AddShopAsync`), `InMemoryViewStateStore`, `TestClock` |
 
 **Folders are namespaces**, grouped by kind. **Build settings** are in `../Directory.Build.props`, `tests/Directory.Build.props` and `../Directory.Packages.props` (every version, shared by the shop's four apps). What's above the app's folder is the repository's, for all four: `../CLAUDE.md` and `../docs/adr/` say how, and `../scripts/Check-BeforePush.ps1` checks every app a change reaches before a push.
@@ -171,7 +170,6 @@ TUnit with AwesomeAssertions on Microsoft.Testing.Platform, against real databas
 | `SalesOrderApi.Tests` | `SalesOrderApiTests`: the host as `Program` builds it, served in memory: paging, no drafts, a cancellation coming again, by number, products, the key, this PC only without one, no writes | PostgreSQL |
 | `Presentation.Tests` | `SalesOrdersStateTests` (taking, confirming, copying an order), `CustomersStateTests` (the next code, their prices, a refusal), `ProductsStateTests` (a save, a delete, the code taken from the category), `ProductCategoriesStateTests`, `ReportsStateTests` (the periods, a refusal, the export, Production and its counts), sign-in, backups, Find | PostgreSQL |
 | `Components.Tests` | The layout, the record tabs, the Vim keys, the DI wiring, `ProductionWorkbookTests`, `SyncfusionScriptsTests`, `Architecture/` | Nothing |
-| `PageScripts.Tests` | `app.js`, `vim.js` | Microsoft Edge |
 
 `PersistenceTestBase.AddShopAsync` gives a test the shop's own data: Pandesal and Ensaymada, a business at 1% EWT with its own Pandesal price, and a Senior Citizen.
 

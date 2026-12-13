@@ -1,5 +1,6 @@
 @using System.Globalization
 @inherits ScreenBase<ServerState>
+@implements IReloadsOnChanges
 
 @* Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where, how long a sign-in lasts and
    when an idle window locks, the server certificate's fingerprint, the server's backups, and the master reset (docs/adr/0028).
@@ -127,5 +128,5 @@
         }
     }
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.ServerSettings, ChangeArea.Users];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.ServerSettings, ChangeArea.Users];
 }

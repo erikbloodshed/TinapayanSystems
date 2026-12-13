@@ -2,6 +2,7 @@
 @page "/items/{Id:int}"
 @page "/items/new/{Number:int}"
 @inherits RecordViewBase<ItemsState, ItemForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 @inject IJSRuntime JS
 
@@ -51,7 +52,7 @@
 
     protected override string AddressRoot => "items";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
 
     protected override void OnInitialized()
     {

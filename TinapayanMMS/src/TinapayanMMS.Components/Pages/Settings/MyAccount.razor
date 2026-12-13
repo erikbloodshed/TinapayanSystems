@@ -1,5 +1,6 @@
 @using TinapayanMMS.ApplicationCore.Rules
 @inherits ScreenBase<MyAccountState>
+@implements IReloadsOnChanges
 
 @* Settings → My Account (docs/adr/0004): who is signed in, their own default location, and their own password. The
    password boxes are cleared after each try, so they're drawn afresh then. *@
@@ -40,7 +41,7 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
 
     private async Task ChangePasswordAsync()
     {

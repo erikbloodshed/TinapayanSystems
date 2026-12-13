@@ -1,5 +1,6 @@
+using Tinapayan.Shared.Components.Controls;
 using TinapayanSMS.ApplicationCore.Reports;
-using TinapayanSMS.Components.Shared;
+using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Pages.Reports;
 
@@ -12,6 +13,7 @@ public static class SalesWorkbook
         const string money = ExcelWorkbook.Money;
         IReadOnlyList<(DailySalesRow Row, bool IsTotal)> days = [.. report.Days.Select(d => (d, false)), (report.Total, true)];
         return ExcelWorkbook.Build(
+            DateText.ExcelFormat,
             ExcelSheet.Of(
                 "By Day",
                 days,

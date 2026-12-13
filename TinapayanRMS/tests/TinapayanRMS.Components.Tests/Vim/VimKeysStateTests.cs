@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Vim;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Reports;

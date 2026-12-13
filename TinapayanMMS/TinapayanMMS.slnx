@@ -3,9 +3,11 @@
     <Project Path="installer/TinapayanMMS.Setup/TinapayanMMS.Setup.csproj" />
   </Folder>
   <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanMMS.ApplicationCore/TinapayanMMS.ApplicationCore.csproj" />
@@ -22,7 +24,6 @@
     <Project Path="tests/TinapayanMMS.ApplicationCore.Tests/TinapayanMMS.ApplicationCore.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Components.Tests/TinapayanMMS.Components.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Infrastructure.Tests/TinapayanMMS.Infrastructure.Tests.csproj" />
-    <Project Path="tests/TinapayanMMS.PageScripts.Tests/TinapayanMMS.PageScripts.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Presentation.Tests/TinapayanMMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Server.Tests/TinapayanMMS.Server.Tests.csproj" />
     <Project Path="tests/TinapayanMMS.Setup.Tests/TinapayanMMS.Setup.Tests.csproj" />

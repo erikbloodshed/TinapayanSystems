@@ -94,7 +94,7 @@
          them in memory on the same release. -->
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
-    <!-- Each app's PageScripts.Tests drives the Edge installed (RMS's ADR 0020): a new version drives a newer Edge, so check
+    <!-- Tinapayan.Shared.PageScripts.Tests drives the Edge installed (RMS's ADR 0020): a new version drives a newer Edge, so check
          it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />

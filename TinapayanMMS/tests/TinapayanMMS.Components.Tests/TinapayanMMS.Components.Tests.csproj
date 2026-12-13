@@ -28,6 +28,10 @@
                       Condition="'$(UseBuiltApp)' != 'true'" />
     <ReadAssembly Include="..\..\src\TinapayanMMS.Maui\bin\$(Configuration)\$(WindowsTargetFramework)\win-x64\TinapayanMMS.Maui.dll"
                   Condition="'$(UseBuiltApp)' == 'true'" />
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Windows\Tinapayan.Shared.Windows.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="ReadAssembly"
+                      Condition="'$(UseBuiltApp)' != 'true'" />
+    <ReadAssembly Include="..\..\..\Shared\src\Tinapayan.Shared.Windows\bin\$(Configuration)\$(WindowsTargetFramework)\Tinapayan.Shared.Windows.dll"
+                  Condition="'$(UseBuiltApp)' == 'true'" />
     <ProjectReference Include="..\..\src\TinapayanMMS.Server\TinapayanMMS.Server.csproj" ReferenceOutputAssembly="false" OutputItemType="ReadAssembly" />
   </ItemGroup>
 
@@ -50,10 +54,11 @@
              Link="syncfusion-blazor-base.min.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- AppIconsTests: the theme the page links, which defines Syncfusion's icons. -->
-    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.themes\$(SyncfusionVersion)\staticwebassets\tailwind3-lite.css" Link="tailwind3-lite.css">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Components\*.cs" LinkBase="Testing" />
+    <Compile Include="..\..\..\Shared\testing\Screens\InMemoryViewStateStore.cs" Link="Testing\InMemoryViewStateStore.cs" />
   </ItemGroup>
 
   <ItemGroup>

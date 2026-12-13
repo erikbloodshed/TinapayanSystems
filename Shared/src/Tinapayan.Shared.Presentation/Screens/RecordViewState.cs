@@ -19,7 +19,7 @@ namespace Tinapayan.Shared.Presentation.Screens;
 /// </summary>
 /// <typeparam name="TForm">The view's form: one record's, a new one's, or a copy's.</typeparam>
 /// <typeparam name="TCheck">What a rename or a move from the list sends with its write, as the app's repositories take it.</typeparam>
-public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, IRecordScreen, IRecordOpener, IRecordListHost<TCheck>, IDisposable
+public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, IRecordScreen, IRecordView<TForm>, IRecordListHost<TCheck>, IDisposable
     where TForm : ScreenState, ITabForm, IDisposable
     where TCheck : class
 {

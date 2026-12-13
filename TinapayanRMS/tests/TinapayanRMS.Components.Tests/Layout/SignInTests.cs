@@ -6,9 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Testing.Components;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
-using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
 

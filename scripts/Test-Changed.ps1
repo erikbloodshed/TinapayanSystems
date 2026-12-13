@@ -6,7 +6,7 @@
 .DESCRIPTION
     Takes the files changed since -Since (HEAD by default: what isn't committed yet, new files included), and runs every
     test project of the app that references, directly or through others, a project one of them is in, its own or one of
-    Shared\'s. A change to the screens runs Components.Tests and PageScripts.Tests; one to Domain or ApplicationCore runs
+    Shared\'s. A change to the screens runs Components.Tests; one to Domain or ApplicationCore runs
     them all. A file another project links in (the MAUI app's appsettings.json) counts for that project too.
 
     Each app's own scripts\Test-Changed.ps1 is this one for that app.
@@ -305,9 +305,10 @@ if ($Near) {
 $arguments = @()
 
 # Components.Tests reads the app's IL, and building the app runs its WinUI XAML compiler every time, about 10 s with
-# nothing changed. When none of the app's own files changed since its last build, it reads that build's assembly instead
+# nothing changed. When none of the app's own files changed since its last build, nor the window's the apps share, it reads that build's assembly instead
 # (UseBuiltApp, in Components.Tests' project file).
-if ($toRun.Project.Name -contains "$App.Components.Tests" -and -not $touched.ContainsKey("$App.Maui")) {
+if ($toRun.Project.Name -contains "$App.Components.Tests" -and -not $touched.ContainsKey("$App.Maui") -and
+    -not $touched.ContainsKey('Tinapayan.Shared.Windows')) {
     $windowFolder = $projects["$App.Maui"].Folder
     $built = Get-ChildItem -Path (Join-Path $windowFolder "bin\Debug\net*-windows*\win-x64\$App.Maui.dll") -ErrorAction SilentlyContinue |
         Select-Object -First 1

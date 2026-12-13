@@ -51,7 +51,7 @@ public partial class DecimalNumbersTests
     [Test]
     public void No_double_or_float_is_turned_into_a_decimal()
     {
-        var converting = Checked.Append(Codebase.Components)
+        var converting = Checked.Append(Codebase.Components).Append(Codebase.SharedComponents)
             .SelectMany(assembly => assembly.GetTypes())
             .SelectMany(IlReader.Bodies)
             .Where(TurnsBinaryIntoDecimal)
@@ -67,7 +67,7 @@ public partial class DecimalNumbersTests
     [Test]
     public void The_app_is_read_from_its_build()
     {
-        UnreferencedAssemblies.Files.Keys.Should().BeEquivalentTo("TinapayanBMS.Maui");
+        UnreferencedAssemblies.Files.Keys.Should().BeEquivalentTo("TinapayanBMS.Maui", "Tinapayan.Shared.Windows");
         UnreferencedAssemblies.Files.Values.Should().OnlyContain(file => File.Exists(file));
     }
 

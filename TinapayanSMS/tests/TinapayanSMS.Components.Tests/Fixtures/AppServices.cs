@@ -2,7 +2,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.Blazor;
 using Tinapayan.Shared.Core.Interfaces;
-using TinapayanSMS.Components.Shared;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Testing.Components;
 using TinapayanSMS.Tests.Common.Fixtures;
 
 namespace TinapayanSMS.Components.Tests.Fixtures;

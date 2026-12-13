@@ -2,6 +2,7 @@
 @page "/stock-control/transfers/{Id:int}"
 @page "/stock-control/transfers/new/{Number:int}"
 @inherits RecordViewBase<StockTransfersState, StockTransferForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Transfers") · TinapayanMMS</PageTitle>
@@ -41,7 +42,7 @@
 
     protected override string AddressRoot => "stock-control/transfers";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
 
     protected override void OnInitialized()
     {

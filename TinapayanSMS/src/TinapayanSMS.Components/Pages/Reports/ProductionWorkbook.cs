@@ -1,6 +1,7 @@
+using Tinapayan.Shared.Components.Controls;
 using TinapayanSMS.ApplicationCore.Reports;
-using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Presentation.Reports;
+using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Pages.Reports;
 
@@ -41,7 +42,7 @@ public static class ProductionWorkbook
             }
         }
 
-        return ExcelWorkbook.Build(new ExcelSheet(
+        return ExcelWorkbook.Build(DateText.ExcelFormat, new ExcelSheet(
             "Production",
             ["Needed On", "Made Here", "Code", "Product", "Unit", "Ordered", "Produced", "Still to Make", "Order", "Customer", "Needed At", "Pickup or Delivery", "Quantity"],
             [.. Enumerable.Repeat<string?>(null, 13)],

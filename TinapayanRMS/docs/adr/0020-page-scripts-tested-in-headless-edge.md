@@ -3,6 +3,7 @@
 **Status:** Accepted, 2026-11-25, the owner's choice of three ("Playwright .NET + Edge"), on the open item from the
 2026-11-18 architecture review: "The page scripts' logic in the suite (`app.js`, `vim.js`), which no automated test
 runs". Extends [ADR 0006](0006-testing-strategy.md) with a level of its own.
+Amended 2026-12-13 by [ADR 0028](0028-the-components-are-shared.md): the scripts and their tests are the repository's shared ones.
 
 ## Context
 

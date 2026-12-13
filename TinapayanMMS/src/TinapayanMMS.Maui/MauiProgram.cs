@@ -5,15 +5,15 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.LifecycleEvents;
 using Serilog;
 using Syncfusion.Blazor;
 using Syncfusion.Licensing;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanMMS.Components;
-using TinapayanMMS.Components.Shared;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Windows;
 using TinapayanMMS.Maui.Services;
-using TinapayanMMS.Maui.WinUI;
+using TinapayanMMS.Components;
 
 namespace TinapayanMMS.Maui;
 
@@ -122,13 +122,8 @@ public static class MauiProgram
 #endif
             builder.Services.AddSyncfusionBlazor();
             builder.Services.AddTinapayanMMS(builder.Configuration, ViewStateFile);
-            builder.Services.AddSingleton<IFileDialogs, FileDialogs>();
-            builder.Services.AddSingleton<AppWindowChrome>();
             builder.Services.AddSingleton<IHostedService, SignOutAsAppEnds>();
-            builder.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<AppWindowChrome>());
-            builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows
-                .OnWindowCreated(WindowsWindow.Configure)
-                .OnPlatformMessage(WindowsWindow.OnMessage)));
+            builder.UseSharedWindow();
 
             var app = builder.Build();
 #if DEBUG
@@ -150,6 +145,7 @@ public static class MauiProgram
 
             // A MAUI app that throws as it starts just disappears: say why, and where the details are.
             StartupMessage.ShowError(
+                "TinapayanMMS",
                 $"TinapayanMMS couldn't start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
                 + $"The details are in its log, in {Path.Combine(DataFolder, "logs")}.");
             throw;

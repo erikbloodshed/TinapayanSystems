@@ -350,7 +350,7 @@ At the top of a plan's tab are its buttons, its **Name**, **Make On** and **Half
 - **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
 - **Use the spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
 
-**Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back.
+**Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back. While a dialog is open over the screen, the keys leave it as it is.
 
 ### The mixing sheet
 

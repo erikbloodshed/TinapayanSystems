@@ -13,7 +13,7 @@ Tests (TUnit, AwesomeAssertions) use a real database.
   - `Presentation.Tests`: the screen states, on their own database.
   - `Components.Tests`: the DI wiring, the page's list of Syncfusion scripts, the Vim keys' C#, the components rendered
     with bUnit, and the architecture's rules in `Architecture/`, with no database and no MAUI.
-  - `PageScripts.Tests`: the page's own scripts (`app.js`, `vim.js`) in headless Edge.
+  - `Tinapayan.Shared.PageScripts.Tests`, in `../../Shared/tests`: the page's own scripts (`app.js`, `vim.js`) in headless Edge.
 
   They share their fixtures through `tests/TinapayanSMS.Tests.Common`, a plain library.
 - **Each database-backed project runs against its own database** on the PostgreSQL server, never the dev

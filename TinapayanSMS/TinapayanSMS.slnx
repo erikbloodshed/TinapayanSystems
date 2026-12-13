@@ -3,11 +3,13 @@
     <Project Path="installer/TinapayanSMS.Setup/TinapayanSMS.Setup.csproj" />
   </Folder>
   <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanSMS.ApplicationCore/TinapayanSMS.ApplicationCore.csproj" />
@@ -22,7 +24,6 @@
     <Project Path="tests/TinapayanSMS.ApplicationCore.Tests/TinapayanSMS.ApplicationCore.Tests.csproj" />
     <Project Path="tests/TinapayanSMS.Components.Tests/TinapayanSMS.Components.Tests.csproj" />
     <Project Path="tests/TinapayanSMS.Infrastructure.Tests/TinapayanSMS.Infrastructure.Tests.csproj" />
-    <Project Path="tests/TinapayanSMS.PageScripts.Tests/TinapayanSMS.PageScripts.Tests.csproj" />
     <Project Path="tests/TinapayanSMS.Presentation.Tests/TinapayanSMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanSMS.SalesOrderApi.Tests/TinapayanSMS.SalesOrderApi.Tests.csproj" />
     <Project Path="tests/TinapayanSMS.Setup.Tests/TinapayanSMS.Setup.Tests.csproj" />

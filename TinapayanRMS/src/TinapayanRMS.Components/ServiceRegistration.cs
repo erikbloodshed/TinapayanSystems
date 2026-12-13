@@ -6,6 +6,7 @@ using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Postgres;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.App;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
@@ -156,13 +157,8 @@ public static class ServiceRegistration
         services.AddScoped<SignInState>();
 
         // The Vim keys, for this page: ticking the box in Settings → Keyboard turns them on or off at once.
-        services.AddScoped<VimKeysState>();
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
-
-        // A restore replaces everything every screen holds, so the window starts again (AppStatus.Restored): a forced load
-        // of its page opens a new scope, which builds every screen state afresh.
-        services.AddSingleton<AppStatus>();
 
         // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
         // and the last problems are kept in the view state.
@@ -188,13 +184,10 @@ public static class ServiceRegistration
         // Started by the MAUI app once it's built, as a web host starts its hosted services.
         services.AddHostedService<StartupTasks>();
 
-        services.AddScoped<Notices>();
-        services.AddScoped<Confirmations>();
-        services.AddScoped<Prompts>();
+        services.AddSharedComponents<VimKeysState>(AppName, "A product, sub-recipe or raw material has changes you haven't saved.");
         services.AddScoped<ScreenLinks>();
         services.AddScoped<PrintPreviews>();
-        services.AddScoped<Pages.Settings.SettingsSections>();
-        services.AddScoped<UnsavedChangesGuard>();
+        services.AddSettingsDialog<Pages.Settings.SettingsSections>();
 
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();

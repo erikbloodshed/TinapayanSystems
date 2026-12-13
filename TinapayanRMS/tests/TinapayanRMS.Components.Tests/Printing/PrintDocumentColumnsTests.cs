@@ -2,6 +2,8 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Testing.Components;
+using Tinapayan.Shared.Components.App;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Domain.Entities;
@@ -53,7 +55,7 @@ public class PrintDocumentColumnsTests
     public async Task The_preview_starts_with_the_Include_ticks_as_they_were_left()
     {
         await using var context = AppServices.NewContext();
-        context.Services.AddSingleton<Components.Shared.IFileDialogs>(new FakeFileDialogs());
+        context.Services.AddSingleton<IFileDialogs>(new FakeFileDialogs());
         context.Services.GetRequiredService<IViewStateStore>().WriteList(PrintIncludes.Key, ["recipe"]);
 
         var pane = context.Render<PrintPane>(parameters => parameters.Add(p => p.Set, Set()));
@@ -114,7 +116,7 @@ public class PrintDocumentColumnsTests
     public async Task The_costing_wins_over_the_sub_recipe_total_and_a_production_copy_has_neither()
     {
         await using var context = AppServices.NewContext();
-        context.Services.AddSingleton<Components.Shared.IFileDialogs>(new FakeFileDialogs());
+        context.Services.AddSingleton<IFileDialogs>(new FakeFileDialogs());
         var includes = context.Services.GetRequiredService<PrintIncludes>();
         includes.SubRecipeTotal = true;
 

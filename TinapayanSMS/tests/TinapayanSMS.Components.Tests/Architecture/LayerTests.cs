@@ -23,8 +23,8 @@ public class LayerTests
         ["ApplicationCore"] = ["Domain", "Tinapayan.Shared.Core"],
         ["Infrastructure"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Postgres"],
         ["Presentation"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Presentation"],
-        ["Components"] = ["Presentation", "Infrastructure"],
-        ["Maui"] = ["Components"],
+        ["Components"] = ["Presentation", "Infrastructure", "Tinapayan.Shared.Components"],
+        ["Maui"] = ["Components", "Tinapayan.Shared.Windows"],
         // The read-only LAN API TinapayanBMS pulls sales orders from: on the database, with nothing of the screens.
         ["SalesOrderApi"] = ["Infrastructure"],
         // Apart from all of them (the repository's docs/adr/0003): it hands what this app is to the one setup the shop's apps

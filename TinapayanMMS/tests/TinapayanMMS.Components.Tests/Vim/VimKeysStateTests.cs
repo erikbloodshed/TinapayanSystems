@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Vim;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Components.Vim;

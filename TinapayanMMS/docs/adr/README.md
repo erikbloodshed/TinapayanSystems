@@ -45,6 +45,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0033](0033-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
 | [0034](0034-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted |
 | [0035](0035-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
+| [0036](0036-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 
 ## Writing one
 

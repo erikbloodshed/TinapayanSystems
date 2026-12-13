@@ -68,7 +68,7 @@ installer/
   TinapayanMMS.Setup            — TinapayanMMS-Setup.exe (NativeAOT), over the shop's one setup (../Shared/src/Tinapayan.Shared.Setup and .Terminal, ADR 0034): TinapayanMMSApp, SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Questions, SetupRun, Servers/ (MMS Server found, checked and set up)
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
-  Components.Tests (Architecture/) · PageScripts.Tests · Setup.Tests · Tests.Common (fixtures)
+  Components.Tests (Architecture/) · Setup.Tests · Tests.Common (fixtures)
 ```
 
 **Each folder is its own namespace, and files are grouped by kind, a screen's by screen.**

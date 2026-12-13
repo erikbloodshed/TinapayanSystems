@@ -2,6 +2,7 @@
 @page "/receiving/returns/{Id:int}"
 @page "/receiving/returns/new/{Number:int}"
 @inherits RecordViewBase<SupplierReturnsState, SupplierReturnForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 @inject NavigationManager Navigation
 
@@ -43,7 +44,7 @@
 
     protected override string AddressRoot => "receiving/returns";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Receiving, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Suppliers];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Receiving, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Suppliers];
 
     protected override void OnInitialized()
     {

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.Vim;
 using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Printing;
 using TinapayanSMS.Components.Tests.Fixtures;

@@ -2,6 +2,7 @@
 @page "/stock-control/counts/{Id:int}"
 @page "/stock-control/counts/new/{Number:int}"
 @inherits RecordViewBase<CountSheetsState, CountSheetForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Count Sheets") · TinapayanMMS</PageTitle>
@@ -41,7 +42,7 @@
 
     protected override string AddressRoot => "stock-control/counts";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.StockControl, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Locations];
 
     protected override void OnInitialized()
     {

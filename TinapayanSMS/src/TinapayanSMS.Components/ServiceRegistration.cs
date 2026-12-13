@@ -4,6 +4,7 @@ using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Postgres;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.App;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Presentation.App;
@@ -87,7 +88,7 @@ public static class ServiceRegistration
         services.AddScoped<SalesSettingsState>();
         services.AddScoped<ProductCategoriesState>();
         services.AddScoped<PrintPreviews>();
-        services.AddScoped<Pages.Settings.SettingsSections>();
+        services.AddSettingsDialog<Pages.Settings.SettingsSections>();
         services.AddScoped<ScreenLinks>();
 
         // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
@@ -97,13 +98,8 @@ public static class ServiceRegistration
 
         // The Vim keys, one for each page: their on or off, the screen on show, and what the command line runs on it.
         // Ticking Settings → Keyboard's box turns them on in the running app as well as keeping the choice.
-        services.AddScoped<VimKeysState>();
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
-
-        // What the whole app is told (the banners, a restore), whichever page shows it. A restore replaces everything every
-        // screen holds, so the window starts again (AppStatus.Restored): a forced load of its page builds every screen afresh.
-        services.AddSingleton<AppStatus>();
 
         // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
         // and the last problems are kept in the view state.
@@ -120,10 +116,7 @@ public static class ServiceRegistration
         services.AddHostedService<StartupTasks>();
 
         // The page's hosts: its toasts, its questions, its screens' reloads and the window's close question.
-        services.AddScoped<Notices>();
-        services.AddScoped<Confirmations>();
-        services.AddScoped<Prompts>();
-        services.AddScoped<UnsavedChangesGuard>();
+        services.AddSharedComponents<VimKeysState>(AppName, "An order, customer or product has changes you haven't saved.");
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
         return services;
     }

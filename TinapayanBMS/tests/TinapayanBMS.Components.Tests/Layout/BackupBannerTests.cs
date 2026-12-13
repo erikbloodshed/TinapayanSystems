@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Components.App;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Components.Layout;
-using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Tests.Fixtures;
 using TinapayanBMS.Presentation.App;
 

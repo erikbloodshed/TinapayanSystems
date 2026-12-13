@@ -158,7 +158,7 @@ TinapayanRMS.slnx
     │   └── Fixtures/                 — AppServices (the app's registrations in a bUnit context), FakeAppWindow, InMemoryViewStateStore, InMemoryPrintSettings
     ├── TinapayanRMS.Mcp.Tests        — net11.0; Tools/ (CostingToolsTests, on the server's read-only connection, and CostingGoldenMasterTests),
     │                                   Golden/ (the golden master's copy of the data and approved figures); its own test database
-    ├── TinapayanRMS.PageScripts.Tests — net11.0; app.js and vim.js in headless Edge through Playwright (ADR 0020), over markup
+    ├── (`../Shared/tests/Tinapayan.Shared.PageScripts.Tests`) app.js and vim.js in headless Edge through Playwright (ADR 0020), over markup
     │                                   shaped as the components draw it; Fixtures/ (EdgeBrowser, ScriptPage); no database
     ├── TinapayanRMS.RecipeApi.Tests  — net11.0; Endpoints/ (RecipeApiTests and RecipeApiContractTests, served in memory by TestServer); its own test database
     ├── TinapayanRMS.Setup.Tests      — net11.0, CsCheck: Flows/ (SetupFlowTests, InstallPlanTests), Rules/, Transactions/ (TransactionTests:

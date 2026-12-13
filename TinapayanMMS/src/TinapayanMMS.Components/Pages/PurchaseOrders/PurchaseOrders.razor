@@ -2,6 +2,7 @@
 @page "/purchase-orders/{Id:int}"
 @page "/purchase-orders/new/{Number:int}"
 @inherits RecordViewBase<PurchaseOrdersState, PurchaseOrderForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Purchase Orders") · TinapayanMMS</PageTitle>
@@ -51,7 +52,7 @@
 
     protected override string AddressRoot => "purchase-orders";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
         [ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.UnitsOfMeasure, ChangeArea.Stock,
          ChangeArea.Locations, ChangeArea.StoresSettings];
 

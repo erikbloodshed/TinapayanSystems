@@ -3,8 +3,8 @@ using System.Globalization;
 using System.Runtime;
 using System.Text.Json;
 using Serilog;
+using Tinapayan.Shared.Components.Controls;
 using TinapayanRMS.Benchmarks.Scenarios;
-using TinapayanRMS.Components.Shared;
 
 namespace TinapayanRMS.Benchmarks.Startup;
 

@@ -2,8 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.Blazor;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Testing.Components;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.Components.Shared;
 using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;

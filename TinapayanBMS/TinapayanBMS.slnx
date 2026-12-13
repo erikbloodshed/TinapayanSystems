@@ -3,11 +3,13 @@
     <Project Path="installer/TinapayanBMS.Setup/TinapayanBMS.Setup.csproj" />
   </Folder>
   <Folder Name="/shared/">
+    <Project Path="../Shared/src/Tinapayan.Shared.Components/Tinapayan.Shared.Components.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
     <Project Path="../Shared/src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
+    <Project Path="../Shared/src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/TinapayanBMS.ApplicationCore/TinapayanBMS.ApplicationCore.csproj" />
@@ -21,7 +23,6 @@
     <Project Path="tests/TinapayanBMS.ApplicationCore.Tests/TinapayanBMS.ApplicationCore.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Components.Tests/TinapayanBMS.Components.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Infrastructure.Tests/TinapayanBMS.Infrastructure.Tests.csproj" />
-    <Project Path="tests/TinapayanBMS.PageScripts.Tests/TinapayanBMS.PageScripts.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Presentation.Tests/TinapayanBMS.Presentation.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Setup.Tests/TinapayanBMS.Setup.Tests.csproj" />
     <Project Path="tests/TinapayanBMS.Tests.Common/TinapayanBMS.Tests.Common.csproj" />

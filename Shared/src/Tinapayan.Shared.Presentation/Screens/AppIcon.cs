@@ -2,7 +2,7 @@ namespace Tinapayan.Shared.Presentation.Screens;
 
 /// <summary>
 /// The apps' icons, by what each stands for. A screen state names one (a menu item's, a tree row's, a tab's); the screens
-/// draw it from Syncfusion's own icons (each app's AppIcons picks the icon for each), so an action
+/// draw it from Syncfusion's own icons (AppIcons picks the icon for each), so an action
 /// shows the same icon wherever it's offered.
 /// </summary>
 public enum AppIcon
@@ -50,7 +50,13 @@ public enum AppIcon
     RawMaterials,
     SubRecipes,
     Products,
+
+    /// <summary>The products as a list to cost, rather than as what's baked.</summary>
+    ProductList,
     Reports,
+
+    /// <summary>The sales' reports, whose figures are by day and by customer.</summary>
+    SalesReports,
     PriceSimulator,
 
     /// <summary>A product's sub-recipe section, typed in on its own tab.</summary>

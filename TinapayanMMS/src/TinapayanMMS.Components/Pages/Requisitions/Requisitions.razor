@@ -2,6 +2,7 @@
 @page "/requisitions/{Id:int}"
 @page "/requisitions/new/{Number:int}"
 @inherits RecordViewBase<RequisitionsState, RequisitionForm>
+@implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Requisitions") · TinapayanMMS</PageTitle>
@@ -38,7 +39,7 @@
 
     protected override string AddressRoot => "requisitions";
 
-    protected override IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Requisitions, ChangeArea.Items, ChangeArea.Locations, ChangeArea.UnitsOfMeasure];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Requisitions, ChangeArea.Items, ChangeArea.Locations, ChangeArea.UnitsOfMeasure];
 
     protected override void OnInitialized()
     {
