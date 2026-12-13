@@ -616,7 +616,7 @@ Every Save that changes a purchased material's cost adds an entry to its **Price
 
 - **Match a row you have:** click its **MMS** cell (*Match…*), find the item by part of its name, code or supplier, click it, and press **Match**.
 - **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The supplier, the item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
-- **One … is**: how much of the material one of TinapayanMMS's units is. It's filled in when the two convert (a kilogram is 1,000 g). For a tray or a tin, type it: *one tray is 1,500 g*.
+- **One … is**: how much of the material one of TinapayanMMS's units is. It's filled in when the two convert (a kilogram is 1,000 g). For a tin, a tray or a roll, it's the item's **Net Weight** or **Length** in TinapayanMMS when someone typed it there. When nobody did, type it here: *one tray is 1,500 g*. Packaging counted by the piece in both is never asked about.
 - **Price from MMS:** ticked, the row takes its price now, and is offered each new one. Untick it to keep typing the price yourself.
 - Then **Save**, as for any change. **Undo** takes a match back. **Remove Match** takes it off and leaves the price as it is.
 
@@ -627,6 +627,7 @@ An item can belong to one raw material only. The price is the supplier's last in
 - A material open with unsaved changes can't be taken until you save or undo them.
 - If TinapayanMMS can't be reached, it says so here, and every price stays as it is.
 - An item no longer in use there, or with no price yet, is named under the list. Its price here stays. So is one counted in another unit there now: match it again.
+- When one tin, tray or roll is another amount there than it was, the line says so: *One tin is 380 g in TinapayanMMS now, not 360. Check the Contents here.* The new price is for the Contents this row has, so if your tins really have changed, change the Contents too.
 
 #### Made ingredients: Recipe
 

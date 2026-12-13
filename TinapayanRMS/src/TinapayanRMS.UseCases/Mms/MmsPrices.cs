@@ -13,6 +13,12 @@ public sealed record MmsPriceChange(
 {
     public decimal ChangePercent => MmsPriceRules.ChangePercent(Before, After);
 
+    /// <summary>How many base units one of the item's units is, as the new price was worked out with: Accept keeps it with the match.</summary>
+    public required decimal UnitSize { get; init; }
+
+    /// <summary>That it's another amount in TinapayanMMS than when it was matched, in words; null when it isn't.</summary>
+    public string? SizeNote { get; init; }
+
     /// <summary>What it is whatever its row's id, which every Save of the material changes: the material, the item, the supplier and the pack.</summary>
     public required string Key { get; init; }
 }
@@ -76,12 +82,15 @@ public sealed class MmsPrices(
             var material = nameOf[price.RawMaterialId];
             var item = items.GetValueOrDefault(match.ItemId);
             var offered = item?.Suppliers.FirstOrDefault(s => s.SupplierId == match.SupplierId);
+
+            // What TinapayanMMS says one is now, before what was typed or said when it was matched.
+            var size = item is null ? match.UnitSize : MmsPriceRules.UnitSizeOf(item, material.Type, material.BaseUnit)?.Size ?? match.UnitSize;
             if (item is not null && !item.Unit.Equals(match.Unit, StringComparison.OrdinalIgnoreCase))
             {
                 // The size kept is of the unit it was counted in: a price worked out with it would be wrong by as much as the two differ.
                 unpriced.Add($"{material.Name}: {match.Name} is counted in {item.Unit} in TinapayanMMS now, not {match.Unit}. Match it again.");
             }
-            else if (offered is null || MmsPriceRules.PriceFor(offered, match.UnitSize, price.BaseUnitsPerPack) is not { } now)
+            else if (offered is null || MmsPriceRules.PriceFor(offered, size, price.BaseUnitsPerPack) is not { } now)
             {
                 unpriced.Add(offered is null ? $"{material.Name}: {match.Name} isn't in use in TinapayanMMS any more." : $"{material.Name}: {match.Name} has no price in TinapayanMMS yet.");
             }
@@ -91,6 +100,8 @@ public sealed class MmsPrices(
                     price.Id, material.Id, material.Name, price.Brand, price.SupplierId is { } supplier ? supplierOf.GetValueOrDefault(supplier) : null,
                     PackText(price, material), price.Price, now, offered.PricedOn)
                 {
+                    UnitSize = size,
+                    SizeNote = size == match.UnitSize ? null : SizeNote(match, size, material.BaseUnit?.Abbreviation ?? "g"),
                     Key = $"{material.Id}/{match.ItemId}/{match.SupplierId}/{price.BaseUnitsPerPack}",
                 });
             }
@@ -100,7 +111,11 @@ public sealed class MmsPrices(
     }
 
     public Task AcceptAsync(IReadOnlyList<MmsPriceChange> picked, CancellationToken cancellationToken) =>
-        brandPrices.AcceptPricesAsync([.. picked.Select(c => new AcceptedPrice(c.BrandPriceId, c.Before, c.After))], cancellationToken);
+        brandPrices.AcceptPricesAsync([.. picked.Select(c => new AcceptedPrice(c.BrandPriceId, c.Before, c.After, c.UnitSize))], cancellationToken);
+
+    // The row's own contents are left alone, so it says to look at them: a 380 g tin may still be typed here as 360.
+    private static string SizeNote(MmsMatch match, decimal size, string baseUnit) =>
+        string.Create(System.Globalization.CultureInfo.CurrentCulture, $"One {match.Unit} is {size:#,0.####} {baseUnit} in TinapayanMMS now, not {match.UnitSize:#,0.####}. Check the Contents here.");
 
     private static string PackText(RawMaterialBrandPrice price, RawMaterial material)
     {

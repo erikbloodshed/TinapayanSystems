@@ -43,7 +43,13 @@
                                         }
                                     </td>
                                     <td class="cell-text">@row.SourceText</td>
-                                    <td class="cell-text">@row.Change.Pack</td>
+                                    <td class="cell-text">
+                                        @row.Change.Pack
+                                        @if (row.Change.SizeNote is { } note)
+                                        {
+                                            <span class="warning-text">@note</span>
+                                        }
+                                    </td>
                                     <td class="cell-number">@row.BeforeText</td>
                                     <td class="cell-number">@row.AfterText</td>
                                     <td class="cell-number @(row.Change.ChangePercent > 0m ? "warning-text" : null)">@row.ChangeText</td>

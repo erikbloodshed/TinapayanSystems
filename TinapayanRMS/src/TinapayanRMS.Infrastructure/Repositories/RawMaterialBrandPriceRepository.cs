@@ -85,6 +85,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         {
             RawMaterialRules.EnsureValidBrandPrice(byId[row.Id].Price);
             row.Price = AtColumnScale(byId[row.Id].Price);
+            row.MmsUnitSize = byId[row.Id].MmsUnitSize is { } size ? AtColumnScale(size) : row.MmsUnitSize;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -120,6 +120,49 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task A_tin_weighed_in_TinapayanMMS_isnt_asked_about_and_its_case_is_filled_in_by_weight() => UiThread.RunAsync(async () =>
+    {
+        await GetOrCreateUnitOfMeasureAsync("case", "cs");
+        var view = await OpenedAsync(await SaveFlourAsync());
+        _mms.Sells(8, "Milk", 4800m, unit: "tin", pack: "case", packFactor: 48m, weighs: new(360m, "g"));
+        _mms.Sells(9, "Peaches", 4800m, unit: "tin", pack: "case", packFactor: 48m);
+        using var asked = view.Suppliers.PromptForNew.RegisterHandler(context => context.SetOutput(context.Input));
+        var match = new MmsMatchState(UseCase, Logger);
+
+        await match.OpenAsync(view.Form!.PurchaseCost, null);
+        match.Picked = match.Choices.Single(c => c.Item.Id == 9);
+        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText).Should().Be((false, null, "TinapayanMMS doesn't say how much one tin is: type it."));
+        match.Picked = match.Choices.Single(c => c.Item.Id == 8);
+        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText).Should().Be((true, 360m, "Its net weight in TinapayanMMS."));
+        await match.MatchCommand.ExecuteAsync();
+
+        var row = view.Form.PurchaseCost.BrandPriceRows.Single();
+        (row.Quantity, row.Price, row.Mms!.UnitSize).Should().Be((17280m, 5376m, 360m));
+    });
+
+    [Test]
+    public Task A_tin_that_weighs_otherwise_in_TinapayanMMS_now_is_priced_by_that_said_and_kept_once_accepted() => UiThread.RunAsync(async () =>
+    {
+        var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
+        var typed = new MmsMatch(8, FakeMms.Mill, "Milk · Mill", "tin", 360m, true);
+        var id = await SaveFlourAsync(new BrandPriceEntry(null, "Alaska", tin, 360m, null, 56m, typed));
+        _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m);
+        var view = await OpenedAsync(id);
+        var prices = new MmsPricesState(UseCase, view, Logger);
+        await prices.OpenCommand.ExecuteAsync();
+        prices.Rows.Should().BeEmpty("nobody weighed it there, so what was typed here stands");
+
+        _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(0.4m, "kg"));
+        await prices.OpenCommand.ExecuteAsync();
+        (prices.Rows.Single().Change.After, prices.Rows.Single().Change.SizeNote).Should().Be((50.4m, "One tin is 400 g in TinapayanMMS now, not 360. Check the Contents here."));
+        await prices.AcceptCommand.ExecuteAsync();
+
+        prices.ErrorMessage.Should().BeNull();
+        var saved = (await CreateBrandPriceRepository().GetForRawMaterialAsync(id, Cancellation)).Single();
+        (MmsMatch.Of(saved), saved.Price, saved.ContentsQuantity).Should().Be((typed with { UnitSize = 400m }, 50.4m, 360m));
+    });
+
+    [Test]
     public Task MMS_being_off_is_said_in_the_dialog_and_nothing_is_changed() => UiThread.RunAsync(async () =>
     {
         var view = await OpenedAsync(await SaveFlourAsync(BrandPriceEntry.PerBaseUnit("Swan", 0.05m)));

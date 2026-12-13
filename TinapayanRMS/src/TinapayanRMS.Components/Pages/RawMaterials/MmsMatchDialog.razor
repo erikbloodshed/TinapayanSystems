@@ -41,9 +41,8 @@
             @if (Match.Picked is { } picked)
             {
                 <FormRow Label="@($"One {picked.Item.Unit} is")" For="mms-unit-size">
-                    <NumberField ID="mms-unit-size" TValue="decimal?" Value="Match.UnitSize" ValueChanged="v => Match.UnitSize = v" Format="#,0.####" Min="0" Suffix="@Match.BaseUnit" ReadOnly="Match.IsUnitSizeKnown"
-                                 Tooltip="@(Match.IsUnitSizeKnown ? "The two units convert by themselves." : $"TinapayanMMS counts it by the {picked.Item.Unit}: type how much of this material one is.")" />
-                    <span class="caption">@Match.PriceText</span>
+                    <NumberField ID="mms-unit-size" TValue="decimal?" Value="Match.UnitSize" ValueChanged="v => Match.UnitSize = v" Format="#,0.####" Min="0" Suffix="@Match.BaseUnit" ReadOnly="Match.IsUnitSizeKnown" />
+                    <span class="caption">@Match.UnitSizeText @Match.PriceText</span>
                 </FormRow>
                 <SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" />
                 <p class="caption">Takes its price now, with VAT, and shows it in Prices from MMS whenever it changes there. Nothing is taken without you.</p>

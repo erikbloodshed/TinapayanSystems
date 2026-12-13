@@ -95,15 +95,25 @@ public sealed class MmsMatchState : ScreenState
         {
             if (RaiseAndSetIfChanged(ref _picked, value))
             {
-                UnitSize = value is null ? null : KnownUnitSize(value) ?? SizeAsBought(value) ?? SizeAsMatched(value);
+                UnitSize = value is null ? null : Known(value)?.Size ?? SizeAsBought(value) ?? SizeAsMatched(value);
                 RaisePropertyChanged(nameof(IsUnitSizeKnown));
+                RaisePropertyChanged(nameof(UnitSizeText));
                 MatchCommand.Refresh();
             }
         }
     }
 
-    /// <summary>Whether the item's unit converts to the material's by itself, so it isn't typed: a kilogram to grams.</summary>
-    public bool IsUnitSizeKnown => Picked is { } picked && KnownUnitSize(picked) is not null;
+    /// <summary>Whether how much one of the item's units is isn't typed: it converts by itself, or TinapayanMMS has what one measures.</summary>
+    public bool IsUnitSizeKnown => Picked is { } picked && Known(picked) is not null;
+
+    /// <summary>Where the size comes from; for one that's typed, what would save typing it again.</summary>
+    public string UnitSizeText => Picked is not { } picked ? string.Empty : Known(picked)?.From switch
+    {
+        MmsSizeSource.Unit => "The two units convert by themselves.",
+        MmsSizeSource.NetWeight => "Its net weight in TinapayanMMS.",
+        MmsSizeSource.Length => "Its length in TinapayanMMS.",
+        _ => $"TinapayanMMS doesn't say how much one {picked.Item.Unit} is: type it.",
+    };
 
     private decimal? _unitSize;
 
@@ -163,7 +173,7 @@ public sealed class MmsMatchState : ScreenState
             if (row?.Mms is { } match)
             {
                 Picked = _all.FirstOrDefault(c => c.Is(match));
-                // One that converts is worked out, never taken from the match, which may be from before a unit changed.
+                // One TinapayanMMS says is taken from there, never from the match, which may be from before it changed.
                 if (Picked is not null && !IsUnitSizeKnown)
                 {
                     UnitSize = match.UnitSize;
@@ -257,7 +267,7 @@ public sealed class MmsMatchState : ScreenState
         }
     }
 
-    private decimal? KnownUnitSize(MmsChoice choice) => MmsPriceRules.UnitSizeOf(choice.Item.Unit, _form!.MaterialType, _form.BaseUnit);
+    private MmsUnitSize? Known(MmsChoice choice) => MmsPriceRules.UnitSizeOf(choice.Item, _form!.MaterialType, _form.BaseUnit);
 
     /// <summary>A tray that MMS counts in trays, and this row is bought in: it holds what the row says.</summary>
     private decimal? SizeAsBought(MmsChoice choice) =>

@@ -25,4 +25,5 @@ public interface IRawMaterialBrandPriceRepository
 }
 
 /// <summary>A new price for a saved brand price, taken from TinapayanMMS: what it was when offered, and what it's to be.</summary>
-public sealed record AcceptedPrice(int BrandPriceId, decimal Before, decimal Price);
+/// <param name="MmsUnitSize">How many base units one of the item's units was taken as, which the match keeps from now on; null to leave it.</param>
+public sealed record AcceptedPrice(int BrandPriceId, decimal Before, decimal Price, decimal? MmsUnitSize = null);

@@ -55,12 +55,13 @@ public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var prices = await CreateBrandPriceRepository().GetAllAsync(Cancellation);
         var buffered = await BufferedAsync(flour);
 
-        await CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, flour), 50m, 60m), new(Row(prices, sugar), 80m, 100m)], Cancellation);
+        await CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, flour), 50m, 60m), new(Row(prices, sugar), 80m, 100m, 380m)], Cancellation);
 
         (await CostAsync(flour), await CostAsync(sugar), await CostAsync(sponge)).Should().Be((0.06m, 0.1m, 0.08m));
         (await BufferedAsync(flour)).Should().Be(buffered, "it stays until someone puts the buffer back");
         (await new RawMaterialPriceHistoryRepository(CreateDbContextFactory()).GetForRawMaterialAsync(flour, Cancellation)).Select(h => h.Price).Should().BeEquivalentTo([50m, 60m]);
         MmsMatch.Of((await CreateBrandPriceRepository().GetForRawMaterialAsync(flour, Cancellation)).Single()).Should().Be(Swan);
+        MmsMatch.Of((await CreateBrandPriceRepository().GetForRawMaterialAsync(sugar, Cancellation)).Single()).Should().Be(Swan with { ItemId = 6, UnitSize = 380m }, "the amount its price was worked out with");
     }
 
     [Test]

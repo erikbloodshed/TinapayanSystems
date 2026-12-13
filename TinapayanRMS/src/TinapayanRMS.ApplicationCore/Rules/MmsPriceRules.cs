@@ -42,6 +42,23 @@ public static class MmsPriceRules
             : StandardUnitRules.BaseUnitsPerUnit(new UnitOfMeasure { Name = unit, Abbreviation = unit }, type, baseUnit);
     }
 
+    /// <summary>
+    /// How many of the material's base units one of <paramref name="item"/>'s standard units is, as far as TinapayanMMS says: the
+    /// unit converts by itself, or what one measures there does, a tin's net weight to grams or a roll's length to millimetres.
+    /// Null when it's to be typed here: a tin nobody weighed, or a ream of what's costed by the piece.
+    /// </summary>
+    public static MmsUnitSize? UnitSizeOf(MmsItem item, RawMaterialType type, UnitOfMeasure? baseUnit) =>
+        UnitSizeOf(item.Unit, type, baseUnit) is { } converted ? new(converted, MmsSizeSource.Unit)
+        : Measured(item.NetWeight, type, baseUnit) is { } weight ? new(weight, MmsSizeSource.NetWeight)
+        : Measured(item.Length, type, baseUnit) is { } length ? new(length, MmsSizeSource.Length)
+        : null;
+
+    // To the 4 places a match keeps it at, so what's read back is equal to it.
+    private static decimal? Measured(MmsMeasure? measure, RawMaterialType type, UnitOfMeasure? baseUnit) =>
+        measure is { Value: > 0m } && UnitSizeOf(measure.Unit, type, baseUnit) is { } size && Math.Round(measure.Value * size, 4, MidpointRounding.AwayFromZero) is > 0m and var measured
+            ? measured
+            : null;
+
     public static void EnsureValid(MmsMatch match)
     {
         if (match.UnitSize <= 0m)

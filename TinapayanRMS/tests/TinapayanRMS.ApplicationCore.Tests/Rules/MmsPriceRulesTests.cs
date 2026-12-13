@@ -44,4 +44,31 @@ public class MmsPriceRulesTests
         MmsPriceRules.UnitSizeOf("kg", RawMaterialType.Packaging, piece).Should().BeNull("a kilogram of wrappers is however many there are");
         FluentActions.Invoking(() => MmsPriceRules.EnsureValid(new MmsMatch(1, 2, "Eggs · Farm", "tray", 0m, true))).Should().Throw<BusinessRuleException>();
     }
+
+    [Test]
+    public void A_tin_is_its_net_weight_and_a_roll_its_length_when_TinapayanMMS_has_them()
+    {
+        var millimeter = new UnitOfMeasure { Name = "millimeter", Abbreviation = "mm" };
+        var inch = new UnitOfMeasure { Name = "inch", Abbreviation = "in" };
+
+        MmsPriceRules.UnitSizeOf(One("tin", weight: new(360m, "g")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(360m, MmsSizeSource.NetWeight));
+        MmsPriceRules.UnitSizeOf(One("tin", weight: new(16m, "kg"), length: new(30m, "cm")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(16000m, MmsSizeSource.NetWeight));
+        MmsPriceRules.UnitSizeOf(One("roll", weight: new(90m, "g"), length: new(50m, "m")), RawMaterialType.Packaging, millimeter).Should().Be(new MmsUnitSize(50000m, MmsSizeSource.Length));
+        MmsPriceRules.UnitSizeOf(One("roll", length: new(50m, "m")), RawMaterialType.Packaging, inch).Should().Be(new MmsUnitSize(1968.505m, MmsSizeSource.Length));
+        MmsPriceRules.UnitSizeOf(One("kg", weight: new(5m, "g")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(1000m, MmsSizeSource.Unit), "a kilogram is one, whatever was typed");
+    }
+
+    [Test]
+    public void What_TinapayanMMS_doesnt_say_or_says_of_something_else_is_typed_here()
+    {
+        var piece = new UnitOfMeasure { Name = "piece", Abbreviation = "pc" };
+
+        MmsPriceRules.UnitSizeOf(One("tin"), RawMaterialType.Ingredient, null).Should().BeNull();
+        MmsPriceRules.UnitSizeOf(One("tin", length: new(10m, "cm")), RawMaterialType.Ingredient, null).Should().BeNull();
+        MmsPriceRules.UnitSizeOf(One("tin", weight: new(0m, "g")), RawMaterialType.Ingredient, null).Should().BeNull();
+        MmsPriceRules.UnitSizeOf(One("ream", weight: new(2m, "kg"), length: new(30m, "cm")), RawMaterialType.Packaging, piece).Should().BeNull("neither says how many sheets");
+        MmsPriceRules.UnitSizeOf(One("pc", weight: new(20m, "g")), RawMaterialType.Packaging, piece).Should().Be(new MmsUnitSize(1m, MmsSizeSource.Unit));
+    }
+
+    private static MmsItem One(string unit, MmsMeasure? weight = null, MmsMeasure? length = null) => new(1, "C1", "It", null, unit, [], weight, length);
 }
