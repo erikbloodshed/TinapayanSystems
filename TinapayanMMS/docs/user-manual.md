@@ -175,9 +175,20 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
   PC. **End** signs that window out at its next step.
 - **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
   a window locks itself (0 for never). Click **Save**.
-- **Backups**: MMS Server backs the data up before every update. **Back Up Now** takes one at once. Backups are kept on
-  the office PC, in %ProgramData%\TinapayanMMS\Backups, which only its administrators can open: each one is the whole
-  shop's data.
+- **Backups**: MMS Server backs the data up once a day by itself, as it starts or within the hour after midnight, and before
+  every update. The newest 14 daily backups are kept. **Back Up Now** takes one at once. They're on the office PC, in
+  %ProgramData%\TinapayanMMS\Backups, which only its administrators can open: each one is the whole shop's data.
+  - **Also Copy To** is a second folder each daily backup is copied to as well, so a broken office PC doesn't take them
+    all. It's a folder **on the office PC**, wherever you're typing: plug a USB stick in there, make a folder on it, type it
+    in full (`E:\MMS Backups`) and click **Set**. The newest is copied at once. A folder inside someone's own OneDrive or
+    Documents is closed to MMS Server, and it says so. **Stop Copying** stops it; what was copied stays. Each copy is the whole
+    shop's data, and anyone who can open the folder can read it: keep the stick locked away, and on the PC's own disk use a
+    folder only administrators can open.
+  - **Last Proved**: once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it
+    would bring the data back.
+  - While there's no second folder, a reminder shows across an administrator's window: **Set a Folder** opens this tab, and
+    **×** hides it until the app starts again. If daily backups stop for some days, or one won't restore, that shows there
+    too, with why, until it's put right.
 - **Master Reset**: puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
   goes, with every unit, category, location, department and other user, and every setting goes back to its default
   (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is

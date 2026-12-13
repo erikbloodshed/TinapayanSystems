@@ -29,6 +29,7 @@ public static class UseCaseRegistration
         services.AddScoped<ISignIn, SignIn>();
         services.AddScoped<IMyAccount, MyAccount>();
         services.AddScoped<IUserEditor, UserEditor>();
+        services.AddSingleton<BackupRounds>();
         services.AddScoped<IServerSettings, ServerSettings>();
         services.AddScoped<IMasterReset, MasterReset>();
         services.AddScoped<IUnitOfMeasureEditor, UnitOfMeasureEditor>();

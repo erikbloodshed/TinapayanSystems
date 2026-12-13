@@ -74,6 +74,7 @@ public static class ServiceRegistration
         services.AddScoped<StockTransfersState>();
         services.AddScoped<ReportsState>();
         services.AddScoped<ApprovalsState>();
+        services.AddScoped<BackupWatchState>();
         services.AddScoped<QuickFindState>();
 
         // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).

@@ -11,7 +11,7 @@ namespace Tinapayan.Shared.Core.Services;
 /// does. The second folder is kept for the Windows user on this computer (IViewStateStore), and so is what last went wrong,
 /// so backups can't stop for weeks with a failure only in the log, or a copy's problem forgotten at the next start. Settings
 /// shows both problems, and an
-/// automatic backup failing with the newest one getting old also says so once a run (<see cref="OverdueWarningAsync"/>).
+/// automatic backup failing with the newest one getting old also says so once (<see cref="OverdueWarningAsync"/>).
 /// Once a week the newest backup is proved, restored into a scratch database and dropped again (<see cref="ProveIfDueAsync"/>):
 /// Settings says when it last went through, and a backup that won't restore is said over every screen
 /// (<see cref="ProofWarning"/>) until one does. After the day's backup, PostgreSQL's statistics of the app's tables are
@@ -47,7 +47,10 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
     /// <summary>How often a running app checks whether the day's backup is due.</summary>
     public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
 
-    /// <summary>Set once <see cref="OverdueWarningAsync"/> has said so: one message a run is enough, and the hourly checks would repeat it.</summary>
+    /// <summary>
+    /// Set once <see cref="OverdueWarningAsync"/> has said so: one message is enough, and the hourly checks would repeat it. A
+    /// backup that goes through clears it, so backups stopping again months later, in a server never restarted, are said again.
+    /// </summary>
     private bool _hasWarned;
 
     /// <summary>Where each automatic backup is copied as well; null for nowhere. A new folder, or none, has no problem yet.</summary>
@@ -130,6 +133,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
 
         LastBackupProblem = null;
+        _hasWarned = false;
         if (backup is not null)
         {
             log.Information($"Took the day's automatic backup: {backup.Path}");
@@ -194,7 +198,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
 
     /// <summary>
     /// What to tell the user when the last automatic backup failed and the newest one there is has got old
-    /// (BackupRules.IsOverdue), once a run; null otherwise, as on most days. A single failure doesn't interrupt anyone, since
+    /// (BackupRules.IsOverdue), once until a backup goes through; null otherwise, as on most days. A single failure doesn't interrupt anyone, since
     /// the next check may well put it right.
     /// </summary>
     public async Task<string?> OverdueWarningAsync(DateTime now, CancellationToken cancellationToken)

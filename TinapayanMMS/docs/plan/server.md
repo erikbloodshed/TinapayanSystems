@@ -27,6 +27,12 @@ ADR 0030.
    service finds nothing left to do.
 3. It listens.
 
+## The day's backup
+
+The installed service takes a backup a day by itself (ADR 0037): `Backups/DailyBackups` runs a round (`BackupRounds`) once it
+listens and every hour after. The second folder, what it took and what last went wrong are in `backups.json`, beside
+`server.json`. `Backups:Daily` turns it on or off for a server run by hand, where it's off.
+
 ## The endpoints
 
 - **`GET /status`** (no session): the app's name, its version, the API version, and whether the server has its first

@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -89,6 +91,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         }
 
         services.AddSingleton<IServerBackups>(new NoBackups());
+        services.AddSingleton(new AutomaticBackups(new NoBackups(), new JsonViewStateStore(Path.Combine(Path.GetTempPath(), $"tinapayanmms-{Guid.NewGuid():N}.json")), new NoBackups(), new AutomaticBackupWords("Settings → Server")));
+        services.AddSingleton(new BackupSchedule(IsDaily: true));
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
         services.AddSingleton<RecordedChanges>();
         services.AddSingleton<IChangeFeed>(provider => provider.GetRequiredService<RecordedChanges>());
@@ -107,12 +111,38 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         public long SessionId => 0;
     }
 
-    private sealed class NoBackups : IServerBackups
+    private sealed class NoBackups : IServerBackups, IDailyBackups, IBackupsLog
     {
         public string Folder => Path.GetTempPath();
 
         public Task<string> BackUpAsync(BackupKind kind, CancellationToken cancellationToken) => Task.FromResult(Path.Combine(Folder, kind + ".backup"));
 
         public IReadOnlyList<BackupFile> List() => [];
+
+        public DatabaseBackup? NewestAutomatic() => null;
+
+        public void EnsureCanCopyTo(string folder)
+        {
+        }
+
+        public Task<DatabaseBackup?> NewestAsync(CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
+
+        public Task<DatabaseBackup?> NewestTakenAsync(CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
+
+        public Task<DatabaseBackup?> BackUpDailyIfDueAsync(DateTime now, CancellationToken cancellationToken) => Task.FromResult<DatabaseBackup?>(null);
+
+        public Task AnalyzeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task CopyToAsync(DatabaseBackup backup, string destinationPath, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<BackupProof> ProveAsync(DatabaseBackup backup, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public void Information(string message)
+        {
+        }
+
+        public void Warning(string message, Exception? exception = null)
+        {
+        }
     }
 }

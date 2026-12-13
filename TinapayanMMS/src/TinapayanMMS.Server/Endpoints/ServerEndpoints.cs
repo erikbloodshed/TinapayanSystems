@@ -23,6 +23,8 @@ internal static class ServerEndpoints
         });
         server.MapGet("/backups", (IServerSettings settings, CancellationToken ct) => settings.ListBackupsAsync(ct));
         server.MapPost("/backups", async (IServerSettings settings, CancellationToken ct) => new TextResult(await settings.BackUpNowAsync(ct)));
+        server.MapGet("/backups/status", (IServerSettings settings, CancellationToken ct) => settings.GetBackupStatusAsync(ct));
+        server.MapPost("/backups/copy-folder", (BackupCopyFolder copy, IServerSettings settings, CancellationToken ct) => settings.SetBackupCopyFolderAsync(copy.Folder, ct));
         server.MapPost("/reset", async (MasterResetRequest request, IMasterReset reset, CancellationToken ct) => new TextResult(await reset.ResetAsync(request, ct)));
         return endpoints;
     }

@@ -79,6 +79,12 @@ public sealed class ServerSettingsClient(ServerConnection server) : IServerSetti
 
     public async Task<string> BackUpNowAsync(CancellationToken cancellationToken) =>
         (await server.PostAsync("/api/v1/server/backups", new TextResult(string.Empty), WireJson.Default.TextResult, WireJson.Default.TextResult, cancellationToken)).Text;
+
+    public Task<BackupStatus> GetBackupStatusAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/server/backups/status", WireJson.Default.BackupStatus, cancellationToken);
+
+    public Task<BackupStatus> SetBackupCopyFolderAsync(string? folder, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/server/backups/copy-folder", new BackupCopyFolder(folder), WireJson.Default.BackupCopyFolder, WireJson.Default.BackupStatus, cancellationToken);
 }
 
 /// <summary>IMasterReset over the wire: <c>/api/v1/server/reset</c>.</summary>

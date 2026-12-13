@@ -33,6 +33,10 @@
             <span>@warning</span>
         </div>
     }
+    @if (!_locked)
+    {
+        <BackupBanners />
+    }
     <div class="app-body">
         @* The window opens locked (AppLock), and nothing of the screens is drawn, or loaded, until the password is given.
            Locked again after that, by the title bar's Lock or the auto-lock, the screens stay as they were, unsaved edits

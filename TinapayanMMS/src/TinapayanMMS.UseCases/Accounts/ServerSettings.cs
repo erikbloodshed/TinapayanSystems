@@ -25,13 +25,37 @@ public interface IServerSettings
 
     /// <summary>Backs the database up now; the backup's file name.</summary>
     Task<string> BackUpNowAsync(CancellationToken cancellationToken);
+
+    /// <summary>How the backups stand: the day's and its copy, the weekly proof, and what's wrong with any of them.</summary>
+    Task<BackupStatus> GetBackupStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the folder on the server's PC each automatic backup is copied to as well, and copies the newest there now; none
+    /// stops the copying. Refused when the server can't write in it.
+    /// </summary>
+    Task<BackupStatus> SetBackupCopyFolderAsync(string? folder, CancellationToken cancellationToken);
 }
+
+/// <summary>How the server's backups stand (docs/adr/0037). What's wrong is in words for the administrator, null when nothing is.</summary>
+/// <param name="IsDaily">Whether this server takes one a day by itself: false for one run by hand.</param>
+/// <param name="CopyFolder">The second folder, on the server's PC; null for none.</param>
+/// <param name="Proof">What the last weekly proof found; null before the first.</param>
+/// <param name="BackupProblem">Why the last automatic backup wasn't taken.</param>
+/// <param name="CopyProblem">Why the last copy didn't go through.</param>
+/// <param name="ProofProblem">Why the last proof failed.</param>
+/// <param name="Warning">What to say across an administrator's window, wherever they are.</param>
+public sealed record BackupStatus(
+    bool IsDaily, string? CopyFolder, string? Proof, string? BackupProblem, string? CopyProblem, string? ProofProblem, string? Warning);
+
+/// <summary>The folder to copy each automatic backup to as well; null for none.</summary>
+public sealed record BackupCopyFolder(string? Folder);
 
 /// <inheritdoc cref="IServerSettings"/>
 internal sealed class ServerSettings(
     ISessionRepository sessions,
     ISecuritySettingsRepository security,
     IServerBackups backups,
+    BackupRounds rounds,
     ICurrentUser current,
     TimeProvider clock,
     IChangeFeed changes) : IServerSettings
@@ -85,5 +109,24 @@ internal sealed class ServerSettings(
         var file = Path.GetFileName(await backups.BackUpAsync(BackupKind.Manual, cancellationToken));
         changes.Published(ChangeArea.ServerSettings, 0);
         return file;
+    }
+
+    public Task<BackupStatus> GetBackupStatusAsync(CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureAdministrator(current.User);
+        return Task.FromResult(rounds.Status);
+    }
+
+    public async Task<BackupStatus> SetBackupCopyFolderAsync(string? folder, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureAdministrator(current.User);
+        var typed = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        if (typed is not null)
+        {
+            backups.EnsureCanCopyTo(typed);
+        }
+
+        await rounds.SetCopyFolderAsync(typed, typed is null ? null : backups.NewestAutomatic(), cancellationToken);
+        return rounds.Status;
     }
 }

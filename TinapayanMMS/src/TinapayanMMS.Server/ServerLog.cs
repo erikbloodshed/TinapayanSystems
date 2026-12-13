@@ -14,4 +14,13 @@ internal static partial class ServerLog
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Method} {Path} failed")]
     public static partial void RequestFailed(ILogger logger, Exception exception, string method, string path);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{What}")]
+    public static partial void Backups(ILogger logger, string what);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{What}")]
+    public static partial void BackupsProblem(ILogger logger, Exception? exception, string what);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The backups couldn't be looked at; the next hour tries again")]
+    public static partial void BackupRoundFailed(ILogger logger, Exception exception);
 }

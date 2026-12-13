@@ -158,6 +158,22 @@ public sealed class AutomaticBackupsTests : IDisposable
     }
 
     [Test]
+    public async Task Backups_stopping_again_after_one_went_through_are_said_again()
+    {
+        var backups = new FileBackups(BackupsFolder()) { Refusal = new PostgresFailure("no space left on device") };
+        var automatic = On(backups, new InMemoryViewStateStore());
+        await automatic.RunAsync(Today, Cancellation);
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().NotBeNull();
+
+        backups.Refusal = null;
+        await automatic.RunAsync(Today.AddDays(1), Cancellation);
+        backups.Refusal = new PostgresFailure("no space left on device");
+        await automatic.RunAsync(Today.AddDays(60), Cancellation);
+
+        (await automatic.OverdueWarningAsync(Today.AddDays(60), Cancellation)).Should().NotBeNull("a server runs for months, and this is another time they stopped");
+    }
+
+    [Test]
     public async Task An_old_backup_is_no_reason_to_warn_when_todays_went_through()
     {
         var backups = new FileBackups(BackupsFolder()) { Newest = Backup(Today.AddDays(-30)) };

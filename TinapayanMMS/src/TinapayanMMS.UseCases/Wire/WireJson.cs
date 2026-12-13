@@ -28,6 +28,8 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<SessionInfo>))]
 [JsonSerializable(typeof(SecuritySettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<BackupFile>))]
+[JsonSerializable(typeof(BackupStatus))]
+[JsonSerializable(typeof(BackupCopyFolder))]
 [JsonSerializable(typeof(MasterResetRequest))]
 [JsonSerializable(typeof(IReadOnlyList<UnitOfMeasureDetail>))]
 [JsonSerializable(typeof(LookupTableChanges<UnitOfMeasureDetail>))]

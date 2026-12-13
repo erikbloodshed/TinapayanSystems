@@ -41,6 +41,28 @@ public class ServerStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Should().BeEmpty();
     });
 
+    // The server's own answers are the wire tests' (DailyBackupsTests): here, what the tab makes of them.
+    [Test]
+    public Task The_second_folder_is_set_as_typed_and_stopped_again() => UiThread.RunAsync(async () =>
+    {
+        using var services = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        var state = new ServerState(UseCase<IServerSettings>(services), new Link(), UseCase<IMasterReset>(services), new ResetAnnouncer(), Logger);
+        await state.LoadCommand.ExecuteAsync();
+        (state.CopyFolder, state.StopCopyingCommand.CanExecute()).Should().Be(("", false));
+
+        state.CopyFolder = @"E:\MMS";
+        await state.LoadCommand.ExecuteAsync();
+        state.CopyFolder.Should().Be(@"E:\MMS", "what's being typed stays as the server's news comes in");
+        await state.SaveCopyFolderCommand.ExecuteAsync();
+        state.ErrorMessage.Should().BeNull();
+        state.SuccessMessage.Should().Contain(@"copied to E:\MMS");
+        state.StopCopyingCommand.CanExecute().Should().BeTrue();
+
+        await state.StopCopyingCommand.ExecuteAsync();
+        state.CopyFolder.Should().BeEmpty();
+        state.SuccessMessage.Should().Contain("still there");
+    });
+
     private sealed class Link : IServerLink
     {
         public string ServerName => "localhost";

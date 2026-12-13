@@ -17,18 +17,20 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
 {
     private WebApplication? _server;
 
+    /// <summary>The server's settings beside the database's: its folders, and what a test sets for itself.</summary>
+    protected virtual IReadOnlyDictionary<string, string?> ServerSettings { get; } = new Dictionary<string, string?>
+    {
+        ["Server:DataFolder"] = Path.Combine(Path.GetTempPath(), "tinapayanmms-server-tests"),
+        ["Backups:Folder"] = Path.Combine(Path.GetTempPath(), "tinapayanmms-server-tests", "Backups"),
+    };
+
     [Before(Test)]
     public async Task StartServerAsync()
     {
         _server = ServerHost.Build([], builder =>
         {
             builder.WebHost.UseTestServer();
-            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Default"] = ConnectionString,
-                ["Server:DataFolder"] = Path.Combine(Path.GetTempPath(), "tinapayanmms-server-tests"),
-                ["Backups:Folder"] = Path.Combine(Path.GetTempPath(), "tinapayanmms-server-tests", "Backups"),
-            });
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>(ServerSettings) { ["ConnectionStrings:Default"] = ConnectionString });
         });
         await _server.StartAsync(Cancellation);
     }

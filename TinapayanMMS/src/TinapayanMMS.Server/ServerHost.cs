@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Tinapayan.Shared.Core.Interfaces;
-using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Infrastructure;
 using TinapayanMMS.Infrastructure.Services;
+using TinapayanMMS.Server.Backups;
 using TinapayanMMS.Server.Certificates;
 using TinapayanMMS.Server.Changes;
 using TinapayanMMS.Server.Discovery;
@@ -102,11 +102,7 @@ public static class ServerHost
         });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);
-        services.AddSingleton(provider => new DatabaseBackups(
-            provider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanMMSDbContext>>(),
-            BackupsFolder(builder.Configuration),
-            builder.Configuration["Backups:ToolsFolder"]));
-        services.AddSingleton<IServerBackups>(provider => provider.GetRequiredService<DatabaseBackups>());
+        services.AddBackups(builder.Configuration);
         services.AddSingleton<IDatabaseUpdater>(provider => new DatabaseUpdater(
             provider.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<TinapayanMMSDbContext>>(),
             provider.GetRequiredService<DatabaseBackups>(),

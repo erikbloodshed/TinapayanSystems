@@ -57,7 +57,31 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Backups</h2>
-        <p class="caption">MMS Server backs the database up before every update, and when you ask. They're kept on the server's PC.</p>
+        <p class="caption">@(State!.BackupStatus is { IsDaily: false }
+            ? "This server is run by hand, so it backs the data up only before an update and when you ask. The installed one takes a backup every day too."
+            : "MMS Server backs the data up once a day, before every update, and when you ask. The newest 14 daily ones are kept, on the server's PC.")</p>
+        @if (State!.BackupStatus?.BackupProblem is { } backupProblem)
+        {
+            <p class="warning-text">@backupProblem MMS Server tries again within the hour.</p>
+        }
+        <FormRow Label="Also Copy To" For="backup-copy-folder">
+            <TextField ID="backup-copy-folder" @bind-Value="State!.CopyFolder" Placeholder="E:\MMS Backups"
+                       Tooltip="A folder on the server's PC that each automatic backup is copied to as well, such as one on a USB stick. The newest 14 are kept there." />
+            <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Checks that MMS Server can write there, and copies the newest automatic backup now." />
+            <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Stops copying automatic backups to the folder. What was copied stays." />
+        </FormRow>
+        <p class="caption">Each copy is all of MMS's data: anyone who can open that folder can read it, so use a stick you keep locked away, or a folder only administrators can open.</p>
+        @if (State!.BackupStatus?.CopyProblem is { } copyProblem)
+        {
+            <p class="warning-text">@copyProblem</p>
+        }
+        <FormRow Label="Last Proved">
+            <span id="backup-proof" class="read-only-text" data-title="Once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it would bring the data back. Your data isn't touched.">@(State!.BackupStatus?.Proof ?? "Not yet. Once a week the newest backup is restored into a scratch copy to prove it works.")</span>
+        </FormRow>
+        @if (State!.BackupStatus?.ProofProblem is { } proofProblem)
+        {
+            <p class="warning-text">@proofProblem MMS Server tries again tomorrow.</p>
+        }
         <div class="button-row">
             <CommandButton Command="State!.BackUpCommand" Icon="AppIcon.Download" Label="Back Up Now" />
         </div>
