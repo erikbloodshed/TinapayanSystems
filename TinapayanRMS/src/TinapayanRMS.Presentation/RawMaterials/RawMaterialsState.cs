@@ -4,19 +4,20 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.Trees;
 using TinapayanRMS.UseCases.RawMaterials;
 
 namespace TinapayanRMS.Presentation.RawMaterials;
 
 /// <summary>
 /// The Raw Materials view: ingredients and packaging in one list (<see cref="List"/>) beside a strip of tabs, each a
-/// material's form of its own (<see cref="RawMaterialForm"/>, through <see cref="RecordViewState{TForm}.Tabs"/>), so several
+/// material's form of its own (<see cref="RawMaterialForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so several
 /// can be open at once, each with its edits and its undo. A material picked in the list opens in the preview tab, which the
 /// next pick replaces while it holds nothing unsaved; New and the list's Copy start one there too. The view keeps what
 /// every form reads (the materials, the categories, the units of measure and Settings' cost buffer) and the load that

@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Requisitions;
 using ILogger = Serilog.ILogger;
 

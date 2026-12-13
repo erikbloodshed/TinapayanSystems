@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Presentation.App;
 using TinapayanRMS.Benchmarks.Scenarios;
 using TinapayanRMS.Presentation.App;
 using TinapayanRMS.Presentation.RawMaterials;

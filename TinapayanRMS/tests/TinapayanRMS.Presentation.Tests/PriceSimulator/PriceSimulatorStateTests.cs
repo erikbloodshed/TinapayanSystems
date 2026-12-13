@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Reactive.Linq;
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;

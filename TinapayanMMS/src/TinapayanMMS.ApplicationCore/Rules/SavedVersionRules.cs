@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Core.Rules;
+
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>

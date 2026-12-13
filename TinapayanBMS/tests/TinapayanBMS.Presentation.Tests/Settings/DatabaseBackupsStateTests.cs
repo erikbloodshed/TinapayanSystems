@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Services;
 using TinapayanBMS.Tests.Common.Fixtures;

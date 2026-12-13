@@ -1,9 +1,9 @@
 using System.Globalization;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Enums;
-using TinapayanBMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.Stock;

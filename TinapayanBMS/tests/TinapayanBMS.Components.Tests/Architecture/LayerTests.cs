@@ -22,7 +22,7 @@ public class LayerTests
         ["Domain"] = [],
         ["ApplicationCore"] = ["Domain", "Tinapayan.Shared.Core"],
         ["Infrastructure"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Postgres"],
-        ["Presentation"] = ["Domain", "ApplicationCore"],
+        ["Presentation"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Presentation"],
         ["Components"] = ["Presentation", "Infrastructure"],
         ["Maui"] = ["Components"],
         // Apart from all of them (the repository's docs/adr/0003): it hands what this app is to the one setup the shop's apps
@@ -79,6 +79,7 @@ public class LayerTests
         (Codebase.ApplicationCore, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.Infrastructure, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.Presentation, UiFrameworks),
+        (Codebase.SharedPresentation, UiFrameworks),
     ];
 
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];

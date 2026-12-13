@@ -1,7 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanBMS.Domain.Entities;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Trees;
 
 namespace TinapayanBMS.Presentation.Plan;

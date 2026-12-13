@@ -8,8 +8,8 @@ using Microsoft.Maui.LifecycleEvents;
 using Serilog;
 using Syncfusion.Blazor;
 using Syncfusion.Licensing;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Components;
-using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Maui.Services;
 using TinapayanBMS.Maui.WinUI;
@@ -181,7 +181,7 @@ public static class MauiProgram
         try
         {
             await services.GetRequiredService<TinapayanBMS.Presentation.App.DatabaseReadiness>().EnsureReadyAsync();
-            var appLock = services.GetRequiredService<TinapayanBMS.Presentation.App.AppLock>();
+            var appLock = services.GetRequiredService<Tinapayan.Shared.Presentation.App.AppLock>();
             appLock.SetAutoLockMinutes(0);
             appLock.Unlock();
             Log.Warning("Started signed in, for a check (TINAPAYANBMS_SIGNED_IN)");

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.App;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Components.Layout;
 using TinapayanBMS.Components.Tests.Fixtures;

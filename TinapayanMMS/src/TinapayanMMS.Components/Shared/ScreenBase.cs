@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Windows.Input;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Vim;
 
 using TinapayanMMS.UseCases.Changes;
@@ -204,7 +204,7 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     /// <summary>
     /// What a screen watches on a screen state or one of its parts, worked out once a type: the properties declared as a list
     /// (INotifyCollectionChanged) or a command (ICommand), and the parts, get-only properties of a type from the
-    /// Presentation project's namespaces that tells of its changes and is neither a list (TableRows is watched as one) nor
+    /// Presentation projects' namespaces that tells of its changes and is neither a list (TableRows is watched as one) nor
     /// a screen's state.
     /// Chosen by the type a property is declared as, so a worked-out property (a caption, a filtered list) is never read for
     /// it: a list or command the screen should redraw for is declared as one.
@@ -218,15 +218,18 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
             [.. properties.Where(p => Is<ICommand>(p) && !Is<INotifyCollectionChanged>(p))],
             [
                 .. properties.Where(p => !p.CanWrite
-                    && p.PropertyType.Namespace?.StartsWith(PresentationNamespaces, StringComparison.Ordinal) == true
+                    && IsPresentation(p.PropertyType.Namespace)
                     && Is<INotifyPropertyChanged>(p)
                     && !Is<ScreenState>(p)
                     && !Is<INotifyCollectionChanged>(p)),
             ]);
     });
 
-    // Every screen state, part and row is in one of these, the namespace of its folder (TinapayanMMS.Presentation.Items).
-    private const string PresentationNamespaces = "TinapayanMMS.Presentation.";
+    // Every screen state, part and row is in one of these, the namespace of its folder: the app's own, and what the apps'
+    // screens are built on (a form's UndoHistory, which Undo and Redo follow).
+    private static bool IsPresentation(string? ns) =>
+        ns?.StartsWith("TinapayanMMS.Presentation.", StringComparison.Ordinal) == true
+        || ns?.StartsWith("Tinapayan.Shared.Presentation.", StringComparison.Ordinal) == true;
 
     private static readonly ConcurrentDictionary<Type, Watched> WatchedTypes = new();
 

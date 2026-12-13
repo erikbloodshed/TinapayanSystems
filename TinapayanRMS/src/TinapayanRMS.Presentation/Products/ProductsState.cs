@@ -5,19 +5,20 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.Trees;
 using TinapayanRMS.UseCases.Products;
 
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
 /// The Products view: every product in its stage and the user's folders (<see cref="List"/>) beside a strip of tabs, each a
-/// product's form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm}.Tabs"/>), so several can
+/// product's form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so several can
 /// be open at once, each with its edits and its undo. A product picked in the list opens in the preview tab, which the next
 /// pick replaces while it holds nothing unsaved; New, New composite product and a product started from a sub-recipe start
 /// one there too, and a clone or a variant opens in a tab of its own. The view keeps what every form reads (the products,

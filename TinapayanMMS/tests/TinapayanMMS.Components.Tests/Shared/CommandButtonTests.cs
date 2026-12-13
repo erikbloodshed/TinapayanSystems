@@ -1,7 +1,7 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
-using TinapayanMMS.Presentation.Shared;
 
 namespace TinapayanMMS.Components.Tests.Shared;
 

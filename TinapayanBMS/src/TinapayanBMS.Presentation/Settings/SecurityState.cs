@@ -1,7 +1,7 @@
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using ILogger = Serilog.ILogger;
-using TinapayanBMS.Presentation.App;
-using TinapayanBMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 
 namespace TinapayanBMS.Presentation.Settings;
@@ -81,7 +81,7 @@ public sealed class SecurityState : ScreenState
         {
             var (current, typed, again) = (CurrentPassword, NewPassword, Confirmation);
             ClearPasswords();
-            PasswordRules.EnsureValid(typed);
+            PasswordRules.EnsureValid(typed, PasswordRules.MinLength);
             PasswordRules.EnsureMatches(typed, again);
             if (HasPassword)
             {

@@ -10,7 +10,6 @@ using Microsoft.Extensions.Hosting;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.RecipeApi.Contracts;
 using TinapayanRMS.RecipeApi.Endpoints;

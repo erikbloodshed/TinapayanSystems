@@ -1,12 +1,13 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Infrastructure.Repositories;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.RawMaterials;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Presentation.Tests.Shared;

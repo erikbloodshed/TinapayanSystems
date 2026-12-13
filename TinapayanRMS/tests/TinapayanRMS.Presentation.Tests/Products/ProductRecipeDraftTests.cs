@@ -2,12 +2,12 @@ using System.Collections.ObjectModel;
 using AwesomeAssertions;
 using CsCheck;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Products;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Pricing;
 

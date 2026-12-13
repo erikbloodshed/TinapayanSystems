@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.Tests.Fixtures;
-using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Settings;
 using TinapayanSMS.Tests.Common.Fixtures;
 

@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
-using TinapayanMMS.Presentation.Shared;
-using TinapayanMMS.Presentation.Trees;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 
 namespace TinapayanMMS.Presentation.Forms;
 

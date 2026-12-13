@@ -17,7 +17,7 @@ until 2026-12-12.
 - **A shared project never references an app, nor names one in code.** What differs is passed in, or implemented by the app.
 - **These stay in the apps**: Domain, the DbContext, migrations and compiled models, the screens, `ServiceRegistration`, what's
   printed, the links between screens, sign-in, the APIs' contracts and ports. Files of the same name that aren't the same code
-  (`Products*`) stay too.
+  (`Products*`) stay too. So does `PrintRules`: it words each app's own paper sizes, which are Domain's.
 - **The build settings and the scripts that don't depend on the app are at the root**, with no copy in an app.
 - **An app's version counts the commits to `Shared/` and to the root's build files as well as its own**, so a shared fix gives
   every app a version Windows will install over the last.

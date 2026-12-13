@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Components.Printing;
@@ -16,7 +18,6 @@ using TinapayanMMS.Presentation.Reports;
 using TinapayanMMS.Presentation.Requisitions;
 using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.Settings;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.StockControl;
 using TinapayanMMS.Presentation.Suppliers;
 

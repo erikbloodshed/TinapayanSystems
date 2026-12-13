@@ -126,7 +126,7 @@ older setup (`-Msi`: an older MSI, for a version from before setup).
 | Project | What it holds |
 |---|---|
 | `src/TinapayanMMS.Domain` | The entities and enums |
-| `src/TinapayanMMS.ApplicationCore` | The rules, `Failure`, the repository interfaces, the validators |
+| `src/TinapayanMMS.ApplicationCore` | The rules, the repository interfaces, the validators |
 | `src/TinapayanMMS.Infrastructure` | EF Core and Dapper, the repositories, `StockPoster` (MMS Server's alone) |
 | `src/TinapayanMMS.UseCases` | The use cases: the wire's contract, and their implementations (internal) |
 | `src/TinapayanMMS.Server` | MMS Server: `ServerHost`, the endpoints, sessions, the live changes |

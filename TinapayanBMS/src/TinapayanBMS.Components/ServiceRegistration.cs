@@ -2,6 +2,8 @@ using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Postgres;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Services;
@@ -21,7 +23,6 @@ using TinapayanBMS.Components.Printing;
 using TinapayanBMS.Presentation.Printing;
 using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Presentation.StandingOrders;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Vim;
 

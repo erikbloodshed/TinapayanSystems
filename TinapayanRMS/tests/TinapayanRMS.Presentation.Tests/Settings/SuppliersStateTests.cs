@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;

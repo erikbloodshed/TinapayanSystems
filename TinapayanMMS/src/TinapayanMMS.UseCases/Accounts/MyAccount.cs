@@ -40,7 +40,7 @@ internal sealed class MyAccount(
                     throw new BusinessRuleException("The current password isn't right.");
                 }
 
-                (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = PasswordRules.Hash(change.NewPassword);
+                (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = AccountPasswordRules.Hash(change.NewPassword);
                 user.PasswordChangedAt = clock.GetLocalNow().DateTime;
                 await users.SaveAsync(user, cancellationToken);
                 return true;

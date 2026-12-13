@@ -1,10 +1,12 @@
+using Tinapayan.Shared.Core.Rules;
+
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>
 /// The server answered with a certificate this PC hasn't pinned (docs/adr/0003): its fingerprint, for an administrator to
 /// compare with the one Setup-Server.ps1 printed, before the PC trusts it.
 /// </summary>
-public sealed class UntrustedServerException : Exception
+public sealed class UntrustedServerException : UnavailableException
 {
     public UntrustedServerException()
     {
@@ -37,4 +39,6 @@ public sealed class UntrustedServerException : Exception
 
     /// <summary>Whether this PC had pinned another certificate: a replaced one, not a first meeting.</summary>
     public bool WasPinned { get; }
+
+    public override bool IsRejection => true;
 }

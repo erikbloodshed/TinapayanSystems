@@ -1,4 +1,6 @@
 using System.Globalization;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
@@ -59,7 +61,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 
     public override ScreenCommand NewCommand { get; }
 
-    protected override Trees.RecordList ViewList => List;
+    protected override RecordList ViewList => List;
 
     protected override StockAdjustmentForm NewForm() => new(this, _queries, _editor, _user, _logger);
 

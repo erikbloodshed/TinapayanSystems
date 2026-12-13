@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.Printing;

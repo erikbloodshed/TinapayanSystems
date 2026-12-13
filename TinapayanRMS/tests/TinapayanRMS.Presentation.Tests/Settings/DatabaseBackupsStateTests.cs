@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -13,7 +15,6 @@ using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Settings;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Presentation.Tests.Settings;

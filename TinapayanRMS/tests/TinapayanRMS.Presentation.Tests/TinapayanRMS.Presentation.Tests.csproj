@@ -12,4 +12,8 @@
     <ProjectReference Include="..\TinapayanRMS.Tests.Common\TinapayanRMS.Tests.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Screens\*.cs" LinkBase="Screens" />
+  </ItemGroup>
+
 </Project>

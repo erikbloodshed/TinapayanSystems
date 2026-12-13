@@ -67,7 +67,7 @@ internal sealed class UserEditor(
                 }));
                 if (request.NewPassword is { } password)
                 {
-                    (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = PasswordRules.Hash(password);
+                    (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = AccountPasswordRules.Hash(password);
                     user.PasswordChangedAt = clock.GetLocalNow().DateTime;
                 }
                 else if (request.Id == 0)

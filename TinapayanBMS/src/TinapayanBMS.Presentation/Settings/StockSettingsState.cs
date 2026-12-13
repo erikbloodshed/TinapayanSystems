@@ -1,7 +1,7 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
-using TinapayanBMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.Settings;

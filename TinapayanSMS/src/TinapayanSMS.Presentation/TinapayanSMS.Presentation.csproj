@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Presentation\Tinapayan.Shared.Presentation.csproj" />
     <ProjectReference Include="..\TinapayanSMS.Domain\TinapayanSMS.Domain.csproj" />
     <ProjectReference Include="..\TinapayanSMS.ApplicationCore\TinapayanSMS.ApplicationCore.csproj" />
   </ItemGroup>

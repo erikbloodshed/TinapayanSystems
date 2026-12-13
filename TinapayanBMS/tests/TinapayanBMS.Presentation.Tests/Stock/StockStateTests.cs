@@ -1,12 +1,13 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.Settings;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Stock;
 using TinapayanBMS.Presentation.Tests.Fixtures;
 using TinapayanBMS.Tests.Common.Fixtures;

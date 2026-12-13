@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Presentation.Settings;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.UseCases.Database;

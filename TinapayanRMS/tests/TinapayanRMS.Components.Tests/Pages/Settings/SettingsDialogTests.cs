@@ -2,12 +2,12 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Components.Vim;
-using TinapayanRMS.Presentation.Shared;
 using CostingDefaults = TinapayanRMS.Domain.Entities.CostingDefaults;
 
 namespace TinapayanRMS.Components.Tests.Pages.Settings;

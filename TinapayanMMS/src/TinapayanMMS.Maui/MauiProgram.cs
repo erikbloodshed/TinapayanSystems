@@ -9,8 +9,8 @@ using Microsoft.Maui.LifecycleEvents;
 using Serilog;
 using Syncfusion.Blazor;
 using Syncfusion.Licensing;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Components;
-using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Maui.Services;
 using TinapayanMMS.Maui.WinUI;
@@ -169,7 +169,7 @@ public static class MauiProgram
             var signedIn = await services.GetRequiredService<TinapayanMMS.UseCases.Accounts.ISignIn>()
                 .SignInAsync(new TinapayanMMS.UseCases.Accounts.SignInRequest(userName, password, Environment.MachineName), CancellationToken.None);
             services.GetRequiredService<TinapayanMMS.Presentation.App.CurrentUserState>().Set(signedIn.User);
-            var appLock = services.GetRequiredService<TinapayanMMS.Presentation.App.AppLock>();
+            var appLock = services.GetRequiredService<Tinapayan.Shared.Presentation.App.AppLock>();
             appLock.SetAutoLockMinutes(0);
             appLock.Unlock();
             Log.Warning("Signed in as {User}, for a check (TINAPAYANMMS_SIGN_IN_AS)", userName);

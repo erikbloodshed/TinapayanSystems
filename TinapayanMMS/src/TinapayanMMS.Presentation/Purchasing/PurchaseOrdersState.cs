@@ -1,5 +1,7 @@
 using System.Globalization;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
@@ -67,7 +69,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     public override ScreenCommand NewCommand { get; }
 
-    protected override Trees.RecordList ViewList => List;
+    protected override RecordList ViewList => List;
 
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 

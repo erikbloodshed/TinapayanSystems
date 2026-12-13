@@ -1,6 +1,6 @@
 using System.Reflection;
 using AwesomeAssertions;
-using TinapayanRMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanRMS.Components.Tests.Architecture;
 
@@ -24,7 +24,7 @@ public class ConstructorDependencyTests
     public void A_screen_state_takes_at_most_six_things_through_its_constructor()
     {
         const BindingFlags constructors = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-        var counts = Codebase.WrittenTypes(Codebase.Presentation)
+        var counts = Codebase.WrittenTypes(Codebase.Presentation).Concat(Codebase.WrittenTypes(Codebase.SharedPresentation))
             .Where(type => type.IsClass && typeof(ObservableState).IsAssignableFrom(type))
             .Select(type => (Name: type.FullName!, Takes: type.GetConstructors(constructors).Select(c => c.GetParameters().Length).DefaultIfEmpty(0).Max()))
             .Where(type => type.Takes > Limit)

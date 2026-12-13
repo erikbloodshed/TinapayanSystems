@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Subjects;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
@@ -471,7 +473,7 @@ public sealed class StoresReturnsState : RecordViewState<StoresReturnForm>, IFor
 
     public override ScreenCommand NewCommand { get; }
 
-    protected override Trees.RecordList ViewList => List;
+    protected override RecordList ViewList => List;
 
     protected override StoresReturnForm NewForm() => new(this, _queries, _editor, _logger);
 

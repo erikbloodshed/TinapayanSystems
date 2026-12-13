@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.Infrastructure.Configurations;

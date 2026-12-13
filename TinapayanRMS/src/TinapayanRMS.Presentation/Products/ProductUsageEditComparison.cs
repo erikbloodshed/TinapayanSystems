@@ -1,4 +1,4 @@
-using TinapayanRMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanRMS.Presentation.Products;
 

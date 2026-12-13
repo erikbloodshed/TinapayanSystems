@@ -2,10 +2,12 @@
   <Folder Name="/Shared/">
     <Project Path="Shared/src/Tinapayan.Shared.Core/Tinapayan.Shared.Core.csproj" />
     <Project Path="Shared/src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
+    <Project Path="Shared/src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
     <Project Path="Shared/src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
     <Project Path="Shared/src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
     <Project Path="Shared/tests/Tinapayan.Shared.Core.Tests/Tinapayan.Shared.Core.Tests.csproj" />
     <Project Path="Shared/tests/Tinapayan.Shared.Postgres.Tests/Tinapayan.Shared.Postgres.Tests.csproj" />
+    <Project Path="Shared/tests/Tinapayan.Shared.Presentation.Tests/Tinapayan.Shared.Presentation.Tests.csproj" />
     <Project Path="Shared/tests/Tinapayan.Shared.Setup.Tests/Tinapayan.Shared.Setup.Tests.csproj" />
   </Folder>
   <Folder Name="/TinapayanRMS/installer/">

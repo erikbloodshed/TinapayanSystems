@@ -34,7 +34,7 @@ public class DataAccessTests
     [Test]
     public void The_screens_reach_the_database_only_where_they_still_did_on_2026_11_20()
     {
-        var reaching = Codebase.WrittenTypes(Codebase.Presentation).Concat(Codebase.WrittenTypes(Codebase.Components))
+        var reaching = Codebase.WrittenTypes(Codebase.Presentation).Concat(Codebase.WrittenTypes(Codebase.SharedPresentation)).Concat(Codebase.WrittenTypes(Codebase.Components))
             .Select(type => (Name: type.FullName!, Holds: DataAccessHeldBy(type).Order(StringComparer.Ordinal).ToList()))
             .Where(type => type.Holds.Count > 0)
             .ToDictionary(type => type.Name, type => type.Holds, StringComparer.Ordinal);
@@ -63,7 +63,7 @@ public class DataAccessTests
     [Test]
     public void No_screen_method_reaches_the_database_outside_the_composition_root()
     {
-        var reaching = Codebase.Presentation.GetTypes().Concat(Codebase.Components.GetTypes())
+        var reaching = Codebase.Presentation.GetTypes().Concat(Codebase.SharedPresentation.GetTypes()).Concat(Codebase.Components.GetTypes())
             .Where(type => Outermost(type) != typeof(ServiceRegistration))
             .SelectMany(IlReader.Bodies)
             .SelectMany(method => DataAccessUsedBy(method).Select(used => $"{method.DeclaringType!.FullName}.{method.Name} uses {used}"))

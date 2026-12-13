@@ -1,11 +1,12 @@
 using System.Collections.Specialized;
 using System.Reactive.Linq;
 using AwesomeAssertions;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;

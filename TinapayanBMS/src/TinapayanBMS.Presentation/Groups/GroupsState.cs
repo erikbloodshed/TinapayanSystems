@@ -1,14 +1,15 @@
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Presentation.Shared;
-using TinapayanBMS.Presentation.Trees;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.Groups;
 
 /// <summary>
 /// The Groups view: the component groups, in their order (<see cref="List"/>), beside a strip of tabs, each a group's
-/// form (<see cref="GroupForm"/>, through <see cref="RecordViewState{TForm}.Tabs"/>), so several can be open at once, each
+/// form (<see cref="GroupForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so several can be open at once, each
 /// with its edits and its undo. A group picked in the list opens in the preview tab, which the next pick replaces while
 /// it holds nothing unsaved; New starts one there too. As TinapayanRMS's record views, the first of TinapayanBMS's (the
 /// port's Phase 4). It opens on a blank new group in the preview tab, as the WPF app's Groups screen opened on New Group.

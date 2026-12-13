@@ -1,9 +1,9 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Presentation.Printing;
-using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Presentation.Products;
 

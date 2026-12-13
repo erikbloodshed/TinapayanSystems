@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Database;
 using ILogger = Serilog.ILogger;
 

@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure;
-using TinapayanBMS.Presentation.Shared;
 
 namespace TinapayanBMS.Components.Tests.Architecture;
 
@@ -27,7 +26,8 @@ public partial class DecimalNumbersTests
         typeof(Pack).Assembly,                                     // Domain
         typeof(ApplicationCore.Rules.PackRules).Assembly,          // ApplicationCore
         typeof(TinapayanBMSDbContext).Assembly,                    // Infrastructure
-        typeof(ScreenState).Assembly,                              // Presentation
+        Codebase.Presentation,                                     // Presentation
+        Codebase.SharedPresentation,                               // and what it's built on
     ];
 
     private const BindingFlags Declared =

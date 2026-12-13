@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using System.Reflection;
 using System.Runtime.Serialization;
 using Syncfusion.Blazor.Buttons;
-using TinapayanSMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanSMS.Components.Shared;
 
@@ -56,6 +56,39 @@ public static class AppIcons
         AppIcon.Lock => IconName.Lock,
         AppIcon.Cut => IconName.Cut,
         AppIcon.Paste => IconName.Paste,
+
+        // The other apps' (AppIcon is one list for all four).
+        AppIcon.Calculate => IconName.Calculation,
+        AppIcon.Link => IconName.Link,
+        AppIcon.Unlink => IconName.LinkRemove,
+        AppIcon.Move => IconName.Move,
+        AppIcon.NewFolder => IconName.Folder,
+        AppIcon.InHouse => IconName.Grain,
+        AppIcon.Composite => IconName.SendToBack,
+        AppIcon.RawMaterials => IconName.Grain,
+        AppIcon.SubRecipes => IconName.Layers,
+        AppIcon.PriceSimulator => IconName.CalculatedMember,
+        AppIcon.Section => IconName.ListUnordered,
+        AppIcon.Packaging => IconName.Box,
+        AppIcon.Prepare => IconName.Checklist,
+        AppIcon.Plan => IconName.Day,
+        AppIcon.Packs => IconName.Box,
+        AppIcon.Mixes => IconName.Layers,
+        AppIcon.Groups => IconName.GroupIcon,
+        AppIcon.Orders => IconName.Description,
+        AppIcon.StandingOrders => IconName.RecurrenceEdit,
+        AppIcon.BatchSheets => IconName.FormField,
+        AppIcon.DailyChecks => IconName.TimelineDay,
+        AppIcon.Stock => IconName.GridView,
+        AppIcon.Batches => IconName.SplitVertical,
+        AppIcon.Sync => IconName.Repeat,
+        AppIcon.Items => IconName.Box,
+        AppIcon.Suppliers => IconName.People,
+        AppIcon.PurchaseOrders => IconName.Description,
+        AppIcon.Receiving => IconName.Import,
+        AppIcon.Requisitions => IconName.Checklist,
+        AppIcon.Returns => IconName.ReplyArrow,
+        AppIcon.StockControl => IconName.Adjustment,
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
 

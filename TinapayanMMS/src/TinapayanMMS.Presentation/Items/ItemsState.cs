@@ -1,4 +1,6 @@
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
@@ -54,7 +56,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     public override ScreenCommand NewCommand { get; }
 
-    protected override Trees.RecordList ViewList => List;
+    protected override RecordList ViewList => List;
 
     protected override ItemForm NewForm() => new(this, _queries, _editor, _stock, _logger);
 

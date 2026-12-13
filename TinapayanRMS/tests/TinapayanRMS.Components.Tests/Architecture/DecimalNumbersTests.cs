@@ -31,6 +31,7 @@ public partial class DecimalNumbersTests
         typeof(Pricing.SavedProductReader).Assembly,               // Pricing
         Codebase.UseCases,                                         // UseCases
         typeof(VersionTrendPoint).Assembly,                        // Presentation
+        Codebase.SharedPresentation,                               // and what it's built on
     ];
 
     private const BindingFlags Declared =

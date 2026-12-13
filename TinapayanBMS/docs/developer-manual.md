@@ -138,7 +138,7 @@ A failure in any of that is logged, a message box says why and where the log is 
 A failure never escapes a screen, as in RMS:
 
 - A screen state acts through `RunSafelyAsync` and loads through `LoadSafelyAsync` or `LoadLatest` (`ScreenState`): what went wrong shows on its screen, worded by `Failure.Of`, and is logged, a refusal as a warning and anything else as an error.
-- `Failure.Of` (`ApplicationCore/Rules`, TinapayanRMS's) words it: a rule's refusal as written, `RmsUnavailableException` as written, and the database's errors by their SQLSTATE, read through .NET's own `DbException`, so the screens need no Infrastructure. `FailureTests` checks each case against real errors.
+- `Failure.Of` (`Tinapayan.Shared.Core`) words it: a rule's refusal as written, an `UnavailableException` (RMS or SMS out of reach) as written, and the database's errors by their SQLSTATE, read through .NET's own `DbException`, so the screens need no Infrastructure. `FailureTests` checks each case against real errors.
 - A component that throws as it draws is caught by `ScreenErrorBoundary`, around each screen, which says so in the screen's place; the window goes on. What nothing catches is logged (`UnhandledFailures`).
 
 ### The window
@@ -180,7 +180,7 @@ TinapayanRMS's (its developer manual, "The app updates its own database" and "Ba
 
 ### Screen states and pages
 
-- **A screen's state** is a `ScreenState` (Presentation/Shared, TinapayanRMS's), with RMS's rules (its developer manual, "Screen state"): a property's setter only does what follows a write; the user's edit is a method the page calls; a load fetches, then merges into what's shown; an `SfGrid`'s rows are a `TableRows` filled with `ReplaceWith`, inside a `SelfDrawn`. A part with a job of its own is a class of its own over `IScreenPartHost`, so a state takes at most 6 things through its constructor and a file is at most 700 lines (`ConstructorDependencyTests`, `FileSizeTests`).
+- **A screen's state** is a `ScreenState` (`Tinapayan.Shared.Presentation`), with RMS's rules (its developer manual, "Screen state"): a property's setter only does what follows a write; the user's edit is a method the page calls; a load fetches, then merges into what's shown; an `SfGrid`'s rows are a `TableRows` filled with `ReplaceWith`, inside a `SelfDrawn`. A part with a job of its own is a class of its own over `IScreenPartHost`, so a state takes at most 6 things through its constructor and a file is at most 700 lines (`ConstructorDependencyTests`, `FileSizeTests`).
 - **A screen's page** inherits `ScreenBase<TState>`, which injects the state as `State`, redraws when it says it changed (through a `RedrawGate`, which takes a burst of changes as one redraw), runs its `LoadCommand` as the page first draws and after each sync, and tells the Vim keys it's the screen on show.
 - **What the screens type into** is RMS's shared components (`TextField`, `NumberField`, `PickField`, `LineGrid`), never a Syncfusion input or an `<input>` of the page's own; buttons are `CommandButton`s over a `ScreenCommand`. CLAUDE.md's "UI work" has the rules.
 

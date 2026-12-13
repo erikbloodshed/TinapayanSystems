@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using TinapayanSMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.Infrastructure.Configurations;

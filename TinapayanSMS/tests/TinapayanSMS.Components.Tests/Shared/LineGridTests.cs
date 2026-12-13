@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AwesomeAssertions;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Components.Tests.Fixtures;
-using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Tests.Shared;
 

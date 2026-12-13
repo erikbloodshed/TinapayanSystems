@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure;
-using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Tests.Architecture;
 
@@ -15,7 +15,11 @@ internal static class Codebase
     public static readonly Assembly Domain = typeof(SalesOrder).Assembly;
     public static readonly Assembly ApplicationCore = typeof(ApplicationCore.Rules.SalesOrderRules).Assembly;
     public static readonly Assembly Infrastructure = typeof(TinapayanSMSDbContext).Assembly;
-    public static readonly Assembly Presentation = typeof(ScreenState).Assembly;
+    public static readonly Assembly Presentation = typeof(Presentation.App.MainWindowState).Assembly;
+
+    /// <summary>What the screens' states are built on, which the apps share: held to what the app's own are.</summary>
+    public static readonly Assembly SharedPresentation = typeof(ScreenState).Assembly;
+
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
 
     /// <summary>The folder holding TinapayanSMS.slnx.</summary>

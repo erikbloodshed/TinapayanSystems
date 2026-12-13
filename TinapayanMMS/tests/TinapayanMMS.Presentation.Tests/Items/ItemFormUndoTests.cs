@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using CsCheck;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Presentation.Items;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;

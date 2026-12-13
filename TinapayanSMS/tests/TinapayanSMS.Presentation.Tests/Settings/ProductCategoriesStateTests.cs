@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.Settings;
 using TinapayanSMS.Presentation.Tests.Fixtures;

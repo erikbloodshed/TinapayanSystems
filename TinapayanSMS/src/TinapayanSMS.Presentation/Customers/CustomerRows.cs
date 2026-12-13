@@ -1,6 +1,6 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
-using TinapayanSMS.Presentation.Shared;
 using TinapayanSMS.Presentation.Trees;
 
 namespace TinapayanSMS.Presentation.Customers;

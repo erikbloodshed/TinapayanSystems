@@ -1,5 +1,5 @@
 using Serilog;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Components;

@@ -1,4 +1,4 @@
-using TinapayanBMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Components.Shared;
 

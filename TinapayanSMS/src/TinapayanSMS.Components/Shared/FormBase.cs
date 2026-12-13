@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Components;
-using TinapayanSMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanSMS.Components.Shared;
 

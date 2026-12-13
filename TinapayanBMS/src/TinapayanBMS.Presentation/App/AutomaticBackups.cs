@@ -1,7 +1,6 @@
 using System.Globalization;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanBMS.ApplicationCore.Rules;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.App;

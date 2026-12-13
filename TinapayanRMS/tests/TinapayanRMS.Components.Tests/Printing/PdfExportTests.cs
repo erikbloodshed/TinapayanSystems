@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Tests.Fixtures;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Printing;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Pricing;
 
 namespace TinapayanRMS.Components.Tests.Printing;

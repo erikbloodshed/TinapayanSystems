@@ -1,4 +1,4 @@
-using TinapayanRMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Presentation.App;
 using TinapayanRMS.Components.Shared;
 

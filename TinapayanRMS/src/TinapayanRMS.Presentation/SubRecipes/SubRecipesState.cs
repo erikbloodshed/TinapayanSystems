@@ -2,19 +2,20 @@ using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Subjects;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.Trees;
 using TinapayanRMS.UseCases.SubRecipes;
 
 namespace TinapayanRMS.Presentation.SubRecipes;
 
 /// <summary>
 /// The Sub-Recipes view: the list of standalone sub-recipes (<see cref="List"/>) beside a strip of tabs, each a
-/// sub-recipe's form of its own (<see cref="SubRecipeForm"/>, through <see cref="RecordViewState{TForm}.Tabs"/>), so
+/// sub-recipe's form of its own (<see cref="SubRecipeForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so
 /// several can be open at once, each with its edits and its undo. A sub-recipe picked in the list opens in the preview
 /// tab, which the next pick replaces while it holds nothing unsaved; New starts one there too. The view keeps what every
 /// form reads (the roles, the ingredients and the packaging materials) and the load that brings them, which keeps each

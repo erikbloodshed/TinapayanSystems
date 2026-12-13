@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.Tests.Fixtures;
-using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Tests.Common.Fixtures;
 

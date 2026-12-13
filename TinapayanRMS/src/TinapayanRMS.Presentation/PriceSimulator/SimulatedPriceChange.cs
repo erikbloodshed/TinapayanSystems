@@ -1,7 +1,7 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Pricing;
-using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Presentation.PriceSimulator;
 

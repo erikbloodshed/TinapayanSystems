@@ -44,7 +44,7 @@
                 break;
 
             case SignInStep.FirstAdministrator:
-                <p class="caption">MMS Server has no users yet. Make the first administrator's account: they then add everyone else in Settings → Users. A password has at least @PasswordRules.MinLength characters.</p>
+                <p class="caption">MMS Server has no users yet. Make the first administrator's account: they then add everyone else in Settings → Users. A password has at least @AccountPasswordRules.MinLength characters.</p>
                 <div @key="_attempt">
                     <FormRow Label="User Name" For="@UserNameId">
                         <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(FullNameId)" />

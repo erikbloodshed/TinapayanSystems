@@ -1,6 +1,5 @@
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.Components.Tests.Fixtures;
@@ -59,7 +58,7 @@ public sealed class InMemoryAccessSettings : IAccessSettingsRepository
 
     private void Set(string password)
     {
-        var (hash, salt, iterations) = PasswordRules.Hash(password);
+        var (hash, salt, iterations) = PasswordRules.Hash(password, PasswordRules.MinLength);
         (_settings.PasswordHash, _settings.PasswordSalt, _settings.PasswordIterations) = (hash, salt, iterations);
     }
 

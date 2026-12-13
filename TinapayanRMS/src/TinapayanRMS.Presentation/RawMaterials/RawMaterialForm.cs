@@ -6,6 +6,7 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -348,7 +349,6 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         History.RefreshDirty();
     }
 
-    private bool _areDetailsReady = true;
     /// <summary>
     /// False from picking another material until its details (price history, brand prices, BOM) arrive, while the previous
     /// material's still show: the details tabs ignore the mouse, and Save waits, since it would write the previous
@@ -356,9 +356,9 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// </summary>
     public bool AreDetailsReady
     {
-        get => _areDetailsReady;
-        private set => RaiseAndSetIfChanged(ref _areDetailsReady, value);
-    }
+        get;
+        private set => RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     /// <summary>The draft's fields the form passes on under the names the page binds, said to have changed as they do (DraftChanged).</summary>
     private static readonly HashSet<string> PassedOnFromDraft =

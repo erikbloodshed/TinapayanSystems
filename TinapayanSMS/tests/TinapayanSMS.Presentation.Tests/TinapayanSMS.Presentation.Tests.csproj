@@ -9,4 +9,9 @@
     <ProjectReference Include="..\TinapayanSMS.Tests.Common\TinapayanSMS.Tests.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\Shared\testing\Screens\Settle.cs" Link="Screens\Settle.cs" />
+    <Compile Include="..\..\..\Shared\testing\Screens\UiThread.cs" Link="Screens\UiThread.cs" />
+  </ItemGroup>
+
 </Project>

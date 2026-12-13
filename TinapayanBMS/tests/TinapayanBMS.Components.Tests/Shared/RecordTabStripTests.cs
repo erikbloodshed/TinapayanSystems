@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Tests.Fixtures;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Groups;
 
 namespace TinapayanBMS.Components.Tests.Shared;

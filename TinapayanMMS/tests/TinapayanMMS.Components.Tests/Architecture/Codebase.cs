@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Postgres;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanMMS.Components.Tests.Architecture;
 
@@ -19,12 +19,16 @@ internal static class Codebase
     public static readonly Assembly Infrastructure = System.Reflection.Assembly.Load("TinapayanMMS.Infrastructure");
     public static readonly Assembly UseCases = System.Reflection.Assembly.Load("TinapayanMMS.UseCases");
     public static readonly Assembly Client = System.Reflection.Assembly.Load("TinapayanMMS.Client");
-    public static readonly Assembly Presentation = typeof(ScreenState).Assembly;
+    public static readonly Assembly Presentation = typeof(Presentation.App.MainWindowState).Assembly;
+
+    /// <summary>What the screens' states are built on, which the apps share: held to what the app's own are.</summary>
+    public static readonly Assembly SharedPresentation = typeof(ScreenState).Assembly;
+
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
     public static readonly Assembly Setup = System.Reflection.Assembly.Load("TinapayanMMS-Setup");
 
     /// <summary>The layers below the screens, which hold no double and round with a named mode (docs/adr/0013).</summary>
-    public static readonly Assembly[] BelowTheScreens = [Domain, ApplicationCore, Infrastructure, UseCases, Client, Presentation];
+    public static readonly Assembly[] BelowTheScreens = [Domain, ApplicationCore, Infrastructure, UseCases, Client, Presentation, SharedPresentation];
 
     /// <summary>The folder holding TinapayanMMS.slnx.</summary>
     public static string RepositoryRoot()

@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.SalesOrderApi.Contracts;
 using TinapayanSMS.SalesOrderApi.Endpoints;
 using ILogger = Serilog.ILogger;

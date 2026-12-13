@@ -2,7 +2,6 @@ using System.Reflection;
 using AwesomeAssertions;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure;
-using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Components.Tests.Architecture;
 
@@ -20,7 +19,8 @@ public class RoundingModeTests
         typeof(SalesOrder).Assembly,                                     // Domain
         typeof(ApplicationCore.Rules.SalesOrderRules).Assembly,          // ApplicationCore
         typeof(TinapayanSMSDbContext).Assembly,                    // Infrastructure
-        typeof(ScreenState).Assembly,                              // Presentation
+        Codebase.Presentation,                                     // Presentation
+        Codebase.SharedPresentation,                               // and what it's built on
     ];
 
     private const BindingFlags Declared =

@@ -1,10 +1,10 @@
 using System.Reactive;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Presentation.Printing;
-using TinapayanSMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanSMS.Presentation.Settings;

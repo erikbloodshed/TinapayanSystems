@@ -1,8 +1,8 @@
 using System.Windows.Input;
 using AwesomeAssertions;
 using Serilog.Events;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Tests.Fixtures;
-using TinapayanMMS.Presentation.Shared;
 
 namespace TinapayanMMS.Components.Tests;
 

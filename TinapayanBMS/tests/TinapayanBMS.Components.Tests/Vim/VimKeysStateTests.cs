@@ -1,11 +1,11 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.Components.Tests.Fixtures;
 using TinapayanBMS.Components.Vim;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Components.Tests.Vim;

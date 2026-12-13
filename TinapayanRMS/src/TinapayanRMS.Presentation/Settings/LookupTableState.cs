@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using TinapayanRMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 

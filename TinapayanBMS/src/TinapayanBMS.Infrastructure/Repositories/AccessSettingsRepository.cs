@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
-using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.Infrastructure.Repositories;
@@ -25,8 +24,8 @@ public sealed class AccessSettingsRepository(IDbContextFactory<TinapayanBMSDbCon
 
     public async Task CreatePasswordAsync(string password, CancellationToken cancellationToken)
     {
-        PasswordRules.EnsureValid(password);
-        var hashed = await Task.Run(() => PasswordRules.Hash(password), cancellationToken);
+        PasswordRules.EnsureValid(password, PasswordRules.MinLength);
+        var hashed = await Task.Run(() => PasswordRules.Hash(password, PasswordRules.MinLength), cancellationToken);
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var settings = await FindAsync(dbContext, cancellationToken);
@@ -50,13 +49,13 @@ public sealed class AccessSettingsRepository(IDbContextFactory<TinapayanBMSDbCon
 
     public async Task ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken)
     {
-        PasswordRules.EnsureValid(newPassword);
+        PasswordRules.EnsureValid(newPassword, PasswordRules.MinLength);
         if (!await VerifyAsync(currentPassword, cancellationToken))
         {
             throw new BusinessRuleException("That isn't the current password.");
         }
 
-        var hashed = await Task.Run(() => PasswordRules.Hash(newPassword), cancellationToken);
+        var hashed = await Task.Run(() => PasswordRules.Hash(newPassword, PasswordRules.MinLength), cancellationToken);
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var settings = await FindAsync(dbContext, cancellationToken);

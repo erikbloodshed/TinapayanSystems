@@ -34,7 +34,7 @@ internal sealed class SignIn(
     public const string RefusedText = "That user name and password don't match an active user.";
 
     /// <summary>A hash of a password nobody has, to verify against when the user name isn't there, so a refusal takes as long.</summary>
-    private static readonly (byte[] Hash, byte[] Salt, int Iterations) Decoy = PasswordRules.Hash("no-such-user-" + Guid.NewGuid());
+    private static readonly (byte[] Hash, byte[] Salt, int Iterations) Decoy = AccountPasswordRules.Hash("no-such-user-" + Guid.NewGuid());
 
     public async Task<SignInStatus> GetStatusAsync(CancellationToken cancellationToken) =>
         new(await users.CountAsync(cancellationToken) == 0);
@@ -49,7 +49,7 @@ internal sealed class SignIn(
                     throw new BusinessRuleException("MMS Server already has its administrator: sign in instead.");
                 }
 
-                var (hash, salt, iterations) = PasswordRules.Hash(request.Password);
+                var (hash, salt, iterations) = AccountPasswordRules.Hash(request.Password);
                 var user = new User
                 {
                     UserName = UserRules.StoredUserName(request.UserName),

@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using System.Reflection;
 using System.Runtime.Serialization;
 using Syncfusion.Blazor.Buttons;
-using TinapayanRMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanRMS.Components.Shared;
 
@@ -66,6 +66,30 @@ public static class AppIcons
         AppIcon.Lock => IconName.Lock,
         AppIcon.Cut => IconName.Cut,
         AppIcon.Paste => IconName.Paste,
+
+        // The other apps' (AppIcon is one list for all four).
+        AppIcon.Prepare => IconName.Checklist,
+        AppIcon.Plan => IconName.Day,
+        AppIcon.Packs => IconName.Box,
+        AppIcon.Mixes => IconName.Layers,
+        AppIcon.Groups => IconName.GroupIcon,
+        AppIcon.Orders => IconName.Description,
+        AppIcon.StandingOrders => IconName.RecurrenceEdit,
+        AppIcon.BatchSheets => IconName.FormField,
+        AppIcon.DailyChecks => IconName.TimelineDay,
+        AppIcon.Stock => IconName.GridView,
+        AppIcon.Batches => IconName.SplitVertical,
+        AppIcon.Sync => IconName.Repeat,
+        AppIcon.Refresh => IconName.Refresh,
+        AppIcon.SalesOrders => IconName.Description,
+        AppIcon.Customers => IconName.People,
+        AppIcon.Items => IconName.Box,
+        AppIcon.Suppliers => IconName.People,
+        AppIcon.PurchaseOrders => IconName.Description,
+        AppIcon.Receiving => IconName.Import,
+        AppIcon.Requisitions => IconName.Checklist,
+        AppIcon.Returns => IconName.ReplyArrow,
+        AppIcon.StockControl => IconName.Adjustment,
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
 

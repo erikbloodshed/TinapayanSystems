@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanBMS.Presentation.Tests.Fixtures;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.Presentation.App;
 using TinapayanBMS.Presentation.Settings;
 using TinapayanBMS.Tests.Common.Fixtures;

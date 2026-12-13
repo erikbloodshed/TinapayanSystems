@@ -1,12 +1,13 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Presentation.Batches;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.Tests.Fixtures;
 using TinapayanBMS.Tests.Common.Fixtures;
 

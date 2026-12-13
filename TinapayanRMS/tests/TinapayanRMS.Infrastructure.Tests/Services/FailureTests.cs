@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -233,8 +232,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
             await dbContext.SaveChangesAsync(Cancellation);
         });
 
-        failure.Should().Be(new Failure(
-            "It was changed or deleted on another screen in the meantime. Open it again, then make the change.", IsRejection: true));
+        failure.Should().Be(new Failure(Failure.ChangedElsewhereText, IsRejection: true));
     }
 
     [Test]

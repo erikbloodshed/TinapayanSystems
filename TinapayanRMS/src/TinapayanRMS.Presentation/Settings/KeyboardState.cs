@@ -1,5 +1,5 @@
 using Tinapayan.Shared.Core.Interfaces;
-using TinapayanRMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanRMS.Presentation.Settings;
 

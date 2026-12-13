@@ -1,12 +1,12 @@
 using System.Collections.Specialized;
 using AwesomeAssertions;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
-using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Products;
-using TinapayanRMS.Presentation.Shared;
-using TinapayanRMS.Presentation.Trees;
 
 namespace TinapayanRMS.Presentation.Tests.Products;
 

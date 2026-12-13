@@ -2,9 +2,10 @@ using System.Collections.ObjectModel;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Presentation.Shared;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Components.Tests.Shared;
@@ -24,6 +25,7 @@ public class ScreenBaseTests
         {
             SaveCommand = ScreenCommand.Of(() => { }, () => _canSave);
             PrintCommand = new ScreenCommand(() => PrintDone.Task);
+            History = new UndoHistory<string>(() => _note, (before, after) => before == after, () => true, (settled, now) => settled == now);
         }
 
         public string Name
@@ -55,6 +57,19 @@ public class ScreenBaseTests
 
         /// <summary>A part, as a tab's is, with a command of its own.</summary>
         public TestScreenPart Part { get; } = new();
+
+        private string _note = "";
+
+        /// <summary>A part of a type the apps share, as a form's undo history is.</summary>
+        public UndoHistory<string> History { get; }
+
+        /// <summary>One undo step, saying so through the history alone.</summary>
+        public void TakeAStep()
+        {
+            History.Begin();
+            _note += "x";
+            History.End();
+        }
     }
 
     /// <summary>
@@ -83,6 +98,9 @@ public class ScreenBaseTests
             builder.CloseElement();
             builder.OpenElement(6, "b");
             builder.AddContent(7, State.PrintCommand.CanExecute());
+            builder.CloseElement();
+            builder.OpenElement(8, "i");
+            builder.AddContent(9, State.History.CanUndo);
             builder.CloseElement();
         }
     }
@@ -247,6 +265,17 @@ public class ScreenBaseTests
         await screen.InvokeAsync(state.Part.AllowRemove);
 
         await screen.WaitForAssertionAsync(() => screen.Find("em").TextContent.Should().Be("True"));
+    }
+
+    [Test]
+    public async Task A_part_of_a_shared_type_changing_redraws_the_screen()
+    {
+        await using var context = AppServices.NewContext();
+        var (screen, state) = await RenderAsync(context);
+
+        await screen.InvokeAsync(state.TakeAStep);
+
+        await screen.WaitForAssertionAsync(() => screen.Find("i").TextContent.Should().Be("True"));
     }
 
     [Test]

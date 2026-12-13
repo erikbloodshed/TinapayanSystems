@@ -1,4 +1,4 @@
-using TinapayanSMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanSMS.Presentation.App;
 

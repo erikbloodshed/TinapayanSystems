@@ -1,7 +1,7 @@
-using TinapayanSMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 using ILogger = Serilog.ILogger;
-using TinapayanSMS.Presentation.App;
-using TinapayanSMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.ApplicationCore.Interfaces;
 
 namespace TinapayanSMS.Presentation.Settings;
@@ -81,7 +81,7 @@ public sealed class SecurityState : ScreenState
         {
             var (current, typed, again) = (CurrentPassword, NewPassword, Confirmation);
             ClearPasswords();
-            PasswordRules.EnsureValid(typed);
+            PasswordRules.EnsureValid(typed, PasswordRules.MinLength);
             PasswordRules.EnsureMatches(typed, again);
             if (HasPassword)
             {

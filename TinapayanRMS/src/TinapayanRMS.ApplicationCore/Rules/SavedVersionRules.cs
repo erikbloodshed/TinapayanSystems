@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 
 namespace TinapayanRMS.ApplicationCore.Rules;
@@ -84,8 +85,8 @@ public static class SavedVersionRules
     /// (<see cref="OwnershipChangedText"/>), saying which it is: once the form has read the product again, it can say whether
     /// it now shows that one as it is (<see cref="OwnershipShownText"/>).
     /// </summary>
-    public static SavedSinceException OwnershipChanged(int subRecipeId, string name, bool isOwnNow) =>
-        new(OwnershipChangedText(name, isOwnNow)) { Ownership = new(subRecipeId, name, isOwnNow) };
+    public static OwnershipChangedException OwnershipChanged(int subRecipeId, string name, bool isOwnNow) =>
+        new(OwnershipChangedText(name, isOwnNow), new OwnershipChange(subRecipeId, name, isOwnNow));
 
     /// <summary>
     /// What that refusal says once the form, having read the product again, shows <paramref name="change"/>'s sub-recipe as

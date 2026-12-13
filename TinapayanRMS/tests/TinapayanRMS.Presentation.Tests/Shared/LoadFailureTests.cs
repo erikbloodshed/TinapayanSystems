@@ -1,10 +1,12 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Repositories;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
@@ -12,7 +14,6 @@ using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.RawMaterials;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.Presentation.Settings;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.SubRecipes;
 using TinapayanRMS.UseCases.RawMaterials;
 

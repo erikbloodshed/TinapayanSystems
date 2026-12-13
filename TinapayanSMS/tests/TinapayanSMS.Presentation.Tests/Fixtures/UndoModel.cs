@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanSMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanSMS.Presentation.Tests.Fixtures;
 

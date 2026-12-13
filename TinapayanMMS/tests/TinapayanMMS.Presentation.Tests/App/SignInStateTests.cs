@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 

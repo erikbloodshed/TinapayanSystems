@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Pricing;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Products;
 
 namespace TinapayanRMS.Presentation.Products;

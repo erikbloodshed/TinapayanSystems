@@ -1,10 +1,11 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Presentation.Products;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
 

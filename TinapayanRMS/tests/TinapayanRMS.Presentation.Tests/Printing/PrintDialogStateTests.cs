@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -9,7 +11,6 @@ using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Printing;
 using TinapayanRMS.UseCases.Settings;
 

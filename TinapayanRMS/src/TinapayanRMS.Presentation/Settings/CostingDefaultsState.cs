@@ -1,9 +1,9 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Settings;
 
 namespace TinapayanRMS.Presentation.Settings;

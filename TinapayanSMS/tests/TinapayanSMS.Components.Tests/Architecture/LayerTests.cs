@@ -22,7 +22,7 @@ public class LayerTests
         ["Domain"] = [],
         ["ApplicationCore"] = ["Domain", "Tinapayan.Shared.Core"],
         ["Infrastructure"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Postgres"],
-        ["Presentation"] = ["Domain", "ApplicationCore"],
+        ["Presentation"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Presentation"],
         ["Components"] = ["Presentation", "Infrastructure"],
         ["Maui"] = ["Components"],
         // The read-only LAN API TinapayanBMS pulls sales orders from: on the database, with nothing of the screens.
@@ -81,6 +81,7 @@ public class LayerTests
         (Codebase.ApplicationCore, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.Infrastructure, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.Presentation, UiFrameworks),
+        (Codebase.SharedPresentation, UiFrameworks),
     ];
 
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];

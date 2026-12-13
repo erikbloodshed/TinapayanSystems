@@ -39,7 +39,7 @@ public class SavedVersionRulesTests
         var adopted = SavedVersionRules.OwnershipChanged(12, "Loaf Topping", isOwnNow: true);
         var released = SavedVersionRules.OwnershipChanged(12, "Loaf Topping", isOwnNow: false);
 
-        adopted.Ownership.Should().Be(new OwnershipChange(12, "Loaf Topping", IsOwnNow: true));
+        adopted.Change.Should().Be(new OwnershipChange(12, "Loaf Topping", IsOwnNow: true));
         adopted.Message.Should().Be(
             "Loaf Topping became this product's own after you opened this product, so your changes weren't saved. They're still on "
             + "the form: note them, press Revert to see what was saved, then make yours again.");

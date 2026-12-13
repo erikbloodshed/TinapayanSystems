@@ -5,6 +5,7 @@ using System.Reactive.Subjects;
 using DynamicData;
 using DynamicData.Binding;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -1504,7 +1505,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     protected override Task ReadListsAgainAsync() => LoadCommand.ExecuteAsync();
 
     protected override Exception RefusalReadAgain(SavedSinceException refusal) =>
-        refusal.Ownership is { } change && Recipe.Draft.ShowsAsItIsNow(change)
+        refusal is OwnershipChangedException { Change: { } change } && Recipe.Draft.ShowsAsItIsNow(change)
             ? new SavedSinceException(SavedVersionRules.OwnershipShownText(change), refusal)
             : refusal;
 

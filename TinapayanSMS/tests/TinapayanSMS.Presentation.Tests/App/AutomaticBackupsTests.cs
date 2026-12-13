@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanSMS.Presentation.Tests.Fixtures;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Settings;
 using TinapayanSMS.Tests.Common.Fixtures;

@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Enums;
 using TinapayanBMS.Infrastructure.Repositories;
-using TinapayanBMS.Presentation.Shared;
 using TinapayanBMS.Presentation.StandingOrders;
 using TinapayanBMS.Presentation.Tests.Fixtures;
 using TinapayanBMS.Tests.Common.Fixtures;

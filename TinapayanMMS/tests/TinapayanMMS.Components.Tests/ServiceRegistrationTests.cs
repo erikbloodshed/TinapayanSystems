@@ -51,7 +51,7 @@ public class ServiceRegistrationTests
             .Where(t => t is { IsClass: true, IsAbstract: false } && IsRecordView(t))
             .ToList();
 
-        var asked = context.Services.GetServices<Presentation.Shared.IOpenForms>().Select(v => v.GetType()).ToList();
+        var asked = context.Services.GetServices<Tinapayan.Shared.Presentation.Screens.IOpenForms>().Select(v => v.GetType()).ToList();
 
         registered.Should().NotBeEmpty();
         asked.Should().BeEquivalentTo(registered, "a record view whose tabs aren't asked about lets the window close over their unsaved changes");

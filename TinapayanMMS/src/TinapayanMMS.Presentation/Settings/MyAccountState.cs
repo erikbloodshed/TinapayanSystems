@@ -1,6 +1,6 @@
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;

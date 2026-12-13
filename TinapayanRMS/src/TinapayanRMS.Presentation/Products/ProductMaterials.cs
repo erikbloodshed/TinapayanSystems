@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.Products;
 
 namespace TinapayanRMS.Presentation.Products;

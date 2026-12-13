@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Subjects;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Forms;
@@ -538,7 +540,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     public override ScreenCommand NewCommand { get; }
 
-    protected override Trees.RecordList ViewList => List;
+    protected override RecordList ViewList => List;
 
     protected override StockTransferForm NewForm() => new(this, _queries, _editor, _logger);
 

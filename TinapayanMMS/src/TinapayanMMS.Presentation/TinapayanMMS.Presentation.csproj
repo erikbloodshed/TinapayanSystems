@@ -7,6 +7,7 @@
     <PackageReference Include="System.Reactive" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\src\Tinapayan.Shared.Presentation\Tinapayan.Shared.Presentation.csproj" />
     <ProjectReference Include="..\TinapayanMMS.ApplicationCore\TinapayanMMS.ApplicationCore.csproj" />
     <ProjectReference Include="..\TinapayanMMS.UseCases\TinapayanMMS.UseCases.csproj" />
   </ItemGroup>

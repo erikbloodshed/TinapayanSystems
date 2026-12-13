@@ -1,9 +1,10 @@
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.ApplicationCore.Interfaces;
-using TinapayanSMS.ApplicationCore.Rules;
 using ILogger = Serilog.ILogger;
-using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.App;
 
@@ -241,7 +242,7 @@ public sealed class SignInState : ScreenState
         var (typed, again) = (Password, Confirmation);
         Password = "";
         Confirmation = "";
-        PasswordRules.EnsureValid(typed);
+        PasswordRules.EnsureValid(typed, PasswordRules.MinLength);
         PasswordRules.EnsureMatches(typed, again);
 
         if ((await _access.GetAsync(CancellationToken.None)).HasPassword)

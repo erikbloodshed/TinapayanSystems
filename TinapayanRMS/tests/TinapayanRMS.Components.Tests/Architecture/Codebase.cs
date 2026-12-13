@@ -2,9 +2,9 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Postgres;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
-using TinapayanRMS.Presentation.Shared;
 
 namespace TinapayanRMS.Components.Tests.Architecture;
 
@@ -21,7 +21,11 @@ internal static class Codebase
     public static readonly Assembly Infrastructure = typeof(TinapayanRMSDbContext).Assembly;
     public static readonly Assembly Pricing = typeof(Pricing.SavedProductReader).Assembly;
     public static readonly Assembly UseCases = typeof(UseCases.SubRecipes.ISubRecipeEditor).Assembly;
-    public static readonly Assembly Presentation = typeof(ScreenState).Assembly;
+    public static readonly Assembly Presentation = typeof(Presentation.App.MainWindowState).Assembly;
+
+    /// <summary>What the screens' states are built on, which the apps share: held to what the app's own are.</summary>
+    public static readonly Assembly SharedPresentation = typeof(ScreenState).Assembly;
+
     public static readonly Assembly Components = typeof(ServiceRegistration).Assembly;
 
     /// <summary>The folder holding TinapayanRMS.slnx.</summary>

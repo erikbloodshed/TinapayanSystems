@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Syncfusion.Blazor.DropDowns;
-using TinapayanBMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Tests.Fixtures;
 

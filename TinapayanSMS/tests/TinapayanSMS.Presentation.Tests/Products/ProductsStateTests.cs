@@ -1,10 +1,11 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.Products;
-using TinapayanSMS.Presentation.Shared;
 using TinapayanSMS.Presentation.Tests.Fixtures;
 using TinapayanSMS.Tests.Common.Fixtures;
 

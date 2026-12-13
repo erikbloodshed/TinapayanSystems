@@ -56,12 +56,12 @@
 TinapayanMMS.slnx
 src/
   TinapayanMMS.Domain           — entities and enums; no dependencies
-  TinapayanMMS.ApplicationCore  — *Rules, repository interfaces, validators, Failure (BusinessRuleException is `../Shared/src/Tinapayan.Shared.Core`'s, ADR 0033); Rms/ (the Recipe API's copied contracts)
+  TinapayanMMS.ApplicationCore  — *Rules, repository interfaces, validators (BusinessRuleException and Failure are `../Shared/src/Tinapayan.Shared.Core`'s, ADR 0033, 0035); Rms/ (the Recipe API's copied contracts)
   TinapayanMMS.Infrastructure   — the DbContext and its factory, Configurations/, Repositories/, Queries/ (Dapper), Services/ (StockPoster, FormNumbers, backups), Migrations/, CompiledModels/, Rms/ (the Recipe API client)
   TinapayanMMS.UseCases         — one folder per area: the I*Queries and I*Editor interfaces and their records (public), their implementations (internal), AddTinapayanMMSUseCases
   TinapayanMMS.Server           — MMS Server: Program, Endpoints/ (one file per area), sessions and rights, ChangesHub, the certificate, the Windows service
   TinapayanMMS.Client           — the use cases over HTTPS (one *Client per interface), the pinned certificate, the session, ChangeFeedClient
-  TinapayanMMS.Presentation     — screen states: one folder per screen, Shared/, Trees/, App/
+  TinapayanMMS.Presentation     — screen states: one folder per screen, Shared/, Trees/, App/, over `../Shared/src/Tinapayan.Shared.Presentation` (ADR 0035)
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
 installer/

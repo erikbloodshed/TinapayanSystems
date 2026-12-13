@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TinapayanBMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanBMS.Presentation.Tests.Fixtures;
 

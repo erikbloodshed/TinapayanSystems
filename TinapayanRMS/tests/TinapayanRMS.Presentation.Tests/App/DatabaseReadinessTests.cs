@@ -2,8 +2,8 @@ using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Rules;
-using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
 using TinapayanRMS.UseCases.Database;
 

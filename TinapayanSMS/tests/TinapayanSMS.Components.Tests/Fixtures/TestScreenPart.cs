@@ -1,3 +1,5 @@
+using Tinapayan.Shared.Presentation.Screens;
+
 // In a namespace of the Presentation project's, as a screen's parts are: ScreenBase takes a get-only property of a type
 // from one for a part, and watches its properties, lists and commands too.
 namespace TinapayanSMS.Presentation.Shared;

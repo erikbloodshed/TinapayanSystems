@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using ILogger = Serilog.ILogger;
-using TinapayanMMS.Presentation.Shared;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.UseCases.QuickFind;
 
 namespace TinapayanMMS.Presentation.App;

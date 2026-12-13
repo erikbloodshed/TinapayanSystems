@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.Presentation.Tests.Fixtures;

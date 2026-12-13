@@ -1,11 +1,12 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.Tests.Fixtures;
-using TinapayanMMS.Presentation.Trees;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;

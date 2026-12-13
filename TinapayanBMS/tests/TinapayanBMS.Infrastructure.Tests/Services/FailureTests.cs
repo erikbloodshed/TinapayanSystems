@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Rms;
-using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Tests.Fixtures;
 using TinapayanBMS.Tests.Common.Fixtures;

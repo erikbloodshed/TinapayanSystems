@@ -1,7 +1,7 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.Components.Shared;
 using TinapayanBMS.Components.Tests.Fixtures;
-using TinapayanBMS.Presentation.Shared;
 
 namespace TinapayanBMS.Components.Tests.Shared;
 

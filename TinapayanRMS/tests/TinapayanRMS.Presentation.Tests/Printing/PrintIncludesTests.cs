@@ -1,6 +1,6 @@
 using AwesomeAssertions;
+using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.Presentation.Printing;
-using TinapayanRMS.Presentation.Tests.Fixtures;
 
 namespace TinapayanRMS.Presentation.Tests.Printing;
 

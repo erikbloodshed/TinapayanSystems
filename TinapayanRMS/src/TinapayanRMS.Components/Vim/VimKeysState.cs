@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Presentation.Products;

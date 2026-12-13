@@ -15,7 +15,7 @@
                        ValueChanged="location => State!.SetDefaultLocationAsync(location)" />
         </FormRow>
         <h3 class="subsection-header">Change My Password</h3>
-        <p class="caption">Type your current password, then the new one twice. At least @PasswordRules.MinLength characters.</p>
+        <p class="caption">Type your current password, then the new one twice. At least @AccountPasswordRules.MinLength characters.</p>
         <div @key="_attempt">
             <FormRow Label="Current Password" For="current-password">
                 <TextField ID="current-password" Password="true" Value="@State!.CurrentPassword" ValueChanged="v => Typed(() => State!.CurrentPassword = v)" />

@@ -15,6 +15,7 @@ public sealed partial class SharedCodeTests
     {
         ["Tinapayan.Shared.Core"] = [],
         ["Tinapayan.Shared.Postgres"] = ["Tinapayan.Shared.Core"],
+        ["Tinapayan.Shared.Presentation"] = ["Tinapayan.Shared.Core"],
         ["Tinapayan.Shared.Setup"] = [],
         ["Tinapayan.Shared.Setup.Terminal"] = ["Tinapayan.Shared.Setup"],
     };

@@ -40,7 +40,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>A user saved straight to the database, with <see cref="TestPassword"/> and the rights given.</summary>
     protected async Task<User> SeedUserAsync(string userName, bool isAdministrator = false, bool isActive = true, params UserAccessRight[] rights)
     {
-        var (hash, salt, iterations) = PasswordRules.Hash(TestPassword);
+        var (hash, salt, iterations) = AccountPasswordRules.Hash(TestPassword);
         var user = new User
         {
             UserName = userName,

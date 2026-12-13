@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive;
-using TinapayanMMS.Presentation.Shared;
-using TinapayanMMS.Presentation.Trees;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.UseCases.Items;
 
 namespace TinapayanMMS.Presentation.Items;

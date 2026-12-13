@@ -25,7 +25,7 @@ public class LayerTests
         ["Pricing"] = ["ApplicationCore"],
         ["Infrastructure"] = ["Domain", "ApplicationCore", "Tinapayan.Shared.Postgres"],
         ["UseCases"] = ["ApplicationCore", "Pricing"],
-        ["Presentation"] = ["Domain", "ApplicationCore", "Pricing", "UseCases"],
+        ["Presentation"] = ["Domain", "ApplicationCore", "Pricing", "UseCases", "Tinapayan.Shared.Presentation"],
         ["Components"] = ["Presentation", "Infrastructure"],
         ["Maui"] = ["Components"],
         ["Mcp"] = ["Infrastructure", "Pricing"],
@@ -84,6 +84,7 @@ public class LayerTests
         (Codebase.Infrastructure, [.. UiFrameworks, .. ScreenLibraries]),
         (Codebase.UseCases, [.. UiFrameworks, .. ScreenLibraries, "Microsoft.EntityFrameworkCore"]),
         (Codebase.Presentation, UiFrameworks),
+        (Codebase.SharedPresentation, UiFrameworks),
     ];
 
     private static string[] UiFrameworks => ["Microsoft.AspNetCore.Components", "Microsoft.JSInterop", "Microsoft.Maui", "Syncfusion", "Microsoft.WindowsAppSDK", "Microsoft.WinUI"];

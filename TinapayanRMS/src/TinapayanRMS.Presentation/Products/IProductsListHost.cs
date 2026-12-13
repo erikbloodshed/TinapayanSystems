@@ -1,7 +1,7 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Printing;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.Presentation.Trees;
 
 namespace TinapayanRMS.Presentation.Products;

@@ -1,6 +1,6 @@
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Presentation.Receiving;
-using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 

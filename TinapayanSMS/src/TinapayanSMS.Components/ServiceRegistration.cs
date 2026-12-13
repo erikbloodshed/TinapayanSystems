@@ -2,6 +2,8 @@ using Serilog;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Postgres;
+using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanSMS.Infrastructure;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Presentation.App;
@@ -12,7 +14,6 @@ using TinapayanSMS.Presentation.SalesOrders;
 using TinapayanSMS.Components.Printing;
 using TinapayanSMS.Presentation.Printing;
 using TinapayanSMS.Presentation.Settings;
-using TinapayanSMS.Presentation.Shared;
 using TinapayanSMS.Components.Shared;
 using TinapayanSMS.Components.Vim;
 

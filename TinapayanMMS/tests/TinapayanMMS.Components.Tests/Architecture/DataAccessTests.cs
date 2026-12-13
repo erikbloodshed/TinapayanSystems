@@ -33,7 +33,7 @@ public class DataAccessTests
     [Test]
     public void The_app_holds_no_data_access_type()
     {
-        var reaching = Codebase.WrittenTypes(Codebase.Presentation).Concat(Codebase.WrittenTypes(Codebase.Components)).Concat(Codebase.WrittenTypes(Codebase.Client))
+        var reaching = Codebase.WrittenTypes(Codebase.Presentation).Concat(Codebase.WrittenTypes(Codebase.SharedPresentation)).Concat(Codebase.WrittenTypes(Codebase.Components)).Concat(Codebase.WrittenTypes(Codebase.Client))
             .Select(type => (Name: type.FullName!, Holds: DataAccessHeldBy(type).Order(StringComparer.Ordinal).ToList()))
             .Where(type => type.Holds.Count > 0)
             .ToDictionary(type => type.Name, type => type.Holds, StringComparer.Ordinal);
@@ -62,7 +62,7 @@ public class DataAccessTests
     [Test]
     public void No_screen_method_reaches_the_database_outside_the_composition_root()
     {
-        var reaching = Codebase.Presentation.GetTypes().Concat(Codebase.Components.GetTypes()).Concat(Codebase.Client.GetTypes())
+        var reaching = Codebase.Presentation.GetTypes().Concat(Codebase.SharedPresentation.GetTypes()).Concat(Codebase.Components.GetTypes()).Concat(Codebase.Client.GetTypes())
             .Where(type => Outermost(type) != typeof(ServiceRegistration))
             .SelectMany(IlReader.Bodies)
             .SelectMany(method => DataAccessUsedBy(method).Select(used => $"{method.DeclaringType!.FullName}.{method.Name} uses {used}"))

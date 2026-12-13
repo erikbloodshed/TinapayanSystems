@@ -1,7 +1,9 @@
+using Tinapayan.Shared.Core.Rules;
+
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>The app couldn't reach MMS Server at all (docs/adr/0002): it isn't on, or the network is down.</summary>
-public sealed class ServerUnreachableException : Exception
+public sealed class ServerUnreachableException : UnavailableException
 {
     public ServerUnreachableException()
     {

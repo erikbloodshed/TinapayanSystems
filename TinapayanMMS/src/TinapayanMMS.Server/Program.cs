@@ -23,7 +23,7 @@ if (Array.IndexOf(args, "--reset-password") is var reset and >= 0)
     var users = app.Services.GetRequiredService<IUserRepository>();
     var user = await users.FindByUserNameAsync(userName, CancellationToken.None)
         ?? throw new BusinessRuleException($"There's no user named {userName}.");
-    (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = PasswordRules.Hash(Console.ReadLine() ?? string.Empty);
+    (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = AccountPasswordRules.Hash(Console.ReadLine() ?? string.Empty);
     user.PasswordChangedAt = DateTime.Now;
     user.IsActive = true;
     await users.SaveAsync(user, CancellationToken.None);
