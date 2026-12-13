@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Runs only the test projects of one app a change can reach, a quicker check while developing. Before a push, check every
-    app the change reaches, in full: scripts\Check-BeforePush.ps1.
+    app the change reaches: scripts\Check-BeforePush.ps1.
 
 .DESCRIPTION
     Takes the files changed since -Since (HEAD by default: what isn't committed yet, new files included), and runs every

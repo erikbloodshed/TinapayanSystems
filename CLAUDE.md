@@ -20,12 +20,13 @@ for work in its folder.** This file covers only what's above them.
 
 ## Checks
 
-- **Before every push: `scripts/Check-BeforePush.ps1`** (`-List` says which apps and why). For each app the commits
-  reach it rebuilds with warnings as errors, looks for a missing migration and runs the whole suite. A change under `Shared/`
-  or to a build setting reaches all four.
-- **GitHub checks the same after the push**, and each pull request, the apps side by side (`.github/workflows/ci.yml`,
-  docs/adr/0009-ci-in-parallel.md). Nothing waits for it; a run that fails is fixed next. What a check does is
-  `scripts/Check-App.ps1`, for both: change it there, not in the workflow.
+- **Before every push: `scripts/Check-BeforePush.ps1`** (`-List` says which apps and why). It runs the tests the commits can
+  affect in each app they reach (docs/adr/0010-a-quick-check-before-a-push.md). A change under `Shared/` or to a build setting
+  reaches all four. `-Full` makes GitHub's whole check here.
+- **GitHub makes the whole check after the push**, and of each pull request, the apps side by side (`.github/workflows/ci.yml`,
+  docs/adr/0009-ci-in-parallel.md): rebuilt with warnings as errors, no missing migration, every test. **Look at its answer
+  after a push: a run that fails is fixed before anything else is pushed.** What it checks is `scripts/Check-App.ps1`: change
+  it there, not in the workflow.
 - **While developing**: `scripts/Test-Changed.ps1 <App>` and `scripts/Watch-Tests.ps1 <App> <Project>`, or the app's own
   `scripts/`, which call them for it.
 - **Never run two suites of one app at once**: they reset the same test databases.

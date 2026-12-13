@@ -1,7 +1,7 @@
 # 0024. No CI: the checks run on the developer's PC before a push
 
 **Status:** Superseded by the repository's [ADR 0009](../../../docs/adr/0009-ci-in-parallel.md), 2026-12-13, where it says that
-nothing runs on GitHub: the check on the PC before a push stays.
+nothing runs on GitHub, and by its [ADR 0010](../../../docs/adr/0010-a-quick-check-before-a-push.md) on what the PC checks before a push.
 Accepted, 2026-12-11, the owner, once TinapayanRMS had become a folder of TinapayanSystems beside the shop's
 other apps: "remove ci on TinapayanSystems. It hampers our development since we have tests and code review." Supersedes
 [ADR 0013](0013-ci-on-github-changes-straight-to-main.md) where it makes GitHub's workflow the check. The rest of 0013

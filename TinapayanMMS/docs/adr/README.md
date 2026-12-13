@@ -41,7 +41,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Superseded by 0031 on 2026-12-10, but for the postgres password |
 | [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
 | [0031](0031-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-10 |
-| [0032](0032-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11; in part superseded by the repository's 0009 |
+| [0032](0032-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11; superseded by the repository's 0009 and 0010 |
 | [0033](0033-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
 | [0034](0034-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted |
 | [0035](0035-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |

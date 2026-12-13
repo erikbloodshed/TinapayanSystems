@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    The whole check of one app: no build warning, no model change without its migration, every test passing. What
-    scripts/Check-BeforePush.ps1 runs on the PC for each app, and GitHub's CI in two parts side by side.
+    The whole check of one app: no build warning, no model change without its migration, every test passing. GitHub's
+    CI runs it in two parts side by side, and scripts/Check-BeforePush.ps1 -Full on the PC for each app reached.
 
 .DESCRIPTION
     Only the app's window, and the tests that read it, need the MAUI workload, which takes minutes to install on a new

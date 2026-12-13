@@ -50,9 +50,10 @@ pwsh -File scripts/Test-Setup.ps1                                               
   migrations as it starts. After any model change, regenerate the compiled model (`dotnet ef dbcontext optimize`, above);
   `CompiledModelTests` fail while it's stale.
 - **Work counts as done** when the solution builds with no warnings, all tests pass, and any new migration applies
-  cleanly to the local database. Check them before every push, with the full rebuild above,
-  `dotnet ef migrations has-pending-model-changes` and the whole suite; GitHub checks the same after it (the repository's
-  ADR 0009). Changes go straight to `main`. A change
+  cleanly to the local database. GitHub checks it after each push, with the full rebuild above,
+  `dotnet ef migrations has-pending-model-changes` and the whole suite: look at its answer. Before the push,
+  `../scripts/Check-BeforePush.ps1` runs the tests it can affect (the repository's ADRs 0009 and 0010). Changes go
+  straight to `main`. A change
   users can see also updates the user manual, `docs/user-manual.md`, in the same change;
   a change to anything the developer manual, `docs/developer-manual.md`, describes updates it too.
 - **Building the app needs the .NET MAUI workload**, `maui-windows` (11.0.0). A running copy of the app locks its
@@ -69,7 +70,7 @@ pwsh -File scripts/Test-Setup.ps1                                               
 - **Build settings are centralized**: `../Directory.Build.props` (compiler settings, analyzers, target frameworks),
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and
   `../Directory.Packages.props` (every package's version, shared with the shop's other three apps: a `PackageReference`
-  never carries one). `../scripts/Check-BeforePush.ps1` runs the checks before a push for every app a change reaches.
+  never carries one). `../scripts/Check-BeforePush.ps1` runs the affected tests of every app a change reaches, before a push.
 - **Python is `py` in Bash**: `python` resolves to the Microsoft Store's stub.
 - **Docker isn't used anywhere in this project.**
 
