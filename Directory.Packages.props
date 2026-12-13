@@ -96,7 +96,7 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MicrosoftExtensionsVersion)" />
     <!-- Tinapayan.Shared.PageScripts.Tests drives the Edge installed (RMS's ADR 0020): a new version drives a newer Edge, so check
          it against the one installed. -->
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.91.0): move them together. It does
          nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
@@ -104,7 +104,7 @@
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures libraries need): the TUnit
          package would add its own assertions beside AwesomeAssertions. Move both together. -->
-    <PackageVersion Include="TUnit.Core" Version="1.91.0" />
-    <PackageVersion Include="TUnit.Engine" Version="1.91.0" />
+    <PackageVersion Include="TUnit.Core" Version="1.92.1" />
+    <PackageVersion Include="TUnit.Engine" Version="1.92.1" />
   </ItemGroup>
 </Project>
