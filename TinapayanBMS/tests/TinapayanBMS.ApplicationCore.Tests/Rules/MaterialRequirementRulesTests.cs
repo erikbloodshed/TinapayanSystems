@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
@@ -26,18 +27,33 @@ public class MaterialRequirementRulesTests
     }
 
     [Test]
-    public void The_shortfall_is_what_neither_store_has_once_both_are_counted()
+    public void The_shortfall_is_what_neither_pre_weigh_nor_the_warehouse_has()
     {
         var line = new MaterialRequirementLine { MaterialName = "Flour", RequiredGrams = 1000m, PreWeighCounted = 300m };
 
-        MaterialRequirementRules.ShortfallOf(line).Should().BeNull("primary storage isn't counted yet");
-        line.PrimaryCounted = 500m;
+        MaterialRequirementRules.ShortfallOf(line).Should().BeNull("the warehouse isn't read yet");
+        line.WarehouseGrams = 500m;
         MaterialRequirementRules.ShortfallOf(line).Should().Be(200m);
-        line.PrimaryCounted = 900m;
+        line.WarehouseGrams = 900m;
         MaterialRequirementRules.ShortfallOf(line).Should().Be(0m);
         MaterialRequirementRules.Differs(900m, 1000m).Should().BeTrue();
         MaterialRequirementRules.Differs(900m, 900m).Should().BeFalse();
         MaterialRequirementRules.Differs(null, 900m).Should().BeFalse("not counted yet");
+    }
+
+    [Test]
+    public void The_warehouses_stock_is_what_it_can_still_give_and_unknown_for_a_material_it_hasnt_got_in_grams()
+    {
+        var requirement = new MaterialRequirement
+        {
+            Lines = [new() { RmsMaterialId = 1, MaterialName = "Flour" }, new() { RmsMaterialId = 2, MaterialName = "Eggs", WarehouseGrams = 5m }, new() { RmsMaterialId = 3, MaterialName = "Salt" }],
+        };
+        var at = new DateTime(2026, 12, 1, 8, 0, 0);
+
+        MaterialRequirementRules.TakeWarehouse(requirement, [new MmsStock(1, "Flour", "G", 50000m, 20000m), new MmsStock(2, "Eggs", "pc", 300m, 0m)], at);
+
+        requirement.Lines.Select(l => l.WarehouseGrams).Should().Equal([30000m, null, null], "20 kg of the flour is promised already, the eggs are kept by the piece, and MMS has no salt");
+        requirement.WarehouseReadAt.Should().Be(at);
     }
 
     [Test]

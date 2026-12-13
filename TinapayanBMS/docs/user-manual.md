@@ -38,7 +38,7 @@ The recipes come from **TinapayanRMS**, the shop's recipe and costing app. Tinap
 - **Dividing a mix**: on the [Mixes](#15-mixes) screen you choose, mix by mix, which ingredient goes into which group. One ingredient can be split between groups, for example 900 g of a batch's 1,200 g of sugar in Main and 300 g in Wet. Until a mix is divided, all its ingredients go in the first group, so it weighs as one pack a batch.
 - **Pack**: one group of one batch of one mix, for example *Pandesal Dough, batch 1 of 2, Dry*. Its number is printed on its label.
 - **Use-by**: how many hours a group's packs keep after weighing. A Wet pack might keep 12 hours, and a Dry one might have no limit.
-- **Stock card**: one raw material's grams at one place, lot by lot: received, transferred, used, lost or adjusted, with its balance. Primary storage has a card per location; the pre-weigh department, where the kits are weighed from, has its own. Nothing on a card is changed once it's posted: a mistake is put right by another line. See [Stock](#12-stock).
+- **Stock card**: one raw material's grams in the pre-weigh department, where the kits are weighed from, lot by lot: brought over from the warehouse, used, lost or adjusted, with its balance. The warehouse's own stock is TinapayanMMS's. Nothing on a card is changed once it's posted: a mistake is put right by another line. See [Stock](#12-stock).
 
 ## 2. Getting around the app
 
@@ -118,7 +118,7 @@ Close TinapayanBMS on every PC. On the PC that holds the database, in PowerShell
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API, the Sales Order API and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **MMS Server**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API, the Sales Order API, MMS Server and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -144,6 +144,19 @@ Where TinapayanSMS, the shop's sales order app, is, for taking its confirmed sal
 
 Press **Save and Test**. TinapayanBMS asks TinapayanSMS whether it answers (*"Saved. TinapayanSMS answered at …"*), then takes its orders at once. If another app answers at that address, such as TinapayanRMS's Recipe API on port 5290, it says so (*"What answered at … is TinapayanRMS, not TinapayanSMS's Sales Order API"*): TinapayanSMS's is on port 5291. Like the Recipe API, it's kept for each Windows user on each PC.
 
+### MMS Server
+
+Where TinapayanMMS, the app that runs the warehouse, is. The [Stock](#12-stock) screen reads from it what the warehouse has, and sends it production's requisitions. Without it, requirements can still be worked out and pre-weigh counted, but nothing can be asked of the warehouse.
+
+Do this once, in this order:
+
+1. **In TinapayanMMS**, an administrator makes a key for TinapayanBMS in Settings → Server → **Connected Apps**. Its manual has the steps. The key shows only once.
+2. **Here**, type the **Address**, `https://`, the name of the PC MMS Server runs on, and `:5292`, such as `https://office-pc:5292`. Paste the **Key**, and press **Save and Test**.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → Server, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+4. It then says which department the requisitions are for. If that's not production's, make the key again in TinapayanMMS for the right one.
+
+Each raw material needs its item in TinapayanMMS, brought in there with **Import from TinapayanRMS** on its Items screen, and kept in grams (**g**) as its standard unit. Like the Recipe API, the address and key are kept for each Windows user on each PC.
+
 ### Keyboard
 
 Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#18-vim-keys)). They're on as soon as you tick the box, and off as soon as you clear it. The choice is kept for you on this PC, so each person can have it their own way.
@@ -160,15 +173,9 @@ What the order procedure works with, kept in the app's data for every PC. It has
 The people who sign for the order procedure's steps, and their roles (SOP-PRD-001, section 2): Production Planner, Dry and Wet Storekeepers, the Purchasing and Warehouse Officer (P&W Officer), Production Supervisor, QA, Line Lead and Upper Management. Wherever a step is signed, the screens offer only those who hold its role: who decided for QA on an order, who prepared and who approved a schedule. Whoever prepared a schedule isn't offered to approve it.
 
 - **Add** someone: type their name under **New**, pick their first role in **As**, and press **Add**. Tick their other roles on their row, then press its **Save**.
+- The **P&W Officer** signs nothing in TinapayanBMS any more: buying, receiving and releasing are done in TinapayanMMS, where each person signs in.
 - An appointed **alternate** is given the role they cover too.
 - Someone who leaves is made inactive (untick **Active**, then **Save**), or deleted. What they signed keeps their name either way.
-
-### Stock
-
-Where the raw materials are kept (SOP-PRD-001, section 1), each place with its own stock cards on the [Stock](#12-stock) screen:
-
-- **Pre-weigh**: the pre-weigh department, the Dry and Wet Storekeepers'. There's one, always kept: it can be renamed, but not set aside or deleted.
-- **Primary storage**'s locations, kept by the P&W Officer: the **Warehouse** to start with. Type a name under **New Location** and press **Add** for another (a cold room, a second store room). Rename one, or untick **Active** so nothing more is received into it, then press its **Save**. **Delete** removes a location after asking; it's refused once anything has been posted to its stock cards.
 
 ### Printing
 
@@ -253,17 +260,17 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 2–3. Check it, and its high-risk products against QA's limits (C1, C2) | Production Planner; QA | The order's **Checks**, and **QA's Decision** where one's asked for |
 | 4. Offer an alternative, or accept and confirm | Production Planner | **Offer Alternative**, **Customer Agrees**, **Not Accepted**, **Accept**, then **Print** the acceptance |
 | 5. Combine the orders into whole batches (C3) | Production Planner | [Plan](#8-plan) → **Orders** → **Take the Orders** |
-| 5–6. Work out the raw materials, count both stores (C4, C5) | Production Planner; Storekeepers; P&W Officer | [Stock](#12-stock) → **Requirements**; a count unlike its card on **Adjustments** |
-| 7. Buy the shortfall, approved before it's ordered (C6) | P&W Officer; Upper Management | [Stock](#12-stock) → **Purchases** |
-| 8. Receive and inspect deliveries (C7) | P&W Officer; Dry or Wet Storekeeper for what's delivered straight to pre-weigh | [Stock](#12-stock) → **Receiving** |
+| 5–6. Work out the raw materials, count pre-weigh, read the warehouse (C4, C5) | Production Planner; Storekeepers | [Stock](#12-stock) → **Requirements**; a count unlike its card on **Adjustments** |
+| 7. Buy the shortfall, approved before it's ordered (C6) | P&W Officer; Upper Management | In **TinapayanMMS** → Purchase Orders |
+| 8. Receive and inspect deliveries (C7) | P&W Officer | In **TinapayanMMS** → Receiving, what's delivered for pre-weigh too |
 | 9. Draft the schedule | Production Planner | The plan's lines, **Shift** and **Line or Oven**, **Prepared By**, **Save** |
 | 10. Approve the schedule (C8) | Production Supervisor | **Approve**; **Revise** to change it |
 | 11. Issue the Batch Sheets | Production Planner | **Issue Batch Sheets**, **Print Schedule** |
-| 11–13. Issue the requisition; release from primary storage; count in at pre-weigh (C9, C10) | Production Planner; P&W Officer; Storekeepers | [Stock](#12-stock) → **Requisitions** |
+| 11–13. Send the requisition; approve and release it; count in at pre-weigh (C9, C10) | Production Planner; the warehouse; Storekeepers | [Stock](#12-stock) → **Requisitions**; approved and released in **TinapayanMMS** → Requisitions; counted in here |
 | 14. Weigh the kits, and post what they used | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit**; [Stock](#12-stock) → **Usage** |
 | 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
 
-Every step is in TinapayanBMS: the stock cards, receiving, the Material Requirement, Stock Adjustment Requests, purchases, the requisitions and transfers, and posting what the kits used are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
+Buying, receiving and the warehouse are TinapayanMMS's. Everything else is in TinapayanBMS: pre-weigh's stock cards, the Material Requirement, Stock Adjustment Requests, the requisitions, and posting what the kits used are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
 
 ### Log an order
 
@@ -469,77 +476,74 @@ The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pic
 
 ## 12. Stock
 
-The **Stock** screen keeps the raw materials' **stock cards** (SOP-PRD-001, section 5): one for each material at each location, in grams, a line for each lot received, used, lost or moved, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. It has seven tabs along the top.
+The **Stock** screen keeps the **stock cards** of the pre-weigh department (SOP-PRD-001, section 5): one for each raw material, in grams, a line for each lot brought over, used, lost or adjusted, with its balance. The materials are TinapayanRMS's purchased ingredients, from the copy. The warehouse's stock, its deliveries and its purchases are in TinapayanMMS, which this screen asks (see [MMS Server](#mms-server)). It has five tabs along the top.
+
+**Before the first use**, count what's on pre-weigh's shelf onto the cards: see *A lot no card has yet*, under Adjustments.
 
 ### Stock Cards
 
-The list shows each material with what **primary storage** and **pre-weigh** hold of it, and its earliest expiry: orange within a week of it, red once it's past. **Show** picks **In stock** (to start with) or **All materials**; the box beside it finds a material or a category.
+The list shows each material with what pre-weigh holds of it, and its earliest expiry: orange within a week of it, red once it's past. **Show** picks **In stock** (to start with) or **All materials**; the box beside it finds a material or a category.
 
 Pick a material to see, on the right:
 
-- its **Lots**, at every location, earliest expiry first, as the procedure uses them;
-- its **Stock Card** at one location, picked at the card's top right: each line's date, what it was (a receipt, a loss, …), the form it came from (a receiving record's number), the lot and expiry, the grams in or out, the card's balance after it, and who posted it.
+- its **Lots**, earliest expiry first, as the procedure uses them;
+- its **Stock Card**: each line's date, what it was (from the warehouse, used, a loss, …), the form it came from (a requisition's number), the lot and expiry, the grams in or out, the card's balance after it, and who posted it.
 
-**Record a Loss**: a spill, a damaged container or material thrown away (section 7). Pick the lot, type the grams lost and why, pick who posts it (the P&W Officer for primary storage, a Storekeeper for pre-weigh) and who in QA initials it, then press **Record Loss**. It's refused for more than the lot's card holds. A count that differs from a card isn't a loss: it's a Stock Adjustment Request.
+**Record a Loss**: a spill, a damaged container or material thrown away (section 7). Pick the lot, type the grams lost and why, pick the Storekeeper who posts it and who in QA initials it, then press **Record Loss**. It's refused for more than the lot's card holds. A count that differs from a card isn't a loss: it's a Stock Adjustment Request.
 
 Nothing on a stock card is changed or deleted once it's posted: a mistake is put right by another line.
 
-### Receiving
-
-**Receive a Delivery** (step 8, control C7). Check the delivery against the purchase order: item, quantity, grade, expiry and condition, and the temperature of chilled goods. Then:
-
-1. If it's a purchase's delivery, pick the purchase **Against** it (see Purchases, below): that fills in the supplier and its lines. Pick where it goes **Into**: a primary storage location for bulk, or **Pre-weigh** for what's delivered straight there (eggs, chilled margarine and butter, cream). **Received By** offers the P&W Officer for primary storage, the Storekeepers for pre-weigh.
-2. Check **Received**, the date and time, and type the **Supplier** and the **Delivery Receipt**'s number.
-3. A line for each material and lot: pick the **Material**, type the **Grams** (beside it, what that is as it's bought: *2 bags*), the **Lot** and **Expiry** from its label, and the temperature for chilled goods. Untick **Passed** for what fails the check, and type why: it's rejected and goes onto no card. A lot that expired before it arrived can't pass. **Add Line** for the next; the bin removes one.
-4. Press **Receive**. The receiving record is numbered (RR-2026-0001) and what passed goes onto the location's stock cards.
-
-**Receiving Records** lists the latest, newest first; pick one to see its lines, passed or rejected with the reason.
-
 ### Requirements
 
-The **Material Requirement** (steps 5–6, controls C4 and C5): what a Production Schedule needs of each raw material, and both stores counted against it.
+The **Material Requirement** (steps 5–6, controls C4 and C5): what a Production Schedule needs of each raw material, with pre-weigh counted against it and the warehouse's stock beside it.
 
 1. **Work it out.** Pick a schedule (those whose current revision has no requirement yet) and the Production Planner, then press **Work Out**. It's numbered (MRQ-2026-0001) and lists each raw ingredient with the grams the schedule's whole batches need, made ingredients down to what they're made of, and its **Kit**: the groups the mixes weigh it in (Dry, Wet, …). A revised schedule's requirement is worked out again; the old one stays as it was.
-2. **Count both stores** on the shelf, not from the cards: only what's in date on the production day and in good condition. Type the grams under **Pre-weigh Counted** (the excess from earlier transfers included) and **Primary Counted** (every primary storage location together); type 0 for none. Then pick who counted and press **Record Pre-weigh Count** (a Storekeeper, C4) and **Record Primary Count** (the P&W Officer, C5). Either can be recorded again.
-3. Each count keeps beside it what the store's cards hold of lots in date on the production day (**Card**). A count in **orange** differs from its cards: raise a Stock Adjustment Request for it on the **Adjustments** tab. **Short**, once both are counted, is what neither store has, in red: what's to be bought.
+2. **Count pre-weigh** on the shelf, not from the cards (C4): only what's in date on the production day and in good condition, the excess from earlier transfers included. Type the grams under **Pre-weigh Counted**, 0 for none, pick the Storekeeper who counted, and press **Record Pre-weigh Count**. It can be recorded again. **Pre-weigh Card** shows what the cards hold of lots in date on that day. A count in **orange** differs from its card: raise a Stock Adjustment Request for it on the **Adjustments** tab.
+3. **The warehouse** (C5) is read from TinapayanMMS as the requirement is worked out: what it has in date on the production day and hasn't promised to another requisition. Nobody counts or types it here. **Read Again** asks once more, after a delivery there, or when MMS Server couldn't be reached. *Not in MMS* means TinapayanMMS has no item in grams for the material: bring it in there first.
+4. **Short**, in red, is what neither has: tell the P&W Officer, who buys it in TinapayanMMS.
 
-The list shows each requirement's schedule, production day and where it is: *To count*, *Counting*, *Nothing short* or how many are short.
+The list shows each requirement's schedule, production day and where it is: *To count*, *Warehouse not read*, how many aren't in MMS, how many are short, or *Nothing short*.
 
 ### Adjustments
 
 A **Stock Adjustment Request** (section 7) puts right a stock card whose count differs, without anyone writing the counted figure in.
 
-1. **Raise** (the custodian): pick the lot counted, type the grams counted on the shelf, pick who raises it (the P&W Officer for primary storage, a Storekeeper for pre-weigh) and press **Raise**. It's numbered (SAR-2026-0001) with the card's balance as it is. It's refused when the count is what the card has.
-2. **Investigate** (the Production Planner, with the custodian): write the cause found and press **Write Down the Cause**. If the material's condition is in doubt, QA labels it HOLD.
+1. **Raise** (a Storekeeper): pick the lot counted, type the grams counted on the shelf, pick who raises it and press **Raise**. It's numbered (SAR-2026-0001) with the card's balance as it is. It's refused when the count is what the card has.
+2. **Investigate** (the Production Planner, with the Storekeeper): write the cause found and press **Write Down the Cause**. If the material's condition is in doubt, QA labels it HOLD.
 3. **Approve** or **Decline** (Upper Management): whoever raised or investigated it isn't offered. Declined, the card stays as it is.
-4. **Post** (the custodian): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
+4. **Post** (a Storekeeper): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
+
+**A lot no card has yet**, as in the first count of pre-weigh's shelf: tick **Not on a card yet**, pick the material, type the lot and expiry as its label has them, and the grams counted. Leave the expiry empty only for a material that has none, such as salt. It goes through the same steps, and posting it starts the lot's card.
 
 The list shows each request's material, lot, difference and step; pick one to take it through its next step.
 
-### Purchases
-
-A **purchase** (step 7, control C6) buys a requirement's shortfall; Upper Management approves it before it's ordered.
-
-1. **Raise** (the P&W Officer): pick a requirement with a shortfall (both stores counted), type the **Supplier**, check the date it's **Needed By** (the day before production, to start with; for the fresh ingredients of high-risk products, as close to production as the supplier allows), pick who raises it, and press **Raise**. *To buy* shows what it will be: each short material in whole buy units (*3 bags*), costed from TinapayanRMS's buy price. It's numbered (PO-2026-0001), and the requirement's line shows its number and date under **Purchase**.
-2. **Approve** or **Decline** (Upper Management): whoever raised it isn't offered. A decline says why.
-3. **Place Order** (the P&W Officer): type the price the supplier confirms. At or below what was approved, it's ordered. Above it, it isn't: it goes back to Upper Management at that price, to approve again before anything is committed.
-4. **Receive it** on the **Receiving** tab: pick it under **Against**, which fills in the supplier and a line for each material still to come; add each lot and expiry, check it, and **Receive**. The purchase shows what's been received of each line, and is **Received** once all of it has come.
-
-If it can't arrive in time, tell the Production Planner the same day (section 8).
-
 ### Requisitions
 
-The **Material Requisition & Transfer** slip (steps 11–13, controls C9 and C10) moves what a schedule needs from primary storage to pre-weigh.
+The **Material Requisition & Transfer** slip (steps 11–13, controls C9 and C10) brings what a schedule needs from the warehouse to pre-weigh. It's issued and counted in here, and approved and released in TinapayanMMS.
 
-1. **Issue** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue**. It's numbered (MRS-2026-0001) and names the schedule's Batch Sheets. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers (**From Pre-weigh**), and what's **To Transfer** from primary storage. Nothing is transferred for a schedule that isn't approved.
-2. **Release** (the P&W Officer, C9): pick who releases it and press **Release**. TinapayanBMS picks the lots, earliest expiry first, from primary storage's lots still in date on the production day, takes them off their cards and lists them under **Released**, with where each came from. If primary storage hasn't enough of something, nothing is released and it says what's short: receive its purchase first, or tell the Production Planner.
-3. **Count In** (a Storekeeper, C10): count each lot in at pre-weigh: quantity, lot and expiry. Type what came under **Counted In** (what was released, to start with), pick who counted it, and press **Count In**. What came goes onto pre-weigh's cards; what didn't goes back onto the card it left, so both cards show what actually moved. More than was released can't be counted in: settle it with the P&W Officer there and then.
+1. **Issue and Send** (the Production Planner): pick an approved schedule whose requirement is worked out, type the shift if there's one, pick who requests it and press **Issue and Send**. For each material it shows what's **Needed**, what pre-weigh's stock in date on the production day covers (**From Pre-weigh**), and what's asked **From the Warehouse**. Nothing is asked for a schedule that isn't approved. TinapayanMMS gives it its number (MRS-2026-0001).
+2. **The warehouse** approves it, or cuts or rejects it, and releases it, earliest expiry first (C9), all in TinapayanMMS on its Requisitions screen.
+3. **Count In** (a Storekeeper, C10): the lots released show under **Released and Counted In** when the tab opens, or when you press **Refresh**. Count each in at pre-weigh: quantity, lot and expiry. Type what came under **Counted In** (what was released, to start with), pick who counted it, and press **Count In**. What came goes onto pre-weigh's cards. What didn't is told to TinapayanMMS as a draft return, for the warehouse to look into and post: until then neither app counts it as stock. More than was released can't be counted in: settle it there and then.
 
-A slip whose materials pre-weigh's stock covers in full is *Done* as it's issued.
+Each slip's step:
+
+| Step | What it waits for |
+|---|---|
+| *Not sent yet* | MMS Server couldn't be reached. Press **Send Again** once it's on. It's filed once, however often it's sent |
+| *Waiting for approval* | Someone with the Approve right in TinapayanMMS |
+| *Waiting for the warehouse* | The release, or the rest of it: some may be counted in already |
+| *To count in* | A Storekeeper, here |
+| *Done* | Nothing. A slip that pre-weigh's stock covers in full is done as it's issued |
+| *Rejected* | You: it says why. Issue another, which cancels this one |
+| *Cancelled* | Nothing |
+
+- **Cancel Requisition** takes back one that nothing has been released against, asking why.
+- **A revised schedule** needs its requirement and its requisition again. Sending the new one cancels the earlier one in TinapayanMMS. If something was already released against the earlier one, it stays: count its lots in, and have the rest closed short in TinapayanMMS.
+- **If MMS Server can't be reached**, an orange line says so, and what shows is as it last said.
 
 ### Usage
 
-What the Batch Sheets used (step 14), for the Storekeepers to post to pre-weigh's stock cards the same day. Each Batch Sheet whose kits are recorded on [Batch Sheets](#10-batch-sheets) is listed with its lines: kit, ingredient, lot and expiry, and grams (the actual weighed, or the target when none was typed). Pick who posts it at the top right, then press a sheet's **Post**: each line comes off its lot's pre-weigh card. A lot that isn't on pre-weigh's card, or hasn't the grams, refuses the whole sheet: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't listed: their own sheets' lines are what they're made of. What stays on the cards is the excess, kept for later batches and sudden orders.
+What the Batch Sheets used (step 14), for the Storekeepers to post to pre-weigh's stock cards the same day. Each Batch Sheet whose kits are recorded on [Batch Sheets](#10-batch-sheets) is listed with its lines: kit, ingredient, lot and expiry, and grams (the actual weighed, or the target when none was typed). Pick who posts it at the top right, then press a sheet's **Post**: each line comes off its lot's pre-weigh card. A material with no expiry on its card, such as salt, is recorded on its kit with the expiry left empty. A lot that isn't on pre-weigh's card, or hasn't the grams, refuses the whole sheet: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't listed: their own sheets' lines are what they're made of. What stays on the cards is the excess, kept for later batches and sudden orders.
 
 Once a kit is posted, it's kept as it was: Record Kit on Batch Sheets refuses it.
 
@@ -740,6 +744,10 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | "Couldn't take sales orders from TinapayanSMS: Couldn't reach TinapayanSMS at …" | Check that the PC holding TinapayanSMS's data is on and its Sales Order API is running there, then the address in [Settings → Sales Order API](#sales-order-api). The orders already taken stay; the next sync takes what was missed. |
 | "TinapayanSMS didn't accept this PC" | Type the key TinapayanSMS's `Setup-SalesOrderApi.ps1` shows, on the PC holding its data, in Settings → Sales Order API. If it has no key yet, TinapayanSMS answers only its own PC: run that script there. |
 | "Sales orders from TinapayanSMS need a look: …" | An order Production already answered was changed or cancelled in TinapayanSMS. Compare the two and put the order right here by hand (with **Change**, or by not accepting the replacement). |
+| "Couldn't reach MMS Server at …" | Check that the PC MMS Server runs on is on, then the address in [Settings → MMS Server](#mms-server). Nothing is lost meanwhile: a requisition stays as *Not sent yet* |
+| "MMS Server didn't accept this PC's key" | The key was revoked or mistyped. Make another in TinapayanMMS's Settings → Server, under Connected Apps, and paste it into Settings → MMS Server on each PC |
+| "MMS has no item in use for …" when sending a requisition | Bring the material in with **Import from TinapayanRMS** on TinapayanMMS's Items screen, then issue the requisition again |
+| "MMS keeps these in another unit than TinapayanRMS: …" | The item's standard unit in TinapayanMMS has to be grams (g). Put it right there, then issue the requisition again |
 | "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |
 | "TinapayanRMS didn't accept the key" | Type the Recipe API's key in Settings exactly as it was set on the TinapayanRMS PC. |
 | "What answered at … isn't TinapayanRMS's Recipe API" | The address points at something else. Check the PC's name or address, and the `:5290`. |

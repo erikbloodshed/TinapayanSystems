@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
@@ -9,7 +10,7 @@ using TinapayanBMS.Tests.Common.Fixtures;
 
 namespace TinapayanBMS.Infrastructure.Tests.Persistence;
 
-/// <summary>The Material Requirement: worked out for a schedule's revision, and both stores counted against it.</summary>
+/// <summary>The Material Requirement: worked out for a schedule's revision, pre-weigh counted against it and the warehouse's stock kept beside.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -51,34 +52,23 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
         var plan = await ScheduleAsync();
         var repository = CreateRepository();
         var made = await repository.CreateAsync(plan.Id, [new RequirementDraft(1, "Flour", 60000m), new RequirementDraft(2, "Sugar", 400m)], "Ana Reyes", Now, Cancellation);
-        var warehouse = (await new StockRepository(CreateDbContextFactory()).GetLocationsAsync(Cancellation)).Single(l => l.Name == "Warehouse").Id;
-        await new StockRepository(CreateDbContextFactory()).ReceiveAsync(
-            new StockReceipt
-            {
-                ReceivedAt = Now, LocationId = warehouse, Supplier = "Golden Mills", ReceivedBy = "Pia Santos",
-                Lines =
-                [
-                    new StockReceiptLine { RmsMaterialId = 1, Quantity = 50000m, Lot = "GM-1", Expiry = new DateOnly(2027, 3, 1) },
-                    new StockReceiptLine { RmsMaterialId = 1, Quantity = 25000m, Lot = "GM-0", Expiry = new DateOnly(2026, 12, 4) },
-                ],
-            },
-            Cancellation);
+        await AddLotAsync("GM-1", 5500m, new DateOnly(2027, 3, 1));
+        await AddLotAsync("GM-0", 25000m, new DateOnly(2026, 12, 4));
         var flour = made.Lines[0].Id;
         var sugar = made.Lines[1].Id;
 
-        var counted = await repository.RecordCountAsync(made.Id, made.Version, StockStore.Primary, new Dictionary<int, decimal?> { [flour] = 48000m, [sugar] = 0m }, "Pia Santos", Now, Cancellation);
-        var stale = () => repository.RecordCountAsync(made.Id, made.Version, StockStore.PreWeigh, new Dictionary<int, decimal?> { [flour] = 0m, [sugar] = 0m }, "Dana Go", Now, Cancellation);
-        var officerInPreWeigh = () => repository.RecordCountAsync(
-            counted.Id, counted.Version, StockStore.PreWeigh, new Dictionary<int, decimal?> { [flour] = 0m, [sugar] = 0m }, "Pia Santos", Now, Cancellation);
-        counted = await repository.RecordCountAsync(counted.Id, counted.Version, StockStore.PreWeigh, new Dictionary<int, decimal?> { [flour] = 5000m, [sugar] = 400m }, "Dana Go", Now, Cancellation);
+        await repository.TakeWarehouseAsync(made.Id, [new MmsStock(1, "Flour", "g", 50000m, 2000m)], Now, Cancellation);
+        var read = (await repository.GetAllAsync(Cancellation)).Single();
+        var counted = await repository.RecordCountAsync(read.Id, read.Version, new Dictionary<int, decimal?> { [flour] = 5000m, [sugar] = 400m }, "Dana Go", Now, Cancellation);
+        var stale = () => repository.RecordCountAsync(read.Id, read.Version, new Dictionary<int, decimal?> { [flour] = 0m, [sugar] = 0m }, "Dana Go", Now, Cancellation);
+        var officer = () => repository.RecordCountAsync(counted.Id, counted.Version, new Dictionary<int, decimal?> { [flour] = 0m, [sugar] = 0m }, "Pia Santos", Now, Cancellation);
 
-        counted.Lines.Select(l => (l.PrimaryCounted, l.PrimaryCard, l.PreWeighCounted, l.PreWeighCard)).Should().Equal(
-            (48000m, 50000m, 5000m, 0m),
-            (0m, 0m, 400m, 0m));
-        counted.Lines.Select(MaterialRequirementRules.ShortfallOf).Should().Equal(7000m, 0m);
-        (counted.PrimaryCountedBy, counted.PreWeighCountedBy).Should().Be(("Pia Santos", "Dana Go"));
+        counted.Lines.Select(l => (l.PreWeighCounted, l.PreWeighCard, l.WarehouseGrams)).Should().Equal(
+            [(5000m, 5500m, 48000m), (400m, 0m, null)], "GM-0 expires before Saturday, and MMS has no sugar");
+        counted.Lines.Select(MaterialRequirementRules.ShortfallOf).Should().Equal(7000m, null);
+        counted.PreWeighCountedBy.Should().Be("Dana Go");
         await stale.Should().ThrowAsync<SavedSinceException>();
-        (await officerInPreWeigh.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos isn't an active Dry or Wet Storekeeper*");
+        (await officer.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos isn't an active Dry or Wet Storekeeper*");
         (await repository.GetAllAsync(Cancellation)).Single().Lines.Select(l => l.PreWeighCounted).Should().Equal(5000m, 400m);
     }
 
@@ -95,7 +85,7 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
         (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Monday isn't a Production Schedule*");
     }
 
-    /// <summary>A schedule (PS-2026-0001) for Saturday from an accepted order, with the stock's places and people and Ana Reyes to plan.</summary>
+    /// <summary>A schedule (PS-2026-0001) for Saturday from an accepted order, with the stock's place and people and Ana Reyes to plan.</summary>
     private async Task<SavedPlan> ScheduleAsync()
     {
         await AddStockSetupAsync();

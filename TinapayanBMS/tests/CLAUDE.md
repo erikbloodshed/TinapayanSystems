@@ -22,7 +22,8 @@ Tests (TUnit, AwesomeAssertions) use a real database.
   - Respawn resets it before each test, with a DELETE of each table. That includes the component groups the
     migration seeds, so a test adds the groups it needs (`PersistenceTestBase.AddGroupAsync`), and the stock locations theirs
     (`AddStockSetupAsync`, which adds the materials and the stock's people too).
-  - Nothing is mocked but TinapayanRMS itself: `FakeRmsRecipeSource`, synced into the test database with
+  - Nothing is mocked but the other apps: `FakeWarehouse` for TinapayanMMS, `FakeSmsOrderSource` for TinapayanSMS, and for
+    TinapayanRMS `FakeRmsRecipeSource`, synced into the test database with
     `PersistenceTestBase.SyncAsync`, and a handler answering as the Recipe API in `RmsRecipeClientTests`.
 - **Database test classes inherit `PersistenceTestBase` from `Tests.Common`.** Each concrete class must also carry two
   attributes, `DatabaseFixture` and `DatabaseCollection` being defined in each project's own `Fixtures/`:

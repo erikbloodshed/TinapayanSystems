@@ -8,9 +8,8 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanBMS.Presentation.Stock;
 
 /// <summary>
-/// The Stock screen (SOP-PRD-001, section 5: the stock cards): the purchased ingredients with what primary storage and the
-/// pre-weigh department hold of each, beside the picked one's lots, earliest expiry first, and its stock card at one
-/// location; and a loss posted against a lot (section 7), initialled by QA.
+/// The Stock screen (SOP-PRD-001, section 5: the stock cards): the purchased ingredients with what the pre-weigh department
+/// holds of each, beside the picked one's lots, earliest expiry first, and its stock card; and a loss posted against a lot (section 7), initialled by QA.
 /// </summary>
 public sealed class StockState : ScreenState
 {
@@ -80,28 +79,11 @@ public sealed class StockState : ScreenState
 
     private IReadOnlyList<StockLotRow> _lots = [];
 
-    /// <summary>The picked material's lots at every location, earliest expiry first.</summary>
+    /// <summary>The picked material's lots, earliest expiry first.</summary>
     public IReadOnlyList<StockLotRow> Lots
     {
         get => _lots;
         private set => RaiseAndSetIfChanged(ref _lots, value);
-    }
-
-    private IReadOnlyList<StockLocation> _locations = [];
-
-    public IReadOnlyList<StockLocation> Locations
-    {
-        get => _locations;
-        private set => RaiseAndSetIfChanged(ref _locations, value);
-    }
-
-    private StockLocation? _cardLocation;
-
-    /// <summary>The location whose card is shown: where the material has stock, to start with, or pre-weigh.</summary>
-    public StockLocation? CardLocation
-    {
-        get => _cardLocation;
-        private set => RaiseAndSetIfChanged(ref _cardLocation, value);
     }
 
     private IReadOnlyList<StockCardLine> _card = [];
@@ -122,8 +104,6 @@ public sealed class StockState : ScreenState
         {
             if (RaiseAndSetIfChanged(ref _lossLot, value))
             {
-                Custodians = value is null ? [] : StaffRules.Holding(_staffList, StockRules.CustodianOf(value.Lot.Store));
-                LossBy = null;
                 RecordLossCommand.Refresh();
             }
         }
@@ -187,7 +167,7 @@ public sealed class StockState : ScreenState
 
     private IReadOnlyList<string> _custodians = [];
 
-    /// <summary>Who may post a loss of the picked lot: its store's custodians.</summary>
+    /// <summary>Who may post a loss: the Storekeepers.</summary>
     public IReadOnlyList<string> Custodians
     {
         get => _custodians;
@@ -224,51 +204,37 @@ public sealed class StockState : ScreenState
             Show = StockShowOption.Options[1];
         }
 
-        await PickRowAsync(row, null);
+        await PickRowAsync(row);
     });
 
-    public Task PickAsync(StockMaterialRow row) => LoadSafelyAsync(() => PickRowAsync(row, null));
-
-    public Task ShowCardAtAsync(StockLocation location) => LoadSafelyAsync(async () =>
-    {
-        if (Selected is { } row)
-        {
-            await PickRowAsync(row, location.Id);
-        }
-    });
+    public Task PickAsync(StockMaterialRow row) => LoadSafelyAsync(() => PickRowAsync(row));
 
     private async Task ReadAsync()
     {
         var materials = await _stock.GetMaterialsAsync(CancellationToken.None);
         var lots = (await _stock.GetLotsAsync(CancellationToken.None)).ToLookup(l => l.MaterialId);
-        var locations = await _stock.GetLocationsAsync(CancellationToken.None);
         _staffList = await _staff.GetAllAsync(CancellationToken.None);
         var today = Today;
         ApplyRefresh(() =>
         {
             _allRows = [.. materials.Select(m => new StockMaterialRow(m, [.. lots[m.Id]], today))];
-            Locations = locations;
+            Custodians = StaffRules.Holding(_staffList, StockRules.Custodian);
             Qa = StaffRules.Holding(_staffList, StaffRoles.QualityAssurance);
             Filter();
         });
 
         if (Selected is { } picked && _allRows.FirstOrDefault(r => r.Id == picked.Id) is { } again)
         {
-            await PickRowAsync(again, CardLocation?.Id);
+            await PickRowAsync(again);
         }
     }
 
-    private async Task PickRowAsync(StockMaterialRow row, int? locationId)
+    private async Task PickRowAsync(StockMaterialRow row)
     {
         var today = Today;
-        var location = Locations.FirstOrDefault(l => l.Id == locationId)
-            ?? Locations.FirstOrDefault(l => row.Lots.Any(lot => lot.LocationId == l.Id))
-            ?? Locations.FirstOrDefault(l => l.Id == StockLocation.PreWeighId)
-            ?? (Locations.Count > 0 ? Locations[0] : null);
-        var card = location is null ? [] : await _stock.GetCardAsync(row.Id, location.Id, CancellationToken.None);
+        var card = await _stock.GetCardAsync(row.Id, CancellationToken.None);
         Selected = row;
         Lots = [.. row.Lots.Select(l => new StockLotRow(l, StockRules.UrgencyOf(l.Expiry, today)))];
-        CardLocation = location;
         Card = StockCardLine.Of(card);
         if (LossLot is not null && !Lots.Any(l => l.Key == LossLot.Key && l.Lot.MaterialId == LossLot.Lot.MaterialId))
         {
@@ -291,13 +257,14 @@ public sealed class StockState : ScreenState
         var lot = LossLot!.Lot;
         var grams = LossGrams;
         await _stock.RecordLossAsync(
-            new StockLoss(lot.LocationId, lot.MaterialId, lot.Lot, lot.Expiry, grams, LossReason, LossBy!, LossConfirmedBy!),
+            new StockLoss(lot.MaterialId, lot.Lot, lot.Expiry, grams, LossReason, LossBy!, LossConfirmedBy!),
             _clock.GetLocalNow().DateTime,
             CancellationToken.None);
         LossGrams = 0m;
         LossReason = string.Empty;
+        LossBy = null;
         LossLot = null;
         await ReadAsync();
-        SuccessMessage = $"The loss of {StockRules.Grams(grams)} of {lot.MaterialName}, lot {lot.Lot}, was posted to {lot.LocationName}'s card.";
+        SuccessMessage = $"The loss of {StockRules.Grams(grams)} of {lot.MaterialName}, lot {lot.Lot}, was posted to its card.";
     }
 }

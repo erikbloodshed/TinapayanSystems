@@ -22,7 +22,7 @@ public partial class MaterialRequirementLineEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequirementLine",
             typeof(MaterialRequirementLine),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 10,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -87,47 +87,6 @@ public partial class MaterialRequirementLineEntityType
         preWeighCounted.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         preWeighCounted.AddAnnotation("Relational:ColumnName", "pre_weigh_counted");
 
-        var primaryCard = runtimeEntityType.AddProperty(
-            "PrimaryCard",
-            typeof(decimal?),
-            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PrimaryCard", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirementLine).GetField("<PrimaryCard>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 4);
-        primaryCard.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        primaryCard.AddAnnotation("Relational:ColumnName", "primary_card");
-
-        var primaryCounted = runtimeEntityType.AddProperty(
-            "PrimaryCounted",
-            typeof(decimal?),
-            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PrimaryCounted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirementLine).GetField("<PrimaryCounted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 4);
-        primaryCounted.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        primaryCounted.AddAnnotation("Relational:ColumnName", "primary_counted");
-
-        var purchaseNeededBy = runtimeEntityType.AddProperty(
-            "PurchaseNeededBy",
-            typeof(DateOnly?),
-            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PurchaseNeededBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirementLine).GetField("<PurchaseNeededBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        purchaseNeededBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        purchaseNeededBy.AddAnnotation("Relational:ColumnName", "purchase_needed_by");
-
-        var purchaseNumber = runtimeEntityType.AddProperty(
-            "PurchaseNumber",
-            typeof(string),
-            propertyInfo: typeof(MaterialRequirementLine).GetProperty("PurchaseNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirementLine).GetField("<PurchaseNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 20);
-        purchaseNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        purchaseNumber.AddAnnotation("Relational:ColumnName", "purchase_number");
-
         var requiredGrams = runtimeEntityType.AddProperty(
             "RequiredGrams",
             typeof(decimal),
@@ -156,6 +115,17 @@ public partial class MaterialRequirementLineEntityType
             sentinel: 0);
         sortOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         sortOrder.AddAnnotation("Relational:ColumnName", "sort_order");
+
+        var warehouseGrams = runtimeEntityType.AddProperty(
+            "WarehouseGrams",
+            typeof(decimal?),
+            propertyInfo: typeof(MaterialRequirementLine).GetProperty("WarehouseGrams", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequirementLine).GetField("<WarehouseGrams>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        warehouseGrams.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        warehouseGrams.AddAnnotation("Relational:ColumnName", "warehouse_grams");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

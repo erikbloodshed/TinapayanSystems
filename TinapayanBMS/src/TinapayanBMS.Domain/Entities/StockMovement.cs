@@ -9,9 +9,12 @@ namespace TinapayanBMS.Domain.Entities;
 /// </summary>
 public sealed class StockMovement
 {
-    public const int LotMaxLength = 40;
+    public const int LotMaxLength = 50;
     public const int ReferenceMaxLength = 40;
     public const int TextMaxLength = 200;
+
+    /// <summary>The expiry of a lot that has none: MMS doesn't track it for every material. In date on any day.</summary>
+    public static readonly DateOnly NoExpiry = DateOnly.MaxValue;
 
     public long Id { get; set; }
 
@@ -32,7 +35,7 @@ public sealed class StockMovement
     /// <summary>Grams in (above 0) or out (below 0).</summary>
     public decimal Quantity { get; set; }
 
-    /// <summary>The form it was posted from: a receiving record, a requisition, a Batch Sheet or an adjustment's number.</summary>
+    /// <summary>The form it was posted from: a requisition, a Batch Sheet or an adjustment's number.</summary>
     public string? Reference { get; set; }
 
     /// <summary>Why, for a loss or an adjustment.</summary>
@@ -43,9 +46,6 @@ public sealed class StockMovement
 
     /// <summary>Who confirmed it: QA, initialling a loss.</summary>
     public string? ConfirmedBy { get; set; }
-
-    /// <summary>The receiving record it came in on, for a receipt.</summary>
-    public int? ReceiptId { get; set; }
 
     /// <summary>The Batch Sheet kit's line it was used by, for a use: each such line is posted once.</summary>
     public int? PackLineId { get; set; }

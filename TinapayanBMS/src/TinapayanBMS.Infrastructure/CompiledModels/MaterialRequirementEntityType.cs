@@ -21,7 +21,7 @@ public partial class MaterialRequirementEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequirement",
             typeof(MaterialRequirement),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 12,
             navigationCount: 1,
             foreignKeyCount: 1,
             unnamedIndexCount: 2,
@@ -86,26 +86,6 @@ public partial class MaterialRequirementEntityType
         preWeighCountedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         preWeighCountedBy.AddAnnotation("Relational:ColumnName", "pre_weigh_counted_by");
 
-        var primaryCountedAt = runtimeEntityType.AddProperty(
-            "PrimaryCountedAt",
-            typeof(DateTime?),
-            propertyInfo: typeof(MaterialRequirement).GetProperty("PrimaryCountedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirement).GetField("<PrimaryCountedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        primaryCountedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        primaryCountedAt.AddAnnotation("Relational:ColumnName", "primary_counted_at");
-        primaryCountedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
-
-        var primaryCountedBy = runtimeEntityType.AddProperty(
-            "PrimaryCountedBy",
-            typeof(string),
-            propertyInfo: typeof(MaterialRequirement).GetProperty("PrimaryCountedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequirement).GetField("<PrimaryCountedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 100);
-        primaryCountedBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        primaryCountedBy.AddAnnotation("Relational:ColumnName", "primary_counted_by");
-
         var productionDay = runtimeEntityType.AddProperty(
             "ProductionDay",
             typeof(DateOnly),
@@ -154,6 +134,16 @@ public partial class MaterialRequirementEntityType
             sentinel: 0u);
         version.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         version.AddAnnotation("Relational:ColumnName", "xmin");
+
+        var warehouseReadAt = runtimeEntityType.AddProperty(
+            "WarehouseReadAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(MaterialRequirement).GetProperty("WarehouseReadAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequirement).GetField("<WarehouseReadAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        warehouseReadAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        warehouseReadAt.AddAnnotation("Relational:ColumnName", "warehouse_read_at");
+        warehouseReadAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

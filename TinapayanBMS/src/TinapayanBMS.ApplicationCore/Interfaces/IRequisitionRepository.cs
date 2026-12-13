@@ -1,29 +1,39 @@
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.ApplicationCore.Interfaces;
 
-/// <summary>The Material Requisition &amp; Transfer slips (SOP-PRD-001, steps 11–13, controls C9 and C10).</summary>
+/// <summary>
+/// The Material Requisition &amp; Transfer slips (SOP-PRD-001, steps 11–13, controls C9 and C10), as they're kept here. What's
+/// asked of the warehouse about them is WarehouseRequisitions'.
+/// </summary>
 public interface IRequisitionRepository
 {
     /// <summary>Every slip with its lines and releases, newest first.</summary>
     Task<IReadOnlyList<MaterialRequisition>> GetAllAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Issues a slip (MRS-YYYY-####) for an approved schedule's revision, from its Material Requirement: what pre-weigh's
-    /// stock in date on the day covers, and what's to transfer, with the Batch Sheets it covers. Signed by a Production
-    /// Planner; one a schedule's revision.
+    /// Issues a slip for an approved schedule's revision, from its Material Requirement: what pre-weigh's stock in date on the
+    /// day covers, and what's to come from the warehouse, with the Batch Sheets it covers. Signed by a Production Planner; one
+    /// standing a schedule's revision. Not sent to the warehouse yet.
     /// </summary>
     Task<MaterialRequisition> IssueAsync(int savedPlanId, string? shift, string requestedBy, DateTime at, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// The P&amp;W Officer releases what's to transfer (control C9): primary storage's lots in date on the day, earliest
-    /// expiry first, taken off their cards and onto the slip, under the stock's lock. Refused when primary storage is short.
-    /// </summary>
-    Task ReleaseAsync(int id, uint version, string releasedBy, DateTime at, CancellationToken cancellationToken);
+    /// <summary>Deletes a slip the warehouse refused, which it never had.</summary>
+    Task DeleteUnsentAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A Storekeeper counts in each lot released (control C10): what's counted goes onto pre-weigh's card; what isn't goes
-    /// back onto the card it left, so both show what actually moved.
+    /// Keeps how a slip stands as MMS has just said (RequisitionRules.Take). When another PC has kept the same meanwhile, that
+    /// one's stays.
+    /// </summary>
+    Task TakeAsync(int id, MmsRequisition said, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A Storekeeper counts in each lot released and not counted in yet (control C10): what's counted goes onto pre-weigh's
+    /// card; what isn't is kept to be told to the warehouse.
     /// </summary>
     Task CountInAsync(int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>Records that the warehouse has been told what one count-in found short.</summary>
+    Task MarkReturnSentAsync(Guid returnId, DateTime at, CancellationToken cancellationToken);
 }

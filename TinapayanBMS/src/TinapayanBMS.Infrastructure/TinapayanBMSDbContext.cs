@@ -100,19 +100,11 @@ public sealed class TinapayanBMSDbContext : DbContext
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
-    public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
-
-    public DbSet<StockReceiptLine> StockReceiptLines => Set<StockReceiptLine>();
-
     public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
 
     public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
 
     public DbSet<MaterialRequirementLine> MaterialRequirementLines => Set<MaterialRequirementLine>();
-
-    public DbSet<Purchase> Purchases => Set<Purchase>();
-
-    public DbSet<PurchaseLine> PurchaseLines => Set<PurchaseLine>();
 
     public DbSet<MaterialRequisition> MaterialRequisitions => Set<MaterialRequisition>();
 

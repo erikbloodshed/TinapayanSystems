@@ -22,9 +22,9 @@ public partial class StockMovementEntityType
             "TinapayanBMS.Domain.Entities.StockMovement",
             typeof(StockMovement),
             baseEntityType,
-            propertyCount: 15,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 4,
+            propertyCount: 14,
+            foreignKeyCount: 2,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -83,7 +83,7 @@ public partial class StockMovementEntityType
             fieldInfo: typeof(StockMovement).GetField("<Kind>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             maxLength: 20,
             providerPropertyType: typeof(string));
-        kind.SetSentinelFromProviderValue("Receipt");
+        kind.SetSentinelFromProviderValue("TransferIn");
         kind.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         kind.AddAnnotation("Relational:ColumnName", "kind");
 
@@ -101,7 +101,7 @@ public partial class StockMovementEntityType
             typeof(string),
             propertyInfo: typeof(StockMovement).GetProperty("Lot", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(StockMovement).GetField("<Lot>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 40);
+            maxLength: 50);
         lot.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lot.AddAnnotation("Relational:ColumnName", "lot");
 
@@ -144,15 +144,6 @@ public partial class StockMovementEntityType
         reason.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         reason.AddAnnotation("Relational:ColumnName", "reason");
 
-        var receiptId = runtimeEntityType.AddProperty(
-            "ReceiptId",
-            typeof(int?),
-            propertyInfo: typeof(StockMovement).GetProperty("ReceiptId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockMovement).GetField("<ReceiptId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        receiptId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        receiptId.AddAnnotation("Relational:ColumnName", "receipt_id");
-
         var reference = runtimeEntityType.AddProperty(
             "Reference",
             typeof(string),
@@ -187,12 +178,8 @@ public partial class StockMovementEntityType
         index0.AddAnnotation("Relational:Name", "ix_stock_movements_pack_line_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { receiptId });
-        index1.AddAnnotation("Relational:Name", "ix_stock_movements_receipt_id");
-
-        var index2 = runtimeEntityType.AddIndex(
             new[] { rmsMaterialId, locationId });
-        index2.AddAnnotation("Relational:Name", "ix_stock_movements_rms_material_id_location_id");
+        index1.AddAnnotation("Relational:Name", "ix_stock_movements_rms_material_id_location_id");
 
         return runtimeEntityType;
     }
@@ -217,17 +204,6 @@ public partial class StockMovementEntityType
             deleteBehavior: DeleteBehavior.Restrict);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_movements_pack_lines_pack_line_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReceiptId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_movements_stock_receipts_receipt_id");
         return runtimeForeignKey;
     }
 

@@ -141,7 +141,7 @@ public partial class StockAdjustmentEntityType
             typeof(string),
             propertyInfo: typeof(StockAdjustment).GetProperty("Lot", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(StockAdjustment).GetField("<Lot>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 40);
+            maxLength: 50);
         lot.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lot.AddAnnotation("Relational:ColumnName", "lot");
 

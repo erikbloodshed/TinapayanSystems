@@ -22,9 +22,9 @@ public partial class MaterialRequisitionReleaseEntityType
             "TinapayanBMS.Domain.Entities.MaterialRequisitionRelease",
             typeof(MaterialRequisitionRelease),
             baseEntityType,
-            propertyCount: 11,
-            foreignKeyCount: 2,
-            unnamedIndexCount: 2,
+            propertyCount: 16,
+            foreignKeyCount: 1,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -37,6 +37,26 @@ public partial class MaterialRequisitionReleaseEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var countedInAt = runtimeEntityType.AddProperty(
+            "CountedInAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("CountedInAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<CountedInAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        countedInAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        countedInAt.AddAnnotation("Relational:ColumnName", "counted_in_at");
+        countedInAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var countedInBy = runtimeEntityType.AddProperty(
+            "CountedInBy",
+            typeof(string),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("CountedInBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<CountedInBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        countedInBy.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        countedInBy.AddAnnotation("Relational:ColumnName", "counted_in_by");
 
         var countedInGrams = runtimeEntityType.AddProperty(
             "CountedInGrams",
@@ -58,15 +78,6 @@ public partial class MaterialRequisitionReleaseEntityType
         expiry.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         expiry.AddAnnotation("Relational:ColumnName", "expiry");
 
-        var locationId = runtimeEntityType.AddProperty(
-            "LocationId",
-            typeof(int),
-            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("LocationId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<LocationId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
         var locationName = runtimeEntityType.AddProperty(
             "LocationName",
             typeof(string),
@@ -81,7 +92,7 @@ public partial class MaterialRequisitionReleaseEntityType
             typeof(string),
             propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("Lot", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(MaterialRequisitionRelease).GetField("<Lot>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 40);
+            maxLength: 50);
         lot.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lot.AddAnnotation("Relational:ColumnName", "lot");
 
@@ -103,6 +114,24 @@ public partial class MaterialRequisitionReleaseEntityType
         materialRequisitionId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         materialRequisitionId.AddAnnotation("Relational:ColumnName", "material_requisition_id");
 
+        var mmsReleaseLineId = runtimeEntityType.AddProperty(
+            "MmsReleaseLineId",
+            typeof(int),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("MmsReleaseLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<MmsReleaseLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: 0);
+        mmsReleaseLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsReleaseLineId.AddAnnotation("Relational:ColumnName", "mms_release_line_id");
+
+        var releaseNumber = runtimeEntityType.AddProperty(
+            "ReleaseNumber",
+            typeof(string),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("ReleaseNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<ReleaseNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 20);
+        releaseNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        releaseNumber.AddAnnotation("Relational:ColumnName", "release_number");
+
         var releasedGrams = runtimeEntityType.AddProperty(
             "ReleasedGrams",
             typeof(decimal),
@@ -114,6 +143,34 @@ public partial class MaterialRequisitionReleaseEntityType
         releasedGrams.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         releasedGrams.AddAnnotation("Relational:ColumnName", "released_grams");
 
+        var releasedOn = runtimeEntityType.AddProperty(
+            "ReleasedOn",
+            typeof(DateOnly),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("ReleasedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<ReleasedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: new DateOnly(1, 1, 1));
+        releasedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        releasedOn.AddAnnotation("Relational:ColumnName", "released_on");
+
+        var returnId = runtimeEntityType.AddProperty(
+            "ReturnId",
+            typeof(Guid?),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("ReturnId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<ReturnId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        returnId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        returnId.AddAnnotation("Relational:ColumnName", "return_id");
+
+        var returnSentAt = runtimeEntityType.AddProperty(
+            "ReturnSentAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("ReturnSentAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<ReturnSentAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        returnSentAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        returnSentAt.AddAnnotation("Relational:ColumnName", "return_sent_at");
+        returnSentAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
         var rmsMaterialId = runtimeEntityType.AddProperty(
             "RmsMaterialId",
             typeof(int),
@@ -123,44 +180,28 @@ public partial class MaterialRequisitionReleaseEntityType
         rmsMaterialId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         rmsMaterialId.AddAnnotation("Relational:ColumnName", "rms_material_id");
 
-        var sortOrder = runtimeEntityType.AddProperty(
-            "SortOrder",
-            typeof(int),
-            propertyInfo: typeof(MaterialRequisitionRelease).GetProperty("SortOrder", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialRequisitionRelease).GetField("<SortOrder>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        sortOrder.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        sortOrder.AddAnnotation("Relational:ColumnName", "sort_order");
-
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
         key.AddAnnotation("Relational:Name", "pk_material_requisition_release");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { locationId });
-        index.AddAnnotation("Relational:Name", "ix_material_requisition_release_location_id");
+            new[] { materialRequisitionId });
+        index.AddAnnotation("Relational:Name", "ix_material_requisition_release_material_requisition_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { materialRequisitionId });
-        index0.AddAnnotation("Relational:Name", "ix_material_requisition_release_material_requisition_id");
+            new[] { mmsReleaseLineId },
+            unique: true);
+        index0.AddAnnotation("Relational:Name", "ix_material_requisition_release_mms_release_line_id");
+
+        var index1 = runtimeEntityType.AddIndex(
+            new[] { returnId });
+        index1.AddAnnotation("Relational:Name", "ix_material_requisition_release_return_id");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LocationId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_material_requisition_release_stock_locations_location_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("MaterialRequisitionId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -2,7 +2,7 @@
 
 **Status:** Accepted, 2026-12-08, the owner's answers: "MMS runs the warehouse", "Purchase orders in MMS", and "Remove
 Job Orders from the feature. BMS handles that one." The job order on a requisition was replaced on 2026-12-09 by the
-department asking (ADR 0026).
+department asking (ADR 0026). The hand-over was made on 2026-12-13 (ADR 0038).
 
 ## Context
 

@@ -1,11 +1,12 @@
 @page "/stock/adjustments"
-@using System.Globalization
+@using Syncfusion.Blazor.Calendars
+@using TinapayanBMS.ApplicationCore.Interfaces
 @using TinapayanBMS.ApplicationCore.Rules
 @inherits ScreenBase<AdjustmentsState>
 
 <PageTitle>@(State!.Selected?.Number ?? "Adjustments") · Stock · TinapayanBMS</PageTitle>
 
-@* Stock Adjustment Requests (SOP-PRD-001, section 7): a count that differs from its card raised by the custodian,
+@* Stock Adjustment Requests (SOP-PRD-001, section 7): a count that differs from its card raised by a Storekeeper,
    investigated by the Production Planner, decided by Upper Management, and only then posted to the card. *@
 <StockTabs />
 
@@ -14,15 +15,27 @@
         <div class="list-heading">
             <h2 class="section-header">Stock Adjustment Requests</h2>
         </div>
-        <p class="caption">When a count differs from its card, the custodian raises a request for the lot. Nobody changes a card by writing in the counted figure.</p>
+        <p class="caption">When a count differs from its card, a Storekeeper raises a request for the lot. Nobody changes a card by writing in the counted figure. A lot no card has yet, as in the first count of the shelf, is typed in as its label has it.</p>
         <div class="move-strip daily-check-strip">
-            <div class="stock-lot-pick">
-                <PickField ID="sar-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.MaterialPickText" @bind-Value="State!.LotToRaise" Placeholder="The lot counted" />
-            </div>
+            <SfCheckBox @bind-Checked="State!.IsNewLot" Label="Not on a card yet" ID="sar-is-new" />
+            @if (State!.IsNewLot)
+            {
+                <div class="stock-lot-pick">
+                    <PickField ID="sar-material" TItem="StockMaterial" Items="State!.Materials" TextField="Name" @bind-Value="State!.NewMaterial" Placeholder="The material" />
+                </div>
+                <TextField ID="sar-new-lot" @bind-Value="State!.NewLot" Placeholder="Lot" Tooltip="The lot number on its label." />
+                <SfDatePicker ID="sar-new-expiry" TValue="DateTime?" Value="State!.NewExpiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Expiry, if it has one"
+                              ValueChanged="(DateTime? d) => State!.NewExpiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
+            }
+            else
+            {
+                <div class="stock-lot-pick">
+                    <PickField ID="sar-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.MaterialPickText" @bind-Value="State!.LotToRaise" Placeholder="The lot counted" />
+                </div>
+            }
             <NumberField ID="sar-counted" TValue="decimal?" @bind-Value="State!.Counted" Format="N1" Min="0" Suffix="g" Placeholder="Counted" Tooltip="The grams of that lot counted on the shelf." />
             <div class="plan-person">
-                <PickField ID="sar-by" TItem="string" Items="State!.Raisers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="Raised by"
-                           Tooltip="The lot's custodian: the P&W Officer in primary storage, a Storekeeper in pre-weigh." />
+                <PickField ID="sar-by" TItem="string" Items="State!.Raisers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="Raised by" Tooltip="A Dry or Wet Storekeeper." />
             </div>
             <CommandButton Command="State!.RaiseCommand" Icon="AppIcon.Add" Label="Raise" />
         </div>
@@ -57,7 +70,7 @@
         else
         {
             <h2 class="section-header">@sar.Number · @AdjustmentsState.StepText(sar)</h2>
-            <p class="caption">@State!.LocationOf(sar) · @sar.MaterialName · Lot @sar.Lot · Expiry @sar.Expiry.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</p>
+            <p class="caption">@sar.MaterialName · Lot @sar.Lot · Expiry @StockRules.ExpiryText(sar.Expiry)</p>
             <p class="caption">Card @StockRules.Grams(sar.CardGrams) · Counted @StockRules.Grams(sar.CountedGrams) · Difference @AdjustmentsState.DifferenceText(sar)</p>
             <p class="caption">Raised by @AdjustmentsState.StampText(sar.RaisedBy, sar.RaisedAt)</p>
 
@@ -65,7 +78,7 @@
             <h3 class="section-header">Investigated (Production Planner)</h3>
             @if (State!.Step == AdjustmentStep.ToInvestigate)
             {
-                <TextField ID="sar-cause" @bind-Value="State!.Cause" Placeholder="The cause found, with the custodian" />
+                <TextField ID="sar-cause" @bind-Value="State!.Cause" Placeholder="The cause found, with the Storekeeper" />
                 <div class="move-strip form-extra">
                     <div class="plan-person">
                         <PickField ID="sar-investigator" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.Investigator" Placeholder="Production Planner" />
@@ -107,7 +120,7 @@
                 {
                     <div class="move-strip">
                         <div class="plan-person">
-                            <PickField ID="sar-poster" TItem="string" Items="State!.Posters" TextOf="p => p" @bind-Value="State!.Poster" Placeholder="Custodian" />
+                            <PickField ID="sar-poster" TItem="string" Items="State!.Posters" TextOf="p => p" @bind-Value="State!.Poster" Placeholder="Storekeeper" />
                         </div>
                         <CommandButton Command="State!.PostCommand" Icon="AppIcon.Save" Label="Post" Tooltip="Puts the difference onto the lot's stock card as an adjustment." />
                     </div>

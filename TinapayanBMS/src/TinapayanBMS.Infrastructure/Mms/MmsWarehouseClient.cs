@@ -69,10 +69,10 @@ public sealed class MmsWarehouseClient(IViewStateStore viewState, HttpMessageHan
             throw new MmsUnavailableException("This PC isn't connected to the warehouse. Give MMS Server's address and key in Settings → MMS Server.");
         }
 
-        // HTTPS alone: the key goes with every call.
+        // HTTPS alone: the key goes with every call. It's "can't be reached", not a refusal, as MMS hasn't said no to anything.
         if (!Uri.TryCreate(settings.Address!.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var server) || server.Scheme != Uri.UriSchemeHttps)
         {
-            throw new BusinessRuleException($"\"{settings.Address}\" isn't MMS Server's address. In Settings, give it as https://, its PC's name, and :5292.");
+            throw new MmsUnavailableException($"\"{settings.Address}\" isn't MMS Server's address. In Settings, give it as https://, its PC's name, and :5292.");
         }
 
         string? shown = null;

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
@@ -12,42 +13,45 @@ using TinapayanBMS.Tests.Common.Fixtures;
 namespace TinapayanBMS.Presentation.Tests.Stock;
 
 /// <summary>
-/// Stock → Requisitions and Usage: a slip issued for an approved schedule, released, counted in a little short; then a Batch
-/// Sheet's recorded kit posted off pre-weigh's card.
+/// Stock → Requisitions and Usage: a slip issued for an approved schedule and sent, approved and released by the warehouse, counted
+/// in a little short; what shows while the warehouse can't be reached; then a Batch Sheet's recorded kit posted off pre-weigh's card.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private static readonly DateTime Now = new(2026, 12, 1, 8, 0, 0);
-    private static readonly DateOnly Saturday = new(2026, 12, 5);
+    private readonly FakeWarehouse _warehouse = new();
 
     [Test]
-    public Task A_slip_is_issued_released_and_counted_in_then_a_kits_use_posted() => UiThread.RunAsync(async () =>
+    public Task A_slip_is_issued_sent_and_counted_in_then_a_kits_use_posted() => UiThread.RunAsync(async () =>
     {
-        await SetUpAsync();
+        await AddScheduleToIssueAsync();
         var factory = CreateDbContextFactory();
-        var state = new RequisitionsState(
-            new RequisitionRepository(factory), new SavedPlanRepository(factory), new MaterialRequirementRepository(factory), new StaffRepository(factory),
-            new TestClock(Now), new LoggerConfiguration().CreateLogger());
-        await state.LoadCommand.ExecuteAsync();
+        var state = await LoadedAsync();
 
         state.ScheduleToIssue = state.SchedulesToIssue.Single();
         state.Shift = "Morning";
         state.RequestedBy = "Ana Reyes";
         await state.IssueCommand.ExecuteAsync();
-        state.SuccessMessage.Should().Be("MRS-2026-0001 was issued for PS-2026-0001: 1 material to transfer from primary storage.");
-        (state.Step, state.SchedulesToIssue.Count).Should().Be((RequisitionStep.ToRelease, 0));
+        state.SuccessMessage.Should().Be("MRS-2026-0001 was sent to the warehouse for PS-2026-0001: 1 material. It waits for approval in TinapayanMMS.");
+        (state.Step, state.SchedulesToIssue.Count).Should().Be((RequisitionStep.ToApprove, 0));
 
-        state.ReleasedBy = "Pia Santos";
-        await state.ReleaseCommand.ExecuteAsync();
-        state.Releases.Select(r => (r.Release.Lot, r.Release.ReleasedGrams, r.CountedIn)).Should().Equal(("GM-2", 25000m, 25000m), ("GM-3", 23000m, 23000m));
+        var id = state.Selected!.SourceId;
+        _warehouse.Decide(id);
+        _warehouse.Release(id, 1, "GM-2", new DateOnly(2026, 12, 10), 25000m, isLast: false);
+        _warehouse.Release(id, 1, "GM-3", null, 23000m);
+        await RefreshAsync(state);
+        state.Releases.Select(r => (r.Release.Lot, r.ExpiryText, r.ReleasedText, r.CountedIn)).Should().Equal(("GM-2", "10 Dec 2026", "25,000", 25000m), ("GM-3", "No expiry", "23,000", 23000m));
 
         state.Releases[1].CountedIn = 22500m;
+        await RefreshAsync(state);
+        state.Releases[1].CountedIn.Should().Be(22500m, "a count being typed stays as MMS is asked again");
         state.CountedInBy = "Dana Go";
         await state.CountInCommand.ExecuteAsync();
-        state.SuccessMessage.Should().Be("MRS-2026-0001 was counted in at pre-weigh; 1 lot short went back onto primary storage's cards.");
-        (state.Step, RequisitionsState.StepText(state.Selected!)).Should().Be((RequisitionStep.Done, "Done"));
+        state.SuccessMessage.Should().Be("MRS-2026-0001 was counted in at pre-weigh; 1 lot short, which the warehouse has been told of.");
+        (state.Step, _warehouse.Returns.Single().Lines.Single().Quantity).Should().Be((RequisitionStep.Done, 500m));
+        state.Releases.Select(r => r.CountedInText).Should().Equal("Dana Go", "Dana Go: short, with the warehouse to look into");
 
         await WeighedKitAsync();
         var usage = new UsageState(new StockRepository(factory), new StaffRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
@@ -60,44 +64,66 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         await usage.PostAsync(sheet);
 
         (usage.SuccessMessage, usage.Sheets.Count).Should().Be(("BS-2026-0001's use was posted to pre-weigh's stock cards.", 0));
-        (await new StockRepository(factory).GetLotsAsync(Cancellation)).Single(l => l.Lot == "GM-2" && l.Store == StockStore.PreWeigh).Grams.Should().Be(23990m);
+        (await new StockRepository(factory).GetLotsAsync(Cancellation)).Single(l => l.Lot == "GM-2").Grams.Should().Be(23990m);
     });
 
-    /// <summary>
-    /// The stock's places and people with Ana Reyes to plan; PS-2026-0001 for Saturday, approved, with BS-2026-0001 and its
-    /// requirement of 60 kg of flour; 12 kg in pre-weigh, and GM-2 and GM-3 of 25 kg each in the Warehouse.
-    /// </summary>
-    private async Task SetUpAsync()
+    [Test]
+    public Task A_server_thats_off_is_said_and_the_slip_sent_again_once_its_back() => UiThread.RunAsync(async () =>
     {
-        var warehouse = await AddStockSetupAsync();
-        await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
-        await using (var dbContext = CreateDbContext())
-        {
-            var plan = new SavedPlan
-            {
-                Name = "Saturday", SavedAt = Now, MakeOn = Saturday, ScheduleNumber = "PS-2026-0001", Revision = 1, PreparedBy = "Ana Reyes", ApprovedBy = "Ben Cruz", ApprovedAt = Now,
-            };
-            dbContext.SavedPlans.Add(plan);
-            await dbContext.SaveChangesAsync(Cancellation);
-            dbContext.BatchSheets.Add(new BatchSheet { Number = "BS-2026-0001", SavedPlanId = plan.Id, ScheduleRevision = 1, MixName = "Pandesal Dough", BatchNumber = 1, BatchCount = 1, IssuedAt = Now });
-            dbContext.MaterialRequirements.Add(new MaterialRequirement
-            {
-                Number = "MRQ-2026-0001", SavedPlanId = plan.Id, ScheduleNumber = "PS-2026-0001", ScheduleRevision = 1, ProductionDay = Saturday, ComputedBy = "Ana Reyes", ComputedAt = Now,
-                Lines = [new MaterialRequirementLine { RmsMaterialId = 1, MaterialName = "Flour", Kits = "Dry", RequiredGrams = 60000m }],
-            });
-            await dbContext.SaveChangesAsync(Cancellation);
-        }
+        await AddScheduleToIssueAsync();
+        _warehouse.Trouble = new MmsUnavailableException("MMS Server is off.");
+        var state = await LoadedAsync();
+        state.ScheduleToIssue = state.SchedulesToIssue.Single();
+        state.RequestedBy = "Ana Reyes";
 
-        var stock = new StockRepository(CreateDbContextFactory());
-        await stock.ReceiveAsync(Delivery(StockLocation.PreWeighId, "Dana Go", ("P-1", 12000m, new DateOnly(2027, 1, 1))), Cancellation);
-        await stock.ReceiveAsync(Delivery(warehouse, "Pia Santos", ("GM-2", 25000m, new DateOnly(2026, 12, 10)), ("GM-3", 25000m, new DateOnly(2027, 3, 1))), Cancellation);
+        await state.IssueCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().Contain("the warehouse doesn't have it yet. MMS Server is off.");
+        state.Step.Should().Be(RequisitionStep.ToSend);
+        _warehouse.Trouble = null;
+        await state.SendCommand.ExecuteAsync();
+        (state.Step, state.Selected!.Number).Should().Be((RequisitionStep.ToApprove, "MRS-2026-0001"));
+
+        _warehouse.Trouble = new MmsUnavailableException("MMS Server is off.");
+        await RefreshAsync(state);
+        (state.Trouble, state.Step).Should().Be(("MMS Server is off.", RequisitionStep.ToApprove), "what shows is as MMS last said");
+    });
+
+    [Test]
+    public Task One_nothing_is_released_against_is_cancelled_with_its_reason_and_one_rejected_says_why() => UiThread.RunAsync(async () =>
+    {
+        await AddScheduleToIssueAsync();
+        var state = await LoadedAsync();
+        using var answers = state.AskText.RegisterHandler(context => context.SetOutput("Not baking on Saturday"));
+        (state.ScheduleToIssue, state.RequestedBy) = (state.SchedulesToIssue.Single(), "Ana Reyes");
+        await state.IssueCommand.ExecuteAsync();
+
+        await state.CancelCommand.ExecuteAsync();
+        (state.Step, _warehouse.Filed.Single().Reason, state.SchedulesToIssue.Count).Should().Be((RequisitionStep.Cancelled, "Not baking on Saturday", 1));
+
+        state.ScheduleToIssue = state.SchedulesToIssue.Single();
+        await state.IssueCommand.ExecuteAsync();
+        _warehouse.Decide(state.Selected!.SourceId, rejectedWhy: "Ask for less.");
+        await RefreshAsync(state);
+        RequisitionsState.StepNote(state.Selected!).Should().StartWith("Rejected in TinapayanMMS by Warehouse Officer. Ask for less.");
+    });
+
+    private async Task<RequisitionsState> LoadedAsync()
+    {
+        var factory = CreateDbContextFactory();
+        var state = new RequisitionsState(
+            new WarehouseRequisitions(new RequisitionRepository(factory), _warehouse, new TestClock(Now)), new SavedPlanRepository(factory), new MaterialRequirementRepository(factory),
+            new StaffRepository(factory), new LoggerConfiguration().CreateLogger());
+        await RefreshAsync(state);
+        return state;
     }
 
-    private static StockReceipt Delivery(int locationId, string by, params (string Lot, decimal Grams, DateOnly Expiry)[] lots) => new()
+    /// <summary>Loads the screen and waits for MMS's answer, which comes after what's kept here shows.</summary>
+    private static async Task RefreshAsync(RequisitionsState state)
     {
-        ReceivedAt = Now, LocationId = locationId, Supplier = "Golden Mills", ReceivedBy = by,
-        Lines = [.. lots.Select(l => new StockReceiptLine { RmsMaterialId = 1, Quantity = l.Grams, Lot = l.Lot, Expiry = l.Expiry })],
-    };
+        await state.LoadCommand.ExecuteAsync();
+        await state.WhenIdleAsync();
+    }
 
     /// <summary>BS-2026-0001's Dry kit, recorded by Dana Go: 1,010 g of flour from GM-2, transferred in.</summary>
     private async Task WeighedKitAsync()

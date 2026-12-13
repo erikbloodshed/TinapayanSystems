@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
@@ -10,9 +11,6 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 
 public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IRequisitionRepository
 {
-    /// <summary>The Material Requisition &amp; Transfer slips' series: MRS-YYYY-####.</summary>
-    internal const string Series = "MRS";
-
     public async Task<IReadOnlyList<MaterialRequisition>> GetAllAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -40,20 +38,18 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         var tidyShift = RequisitionRules.TidyShift(shift);
         requirement!.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
         var preWeigh = await MaterialRequirementRepository.UsableBalancesAsync(
-            dbContext, StockStore.PreWeigh, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken);
+            dbContext, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken);
         var sheets = await SheetNumbersAsync(dbContext, plan, cancellationToken);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var requisition = new MaterialRequisition
         {
-            Number = await SavedPlanRepository.TakeNumberAsync(dbContext, Series, at.Year, cancellationToken),
+            SourceId = Guid.NewGuid(),
             SavedPlanId = plan.Id, ScheduleNumber = plan.ScheduleNumber!, ScheduleRevision = plan.Revision, ProductionDay = requirement.ProductionDay, Shift = tidyShift,
             SheetNumbers = RequisitionRules.SheetsText(sheets), RequestedBy = requestedBy.Trim(), RequestedAt = at,
             Lines = [.. RequisitionRules.Lines(requirement, preWeigh)],
         };
         dbContext.MaterialRequisitions.Add(requisition);
         await SaveNewAsync(dbContext, plan, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return requisition;
     }
 
@@ -77,74 +73,81 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         }
     }
 
-    public async Task ReleaseAsync(int id, uint version, string releasedBy, DateTime at, CancellationToken cancellationToken)
+    public async Task DeleteUnsentAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        StaffRules.EnsureSigns(
-            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), releasedBy, StaffRoles.PurchasingAndWarehouseOfficer, "released it");
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockRepository.StockLock})", cancellationToken);
-        var requisition = await RequisitionAsync(dbContext, id, version, cancellationToken);
-        EnsureAt(requisition, RequisitionStep.ToRelease);
+        await dbContext.MaterialRequisitions.Where(r => r.Id == id && r.WarehouseStatus == null).ExecuteDeleteAsync(cancellationToken);
+    }
 
-        var primary = (await StockRepository.LotsAsync(dbContext, cancellationToken)).Where(l => l.Store == StockStore.Primary).ToList();
-        var picks = RequisitionRules.Picks(requisition, primary);
-        requisition.Releases.AddRange(picks);
-        dbContext.StockMovements.AddRange(picks.Select(p => new StockMovement
+    public async Task TakeAsync(int id, MmsRequisition said, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var requisition = await dbContext.MaterialRequisitions.Include(r => r.Lines).Include(r => r.Releases).AsSplitQuery()
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (requisition is null)
         {
-            At = at, LocationId = p.LocationId, RmsMaterialId = p.RmsMaterialId, MaterialName = p.MaterialName, Lot = p.Lot, Expiry = p.Expiry,
-            Kind = StockMovementKind.TransferOut, Quantity = -p.ReleasedGrams, Reference = requisition.Number, Reason = "To pre-weigh", By = releasedBy.Trim(),
-        }));
-        (requisition.ReleasedBy, requisition.ReleasedAt) = (releasedBy.Trim(), at);
-        await SaveAsync(dbContext, requisition, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+            return;
+        }
+
+        RequisitionRules.Take(requisition, said, at);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+        {
+            // Another PC asked after it this very moment and kept the answer, its lots among it.
+        }
+    }
+
+    public async Task MarkReturnSentAsync(Guid returnId, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.Set<MaterialRequisitionRelease>().Where(r => r.ReturnId == returnId)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.ReturnSentAt, at), cancellationToken);
     }
 
     public async Task CountInAsync(int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         StaffRules.EnsureSigns(
-            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), countedBy, StockRules.CustodianOf(StockStore.PreWeigh), "counted it in", StockRules.CustodianName(StockStore.PreWeigh));
+            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), countedBy, StockRules.Custodian, "counted it in", StockRules.CustodianName);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StockRepository.StockLock})", cancellationToken);
         var requisition = await RequisitionAsync(dbContext, id, version, cancellationToken);
         EnsureAt(requisition, RequisitionStep.ToCountIn);
-        RequisitionRules.EnsureCountedIn(requisition, counts);
+        var arrived = RequisitionRules.ToCountIn(requisition);
+        RequisitionRules.EnsureCountedIn(arrived, counts);
 
-        var by = countedBy.Trim();
-        foreach (var release in requisition.Releases)
+        // One return for all this count finds short, told to MMS once this is saved (WarehouseRequisitions).
+        var (by, returnId) = (countedBy.Trim(), Guid.NewGuid());
+        foreach (var release in arrived)
         {
             var counted = counts[release.Id]!.Value;
-            release.CountedInGrams = counted;
+            (release.CountedInGrams, release.CountedInBy, release.CountedInAt) = (counted, by, at);
+            release.ReturnId = counted < release.ReleasedGrams ? returnId : null;
             if (counted > 0m)
             {
-                dbContext.StockMovements.Add(Movement(release, StockLocation.PreWeighId, counted, requisition.Number, $"From {release.LocationName}", by, at));
-            }
-
-            // What didn't arrive goes back onto the card it left, so both cards show what actually moved (step 13).
-            if (release.ReleasedGrams - counted is > 0m and var back)
-            {
-                dbContext.StockMovements.Add(Movement(release, release.LocationId, back, requisition.Number, "Not counted in at pre-weigh: settled at the count-in", by, at));
+                dbContext.StockMovements.Add(new StockMovement
+                {
+                    At = at, LocationId = StockLocation.PreWeighId, RmsMaterialId = release.RmsMaterialId, MaterialName = release.MaterialName, Lot = release.Lot,
+                    Expiry = release.Expiry, Kind = StockMovementKind.TransferIn, Quantity = counted, Reference = requisition.Number, Reason = $"From {release.LocationName}, {release.ReleaseNumber}", By = by,
+                });
             }
         }
 
-        (requisition.CountedInBy, requisition.CountedInAt) = (by, at);
+        // The slip's own row is written too, though only its lots change, so a count-in over another PC's is refused by its version.
+        dbContext.Entry(requisition).Property(r => r.RequestedAt).IsModified = true;
         await SaveAsync(dbContext, requisition, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
-
-    private static StockMovement Movement(MaterialRequisitionRelease release, int locationId, decimal grams, string reference, string reason, string by, DateTime at) => new()
-    {
-        At = at, LocationId = locationId, RmsMaterialId = release.RmsMaterialId, MaterialName = release.MaterialName, Lot = release.Lot, Expiry = release.Expiry,
-        Kind = StockMovementKind.TransferIn, Quantity = grams, Reference = reference, Reason = reason, By = by,
-    };
 
     private static void EnsureAt(MaterialRequisition requisition, RequisitionStep step)
     {
         var at = RequisitionRules.StepOf(requisition);
         if (at != step)
         {
-            throw new BusinessRuleException($"{requisition.Number} is {RequisitionRules.StepText(at).ToLowerInvariant()}, so that can't be done to it now.");
+            throw new BusinessRuleException($"{RequisitionRules.NameOf(requisition)} is {RequisitionRules.StepText(at).ToLowerInvariant()}, so that can't be done to it now.");
         }
     }
 
@@ -166,13 +169,13 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw SavedVersionRules.SavedSince(requisition.Number, ex);
+            throw SavedVersionRules.SavedSince(RequisitionRules.NameOf(requisition), ex);
         }
     }
 
     private static void Sort(MaterialRequisition requisition)
     {
         requisition.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        requisition.Releases.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        requisition.Releases.Sort((a, b) => a.MmsReleaseLineId.CompareTo(b.MmsReleaseLineId));
     }
 }

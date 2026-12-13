@@ -1,5 +1,5 @@
 using Tinapayan.Shared.Core.Rules;
-using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.ApplicationCore.Rules;
@@ -7,37 +7,82 @@ namespace TinapayanBMS.ApplicationCore.Rules;
 /// <summary>Where a requisition is.</summary>
 public enum RequisitionStep
 {
-    /// <summary>Issued; the P&amp;W Officer releases what's to be transferred.</summary>
+    /// <summary>Issued here, and MMS hasn't said it has it: sent again until it does.</summary>
+    ToSend,
+
+    /// <summary>Waiting for someone in MMS to approve it.</summary>
+    ToApprove,
+
+    /// <summary>Approved; the warehouse releases it, or the rest of it.</summary>
     ToRelease,
 
-    /// <summary>Released; a Storekeeper counts it in at pre-weigh.</summary>
+    /// <summary>Lots released that a Storekeeper hasn't counted in at pre-weigh.</summary>
     ToCountIn,
 
-    /// <summary>Counted in, or nothing to transfer.</summary>
+    /// <summary>Everything released is counted in, or pre-weigh covered it all.</summary>
     Done,
+
+    Rejected,
+
+    Cancelled,
 }
 
 /// <summary>
 /// The Material Requisition &amp; Transfer's rules (SOP-PRD-001, steps 11–13, controls C9 and C10): issued only for an
-/// approved schedule, from its requirement; what pre-weigh's stock covers, and what comes from primary storage; released
-/// only as asked, earliest expiry first, of what's in date on the production day; counted in, never more than released.
+/// approved schedule, from its requirement; what pre-weigh's stock covers, and what's asked of the warehouse, whose own
+/// people in TinapayanMMS approve and release it; counted in, never more than released.
 /// </summary>
 public static class RequisitionRules
 {
-    public static RequisitionStep StepOf(MaterialRequisition requisition) => requisition switch
+    /// <summary>The unit the recipe copy has every ingredient in, and MMS's items have to be in.</summary>
+    public const string Unit = "g";
+
+    public static MmsRequisitionStatus? StatusOf(MaterialRequisition requisition) =>
+        Enum.TryParse<MmsRequisitionStatus>(requisition.WarehouseStatus, out var status) ? status : null;
+
+    public static bool AsksTheWarehouse(MaterialRequisition requisition) => requisition.Lines.Any(l => l.ToTransferGrams > 0m);
+
+    public static RequisitionStep StepOf(MaterialRequisition requisition) => StatusOf(requisition) switch
     {
-        { CountedInAt: not null } => RequisitionStep.Done,
-        { ReleasedAt: not null } => RequisitionStep.ToCountIn,
-        _ when requisition.Lines.All(l => l.ToTransferGrams == 0m) => RequisitionStep.Done,
-        _ => RequisitionStep.ToRelease,
+        _ when !AsksTheWarehouse(requisition) => RequisitionStep.Done,
+        null => RequisitionStep.ToSend,
+        _ when requisition.Releases.Any(r => r.CountedInAt is null) => RequisitionStep.ToCountIn,
+        MmsRequisitionStatus.Draft or MmsRequisitionStatus.Submitted => RequisitionStep.ToApprove,
+        MmsRequisitionStatus.Approved or MmsRequisitionStatus.PartlyReleased => RequisitionStep.ToRelease,
+        MmsRequisitionStatus.Rejected => RequisitionStep.Rejected,
+        MmsRequisitionStatus.Cancelled => RequisitionStep.Cancelled,
+        _ => RequisitionStep.Done,
     };
 
     public static string StepText(RequisitionStep step) => step switch
     {
-        RequisitionStep.ToRelease => "To release",
+        RequisitionStep.ToSend => "Not sent yet",
+        RequisitionStep.ToApprove => "Waiting for approval",
+        RequisitionStep.ToRelease => "Waiting for the warehouse",
         RequisitionStep.ToCountIn => "To count in",
+        RequisitionStep.Rejected => "Rejected",
+        RequisitionStep.Cancelled => "Cancelled",
         _ => "Done",
     };
+
+    /// <summary>What a sentence calls it: its number, or whose slip it is while it has none.</summary>
+    public static string NameOf(MaterialRequisition requisition) => requisition.Number ?? $"{requisition.ScheduleNumber}'s requisition";
+
+    /// <summary>Whether it still stands for its schedule: not once it's rejected or cancelled, when another can be issued.</summary>
+    public static bool Stands(MaterialRequisition requisition) => StepOf(requisition) is not (RequisitionStep.Rejected or RequisitionStep.Cancelled);
+
+    /// <summary>Whether MMS may still have something to say of it.</summary>
+    public static bool IsOpen(MaterialRequisition requisition) =>
+        AsksTheWarehouse(requisition) && StatusOf(requisition) is MmsRequisitionStatus.Draft or MmsRequisitionStatus.Submitted or MmsRequisitionStatus.Approved
+            or MmsRequisitionStatus.PartlyReleased or MmsRequisitionStatus.Rejected;
+
+    /// <summary>
+    /// Whether another slip took its place for the schedule (<paramref name="all"/> are every slip) while the warehouse may still
+    /// release it: an earlier revision's, or a rejected one. Not once something is released against it, which is counted in.
+    /// </summary>
+    public static bool IsReplaced(MaterialRequisition requisition, IReadOnlyList<MaterialRequisition> all) =>
+        requisition.Releases.Count == 0 && (IsOpen(requisition) || StepOf(requisition) == RequisitionStep.ToSend)
+        && all.Any(r => r.SavedPlanId == requisition.SavedPlanId && r.Id > requisition.Id);
 
     /// <summary>Refuses a schedule that isn't approved (nothing is transferred before it is, C8), or a requirement of another revision.</summary>
     public static void EnsureCanIssue(SavedPlan plan, MaterialRequirement? requirement)
@@ -55,7 +100,7 @@ public static class RequisitionRules
 
     /// <summary>
     /// The slip's lines: each material the requirement needs, taken from pre-weigh's stock in date on the day as far as it
-    /// goes (<paramref name="preWeigh"/>), the rest to transfer from primary storage.
+    /// goes (<paramref name="preWeigh"/>), the rest to come from the warehouse.
     /// </summary>
     public static IReadOnlyList<MaterialRequisitionLine> Lines(MaterialRequirement requirement, IReadOnlyDictionary<int, decimal> preWeigh) =>
     [
@@ -70,51 +115,35 @@ public static class RequisitionRules
         }),
     ];
 
+    /// <summary>What's sent to MMS: the materials to come from the warehouse, needed on the production day.</summary>
+    public static MmsRequest RequestFor(MaterialRequisition requisition) => new(
+        DateOnly.FromDateTime(requisition.RequestedAt), requisition.ProductionDay, requisition.RequestedBy,
+        $"For {requisition.ScheduleNumber}{(requisition.Shift is { } shift ? $", {shift}" : string.Empty)}{(requisition.SheetNumbers.Length == 0 ? string.Empty : $", {requisition.SheetNumbers}")}.",
+        [.. requisition.Lines.Where(l => l.ToTransferGrams > 0m).Select(l => new MmsLine(l.RmsMaterialId, l.MaterialName, Unit, l.ToTransferGrams))]);
+
     /// <summary>
-    /// The lots to release (control C9): for each material to transfer, primary storage's lots in date on the production day,
-    /// earliest expiry first, until it's covered. Refused, naming them all, when primary storage hasn't enough of any.
+    /// How it stands, as MMS has just said: its number and status, and each lot released that isn't here yet. One here already
+    /// stays as it was counted in, as a release never changes.
     /// </summary>
-    public static IReadOnlyList<MaterialRequisitionRelease> Picks(MaterialRequisition requisition, IReadOnlyList<StockLot> primaryLots)
+    public static void Take(MaterialRequisition requisition, MmsRequisition said, DateTime at)
     {
-        var picks = new List<MaterialRequisitionRelease>();
-        var short_ = new List<string>();
-        foreach (var line in requisition.Lines.Where(l => l.ToTransferGrams > 0m))
+        (requisition.Number, requisition.WarehouseStatus, requisition.WarehouseReason, requisition.DecidedBy, requisition.WarehouseReadAt) =
+            (said.Number, said.Status.ToString(), said.Reason, said.DecidedBy, at);
+        var known = requisition.Releases.Select(r => r.MmsReleaseLineId).ToHashSet();
+        requisition.Releases.AddRange(said.Released.Where(l => !known.Contains(l.ReleaseLineId)).Select(l => new MaterialRequisitionRelease
         {
-            var left = line.ToTransferGrams;
-            foreach (var lot in primaryLots
-                .Where(l => l.MaterialId == line.RmsMaterialId && l.Grams > 0m && l.Expiry >= requisition.ProductionDay)
-                .OrderBy(l => l.Expiry).ThenBy(l => l.LocationName, StringComparer.CurrentCultureIgnoreCase).ThenBy(l => l.Lot, StringComparer.CurrentCultureIgnoreCase))
-            {
-                if (left <= 0m)
-                {
-                    break;
-                }
-
-                var take = Math.Min(left, lot.Grams);
-                picks.Add(new MaterialRequisitionRelease
-                {
-                    SortOrder = picks.Count, RmsMaterialId = line.RmsMaterialId, MaterialName = line.MaterialName, LocationId = lot.LocationId, LocationName = lot.LocationName, Lot = lot.Lot,
-                    Expiry = lot.Expiry, ReleasedGrams = take,
-                });
-                left -= take;
-            }
-
-            if (left > 0m)
-            {
-                short_.Add($"{line.MaterialName} ({StockRules.Grams(left)} short)");
-            }
-        }
-
-        return short_.Count == 0
-            ? picks
-            : throw new BusinessRuleException(
-                $"Primary storage hasn't enough in date on the production day of {string.Join(", ", short_)}. Receive its purchase first, or tell the Production Planner today (section 8).");
+            MmsReleaseLineId = l.ReleaseLineId, ReleaseNumber = l.ReleaseNumber, ReleasedOn = l.ReleasedOn, RmsMaterialId = l.RmsMaterialId, MaterialName = l.Name,
+            LocationName = l.Location, Lot = l.LotNumber, Expiry = l.ExpiryDate ?? StockMovement.NoExpiry, ReleasedGrams = l.Quantity,
+        }));
     }
 
+    /// <summary>The lots released and not counted in.</summary>
+    public static IReadOnlyList<MaterialRequisitionRelease> ToCountIn(MaterialRequisition requisition) => [.. requisition.Releases.Where(r => r.CountedInAt is null)];
+
     /// <summary>Refuses a count-in with a lot left out, below 0, or above what was released.</summary>
-    public static void EnsureCountedIn(MaterialRequisition requisition, IReadOnlyDictionary<int, decimal?> counts)
+    public static void EnsureCountedIn(IReadOnlyList<MaterialRequisitionRelease> releases, IReadOnlyDictionary<int, decimal?> counts)
     {
-        foreach (var release in requisition.Releases)
+        foreach (var release in releases)
         {
             if (!counts.TryGetValue(release.Id, out var counted) || counted is null)
             {
@@ -128,6 +157,14 @@ public static class RequisitionRules
             }
         }
     }
+
+    /// <summary>What count-ins found short and MMS hasn't been told of, a return for each.</summary>
+    public static IReadOnlyList<(Guid Id, MmsReturn Missing)> ReturnsToSend(MaterialRequisition requisition) =>
+    [
+        .. requisition.Releases.Where(r => r is { ReturnId: not null, ReturnSentAt: null }).GroupBy(r => r.ReturnId!.Value).Select(short_ => (short_.Key, new MmsReturn(
+            requisition.SourceId, DateOnly.FromDateTime(short_.First().CountedInAt!.Value), short_.First().CountedInBy!,
+            [.. short_.Select(r => new MmsReturnLine(r.MmsReleaseLineId, r.ReleasedGrams - r.CountedInGrams!.Value))]))),
+    ];
 
     /// <summary>A shift's name tidied, or null for none.</summary>
     public static string? TidyShift(string? shift)

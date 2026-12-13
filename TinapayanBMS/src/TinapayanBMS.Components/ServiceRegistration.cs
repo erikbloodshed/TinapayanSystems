@@ -125,10 +125,8 @@ public static class ServiceRegistration
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SavedBatchesState>());
         services.AddScoped<DailyChecksState>();
         services.AddScoped<StockState>();
-        services.AddScoped<ReceivingState>();
         services.AddScoped<RequirementsState>();
         services.AddScoped<AdjustmentsState>();
-        services.AddScoped<PurchasesState>();
         services.AddScoped<RequisitionsState>();
         services.AddScoped<UsageState>();
         services.AddScoped<PrepareState>();
@@ -138,7 +136,6 @@ public static class ServiceRegistration
         services.AddScoped<PrintingState>();
         services.AddScoped<OrderSettingsState>();
         services.AddScoped<StaffSettingsState>();
-        services.AddScoped<StockSettingsState>();
         services.AddScoped<PrintPreviews>();
         services.AddScoped<ScreenLinks>();
 

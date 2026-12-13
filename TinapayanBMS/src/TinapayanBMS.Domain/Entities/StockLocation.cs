@@ -1,10 +1,8 @@
-using TinapayanBMS.Domain.Enums;
-
 namespace TinapayanBMS.Domain.Entities;
 
 /// <summary>
-/// Where raw materials are kept: one of primary storage's locations, each with its own stock cards, or the pre-weigh
-/// department, of which there's one, seeded and kept.
+/// Where the raw materials on these cards are kept: the pre-weigh department, the one there is, seeded and kept. The
+/// warehouse's are TinapayanMMS's.
 /// </summary>
 public sealed class StockLocation
 {
@@ -16,10 +14,4 @@ public sealed class StockLocation
     public int Id { get; set; }
 
     public string Name { get; set; } = string.Empty;
-
-    public StockStore Store { get; set; }
-
-    public bool IsActive { get; set; } = true;
-
-    public uint Version { get; set; }
 }

@@ -4,8 +4,9 @@
 
 <PageTitle>@(State!.Selected?.Number ?? "Requirements") · Stock · TinapayanBMS</PageTitle>
 
-@* The Material Requirement (SOP-PRD-001, steps 5–6, controls C4 and C5): a schedule's raw materials worked out, then both
-   stores counted on the shelf against it, each count beside its cards' balance; the shortfall is what neither has. *@
+@* The Material Requirement (SOP-PRD-001, steps 5–6, controls C4 and C5): a schedule's raw materials worked out, then
+   pre-weigh counted on the shelf against it, beside its cards' balance, and the warehouse's stock read from TinapayanMMS; the
+   shortfall is what neither has. *@
 <StockTabs />
 
 <div class="packs-screen sheets-screen stock-screen">
@@ -48,17 +49,17 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requirement)
         {
-            <p class="muted">Pick a requirement to count both stores against it.</p>
+            <p class="muted">Pick a requirement to count pre-weigh against it.</p>
         }
         else
         {
             <h2 class="section-header">@requirement.Number · @requirement.ScheduleNumber rev @requirement.ScheduleRevision</h2>
             <p class="caption">For @requirement.ProductionDay.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.CurrentCulture) · Worked out by @RequirementsState.StampText(requirement.ComputedBy, requirement.ComputedAt)</p>
-            <p class="caption">Count both stores on the shelf, not from the cards: only what's in date on the production day and in good condition, the pre-weigh excess included and every primary storage location. Grams. A count in orange differs from its cards: raise a Stock Adjustment Request for it.</p>
+            <p class="caption">Count pre-weigh on the shelf, not from the cards: only what's in date on the production day and in good condition, the excess included. Grams. The warehouse's is what TinapayanMMS has in date that day and hasn't promised to another requisition; what's short is ordered there. A count in orange differs from its cards: raise a Stock Adjustment Request for it.</p>
 
             <table class="sheet-table requirement-lines">
                 <thead>
-                    <tr><th>Material</th><th>Kit</th><th class="col-number">Required</th><th class="col-number">Pre-weigh Card</th><th class="col-number">Pre-weigh Counted</th><th class="col-number">Primary Card</th><th class="col-number">Primary Counted</th><th class="col-number">Short</th><th>Purchase</th></tr>
+                    <tr><th>Material</th><th>Kit</th><th class="col-number">Required</th><th class="col-number">Pre-weigh Card</th><th class="col-number">Pre-weigh Counted</th><th class="col-number">Warehouse</th><th class="col-number">Short</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var line in State!.Lines)
@@ -69,10 +70,8 @@
                             <td class="cell-number">@line.RequiredText</td>
                             <td class="cell-number muted">@line.PreWeighCardText</td>
                             <td class="@(line.PreWeighDiffers ? "warning-text" : null)"><NumberField TValue="decimal?" Value="line.PreWeigh" ValueChanged="v => line.PreWeigh = v" Format="N0" Min="0" CssClass="cell-field" /></td>
-                            <td class="cell-number muted">@line.PrimaryCardText</td>
-                            <td class="@(line.PrimaryDiffers ? "warning-text" : null)"><NumberField TValue="decimal?" Value="line.Primary" ValueChanged="v => line.Primary = v" Format="N0" Min="0" CssClass="cell-field" /></td>
+                            <td class="cell-number @(line.Line.WarehouseGrams is null ? "warning-text" : null)">@line.WarehouseText(requirement.WarehouseReadAt is not null)</td>
                             <td class="cell-number @(line.Shortfall > 0m ? "urgency-expired" : null)">@line.ShortfallText</td>
-                            <td class="cell-text muted">@line.PurchaseText</td>
                         </tr>
                     }
                 </tbody>
@@ -87,12 +86,9 @@
                 <CommandButton Command="State!.CountPreWeighCommand" Icon="AppIcon.Apply" Label="Record Pre-weigh Count" />
             </div>
             <div class="move-strip">
-                <label class="form-label">Primary (C5)</label>
-                <span class="caption">@RequirementsState.StampText(requirement.PrimaryCountedBy, requirement.PrimaryCountedAt)</span>
-                <div class="plan-person">
-                    <PickField ID="mrq-primary-by" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.PrimaryCountedBy" Placeholder="P&W Officer" />
-                </div>
-                <CommandButton Command="State!.CountPrimaryCommand" Icon="AppIcon.Apply" Label="Record Primary Count" />
+                <label class="form-label">Warehouse (C5)</label>
+                <span class="caption">@(requirement.WarehouseReadAt is { } read ? "Read " + read.ToString("ddd d MMM, h:mm tt", System.Globalization.CultureInfo.CurrentCulture) : "Not read yet")</span>
+                <CommandButton Command="State!.ReadWarehouseCommand" Icon="AppIcon.Sync" Label="Read Again" Tooltip="Asks TinapayanMMS what the warehouse has now, in date on the production day." />
             </div>
         }
     </section>

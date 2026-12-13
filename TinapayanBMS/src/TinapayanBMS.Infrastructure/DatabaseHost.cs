@@ -40,7 +40,6 @@ public static class DatabaseHost
         services.AddSingleton<IStaffRepository, StaffRepository>();
         services.AddSingleton<IStockRepository, StockRepository>();
         services.AddSingleton<IMaterialRequirementRepository, MaterialRequirementRepository>();
-        services.AddSingleton<IPurchaseRepository, PurchaseRepository>();
         services.AddSingleton<IRequisitionRepository, RequisitionRepository>();
         services.AddSingleton<IProductRuleRepository, ProductRuleRepository>();
         services.AddSingleton<IProductionOrderRepository, ProductionOrderRepository>();
@@ -64,6 +63,8 @@ public static class DatabaseHost
         services.AddSingleton<RmsSync>();
         services.AddSingleton<ISmsOrderSource, SmsOrderClient>();
         services.AddSingleton<SmsOrderImport>();
+        services.AddSingleton<WarehouseRequisitions>();
+        services.AddSingleton<WarehouseRequirements>();
 
         // The warehouse, which TinapayanMMS keeps (its docs/adr/0019 and 0038).
         services.AddSingleton<IMmsWarehouse>(provider => new MmsWarehouseClient(provider.GetRequiredService<IViewStateStore>()));

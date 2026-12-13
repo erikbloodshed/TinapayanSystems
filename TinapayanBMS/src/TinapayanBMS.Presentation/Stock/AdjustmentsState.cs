@@ -9,9 +9,9 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanBMS.Presentation.Stock;
 
 /// <summary>
-/// Stock → Adjustments (SOP-PRD-001, section 7): a Stock Adjustment Request raised by a lot's custodian when a count differs
-/// from its card, investigated by a Production Planner, approved or declined by Upper Management, and posted by the
-/// custodian, which is when the card changes. The list beside it shows each request's step.
+/// Stock → Adjustments (SOP-PRD-001, section 7): a Stock Adjustment Request raised by a Storekeeper when a count differs
+/// from its card, or finds a lot no card has yet, investigated by a Production Planner, approved or declined by Upper Management, and posted by a
+/// Storekeeper, which is when the card changes. The list beside it shows each request's step.
 /// </summary>
 public sealed class AdjustmentsState : ScreenState
 {
@@ -19,7 +19,6 @@ public sealed class AdjustmentsState : ScreenState
     private readonly IStaffRepository _staff;
     private readonly TimeProvider _clock;
     private IReadOnlyList<StaffMember> _staffList = [];
-    private Dictionary<int, StockLocation> _locations = [];
 
     public AdjustmentsState(IStockRepository stock, IStaffRepository staff, TimeProvider clock, ILogger logger)
         : base(logger)
@@ -28,7 +27,7 @@ public sealed class AdjustmentsState : ScreenState
         _staff = staff;
         _clock = clock;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(ReadAsync));
-        RaiseCommand = new ScreenCommand(() => RunSafelyAsync(RaiseAsync), () => LotToRaise is not null && RaisedBy is not null && Counted is not null);
+        RaiseCommand = new ScreenCommand(() => RunSafelyAsync(RaiseAsync), () => RaisedBy is not null && Counted is not null && (IsNewLot ? NewMaterial is not null && NewLot.Trim().Length > 0 : LotToRaise is not null));
         InvestigateCommand = new ScreenCommand(() => RunSafelyAsync(InvestigateAsync), () => Step == AdjustmentStep.ToInvestigate && Investigator is not null && Cause.Trim().Length > 0);
         ApproveCommand = new ScreenCommand(() => RunSafelyAsync(() => DecideAsync(true)), () => Step == AdjustmentStep.ToDecide && Decider is not null);
         DeclineCommand = new ScreenCommand(() => RunSafelyAsync(() => DecideAsync(false)), () => Step == AdjustmentStep.ToDecide && Decider is not null);
@@ -53,9 +52,6 @@ public sealed class AdjustmentsState : ScreenState
             if (RaiseAndSetIfChanged(ref _selected, value))
             {
                 Cause = value?.Cause ?? string.Empty;
-                Posters = value is null || !_locations.TryGetValue(value.LocationId, out var location)
-                    ? []
-                    : StaffRules.Holding(_staffList, StockRules.CustodianOf(location.Store));
                 Refresh();
             }
         }
@@ -82,10 +78,38 @@ public sealed class AdjustmentsState : ScreenState
         {
             if (RaiseAndSetIfChanged(ref _lotToRaise, value))
             {
-                Raisers = value is null ? [] : StaffRules.Holding(_staffList, StockRules.CustodianOf(value.Lot.Store));
-                RaisedBy = null;
                 RaiseCommand.Refresh();
             }
+        }
+    }
+
+    private bool _isNewLot;
+
+    /// <summary>The lot counted is on no card yet: its material, number and expiry are typed as its label has them.</summary>
+    public bool IsNewLot { get => _isNewLot; set => Set(ref _isNewLot, value); }
+
+    private IReadOnlyList<StockMaterial> _materials = [];
+
+    public IReadOnlyList<StockMaterial> Materials { get => _materials; private set => RaiseAndSetIfChanged(ref _materials, value); }
+
+    private StockMaterial? _newMaterial;
+
+    public StockMaterial? NewMaterial { get => _newMaterial; set => Set(ref _newMaterial, value); }
+
+    private string _newLot = string.Empty;
+
+    public string NewLot { get => _newLot; set => Set(ref _newLot, value ?? string.Empty); }
+
+    private DateOnly? _newExpiry;
+
+    /// <summary>The expiry on its label; null when it has none, as salt's.</summary>
+    public DateOnly? NewExpiry { get => _newExpiry; set => Set(ref _newExpiry, value); }
+
+    private void Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (RaiseAndSetIfChanged(ref field, value, name))
+        {
+            RaiseCommand.Refresh();
         }
     }
 
@@ -223,8 +247,6 @@ public sealed class AdjustmentsState : ScreenState
 
     public void Pick(StockAdjustment adjustment) => Selected = adjustment;
 
-    public string LocationOf(StockAdjustment adjustment) => _locations.TryGetValue(adjustment.LocationId, out var l) ? l.Name : string.Empty;
-
     public static string StepText(StockAdjustment adjustment) => StockAdjustmentRules.StepText(StockAdjustmentRules.StepOf(adjustment));
 
     /// <summary>"+500 g" or "−1,500 g": the difference the request would post.</summary>
@@ -254,12 +276,13 @@ public sealed class AdjustmentsState : ScreenState
     {
         var adjustments = await _stock.GetAdjustmentsAsync(CancellationToken.None);
         var lots = await _stock.GetLotsAsync(CancellationToken.None);
-        var locations = await _stock.GetLocationsAsync(CancellationToken.None);
+        var materials = await _stock.GetMaterialsAsync(CancellationToken.None);
         _staffList = await _staff.GetAllAsync(CancellationToken.None);
         var today = DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
         ApplyRefresh(() =>
         {
-            _locations = locations.ToDictionary(l => l.Id);
+            Materials = materials;
+            Raisers = Posters = StaffRules.Holding(_staffList, StockRules.Custodian);
             Adjustments = adjustments;
             Lots = [.. lots.Select(l => new StockLotRow(l, StockRules.UrgencyOf(l.Expiry, today)))];
             Planners = StaffRules.Holding(_staffList, StaffRoles.ProductionPlanner);
@@ -276,13 +299,16 @@ public sealed class AdjustmentsState : ScreenState
 
     private async Task RaiseAsync()
     {
-        var lot = LotToRaise!.Lot;
-        var number = await _stock.RaiseAdjustmentAsync(lot, Counted!.Value, RaisedBy!, _clock.GetLocalNow().DateTime, CancellationToken.None);
-        Counted = null;
-        LotToRaise = null;
+        var now = _clock.GetLocalNow().DateTime;
+        var newExpiry = NewExpiry ?? StockMovement.NoExpiry;
+        var lot = IsNewLot
+            ? new StockLot(NewMaterial!.Id, NewMaterial.Name, StockRules.TidyNewLot(NewLot, newExpiry, DateOnly.FromDateTime(now)), newExpiry, 0m)
+            : LotToRaise!.Lot;
+        var number = await _stock.RaiseAdjustmentAsync(lot, Counted!.Value, RaisedBy!, now, CancellationToken.None);
+        (Counted, LotToRaise, NewMaterial, NewLot, NewExpiry) = (null, null, null, string.Empty, null);
         await ReadAsync();
         Selected = Adjustments.FirstOrDefault(a => a.Number == number);
-        SuccessMessage = $"{number} was raised for {lot.MaterialName}, lot {lot.Lot}. The Production Planner investigates it next.";
+        SuccessMessage = $"{number} was raised for {lot.MaterialName}, lot {lot.Lot}{(IsNewLot && lot.Expiry == StockMovement.NoExpiry ? ", with no expiry" : string.Empty)}. The Production Planner investigates it next.";
     }
 
     private async Task InvestigateAsync()
@@ -299,7 +325,7 @@ public sealed class AdjustmentsState : ScreenState
         await _stock.DecideAdjustmentAsync(adjustment.Id, adjustment.Version, approved, Decider!, _clock.GetLocalNow().DateTime, CancellationToken.None);
         Decider = null;
         await ReadAsync();
-        SuccessMessage = approved ? $"{adjustment.Number} was approved. Its custodian posts it to the card." : $"{adjustment.Number} was declined: the card stays as it is.";
+        SuccessMessage = approved ? $"{adjustment.Number} was approved. A Storekeeper posts it to the card." : $"{adjustment.Number} was declined: the card stays as it is.";
     }
 
     private async Task PostAsync()
@@ -308,6 +334,6 @@ public sealed class AdjustmentsState : ScreenState
         await _stock.PostAdjustmentAsync(adjustment.Id, adjustment.Version, Poster!, _clock.GetLocalNow().DateTime, CancellationToken.None);
         Poster = null;
         await ReadAsync();
-        SuccessMessage = $"{adjustment.Number} was posted: {DifferenceText(adjustment)} on {LocationOf(adjustment)}'s card for {adjustment.MaterialName}, lot {adjustment.Lot}.";
+        SuccessMessage = $"{adjustment.Number} was posted: {DifferenceText(adjustment)} on the card for {adjustment.MaterialName}, lot {adjustment.Lot}.";
     }
 }

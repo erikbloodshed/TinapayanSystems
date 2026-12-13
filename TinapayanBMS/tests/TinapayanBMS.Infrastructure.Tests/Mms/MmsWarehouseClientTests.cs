@@ -84,7 +84,7 @@ public sealed class MmsWarehouseClientTests : IDisposable
         _asked.Clear();
 
         var plain = () => Client(HttpStatusCode.OK, "{}", new MmsSettings("http://office-pc:5292", "s3cret")).GetStatusAsync(Cancellation);
-        await plain.Should().ThrowAsync<BusinessRuleException>().WithMessage("*give it as https://*");
+        await plain.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*give it as https://*");
         var off = () => Client(HttpStatusCode.OK, "{}", MmsSettings.Off).GetStatusAsync(Cancellation);
         await off.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*isn't connected to the warehouse*");
         _asked.Should().BeEmpty();

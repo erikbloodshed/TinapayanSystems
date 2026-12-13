@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Planning;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.ApplicationCore.Rules;
@@ -10,7 +11,7 @@ public sealed record RequirementDraft(int MaterialId, string Name, decimal Grams
 /// <summary>
 /// The Material Requirement's rules (SOP-PRD-001, steps 5–6): what a schedule needs of each raw material, from its mixing
 /// sheet (whole batches × the standard recipes, made ingredients down to what they're made of), and the shortfall once
-/// both stores are counted.
+/// pre-weigh is counted and the warehouse's stock read.
 /// </summary>
 public static class MaterialRequirementRules
 {
@@ -37,11 +38,23 @@ public static class MaterialRequirementRules
         }
     }
 
-    /// <summary>What neither store has, once both are counted; null before.</summary>
+    /// <summary>What neither pre-weigh nor the warehouse has, once the one is counted and the other read; null before, or with no item for it in MMS.</summary>
     public static decimal? ShortfallOf(MaterialRequirementLine line) =>
-        line.PreWeighCounted is { } preWeigh && line.PrimaryCounted is { } primary ? Math.Max(0m, line.RequiredGrams - preWeigh - primary) : null;
+        line.PreWeighCounted is { } preWeigh && line.WarehouseGrams is { } warehouse ? Math.Max(0m, line.RequiredGrams - preWeigh - warehouse) : null;
 
-    /// <summary>Whether a store's count differs from its cards' balance, to be raised on a Stock Adjustment Request.</summary>
+    /// <summary>Each line's stock in the warehouse as MMS said it: none of a material it keeps in another unit, as of one it has no item for.</summary>
+    public static void TakeWarehouse(MaterialRequirement requirement, IReadOnlyList<MmsStock> stock, DateTime at)
+    {
+        var byMaterial = stock.Where(s => s.Unit.Equals(RequisitionRules.Unit, StringComparison.OrdinalIgnoreCase)).ToDictionary(s => s.RmsMaterialId, s => s.Available);
+        foreach (var line in requirement.Lines)
+        {
+            line.WarehouseGrams = byMaterial.TryGetValue(line.RmsMaterialId, out var grams) ? grams : null;
+        }
+
+        requirement.WarehouseReadAt = at;
+    }
+
+    /// <summary>Whether the count differs from its cards' balance, to be raised on a Stock Adjustment Request.</summary>
     public static bool Differs(decimal? counted, decimal? card) => counted is { } c && card is { } k && c != k;
 
     /// <summary>Refuses a count with a line left blank or below 0: every line is counted, 0 when there's none.</summary>

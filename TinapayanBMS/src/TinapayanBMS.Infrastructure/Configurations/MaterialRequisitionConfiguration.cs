@@ -4,20 +4,25 @@ using TinapayanBMS.Domain.Entities;
 
 namespace TinapayanBMS.Infrastructure.Configurations;
 
-/// <summary>The Material Requisition &amp; Transfer slips: a unique MRS number, one a schedule's revision, an <c>xmin</c> version.</summary>
+/// <summary>The Material Requisition &amp; Transfer slips: a unique id and MMS number, one standing a schedule's revision, an <c>xmin</c> version.</summary>
 public sealed class MaterialRequisitionConfiguration : IEntityTypeConfiguration<MaterialRequisition>
 {
     public void Configure(EntityTypeBuilder<MaterialRequisition> builder)
     {
-        builder.Property(r => r.Number).HasMaxLength(MaterialRequisition.NumberMaxLength).IsRequired();
+        builder.Property(r => r.Number).HasMaxLength(MaterialRequisition.NumberMaxLength);
         builder.HasIndex(r => r.Number).IsUnique();
+        builder.HasIndex(r => r.SourceId).IsUnique();
         builder.Property(r => r.ScheduleNumber).HasMaxLength(MaterialRequisition.NumberMaxLength).IsRequired();
-        builder.HasIndex(r => new { r.SavedPlanId, r.ScheduleRevision }).IsUnique();
+
+        // Another is issued only once the warehouse has rejected or cancelled the one before.
+        builder.HasIndex(r => new { r.SavedPlanId, r.ScheduleRevision }).IsUnique()
+            .HasFilter("warehouse_status IS NULL OR warehouse_status NOT IN ('Rejected', 'Cancelled')");
         builder.Property(r => r.Shift).HasMaxLength(MaterialRequisition.ShiftMaxLength);
         builder.Property(r => r.SheetNumbers).HasMaxLength(MaterialRequisition.SheetsMaxLength).IsRequired();
         builder.Property(r => r.RequestedBy).HasMaxLength(StaffMember.NameMaxLength).IsRequired();
-        builder.Property(r => r.ReleasedBy).HasMaxLength(StaffMember.NameMaxLength);
-        builder.Property(r => r.CountedInBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.Property(r => r.WarehouseStatus).HasMaxLength(MaterialRequisition.StatusMaxLength);
+        builder.Property(r => r.WarehouseReason).HasMaxLength(MaterialRequisition.ReasonMaxLength);
+        builder.Property(r => r.DecidedBy).HasMaxLength(MaterialRequisition.DecidedByMaxLength);
         builder.Property(r => r.Version).IsRowVersion();
         builder.HasOne<SavedPlan>().WithMany().HasForeignKey(r => r.SavedPlanId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.MaterialRequisitionId).OnDelete(DeleteBehavior.Cascade);
@@ -45,7 +50,10 @@ public sealed class MaterialRequisitionReleaseConfiguration : IEntityTypeConfigu
             "ck_material_requisition_releases_grams", "released_grams > 0 AND (counted_in_grams IS NULL OR (counted_in_grams >= 0 AND counted_in_grams <= released_grams))"));
         builder.Property(l => l.MaterialName).HasMaxLength(200).IsRequired();
         builder.Property(l => l.Lot).HasMaxLength(StockMovement.LotMaxLength).IsRequired();
-        builder.Property(l => l.LocationName).HasMaxLength(StockLocation.NameMaxLength).IsRequired();
-        builder.HasOne<StockLocation>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(l => l.LocationName).HasMaxLength(MaterialRequisitionRelease.LocationNameMaxLength).IsRequired();
+        builder.Property(l => l.ReleaseNumber).HasMaxLength(MaterialRequisition.NumberMaxLength).IsRequired();
+        builder.Property(l => l.CountedInBy).HasMaxLength(StaffMember.NameMaxLength);
+        builder.HasIndex(l => l.MmsReleaseLineId).IsUnique();
+        builder.HasIndex(l => l.ReturnId);
     }
 }

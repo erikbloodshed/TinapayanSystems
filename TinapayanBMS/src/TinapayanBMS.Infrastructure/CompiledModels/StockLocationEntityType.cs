@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanBMS.Domain.Entities;
-using TinapayanBMS.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -21,7 +20,7 @@ public partial class StockLocationEntityType
             "TinapayanBMS.Domain.Entities.StockLocation",
             typeof(StockLocation),
             baseEntityType,
-            propertyCount: 5,
+            propertyCount: 2,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -36,15 +35,6 @@ public partial class StockLocationEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
 
-        var isActive = runtimeEntityType.AddProperty(
-            "IsActive",
-            typeof(bool),
-            propertyInfo: typeof(StockLocation).GetProperty("IsActive", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockLocation).GetField("<IsActive>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        isActive.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        isActive.AddAnnotation("Relational:ColumnName", "is_active");
-
         var name = runtimeEntityType.AddProperty(
             "Name",
             typeof(string),
@@ -53,30 +43,6 @@ public partial class StockLocationEntityType
             maxLength: 60);
         name.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         name.AddAnnotation("Relational:ColumnName", "name");
-
-        var store = runtimeEntityType.AddProperty(
-            "Store",
-            typeof(StockStore),
-            propertyInfo: typeof(StockLocation).GetProperty("Store", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockLocation).GetField("<Store>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 20,
-            providerPropertyType: typeof(string));
-        store.SetSentinelFromProviderValue("Primary");
-        store.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        store.AddAnnotation("Relational:ColumnName", "store");
-
-        var version = runtimeEntityType.AddProperty(
-            "Version",
-            typeof(uint),
-            propertyInfo: typeof(StockLocation).GetProperty("Version", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockLocation).GetField("<Version>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            concurrencyToken: true,
-            valueGenerated: ValueGenerated.OnAddOrUpdate,
-            beforeSaveBehavior: PropertySaveBehavior.Ignore,
-            afterSaveBehavior: PropertySaveBehavior.Ignore,
-            sentinel: 0u);
-        version.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        version.AddAnnotation("Relational:ColumnName", "xmin");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

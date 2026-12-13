@@ -3,7 +3,6 @@ using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rules;
-using TinapayanBMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.Stock;
@@ -82,7 +81,7 @@ public sealed class UsageState : ScreenState
         ApplyRefresh(() =>
         {
             Sheets = [.. lines.GroupBy(l => (l.SheetId, l.SheetNumber)).Select(g => new UsageSheet(g.Key.SheetId, g.Key.SheetNumber, [.. g]))];
-            Storekeepers = StaffRules.Holding(staff, StockRules.CustodianOf(StockStore.PreWeigh));
+            Storekeepers = StaffRules.Holding(staff, StockRules.Custodian);
         });
     }
 }

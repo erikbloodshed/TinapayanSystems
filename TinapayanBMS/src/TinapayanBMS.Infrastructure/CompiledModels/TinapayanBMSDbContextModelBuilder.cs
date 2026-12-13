@@ -12,7 +12,7 @@ namespace TinapayanBMS.Infrastructure.CompiledModels;
 public partial class TinapayanBMSDbContextModel
 {
     private TinapayanBMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("0a45adc2-a0b1-4c77-8805-f69a824c22f1"), entityTypeCount: 49)
+        : base(skipDetectChanges: false, modelId: new Guid("a6ef883b-adc7-46e0-b497-abfdcb237916"), entityTypeCount: 45)
     {
     }
 
@@ -39,8 +39,6 @@ public partial class TinapayanBMSDbContextModel
         var productRule = ProductRuleEntityType.Create(this);
         var productionOrder = ProductionOrderEntityType.Create(this);
         var productionOrderLine = ProductionOrderLineEntityType.Create(this);
-        var purchase = PurchaseEntityType.Create(this);
-        var purchaseLine = PurchaseLineEntityType.Create(this);
         var recipeBomLine = RecipeBomLineEntityType.Create(this);
         var recipeCategory = RecipeCategoryEntityType.Create(this);
         var recipeIngredient = RecipeIngredientEntityType.Create(this);
@@ -64,8 +62,6 @@ public partial class TinapayanBMSDbContextModel
         var stockAdjustment = StockAdjustmentEntityType.Create(this);
         var stockLocation = StockLocationEntityType.Create(this);
         var stockMovement = StockMovementEntityType.Create(this);
-        var stockReceipt = StockReceiptEntityType.Create(this);
-        var stockReceiptLine = StockReceiptLineEntityType.Create(this);
         var store = StoreEntityType.Create(this);
 
         BatchSheetEntityType.CreateForeignKey1(batchSheet, savedPlan);
@@ -73,8 +69,7 @@ public partial class TinapayanBMSDbContextModel
         MaterialRequirementLineEntityType.CreateForeignKey1(materialRequirementLine, materialRequirement);
         MaterialRequisitionEntityType.CreateForeignKey1(materialRequisition, savedPlan);
         MaterialRequisitionLineEntityType.CreateForeignKey1(materialRequisitionLine, materialRequisition);
-        MaterialRequisitionReleaseEntityType.CreateForeignKey1(materialRequisitionRelease, stockLocation);
-        MaterialRequisitionReleaseEntityType.CreateForeignKey2(materialRequisitionRelease, materialRequisition);
+        MaterialRequisitionReleaseEntityType.CreateForeignKey1(materialRequisitionRelease, materialRequisition);
         MixLinePartEntityType.CreateForeignKey1(mixLinePart, componentGroup);
         PackEntityType.CreateForeignKey1(pack, batchSheet);
         PackEntityType.CreateForeignKey2(pack, componentGroup);
@@ -84,8 +79,6 @@ public partial class TinapayanBMSDbContextModel
         ProductionOrderEntityType.CreateForeignKey2(productionOrder, standingOrder);
         ProductionOrderEntityType.CreateForeignKey3(productionOrder, store);
         ProductionOrderLineEntityType.CreateForeignKey1(productionOrderLine, productionOrder);
-        PurchaseEntityType.CreateForeignKey1(purchase, materialRequirement);
-        PurchaseLineEntityType.CreateForeignKey1(purchaseLine, purchase);
         RecipeMixLineEntityType.CreateForeignKey1(recipeMixLine, recipeMix);
         RecipeProductComponentEntityType.CreateForeignKey1(recipeProductComponent, recipeProduct);
         RecipeProductPackagingEntityType.CreateForeignKey1(recipeProductPackaging, recipeProduct);
@@ -100,10 +93,6 @@ public partial class TinapayanBMSDbContextModel
         StockAdjustmentEntityType.CreateForeignKey1(stockAdjustment, stockLocation);
         StockMovementEntityType.CreateForeignKey1(stockMovement, stockLocation);
         StockMovementEntityType.CreateForeignKey2(stockMovement, packLine);
-        StockMovementEntityType.CreateForeignKey3(stockMovement, stockReceipt);
-        StockReceiptEntityType.CreateForeignKey1(stockReceipt, stockLocation);
-        StockReceiptEntityType.CreateForeignKey2(stockReceipt, purchase);
-        StockReceiptLineEntityType.CreateForeignKey1(stockReceiptLine, stockReceipt);
 
         AccessSettingsEntityType.CreateAnnotations(accessSettings);
         BatchSheetEntityType.CreateAnnotations(batchSheet);
@@ -126,8 +115,6 @@ public partial class TinapayanBMSDbContextModel
         ProductRuleEntityType.CreateAnnotations(productRule);
         ProductionOrderEntityType.CreateAnnotations(productionOrder);
         ProductionOrderLineEntityType.CreateAnnotations(productionOrderLine);
-        PurchaseEntityType.CreateAnnotations(purchase);
-        PurchaseLineEntityType.CreateAnnotations(purchaseLine);
         RecipeBomLineEntityType.CreateAnnotations(recipeBomLine);
         RecipeCategoryEntityType.CreateAnnotations(recipeCategory);
         RecipeIngredientEntityType.CreateAnnotations(recipeIngredient);
@@ -151,13 +138,11 @@ public partial class TinapayanBMSDbContextModel
         StockAdjustmentEntityType.CreateAnnotations(stockAdjustment);
         StockLocationEntityType.CreateAnnotations(stockLocation);
         StockMovementEntityType.CreateAnnotations(stockMovement);
-        StockReceiptEntityType.CreateAnnotations(stockReceipt);
-        StockReceiptLineEntityType.CreateAnnotations(stockReceiptLine);
         StoreEntityType.CreateAnnotations(store);
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
-        AddAnnotation("ProductVersion", "11.0.0");
+        AddAnnotation("ProductVersion", "11.0.1");
         AddAnnotation("Relational:MaxIdentifierLength", 63);
     }
 }

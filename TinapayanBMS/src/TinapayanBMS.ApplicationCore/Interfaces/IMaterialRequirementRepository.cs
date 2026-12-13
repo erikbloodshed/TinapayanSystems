@@ -1,10 +1,10 @@
 using TinapayanBMS.ApplicationCore.Rules;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.Domain.Entities;
-using TinapayanBMS.Domain.Enums;
 
 namespace TinapayanBMS.ApplicationCore.Interfaces;
 
-/// <summary>The Material Requirements (SOP-PRD-001, steps 5–6): worked out for a schedule, then both stores counted against them.</summary>
+/// <summary>The Material Requirements (SOP-PRD-001, steps 5–6): worked out for a schedule, then pre-weigh counted against them and the warehouse's stock read.</summary>
 public interface IMaterialRequirementRepository
 {
     /// <summary>Every requirement with its lines, newest first.</summary>
@@ -18,10 +18,12 @@ public interface IMaterialRequirementRepository
     Task<MaterialRequirement> CreateAsync(int savedPlanId, IReadOnlyList<RequirementDraft> drafts, string computedBy, DateTime at, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Records one store's count (controls C4, C5): each line's grams counted, with the store's cards' balance of the lots in
-    /// date on the production day beside it, and who counted (a Storekeeper for pre-weigh, the P&amp;W Officer for primary
-    /// storage). A count can be recorded again. Checked against the requirement's version.
+    /// Records a Storekeeper's count of pre-weigh (controls C4, C5): each line's grams counted, with the cards' balance of the
+    /// lots in date on the production day beside it. A count can be recorded again. Checked against the requirement's version.
     /// </summary>
     Task<MaterialRequirement> RecordCountAsync(
-        int id, uint version, StockStore store, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken);
+        int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken);
+
+    /// <summary>Keeps what the warehouse has of each line's material, as MMS has just said (MaterialRequirementRules.TakeWarehouse).</summary>
+    Task TakeWarehouseAsync(int id, IReadOnlyList<MmsStock> stock, DateTime at, CancellationToken cancellationToken);
 }

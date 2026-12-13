@@ -1,6 +1,7 @@
 using System.Globalization;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Planning;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
@@ -9,7 +10,7 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanBMS.Presentation.Stock;
 
-/// <summary>A line of the picked requirement: its grams needed, and each store's count to type beside its cards' balance.</summary>
+/// <summary>A line of the picked requirement: its grams needed, pre-weigh's count to type beside its cards' balance, and what the warehouse has.</summary>
 public sealed class RequirementLineRow(MaterialRequirementLine line) : ObservableState
 {
     public MaterialRequirementLine Line { get; } = line;
@@ -24,23 +25,14 @@ public sealed class RequirementLineRow(MaterialRequirementLine line) : Observabl
         set => RaiseAndSetIfChanged(ref _preWeigh, value);
     }
 
-    private decimal? _primary = line.PrimaryCounted;
-
-    public decimal? Primary
-    {
-        get => _primary;
-        set => RaiseAndSetIfChanged(ref _primary, value);
-    }
-
     public string RequiredText => Figure(Line.RequiredGrams);
 
     public string PreWeighCardText => Line.PreWeighCard is { } g ? Figure(g) : string.Empty;
 
-    public string PrimaryCardText => Line.PrimaryCard is { } g ? Figure(g) : string.Empty;
+    /// <summary>What the warehouse has for it; "Not in MMS" once it's been read and MMS has no item for the material.</summary>
+    public string WarehouseText(bool isRead) => Line.WarehouseGrams is { } g ? Figure(g) : isRead ? "Not in MMS" : string.Empty;
 
     public bool PreWeighDiffers => MaterialRequirementRules.Differs(Line.PreWeighCounted, Line.PreWeighCard);
-
-    public bool PrimaryDiffers => MaterialRequirementRules.Differs(Line.PrimaryCounted, Line.PrimaryCard);
 
     public decimal? Shortfall => MaterialRequirementRules.ShortfallOf(Line);
 
@@ -51,42 +43,35 @@ public sealed class RequirementLineRow(MaterialRequirementLine line) : Observabl
         { } g => Figure(g),
     };
 
-    /// <summary>"PO-2026-0001, by Fri 4 Dec": the purchase raised for its shortfall.</summary>
-    public string PurchaseText => Line.PurchaseNumber is { } number
-        ? number + (Line.PurchaseNeededBy is { } day ? ", by " + day.ToString("ddd d MMM", CultureInfo.CurrentCulture) : string.Empty)
-        : string.Empty;
-
     private static string Figure(decimal grams) => grams.ToString("#,0.#", CultureInfo.CurrentCulture);
 }
 
 /// <summary>
 /// Stock → Requirements (SOP-PRD-001, steps 5–6, controls C4 and C5): a Production Schedule's Material Requirement worked
-/// out from its mixing sheet by a Production Planner, then each store counted against it on the shelf, the pre-weigh
-/// department by a Storekeeper and primary storage by the P&amp;W Officer, each count kept beside its cards' balance of the
-/// lots in date on the production day. The shortfall is what neither store has; a count that differs from its card is
+/// out from its mixing sheet by a Production Planner, then the pre-weigh department counted against it on the shelf by
+/// a Storekeeper, the count kept beside its cards' balance of the lots in date on the production day, and the warehouse's
+/// stock read from TinapayanMMS. The shortfall is what neither has, and is bought in MMS; a count that differs from its card is
 /// raised on a Stock Adjustment Request.
 /// </summary>
 public sealed class RequirementsState : ScreenState
 {
     private readonly ISavedPlanRepository _plans;
     private readonly IRecipeCopyRepository _copy;
-    private readonly IMaterialRequirementRepository _requirements;
+    private readonly WarehouseRequirements _requirements;
     private readonly IStaffRepository _staff;
-    private readonly TimeProvider _clock;
 
     public RequirementsState(
-        ISavedPlanRepository plans, IRecipeCopyRepository copy, IMaterialRequirementRepository requirements, IStaffRepository staff, TimeProvider clock, ILogger logger)
+        ISavedPlanRepository plans, IRecipeCopyRepository copy, WarehouseRequirements requirements, IStaffRepository staff, ILogger logger)
         : base(logger)
     {
         _plans = plans;
         _copy = copy;
         _requirements = requirements;
         _staff = staff;
-        _clock = clock;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(ReadAsync));
         WorkOutCommand = new ScreenCommand(() => RunSafelyAsync(WorkOutAsync), () => ScheduleToWorkOut is not null && ComputedBy is not null);
-        CountPreWeighCommand = new ScreenCommand(() => RunSafelyAsync(() => CountAsync(StockStore.PreWeigh)), () => Selected is not null && PreWeighCountedBy is not null);
-        CountPrimaryCommand = new ScreenCommand(() => RunSafelyAsync(() => CountAsync(StockStore.Primary)), () => Selected is not null && PrimaryCountedBy is not null);
+        CountPreWeighCommand = new ScreenCommand(() => RunSafelyAsync(CountAsync), () => Selected is not null && PreWeighCountedBy is not null);
+        ReadWarehouseCommand = new ScreenCommand(() => RunSafelyAsync(ReadWarehouseAgainAsync), () => Selected is not null);
     }
 
     private IReadOnlyList<MaterialRequirement> _list = [];
@@ -108,8 +93,8 @@ public sealed class RequirementsState : ScreenState
             var typed = value is not null && Lines.Count > 0 && Lines[0].Line.MaterialRequirementId == value.Id ? Lines.ToDictionary(l => l.Id) : null;
             if (RaiseAndSetIfChanged(ref _selected, value))
             {
-                // The same requirement read again (after one store's count is recorded) keeps what was typed for a store not
-                // recorded yet, so recording the pre-weigh count doesn't throw away the primary count being typed.
+                // The same requirement read again (after the warehouse is) keeps a count being typed and
+                // not recorded yet.
                 Lines = value is null
                     ? []
                     : [.. value.Lines.Select(l =>
@@ -118,13 +103,12 @@ public sealed class RequirementsState : ScreenState
                         if (typed?.GetValueOrDefault(l.Id) is { } before)
                         {
                             row.PreWeigh = l.PreWeighCounted ?? before.PreWeigh;
-                            row.Primary = l.PrimaryCounted ?? before.Primary;
                         }
 
                         return row;
                     })];
                 CountPreWeighCommand.Refresh();
-                CountPrimaryCommand.Refresh();
+                ReadWarehouseCommand.Refresh();
             }
         }
     }
@@ -188,20 +172,6 @@ public sealed class RequirementsState : ScreenState
         }
     }
 
-    private string? _primaryCountedBy;
-
-    public string? PrimaryCountedBy
-    {
-        get => _primaryCountedBy;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _primaryCountedBy, value))
-            {
-                CountPrimaryCommand.Refresh();
-            }
-        }
-    }
-
     private IReadOnlyList<string> _planners = [];
 
     public IReadOnlyList<string> Planners
@@ -218,21 +188,14 @@ public sealed class RequirementsState : ScreenState
         private set => RaiseAndSetIfChanged(ref _storekeepers, value);
     }
 
-    private IReadOnlyList<string> _officers = [];
-
-    public IReadOnlyList<string> Officers
-    {
-        get => _officers;
-        private set => RaiseAndSetIfChanged(ref _officers, value);
-    }
-
     public ScreenCommand LoadCommand { get; }
 
     public ScreenCommand WorkOutCommand { get; }
 
     public ScreenCommand CountPreWeighCommand { get; }
 
-    public ScreenCommand CountPrimaryCommand { get; }
+    /// <summary>Reads what the warehouse has again: after a delivery there, or when MMS couldn't be reached before.</summary>
+    public ScreenCommand ReadWarehouseCommand { get; }
 
     public void Pick(MaterialRequirement requirement) => Selected = requirement;
 
@@ -240,16 +203,27 @@ public sealed class RequirementsState : ScreenState
     public static string ScheduleText(SavedPlan plan) =>
         $"{plan.ScheduleNumber} rev {plan.Revision}" + (plan.MakeOn is { } day ? " · " + day.ToString("ddd d MMM", CultureInfo.CurrentCulture) : string.Empty);
 
-    /// <summary>"To count", "3 short", "Nothing short": where a requirement stands.</summary>
+    /// <summary>"To count", "Warehouse not read", "2 not in MMS", "3 short", "Nothing short": where a requirement stands.</summary>
     public static string StatusText(MaterialRequirement requirement)
     {
-        if (requirement.PreWeighCountedAt is null || requirement.PrimaryCountedAt is null)
+        if (requirement.PreWeighCountedAt is null)
         {
-            return requirement.PreWeighCountedAt is null && requirement.PrimaryCountedAt is null ? "To count" : "Counting";
+            return "To count";
         }
 
-        var short_ = requirement.Lines.Count(l => MaterialRequirementRules.ShortfallOf(l) > 0m);
-        return short_ == 0 ? "Nothing short" : $"{short_} short";
+        if (requirement.WarehouseReadAt is null)
+        {
+            return "Warehouse not read";
+        }
+
+        var missing = requirement.Lines.Count(l => l.WarehouseGrams is null);
+        var lacking = requirement.Lines.Count(l => MaterialRequirementRules.ShortfallOf(l) > 0m);
+        return (missing, lacking) switch
+        {
+            ( > 0, _) => $"{missing} not in MMS",
+            (_, 0) => "Nothing short",
+            _ => $"{lacking} short",
+        };
     }
 
     public static string StampText(string? by, DateTime? at) =>
@@ -274,8 +248,7 @@ public sealed class RequirementsState : ScreenState
             }
 
             Planners = StaffRules.Holding(staff, StaffRoles.ProductionPlanner);
-            Storekeepers = StaffRules.Holding(staff, StockRules.CustodianOf(StockStore.PreWeigh));
-            Officers = StaffRules.Holding(staff, StockRules.CustodianOf(StockStore.Primary));
+            Storekeepers = StaffRules.Holding(staff, StockRules.Custodian);
             var keep = Selected?.Id;
             _selected = null;
             Selected = requirements.FirstOrDefault(r => r.Id == keep) ?? (requirements.Count > 0 ? requirements[0] : null);
@@ -288,22 +261,29 @@ public sealed class RequirementsState : ScreenState
         MaterialRequirementRules.EnsureCanWorkOut(plan);
         var data = await _copy.GetPlanningDataAsync(CancellationToken.None);
         var sheet = PlanSheetBuilder.Build([.. plan.Lines.Where(l => l.Units > 0m).Select(l => (l.ProductId, l.Units))], data, plan.HalfBatches);
-        var made = await _requirements.CreateAsync(plan.Id, MaterialRequirementRules.Drafts(sheet), ComputedBy!, _clock.GetLocalNow().DateTime, CancellationToken.None);
+        var (made, unread) = await _requirements.WorkOutAsync(plan.Id, MaterialRequirementRules.Drafts(sheet), ComputedBy!, CancellationToken.None);
         ScheduleToWorkOut = null;
         await ReadAsync();
         Selected = Requirements.FirstOrDefault(r => r.Id == made.Id);
-        SuccessMessage = $"{made.Number} was worked out for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Count both stores against it.";
+        SuccessMessage = $"{made.Number} was worked out for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Count pre-weigh against it."
+            + (unread is null ? string.Empty : $" The warehouse's stock wasn't read: {unread}");
     }
 
-    private async Task CountAsync(StockStore store)
+    private async Task CountAsync()
     {
         var requirement = Selected!;
-        var counts = Lines.ToDictionary(l => l.Id, l => store == StockStore.PreWeigh ? l.PreWeigh : l.Primary);
-        var by = store == StockStore.PreWeigh ? PreWeighCountedBy! : PrimaryCountedBy!;
-        await _requirements.RecordCountAsync(requirement.Id, requirement.Version, store, counts, by, _clock.GetLocalNow().DateTime, CancellationToken.None);
+        await _requirements.RecordCountAsync(requirement, Lines.ToDictionary(l => l.Id, l => l.PreWeigh), PreWeighCountedBy!, CancellationToken.None);
         await ReadAsync();
-        var differ = Lines.Count(l => store == StockStore.PreWeigh ? l.PreWeighDiffers : l.PrimaryDiffers);
-        SuccessMessage = $"{StockRules.StoreName(store)}'s count was recorded on {requirement.Number}"
+        var differ = Lines.Count(l => l.PreWeighDiffers);
+        SuccessMessage = $"Pre-weigh's count was recorded on {requirement.Number}"
             + (differ == 0 ? "." : $". {differ} differ from the cards: raise a Stock Adjustment Request for each, on the Adjustments tab.");
+    }
+
+    private async Task ReadWarehouseAgainAsync()
+    {
+        var requirement = Selected!;
+        await _requirements.ReadWarehouseAsync(requirement, CancellationToken.None);
+        await ReadAsync();
+        SuccessMessage = $"The warehouse's stock was read for {requirement.Number}: what's in date on the production day.";
     }
 }

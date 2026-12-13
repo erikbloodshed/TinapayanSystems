@@ -125,17 +125,14 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// The stock's places, materials and people, saved straight to the database (Respawn takes the seeded locations away):
-    /// the pre-weigh department at its seeded id and the Warehouse in primary storage; Flour (id 1, bought in 25 kg bags)
-    /// and Sugar (id 2), purchased, and Icing (id 3), made, in the recipe copy; Pia Santos the P&amp;W Officer, Dana Go the
-    /// Dry Storekeeper, Fe Ramos the Wet Storekeeper and Carla Diaz QA. Returns the Warehouse's id.
+    /// The stock's place, materials and people, saved straight to the database (Respawn takes the seeded location away): the
+    /// pre-weigh department at its seeded id; Flour (id 1) and Sugar (id 2), purchased, and Icing (id 3), made, in the recipe
+    /// copy; Pia Santos the P&amp;W Officer, Dana Go the Dry Storekeeper, Fe Ramos the Wet Storekeeper and Carla Diaz QA.
     /// </summary>
-    protected async Task<int> AddStockSetupAsync()
+    protected async Task AddStockSetupAsync()
     {
         await using var dbContext = CreateDbContext();
-        dbContext.StockLocations.Add(new StockLocation { Id = StockLocation.PreWeighId, Name = "Pre-weigh", Store = StockStore.PreWeigh });
-        var warehouse = new StockLocation { Name = "Warehouse", Store = StockStore.Primary };
-        dbContext.StockLocations.Add(warehouse);
+        dbContext.StockLocations.Add(new StockLocation { Id = StockLocation.PreWeighId, Name = "Pre-weigh" });
         dbContext.RecipeIngredients.AddRange(
             new RecipeIngredient { Id = 1, Name = "Flour", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
             new RecipeIngredient { Id = 2, Name = "Sugar", CategoryId = 1, CategoryName = "Dry Goods", Source = "Purchased" },
@@ -147,8 +144,61 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             new StaffMember { Name = "Fe Ramos", Roles = StaffRoles.WetStorekeeper },
             new StaffMember { Name = "Carla Diaz", Roles = StaffRoles.QualityAssurance });
         await dbContext.SaveChangesAsync(Cancellation);
-        return warehouse.Id;
     }
+
+    /// <summary>A lot on pre-weigh's card of flour (id 1), or of another of <see cref="AddStockSetupAsync"/>'s, as a transfer from the warehouse left it.</summary>
+    protected async Task AddLotAsync(string lot, decimal grams, DateOnly expiry, int materialId = 1, string material = "Flour")
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.StockMovements.Add(new StockMovement
+        {
+            At = new DateTime(2026, 12, 1, 7, 0, 0), LocationId = StockLocation.PreWeighId, RmsMaterialId = materialId, MaterialName = material, Lot = lot, Expiry = expiry,
+            Kind = StockMovementKind.TransferIn, Quantity = grams, Reference = "MRS-2026-0900", By = "Dana Go",
+        });
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
+
+    /// <summary>
+    /// What a requisition is issued from: <see cref="AddStockSetupAsync"/>'s place and people with Ana Reyes to plan; PS-2026-0001
+    /// for Saturday 5 Dec 2026 (approved, or not) with its Batch Sheet BS-2026-0001 and its requirement of 60 kg of flour; and
+    /// 12 kg of flour in pre-weigh (P-1). Returns the schedule's id.
+    /// </summary>
+    protected async Task<int> AddScheduleToIssueAsync(bool approved = true)
+    {
+        var (at, saturday) = (new DateTime(2026, 12, 1, 8, 0, 0), new DateOnly(2026, 12, 5));
+        await AddStockSetupAsync();
+        await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
+        await AddLotAsync("P-1", 12000m, new DateOnly(2027, 1, 1));
+        await using var dbContext = CreateDbContext();
+        var plan = new SavedPlan
+        {
+            Name = "Saturday", SavedAt = at, MakeOn = saturday, ScheduleNumber = "PS-2026-0001", Revision = 1, PreparedBy = "Ana Reyes",
+            ApprovedBy = approved ? "Ben Cruz" : null, ApprovedAt = approved ? at : null,
+        };
+        dbContext.SavedPlans.Add(plan);
+        await dbContext.SaveChangesAsync(Cancellation);
+        dbContext.BatchSheets.Add(new BatchSheet { Number = "BS-2026-0001", SavedPlanId = plan.Id, ScheduleRevision = 1, MixName = "Pandesal Dough", BatchNumber = 1, BatchCount = 1, IssuedAt = at });
+        AddRequirement(dbContext, plan);
+        await dbContext.SaveChangesAsync(Cancellation);
+        return plan.Id;
+    }
+
+    /// <summary>The schedule revised and approved again, with its next revision's requirement, of 60 kg of flour as before.</summary>
+    protected async Task ReviseScheduleAsync(int planId)
+    {
+        await using var dbContext = CreateDbContext();
+        var plan = await dbContext.SavedPlans.SingleAsync(p => p.Id == planId, Cancellation);
+        plan.Revision++;
+        AddRequirement(dbContext, plan);
+        await dbContext.SaveChangesAsync(Cancellation);
+    }
+
+    private static void AddRequirement(TinapayanBMSDbContext dbContext, SavedPlan plan) => dbContext.MaterialRequirements.Add(new MaterialRequirement
+    {
+        Number = $"MRQ-2026-000{plan.Revision}", SavedPlanId = plan.Id, ScheduleNumber = plan.ScheduleNumber!, ScheduleRevision = plan.Revision, ProductionDay = plan.MakeOn!.Value,
+        ComputedBy = "Ana Reyes", ComputedAt = plan.SavedAt,
+        Lines = [new MaterialRequirementLine { RmsMaterialId = 1, MaterialName = "Flour", Kits = "Dry", RequiredGrams = 60000m }],
+    });
 
     /// <summary>A store, saved straight to the database (Respawn takes the seeded Main Store away with the rest).</summary>
     protected async Task<Store> AddStoreAsync(string name = "Main Store", bool isActive = true)

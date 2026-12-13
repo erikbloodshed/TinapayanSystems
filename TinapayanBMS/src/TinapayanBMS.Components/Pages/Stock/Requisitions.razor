@@ -3,11 +3,12 @@
 @using TinapayanBMS.ApplicationCore.Rules
 @using TinapayanBMS.Domain.Entities
 @inherits ScreenBase<RequisitionsState>
+@inject Prompts Prompts
 
 <PageTitle>@(State!.Selected?.Number ?? "Requisitions") · Stock · TinapayanBMS</PageTitle>
 
-@* The Material Requisition & Transfer (SOP-PRD-001, steps 11–13, controls C9 and C10): issued for an approved schedule,
-   released from primary storage earliest expiry first, counted in at pre-weigh. *@
+@* The Material Requisition & Transfer (SOP-PRD-001, steps 11–13, controls C9 and C10): issued for an approved schedule and
+   sent to the warehouse, approved and released in TinapayanMMS, and counted in here at pre-weigh lot by lot. *@
 <StockTabs />
 
 <div class="packs-screen sheets-screen stock-screen">
@@ -15,7 +16,7 @@
         <div class="list-heading">
             <h2 class="section-header">Material Requisitions</h2>
         </div>
-        <p class="caption">One for each approved schedule, once its Material Requirement is worked out: what pre-weigh's stock covers, and what's to come from primary storage.</p>
+        <p class="caption">One for each approved schedule, once its Material Requirement is worked out: what pre-weigh's stock covers, and what's asked of the warehouse. TinapayanMMS's people approve it and release it there.</p>
         <div class="move-strip daily-check-strip">
             <div class="stock-lot-pick">
                 <PickField ID="mrs-schedule" TItem="SavedPlan" Items="State!.SchedulesToIssue" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToIssue"
@@ -25,8 +26,13 @@
             <div class="plan-person">
                 <PickField ID="mrs-by" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.RequestedBy" Placeholder="Production Planner" />
             </div>
-            <CommandButton Command="State!.IssueCommand" Icon="AppIcon.Add" Label="Issue" />
+            <CommandButton Command="State!.IssueCommand" Icon="AppIcon.Add" Label="Issue and Send" Tooltip="Sends what pre-weigh doesn't have to the warehouse. Any of the schedule's still open there is cancelled first." />
+            <CommandButton Command="State!.LoadCommand" Icon="AppIcon.Sync" Label="Refresh" Tooltip="Asks TinapayanMMS how the open ones stand." />
         </div>
+        @if (State!.Trouble is { } trouble)
+        {
+            <p class="warning-text">@trouble What shows is as MMS last said.</p>
+        }
         <div class="packs-sections">
             <table class="sheet-table sheets-table">
                 <thead><tr><th>Requisition</th><th>Schedule</th><th>Production Day</th><th>Step</th></tr></thead>
@@ -34,7 +40,7 @@
                     @foreach (var mrs in State!.Requisitions)
                     {
                         <tr @key="mrs.Id" class="@(mrs.Id == State!.Selected?.Id ? "selected" : null)" @onclick="() => State!.Pick(mrs)">
-                            <td class="cell-text">@mrs.Number</td>
+                            <td class="cell-text">@(mrs.Number ?? "–")</td>
                             <td class="cell-text">@mrs.ScheduleNumber rev @mrs.ScheduleRevision</td>
                             <td class="cell-text">@mrs.ProductionDay.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)@(mrs.Shift is { } s ? " · " + s : "")</td>
                             <td class="cell-text">@RequisitionsState.StepText(mrs)</td>
@@ -52,16 +58,29 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requisition)
         {
-            <p class="muted">Pick a requisition to release or count it in.</p>
+            <p class="muted">Pick a requisition to see where it is, or to count it in.</p>
         }
         else
         {
-            <h2 class="section-header">@requisition.Number · @RequisitionsState.StepText(requisition)</h2>
+            <h2 class="section-header">@(requisition.Number ?? requisition.ScheduleNumber) · @RequisitionsState.StepText(requisition)</h2>
             <p class="caption">@requisition.ScheduleNumber rev @requisition.ScheduleRevision · For @requisition.ProductionDay.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture)@(requisition.Shift is { } shift ? ", " + shift : "")@(requisition.SheetNumbers.Length > 0 ? " · " + requisition.SheetNumbers : "")</p>
-            <p class="caption">Requested by @RequisitionsState.StampText(requisition.RequestedBy, requisition.RequestedAt)</p>
+            <p class="caption">Requested by @RequisitionsState.StampText(requisition.RequestedBy, requisition.RequestedAt)@(requisition.WarehouseReadAt is { } read ? " · As MMS said " + read.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture) : "")</p>
+            <p class="@(State!.Step is RequisitionStep.ToSend or RequisitionStep.Rejected ? "warning-text" : "caption")" id="mrs-note">@RequisitionsState.StepNote(requisition)</p>
+            @if (State!.Step is RequisitionStep.ToSend)
+            {
+                <div class="button-row">
+                    <CommandButton Command="State!.SendCommand" Icon="AppIcon.Apply" Label="Send Again" />
+                </div>
+            }
+            else if (State!.Step is RequisitionStep.ToApprove or RequisitionStep.ToRelease or RequisitionStep.Rejected)
+            {
+                <div class="button-row">
+                    <CommandButton Command="State!.CancelCommand" Label="Cancel Requisition" Tooltip="Asks the reason, and cancels it in TinapayanMMS. Not once something has been released against it." />
+                </div>
+            }
 
             <table class="sheet-table sheets-table">
-                <thead><tr><th>Material</th><th>Kit</th><th class="col-number">Needed (g)</th><th class="col-number">From Pre-weigh</th><th class="col-number">To Transfer</th></tr></thead>
+                <thead><tr><th>Material</th><th>Kit</th><th class="col-number">Needed (g)</th><th class="col-number">From Pre-weigh</th><th class="col-number">From the Warehouse</th></tr></thead>
                 <tbody>
                     @foreach (var line in requisition.Lines)
                     {
@@ -76,60 +95,36 @@
                 </tbody>
             </table>
 
-            <div class="section-divider"></div>
-            <h3 class="section-header">Released (P&W Officer, C9)</h3>
-            @if (State!.Step == RequisitionStep.ToRelease)
+            @if (State!.Releases.Count > 0)
             {
-                <p class="caption">Releases only what's to transfer, from primary storage's lots in date on the production day, earliest expiry first, and takes them off their cards.</p>
-                <div class="move-strip">
-                    <div class="plan-person">
-                        <PickField ID="mrs-releaser" TItem="string" Items="State!.Officers" TextOf="p => p" @bind-Value="State!.ReleasedBy" Placeholder="P&W Officer" />
-                    </div>
-                    <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Apply" Label="Release" />
-                </div>
-            }
-            else if (requisition.ReleasedAt is not null)
-            {
-                <p class="caption">@RequisitionsState.StampText(requisition.ReleasedBy, requisition.ReleasedAt)</p>
+                <div class="section-divider"></div>
+                <h3 class="section-header">Released and Counted In (C9, C10)</h3>
                 <table class="sheet-table requirement-lines">
-                    <thead><tr><th>Material</th><th>From</th><th>Lot</th><th>Expiry</th><th class="col-number">Released (g)</th><th class="col-number">Counted In (g)</th></tr></thead>
+                    <thead><tr><th>Material</th><th>Release</th><th>From</th><th>Lot</th><th>Expiry</th><th class="col-number">Released (g)</th><th class="col-number">Counted In (g)</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var release in State!.Releases)
                         {
                             <tr @key="release.Id">
                                 <td class="cell-text">@release.Release.MaterialName</td>
+                                <td class="cell-text">@release.Release.ReleaseNumber</td>
                                 <td class="cell-text">@release.Release.LocationName</td>
                                 <td class="cell-text">@release.Release.Lot</td>
                                 <td class="cell-text">@release.ExpiryText</td>
                                 <td class="cell-number">@release.ReleasedText</td>
-                                <td><NumberField TValue="decimal?" Value="release.CountedIn" ValueChanged="v => release.CountedIn = v" Format="N0" Min="0" ReadOnly="State!.Step != RequisitionStep.ToCountIn" CssClass="cell-field" /></td>
+                                <td><NumberField TValue="decimal?" Value="release.CountedIn" ValueChanged="v => release.CountedIn = v" Format="N0" Min="0" ReadOnly="release.IsCountedIn" CssClass="cell-field" /></td>
+                                <td class="cell-text muted">@release.CountedInText</td>
                             </tr>
                         }
                     </tbody>
                 </table>
-            }
-            else
-            {
-                <p class="caption">Nothing to transfer: pre-weigh's stock covers it all.</p>
-            }
-
-            @if (requisition.ReleasedAt is not null)
-            {
-                <div class="section-divider"></div>
-                <h3 class="section-header">Counted In (Storekeeper, C10)</h3>
                 @if (State!.Step == RequisitionStep.ToCountIn)
                 {
-                    <p class="caption">Count each lot in against the slip: quantity, lot and expiry. What didn't come goes back onto the card it left, settled with the P&W Officer there and then.</p>
                     <div class="move-strip">
                         <div class="plan-person">
                             <PickField ID="mrs-counter" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.CountedInBy" Placeholder="Storekeeper" />
                         </div>
                         <CommandButton Command="State!.CountInCommand" Icon="AppIcon.Apply" Label="Count In" />
                     </div>
-                }
-                else
-                {
-                    <p class="caption">@RequisitionsState.StampText(requisition.CountedInBy, requisition.CountedInAt)</p>
                 }
             }
         }
@@ -138,4 +133,10 @@
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        AddSubscription(State!.AskText.RegisterHandler(async ask => ask.SetOutput(await Prompts.AskAsync(ask.Input))));
+    }
 }

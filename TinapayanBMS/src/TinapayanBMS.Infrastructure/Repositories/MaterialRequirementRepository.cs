@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanBMS.ApplicationCore.Interfaces;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Rules;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Domain.Enums;
@@ -65,7 +66,7 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
     }
 
     public async Task<MaterialRequirement> RecordCountAsync(
-        int id, uint version, StockStore store, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken)
+        int id, uint version, IReadOnlyDictionary<int, decimal?> counts, string countedBy, DateTime at, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var requirement = await dbContext.MaterialRequirements.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
@@ -73,30 +74,15 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
         dbContext.Entry(requirement).Property(r => r.Version).OriginalValue = version;
         MaterialRequirementRules.EnsureCounted(requirement, counts);
         StaffRules.EnsureSigns(
-            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), countedBy, StockRules.CustodianOf(store), "counted it", StockRules.CustodianName(store));
+            await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), countedBy, StockRules.Custodian, "counted it", StockRules.CustodianName);
 
-        var cards = await UsableBalancesAsync(dbContext, store, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken);
+        var cards = await UsableBalancesAsync(dbContext, requirement.ProductionDay, [.. requirement.Lines.Select(l => l.RmsMaterialId)], cancellationToken);
         foreach (var line in requirement.Lines)
         {
-            var card = cards.GetValueOrDefault(line.RmsMaterialId);
-            if (store == StockStore.PreWeigh)
-            {
-                (line.PreWeighCounted, line.PreWeighCard) = (counts[line.Id], card);
-            }
-            else
-            {
-                (line.PrimaryCounted, line.PrimaryCard) = (counts[line.Id], card);
-            }
+            (line.PreWeighCounted, line.PreWeighCard) = (counts[line.Id], cards.GetValueOrDefault(line.RmsMaterialId));
         }
 
-        if (store == StockStore.PreWeigh)
-        {
-            (requirement.PreWeighCountedBy, requirement.PreWeighCountedAt) = (countedBy.Trim(), at);
-        }
-        else
-        {
-            (requirement.PrimaryCountedBy, requirement.PrimaryCountedAt) = (countedBy.Trim(), at);
-        }
+        (requirement.PreWeighCountedBy, requirement.PreWeighCountedAt) = (countedBy.Trim(), at);
 
         // The requirement's own row is written with every count, even when only its lines change (the same person counting
         // again), so a count over another PC's is always refused by its version.
@@ -112,6 +98,22 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
 
         requirement.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
         return requirement;
+    }
+
+    public async Task TakeWarehouseAsync(int id, IReadOnlyList<MmsStock> stock, DateTime at, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var requirement = await dbContext.MaterialRequirements.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
+            ?? throw new BusinessRuleException("That Material Requirement is no longer there.");
+        MaterialRequirementRules.TakeWarehouse(requirement, stock, at);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Counted, or read, on another PC this very moment: what it saved stays, and the warehouse can be read again.
+        }
     }
 
     /// <summary>
@@ -139,14 +141,13 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
                 : groups[0].Name);
     }
 
-    /// <summary>Each material's balance in a store, of the lots in date on <paramref name="day"/>, every location of the store together.</summary>
+    /// <summary>Each material's balance at pre-weigh, of the lots in date on <paramref name="day"/>.</summary>
     internal static async Task<IReadOnlyDictionary<int, decimal>> UsableBalancesAsync(
-        TinapayanBMSDbContext dbContext, StockStore store, DateOnly day, IReadOnlyList<int> materialIds, CancellationToken cancellationToken)
+        TinapayanBMSDbContext dbContext, DateOnly day, IReadOnlyList<int> materialIds, CancellationToken cancellationToken)
     {
-        var locationIds = await dbContext.StockLocations.AsNoTracking().Where(l => l.Store == store).Select(l => l.Id).ToListAsync(cancellationToken);
         var lots = await dbContext.StockMovements.AsNoTracking()
-            .Where(m => locationIds.Contains(m.LocationId) && materialIds.Contains(m.RmsMaterialId) && m.Expiry >= day)
-            .GroupBy(m => new { m.RmsMaterialId, m.LocationId, m.Lot, m.Expiry })
+            .Where(m => materialIds.Contains(m.RmsMaterialId) && m.Expiry >= day)
+            .GroupBy(m => new { m.RmsMaterialId, m.Lot, m.Expiry })
             .Select(g => new { g.Key.RmsMaterialId, Grams = g.Sum(m => m.Quantity) })
             .ToListAsync(cancellationToken);
         return lots.Where(l => l.Grams > 0m).GroupBy(l => l.RmsMaterialId).ToDictionary(g => g.Key, g => g.Sum(l => l.Grams));
