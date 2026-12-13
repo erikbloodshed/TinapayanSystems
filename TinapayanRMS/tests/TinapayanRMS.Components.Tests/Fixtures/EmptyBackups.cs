@@ -7,7 +7,7 @@ namespace TinapayanRMS.Components.Tests.Fixtures;
 /// A backups folder with nothing in it, for a test that draws Settings → Backups: the app's own reads the PC's real folder
 /// under ProgramData. Anything that would take, copy or restore a backup isn't for these tests.
 /// </summary>
-public sealed class EmptyBackups : IBackupLibrary
+public sealed class EmptyBackups : IBackupLibrary, IDailyBackups
 {
     public string Folder => @"C:\ProgramData\TinapayanRMS\Backups";
 

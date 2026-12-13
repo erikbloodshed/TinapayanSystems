@@ -162,7 +162,8 @@ public static class ServiceRegistration
 
         // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
         // and the last problems are kept in the view state.
-        services.AddSingleton<AutomaticBackups>();
+        services.AddSingleton(provider => (IDailyBackups)provider.GetRequiredService<IBackupLibrary>());
+        services.AddAutomaticBackups<IDailyBackups>(DatabaseBackupsState.Words);
         services.AddScoped(provider => new DatabaseBackupsState(
             provider.GetRequiredService<IBackupLibrary>(),
             message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),

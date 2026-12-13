@@ -4,12 +4,15 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Infrastructure.Services;
 using TinapayanSMS.Tests.Common.Fixtures;
 using TinapayanSMS.Presentation.Tests.Fixtures;
 using TinapayanSMS.Presentation.Settings;
+using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.Tests.Settings;
 
@@ -64,6 +67,33 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         state.SuccessMessage.Should().Be($"Backed up to {Path.GetFileName(row.Backup.Path)}.");
         state.BusyText.Should().BeNull();
     });
+
+    // What AutomaticBackups keeps of its last backup and proof (the repository's Shared/, with its tests).
+    [Test]
+    public void What_the_automatic_backups_last_did_shows_on_the_tab()
+    {
+        var logger = new LoggerConfiguration().CreateLogger();
+        var viewState = new InMemoryViewStateStore();
+        var backups = _backups;
+        var state = new DatabaseBackupsState(backups, _restarts.Add, logger, new AutomaticBackups(backups, viewState, new BackupsLog(logger), DatabaseBackupsState.Words));
+        state.BackupProblemText.Should().BeNull();
+        state.ProofText.Should().StartWith("Not yet");
+
+        viewState.WriteList(AutomaticBackups.BackupProblemKey, ["No password supplied."]);
+        viewState.WriteList(AutomaticBackups.ProofKey, ["Restored in full."]);
+
+        state.BackupProblemText.Should().Be("No password supplied.");
+        state.ProofText.Should().Be("Restored in full.");
+    }
+
+    [Test]
+    public void The_automatic_backups_messages_have_the_shops_dates()
+    {
+        var at = new DateTime(2026, 10, 20, 8, 0, 0);
+
+        DatabaseBackupsState.Words.Day(at).Should().Be(DateText.Of(at));
+        DatabaseBackupsState.Words.DayAndTime(at).Should().Be("10/20/2026 at 8:00 AM");
+    }
 
     [Test]
     public Task Open_Folder_shows_the_backups_folder_made_before_any_backup_has() => UiThread.RunAsync(async () =>

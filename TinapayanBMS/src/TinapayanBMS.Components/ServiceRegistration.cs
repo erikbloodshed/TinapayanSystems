@@ -151,16 +151,7 @@ public static class ServiceRegistration
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
 
-        // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
-        // and the last problems are kept in the view state.
-        services.AddSingleton<AutomaticBackups>();
-        services.AddScoped(provider => new DatabaseBackupsState(
-            provider.GetRequiredService<IDatabaseBackups>(),
-            message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
-            provider.GetRequiredService<Serilog.ILogger>(),
-            provider.GetRequiredService<AutomaticBackups>()));
-        // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
-        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
+        services.AddBackups();
 
         // Started by the MAUI app once it's built, as a web host starts its hosted services.
         services.AddHostedService<StartupTasks>();
@@ -170,5 +161,19 @@ public static class ServiceRegistration
         services.AddScreenReloads<ScreenReloads>();
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
         return services;
+    }
+
+    private static void AddBackups(this IServiceCollection services)
+    {
+        // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
+        // and the last problems are kept in the view state.
+        services.AddAutomaticBackups<IDatabaseBackups>(DatabaseBackupsState.Words);
+        services.AddScoped(provider => new DatabaseBackupsState(
+            provider.GetRequiredService<IDatabaseBackups>(),
+            message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
+            provider.GetRequiredService<Serilog.ILogger>(),
+            provider.GetRequiredService<AutomaticBackups>()));
+        // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
+        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
     }
 }

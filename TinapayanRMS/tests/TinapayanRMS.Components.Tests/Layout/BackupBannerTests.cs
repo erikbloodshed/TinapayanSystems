@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Testing.Components;
@@ -9,7 +10,6 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Tests.Fixtures;
-using TinapayanRMS.Presentation.App;
 
 namespace TinapayanRMS.Components.Tests.Layout;
 

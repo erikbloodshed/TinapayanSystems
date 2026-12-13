@@ -1,5 +1,9 @@
 using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Vim;
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Presentation.App;
 
 namespace Tinapayan.Shared.Components.App;
 
@@ -45,4 +49,10 @@ public static class SharedComponents
         services.AddScoped<ISettingsDialog>(provider => provider.GetRequiredService<TSettings>());
         return services;
     }
+
+    /// <summary>The day's automatic backup of <typeparamref name="TBackups"/>, kept in the view state and logged to the app's log.</summary>
+    public static IServiceCollection AddAutomaticBackups<TBackups>(this IServiceCollection services, AutomaticBackupWords words)
+        where TBackups : class, IDailyBackups =>
+        services.AddSingleton(provider => new AutomaticBackups(
+            provider.GetRequiredService<TBackups>(), provider.GetRequiredService<IViewStateStore>(), new BackupsLog(provider.GetRequiredService<Serilog.ILogger>()), words));
 }

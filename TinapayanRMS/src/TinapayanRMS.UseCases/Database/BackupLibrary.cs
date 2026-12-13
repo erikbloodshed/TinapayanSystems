@@ -78,7 +78,7 @@ public interface IBackupLibrary
 
 /// <inheritdoc cref="IBackupLibrary"/>
 /// <param name="access">The app's password, which Start Over asks for; null in a library built with none to check, as the tests of the backups alone build it, for which the app has no password.</param>
-public sealed class BackupLibrary(IAppDatabases backups, IAccessSettingsRepository? access = null) : IBackupLibrary
+public sealed class BackupLibrary(IAppDatabases backups, IAccessSettingsRepository? access = null) : IBackupLibrary, IDailyBackups
 {
     public string Folder => backups.Folder;
 

@@ -1,25 +1,27 @@
 using System.Globalization;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
-using TinapayanRMS.UseCases.Database;
-using ILogger = Serilog.ILogger;
 
-namespace TinapayanRMS.Presentation.App;
+namespace Tinapayan.Shared.Core.Services;
 
 /// <summary>
-/// The day's automatic backup: taken when the app starts and checked again
-/// every hour while it stays open, so a copy left open over midnight still takes the next day's; and copied to a second
+/// The day's automatic backup: taken when the app starts and checked again every hour while it runs (whoever hosts it keeps
+/// the time), so one left open over midnight still takes the next day's; and copied to a second
 /// folder when one is set (a USB stick, a synced cloud folder), which keeps the newest automatic ones as the backups folder
 /// does. The second folder is kept for the Windows user on this computer (IViewStateStore), and so is what last went wrong,
-/// so backups can't stop for weeks with a failure only in the log, or a copy's problem forgotten at the next start. The
-/// Backups tab shows both problems, and an
+/// so backups can't stop for weeks with a failure only in the log, or a copy's problem forgotten at the next start. Settings
+/// shows both problems, and an
 /// automatic backup failing with the newest one getting old also says so once a run (<see cref="OverdueWarningAsync"/>).
 /// Once a week the newest backup is proved, restored into a scratch database and dropped again (<see cref="ProveIfDueAsync"/>):
-/// the Backups tab says when it last went through, and a backup that won't restore is said over every screen
+/// Settings says when it last went through, and a backup that won't restore is said over every screen
 /// (<see cref="ProofWarning"/>) until one does. After the day's backup, PostgreSQL's statistics of the app's tables are
 /// brought up to date (<see cref="AnalyzeAsync"/>), as a computer that loses power makes PostgreSQL forget when they're due.
 /// </summary>
-public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore viewState, ILogger logger)
+/// <param name="backups">The app's backups.</param>
+/// <param name="viewState">Where the second folder and what last went wrong are kept.</param>
+/// <param name="log">The app's log.</param>
+/// <param name="words">How the app words a date, and where in it the backups are.</param>
+public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore viewState, IBackupsLog log, AutomaticBackupWords words)
 {
     /// <summary>The view state key the second folder is kept under.</summary>
     public const string CopyFolderKey = "backup-copy-folder";
@@ -33,7 +35,7 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
     /// <summary>The view state key when the newest backup was last proved is kept under (round-trip format).</summary>
     public const string ProvedAtKey = "backup-proved-at";
 
-    /// <summary>The view state key what the last proof found is kept under, as the Backups tab says it.</summary>
+    /// <summary>The view state key what the last proof found is kept under, as Settings says it.</summary>
     public const string ProofKey = "backup-proof";
 
     /// <summary>The view state key when a proof was last tried, whether it went through or not, is kept under.</summary>
@@ -44,8 +46,6 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
 
     /// <summary>How often a running app checks whether the day's backup is due.</summary>
     public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
-
-    private readonly ILogger _logger = logger.ForContext<AutomaticBackups>();
 
     /// <summary>Set once <see cref="OverdueWarningAsync"/> has said so: one message a run is enough, and the hourly checks would repeat it.</summary>
     private bool _hasWarned;
@@ -65,7 +65,7 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
     /// <summary>Raised on whichever thread set <see cref="CopyFolder"/>: the window's reminder to set one goes or comes back.</summary>
     public event Action? CopyFolderChanged;
 
-    /// <summary>What the last proof found, as the Backups tab says it; null before the first went through.</summary>
+    /// <summary>What the last proof found, as Settings says it; null before the first went through.</summary>
     public string? LastProof
     {
         get => Read(ProofKey);
@@ -124,15 +124,15 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastBackupProblem = $"The automatic backup of {now:MMM d, h:mm tt} wasn't taken. {Failure.Of(ex).Text}";
-            _logger.Warning(ex, "Couldn't take the day's automatic backup");
+            LastBackupProblem = $"The automatic backup of {words.Moment(now)} wasn't taken. {Failure.Of(ex).Text}";
+            log.Warning("Couldn't take the day's automatic backup", ex);
             return null;
         }
 
         LastBackupProblem = null;
         if (backup is not null)
         {
-            _logger.Information("Took the day's automatic backup: {Path}", backup.Path);
+            log.Information($"Took the day's automatic backup: {backup.Path}");
             await CopyAsync(backup, cancellationToken);
             await AnalyzeAsync(cancellationToken);
         }
@@ -142,7 +142,7 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
 
     /// <summary>
     /// PostgreSQL's statistics of the app's tables brought up to date, once a day, after its backup and the copy, which matter
-    /// more (IBackupLibrary.AnalyzeAsync). Nothing the user needs to hear of: one that fails is only logged, and the next
+    /// more (IDailyBackups.AnalyzeAsync). Nothing the user needs to hear of: one that fails is only logged, and the next
     /// day's tries again.
     /// </summary>
     private async Task AnalyzeAsync(CancellationToken cancellationToken)
@@ -150,20 +150,20 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         try
         {
             await backups.AnalyzeAsync(cancellationToken);
-            _logger.Information("Brought the database's statistics up to date");
+            log.Information("Brought the database's statistics up to date");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.Warning(ex, "Couldn't bring the database's statistics up to date");
+            log.Warning("Couldn't bring the database's statistics up to date", ex);
         }
     }
 
     /// <summary>
-    /// Proves the newest backup the app took for this Windows user (IBackupLibrary.NewestTakenAsync: never a file put in the
+    /// Proves the newest backup the app took for this Windows user (IDailyBackups.NewestTakenAsync: never a file put in the
     /// shared folder by hand, since restoring one runs whatever it holds), when a week has gone since the last that went
     /// through (BackupRules.IsProofDue): restored
-    /// into a scratch database and dropped again, the database untouched. What it found, or why it failed, is kept for the
-    /// Backups tab and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
+    /// into a scratch database and dropped again, the database untouched. What it found, or why it failed, is kept for
+    /// Settings and the window's banner (<see cref="ProofWarning"/>), and logged. The proof, or null when none was due,
     /// there was no backup to prove, or it failed.
     /// </summary>
     public async Task<BackupProof?> ProveIfDueAsync(DateTime now, CancellationToken cancellationToken)
@@ -178,16 +178,16 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         {
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
-            LastProof = $"On {now:MMMM d, yyyy}, the backup of {newest.TakenAt:MMMM d 'at' h:mm tt} was restored into a scratch copy in full: "
+            LastProof = $"On {words.Day(now)}, the backup of {words.DayAndTime(newest.TakenAt)} was restored into a scratch copy in full: "
                 + $"{proof.HoldsText}.";
             LastProofProblem = null;
-            _logger.Information("Proved the backup {Path}: restored with {Updates} updates, {Holds}", newest.Path, proof.Updates, proof.HoldsText);
+            log.Information($"Proved the backup {newest.Path}: restored with {proof.Updates} updates, {proof.HoldsText}");
             return proof;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastProofProblem = $"The backup of {newest.TakenAt:MMMM d 'at' h:mm tt} couldn't be restored when it was checked on {now:MMMM d}. {Failure.Of(ex).Text}";
-            _logger.Warning(ex, "Couldn't prove the backup {Path}", newest.Path);
+            LastProofProblem = $"The backup of {words.DayAndTime(newest.TakenAt)} couldn't be restored when it was checked on {words.ShortDay(now)}. {Failure.Of(ex).Text}";
+            log.Warning($"Couldn't prove the backup {newest.Path}", ex);
             return null;
         }
     }
@@ -222,12 +222,12 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         }
 
         _hasWarned = true;
-        since ??= newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {newest.TakenAt:MMMM d, yyyy}.";
+        since ??= newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {words.Day(newest.TakenAt)}.";
         return since + " Automatic backups aren't working, so what's saved now isn't backed up."
             + Environment.NewLine + Environment.NewLine
             + problem
             + Environment.NewLine + Environment.NewLine
-            + "Ask whoever set up the app to look into it. The Backups tab in Settings lists the backups, and its Back Up Now tries again.";
+            + $"Ask whoever set up the app to look into it. {words.Place} lists the backups, and its Back Up Now tries again.";
     }
 
     /// <summary>
@@ -243,8 +243,8 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
 
         if (!Directory.Exists(folder))
         {
-            LastCopyProblem = $"The folder {folder} wasn't there, so the backup of {backup.TakenAt:MMM d, h:mm tt} wasn't copied to it.";
-            _logger.Warning("Couldn't copy the automatic backup to {Folder}: it isn't there", folder);
+            LastCopyProblem = $"The folder {folder} wasn't there, so the backup of {words.Moment(backup.TakenAt)} wasn't copied to it.";
+            log.Warning($"Couldn't copy the automatic backup to {folder}: it isn't there");
             return;
         }
 
@@ -260,8 +260,8 @@ public sealed class AutomaticBackups(IBackupLibrary backups, IViewStateStore vie
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LastCopyProblem = $"The backup of {backup.TakenAt:MMM d, h:mm tt} couldn't be copied to {folder}: {ex.Message}";
-            _logger.Warning(ex, "Couldn't copy the automatic backup to {Folder}", folder);
+            LastCopyProblem = $"The backup of {words.Moment(backup.TakenAt)} couldn't be copied to {folder}: {ex.Message}";
+            log.Warning($"Couldn't copy the automatic backup to {folder}", ex);
         }
     }
 

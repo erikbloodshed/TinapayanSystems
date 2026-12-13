@@ -1,9 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
 using ILogger = Serilog.ILogger;
 using Tinapayan.Shared.Presentation.Screens;
-using TinapayanSMS.Presentation.App;
 using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.Settings;
@@ -90,6 +91,15 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 
     /// <summary>What takes the day's backup and copies it to the second folder; null in a screen built without it.</summary>
     private readonly AutomaticBackups? _automatic;
+
+    /// <summary>How the automatic backups' messages are worded: their dates as the shop has them (DateText).</summary>
+    public static AutomaticBackupWords Words { get; } = new("The Backups tab in Settings")
+    {
+        Moment = DateText.WithTime,
+        Day = DateText.Of,
+        ShortDay = DateText.Of,
+        DayAndTime = time => $"{DateText.Of(time)} at {DateText.TimeOf(time)}",
+    };
 
     /// <summary>Where each automatic backup is copied as well; "None" when nowhere.</summary>
     public string CopyFolderText => _automatic?.CopyFolder ?? "None";

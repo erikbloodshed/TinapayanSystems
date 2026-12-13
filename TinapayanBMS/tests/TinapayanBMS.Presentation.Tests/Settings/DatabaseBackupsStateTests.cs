@@ -4,6 +4,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Core.Services;
+using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanBMS.Domain.Entities;
 using TinapayanBMS.Infrastructure.Services;
@@ -64,6 +66,24 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         state.SuccessMessage.Should().Be($"Backed up to {Path.GetFileName(row.Backup.Path)}.");
         state.BusyText.Should().BeNull();
     });
+
+    // What AutomaticBackups keeps of its last backup and proof (the repository's Shared/, with its tests).
+    [Test]
+    public void What_the_automatic_backups_last_did_shows_on_the_tab()
+    {
+        var logger = new LoggerConfiguration().CreateLogger();
+        var viewState = new InMemoryViewStateStore();
+        var backups = _backups;
+        var state = new DatabaseBackupsState(backups, _restarts.Add, logger, new AutomaticBackups(backups, viewState, new BackupsLog(logger), DatabaseBackupsState.Words));
+        state.BackupProblemText.Should().BeNull();
+        state.ProofText.Should().StartWith("Not yet");
+
+        viewState.WriteList(AutomaticBackups.BackupProblemKey, ["No password supplied."]);
+        viewState.WriteList(AutomaticBackups.ProofKey, ["Restored in full."]);
+
+        state.BackupProblemText.Should().Be("No password supplied.");
+        state.ProofText.Should().Be("Restored in full.");
+    }
 
     [Test]
     public Task Open_Folder_shows_the_backups_folder_made_before_any_backup_has() => UiThread.RunAsync(async () =>
