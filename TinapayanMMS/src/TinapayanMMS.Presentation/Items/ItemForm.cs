@@ -322,9 +322,6 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
     /// <summary>Who it last came from, as receiving set it.</summary>
     public string? LastSupplier => _saved?.LastSupplierId is { } id ? Choices.Suppliers.FirstOrDefault(s => s.Id == id)?.Name : null;
 
-    /// <summary>Whether it came from TinapayanRMS (Import).</summary>
-    public bool IsFromRms => _saved?.RmsMaterialId is not null;
-
     public string? LastSavedText => _saved?.UpdatedAt?.ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.CurrentCulture);
 
     private string? Worth(UnitOfMeasureDetail? unit, decimal? factor) =>
@@ -390,7 +387,6 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         History.Clear();
         History.MarkClean();
         RaisePropertyChanged(nameof(LastSupplier));
-        RaisePropertyChanged(nameof(IsFromRms));
         RaisePropertyChanged(nameof(LastSavedText));
         RaisePropertyChanged(nameof(StockUnit));
     }
@@ -447,7 +443,6 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         AreDetailsReady = true;
         History.MarkClean();
         RaisePropertyChanged(nameof(LastSupplier));
-        RaisePropertyChanged(nameof(IsFromRms));
         RaisePropertyChanged(nameof(LastSavedText));
         (ItemStock, StockCard) = (new ItemStock([], 0m), []);
         _ = RunSafelyAsync(ShowNextCodeAsync);

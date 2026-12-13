@@ -53,14 +53,3 @@ public sealed class SupplierItemConfiguration : IEntityTypeConfiguration<Supplie
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(s => s.PackUnitId).OnDelete(DeleteBehavior.Restrict);
     }
 }
-
-public sealed class RmsSettingsConfiguration : IEntityTypeConfiguration<RmsSettings>
-{
-    public void Configure(EntityTypeBuilder<RmsSettings> builder)
-    {
-        builder.ToTable("rms_settings");
-        builder.Property(s => s.Id).ValueGeneratedNever();
-        builder.Property(s => s.Address).HasMaxLength(RmsSettings.AddressMaxLength);
-        builder.Property(s => s.ApiKey).HasMaxLength(RmsSettings.KeyMaxLength);
-    }
-}

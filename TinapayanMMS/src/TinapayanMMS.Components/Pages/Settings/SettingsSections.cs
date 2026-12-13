@@ -15,7 +15,6 @@ public enum SettingsSection
     MyAccount,
     Users,
     Server,
-    TinapayanRms,
     Data,
 }
 

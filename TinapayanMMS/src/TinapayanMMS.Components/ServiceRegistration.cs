@@ -58,8 +58,6 @@ public static class ServiceRegistration
         services.AddScoped<StoresState>();
         services.AddScoped<SuppliersState>();
         services.AddScoped<ItemsState>();
-        services.AddScoped<RmsImportState>();
-        services.AddScoped<RmsSettingsState>();
         services.AddScoped<DataState>();
         services.AddScoped<ReceivingState>();
         services.AddScoped<SupplierReturnsState>();

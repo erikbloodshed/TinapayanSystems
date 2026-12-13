@@ -140,12 +140,6 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
 
 Click **Save**. MMS always keeps at least one active administrator.
 
-### TinapayanRMS (administrators only)
-
-Where TinapayanRMS's Recipe API is, for **Import from TinapayanRMS** on the Items screen: its **Address** (http://, the
-PC's name, and :5290) and its **Key**. The key is kept on the server and never shown again: type a new one to replace it.
-**Test** asks the Recipe API whether it's there; click **Save** first if you changed anything.
-
 ### Data (administrators only)
 
 Items, suppliers, their catalogs and stock as CSV files, which Excel opens and saves. **Export** saves a list; change it in Excel and
@@ -259,10 +253,9 @@ A unit, category, supplier or location an item uses can't be deleted. Once stock
 stays as it is (rename the unit in Settings instead), and a location holding stock stays in use. If someone else saved the item while you had
 changes in it, **Save** says so: close its tab without saving and open it again to see what they saved.
 
-**Import from TinapayanRMS** (the arrow above the list) brings in TinapayanRMS's raw materials. Tick the ones to bring in (or **Tick All**), pick a
-category if they should be filed in one, and click **Import**. Each becomes an item linked to TinapayanRMS: an ingredient
-kept in grams there comes in kilograms, bought in its buy unit. One already brought in is passed over, and anything that
-couldn't come in is listed with why. It needs Settings → TinapayanRMS filled in by an administrator.
+**One item for each brand.** Flour from two mills is two items, *All Purpose Flour, Swan* and *All Purpose Flour, Family*, each with
+its own stock, suppliers and prices. TinapayanRMS can match several items to one of its raw materials and take their prices:
+see **Connected Apps** in [Settings](#3-settings). To bring many in at once, fill in a file and use **Data** in Settings.
 
 ## 5. Suppliers
 

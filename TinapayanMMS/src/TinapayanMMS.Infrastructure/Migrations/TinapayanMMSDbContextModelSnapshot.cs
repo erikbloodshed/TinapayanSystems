@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213111545_AddPriceListKeysAndPriceDates";
+    public override string LastMigrationId => "20261213114401_RemoveRmsImport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1304,31 +1304,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_RequisitionLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0 AND (approved_quantity IS NULL OR (approved_quantity >= 0 AND approved_quantity <= quantity))");
                     });
-            });
-
-        modelBuilder.Entity("TinapayanMMS.Domain.Entities.RmsSettings", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("integer")
-                    .HasColumnName("id");
-
-                b.Property<string>("Address")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("address")
-                    .UseCollation("case_insensitive");
-
-                b.Property<string>("ApiKey")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("api_key")
-                    .UseCollation("case_insensitive");
-
-                b.HasKey("Id")
-                    .HasName("pk_rms_settings");
-
-                b.ToTable("rms_settings");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SecuritySettings", b =>

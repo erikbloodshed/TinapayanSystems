@@ -41,12 +41,6 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return await dbContext.Items.Where(i => i.CategoryId == categoryId).Select(i => i.Code).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlySet<int>> LinkedRmsIdsAsync(CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return (await dbContext.Items.Where(i => i.RmsMaterialId != null).Select(i => i.RmsMaterialId!.Value).ToListAsync(cancellationToken)).ToHashSet();
-    }
-
     public async Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -127,32 +121,5 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await transaction.CommitAsync(cancellationToken);
         item.Suppliers = suppliers;
         return item.Id;
-    }
-}
-
-public sealed class RmsSettingsRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IRmsSettingsRepository
-{
-    public async Task<RmsSettings> GetAsync(CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.RmsSettings.AsNoTracking().SingleOrDefaultAsync(cancellationToken) ?? new RmsSettings();
-    }
-
-    public async Task SaveAsync(RmsSettings settings, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        settings.Id = RmsSettings.SingletonId;
-        if (await dbContext.RmsSettings.AnyAsync(cancellationToken))
-        {
-            dbContext.RmsSettings.Update(settings);
-        }
-        else
-        {
-            dbContext.RmsSettings.Add(settings);
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }

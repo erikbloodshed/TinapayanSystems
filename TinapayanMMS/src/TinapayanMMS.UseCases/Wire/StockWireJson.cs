@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Receiving;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Stock;
 
 namespace TinapayanMMS.UseCases.Wire;
@@ -19,11 +18,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(ItemMoves))]
 [JsonSerializable(typeof(ItemChoices))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierCatalogLine>))]
-[JsonSerializable(typeof(RmsSettingsDetail))]
-[JsonSerializable(typeof(RmsSettingsSave))]
-[JsonSerializable(typeof(IReadOnlyList<RmsMaterialChoice>))]
-[JsonSerializable(typeof(RmsImportRequest))]
-[JsonSerializable(typeof(RmsImportResult))]
 [JsonSerializable(typeof(IReadOnlyList<ReceiptSummary>))]
 [JsonSerializable(typeof(ReceiptDetail))]
 [JsonSerializable(typeof(ReceiptSaveRequest))]

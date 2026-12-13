@@ -1,11 +1,9 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 
@@ -39,20 +37,6 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);
         await On<IItemEditor>(pc).MoveAsync(new ItemMoves([new ItemMove(id, null)], []), Cancellation);
         (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Should().Match<ItemSummary>(i => i.Name == "Bread Flour" && i.CategoryId == null);
-    }
-
-    [Test]
-    public async Task Rms_settings_keep_the_key_out_of_sight_and_an_unreachable_rms_is_said_in_words()
-    {
-        using var pc = await SignedInPcAsync("admin", isAdministrator: true);
-        var rms = On<IRmsSettingsEditor>(pc);
-
-        await rms.SaveAsync(new RmsSettingsSave("http://127.0.0.1:9", "secret"), Cancellation);
-        await rms.SaveAsync(new RmsSettingsSave("http://127.0.0.1:9", null), Cancellation);
-        var testing = () => rms.TestAsync(Cancellation);
-
-        (await rms.GetAsync(Cancellation)).Should().Be(new RmsSettingsDetail("http://127.0.0.1:9", true));
-        await testing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Couldn't reach TinapayanRMS at http://127.0.0.1:9.*");
     }
 
     private async Task<ServiceProvider> SignedInPcAsync(string userName, bool isAdministrator)

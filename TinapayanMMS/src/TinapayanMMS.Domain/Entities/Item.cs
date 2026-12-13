@@ -3,7 +3,7 @@ namespace TinapayanMMS.Domain.Entities;
 /// <summary>
 /// A material the warehouse keeps (the Items screen, docs/adr/0020, docs/adr/0021): flour, butter, boxes. Its stock is kept
 /// in its standard unit; it may be bought in a purchasing unit and issued in an issuing unit, each with how many standard
-/// units one is. Linked to TinapayanRMS's raw material when imported from it. An item is made inactive, never deleted.
+/// units one is. An item is made inactive, never deleted.
 /// </summary>
 public sealed class Item
 {
@@ -66,7 +66,10 @@ public sealed class Item
 
     public bool IsActive { get; set; } = true;
 
-    /// <summary>TinapayanRMS's raw material id: unique when set (docs/adr/0020).</summary>
+    /// <summary>
+    /// TinapayanRMS's raw material id, unique when set, which TinapayanBMS's requisitions name their materials by (docs/adr/0038).
+    /// Nothing sets it since the import went (docs/adr/0039): it waits for that app's next plan.
+    /// </summary>
     public int? RmsMaterialId { get; set; }
 
     /// <summary>When it was last saved, local time (SavedVersionRules).</summary>
@@ -103,19 +106,4 @@ public sealed class SupplierItem
     public DateOnly? PricedOn { get; set; }
 
     public int? LeadTimeDays { get; set; }
-}
-
-/// <summary>Settings → TinapayanRMS: where its Recipe API is and its key (docs/adr/0020). One row at most.</summary>
-public sealed class RmsSettings
-{
-    public const int SingletonId = 1;
-    public const int AddressMaxLength = 200;
-    public const int KeyMaxLength = 200;
-    public const string DefaultAddress = "http://localhost:5290";
-
-    public int Id { get; set; } = SingletonId;
-
-    public string Address { get; set; } = DefaultAddress;
-
-    public string? ApiKey { get; set; }
 }

@@ -10,7 +10,6 @@ using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
@@ -44,8 +43,6 @@ public static class UseCaseRegistration
         services.AddScoped<ISupplierEditor, SupplierEditor>();
         services.AddScoped<IItemQueries, ItemQueries>();
         services.AddScoped<IItemEditor, ItemEditor>();
-        services.AddScoped<IRmsSettingsEditor, RmsSettingsEditor>();
-        services.AddScoped<IRmsItemImport, RmsItemImport>();
         services.AddScoped<IReceiptQueries, ReceiptQueries>();
         services.AddScoped<IReceiptEditor, ReceiptEditor>();
         services.AddScoped<ReceiptPosting>();

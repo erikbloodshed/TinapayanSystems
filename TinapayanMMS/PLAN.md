@@ -56,8 +56,8 @@
 TinapayanMMS.slnx
 src/
   TinapayanMMS.Domain           — entities and enums; no dependencies
-  TinapayanMMS.ApplicationCore  — *Rules, repository interfaces, validators (BusinessRuleException and Failure are `../Shared/src/Tinapayan.Shared.Core`'s, ADR 0033, 0035); Rms/ (the Recipe API's copied contracts)
-  TinapayanMMS.Infrastructure   — the DbContext and its factory, Configurations/, Repositories/, Queries/ (Dapper), Services/ (StockPoster, FormNumbers, backups), Migrations/, CompiledModels/, Rms/ (the Recipe API client)
+  TinapayanMMS.ApplicationCore  — *Rules, repository interfaces, validators (BusinessRuleException and Failure are `../Shared/src/Tinapayan.Shared.Core`'s, ADR 0033, 0035)
+  TinapayanMMS.Infrastructure   — the DbContext and its factory, Configurations/, Repositories/, Queries/ (Dapper), Services/ (StockPoster, FormNumbers, backups), Migrations/, CompiledModels/
   TinapayanMMS.UseCases         — one folder per area: the I*Queries and I*Editor interfaces and their records (public), their implementations (internal), AddTinapayanMMSUseCases
   TinapayanMMS.Server           — MMS Server: Program, Endpoints/ (one file per area), sessions and rights, ChangesHub, the certificate, the Windows service
   TinapayanMMS.Client           — the use cases over HTTPS (one *Client per interface), the pinned certificate, the session, ChangeFeedClient
@@ -110,7 +110,7 @@ and last changed them and when.
 - **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
   can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
-  the VAT rate (12%, ADR 0027), date style. **`RmsSettings`**: the Recipe API's address and key. **`PrintSettings`**.
+  the VAT rate (12%, ADR 0027), date style. **`PrintSettings`**.
 
 ### Units (ADR 0021)
 

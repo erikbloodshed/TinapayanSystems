@@ -20,9 +20,6 @@ public interface IItemRepository
     /// <summary>The codes of the items in a category, for its next code.</summary>
     Task<IReadOnlyList<string>> CodesInAsync(int categoryId, CancellationToken cancellationToken);
 
-    /// <summary>The TinapayanRMS raw material ids already linked to an item.</summary>
-    Task<IReadOnlySet<int>> LinkedRmsIdsAsync(CancellationToken cancellationToken);
-
     /// <summary>The catalog entries of a supplier, with their items.</summary>
     Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken);
 
@@ -37,12 +34,4 @@ public interface IItemRepository
 
     /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole, a price changed there dated today; its id.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);
-}
-
-/// <summary>Settings → TinapayanRMS: one row, its defaults when there's none.</summary>
-public interface IRmsSettingsRepository
-{
-    Task<RmsSettings> GetAsync(CancellationToken cancellationToken);
-
-    Task SaveAsync(RmsSettings settings, CancellationToken cancellationToken);
 }

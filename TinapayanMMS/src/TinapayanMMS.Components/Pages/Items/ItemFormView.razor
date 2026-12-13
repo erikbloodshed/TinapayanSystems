@@ -36,13 +36,6 @@
                 <div class="figure-label">Last Saved</div>
                 <div class="figure-value">@(State!.LastSavedText ?? "—")</div>
             </div>
-            @if (State!.IsFromRms)
-            {
-                <div class="figure-tile tile-teal" data-title="Brought in from TinapayanRMS, and linked to its raw material.">
-                    <div class="figure-label">Linked</div>
-                    <div class="figure-value">TinapayanRMS</div>
-                </div>
-            }
         </div>
 
         <div class="header-fields">

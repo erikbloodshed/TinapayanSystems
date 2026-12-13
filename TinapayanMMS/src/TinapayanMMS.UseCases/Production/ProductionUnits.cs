@@ -5,7 +5,7 @@ namespace TinapayanMMS.UseCases.Production;
 
 /// <summary>
 /// The unit production's quantities are told in (docs/adr/0038): TinapayanRMS's grams for an item the warehouse counts in
-/// kilograms, as its import makes every ingredient (docs/adr/0020), and the item's own standard unit for any other. A kilogram
+/// kilograms, and the item's own standard unit for any other. A kilogram
 /// is always 1,000 grams, so nothing is guessed at; no other unit is converted.
 /// </summary>
 internal sealed class ProductionUnits(IReadOnlyDictionary<int, string> unitOf)

@@ -24,7 +24,6 @@ internal static class Columns
         [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note", "type_size"],
         [typeof(Item)] = ["id", "code", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "tracks_expiry", "shelf_life_days", "remarks", "is_active", "rms_material_id", "updated_at"],
         [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "supplier_code", "pack_unit_id", "pack_factor", "last_price", "priced_on", "lead_time_days"],
-        [typeof(RmsSettings)] = ["id", "address", "api_key"],
         [typeof(StockLot)] = ["id", "item_id", "lot_number", "expiry_date", "received_on", "supplier_id"],
         [typeof(StockLevel)] = ["id", "item_id", "lot_id", "location_id", "sublocation", "quantity"],
         [typeof(StockMovement)] = ["id", "occurred_at", "type", "item_id", "lot_id", "quantity", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "department_id", "form_type", "form_id", "form_number", "user_id", "remarks"],

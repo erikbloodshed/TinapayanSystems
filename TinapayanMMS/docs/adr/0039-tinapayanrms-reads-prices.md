@@ -20,6 +20,10 @@ Family. MMS keeps each of those as an item of its own, with a catalog of supplie
   with the rate beside it, 0 for a supplier who isn't registered.
 - **A price keeps its day** (`SupplierItem.PricedOn`), so whoever reviews it sees since when. Saving an item without changing the
   price keeps it.
+- **MMS's import from TinapayanRMS is gone** (ADR 0020), with Settings → TinapayanRMS, the owner choosing "I enter them in MMS". The
+  items are typed, or brought from a file (Settings → Data).
+- **An item keeps its `RmsMaterialId`**, which production's calls name materials by (ADR 0038), though nothing sets it now:
+  TinapayanBMS is left as it is until the owner plans it again.
 
 ## Consequences
 

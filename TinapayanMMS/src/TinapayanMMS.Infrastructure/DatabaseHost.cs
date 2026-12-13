@@ -3,9 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.ApplicationCore.Rms;
 using TinapayanMMS.Infrastructure.Repositories;
-using TinapayanMMS.Infrastructure.Rms;
 using TinapayanMMS.Infrastructure.Services;
 
 namespace TinapayanMMS.Infrastructure;
@@ -39,7 +37,6 @@ public static class DatabaseHost
         services.AddSingleton<IPrintSettingsRepository, PrintSettingsRepository>();
         services.AddSingleton<ISupplierRepository, SupplierRepository>();
         services.AddSingleton<IItemRepository, ItemRepository>();
-        services.AddSingleton<IRmsSettingsRepository, RmsSettingsRepository>();
         services.AddSingleton<IDatabaseReset, DatabaseReset>();
         services.AddSingleton<IStockPoster, StockPoster>();
         services.AddSingleton<IStockReads, StockReads>();
@@ -55,7 +52,6 @@ public static class DatabaseHost
         services.AddSingleton<IStockAdjustmentRepository, StockAdjustmentRepository>();
         services.AddSingleton<ICountSheetRepository, CountSheetRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
-        services.AddSingleton<IRmsRecipeSource>(provider => new RmsRecipeClient(new HttpClient(), provider.GetRequiredService<IRmsSettingsRepository>()));
         return services;
     }
 }

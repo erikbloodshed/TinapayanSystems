@@ -164,7 +164,7 @@ internal sealed class ProductionDesk(
         if (missing.Count > 0)
         {
             throw new BusinessRuleException(
-                $"MMS has no item in use for {string.Join(", ", missing)}. Bring them in with Import from TinapayanRMS on MMS's Items screen, which links them.");
+                $"MMS has no item in use for {string.Join(", ", missing)}.");
         }
 
         var otherUnit = asked.Where(l => !unitsOf.ToldIn(linked[l.RmsMaterialId]).Equals(l.Unit, StringComparison.OrdinalIgnoreCase))

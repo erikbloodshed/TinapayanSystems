@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("230bed40-1e11-49b4-9cce-1be7f719bacf"), entityTypeCount: 38)
+        : base(skipDetectChanges: false, modelId: new Guid("d20fd269-06c8-4940-8895-3fed0a441367"), entityTypeCount: 37)
     {
     }
 
@@ -35,7 +35,6 @@ public partial class TinapayanMMSDbContextModel
         var releaseLine = ReleaseLineEntityType.Create(this);
         var requisition = RequisitionEntityType.Create(this);
         var requisitionLine = RequisitionLineEntityType.Create(this);
-        var rmsSettings = RmsSettingsEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
         var stockAdjustment = StockAdjustmentEntityType.Create(this);
         var stockAdjustmentLine = StockAdjustmentLineEntityType.Create(this);
@@ -170,7 +169,6 @@ public partial class TinapayanMMSDbContextModel
         ReleaseLineEntityType.CreateAnnotations(releaseLine);
         RequisitionEntityType.CreateAnnotations(requisition);
         RequisitionLineEntityType.CreateAnnotations(requisitionLine);
-        RmsSettingsEntityType.CreateAnnotations(rmsSettings);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
         StockAdjustmentEntityType.CreateAnnotations(stockAdjustment);
         StockAdjustmentLineEntityType.CreateAnnotations(stockAdjustmentLine);

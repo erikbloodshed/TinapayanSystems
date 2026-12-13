@@ -1,10 +1,9 @@
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>The items, their import from TinapayanRMS, and Settings → TinapayanRMS (docs/plan/server.md).</summary>
+/// <summary>The items (docs/plan/server.md).</summary>
 internal static class ItemEndpoints
 {
     public static IEndpointRouteBuilder MapItems(this IEndpointRouteBuilder endpoints)
@@ -25,18 +24,7 @@ internal static class ItemEndpoints
             await editor.MoveAsync(moves, ct);
             return Results.NoContent();
         });
-        items.MapGet("/rms", (IRmsItemImport import, CancellationToken ct) => import.ListAsync(ct));
-        items.MapPost("/rms", (RmsImportRequest request, IRmsItemImport import, CancellationToken ct) => import.ImportAsync(request, ct));
         endpoints.MapGet("/api/v1/suppliers/{id:int}/catalog", (int id, IItemQueries queries, CancellationToken ct) => queries.GetCatalogAsync(id, ct)).RequireAuthorization();
-
-        var rms = endpoints.MapGroup("/api/v1/settings/rms").RequireAuthorization();
-        rms.MapGet("/", (IRmsSettingsEditor editor, CancellationToken ct) => editor.GetAsync(ct));
-        rms.MapPut("/", async (RmsSettingsSave settings, IRmsSettingsEditor editor, CancellationToken ct) =>
-        {
-            await editor.SaveAsync(settings, ct);
-            return Results.NoContent();
-        });
-        rms.MapPost("/test", (IRmsSettingsEditor editor, CancellationToken ct) => editor.TestAsync(ct));
         return endpoints;
     }
 }

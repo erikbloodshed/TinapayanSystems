@@ -50,8 +50,6 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<Item> Items => Set<Item>();
 
-    public DbSet<RmsSettings> RmsSettings => Set<RmsSettings>();
-
     public DbSet<StockLot> StockLots => Set<StockLot>();
 
     public DbSet<StockLevel> StockLevels => Set<StockLevel>();

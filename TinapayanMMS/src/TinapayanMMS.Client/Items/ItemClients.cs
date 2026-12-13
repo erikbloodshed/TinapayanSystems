@@ -1,6 +1,5 @@
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Rms;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Client.Items;
@@ -35,27 +34,4 @@ public sealed class ItemEditorClient(ServerConnection server) : IItemEditor
 
     public Task MoveAsync(ItemMoves moves, CancellationToken cancellationToken) =>
         server.PostAsync("/api/v1/items/move", moves, StockWireJson.Default.ItemMoves, cancellationToken);
-}
-
-/// <summary>IRmsItemImport over the wire: <c>/api/v1/items/rms</c>.</summary>
-public sealed class RmsItemImportClient(ServerConnection server) : IRmsItemImport
-{
-    public Task<IReadOnlyList<RmsMaterialChoice>> ListAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/items/rms", StockWireJson.Default.IReadOnlyListRmsMaterialChoice, cancellationToken);
-
-    public Task<RmsImportResult> ImportAsync(RmsImportRequest request, CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/items/rms", request, StockWireJson.Default.RmsImportRequest, StockWireJson.Default.RmsImportResult, cancellationToken);
-}
-
-/// <summary>IRmsSettingsEditor over the wire: <c>/api/v1/settings/rms</c>.</summary>
-public sealed class RmsSettingsEditorClient(ServerConnection server) : IRmsSettingsEditor
-{
-    public Task<RmsSettingsDetail> GetAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/settings/rms", StockWireJson.Default.RmsSettingsDetail, cancellationToken);
-
-    public Task SaveAsync(RmsSettingsSave settings, CancellationToken cancellationToken) =>
-        server.PutAsync("/api/v1/settings/rms", settings, StockWireJson.Default.RmsSettingsSave, cancellationToken);
-
-    public Task<TextResult> TestAsync(CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/settings/rms/test", new TextResult(string.Empty), StockWireJson.Default.TextResult, StockWireJson.Default.TextResult, cancellationToken);
 }
