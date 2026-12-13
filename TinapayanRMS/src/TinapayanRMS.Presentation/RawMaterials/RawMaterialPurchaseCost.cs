@@ -671,9 +671,9 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// A new packaging material's base unit was picked after being picked as a row's pack: those rows are now priced per base
     /// unit, which the Pack choices offer it as.
     /// </summary>
-    public void MoveBrandRowsOntoTheBaseUnit()
+    public void MoveBrandRowsOntoTheBaseUnit(UnitOfMeasure? before)
     {
-        BrandPriceRows.ToList().ForEach(r => r.RebaseMatch(_host.EditingType, _host.EditingBaseUnit));
+        BrandPriceRows.ToList().ForEach(r => r.RebaseMatch(before, _host.EditingType, _host.EditingBaseUnit));
         if (_host.EditingType != RawMaterialType.Packaging || _host.EditingBaseUnit is not { } baseUnit)
         {
             return;

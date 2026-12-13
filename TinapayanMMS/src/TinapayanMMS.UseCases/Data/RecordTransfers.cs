@@ -121,6 +121,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var item = found is null
                 ? new ItemDetail(0, code, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, false, null, null, true, null, null, [])
                 : await itemQueries.GetAsync(found.Id, cancellationToken);
+            var unitBefore = item.StandardUnitId;
             item = item with { Name = name };
             line.Apply("Code", v => item = item with { Code = v.Length == 0 ? item.Code : v });
             line.Apply("Description", v => item = item with { Description = Text(v) });
@@ -142,7 +143,9 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("Default Sublocation", v => item = item with { DefaultSublocation = v });
             line.Apply("Tracks Expiry", v => item = item with { TracksExpiry = CsvLine.YesOrNo("Tracks Expiry", v) });
             line.Apply("Shelf Life Days", v => item = item with { ShelfLifeDays = CsvLine.OptionalFigure("Shelf Life Days", v) is { } d ? (int)d : null });
-            var measured = item.Measurements ?? ItemMeasurements.None;
+
+            // One of another unit measures otherwise, so what the file doesn't say of it isn't known.
+            var measured = item.StandardUnitId == unitBefore ? item.Measurements ?? ItemMeasurements.None : ItemMeasurements.None;
             line.Apply("Net Weight", v =>
             {
                 var (value, unit) = MeasurementRules.ReadWeight("Net Weight", v);

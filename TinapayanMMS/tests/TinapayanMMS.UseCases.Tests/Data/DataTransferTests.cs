@@ -54,6 +54,8 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var sugar = (await UseCase<IItemQueries>(admin).ListAsync(Cancellation)).Single(i => i.Code == "S1");
         (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(
             new ItemMeasurements { NetWeight = 0.5m, NetWeightUnit = WeightUnit.Kilogram, Length = 12m, LengthUnit = LengthUnit.Inch });
+        await transfer.ImportAsync(new(DataKind.Items, "Code,Name,Standard Unit\r\nS1,Sugar,sk\r\n"), Cancellation);
+        (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(ItemMeasurements.None, "a sack isn't what a kilogram of it measured");
         (await UseCase<ISupplierEditor>(admin).ListAsync(Cancellation)).Single().LeadTimeDays.Should().Be(3);
         await notAdmin.Should().ThrowAsync<NoRightException>();
     }

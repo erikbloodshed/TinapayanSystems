@@ -188,8 +188,15 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         get => _standardUnit;
         set
         {
+            var before = _standardUnit;
             if (RaiseAndSetIfChanged(ref _standardUnit, value))
             {
+                // What one tin weighs isn't what a case does: typed again for the unit picked.
+                if (before is not null && value?.Id != before.Id && !IsBusyApplying)
+                {
+                    Measurements = ItemMeasurements.None;
+                }
+
                 RaisePropertyChanged(nameof(PurchasingText));
                 RaisePropertyChanged(nameof(IssuingText));
                 RaisePropertyChanged(nameof(IsKeptByWeight));

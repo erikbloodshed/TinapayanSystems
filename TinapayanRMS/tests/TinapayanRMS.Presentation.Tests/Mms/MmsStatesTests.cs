@@ -141,7 +141,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
-    public Task A_tin_that_weighs_otherwise_in_TinapayanMMS_now_is_priced_by_that_said_and_kept_once_accepted() => UiThread.RunAsync(async () =>
+    public Task A_tin_that_weighs_otherwise_in_TinapayanMMS_now_says_so_and_its_contents_follow_once_accepted() => UiThread.RunAsync(async () =>
     {
         var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
         var typed = new MmsMatch(8, FakeMms.Mill, "Milk · Mill", "tin", 360m, true);
@@ -154,12 +154,49 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(0.4m, "kg"));
         await prices.OpenCommand.ExecuteAsync();
-        (prices.Rows.Single().Change.After, prices.Rows.Single().Change.SizeNote).Should().Be((50.4m, "One tin is 400 g in TinapayanMMS now, not 360. Check the Contents here."));
+        (prices.Rows.Single().Change.After, prices.Rows.Single().Change.SizeNote).Should().Be((56m, "One tin is 400 g in TinapayanMMS now, not 360: the Contents here become 400 g."), "a tin still costs what it did");
+        prices.Rows.Single().ChangeText.Should().Be("None");
         await prices.AcceptCommand.ExecuteAsync();
 
         prices.ErrorMessage.Should().BeNull();
         var saved = (await CreateBrandPriceRepository().GetForRawMaterialAsync(id, Cancellation)).Single();
-        (MmsMatch.Of(saved), saved.Price, saved.ContentsQuantity).Should().Be((typed with { UnitSize = 400m }, 50.4m, 360m));
+        (MmsMatch.Of(saved), saved.Price, saved.ContentsQuantity).Should().Be((typed with { UnitSize = 400m }, 56m, 400m));
+        prices.Rows.Should().BeEmpty();
+    });
+
+    [Test]
+    public Task A_price_of_another_pack_or_with_its_contents_put_right_already_keeps_them() => UiThread.RunAsync(async () =>
+    {
+        var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
+        var @case = await GetOrCreateUnitOfMeasureAsync("case", "cs");
+        var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
+        var milk = new MmsMatch(8, FakeMms.Mill, "Milk · Mill", "tin", 360m, true);
+        var view = await OpenedAsync(await SaveFlourAsync(
+            new BrandPriceEntry(null, "A", tin, 400m, null, 56m, milk), new BrandPriceEntry(null, "B", kilogram, 1m, kilogram, 155.5556m, milk), new BrandPriceEntry(null, "C", @case, 17.28m, kilogram, 2688m, milk)));
+        _mms.Sells(8, "Milk", 2400m, unit: "tin", pack: "case", packFactor: 48m, weighs: new(400m, "g"));
+        var prices = new MmsPricesState(UseCase, view, Logger);
+
+        await prices.OpenCommand.ExecuteAsync();
+
+        prices.Rows.Select(r => (r.Change.Brand, r.Change.After, r.Change.Contents, r.Change.SizeNote)).Should().Equal(
+            ("A", 56m, null, "One tin is 400 g in TinapayanMMS now, not 360."), ("B", 140m, null, "One tin is 400 g in TinapayanMMS now, not 360."),
+            ("C", 2688m, 19.2m, "One tin is 400 g in TinapayanMMS now, not 360: the Contents here become 19.2 kg."));
+    });
+
+    [Test]
+    public Task A_row_whose_tin_holds_another_amount_than_one_there_is_told_before_its_matched() => UiThread.RunAsync(async () =>
+    {
+        var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Alaska", tin, 360m, null, 56m)));
+        _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(400m, "g"));
+        _mms.Sells(9, "Milk, small", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(360m, "g"));
+        var match = new MmsMatchState(UseCase, Logger);
+
+        await match.OpenAsync(view.Form!.PurchaseCost, view.Form.PurchaseCost.BrandPriceRows.Single());
+        match.Picked = match.Choices.Single(c => c.Item.Id == 8);
+        match.UnitSizeText.Should().Be("Its net weight in TinapayanMMS. But this price's tin holds 360 g here, not 400: if that's out of date, close this and change its Contents first.");
+        match.Picked = match.Choices.Single(c => c.Item.Id == 9);
+        match.UnitSizeText.Should().Be("Its net weight in TinapayanMMS.");
     });
 
     [Test]

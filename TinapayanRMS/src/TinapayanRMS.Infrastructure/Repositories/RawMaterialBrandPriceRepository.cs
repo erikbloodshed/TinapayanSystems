@@ -86,6 +86,17 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             RawMaterialRules.EnsureValidBrandPrice(byId[row.Id].Price);
             row.Price = AtColumnScale(byId[row.Id].Price);
             row.MmsUnitSize = byId[row.Id].MmsUnitSize is { } size ? AtColumnScale(size) : row.MmsUnitSize;
+            if (byId[row.Id].Contents is { } contents)
+            {
+                row.BaseUnitsPerPack = AtColumnScale(row.BaseUnitsPerPack * contents / row.ContentsQuantity);
+                row.ContentsQuantity = AtColumnScale(contents);
+            }
+        }
+
+        // A pack that holds another amount now may be one the material has a price for already.
+        foreach (var id in rows.Where(r => byId[r.Id].Contents is not null).Select(r => r.RawMaterialId).Distinct())
+        {
+            await EnsureDistinctAsync(dbContext, await dbContext.RawMaterialBrandPrices.Where(p => p.RawMaterialId == id).ToListAsync(cancellationToken), cancellationToken);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -221,14 +232,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         var stored = brandPrices.Select(p => Stored(material.Id, p)).ToList();
 
         // The screen has checked them, naming the supplier; this is the backstop, which reads its name only to refuse.
-        if (RawMaterialRules.FindDuplicateBrandPrice(stored.Select(p => (p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack))) is { } duplicate)
-        {
-            var supplierName = duplicate.SupplierId is { } supplierId
-                ? await dbContext.Suppliers.Where(s => s.Id == supplierId).Select(s => s.Name).FirstOrDefaultAsync(cancellationToken)
-                : null;
-            throw RawMaterialRules.DuplicateBrandPrice(supplierName, duplicate.Brand);
-        }
-
+        await EnsureDistinctAsync(dbContext, stored, cancellationToken);
         await EnsureMatchesAreItsOwnAsync(dbContext, material.Id, stored, cancellationToken);
 
         foreach (var (typed, brandPrice) in brandPrices.Zip(stored))
@@ -248,6 +252,18 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             dbContext.RawMaterialBrandPrices.Add(brandPrice);
         }
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Refuses a material's prices with a supplier's brand twice for one pack.</summary>
+    private static async Task EnsureDistinctAsync(TinapayanRMSDbContext dbContext, IEnumerable<RawMaterialBrandPrice> prices, CancellationToken cancellationToken)
+    {
+        if (RawMaterialRules.FindDuplicateBrandPrice(prices.Select(p => (p.SupplierId, p.Brand, p.PackUnitId, p.BaseUnitsPerPack))) is { } duplicate)
+        {
+            var supplierName = duplicate.SupplierId is { } supplierId
+                ? await dbContext.Suppliers.Where(s => s.Id == supplierId).Select(s => s.Name).FirstOrDefaultAsync(cancellationToken)
+                : null;
+            throw RawMaterialRules.DuplicateBrandPrice(supplierName, duplicate.Brand);
+        }
     }
 
     /// <summary>Refuses a match to an item of TinapayanMMS's that another raw material has (MmsPriceRules.TakenBy).</summary>

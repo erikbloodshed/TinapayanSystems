@@ -107,7 +107,9 @@ public sealed class MmsMatchState : ScreenState
     public bool IsUnitSizeKnown => Picked is { } picked && Known(picked) is not null;
 
     /// <summary>Where the size comes from; for one that's typed, what would save typing it again.</summary>
-    public string UnitSizeText => Picked is not { } picked ? string.Empty : Known(picked)?.From switch
+    public string UnitSizeText => Picked is not { } picked ? string.Empty : SourceText(picked) + HeldOtherwise(picked);
+
+    private string SourceText(MmsChoice picked) => Known(picked)?.From switch
     {
         MmsSizeSource.Unit => "The two units convert by themselves.",
         MmsSizeSource.NetWeight => "Its net weight in TinapayanMMS.",
@@ -126,6 +128,7 @@ public sealed class MmsMatchState : ScreenState
             if (RaiseAndSetIfChanged(ref _unitSize, value))
             {
                 RaisePropertyChanged(nameof(PriceText));
+                RaisePropertyChanged(nameof(UnitSizeText));
                 MatchCommand.Refresh();
             }
         }
@@ -272,6 +275,16 @@ public sealed class MmsMatchState : ScreenState
     /// <summary>A tray that MMS counts in trays, and this row is bought in: it holds what the row says.</summary>
     private decimal? SizeAsBought(MmsChoice choice) =>
         _row?.PackKey is { } pack && _form!.PurchaseUnitOptions.FirstOrDefault(o => o.Key == pack) is { } option && IsNamed(option, choice.Item.Unit) ? _row.Quantity : null;
+
+    /// <summary>
+    /// That this row's tin holds another amount than one there, so its price is for a share of it: said here, as a match leaves the
+    /// row's own contents alone.
+    /// </summary>
+    private string HeldOtherwise(MmsChoice choice) =>
+        UnitSize is { } size && _row is { Quantity: { } held, PackKey: { } key } && _form!.PurchaseUnitOptions.FirstOrDefault(o => o.Key == key) is { } pack
+        && MmsPriceRules.OwnPackSize(pack.Name, pack.Abbreviation, choice.Item.Unit, choice.Supplier, size) is { } own && own != held
+            ? string.Create(CultureInfo.CurrentCulture, $" But this price's {pack.Name} holds {held:#,0.####} {BaseUnit} here, not {own:#,0.####}: if that's out of date, close this and change its Contents first.")
+            : string.Empty;
 
     private decimal? SizeAsMatched(MmsChoice choice) => _row?.Mms is { } match && match.ItemId == choice.Item.Id ? match.UnitSize : null;
 

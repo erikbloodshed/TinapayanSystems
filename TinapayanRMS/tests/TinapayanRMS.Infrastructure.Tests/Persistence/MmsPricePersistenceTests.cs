@@ -65,6 +65,25 @@ public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task A_tin_that_holds_more_now_takes_its_contents_with_its_price_unless_another_price_is_for_that_pack()
+    {
+        var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
+        var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
+        var tins = new MmsMatch(8, 7, "Milk · Mill", "tin", 360m, true);
+        var milk = await SaveAsync("Milk", new BrandPriceEntry(null, "Alaska", tin, 0.36m, kilogram, 56m, tins));
+        var cream = await SaveAsync("Cream", new BrandPriceEntry(null, "Nestle", tin, 360m, null, 56m, tins with { ItemId = 9 }), new BrandPriceEntry(null, "Nestle", tin, 400m, null, 60m));
+        var prices = await CreateBrandPriceRepository().GetAllAsync(Cancellation);
+
+        await CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, milk), 56m, 60m, 400m, 0.4m)], Cancellation);
+        var twice = () => CreateBrandPriceRepository().AcceptPricesAsync([new(prices.Single(p => p.RawMaterialId == cream && p.MmsItemId == 9).Id, 56m, 60m, 400m, 400m)], Cancellation);
+        await twice.Should().ThrowAsync<BusinessRuleException>().WithMessage("'Nestle' is priced twice for the same pack*");
+
+        var saved = (await CreateBrandPriceRepository().GetForRawMaterialAsync(milk, Cancellation)).Single();
+        (saved.ContentsQuantity, saved.BaseUnitsPerPack, saved.MmsUnitSize, await CostAsync(milk)).Should().Be((0.4m, 400m, 400m, 0.15m));
+        (await CreateBrandPriceRepository().GetForRawMaterialAsync(cream, Cancellation)).Select(p => p.BaseUnitsPerPack).Should().BeEquivalentTo([360m, 400m]);
+    }
+
+    [Test]
     public async Task One_changed_since_refuses_them_all()
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");

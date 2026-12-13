@@ -54,7 +54,7 @@ public class MmsPriceRulesTests
         MmsPriceRules.UnitSizeOf(One("tin", weight: new(360m, "g")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(360m, MmsSizeSource.NetWeight));
         MmsPriceRules.UnitSizeOf(One("tin", weight: new(16m, "kg"), length: new(30m, "cm")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(16000m, MmsSizeSource.NetWeight));
         MmsPriceRules.UnitSizeOf(One("roll", weight: new(90m, "g"), length: new(50m, "m")), RawMaterialType.Packaging, millimeter).Should().Be(new MmsUnitSize(50000m, MmsSizeSource.Length));
-        MmsPriceRules.UnitSizeOf(One("roll", length: new(50m, "m")), RawMaterialType.Packaging, inch).Should().Be(new MmsUnitSize(1968.505m, MmsSizeSource.Length));
+        MmsPriceRules.UnitSizeOf(One("roll", length: new(50m, "m")), RawMaterialType.Packaging, inch).Should().Be(new MmsUnitSize(1968.5039m, MmsSizeSource.Length));
         MmsPriceRules.UnitSizeOf(One("kg", weight: new(5m, "g")), RawMaterialType.Ingredient, null).Should().Be(new MmsUnitSize(1000m, MmsSizeSource.Unit), "a kilogram is one, whatever was typed");
     }
 
@@ -68,6 +68,22 @@ public class MmsPriceRulesTests
         MmsPriceRules.UnitSizeOf(One("tin", weight: new(0m, "g")), RawMaterialType.Ingredient, null).Should().BeNull();
         MmsPriceRules.UnitSizeOf(One("ream", weight: new(2m, "kg"), length: new(30m, "cm")), RawMaterialType.Packaging, piece).Should().BeNull("neither says how many sheets");
         MmsPriceRules.UnitSizeOf(One("pc", weight: new(20m, "g")), RawMaterialType.Packaging, piece).Should().Be(new MmsUnitSize(1m, MmsSizeSource.Unit));
+    }
+
+    [Test]
+    public void A_length_is_rounded_once_its_whole_and_follows_a_base_unit_picked_after()
+    {
+        var foot = new UnitOfMeasure { Name = "foot", Abbreviation = "ft" };
+        var inch = new UnitOfMeasure { Name = "inch", Abbreviation = "in" };
+        var millimeter = new UnitOfMeasure { Name = "millimeter", Abbreviation = "mm" };
+        var piece = new UnitOfMeasure { Name = "piece", Abbreviation = "pc" };
+        var roll = new MmsMatch(1, 2, "Tape · Shop", "roll", 50000m, true);
+
+        MmsPriceRules.UnitSizeOf(One("roll", length: new(50000m, "mm")), RawMaterialType.Packaging, foot)!.Value.Size.Should().Be(164.042m, "as 50 m is");
+        MmsPriceRules.Rebased(roll, millimeter, RawMaterialType.Packaging, inch).Should().Be(1968.5039m);
+        MmsPriceRules.Rebased(roll, millimeter, RawMaterialType.Packaging, piece).Should().BeNull();
+        MmsPriceRules.Rebased(roll, null, RawMaterialType.Ingredient, null).Should().BeNull();
+        MmsPriceRules.Rebased(roll with { Unit = "m", UnitSize = 1000m }, millimeter, RawMaterialType.Packaging, inch).Should().Be(39.3701m);
     }
 
     private static MmsItem One(string unit, MmsMeasure? weight = null, MmsMeasure? length = null) => new(1, "C1", "It", null, unit, [], weight, length);

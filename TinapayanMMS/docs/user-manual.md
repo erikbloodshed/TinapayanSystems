@@ -246,6 +246,7 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
     worked out from them.
     - **Net Weight** is what's inside, without the tin or the wrapper, in g or kg. TinapayanRMS costs an ingredient by it, so a tin
       with its weight here is matched there without being asked how much one is. An item kept in kg or g needs none.
+    - Picking another **Standard Unit** clears them, as a case doesn't weigh what a tin does.
     - **Length** does the same for tape and ribbon kept by the roll. **Width** and **Height** are for your own reference.
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.

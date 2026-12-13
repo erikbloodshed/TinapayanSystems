@@ -137,7 +137,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         {
             Type = type;
             TypeEdited(type);
-            BaseUnitEdited();
+            BaseUnitEdited(null);
         }
     }
 
@@ -249,8 +249,9 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     {
         if (unit != BaseUnit)
         {
+            var before = BaseUnit;
             BaseUnit = unit;
-            BaseUnitEdited();
+            BaseUnitEdited(before);
         }
     }
 
@@ -568,9 +569,9 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
     }
 
     /// <summary>The base unit changed by the user, on a new packaging material: the brand rows priced in it move onto it.</summary>
-    private void BaseUnitEdited()
+    private void BaseUnitEdited(UnitOfMeasure? before)
     {
-        PurchaseCost.MoveBrandRowsOntoTheBaseUnit();
+        PurchaseCost.MoveBrandRowsOntoTheBaseUnit(before);
         RebuildUnitViews();
     }
 

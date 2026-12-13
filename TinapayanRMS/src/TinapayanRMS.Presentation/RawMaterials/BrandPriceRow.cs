@@ -73,14 +73,14 @@ public sealed class BrandPriceRow : ObservableRow
         Mms);
 
     /// <summary>
-    /// The new material's base unit was changed: a match's size is in the new one when it converts, and the match goes when it
-    /// doesn't, as what was typed was of the old.
+    /// The new material's base unit was changed from <paramref name="before"/>: a match's size is in the new one when it converts, and
+    /// the match goes when it doesn't, as what it was is of the old.
     /// </summary>
-    public void RebaseMatch(RawMaterialType type, UnitOfMeasure? baseUnit)
+    public void RebaseMatch(UnitOfMeasure? before, RawMaterialType type, UnitOfMeasure? baseUnit)
     {
         if (Mms is { } match)
         {
-            Mms = MmsPriceRules.UnitSizeOf(match.Unit, type, baseUnit) is { } size ? match with { UnitSize = size } : null;
+            Mms = MmsPriceRules.Rebased(match, before, type, baseUnit) is { } size ? match with { UnitSize = size } : null;
         }
     }
 

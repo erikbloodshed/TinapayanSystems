@@ -29,7 +29,7 @@ public sealed class MmsPriceRow(MmsPriceChange change, bool isBeingEdited, Actio
     }
 
     /// <summary>"+5.0%", or "−2.5%".</summary>
-    public string ChangeText => (Change.ChangePercent < 0m ? "−" : "+") + Math.Abs(Change.ChangePercent).ToString("0.0", CultureInfo.CurrentCulture) + "%";
+    public string ChangeText => Change.Before == Change.After ? "None" : (Change.ChangePercent < 0m ? "−" : "+") + Math.Abs(Change.ChangePercent).ToString("0.0", CultureInfo.CurrentCulture) + "%";
 
     public string BeforeText => PriceText(Change.Before);
 

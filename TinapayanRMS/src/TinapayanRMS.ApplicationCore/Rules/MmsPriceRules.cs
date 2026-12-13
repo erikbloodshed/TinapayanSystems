@@ -53,11 +53,27 @@ public static class MmsPriceRules
         : Measured(item.Length, type, baseUnit) is { } length ? new(length, MmsSizeSource.Length)
         : null;
 
-    // To the 4 places a match keeps it at, so what's read back is equal to it.
+    /// <summary>
+    /// A match's size once a new material's base unit is another: worked out again when the item's unit converts, and else what it
+    /// was in the old base unit, a 50,000 mm roll as so many inches. Null when it's neither, so the match goes.
+    /// </summary>
+    public static decimal? Rebased(MmsMatch match, UnitOfMeasure? before, RawMaterialType type, UnitOfMeasure? baseUnit) =>
+        UnitSizeOf(match.Unit, type, baseUnit) ?? (before is null ? null : StandardUnitRules.InBaseUnits(match.UnitSize, before, type, baseUnit));
+
+    /// <summary>
+    /// How many base units a brand price's pack holds if it's the item's own, going by its name: one of the item's units (a tin), or
+    /// the pack the supplier sells (a case of 48). Null for any other, a kilogram of it, say, which holds what it does whatever a
+    /// tin weighs.
+    /// </summary>
+    public static decimal? OwnPackSize(string packName, string packAbbreviation, string unit, MmsSupplierPrice supplier, decimal unitSize)
+    {
+        return Is(unit) ? unitSize : Is(supplier.Pack) ? unitSize * supplier.PackFactor : null;
+
+        bool Is(string name) => IsNamed(packName, name.Trim()) || IsNamed(packAbbreviation, name.Trim());
+    }
+
     private static decimal? Measured(MmsMeasure? measure, RawMaterialType type, UnitOfMeasure? baseUnit) =>
-        measure is { Value: > 0m } && UnitSizeOf(measure.Unit, type, baseUnit) is { } size && Math.Round(measure.Value * size, 4, MidpointRounding.AwayFromZero) is > 0m and var measured
-            ? measured
-            : null;
+        measure is { Value: > 0m } ? StandardUnitRules.InBaseUnits(measure.Value, new UnitOfMeasure { Name = measure.Unit, Abbreviation = measure.Unit }, type, baseUnit) : null;
 
     public static void EnsureValid(MmsMatch match)
     {

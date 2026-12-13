@@ -47,7 +47,15 @@ public static class StandardUnitRules
     /// counted in pieces, or a packaging material with no base unit picked yet. Rounded to the 4 places a multiplier is
     /// stored with (an ounce is 28.3495 g), so a saved one reads back equal to it.
     /// </summary>
-    public static decimal? BaseUnitsPerUnit(UnitOfMeasure unit, RawMaterialType type, UnitOfMeasure? baseUnit)
+    public static decimal? BaseUnitsPerUnit(UnitOfMeasure unit, RawMaterialType type, UnitOfMeasure? baseUnit) =>
+        // A unit too small to show in 4 places of the base unit (a milligram of a kilogram) is left to type.
+        InBaseUnits(1m, unit, type, baseUnit);
+
+    /// <summary>
+    /// <paramref name="quantity"/> of a standard unit in the material's base units, as <see cref="BaseUnitsPerUnit"/>, but rounded
+    /// to 4 places only once it's the whole of it: 50,000 mm is 164.042 ft, where a millimetre rounded first would make it 165.
+    /// </summary>
+    public static decimal? InBaseUnits(decimal quantity, UnitOfMeasure unit, RawMaterialType type, UnitOfMeasure? baseUnit)
     {
         var standard = Find(unit);
         var standardBase = type == RawMaterialType.Ingredient ? Gram : baseUnit is null ? null : Find(baseUnit);
@@ -57,9 +65,8 @@ public static class StandardUnitRules
             return null;
         }
 
-        // A unit too small to show in 4 places of the base unit (a milligram of a kilogram) is left to type.
-        var multiplier = Math.Round(standard.Size / standardBase.Size, 4, MidpointRounding.ToEven);
-        return multiplier > 0 ? multiplier : null;
+        var inBaseUnits = Math.Round(quantity * standard.Size / standardBase.Size, 4, MidpointRounding.ToEven);
+        return inBaseUnits > 0 ? inBaseUnits : null;
     }
 
     /// <summary>

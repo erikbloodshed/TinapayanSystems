@@ -3,6 +3,7 @@ using CsCheck;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Tests.Fixtures;
@@ -27,6 +28,7 @@ public class ItemFormUndoTests
         Gen.Int[0, 3].Select(n => (Step)new TypeNetWeight(n)),
         Gen.Int[0, 1].Select(n => (Step)new PickLengthUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
+        Gen.Int[0, 2].Select(n => (Step)new PickStandardUnit(n)),
         Gen.Select(Gen.Int[0, 1], Gen.Int[0, 3]).Select((s, p) => (Step)new AddSupplier(s, p)),
         Gen.Int[0, 2].Select(n => (Step)new RemoveSupplier(n)),
         Gen.Const<Step>(new Undo()),
@@ -87,6 +89,11 @@ public class ItemFormUndoTests
                 form.PurchasingUnit = n == 0 ? null : form.Choices.Units[n];
                 form.PurchasingFactor = n == 0 ? null : 25m;
                 break;
+            case PickStandardUnit(var n):
+                var before = form.StandardUnit;
+                form.StandardUnit = form.Choices.Units[n];
+                (form.StandardUnit == before || form.Measurements == ItemMeasurements.None).Should().BeTrue("another unit measures otherwise");
+                break;
             case AddSupplier(var s, var p):
                 var row = form.NewSupplierRow();
                 (row.Supplier, row.LastPrice) = (form.Choices.Suppliers[s], p == 0 ? null : p * 100m);
@@ -130,6 +137,8 @@ public class ItemFormUndoTests
     private sealed record TypeReorderPoint(int Tens) : Step;
 
     private sealed record ToggleExpiry : Step;
+
+    private sealed record PickStandardUnit(int Unit) : Step;
 
     private sealed record PickPurchasingUnit(int Unit) : Step;
 

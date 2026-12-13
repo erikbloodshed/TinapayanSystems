@@ -19,7 +19,8 @@ setup has a weight, a length, a width and a height.
   ingredient and the length for packaging it costs by length.
 - **Packaging counted by the piece needs neither.** Its standard unit is the piece, and the case, ream or tube it comes in its purchasing
   unit (ADR 0021): a piece here is a piece there.
-- A measurement is above 0 or empty. An item kept in a unit of weight isn't asked for a net weight.
+- A measurement is above 0 or empty. An item kept in a unit of weight isn't asked for a net weight. Another
+  standard unit clears them: they were of one of the old.
 
 ## Consequences
 

@@ -16,7 +16,7 @@ it at. The same prices were typed into both.
   material's base units one of the item's units is (`MmsMatch`). A kilogram converts by itself (`StandardUnitRules`); a tin's
   grams are its net weight in MMS, and a roll's length its length there, when someone typed them (its ADR 0040), and typed here when
   nobody did. Packaging costed by the piece is a piece there too. What MMS says of it goes before what the match kept, and a
-  difference is said where the price is looked over. The unit it's counted in is kept with it: an item counted in another since isn't priced until it's matched again. An item is one raw material's, from as many of its suppliers as it's bought from.
+  difference is said where the price is looked over, where accepting it changes the contents of a row bought by that tin. The unit it's counted in is kept with it: an item counted in another since isn't priced until it's matched again. An item is one raw material's, from as many of its suppliers as it's bought from.
 - **TinapayanMMS is only read**: `GET /api/v1/prices/items` (its ADR 0039), over HTTPS with a key, its certificate accepted once by
   its fingerprint (`MmsPriceClient`, Settings → MMS Server, kept for each Windows user on each PC).
 - **Taking its price is a tick on the match.** A price typed by hand stays so, matched or not.
