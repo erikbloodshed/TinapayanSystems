@@ -16,14 +16,14 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207011731_DropKits";
+    public override string LastMigrationId => "20261213112400_AddMmsMatchesToBrandPrices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1085,6 +1085,25 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("contents_unit_id");
 
+                b.Property<int?>("MmsItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("mms_item_id");
+
+                b.Property<string>("MmsName")
+                    .HasMaxLength(210)
+                    .HasColumnType("character varying(210)")
+                    .HasColumnName("mms_name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("MmsSupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("mms_supplier_id");
+
+                b.Property<decimal?>("MmsUnitSize")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("mms_unit_size");
+
                 b.Property<int?>("PackUnitId")
                     .HasColumnType("integer")
                     .HasColumnName("pack_unit_id");
@@ -1102,11 +1121,18 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("supplier_id");
 
+                b.Property<bool>("TakesMmsPrice")
+                    .HasColumnType("boolean")
+                    .HasColumnName("takes_mms_price");
+
                 b.HasKey("Id")
                     .HasName("pk_raw_material_brand_prices");
 
                 b.HasIndex("ContentsUnitId")
                     .HasDatabaseName("ix_raw_material_brand_prices_contents_unit_id");
+
+                b.HasIndex("MmsItemId")
+                    .HasDatabaseName("ix_raw_material_brand_prices_mms_item_id");
 
                 b.HasIndex("PackUnitId")
                     .HasDatabaseName("ix_raw_material_brand_prices_pack_unit_id");
@@ -1122,6 +1148,8 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_RawMaterialBrandPrices_BaseUnitsPerPack", "base_units_per_pack > 0");
 
                         t.HasCheckConstraint("CK_RawMaterialBrandPrices_ContentsQuantity", "contents_quantity > 0");
+
+                        t.HasCheckConstraint("CK_RawMaterialBrandPrices_Mms", "(mms_item_id IS NULL AND mms_supplier_id IS NULL AND mms_unit_size IS NULL AND NOT takes_mms_price) OR (mms_item_id IS NOT NULL AND mms_supplier_id IS NOT NULL AND mms_unit_size > 0)");
 
                         t.HasCheckConstraint("CK_RawMaterialBrandPrices_Price", "price > 0");
                     });

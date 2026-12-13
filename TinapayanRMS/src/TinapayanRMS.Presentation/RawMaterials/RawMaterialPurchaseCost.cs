@@ -108,6 +108,18 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// <summary>The Supplier cells' picking, and the suppliers they pick from.</summary>
     public BrandPriceSupplierPicker SupplierPicker { get; }
 
+    /// <summary>The material's type, whose base unit an item of TinapayanMMS's is sized in (MmsMatchState).</summary>
+    public RawMaterialType MaterialType => _host.EditingType;
+
+    /// <summary>A packaging material's base unit; an ingredient's is the gram.</summary>
+    public UnitOfMeasure? BaseUnit => _host.EditingBaseUnit;
+
+    /// <summary>The base unit's abbreviation, as the form shows it.</summary>
+    public string BaseUnitAbbreviation => _host.BaseUnitAbbreviation;
+
+    /// <summary>Runs <paramref name="change"/> as one step Undo takes back.</summary>
+    public void AsUndoStep(Action change) => _host.AsUndoStep(change);
+
     /// <summary>Takes the brand picked out of the table; Save deletes its price.</summary>
     public ScreenCommand RemoveBrandPriceCommand { get; }
 
@@ -383,19 +395,12 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     public void ShowBrandPrices(IReadOnlyList<RawMaterialBrandPrice> prices)
     {
         BrandPriceRows.Clear();
-        BrandPriceRows.AddRange(prices.Select(p => new BrandPriceRow(this, new BrandPriceSnapshot(
-            p.SupplierId,
-            p.Brand,
-            p.PackUnitId ?? PurchaseUnitChoice.BaseUnitKey,
-            p.ContentsQuantity,
-            p.ContentsUnitId ?? PurchaseUnitChoice.BaseUnitKey,
-            p.Price))));
+        BrandPriceRows.AddRange(prices.Select(p => new BrandPriceRow(this, BrandPriceSnapshot.Of(p))));
         SavedBrandPriceCount = prices.Count;
     }
 
     /// <summary>The brand rows as an undo step keeps them.</summary>
-    public IReadOnlyList<BrandPriceSnapshot> CaptureBrandPrices() =>
-        [.. BrandPriceRows.Select(r => new BrandPriceSnapshot(r.SupplierId, r.Brand, r.PackKey, r.ContentsQuantity, r.ContentsUnitKey, r.Price))];
+    public IReadOnlyList<BrandPriceSnapshot> CaptureBrandPrices() => [.. BrandPriceRows.Select(r => r.Snapshot())];
 
     /// <summary>The brand rows an undo step kept, in place of the table's.</summary>
     public void RestoreBrandPrices(IEnumerable<BrandPriceSnapshot> prices)
@@ -636,7 +641,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         {
             var brand = RawMaterialRules.NormalizeBrand(row.Brand);
             var name = RawMaterialRules.SourceName(_suppliers.NameOf(row.SupplierId), brand);
-            if (row.SupplierId is null && brand is null && row.PackKey is null && row.Price is null)
+            if (row.IsBlank)
             {
                 continue;
             }
@@ -655,13 +660,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
             _ensureValid(new RawMaterialBrandPrice { SupplierId = row.SupplierId, Brand = brand, ContentsQuantity = row.ContentsQuantity ?? 0m, Price = row.Price ?? 0m });
 
-            prices.Add((new BrandPriceEntry(
-                row.SupplierId,
-                brand,
-                pack == PurchaseUnitChoice.BaseUnitKey ? null : pack,
-                row.ContentsQuantity!.Value,
-                row.ContentsUnitKey is PurchaseUnitChoice.BaseUnitKey or null ? null : row.ContentsUnitKey,
-                row.Price!.Value), size));
+            prices.Add((row.ToEntry(), size));
         }
 
         RawMaterialRules.EnsureDistinctBrandPrices(prices.Select(p => (p.Entry.SupplierId, p.Entry.Brand, p.Entry.PackUnitOfMeasureId, p.Size)), id => _suppliers.NameOf(id));

@@ -1,4 +1,6 @@
 using Tinapayan.Shared.Presentation.Screens;
+using TinapayanRMS.ApplicationCore.Mms;
+using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Shared;
 
@@ -9,7 +11,13 @@ namespace TinapayanRMS.Presentation.RawMaterials;
 /// the pack holds aren't carried: they're worked out from the contents.
 /// </summary>
 public readonly record struct BrandPriceSnapshot(
-    int? SupplierId, string? Brand, int? PackKey, decimal? ContentsQuantity, int? ContentsUnitKey, decimal? Price);
+    int? SupplierId, string? Brand, int? PackKey, decimal? ContentsQuantity, int? ContentsUnitKey, decimal? Price, MmsMatch? Mms = null)
+{
+    /// <summary>A saved brand price, as its row shows it.</summary>
+    public static BrandPriceSnapshot Of(RawMaterialBrandPrice saved) => new(
+        saved.SupplierId, saved.Brand, saved.PackUnitId ?? PurchaseUnitChoice.BaseUnitKey, saved.ContentsQuantity, saved.ContentsUnitId ?? PurchaseUnitChoice.BaseUnitKey,
+        saved.Price, MmsMatch.Of(saved));
+}
 
 /// <summary>
 /// The Raw Materials screen's editable state at one instant: everything one undo step puts back.

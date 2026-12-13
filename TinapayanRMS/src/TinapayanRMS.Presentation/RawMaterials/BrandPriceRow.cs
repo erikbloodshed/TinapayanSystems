@@ -1,4 +1,6 @@
 using Tinapayan.Shared.Presentation.Screens;
+using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.ApplicationCore.Rules;
 
 namespace TinapayanRMS.Presentation.RawMaterials;
@@ -49,6 +51,31 @@ public sealed class BrandPriceRow : ObservableRow
         }
 
         _price = saved.Price;
+        _mms = saved.Mms;
+    }
+
+    /// <summary>The row as an undo step keeps it.</summary>
+    public BrandPriceSnapshot Snapshot() => new(SupplierId, Brand, PackKey, ContentsQuantity, ContentsUnitKey, Price, Mms);
+
+    /// <summary>Whether nothing has been typed into it, so Save leaves it out.</summary>
+    public bool IsBlank => SupplierId is null && string.IsNullOrWhiteSpace(Brand) && PackKey is null && Price is null && Mms is null;
+
+    /// <summary>The row as Save sends it, once its pack, contents and price are checked.</summary>
+    public BrandPriceEntry ToEntry() => new(
+        SupplierId,
+        RawMaterialRules.NormalizeBrand(Brand),
+        PackKey == PurchaseUnitChoice.BaseUnitKey ? null : PackKey,
+        ContentsQuantity!.Value,
+        ContentsUnitKey is PurchaseUnitChoice.BaseUnitKey or null ? null : ContentsUnitKey,
+        Price!.Value,
+        Mms);
+
+    private MmsMatch? _mms;
+    /// <summary>The item of TinapayanMMS's it's matched to (MmsMatchState); null for none.</summary>
+    public MmsMatch? Mms
+    {
+        get => _mms;
+        set => RaiseAndSetIfChanged(ref _mms, value);
     }
 
     private int? _supplierId;

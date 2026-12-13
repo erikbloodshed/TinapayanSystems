@@ -1,0 +1,38 @@
+@inherits ScreenBase<MmsServerState>
+
+@* Where this PC reads TinapayanMMS's prices, with a key made for them (docs/adr/0029); and its certificate's fingerprint to accept,
+   the first time and whenever it has changed. *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">TinapayanMMS</h2>
+        <FormRow Label="Address" For="mms-address">
+            <TextField ID="mms-address" @bind-Value="State!.Address" Placeholder="https://office-pc:5292" />
+        </FormRow>
+        <FormRow Label="Key" For="mms-key">
+            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" />
+        </FormRow>
+        <p class="caption form-extra">Where MMS Server is from this PC: https://, the name of the PC that runs it, and :5292. The key is made in TinapayanMMS, in Settings → Server, under Connected Apps, to open the price list. With them, a raw material's prices can be matched to the items the warehouse buys, and take their prices once you accept them. Left empty, every price is typed by hand. Kept for your Windows account on this PC.</p>
+        <div class="button-row">
+            <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
+                           Tooltip="Saves the address and key, and asks MMS Server whether it answers there and knows the key." />
+        </div>
+        @if (State!.Shown is { } shown)
+        {
+            <div class="section-divider"></div>
+            <p class="@(shown.Changed ? "warning-text" : "caption")">
+                @(shown.Changed
+                    ? "The server's certificate isn't the one this PC accepted before. That's as it should be only if MMS Server was set up again or moved to another PC."
+                    : "This PC hasn't met this server before.")
+                Compare this with the fingerprint in TinapayanMMS's Settings → Server, under Certificate. Accept it only if they're the same.
+            </p>
+            <p id="mms-fingerprint" class="fingerprint">@shown.Fingerprint</p>
+            <div class="button-row">
+                <CommandButton Command="State!.TrustCommand" Icon="AppIcon.Apply" Label="They're the Same: Accept It" />
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+}

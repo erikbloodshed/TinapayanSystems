@@ -1,0 +1,24 @@
+namespace TinapayanRMS.ApplicationCore.Mms;
+
+// What MMS Server tells of prices, copied by hand from TinapayanMMS's UseCases/Prices/PriceList.cs (its docs/adr/0039).
+// Change them together.
+
+/// <summary>Which server answered.</summary>
+public sealed record MmsStatus(string Name, string Version)
+{
+    public const string AppName = "TinapayanMMS";
+}
+
+/// <summary>An item the warehouse has in use, its standard unit ("kg"), and what each supplier sells it at.</summary>
+public sealed record MmsItem(int Id, string Code, string Name, string? Category, string Unit, IReadOnlyList<MmsSupplierPrice> Suppliers);
+
+/// <summary>A supplier's last price for an item, before discount and before VAT.</summary>
+/// <param name="Pack">What it's sold in: "bag".</param>
+/// <param name="PackFactor">How many of the item's standard unit one pack holds.</param>
+/// <param name="Price">Per pack; null with none yet.</param>
+/// <param name="VatRate">What VAT adds to it, in percent: 0 for a supplier who isn't registered for VAT.</param>
+/// <param name="PricedOn">The day it was set; null when MMS doesn't know.</param>
+public sealed record MmsSupplierPrice(int SupplierId, string Supplier, string? SupplierCode, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
+
+/// <summary>What MMS answers with a failure.</summary>
+public sealed record MmsError(string Error, string Kind);

@@ -16,4 +16,13 @@ public interface IRawMaterialBrandPriceRepository
     /// price history, dated today, and cascaded.
     /// </summary>
     Task SetAsync(int rawMaterialId, IReadOnlyList<RawMaterialBrandPrice> brandPrices, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes new prices for saved brand prices, all or none, repricing each material and cascading its cost as a Save does, its
+    /// price history logging what moved it. Refused when one isn't as it was when it was offered: gone, or at another price.
+    /// </summary>
+    Task AcceptPricesAsync(IReadOnlyList<AcceptedPrice> accepted, CancellationToken cancellationToken);
 }
+
+/// <summary>A new price for a saved brand price, taken from TinapayanMMS: what it was when offered, and what it's to be.</summary>
+public sealed record AcceptedPrice(int BrandPriceId, decimal Before, decimal Price);

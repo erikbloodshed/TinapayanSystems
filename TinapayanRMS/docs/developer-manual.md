@@ -558,6 +558,17 @@ Take a user who types a new price for cake flour on Raw Materials and presses **
 
 ---
 
+### Prices from TinapayanMMS
+
+TinapayanMMS (`../TinapayanMMS`) buys what this app costs. A PC connected to it can match a brand price to the item and supplier it is there, and take its price ([ADR 0029](adr/0029-prices-from-tinapayanmms.md), 2026-12-13):
+
+- **The contract**: `ApplicationCore/Mms/MmsContracts.cs` copies MMS's `UseCases/Prices/PriceList.cs`. Change them together.
+- **The client** (`Infrastructure/Mms/MmsPriceClient`, `IMmsPriceSource`) reads `/api/v1/prices` at the address, with the key and by the certificate fingerprint in the view state (`MmsSettings`), over HTTPS alone. What it can't read is an `MmsUnavailableException` saying why; a certificate not accepted yet, an `UntrustedMmsException`, which Settings → MMS Server (`MmsServerState`) shows to be compared. It's the twin of TinapayanBMS's `MmsWarehouseClient`.
+- **The rules** (`MmsPriceRules`): a price with VAT for this row's own pack, and how many base units one of MMS's units is when they convert.
+- **The use case** (`UseCases/Mms/MmsPrices`): the items to match, what differs, and taking the ones picked, through `RawMaterialBrandPriceRepository.AcceptPricesAsync`: one transaction, refused when a price isn't what it was as offered, repricing and cascading as a Save does, and stamping `UpdatedAt` so another PC's open form is refused rather than saved over it.
+- **The screens** (`Presentation/Mms/`): `MmsMatchState` with `MmsMatchDialog`, which changes the form (one undo step) and saves nothing itself; `MmsPricesState` with `MmsPricesDialog`, its button above the list. Both dialogs draw themselves, as Find does: a `ScreenBase` inside the view would take the Vim keys from the form.
+- **Tests**: `MmsPriceRulesTests`, `MmsPriceClientTests`, `MmsPricePersistenceTests`, `MmsStatesTests`, with `FakeMms` standing in for MMS.
+
 ## 6. The domain model
 
 The entities in `Domain/Entities` are plain classes, and their XML comments are the best reference for each property. The behaviour lives in the `*Rules` classes.
@@ -590,7 +601,7 @@ PER PRODUCT
 | Entity | What it is | Worth knowing |
 |---|---|---|
 | `RawMaterial` | An ingredient or a packaging material | `Type` and `Source` never change once saved. Names are unique across both types. `CostPerBaseUnit` and `BufferedCostPerBaseUnit` are stored as `numeric(28,20)`. Check constraints back up the type and source rules. |
-| `RawMaterialBrandPrice` | A purchased material's price from one supplier and brand, in a pack of its own size | The Raw Materials Save replaces them as a set. Its pack holds something (`CK_RawMaterialBrandPrices_BaseUnitsPerPack`, `_ContentsQuantity`). The alternative unit and typed supplier it held before 2026-12-03 went with `DropLegacyColumns` (2026-12-04). |
+| `RawMaterialBrandPrice` | A purchased material's price from one supplier and brand, in a pack of its own size | The Raw Materials Save replaces them as a set. Its pack holds something (`CK_RawMaterialBrandPrices_BaseUnitsPerPack`, `_ContentsQuantity`). The alternative unit and typed supplier it held before 2026-12-03 went with `DropLegacyColumns` (2026-12-04). It may be matched to an item and supplier of TinapayanMMS's (`MmsItemId`, `MmsSupplierId`, `MmsName`, `MmsUnitSize`, and `TakesMmsPrice`; `MmsMatch` in code), whole or not at all (`CK_RawMaterialBrandPrices_Mms`). |
 | `RawMaterialPriceHistory` | A price the material was costed at | A log. Nothing reads it to cost anything. |
 | `Supplier` | Who the shop buys raw materials from | Only a name, unique in any case. Brand prices, price history entries and Basis (`RawMaterial.PreferredSupplierId`) hold it by id, with foreign keys that `Restrict`, so `SupplierRepository.DeleteAsync` counts what names it and refuses first. Kept in Settings → Suppliers, added from a Supplier cell too (`RawMaterialSuppliers`, the Raw Materials view's list). |
 | `IngredientAddInLine` | One of a made ingredient's own add-ins, in grams | Ingredients only, each once, none its sub-recipe already has (`IngredientBomRules.EnsureValidAddIns`). Cascades with the made ingredient. |

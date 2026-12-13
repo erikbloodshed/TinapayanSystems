@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 
@@ -34,6 +35,10 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
 
         builder.HasIndex(p => p.RawMaterialId);
 
+        // An item is one raw material's (RawMaterialBrandPriceRepository.AddAllAsync), which may buy it from several suppliers.
+        builder.Property(p => p.MmsName).HasMaxLength(MmsMatch.NameMaxLength);
+        builder.HasIndex(p => p.MmsItemId);
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_RawMaterialBrandPrices_Price", "price > 0");
@@ -41,6 +46,12 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
             // A price is divided by what its pack holds (RawMaterialRules.CostPerBaseUnit), so a pack holds something.
             t.HasCheckConstraint("CK_RawMaterialBrandPrices_BaseUnitsPerPack", "base_units_per_pack > 0");
             t.HasCheckConstraint("CK_RawMaterialBrandPrices_ContentsQuantity", "contents_quantity > 0");
+
+            // Matched whole or not at all, and no price is taken without a match.
+            t.HasCheckConstraint(
+                "CK_RawMaterialBrandPrices_Mms",
+                "(mms_item_id IS NULL AND mms_supplier_id IS NULL AND mms_unit_size IS NULL AND NOT takes_mms_price) "
+                + "OR (mms_item_id IS NOT NULL AND mms_supplier_id IS NOT NULL AND mms_unit_size > 0)");
         });
     }
 }

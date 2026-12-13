@@ -1,0 +1,125 @@
+@using TinapayanRMS.Presentation.Mms
+@implements IDisposable
+@inject MmsPricesState Prices
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+@inject ISettingsDialog Settings
+
+@* The list's Prices from MMS (docs/adr/0029): its button, with how many prices differ in TinapayanMMS, shown only on a PC
+   connected to it; and its dialog, where they're looked over and taken. *@
+@{
+    _redraws?.Drawn();
+}
+@if (Prices.IsOn)
+{
+    <ActionButton Icon="AppIcon.Sync" Label="@(Prices.Rows.Count > 0 ? Prices.Rows.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : null)" Flat="true"
+                  Tooltip="@(Prices.Rows.Count == 0 ? "Prices from MMS" : $"Prices from MMS: {Prices.Rows.Count} changed")" OnClick="() => Commands.Run(Prices.OpenCommand)" />
+}
+
+<SfDialog Visible="Prices.IsOpen" IsModal="true" Width="1040px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog mms-dialog">
+    <DialogEvents OnClose="Prices.Close" />
+    <DialogTemplates>
+        <Header>Prices from MMS</Header>
+        <Content>
+            @if (Prices.Rows.Count > 0)
+            {
+                <p class="caption">These prices have changed in TinapayanMMS, with VAT. Tick the ones to take: the materials' costs follow, and everything made of them. Buffered costs and selling prices stay as they are.</p>
+                <div class="find-results">
+                    <table class="line-grid mms-prices">
+                        <thead>
+                            <tr><th class="col-tick"></th><th>Material</th><th>Brand, Supplier</th><th class="col-pack">Pack</th><th class="col-number col-figure">Price Now</th><th class="col-number col-figure">New Price</th><th class="col-number col-figure">Change</th><th class="col-figure">Since</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Prices.Rows)
+                            {
+                                <tr @key="row">
+                                    <td><SfCheckBox Checked="row.IsTicked" CheckedChanged="(bool on) => row.IsTicked = on" Disabled="row.IsBeingEdited" ID="@($"mms-take-{row.Change.BrandPriceId}")" /></td>
+                                    <td class="cell-text">
+                                        @row.Change.Material
+                                        @if (row.IsBeingEdited)
+                                        {
+                                            <span class="warning-text">Open with unsaved changes: save or undo them first.</span>
+                                        }
+                                    </td>
+                                    <td class="cell-text">@row.SourceText</td>
+                                    <td class="cell-text">@row.Change.Pack</td>
+                                    <td class="cell-number">@row.Change.Before.ToString("N2")</td>
+                                    <td class="cell-number">@row.Change.After.ToString("N2")</td>
+                                    <td class="cell-number @(row.Change.ChangePercent > 0m ? "warning-text" : null)">@row.ChangeText</td>
+                                    <td class="cell-text muted">@row.SinceText</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else if (Prices.IsRead)
+            {
+                <p>Every price taken from TinapayanMMS is what it is there.</p>
+            }
+            @foreach (var text in Prices.Unpriced)
+            {
+                <p @key="text" class="warning-text">@text The price here stays.</p>
+            }
+            @if (Prices.ErrorMessage is { } error)
+            {
+                <p class="sign-in-error">@error</p>
+            }
+            <div class="dialog-buttons">
+                <CommandButton Command="Prices.AcceptCommand" Primary="true" Label="Accept" />
+                <ActionButton Label="Close" OnClick="Prices.Close" />
+            </div>
+        </Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    private IDisposable? _afterSettings;
+    private RedrawGate? _redraws;
+
+    private RedrawGate Redraws => _redraws ??= new RedrawGate(InvokeAsync, StateHasChanged);
+
+    protected override void OnInitialized()
+    {
+        Prices.PropertyChanged += OnChanged;
+        Prices.AcceptCommand.CanExecuteChanged += OnCommandChanged;
+
+        // Settings has closed, where MMS may have been connected: counted again, as the screen loads again.
+        _afterSettings = Settings.OnClosed(RecountAsync);
+    }
+
+    // Counted once the screen is drawn, so Raw Materials never waits for TinapayanMMS.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Prices.CountAsync().Forget(Logger);
+        }
+    }
+
+    private async Task RecountAsync()
+    {
+        await Prices.CountAsync();
+        Redraws.Request();
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MmsPricesState.SuccessMessage))
+        {
+            Notices.ShowSuccess(Prices.SuccessMessage);
+        }
+
+        Redraws.Request();
+    }
+
+    private void OnCommandChanged(object? sender, System.EventArgs e) => Redraws.Request();
+
+    public void Dispose()
+    {
+        Prices.PropertyChanged -= OnChanged;
+        Prices.AcceptCommand.CanExecuteChanged -= OnCommandChanged;
+        _afterSettings?.Dispose();
+        Prices.Close();
+    }
+}

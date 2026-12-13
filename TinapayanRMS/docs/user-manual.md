@@ -313,7 +313,7 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its twelve tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **Product Categories**, **Product Tags**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags and Roles are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its thirteen tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **MMS Server**, **Product Categories**, **Product Tags**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases** and **Backups**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags and Roles are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
@@ -342,6 +342,18 @@ A made ingredient saved in an ingredient category before Made categories existed
 The suppliers are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case: who you buy raw materials from, such as *Divisoria Trading*. A brand price's **Supplier** cell picks one of them (see [Purchase Cost Setup](#purchased-materials-purchase-cost-setup)), and you'll mostly add one by typing its name there. Here you can add one ahead, or rename one, which renames it on every price, in Price History and in **Basis**, since they all point at the supplier rather than hold its name. A supplier that a price, a Price History entry or a material's Basis still names can't be deleted: the message says how many of each, and Save then saves none of the table's changes. Rename it instead, or pick another supplier there first. A supplier you added from a Supplier cell is on the list at once, before the material is saved, so it can be deleted meanwhile: the cell then shows nothing, **Basis** calls it *a supplier no longer listed*, and **Save** says the supplier was deleted. Pick another, or leave the cell empty.
 
 **Suppliers typed before the list (December 2026).** Each name you had typed into a Supplier cell became a supplier of the list, names that differ only in case or spaces as one, so every price, Price History entry and Basis still shows the supplier it did.
+
+### MMS Server
+
+TinapayanMMS is the app that buys and stores the materials. With it connected, a raw material's prices can come from there instead of being typed twice (see [Prices from TinapayanMMS](#prices-from-tinapayanmms)). Leave the address empty if you don't use it: RMS then shows nothing of it.
+
+Do this once on each PC:
+
+1. **In TinapayanMMS**, an administrator opens Settings → Server → **Connected Apps**, picks **The price list, to read** under **Opens**, and clicks **Make a Key**. The key shows only once: copy it.
+2. **Here**, type the **Address**, such as `https://office-pc:5292` (the name of the PC MMS Server runs on), paste the **Key**, and press **Save and Test**.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → Server, under **Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+
+The address and key are kept for your Windows account on this PC.
 
 ### Product Categories
 
@@ -575,6 +587,7 @@ Enter one row for each way you buy it: each supplier, brand and pack.
 | **Purchase Price** | What one pack costs. |
 | **Unit Price** | Read-only. What one base unit costs at this price: the Purchase Price divided by what the pack holds. A case of 600 at 900.00 is 1.5000 a piece. Use it to compare packs of different sizes. |
 | **Buffer %** | Read-only. How far the buffered cost is above this row's price. |
+| **MMS** | Shown on a PC connected to TinapayanMMS. The item there this price is for. See [Prices from TinapayanMMS](#prices-from-tinapayanmms). |
 
 **Each row's pack holds its own amount.** If one supplier sells it in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. The same supplier and brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
 
@@ -598,6 +611,22 @@ The app remembers the Cost Buffer % you last typed as the material's **target**.
 On a material's first price, Save works out the buffered cost from the percentage for you.
 
 Every Save that changes a purchased material's cost adds an entry to its **Price History**.
+
+<a id="prices-from-tinapayanmms"></a>**Prices from TinapayanMMS.** One raw material is often several items there: *All Purpose Flour* may be General Milling, Swan and Family. Each row here can be matched to the item it is, once this PC is connected ([Settings → MMS Server](#mms-server)).
+
+- **Match a row you have:** click its **MMS** cell (*Match…*), find the item by part of its name, code or supplier, click it, and press **Match**.
+- **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The supplier, the item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
+- **One … is**: how much of the material one of TinapayanMMS's units is. It's filled in when the two convert (a kilogram is 1,000 g). For a tray or a tin, type it: *one tray is 1,500 g*.
+- **Price from MMS:** ticked, the row takes its price now, and is offered each new one. Untick it to keep typing the price yourself.
+- Then **Save**, as for any change. **Undo** takes a match back. **Remove Match** takes it off and leaves the price as it is.
+
+An item can belong to one raw material only. The price is the supplier's last in TinapayanMMS, before any discount, **with VAT** when the supplier is registered for it, worked out for this row's own pack.
+
+**To take new prices**, press **Prices from MMS**, the last icon above the Raw Materials list. The number on it is how many have changed. It lists each one's price now, the new price, the change, and the day it was set. Untick any you don't want yet, and press **Accept**. The costs and Price History follow, as if you'd typed them and saved. The **buffered costs stay as they are**, and so do your selling prices: put the buffer back with **Re-apply Target**, or for many at once in [Cost Buffers](#cost-buffers).
+
+- A material open with unsaved changes can't be taken until you save or undo them.
+- If TinapayanMMS can't be reached, it says so here, and every price stays as it is.
+- An item no longer in use there, or with no price yet, is named under the list. Its price here stays.
 
 #### Made ingredients: Recipe
 
@@ -1650,6 +1679,12 @@ An app that keeps its own copy of the recipes keeps working from it while the Re
 ---
 
 ## 14. Troubleshooting and questions
+
+**"Couldn't reach MMS Server at …"**
+Check that the PC MMS Server runs on is on, then the address in [Settings → MMS Server](#mms-server). Your prices stay as they are meanwhile.
+
+**"This key is another app's", or "MMS Server doesn't know this key"**
+The key was removed, or made for something else. Make another in TinapayanMMS's Settings → Server, under Connected Apps, to open *The price list, to read*, and paste it into Settings → MMS Server on each PC.
 
 **"Something can't be deleted."**
 It's still in use. The message says where. For example:

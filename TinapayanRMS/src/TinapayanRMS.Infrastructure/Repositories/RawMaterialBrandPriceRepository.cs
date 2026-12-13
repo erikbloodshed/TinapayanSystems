@@ -2,6 +2,7 @@ using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
@@ -65,6 +66,45 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task AcceptPricesAsync(IReadOnlyList<AcceptedPrice> accepted, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        // Every price, the costs they give and the cascade commit together.
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        var byId = accepted.ToDictionary(a => a.BrandPriceId);
+        var rows = await dbContext.RawMaterialBrandPrices.Where(p => byId.Keys.Contains(p.Id)).ToListAsync(cancellationToken);
+        if (rows.Count < byId.Count || rows.Any(r => r.Price != byId[r.Id].Before))
+        {
+            throw new BusinessRuleException("A price was changed since these were read from TinapayanMMS, on this screen or another PC. They've been read again: look them over, then accept.");
+        }
+
+        var materialIds = rows.Select(r => r.RawMaterialId).Distinct().ToList();
+        var materials = await dbContext.RawMaterials.Where(m => materialIds.Contains(m.Id)).OrderBy(m => m.Id).ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            RawMaterialRules.EnsureValidBrandPrice(byId[row.Id].Price);
+            row.Price = AtColumnScale(byId[row.Id].Price);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var costsMoved = new List<int>();
+        foreach (var material in materials)
+        {
+            if (await RepriceAsync(dbContext, material, material.CostPerBaseUnit, cancellationToken))
+            {
+                costsMoved.Add(material.Id);
+            }
+
+            // So a form another PC has open with the old price is refused, not saved over this one.
+            material.UpdatedAt = dbContext.LocalNow();
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await IngredientCostPropagator.RecomputeAndPropagateAsync(dbContext, costsMoved, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     /// <summary>Removes every brand price of the material.</summary>
     internal static Task RemoveAllAsync(TinapayanRMSDbContext dbContext, int rawMaterialId, CancellationToken cancellationToken) =>
         dbContext.RawMaterialBrandPrices.Where(p => p.RawMaterialId == rawMaterialId).ExecuteDeleteAsync(cancellationToken);
@@ -107,6 +147,11 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                     ContentsUnitId = contentsUnit?.Id,
                     BaseUnitsPerPack = RawMaterialRules.BaseUnitsPerPack(contentsQuantity, size),
                     Price = e.Price,
+                    MmsItemId = e.Mms?.ItemId,
+                    MmsSupplierId = e.Mms?.SupplierId,
+                    MmsName = e.Mms?.Name,
+                    MmsUnitSize = e.Mms?.UnitSize,
+                    TakesMmsPrice = e.Mms?.TakesPrice == true,
                 };
             }),
         ];
@@ -142,6 +187,11 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         ContentsQuantity = brandPrice.PackUnitId is null ? 1m : AtColumnScale(brandPrice.ContentsQuantity),
         ContentsUnitId = brandPrice.PackUnitId is null ? null : brandPrice.ContentsUnitId,
         Price = AtColumnScale(brandPrice.Price),
+        MmsItemId = brandPrice.MmsItemId,
+        MmsSupplierId = brandPrice.MmsSupplierId,
+        MmsName = brandPrice.MmsName,
+        MmsUnitSize = brandPrice.MmsUnitSize is { } size ? AtColumnScale(size) : null,
+        TakesMmsPrice = brandPrice.TakesMmsPrice,
     };
 
     private static decimal AtColumnScale(decimal value) => decimal.Round(value, 4, MidpointRounding.AwayFromZero);
@@ -176,6 +226,8 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             throw RawMaterialRules.DuplicateBrandPrice(supplierName, duplicate.Brand);
         }
 
+        await EnsureMatchesAreItsOwnAsync(dbContext, material.Id, stored, cancellationToken);
+
         foreach (var (typed, brandPrice) in brandPrices.Zip(stored))
         {
             RawMaterialRules.EnsureValidBrandPrice(typed.Price);
@@ -193,6 +245,28 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
             dbContext.RawMaterialBrandPrices.Add(brandPrice);
         }
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Refuses a match to an item of TinapayanMMS's that another raw material has (MmsPriceRules.TakenBy).</summary>
+    private static async Task EnsureMatchesAreItsOwnAsync(
+        TinapayanRMSDbContext dbContext, int materialId, List<RawMaterialBrandPrice> stored, CancellationToken cancellationToken)
+    {
+        var matches = stored.Select(MmsMatch.Of).OfType<MmsMatch>().ToList();
+        if (matches.Count == 0)
+        {
+            return;
+        }
+
+        matches.ForEach(MmsPriceRules.EnsureValid);
+        var ids = matches.Select(m => m.ItemId).Distinct().ToList();
+        var taken = await dbContext.RawMaterialBrandPrices
+            .Where(p => p.RawMaterialId != materialId && p.MmsItemId != null && ids.Contains(p.MmsItemId.Value))
+            .Select(p => new { p.MmsItemId, p.RawMaterial!.Name })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (taken is not null)
+        {
+            throw MmsPriceRules.TakenBy(matches.First(m => m.ItemId == taken.MmsItemId).Name, taken.Name);
+        }
     }
 
     /// <summary>

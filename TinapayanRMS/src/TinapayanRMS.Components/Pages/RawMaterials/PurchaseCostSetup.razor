@@ -1,8 +1,12 @@
+@using TinapayanRMS.Presentation.Mms
+@inject MmsMatchState Match
+
 @* A purchased material's prices: one line per supplier, brand and pack, each pack holding what its own line says (a case of
    20 kg from one, of 25 kg from another), with what it comes to per base unit (Unit Price); Basis, the supplier and brand
    it's costed at (the dearest unless one is picked); then the Cost Buffer % and the fixed Buffered Cost, which follow each
    other as either is typed, in a unit picked to show it in. While prices have moved the buffer off the target last typed,
-   the target shows, with Re-apply Target to type it again. *@
+   the target shows, with Re-apply Target to type it again. On a PC connected to TinapayanMMS, the item there each price is for,
+   picked in the Match dialog (docs/adr/0029). *@
 <div class="tab-card">
     <h2 class="section-header">Purchase Cost Setup</h2>
 
@@ -18,6 +22,10 @@
             <th class="col-number col-purchase-price">Purchase Price</th>
             <th class="col-number col-unit-price" data-title="What one @State.BaseUnitName costs at this price: Purchase Price ÷ what the pack holds">Unit Price</th>
             <th class="col-number col-buffer">Buffer %</th>
+            @if (ShowsMms)
+            {
+                <th class="col-mms" data-title="The item in TinapayanMMS this price is for, whose price it can take">MMS</th>
+            }
         </Header>
         <Row Context="row">
             @* A supplier from Settings → Suppliers; a name typed that isn't one yet offers to add it, once the cell is left. *@
@@ -54,6 +62,19 @@
             <td><NumberField TValue="decimal?" Value="row.Price" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Price), static (BrandPriceRow r, decimal? v) => r.Price = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
             <td class="cell-number">@row.CostPerBaseUnit?.ToString("N4")</td>
             <td class="cell-number">@row.BufferPercent?.ToString("N2")</td>
+            @if (ShowsMms)
+            {
+                <td class="cell-text">
+                    <button type="button" class="mms-cell @(row.Mms is null ? "muted" : null)" @onclick="@(Cells.Of(row, "Mms", (BrandPriceRow r) => Match.OpenAsync(State.PurchaseCost, r)))"
+                            data-title="@MmsTip(row)">
+                        @if (row.Mms is { TakesPrice: true })
+                        {
+                            <Icon Of="AppIcon.Sync" />
+                        }
+                        <span>@(row.Mms?.Name ?? "Match…")</span>
+                    </button>
+                </td>
+            }
         </Row>
     </LineGrid>
     </div>
@@ -63,6 +84,10 @@
                    Value="State.PurchaseCost.CostFrom" ValueChanged="o => State.PurchaseCost.CostFrom = o" CssClass="cost-from-picker" PopupWidth="340px"
                    Tooltip="The supplier and brand it's costed at: the dearest price, or a picked one's (its dearest pack). Save keeps it." />
         <CommandButton Command="State.PurchaseCost.RemoveBrandPriceCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+        @if (Match.IsOn)
+        {
+            <ActionButton Icon="AppIcon.Add" Label="Add from MMS" Tooltip="A new price from an item in TinapayanMMS: its supplier, pack and price filled in." OnClick="() => Match.OpenAsync(State.PurchaseCost, null)" />
+        }
     </div>
 
     <div class="buffer-row">
@@ -106,4 +131,14 @@
 
     // The suppliers the Supplier cells pick from: the view's, shared by every tab.
     private RawMaterialSuppliers Suppliers => State.PurchaseCost.SupplierPicker.Suppliers;
+
+    // Shown with no connection too when a price here is matched, so what was matched on another PC isn't hidden.
+    private bool ShowsMms => Match.IsOn || State.PurchaseCost.BrandPriceRows.Any(r => r.Mms is not null);
+
+    private static string MmsTip(BrandPriceRow row) => row.Mms switch
+    {
+        null => "Pick the item in TinapayanMMS this price is for.",
+        { TakesPrice: true } match => $"{match.Name}. Its price is offered from TinapayanMMS as it changes there.",
+        { } match => $"{match.Name}. Its price is typed by hand.",
+    };
 }

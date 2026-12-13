@@ -8,6 +8,7 @@ public enum SettingsSection
     UnitsOfMeasure,
     MaterialCategories,
     Suppliers,
+    MmsServer,
     ProductCategories,
     ProductTags,
     Roles,

@@ -38,3 +38,64 @@
     --accent-row: #bde3e9;
     --accent-chip: #c7e7ec;
 }
+
+/* Purchase Cost Setup's MMS cell: a button that reads as the cell it's in, its item's name cut short. */
+.brand-prices .col-mms {
+    width: 160px;
+}
+
+.mms-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 150px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mms-cell span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mms-cell.muted {
+    color: var(--muted-foreground);
+}
+
+.mms-cell:hover {
+    text-decoration: underline;
+}
+
+/* The Match and Prices dialogs: the field under the list stands apart from it, and the figures leave the names the room. */
+.mms-dialog .find-results {
+    margin-bottom: 16px;
+}
+
+.mms-prices th.col-tick {
+    width: 48px;
+}
+
+.mms-prices th.col-figure {
+    width: 110px;
+}
+
+.mms-prices th.col-pack {
+    width: 150px;
+}
+
+.mms-prices td .warning-text {
+    display: block;
+    font-size: 0.9em;
+}
+
+/* Settings → MMS Server: a certificate's fingerprint has no spaces to wrap at. */
+.fingerprint {
+    overflow-wrap: anywhere;
+}

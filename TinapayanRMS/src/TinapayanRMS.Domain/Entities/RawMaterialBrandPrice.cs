@@ -45,4 +45,19 @@ public sealed class RawMaterialBrandPrice
 
     /// <summary>Per pack (the price of one case, one roll, …), always positive.</summary>
     public decimal Price { get; set; }
+
+    /// <summary>The item of TinapayanMMS's it is, by its id there, when it was matched to one (docs/adr/0029); null for a price typed by hand alone.</summary>
+    public int? MmsItemId { get; set; }
+
+    /// <summary>The supplier in that item's catalog whose price it is, by its id in TinapayanMMS.</summary>
+    public int? MmsSupplierId { get; set; }
+
+    /// <summary>The item and supplier as they were named when matched.</summary>
+    public string? MmsName { get; set; }
+
+    /// <summary>How many base units one of the item's standard units is: 1,000 g a kilogram, 50 g an egg. Above 0 when matched.</summary>
+    public decimal? MmsUnitSize { get; set; }
+
+    /// <summary>Whether its price is offered from TinapayanMMS as it changes there, to be reviewed and accepted.</summary>
+    public bool TakesMmsPrice { get; set; }
 }

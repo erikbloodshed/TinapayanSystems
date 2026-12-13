@@ -21,10 +21,10 @@ public partial class RawMaterialBrandPriceEntityType
             "TinapayanRMS.Domain.Entities.RawMaterialBrandPrice",
             typeof(RawMaterialBrandPrice),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 14,
             navigationCount: 3,
             foreignKeyCount: 4,
-            unnamedIndexCount: 4,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -79,6 +79,45 @@ public partial class RawMaterialBrandPriceEntityType
         contentsUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         contentsUnitId.AddAnnotation("Relational:ColumnName", "contents_unit_id");
 
+        var mmsItemId = runtimeEntityType.AddProperty(
+            "MmsItemId",
+            typeof(int?),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("MmsItemId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<MmsItemId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        mmsItemId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsItemId.AddAnnotation("Relational:ColumnName", "mms_item_id");
+
+        var mmsName = runtimeEntityType.AddProperty(
+            "MmsName",
+            typeof(string),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("MmsName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<MmsName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 210);
+        mmsName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsName.AddAnnotation("Relational:ColumnName", "mms_name");
+
+        var mmsSupplierId = runtimeEntityType.AddProperty(
+            "MmsSupplierId",
+            typeof(int?),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("MmsSupplierId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<MmsSupplierId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        mmsSupplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsSupplierId.AddAnnotation("Relational:ColumnName", "mms_supplier_id");
+
+        var mmsUnitSize = runtimeEntityType.AddProperty(
+            "MmsUnitSize",
+            typeof(decimal?),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("MmsUnitSize", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<MmsUnitSize>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        mmsUnitSize.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsUnitSize.AddAnnotation("Relational:ColumnName", "mms_unit_size");
+
         var packUnitId = runtimeEntityType.AddProperty(
             "PackUnitId",
             typeof(int?),
@@ -117,6 +156,15 @@ public partial class RawMaterialBrandPriceEntityType
         supplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         supplierId.AddAnnotation("Relational:ColumnName", "supplier_id");
 
+        var takesMmsPrice = runtimeEntityType.AddProperty(
+            "TakesMmsPrice",
+            typeof(bool),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("TakesMmsPrice", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<TakesMmsPrice>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        takesMmsPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        takesMmsPrice.AddAnnotation("Relational:ColumnName", "takes_mms_price");
+
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -127,16 +175,20 @@ public partial class RawMaterialBrandPriceEntityType
         index.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_contents_unit_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { packUnitId });
-        index0.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_pack_unit_id");
+            new[] { mmsItemId });
+        index0.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_mms_item_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { rawMaterialId });
-        index1.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_raw_material_id");
+            new[] { packUnitId });
+        index1.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_pack_unit_id");
 
         var index2 = runtimeEntityType.AddIndex(
+            new[] { rawMaterialId });
+        index2.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_raw_material_id");
+
+        var index3 = runtimeEntityType.AddIndex(
             new[] { supplierId });
-        index2.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_supplier_id");
+        index3.AddAnnotation("Relational:Name", "ix_raw_material_brand_prices_supplier_id");
 
         return runtimeEntityType;
     }

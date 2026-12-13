@@ -5,6 +5,8 @@ using Microsoft.Extensions.Hosting;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Postgres;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Mms;
+using TinapayanRMS.Infrastructure.Mms;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 
@@ -55,6 +57,7 @@ public static class DatabaseHost
         services.AddSingleton<IRawMaterialRepository, RawMaterialRepository>();
         services.AddSingleton<IRawMaterialPriceHistoryRepository, RawMaterialPriceHistoryRepository>();
         services.AddSingleton<IRawMaterialBrandPriceRepository, RawMaterialBrandPriceRepository>();
+        services.AddSingleton<IMmsPriceSource>(provider => new MmsPriceClient(provider.GetRequiredService<IViewStateStore>()));
         services.AddSingleton<IIngredientBomLineRepository, IngredientBomLineRepository>();
         services.AddSingleton<ISubRecipeRoleRepository, SubRecipeRoleRepository>();
         services.AddSingleton<ISubRecipeRepository, SubRecipeRepository>();

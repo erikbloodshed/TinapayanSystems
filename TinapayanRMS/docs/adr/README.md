@@ -36,6 +36,7 @@ is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssemblies
 | [0026](0026-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted 2026-12-12 |
 | [0027](0027-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
 | [0028](0028-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
+| [0029](0029-prices-from-tinapayanmms.md) | A raw material's prices can be taken from TinapayanMMS, matched here item by item | Accepted 2026-12-13 |
 
 Records 0014 to 0019 are decisions taken before the records began (ADR 0001), or, for 0019, kept only in PLAN.md,
 written from the build plan's log, PLAN.md and the commits, with the owner's own reasons where those left them unsaid

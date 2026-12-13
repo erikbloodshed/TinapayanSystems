@@ -1,0 +1,231 @@
+using System.Globalization;
+using Tinapayan.Shared.Presentation.Screens;
+using TinapayanRMS.ApplicationCore.Mms;
+using TinapayanRMS.ApplicationCore.Rules;
+using TinapayanRMS.Presentation.RawMaterials;
+using TinapayanRMS.UseCases.Mms;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanRMS.Presentation.Mms;
+
+/// <summary>An item of TinapayanMMS's from one of its suppliers, as the Match dialog lists it.</summary>
+public sealed record MmsChoice(MmsItem Item, MmsSupplierPrice Supplier)
+{
+    /// <summary>"bag of 25 kg", or "kg" for a supplier who sells it by its standard unit.</summary>
+    public string PackText => Supplier.PackFactor == 1m && Supplier.Pack.Equals(Item.Unit, StringComparison.OrdinalIgnoreCase)
+        ? Item.Unit
+        : $"{Supplier.Pack} of {Supplier.PackFactor.ToString("0.####", CultureInfo.CurrentCulture)} {Item.Unit}";
+
+    /// <summary>What the pack costs with VAT; empty with no price yet.</summary>
+    public string PriceText => Supplier.Price is { } price ? (price * (1m + Supplier.VatRate / 100m)).ToString("N2", CultureInfo.CurrentCulture) : string.Empty;
+
+    public bool Is(MmsMatch match) => Item.Id == match.ItemId && Supplier.SupplierId == match.SupplierId;
+}
+
+/// <summary>
+/// Raw Materials' Match with MMS (docs/adr/0029): the item of TinapayanMMS's, and the supplier, that a brand price of the form
+/// showing is, picked from MMS's list as it's read each time the dialog opens; or a new brand price made from one. What it
+/// changes is the form's, an undo step of it, and Save keeps it.
+/// </summary>
+public sealed class MmsMatchState : ScreenState
+{
+    private readonly IMmsPrices _mms;
+    private IReadOnlyList<MmsChoice> _all = [];
+    private RawMaterialPurchaseCost? _form;
+    private BrandPriceRow? _row;
+
+    public MmsMatchState(IMmsPrices mms, ILogger logger)
+        : base(logger)
+    {
+        _mms = mms;
+        MatchCommand = new ScreenCommand(() => RunSafelyAsync(MatchAsync), () => Picked is not null && UnitSize is > 0m);
+        UnmatchCommand = ScreenCommand.Of(Unmatch, () => _row?.Mms is not null);
+    }
+
+    /// <summary>Whether this PC is connected to MMS: with no address, its column and buttons don't show.</summary>
+    public bool IsOn => _mms.IsOn;
+
+    private bool _isOpen;
+
+    public bool IsOpen { get => _isOpen; private set => RaiseAndSetIfChanged(ref _isOpen, value); }
+
+    /// <summary>Whether it makes a new brand price, rather than matching one there is.</summary>
+    public bool IsAdding => _row is null;
+
+    /// <summary>Puts the match, or the new brand price, on the form, and closes.</summary>
+    public ScreenCommand MatchCommand { get; }
+
+    /// <summary>Takes the row's match off it, leaving its price as it is, and closes.</summary>
+    public ScreenCommand UnmatchCommand { get; }
+
+    private string _search = string.Empty;
+
+    /// <summary>What's typed: every word of it is somewhere in an item's code or name, or its supplier's.</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _search, value ?? string.Empty))
+            {
+                RaisePropertyChanged(nameof(Choices));
+            }
+        }
+    }
+
+    public IReadOnlyList<MmsChoice> Choices
+    {
+        get
+        {
+            var words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return [.. _all.Where(c => words.All(w => $"{c.Item.Code} {c.Item.Name} {c.Supplier.Supplier}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))];
+        }
+    }
+
+    private MmsChoice? _picked;
+
+    public MmsChoice? Picked
+    {
+        get => _picked;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _picked, value))
+            {
+                UnitSize = value is null ? null : KnownUnitSize(value) ?? SizeAsBought(value) ?? SizeAsMatched(value);
+                RaisePropertyChanged(nameof(IsUnitSizeKnown));
+                MatchCommand.Refresh();
+            }
+        }
+    }
+
+    /// <summary>Whether the item's unit converts to the material's by itself, so it isn't typed: a kilogram to grams.</summary>
+    public bool IsUnitSizeKnown => Picked is { } picked && KnownUnitSize(picked) is not null;
+
+    private decimal? _unitSize;
+
+    /// <summary>How many of the material's base units one of the item's units is.</summary>
+    public decimal? UnitSize
+    {
+        get => _unitSize;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _unitSize, value))
+            {
+                RaisePropertyChanged(nameof(PriceText));
+                MatchCommand.Refresh();
+            }
+        }
+    }
+
+    private bool _takesPrice = true;
+
+    /// <summary>Whether its price is taken now, and offered from MMS as it changes there.</summary>
+    public bool TakesPrice { get => _takesPrice; set => RaiseAndSetIfChanged(ref _takesPrice, value); }
+
+    public string BaseUnit => _form?.BaseUnitAbbreviation ?? string.Empty;
+
+    /// <summary>What the price comes to per base unit, with VAT: "0.0529 a g".</summary>
+    public string PriceText => Picked is { } picked && UnitSize is { } size && MmsPriceRules.PriceFor(picked.Supplier, size, 1m) is { } price
+        ? $"{price.ToString("N4", CultureInfo.CurrentCulture)} a {BaseUnit}, with VAT"
+        : "No price in TinapayanMMS yet";
+
+    /// <summary>Opens for <paramref name="row"/> of the form's table, or for a new row with none, and reads MMS's items.</summary>
+    public async Task OpenAsync(RawMaterialPurchaseCost form, BrandPriceRow? row)
+    {
+        (_form, _row, _all, Picked, Search, ErrorMessage) = (form, row, [], null, string.Empty, null);
+        TakesPrice = row?.Mms?.TakesPrice ?? true;
+        UnmatchCommand.Refresh();
+        IsOpen = true;
+        await LoadSafelyAsync(async () =>
+        {
+            var items = await _mms.GetItemsAsync(CancellationToken.None);
+            _all = [.. items.SelectMany(i => i.Suppliers.Select(s => new MmsChoice(i, s)))];
+            RaisePropertyChanged(nameof(Choices));
+            if (row?.Mms is { } match)
+            {
+                Picked = _all.FirstOrDefault(c => c.Is(match));
+                UnitSize = match.UnitSize;
+            }
+        });
+    }
+
+    public void Close() => IsOpen = false;
+
+    private async Task MatchAsync()
+    {
+        var (form, picked, size) = (_form!, Picked!, UnitSize!.Value);
+        var match = new MmsMatch(picked.Item.Id, picked.Supplier.SupplierId, MmsMatch.NameOf(picked.Item, picked.Supplier), size, TakesPrice);
+        MmsPriceRules.EnsureValid(match);
+
+        // A row with nothing typed yet is filled in as a new one is.
+        var row = _row is { IsBlank: false } typed ? typed : null;
+        var supplierId = row is null ? await SupplierAsync(form, picked.Supplier.Supplier) : null;
+        form.AsUndoStep(() =>
+        {
+            var target = row ?? (_row is { } blank && form.BrandPriceRows.Contains(blank) ? blank : Added(form));
+            if (row is null)
+            {
+                Fill(form, target, picked, size, supplierId);
+            }
+
+            target.Mms = match;
+            if (TakesPrice && target.Quantity is { } quantity && MmsPriceRules.PriceFor(picked.Supplier, size, quantity) is { } price)
+            {
+                target.Price = price;
+            }
+        });
+        Close();
+    }
+
+    private void Unmatch()
+    {
+        _form!.AsUndoStep(() => _row!.Mms = null);
+        Close();
+    }
+
+    private static BrandPriceRow Added(RawMaterialPurchaseCost form)
+    {
+        var row = new BrandPriceRow(form);
+        form.BrandPriceRows.Add(row);
+        return row;
+    }
+
+    /// <summary>The supplier here of that name, or one added once the form's own question is answered; none when it isn't.</summary>
+    private static async Task<int?> SupplierAsync(RawMaterialPurchaseCost form, string name)
+    {
+        var suppliers = form.SupplierPicker.Suppliers;
+        if (suppliers.Options.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } known)
+        {
+            return known.Id;
+        }
+
+        return await suppliers.PromptForNew.Handle(name) is { } typed && !string.IsNullOrWhiteSpace(typed) ? (await suppliers.AddAsync(typed.Trim()))?.Id : null;
+    }
+
+    /// <summary>
+    /// The supplier, the item's name as the brand, and the supplier's own pack when it's one of the units of measure here; else
+    /// the largest unit its contents come in, so a bag this app has no name for is priced by the kilogram.
+    /// </summary>
+    private static void Fill(RawMaterialPurchaseCost form, BrandPriceRow row, MmsChoice picked, decimal size, int? supplierId)
+    {
+        (row.SupplierId, row.Brand) = (supplierId, picked.Item.Name);
+        var pack = form.PurchaseUnitOptions.FirstOrDefault(o => IsNamed(o, picked.Supplier.Pack));
+        row.PackKey = pack?.Key ?? (form.ContentsUnitOptions.Count > 1 ? form.ContentsUnitOptions[1].Key : PurchaseUnitChoice.BaseUnitKey);
+        if (!row.IsContentsFixed)
+        {
+            row.ContentsQuantity = 1m;
+            row.ContentsQuantity = picked.Supplier.PackFactor * size / (row.Quantity ?? 1m);
+        }
+    }
+
+    private decimal? KnownUnitSize(MmsChoice choice) => MmsPriceRules.UnitSizeOf(choice.Item.Unit, _form!.MaterialType, _form.BaseUnit);
+
+    /// <summary>A tray that MMS counts in trays, and this row is bought in: it holds what the row says.</summary>
+    private decimal? SizeAsBought(MmsChoice choice) =>
+        _row?.PackKey is { } pack && _form!.PurchaseUnitOptions.FirstOrDefault(o => o.Key == pack) is { } option && IsNamed(option, choice.Item.Unit) ? _row.Quantity : null;
+
+    private decimal? SizeAsMatched(MmsChoice choice) => _row?.Mms is { } match && match.ItemId == choice.Item.Id ? match.UnitSize : null;
+
+    private static bool IsNamed(PurchaseUnitChoice option, string unit) =>
+        option.Name.Equals(unit, StringComparison.OrdinalIgnoreCase) || option.Abbreviation.Equals(unit, StringComparison.OrdinalIgnoreCase);
+}

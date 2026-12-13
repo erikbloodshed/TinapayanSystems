@@ -13,6 +13,7 @@ using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Presentation.App;
+using TinapayanRMS.Presentation.Mms;
 using TinapayanRMS.Presentation.PriceSimulator;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
@@ -24,6 +25,7 @@ using TinapayanRMS.Pricing;
 using TinapayanRMS.Pricing.Versions;
 using TinapayanRMS.UseCases.Access;
 using TinapayanRMS.UseCases.Database;
+using TinapayanRMS.UseCases.Mms;
 using TinapayanRMS.UseCases.PriceSimulator;
 using TinapayanRMS.UseCases.Printing;
 using TinapayanRMS.UseCases.Products;
@@ -156,6 +158,8 @@ public static class ServiceRegistration
         services.AddSingleton(new AppLock(TimeProvider.System));
         services.AddScoped<SignInState>();
 
+        AddMms(services);
+
         // The Vim keys, for this page: ticking the box in Settings → Keyboard turns them on or off at once.
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
@@ -194,6 +198,18 @@ public static class ServiceRegistration
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Raw-material prices from TinapayanMMS (docs/adr/0029): the use case over its server, and the screens' parts. Apart from
+    /// AddTinapayanRMS, which is at what CA1506 allows.
+    /// </summary>
+    private static void AddMms(IServiceCollection services)
+    {
+        services.AddSingleton<IMmsPrices, MmsPrices>();
+        services.AddScoped<MmsMatchState>();
+        services.AddScoped<MmsPricesState>();
+        services.AddScoped<MmsServerState>();
     }
 
     /// <summary>
