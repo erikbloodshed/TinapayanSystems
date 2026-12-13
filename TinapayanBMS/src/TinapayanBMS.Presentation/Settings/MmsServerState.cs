@@ -1,0 +1,104 @@
+using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Presentation.Screens;
+using TinapayanBMS.ApplicationCore.Mms;
+using ILogger = Serilog.ILogger;
+
+namespace TinapayanBMS.Presentation.Settings;
+
+/// <summary>
+/// Settings' MMS Server tab: where the warehouse is from this PC, and this app's key. Save and Test saves them for this
+/// Windows user and asks MMS Server at once. The first time, and whenever its certificate has changed, its fingerprint is
+/// shown to be compared with the one on the server's own Settings, and accepted before anything is asked of it.
+/// </summary>
+public sealed class MmsServerState : ScreenState
+{
+    private readonly IViewStateStore _viewState;
+    private readonly IMmsWarehouse _warehouse;
+
+    public MmsServerState(IViewStateStore viewState, IMmsWarehouse warehouse, ILogger logger)
+        : base(logger)
+    {
+        _viewState = viewState;
+        _warehouse = warehouse;
+        LoadCommand = ScreenCommand.Of(Load);
+        SaveAndTestCommand = new ScreenCommand(() => RunSafelyAsync(SaveAndTestAsync));
+        TrustCommand = new ScreenCommand(() => RunSafelyAsync(TrustAsync), () => Shown is not null);
+    }
+
+    private string _address = string.Empty;
+
+    /// <summary>MMS Server's address, as https://office-pc:5292; empty when this PC isn't connected to it.</summary>
+    public string Address { get => _address; set => RaiseAndSetIfChanged(ref _address, value ?? string.Empty); }
+
+    private string _key = string.Empty;
+
+    public string Key { get => _key; set => RaiseAndSetIfChanged(ref _key, value ?? string.Empty); }
+
+    private UntrustedMmsException? _shown;
+
+    /// <summary>The certificate it showed, waiting to be accepted; null while there's none to accept.</summary>
+    public UntrustedMmsException? Shown
+    {
+        get => _shown;
+        private set
+        {
+            RaiseAndSetIfChanged(ref _shown, value);
+            TrustCommand.Refresh();
+        }
+    }
+
+    public ScreenCommand LoadCommand { get; }
+
+    public ScreenCommand SaveAndTestCommand { get; }
+
+    /// <summary>Accepts the certificate shown, then asks again.</summary>
+    public ScreenCommand TrustCommand { get; }
+
+    private void Load()
+    {
+        var saved = MmsSettings.ReadFrom(_viewState);
+        (Address, Key, Shown) = (saved.Address ?? string.Empty, saved.Key ?? string.Empty, null);
+    }
+
+    private async Task SaveAndTestAsync()
+    {
+        var before = MmsSettings.ReadFrom(_viewState);
+        var address = string.IsNullOrWhiteSpace(Address) ? null : Address.Trim();
+
+        // Another address is another server: the certificate accepted for the last one says nothing of it.
+        var fingerprint = string.Equals(before.Address, address, StringComparison.OrdinalIgnoreCase) ? before.Fingerprint : null;
+        new MmsSettings(address, string.IsNullOrWhiteSpace(Key) ? null : Key.Trim(), fingerprint).WriteTo(_viewState);
+        (Address, Shown) = (address ?? string.Empty, null);
+        if (address is null)
+        {
+            SuccessMessage = "Saved. This PC isn't connected to the warehouse.";
+            return;
+        }
+
+        await TestAsync();
+    }
+
+    private async Task TrustAsync()
+    {
+        (MmsSettings.ReadFrom(_viewState) with { Fingerprint = Shown!.Fingerprint }).WriteTo(_viewState);
+        Shown = null;
+        await TestAsync();
+    }
+
+    private async Task TestAsync()
+    {
+        try
+        {
+            var status = await _warehouse.GetStatusAsync(CancellationToken.None);
+            SuccessMessage = $"Saved. {status.Name} {status.Version} answered, and takes this app's requisitions for {status.Department}.";
+        }
+        catch (UntrustedMmsException untrusted)
+        {
+            Shown = untrusted;
+        }
+        catch (MmsUnavailableException ex)
+        {
+            throw new MmsUnavailableException($"Saved. {ex.Message}", ex);
+        }
+    }
+}

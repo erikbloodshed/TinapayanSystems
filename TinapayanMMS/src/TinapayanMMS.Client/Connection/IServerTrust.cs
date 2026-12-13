@@ -1,5 +1,5 @@
 using Tinapayan.Shared.Core.Interfaces;
-using TinapayanMMS.ApplicationCore.Rules;
+using Tinapayan.Shared.Core.Rules;
 
 namespace TinapayanMMS.Client.Connection;
 

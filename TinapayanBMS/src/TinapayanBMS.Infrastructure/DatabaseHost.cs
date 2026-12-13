@@ -5,10 +5,12 @@ using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Postgres;
 using TinapayanBMS.ApplicationCore.Interfaces;
 using TinapayanBMS.ApplicationCore.Rms;
+using TinapayanBMS.ApplicationCore.Mms;
 using TinapayanBMS.ApplicationCore.Sms;
 using TinapayanBMS.Infrastructure.Repositories;
 using TinapayanBMS.Infrastructure.Rms;
 using TinapayanBMS.Infrastructure.Services;
+using TinapayanBMS.Infrastructure.Mms;
 using TinapayanBMS.Infrastructure.Sms;
 
 namespace TinapayanBMS.Infrastructure;
@@ -62,6 +64,9 @@ public static class DatabaseHost
         services.AddSingleton<RmsSync>();
         services.AddSingleton<ISmsOrderSource, SmsOrderClient>();
         services.AddSingleton<SmsOrderImport>();
+
+        // The warehouse, which TinapayanMMS keeps (its docs/adr/0019 and 0038).
+        services.AddSingleton<IMmsWarehouse>(provider => new MmsWarehouseClient(provider.GetRequiredService<IViewStateStore>()));
         services.AddSingleton(TimeProvider.System);
 
         return services;

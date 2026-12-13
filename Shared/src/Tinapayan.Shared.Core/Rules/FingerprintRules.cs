@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Security.Cryptography;
 
-namespace TinapayanMMS.ApplicationCore.Rules;
+namespace Tinapayan.Shared.Core.Rules;
 
 /// <summary>
-/// A certificate's fingerprint as MMS shows and pins it (docs/adr/0003): its SHA-256, as upper-case hex pairs joined by
+/// A certificate's fingerprint, as a server with a certificate of its own shows it and the apps that call it pin it: its SHA-256, as upper-case hex pairs joined by
 /// colons. The server prints it; each PC compares the one it's shown with it, and keeps it.
 /// </summary>
 public static class FingerprintRules
