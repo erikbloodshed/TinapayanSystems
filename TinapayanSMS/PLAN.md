@@ -106,6 +106,7 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 - **2026-12-13:** **What the screens' states are built on, shared** (the repository's [ADR 0006](../docs/adr/0006-shared-screens.md); step 8 of the repository's plan; the user: "do the remaining steps"). `ScreenState`, `ScreenCommand`, undo, the record tabs, the folder trees, `AppLock` and `AppIcon` are `Tinapayan.Shared.Presentation`'s, and `Failure`, `PasswordRules` and `SavedSinceException` `Tinapayan.Shared.Core`'s, with their tests. This app keeps thin `RecordScreenState`, `RecordViewState` and `IRecordListHost`, which say how its records carry the version a save is checked by. A change refused for one made since now says "on another PC or screen". The architecture tests read the shared assembly as well as the app's.
 - **2026-12-13:** **The components, the page scripts and the window, shared** (the repository's [ADR 0007](../docs/adr/0007-shared-components.md); step 9 of the repository's plan). The fields, tables, trees, dialogs and Vim keys, `app.js` and `vim.js` are `Tinapayan.Shared.Components`'s, and the window's code `Tinapayan.Shared.Windows`'s, with their tests; the page scripts are tested once for the four apps. This app gives them its name, its Vim commands and what makes its screens load again. From TinapayanRMS's copy: a number worked out while its box has the cursor shows, and a name picker is settled as it's left.
 - **2026-12-13:** **One stylesheet for what the apps share** (the repository's [ADR 0008](../docs/adr/0008-one-stylesheet.md); the last step of its plan). `Tinapayan.Shared.Components`' `base.css` has the theme, the controls' measures and the shared components' styles; this app's `app.css` its accent and its own screens'.
+- **2026-12-13:** **CI on GitHub again, the four apps side by side** (the repository's [ADR 0009](../docs/adr/0009-ci-in-parallel.md); the user: "can we create a ci workflow that is modular and can be run in parallel in the github?", then "bring that back"). After each push and on each pull request, GitHub checks every app the change reaches at once, each in two jobs: its window, with the MAUI workload, and its other tests without it. The check is `scripts/Check-App.ps1` at the repository's root, which `Check-BeforePush.ps1` runs on the PC too. No migration.
 
 ### Open items
 
@@ -113,7 +114,7 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 
 - **Printing a sales order** (and an invoice): the print settings and the page printer are in place; the printout isn't.
 - **The setup for real**: `Test-Setup.ps1`, then an update over the MSI's install on a PC, which an administrator has to run.
-- **Dependabot's first four pull requests**, on TinapayanSMS's own GitHub repository, wait to be merged or closed; the versions are `../Directory.Packages.props`'s now. There's no CI (2026-12-11).
+- **Dependabot's first four pull requests**, on TinapayanSMS's own GitHub repository, wait to be merged or closed; the versions are `../Directory.Packages.props`'s now.
 - **The Vim keys' `:print`**, once there's something to print.
 - **Payments and balances**: what a customer has paid against their orders, and a credit limit checked against what's owed rather than one order.
 - **The reports as Syncfusion grids.**
