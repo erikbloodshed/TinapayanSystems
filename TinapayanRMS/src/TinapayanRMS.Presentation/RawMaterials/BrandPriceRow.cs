@@ -2,6 +2,8 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.ApplicationCore.Rules;
+using TinapayanRMS.Domain.Entities;
+using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.Presentation.RawMaterials;
 
@@ -69,6 +71,18 @@ public sealed class BrandPriceRow : ObservableRow
         ContentsUnitKey is PurchaseUnitChoice.BaseUnitKey or null ? null : ContentsUnitKey,
         Price!.Value,
         Mms);
+
+    /// <summary>
+    /// The new material's base unit was changed: a match's size is in the new one when it converts, and the match goes when it
+    /// doesn't, as what was typed was of the old.
+    /// </summary>
+    public void RebaseMatch(RawMaterialType type, UnitOfMeasure? baseUnit)
+    {
+        if (Mms is { } match)
+        {
+            Mms = MmsPriceRules.UnitSizeOf(match.Unit, type, baseUnit) is { } size ? match with { UnitSize = size } : null;
+        }
+    }
 
     private MmsMatch? _mms;
     /// <summary>The item of TinapayanMMS's it's matched to (MmsMatchState); null for none.</summary>

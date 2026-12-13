@@ -150,6 +150,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
                     MmsItemId = e.Mms?.ItemId,
                     MmsSupplierId = e.Mms?.SupplierId,
                     MmsName = e.Mms?.Name,
+                    MmsUnit = e.Mms?.Unit,
                     MmsUnitSize = e.Mms?.UnitSize,
                     TakesMmsPrice = e.Mms?.TakesPrice == true,
                 };
@@ -190,6 +191,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         MmsItemId = brandPrice.MmsItemId,
         MmsSupplierId = brandPrice.MmsSupplierId,
         MmsName = brandPrice.MmsName,
+        MmsUnit = brandPrice.MmsUnit,
         MmsUnitSize = brandPrice.MmsUnitSize is { } size ? AtColumnScale(size) : null,
         TakesMmsPrice = brandPrice.TakesMmsPrice,
     };

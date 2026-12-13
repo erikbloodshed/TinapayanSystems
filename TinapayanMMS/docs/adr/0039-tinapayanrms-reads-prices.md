@@ -17,7 +17,8 @@ Family. MMS keeps each of those as an item of its own, with a catalog of supplie
 - **A key says what it opens** (`AppKeyUse`): production's calls (ADR 0038) or the price list. One made for the one is refused by
   the other. A key that only reads has no user or department, as it files nothing.
 - **The price is the catalog's, as it was**: before discount, set when an order is placed or typed there. It's told before VAT
-  with the rate beside it, 0 for a supplier who isn't registered.
+  with the rate beside it, 0 for a supplier who isn't registered, and for an exempt item a registered one sells, as its last
+  order's line had it (`SupplierItem.TaxedException`).
 - **A price keeps its day** (`SupplierItem.PricedOn`), so whoever reviews it sees since when. Saving an item without changing the
   price keeps it.
 - **MMS's import from TinapayanRMS is gone** (ADR 0020), with Settings → TinapayanRMS, the owner choosing "I enter them in MMS". The

@@ -1,6 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Infrastructure.Repositories;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
@@ -86,6 +87,24 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         await SaveAgainAsync(shop, id, i => i with { Suppliers = [i.Suppliers[0] with { LastPrice = 42m }] });
         (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().NotBe(new DateOnly(2026, 1, 5));
+    }
+
+    [Test]
+    public async Task An_exempt_item_of_a_registered_supplier_is_told_without_VAT_as_its_last_order_had_it()
+    {
+        var shop = await ShopAsync();
+        var tray = await UnitAsync(shop, "tray", "tray");
+        var farm = await SupplierAsync(shop, "Farm", vat: true);
+        var eggs = await ItemAsync(shop, "Eggs", tray, null, null, [new(farm, null, null, null, 230m, null)]);
+        (await ItemsAsync(shop)).Single().Suppliers.Single().VatRate.Should().Be(12m, "nothing says otherwise yet");
+
+        await new ItemRepository(CreateDbContextFactory()).SetLastPriceAsync(eggs, farm, 235m, 1m, isTaxed: false, Cancellation);
+        await SaveAgainAsync(shop, eggs, i => i with { Suppliers = [i.Suppliers[0] with { LastPrice = 240m }] });
+
+        var price = (await ItemsAsync(shop)).Single().Suppliers.Single();
+        (price.Price, price.VatRate).Should().Be((240m, 0m), "a price typed since is still of an exempt item");
+        await new ItemRepository(CreateDbContextFactory()).SetLastPriceAsync(eggs, farm, 235m, 1m, isTaxed: true, Cancellation);
+        (await ItemsAsync(shop)).Single().Suppliers.Single().VatRate.Should().Be(12m);
     }
 
     private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);

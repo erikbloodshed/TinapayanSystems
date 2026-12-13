@@ -6,7 +6,8 @@
 @inject ISettingsDialog Settings
 
 @* The list's Prices from MMS (docs/adr/0029): its button, with how many prices differ in TinapayanMMS, shown only on a PC
-   connected to it; and its dialog, where they're looked over and taken. *@
+   connected to it; and its dialog, where they're looked over and taken. The dialog opens in the screen's area (Target), as Settings does, so a
+   lock's sign-in panel covers it. *@
 @{
     _redraws?.Drawn();
 }
@@ -16,7 +17,7 @@
                   Tooltip="@(Prices.Rows.Count == 0 ? "Prices from MMS" : $"Prices from MMS: {Prices.Rows.Count} changed")" OnClick="() => Commands.Run(Prices.OpenCommand)" />
 }
 
-<SfDialog Visible="Prices.IsOpen" IsModal="true" Width="1040px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog mms-dialog">
+<SfDialog Visible="Prices.IsOpen" IsModal="true" Target=".app-screen" Width="1040px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog mms-dialog">
     <DialogEvents OnClose="Prices.Close" />
     <DialogTemplates>
         <Header>Prices from MMS</Header>
@@ -43,8 +44,8 @@
                                     </td>
                                     <td class="cell-text">@row.SourceText</td>
                                     <td class="cell-text">@row.Change.Pack</td>
-                                    <td class="cell-number">@row.Change.Before.ToString("N2")</td>
-                                    <td class="cell-number">@row.Change.After.ToString("N2")</td>
+                                    <td class="cell-number">@row.BeforeText</td>
+                                    <td class="cell-number">@row.AfterText</td>
                                     <td class="cell-number @(row.Change.ChangePercent > 0m ? "warning-text" : null)">@row.ChangeText</td>
                                     <td class="cell-text muted">@row.SinceText</td>
                                 </tr>
@@ -55,7 +56,7 @@
             }
             else if (Prices.IsRead)
             {
-                <p>Every price taken from TinapayanMMS is what it is there.</p>
+                <p>@(Prices.TakesNone ? "No price here comes from TinapayanMMS yet. Match one on a material's Purchase Cost Setup, with Price from MMS ticked." : "Every price taken from TinapayanMMS is what it is there.")</p>
             }
             @foreach (var text in Prices.Unpriced)
             {

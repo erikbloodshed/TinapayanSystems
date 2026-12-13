@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.ApplicationCore.Rules;
@@ -34,12 +35,15 @@ public sealed class MmsMatchState : ScreenState
     private RawMaterialPurchaseCost? _form;
     private BrandPriceRow? _row;
 
+    /// <summary>Which opening it is: MMS's answer to an earlier one, closed before it came, is let go.</summary>
+    private int _opening;
+
     public MmsMatchState(IMmsPrices mms, ILogger logger)
         : base(logger)
     {
         _mms = mms;
         MatchCommand = new ScreenCommand(() => RunSafelyAsync(MatchAsync), () => Picked is not null && UnitSize is > 0m);
-        UnmatchCommand = ScreenCommand.Of(Unmatch, () => _row?.Mms is not null);
+        UnmatchCommand = new ScreenCommand(() => RunSafelyAsync(UnmatchAsync), () => _row?.Mms is not null);
     }
 
     /// <summary>Whether this PC is connected to MMS: with no address, its column and buttons don't show.</summary>
@@ -136,29 +140,53 @@ public sealed class MmsMatchState : ScreenState
         TakesPrice = row?.Mms?.TakesPrice ?? true;
         UnmatchCommand.Refresh();
         IsOpen = true;
+        var opening = ++_opening;
         await LoadSafelyAsync(async () =>
         {
-            var items = await _mms.GetItemsAsync(CancellationToken.None);
+            IReadOnlyList<MmsItem> items;
+            try
+            {
+                items = await _mms.GetItemsAsync(CancellationToken.None);
+            }
+            catch (UnavailableException) when (opening != _opening)
+            {
+                return;
+            }
+
+            if (opening != _opening)
+            {
+                return;
+            }
+
             _all = [.. items.SelectMany(i => i.Suppliers.Select(s => new MmsChoice(i, s)))];
             RaisePropertyChanged(nameof(Choices));
             if (row?.Mms is { } match)
             {
                 Picked = _all.FirstOrDefault(c => c.Is(match));
-                UnitSize = match.UnitSize;
+                // One that converts is worked out, never taken from the match, which may be from before a unit changed.
+                if (Picked is not null && !IsUnitSizeKnown)
+                {
+                    UnitSize = match.UnitSize;
+                }
             }
         });
     }
 
-    public void Close() => IsOpen = false;
+    public void Close()
+    {
+        _opening++;
+        IsOpen = false;
+    }
 
     private async Task MatchAsync()
     {
         var (form, picked, size) = (_form!, Picked!, UnitSize!.Value);
-        var match = new MmsMatch(picked.Item.Id, picked.Supplier.SupplierId, MmsMatch.NameOf(picked.Item, picked.Supplier), size, TakesPrice);
+        var match = new MmsMatch(picked.Item.Id, picked.Supplier.SupplierId, MmsMatch.NameOf(picked.Item, picked.Supplier), picked.Item.Unit, size, TakesPrice);
         MmsPriceRules.EnsureValid(match);
 
         // A row with nothing typed yet is filled in as a new one is.
         var row = _row is { IsBlank: false } typed ? typed : null;
+        EnsureStillThere(form, row);
         var supplierId = row is null ? await SupplierAsync(form, picked.Supplier.Supplier) : null;
         form.AsUndoStep(() =>
         {
@@ -177,10 +205,21 @@ public sealed class MmsMatchState : ScreenState
         Close();
     }
 
-    private void Unmatch()
+    private Task UnmatchAsync()
     {
+        EnsureStillThere(_form!, _row);
         _form!.AsUndoStep(() => _row!.Mms = null);
         Close();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Refuses a row the form no longer has: the material was saved elsewhere and read again while this was open.</summary>
+    private static void EnsureStillThere(RawMaterialPurchaseCost form, BrandPriceRow? row)
+    {
+        if (row is not null && !form.BrandPriceRows.Contains(row))
+        {
+            throw new BusinessRuleException("These prices were read again while this was open, as the material was saved elsewhere. Close this, and match the price again.");
+        }
     }
 
     private static BrandPriceRow Added(RawMaterialPurchaseCost form)

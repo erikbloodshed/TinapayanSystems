@@ -19,7 +19,7 @@ namespace TinapayanRMS.Presentation.Tests.Mms;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
 public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private static readonly MmsMatch Swan = new(5, FakeMms.Mill, "Flour, Swan · Mill", 1000m, true);
+    private static readonly MmsMatch Swan = new(5, FakeMms.Mill, "Flour, Swan · Mill", "kg", 1000m, true);
     private readonly FakeMms _mms = new();
 
     private static ILogger Logger => new LoggerConfiguration().CreateLogger();
@@ -160,6 +160,116 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await Settle.UntilAsync(view.Form!, () => view.Form!.PurchaseCost.BrandPriceRows is [{ Price: 1344m }, ..], () => $"price={view.Form!.PurchaseCost.BrandPriceRows[0].Price}");
         view.Form!.PurchaseCost.BrandPriceRows.Select(r => r.Price).Should().Equal([1344m, 1000m, 900m, 800m], "the form open on it shows the new price");
         view.Form.History.IsDirty.Should().BeFalse();
+    });
+
+    [Test]
+    public Task An_answer_to_a_dialog_closed_before_it_came_isnt_put_on_the_next_row() => UiThread.RunAsync(async () =>
+    {
+        var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan), new BrandPriceEntry(null, "Family", kilogram, 1m, kilogram, 41m)));
+        _mms.Sells(5, "Flour, Swan", 1200m);
+        var rows = view.Form!.PurchaseCost.BrandPriceRows;
+        var match = new MmsMatchState(UseCase, Logger);
+        var slow = new TaskCompletionSource();
+        _mms.Waits = slow.Task;
+
+        var first = match.OpenAsync(view.Form.PurchaseCost, rows[0]);
+        match.Close();
+        await match.OpenAsync(view.Form.PurchaseCost, rows[1]);
+        slow.SetResult();
+        await first;
+
+        (match.Picked, match.MatchCommand.CanExecute(), match.Choices.Count).Should().Be((null, false, 1));
+    });
+
+    [Test]
+    public Task A_row_read_again_since_the_dialog_opened_is_said_not_lost() => UiThread.RunAsync(async () =>
+    {
+        var view = await OpenedAsync(await SaveFlourAsync(BrandPriceEntry.PerBaseUnit("Swan", 0.05m)));
+        _mms.Sells(5, "Flour, Swan", 1200m);
+        var cost = view.Form!.PurchaseCost;
+        var match = new MmsMatchState(UseCase, Logger);
+        await match.OpenAsync(cost, cost.BrandPriceRows.Single());
+        match.Picked = match.Choices.Single();
+
+        cost.RestoreBrandPrices(cost.CaptureBrandPrices());
+        await match.MatchCommand.ExecuteAsync();
+
+        (match.IsOpen, match.ErrorMessage?.StartsWith("These prices were read again", StringComparison.Ordinal)).Should().Be((true, true));
+        cost.BrandPriceRows.Single().Mms.Should().BeNull();
+    });
+
+    [Test]
+    public Task A_size_that_converts_is_worked_out_again_and_an_item_counted_in_another_unit_now_isnt_priced() => UiThread.RunAsync(async () =>
+    {
+        var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan)));
+        _mms.Sells(5, "Flour, Swan", 0.05m, unit: "g", pack: "g", packFactor: 1m);
+        var match = new MmsMatchState(UseCase, Logger);
+        var prices = new MmsPricesState(UseCase, view, Logger);
+
+        await prices.OpenCommand.ExecuteAsync();
+        (prices.Rows.Count, prices.Unpriced.Single()).Should().Be((0, "Flour: Flour, Swan · Mill is counted in g in TinapayanMMS now, not kg. Match it again."));
+        await match.OpenAsync(view.Form!.PurchaseCost, view.Form.PurchaseCost.BrandPriceRows.Single());
+
+        (match.IsUnitSizeKnown, match.UnitSize).Should().Be((true, 1m));
+    });
+
+    [Test]
+    public Task A_new_materials_base_unit_changed_under_a_match_changes_its_size_with_it() => UiThread.RunAsync(async () =>
+    {
+        await GetOrCreateUnitOfMeasureAsync("millimeter", "mm");
+        await GetOrCreateUnitOfMeasureAsync("centimeter", "cm");
+        await GetOrCreateUnitOfMeasureAsync("piece", "pc");
+        _mms.Sells(5, "Ribbon", 50m, unit: "m", pack: "roll", packFactor: 100m);
+        var view = RawMaterialsViews.Create(CreateDbContextFactory());
+        await view.LoadCommand.ExecuteAsync();
+        var draft = view.Form!.Draft;
+        draft.ChangeType(Domain.Enums.RawMaterialType.Packaging);
+        draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "mm"));
+        var match = new MmsMatchState(UseCase, Logger);
+        using var asked = view.Suppliers.PromptForNew.RegisterHandler(context => context.SetOutput(null));
+        await match.OpenAsync(view.Form.PurchaseCost, null);
+        match.Picked = match.Choices.Single();
+        await match.MatchCommand.ExecuteAsync();
+        view.Form.PurchaseCost.BrandPriceRows.Single().Mms!.UnitSize.Should().Be(1000m);
+
+        draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "cm"));
+        view.Form.PurchaseCost.BrandPriceRows.Single().Mms!.UnitSize.Should().Be(100m);
+        draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "pc"));
+        view.Form.PurchaseCost.BrandPriceRows.Single().Mms.Should().BeNull("a metre isn't so many pieces");
+    });
+
+    [Test]
+    public Task Prices_taken_are_said_to_be_though_MMS_goes_off_just_after() => UiThread.RunAsync(async () =>
+    {
+        var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan)));
+        _mms.Sells(5, "Flour, Swan", 1200m);
+        var prices = new MmsPricesState(UseCase, view, Logger);
+        await prices.OpenCommand.ExecuteAsync();
+        _mms.Trouble = new MmsUnavailableException("MMS Server is off.");
+
+        await prices.AcceptCommand.ExecuteAsync();
+
+        (prices.ErrorMessage, prices.SuccessMessage, prices.Rows.Count, prices.IsOpen).Should().Be((null, "Flour's new price was taken from TinapayanMMS.", 0, false));
+    });
+
+    [Test]
+    public Task One_left_out_stays_so_though_its_material_was_saved_meanwhile_and_a_price_a_gram_shows_its_change() => UiThread.RunAsync(async () =>
+    {
+        var id = await SaveFlourAsync(BrandPriceEntry.PerBaseUnit("Swan", 0.0510m) with { Mms = Swan });
+        _mms.Sells(5, "Flour, Swan", 1180m);
+        var view = await OpenedAsync(id);
+        var prices = new MmsPricesState(UseCase, view, Logger);
+        await prices.OpenCommand.ExecuteAsync();
+        (prices.Rows.Single().BeforeText, prices.Rows.Single().AfterText).Should().Be(("0.051", "0.0529"));
+        prices.Rows.Single().IsTicked = false;
+
+        await CreateBrandPriceRepository().SetAsync(id, await CreateBrandPriceRepository().GetForRawMaterialAsync(id, Cancellation), Cancellation);
+        await prices.OpenCommand.ExecuteAsync();
+
+        prices.Rows.Single().IsTicked.Should().BeFalse();
     });
 
     [Test]

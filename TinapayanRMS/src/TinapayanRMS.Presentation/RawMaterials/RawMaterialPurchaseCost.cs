@@ -673,6 +673,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// </summary>
     public void MoveBrandRowsOntoTheBaseUnit()
     {
+        BrandPriceRows.ToList().ForEach(r => r.RebaseMatch(_host.EditingType, _host.EditingBaseUnit));
         if (_host.EditingType != RawMaterialType.Packaging || _host.EditingBaseUnit is not { } baseUnit)
         {
             return;

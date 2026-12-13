@@ -626,7 +626,7 @@ An item can belong to one raw material only. The price is the supplier's last in
 
 - A material open with unsaved changes can't be taken until you save or undo them.
 - If TinapayanMMS can't be reached, it says so here, and every price stays as it is.
-- An item no longer in use there, or with no price yet, is named under the list. Its price here stays.
+- An item no longer in use there, or with no price yet, is named under the list. Its price here stays. So is one counted in another unit there now: match it again.
 
 #### Made ingredients: Recipe
 

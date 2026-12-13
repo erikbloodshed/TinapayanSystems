@@ -24,7 +24,7 @@ internal static class Columns
         [typeof(RawMaterialBrandPrice)] =
         [
             "id", "raw_material_id", "brand", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id",
-            "price", "supplier_id", "mms_item_id", "mms_supplier_id", "mms_name", "mms_unit_size", "takes_mms_price",
+            "price", "supplier_id", "mms_item_id", "mms_supplier_id", "mms_name", "mms_unit", "mms_unit_size", "takes_mms_price",
         ],
         [typeof(RawMaterialPriceHistory)] =
         [

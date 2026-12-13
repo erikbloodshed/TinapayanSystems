@@ -14,14 +14,14 @@ it at. The same prices were typed into both.
 
 - **The match is on the brand price, and kept here alone**: the MMS item and supplier, their names as matched, and how many of the
   material's base units one of the item's units is (`MmsMatch`). A kilogram converts by itself (`StandardUnitRules`); a tray's
-  grams are typed. An item is one raw material's, from as many of its suppliers as it's bought from.
+  grams are typed. The unit it's counted in is kept with it: an item counted in another since isn't priced until it's matched again. An item is one raw material's, from as many of its suppliers as it's bought from.
 - **TinapayanMMS is only read**: `GET /api/v1/prices/items` (its ADR 0039), over HTTPS with a key, its certificate accepted once by
   its fingerprint (`MmsPriceClient`, Settings → MMS Server, kept for each Windows user on each PC).
 - **Taking its price is a tick on the match.** A price typed by hand stays so, matched or not.
 - **Nothing is taken without someone accepting it.** Prices from MMS lists what differs, old beside new; the ones ticked are taken in
   one transaction, with the price history and the cost cascade a Save makes. The buffered cost stays fixed, as for any new price.
 - **The price is the supplier's last, before discount, with VAT** for one who's registered for it, worked out for this row's own
-  pack (`MmsPriceRules.PriceFor`).
+  pack (`MmsPriceRules.PriceFor`), to the 4 places a price is kept at.
 - **With no address given, nothing of this shows**, and MMS being off never stops anything here but reading from it.
 
 ## Consequences

@@ -187,7 +187,8 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
 
   **TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
   read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → MMS Server on each PC that uses it.
-  **It shows only once.**
+  **It shows only once.** It's told each price with VAT when the supplier is registered for it, except an item whose last order's line had
+  **VAT** unticked.
 
   **TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
   1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in

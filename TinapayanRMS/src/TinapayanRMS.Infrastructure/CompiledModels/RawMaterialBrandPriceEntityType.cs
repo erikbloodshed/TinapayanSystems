@@ -21,7 +21,7 @@ public partial class RawMaterialBrandPriceEntityType
             "TinapayanRMS.Domain.Entities.RawMaterialBrandPrice",
             typeof(RawMaterialBrandPrice),
             baseEntityType,
-            propertyCount: 14,
+            propertyCount: 15,
             navigationCount: 3,
             foreignKeyCount: 4,
             unnamedIndexCount: 5,
@@ -106,6 +106,16 @@ public partial class RawMaterialBrandPriceEntityType
             nullable: true);
         mmsSupplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         mmsSupplierId.AddAnnotation("Relational:ColumnName", "mms_supplier_id");
+
+        var mmsUnit = runtimeEntityType.AddProperty(
+            "MmsUnit",
+            typeof(string),
+            propertyInfo: typeof(RawMaterialBrandPrice).GetProperty("MmsUnit", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(RawMaterialBrandPrice).GetField("<MmsUnit>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 20);
+        mmsUnit.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        mmsUnit.AddAnnotation("Relational:ColumnName", "mms_unit");
 
         var mmsUnitSize = runtimeEntityType.AddProperty(
             "MmsUnitSize",

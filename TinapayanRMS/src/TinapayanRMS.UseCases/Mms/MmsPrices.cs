@@ -12,12 +12,18 @@ public sealed record MmsPriceChange(
     int BrandPriceId, int RawMaterialId, string Material, string? Brand, string? Supplier, string Pack, decimal Before, decimal After, DateOnly? Since)
 {
     public decimal ChangePercent => MmsPriceRules.ChangePercent(Before, After);
+
+    /// <summary>What it is whatever its row's id, which every Save of the material changes: the material, the item, the supplier and the pack.</summary>
+    public required string Key { get; init; }
 }
 
 /// <summary>What TinapayanMMS's prices would change here, and the matched prices it has none for any more, each in words.</summary>
 public sealed record MmsPriceReview(IReadOnlyList<MmsPriceChange> Changes, IReadOnlyList<string> Unpriced)
 {
     public static MmsPriceReview None { get; } = new([], []);
+
+    /// <summary>Whether no price here takes MMS's at all, so there was nothing to compare.</summary>
+    public bool IsOfNothing => ReferenceEquals(this, None);
 }
 
 /// <summary>
@@ -68,8 +74,14 @@ public sealed class MmsPrices(
         {
             var match = MmsMatch.Of(price)!;
             var material = nameOf[price.RawMaterialId];
-            var offered = items.GetValueOrDefault(match.ItemId)?.Suppliers.FirstOrDefault(s => s.SupplierId == match.SupplierId);
-            if (offered is null || MmsPriceRules.PriceFor(offered, match.UnitSize, price.BaseUnitsPerPack) is not { } now)
+            var item = items.GetValueOrDefault(match.ItemId);
+            var offered = item?.Suppliers.FirstOrDefault(s => s.SupplierId == match.SupplierId);
+            if (item is not null && !item.Unit.Equals(match.Unit, StringComparison.OrdinalIgnoreCase))
+            {
+                // The size kept is of the unit it was counted in: a price worked out with it would be wrong by as much as the two differ.
+                unpriced.Add($"{material.Name}: {match.Name} is counted in {item.Unit} in TinapayanMMS now, not {match.Unit}. Match it again.");
+            }
+            else if (offered is null || MmsPriceRules.PriceFor(offered, match.UnitSize, price.BaseUnitsPerPack) is not { } now)
             {
                 unpriced.Add(offered is null ? $"{material.Name}: {match.Name} isn't in use in TinapayanMMS any more." : $"{material.Name}: {match.Name} has no price in TinapayanMMS yet.");
             }
@@ -77,7 +89,10 @@ public sealed class MmsPrices(
             {
                 changes.Add(new(
                     price.Id, material.Id, material.Name, price.Brand, price.SupplierId is { } supplier ? supplierOf.GetValueOrDefault(supplier) : null,
-                    PackText(price, material), price.Price, now, offered.PricedOn));
+                    PackText(price, material), price.Price, now, offered.PricedOn)
+                {
+                    Key = $"{material.Id}/{match.ItemId}/{match.SupplierId}/{price.BaseUnitsPerPack}",
+                });
             }
         }
 

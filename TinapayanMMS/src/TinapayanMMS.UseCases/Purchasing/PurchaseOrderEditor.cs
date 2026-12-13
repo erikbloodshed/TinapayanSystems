@@ -224,7 +224,7 @@ internal sealed class PurchaseOrderEditor(
             // The supplier's catalog keeps each item's price before discount, from its last line not given free.
             foreach (var line in order.Lines.Where(l => PurchaseOrderTotals.NetUnitPrice(l) > 0m).GroupBy(l => l.ItemId).Select(g => g.MaxBy(l => l.SortOrder)!))
             {
-                await items.SetLastPriceAsync(line.ItemId, order.SupplierId, line.UnitPrice, line.UomFactor, cancellationToken);
+                await items.SetLastPriceAsync(line.ItemId, order.SupplierId, line.UnitPrice, line.UomFactor, line.IsTaxable, cancellationToken);
             }
         }, cancellationToken: cancellationToken);
 

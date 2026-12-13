@@ -4,11 +4,11 @@
 @inject IJSRuntime JS
 
 @* Match with MMS (docs/adr/0029): which item of TinapayanMMS's, from which supplier, a brand price is; or a new brand price
-   made from one. The list is read as it opens. What goes wrong shows here, the dialog being over the screen's own notices. *@
+   made from one. The list is read as it opens. What goes wrong shows here, the dialog being over the screen's own notices. It opens in the screen's area (Target), as Settings does, so a lock's sign-in panel covers it. *@
 @{
     _redraws?.Drawn();
 }
-<SfDialog Visible="Match.IsOpen" IsModal="true" Width="820px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog mms-dialog">
+<SfDialog Visible="Match.IsOpen" IsModal="true" Target=".app-screen" Width="820px" ShowCloseIcon="true" CloseOnEscape="true" CssClass="find-dialog mms-dialog">
     <DialogEvents OnClose="Match.Close" Opened="OnOpenedAsync" />
     <DialogTemplates>
         <Header>@(Match.IsAdding ? "Add from MMS" : "Match with MMS")</Header>

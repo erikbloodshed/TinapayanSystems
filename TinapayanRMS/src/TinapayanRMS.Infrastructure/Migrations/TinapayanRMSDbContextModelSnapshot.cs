@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213112400_AddMmsMatchesToBrandPrices";
+    public override string LastMigrationId => "20261213115829_KeepMmsUnit";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1098,6 +1098,12 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("MmsSupplierId")
                     .HasColumnType("integer")
                     .HasColumnName("mms_supplier_id");
+
+                b.Property<string>("MmsUnit")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("mms_unit")
+                    .UseCollation("case_insensitive");
 
                 b.Property<decimal?>("MmsUnitSize")
                     .HasPrecision(18, 4)

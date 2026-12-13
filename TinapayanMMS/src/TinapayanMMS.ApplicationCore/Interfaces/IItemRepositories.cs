@@ -28,9 +28,9 @@ public interface IItemRepository
 
     /// <summary>
     /// The supplier's last price for the item, as a placed purchase order confirms it: per their pack (their own, or the
-    /// item's purchasing unit), dated today, its catalog entry made when there's none.
+    /// item's purchasing unit), dated today and with whether its line was taxed, its catalog entry made when there's none.
     /// </summary>
-    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
+    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, bool isTaxed, CancellationToken cancellationToken);
 
     /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole, a price changed there dated today; its id.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);

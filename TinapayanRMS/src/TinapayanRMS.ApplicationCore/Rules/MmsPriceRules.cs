@@ -13,8 +13,8 @@ public static class MmsPriceRules
 {
     /// <summary>
     /// The supplier's price for a pack of <paramref name="baseUnitsPerPack"/> base units: ₱1,180 a 25 kg bag before 12% VAT is
-    /// ₱1,321.60 for a bag of 25,000 g, or ₱52.86 for a kilogram. To the centavo for a pack, and to 4 places for a price per
-    /// base unit, where it's a fraction of one. Null while MMS has no price, or one too small to show.
+    /// ₱1,321.60 for a bag of 25,000 g, or ₱52.864 for a kilogram. To the 4 places a price is kept at, never to the centavo: a
+    /// small pack's is a fraction of one, and its cost would go with it. Null while MMS has no price, or one too small to show.
     /// </summary>
     public static decimal? PriceFor(MmsSupplierPrice supplier, decimal unitSize, decimal baseUnitsPerPack)
     {
@@ -24,7 +24,7 @@ public static class MmsPriceRules
         }
 
         var withVat = supplier.Price.Value * (1m + supplier.VatRate / 100m);
-        var price = Math.Round(withVat * baseUnitsPerPack / (supplier.PackFactor * unitSize), baseUnitsPerPack > 1m ? 2 : 4, MidpointRounding.AwayFromZero);
+        var price = Math.Round(withVat * baseUnitsPerPack / (supplier.PackFactor * unitSize), 4, MidpointRounding.AwayFromZero);
         return price > 0m ? price : null;
     }
 

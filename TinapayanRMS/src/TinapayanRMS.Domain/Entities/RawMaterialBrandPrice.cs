@@ -55,6 +55,9 @@ public sealed class RawMaterialBrandPrice
     /// <summary>The item and supplier as they were named when matched.</summary>
     public string? MmsName { get; set; }
 
+    /// <summary>The unit the item was counted in when matched, which <see cref="MmsUnitSize"/> is the size of: "kg".</summary>
+    public string? MmsUnit { get; set; }
+
     /// <summary>How many base units one of the item's standard units is: 1,000 g a kilogram, 50 g an egg. Above 0 when matched.</summary>
     public decimal? MmsUnitSize { get; set; }
 

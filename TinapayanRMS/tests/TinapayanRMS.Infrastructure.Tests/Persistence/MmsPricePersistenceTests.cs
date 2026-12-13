@@ -15,7 +15,7 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.D)]
 public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private static readonly MmsMatch Swan = new(5, 7, "Flour, Swan · Mill", 1000m, true);
+    private static readonly MmsMatch Swan = new(5, 7, "Flour, Swan · Mill", "kg", 1000m, true);
 
     private Task<int> SaveAsync(string name, params BrandPriceEntry[] prices) => SaveAsync(0, name, prices);
 

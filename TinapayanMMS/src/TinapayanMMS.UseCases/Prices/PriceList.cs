@@ -16,7 +16,7 @@ public sealed record PricedItem(int Id, string Code, string Name, string? Catego
 /// <param name="Pack">What it's sold in: the supplier's own pack, the item's purchasing unit, or its standard unit.</param>
 /// <param name="PackFactor">How many of the item's standard unit one pack holds.</param>
 /// <param name="Price">Per pack; null with none yet.</param>
-/// <param name="VatRate">What VAT adds to it, in percent: 0 for a supplier who isn't registered for VAT.</param>
+/// <param name="VatRate">What VAT adds to it, in percent: 0 for a supplier who isn't registered for VAT, and for an exempt item as its last order had it.</param>
 /// <param name="PricedOn">The day the price was set; null for one from before that was kept.</param>
 public sealed record SupplierPrice(int SupplierId, string Supplier, string? SupplierCode, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 
@@ -56,6 +56,6 @@ internal sealed class PriceList(
     {
         // The pack SetLastPriceAsync keeps the price per: the supplier's own, else the item's purchasing unit, else its standard unit.
         var (unit, factor) = entry.PackFactor is { } own ? (entry.PackUnitId ?? item.PurchasingUnitId, own) : (item.PurchasingUnitId, item.PurchasingFactor ?? 1m);
-        return new(supplier.Id, supplier.Name, entry.SupplierCode, unitOf[unit ?? item.StandardUnitId], factor, entry.LastPrice, supplier.IsVatRegistered ? vat : 0m, entry.PricedOn);
+        return new(supplier.Id, supplier.Name, entry.SupplierCode, unitOf[unit ?? item.StandardUnitId], factor, entry.LastPrice, (entry.TaxedException ?? supplier.IsVatRegistered) ? vat : 0m, entry.PricedOn);
     }
 }

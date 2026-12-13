@@ -37,6 +37,7 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
 
         // An item is one raw material's (RawMaterialBrandPriceRepository.AddAllAsync), which may buy it from several suppliers.
         builder.Property(p => p.MmsName).HasMaxLength(MmsMatch.NameMaxLength);
+        builder.Property(p => p.MmsUnit).HasMaxLength(MmsMatch.UnitMaxLength);
         builder.HasIndex(p => p.MmsItemId);
 
         builder.ToTable(t =>

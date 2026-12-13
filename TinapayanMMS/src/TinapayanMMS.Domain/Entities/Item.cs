@@ -105,5 +105,11 @@ public sealed class SupplierItem
     /// <summary>The day <see cref="LastPrice"/> was set, by an order placed or by hand; null with none, or from before it was kept.</summary>
     public DateOnly? PricedOn { get; set; }
 
+    /// <summary>
+    /// Whether VAT goes on it when that isn't as its supplier's registration has it: false for an exempt item a registered one
+    /// sells (docs/adr/0027), as its last order's line said. Null when it follows the supplier.
+    /// </summary>
+    public bool? TaxedException { get; set; }
+
     public int? LeadTimeDays { get; set; }
 }

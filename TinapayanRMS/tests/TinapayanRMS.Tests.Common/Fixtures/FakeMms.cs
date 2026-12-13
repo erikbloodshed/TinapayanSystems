@@ -17,13 +17,33 @@ public sealed class FakeMms : IMmsPriceSource
 
     public int TimesAsked { get; private set; }
 
+    /// <summary>What the next answer waits for, as when MMS is slow; null while it answers at once.</summary>
+    public Task? Waits { get; set; }
+
+    /// <summary>What happens to it once an answer is given: it goes off, say.</summary>
+    public Action<int>? AfterAnswer { get; set; }
+
     public Task<MmsStatus> GetStatusAsync(CancellationToken cancellationToken) =>
         Trouble is { } trouble ? Task.FromException<MmsStatus>(trouble) : Task.FromResult(new MmsStatus(MmsStatus.AppName, "1.0.99"));
 
-    public Task<IReadOnlyList<MmsItem>> GetItemsAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<MmsItem>> GetItemsAsync(CancellationToken cancellationToken)
     {
         TimesAsked++;
-        return Trouble is { } trouble ? Task.FromException<IReadOnlyList<MmsItem>>(trouble) : Task.FromResult<IReadOnlyList<MmsItem>>([.. Items]);
+        var (wait, trouble) = (Waits, Trouble);
+        Waits = null;
+        if (wait is not null)
+        {
+            await wait;
+        }
+
+        if (trouble is not null)
+        {
+            throw trouble;
+        }
+
+        IReadOnlyList<MmsItem> items = [.. Items];
+        AfterAnswer?.Invoke(TimesAsked);
+        return items;
     }
 
     /// <summary>An item sold by Mill, VAT-registered at 12%, in a pack of so many of its units: its price is before VAT.</summary>
