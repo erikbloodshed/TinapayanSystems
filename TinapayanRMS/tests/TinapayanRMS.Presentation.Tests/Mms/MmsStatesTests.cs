@@ -123,6 +123,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task A_tin_weighed_in_TinapayanMMS_isnt_asked_about_and_its_case_is_filled_in_by_weight() => UiThread.RunAsync(async () =>
     {
         await GetOrCreateUnitOfMeasureAsync("case", "cs");
+        await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var view = await OpenedAsync(await SaveFlourAsync());
         _mms.Sells(8, "Milk", 4800m, unit: "tin", pack: "case", packFactor: 48m, weighs: new(360m, "g"));
         _mms.Sells(9, "Peaches", 4800m, unit: "tin", pack: "case", packFactor: 48m);
@@ -131,13 +132,14 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         await match.OpenAsync(view.Form!.PurchaseCost, null);
         match.Picked = match.Choices.Single(c => c.Item.Id == 9);
-        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText).Should().Be((false, null, "TinapayanMMS doesn't say how much one tin is: type it."));
+        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText, match.PriceText).Should().Be((false, null, "TinapayanMMS doesn't say how much one tin is: type it.", ""), "it has a price, just not by weight yet");
         match.Picked = match.Choices.Single(c => c.Item.Id == 8);
         (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText).Should().Be((true, 360m, "Its net weight in TinapayanMMS."));
         await match.MatchCommand.ExecuteAsync();
 
         var row = view.Form.PurchaseCost.BrandPriceRows.Single();
         (row.Quantity, row.Price, row.Mms!.UnitSize).Should().Be((17280m, 5376m, 360m));
+        (row.ContentsQuantity, row.ContentsUnitKey).Should().Be((17280m, PurchaseUnitChoice.BaseUnitKey), "17.28 kg would show as 17.3");
     });
 
     [Test]

@@ -141,10 +141,11 @@ public sealed class MmsMatchState : ScreenState
 
     public string BaseUnit => _form?.BaseUnitAbbreviation ?? string.Empty;
 
-    /// <summary>What the price comes to per base unit, with VAT: "0.0529 a g".</summary>
-    public string PriceText => Picked is { } picked && UnitSize is { } size && MmsPriceRules.PriceFor(picked.Supplier, size, 1m) is { } price
-        ? $"{price.ToString("N4", CultureInfo.CurrentCulture)} a {BaseUnit}, with VAT"
-        : "No price in TinapayanMMS yet";
+    /// <summary>What the price comes to per base unit, with VAT: "0.0529 a g". Nothing while how much one is is still to be typed.</summary>
+    public string PriceText => Picked is not { Supplier: var supplier } ? string.Empty
+        : supplier.Price is not > 0m ? "No price in TinapayanMMS yet"
+        : UnitSize is { } size && MmsPriceRules.PriceFor(supplier, size, 1m) is { } price ? $"{price.ToString("N4", CultureInfo.CurrentCulture)} a {BaseUnit}, with VAT"
+        : string.Empty;
 
     /// <summary>Opens for <paramref name="row"/> of the form's table, or for a new row with none, and reads MMS's items.</summary>
     public async Task OpenAsync(RawMaterialPurchaseCost form, BrandPriceRow? row)
@@ -267,6 +268,12 @@ public sealed class MmsMatchState : ScreenState
         {
             row.ContentsQuantity = 1m;
             row.ContentsQuantity = picked.Supplier.PackFactor * size / (row.Quantity ?? 1m);
+
+            // Contents show to one decimal, so a tin of 825 g isn't put as 0.8 kg.
+            if (row.ContentsQuantity is { } contents && decimal.Round(contents, 1) != contents)
+            {
+                (row.ContentsUnitKey, row.ContentsQuantity) = (PurchaseUnitChoice.BaseUnitKey, picked.Supplier.PackFactor * size);
+            }
         }
     }
 
