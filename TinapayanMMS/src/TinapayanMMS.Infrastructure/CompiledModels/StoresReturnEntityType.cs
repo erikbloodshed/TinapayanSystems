@@ -22,10 +22,10 @@ public partial class StoresReturnEntityType
             "TinapayanMMS.Domain.Entities.StoresReturn",
             typeof(StoresReturn),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 11,
             navigationCount: 1,
             foreignKeyCount: 3,
-            unnamedIndexCount: 4,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -105,6 +105,15 @@ public partial class StoresReturnEntityType
         returnedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         returnedOn.AddAnnotation("Relational:ColumnName", "returned_on");
 
+        var sourceId = runtimeEntityType.AddProperty(
+            "SourceId",
+            typeof(Guid?),
+            propertyInfo: typeof(StoresReturn).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresReturn).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        sourceId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        sourceId.AddAnnotation("Relational:ColumnName", "source_id");
+
         var status = runtimeEntityType.AddProperty(
             "Status",
             typeof(ReceiptStatus),
@@ -147,6 +156,11 @@ public partial class StoresReturnEntityType
         var index2 = runtimeEntityType.AddIndex(
             new[] { postedByUserId });
         index2.AddAnnotation("Relational:Name", "ix_stores_returns_posted_by_user_id");
+
+        var index3 = runtimeEntityType.AddIndex(
+            new[] { sourceId },
+            unique: true);
+        index3.AddAnnotation("Relational:Name", "ix_stores_returns_source_id");
 
         return runtimeEntityType;
     }

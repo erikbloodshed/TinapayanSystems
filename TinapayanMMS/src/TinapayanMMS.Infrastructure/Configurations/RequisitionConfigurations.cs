@@ -9,6 +9,7 @@ public sealed class RequisitionConfiguration : IEntityTypeConfiguration<Requisit
     public void Configure(EntityTypeBuilder<Requisition> builder)
     {
         builder.ToTable("requisitions");
+        builder.HasIndex(r => r.SourceId).IsUnique();
         builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
         builder.HasIndex(r => r.Number).IsUnique();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
@@ -70,6 +71,7 @@ public sealed class StoresReturnConfiguration : IEntityTypeConfiguration<StoresR
     public void Configure(EntityTypeBuilder<StoresReturn> builder)
     {
         builder.ToTable("stores_returns");
+        builder.HasIndex(r => r.SourceId).IsUnique();
         builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
         builder.HasIndex(r => r.Number).IsUnique();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);

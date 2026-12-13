@@ -16,7 +16,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210040456_AddReturnsOnPurchaseOrders";
+    public override string LastMigrationId => "20261213082409_AddAppKeysAndSourceIds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,59 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.AppKey", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
+
+                b.Property<byte[]>("KeyHash")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("key_hash");
+
+                b.Property<DateTime?>("LastUsedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_app_keys");
+
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_app_keys_department_id");
+
+                b.HasIndex("KeyHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_app_keys_key_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_app_keys_user_id");
+
+                b.ToTable("app_keys");
+            });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.CountSheet", b =>
             {
@@ -1130,6 +1183,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("requested_on");
 
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -1158,6 +1215,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Number")
                     .IsUnique()
                     .HasDatabaseName("ix_requisitions_number");
+
+                b.HasIndex("SourceId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_requisitions_source_id");
 
                 b.HasIndex("Status")
                     .HasDatabaseName("ix_requisitions_status");
@@ -1841,6 +1902,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("returned_on");
 
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -1866,6 +1931,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PostedByUserId")
                     .HasDatabaseName("ix_stores_returns_posted_by_user_id");
+
+                b.HasIndex("SourceId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stores_returns_source_id");
 
                 b.ToTable("stores_returns");
             });
@@ -2494,6 +2563,25 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_user_sessions_user_id");
 
                 b.ToTable("user_sessions");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.AppKey", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_app_keys_departments_department_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_app_keys_users_user_id");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.CountSheet", b =>

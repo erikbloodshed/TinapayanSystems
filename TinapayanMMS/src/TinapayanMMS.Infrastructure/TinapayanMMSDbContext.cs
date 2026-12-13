@@ -28,6 +28,8 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
 
+    public DbSet<AppKey> AppKeys => Set<AppKey>();
+
     public DbSet<SecuritySettings> SecuritySettings => Set<SecuritySettings>();
 
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();

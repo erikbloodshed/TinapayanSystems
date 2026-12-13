@@ -22,10 +22,10 @@ public partial class RequisitionEntityType
             "TinapayanMMS.Domain.Entities.Requisition",
             typeof(Requisition),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 14,
             navigationCount: 1,
             foreignKeyCount: 4,
-            unnamedIndexCount: 6,
+            unnamedIndexCount: 7,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -133,6 +133,15 @@ public partial class RequisitionEntityType
         requestedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         requestedOn.AddAnnotation("Relational:ColumnName", "requested_on");
 
+        var sourceId = runtimeEntityType.AddProperty(
+            "SourceId",
+            typeof(Guid?),
+            propertyInfo: typeof(Requisition).GetProperty("SourceId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Requisition).GetField("<SourceId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        sourceId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        sourceId.AddAnnotation("Relational:ColumnName", "source_id");
+
         var status = runtimeEntityType.AddProperty(
             "Status",
             typeof(RequisitionStatus),
@@ -181,8 +190,13 @@ public partial class RequisitionEntityType
         index3.AddAnnotation("Relational:Name", "ix_requisitions_number");
 
         var index4 = runtimeEntityType.AddIndex(
+            new[] { sourceId },
+            unique: true);
+        index4.AddAnnotation("Relational:Name", "ix_requisitions_source_id");
+
+        var index5 = runtimeEntityType.AddIndex(
             new[] { status });
-        index4.AddAnnotation("Relational:Name", "ix_requisitions_status");
+        index5.AddAnnotation("Relational:Name", "ix_requisitions_status");
 
         return runtimeEntityType;
     }

@@ -46,6 +46,19 @@ listens and every hour after. The second folder, what it took and what last went
 - **Failures** become status codes, as PLAN.md's "Client and Server" says, with the message in a body of
   `{ "error": "..." }`.
 
+## Production's calls
+
+TinapayanBMS's, with its key in `X-Api-Key` (ADR 0038; `ProductionEndpoints`, `IProductionDesk`). They take no session, and the
+key opens nothing else. `{id}` is the sender's own, a GUID.
+
+- **`GET /api/v1/production/status`**: the server's name and version, and the department the key asks for.
+- **`GET /api/v1/production/stock?inDateOn=`**: each item in use linked to TinapayanRMS, with its stock in date that day and
+  what approved requisitions haven't taken.
+- **`PUT /api/v1/production/requisitions/{id}`**: files one as Submitted. Again with the same id, it answers with the one filed.
+- **`GET /api/v1/production/requisitions/{id}`**: where it is, who decided it and why, and the lots released.
+- **`POST /api/v1/production/requisitions/{id}/cancel`**: before anything is released.
+- **`PUT /api/v1/production/returns/{id}`**: a draft return of what never arrived.
+
 ## Sessions
 
 - A sign-in makes a random 32-byte token, of which the server keeps only the SHA-256 hash, in `user_sessions`, with the

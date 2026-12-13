@@ -118,11 +118,14 @@ internal sealed class StoresReturnEditor(
 {
     public const string PostedText = "A posted return never changes. Put a mistake right with a release or an adjustment.";
 
-    public async Task<int> SaveAsync(StoresReturnSaveRequest request, CancellationToken cancellationToken)
+    public Task<int> SaveAsync(StoresReturnSaveRequest request, CancellationToken cancellationToken) => SaveAsync(request, null, cancellationToken);
+
+    /// <summary>Save, for a draft another app sent with an id of its own (docs/adr/0038).</summary>
+    internal async Task<int> SaveAsync(StoresReturnSaveRequest request, Guid? sourceId, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Returns);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, sourceId, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.Returns, id);
         return id;
     }
@@ -135,7 +138,7 @@ internal sealed class StoresReturnEditor(
             async () =>
             {
                 await releases.LockLinesAsync([.. request.Return.Lines.Select(l => l.ReleaseLineId)], cancellationToken);
-                var found = await PrepareAsync(request, user.Id, cancellationToken);
+                var found = await PrepareAsync(request, user.Id, null, cancellationToken);
                 found.Number = await numbers.TakeNumberAsync(FormNumbers.StoresReturns, found.ReturnedOn.Year, cancellationToken);
                 found.Status = ReceiptStatus.Posted;
                 found.PostedByUserId = user.Id;
@@ -180,7 +183,7 @@ internal sealed class StoresReturnEditor(
     }
 
     // The return as typed: a department, then lines of that department's releases, none bringing back more than is still out.
-    private async Task<StoresReturn> PrepareAsync(StoresReturnSaveRequest request, int userId, CancellationToken cancellationToken)
+    private async Task<StoresReturn> PrepareAsync(StoresReturnSaveRequest request, int userId, Guid? sourceId, CancellationToken cancellationToken)
     {
         var d = request.Return;
         var found = new StoresReturn
@@ -190,6 +193,7 @@ internal sealed class StoresReturnEditor(
             DepartmentId = d.DepartmentId,
             Remarks = TextRules.Optional(d.Remarks, StoresReturn.RemarksMaxLength, "the remarks"),
             CreatedByUserId = userId,
+            SourceId = sourceId,
         };
         if (found.DepartmentId <= 0)
         {
@@ -212,7 +216,7 @@ internal sealed class StoresReturnEditor(
             }
 
             SavedVersionRules.EnsureNotSavedSince("the draft return", stored.UpdatedAt, request.OpenedSavedAt);
-            found.CreatedByUserId = stored.CreatedByUserId;
+            (found.CreatedByUserId, found.SourceId) = (stored.CreatedByUserId, stored.SourceId);
         }
 
         await returns.SaveAsync(found, cancellationToken);

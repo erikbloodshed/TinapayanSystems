@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -12,7 +11,6 @@ using TinapayanMMS.Server.Endpoints;
 using TinapayanMMS.Server.Errors;
 using TinapayanMMS.Server.Sessions;
 using TinapayanMMS.UseCases;
-using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Wire;
 
@@ -99,6 +97,7 @@ public static class ServerHost
             json.SerializerOptions.TypeInfoResolverChain.Insert(5, ReportsWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(6, DataWireJson.Default);
             json.SerializerOptions.TypeInfoResolverChain.Insert(7, FindWireJson.Default);
+            json.SerializerOptions.TypeInfoResolverChain.Insert(8, ProductionWireJson.Default);
         });
         services.AddHttpContextAccessor();
         services.AddTinapayanMMSDatabase(builder.Configuration);
@@ -108,10 +107,7 @@ public static class ServerHost
             provider.GetRequiredService<DatabaseBackups>(),
             builder.Configuration["Database:MoveFrom"]));
         services.AddTinapayanMMSUseCases();
-        services.AddScoped<ICurrentUser, HttpCurrentUser>();
-        services.AddAuthentication(SessionAuthentication.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, null);
-        services.AddAuthorization();
+        services.AddCallers();
         services.AddSignalR().AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddSingleton<IChangeFeed, HubChangeFeed>();
 
@@ -141,6 +137,7 @@ public static class ServerHost
         app.MapStockControl();
         app.MapReports();
         app.MapData();
+        app.MapProduction();
         app.MapHub<ChangesHub>(ChangesHub.Path);
         return app;
     }

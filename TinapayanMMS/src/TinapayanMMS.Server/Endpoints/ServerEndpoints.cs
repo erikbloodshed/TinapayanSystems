@@ -25,6 +25,13 @@ internal static class ServerEndpoints
         server.MapPost("/backups", async (IServerSettings settings, CancellationToken ct) => new TextResult(await settings.BackUpNowAsync(ct)));
         server.MapGet("/backups/status", (IServerSettings settings, CancellationToken ct) => settings.GetBackupStatusAsync(ct));
         server.MapPost("/backups/copy-folder", (BackupCopyFolder copy, IServerSettings settings, CancellationToken ct) => settings.SetBackupCopyFolderAsync(copy.Folder, ct));
+        server.MapGet("/app-keys", (IAppKeys keys, CancellationToken ct) => keys.ListAsync(ct));
+        server.MapPost("/app-keys", async (AppKeyRequest request, IAppKeys keys, CancellationToken ct) => new TextResult(await keys.CreateAsync(request, ct)));
+        server.MapDelete("/app-keys/{id:int}", async (int id, IAppKeys keys, CancellationToken ct) =>
+        {
+            await keys.RemoveAsync(id, ct);
+            return Results.NoContent();
+        });
         server.MapPost("/reset", async (MasterResetRequest request, IMasterReset reset, CancellationToken ct) => new TextResult(await reset.ResetAsync(request, ct)));
         return endpoints;
     }

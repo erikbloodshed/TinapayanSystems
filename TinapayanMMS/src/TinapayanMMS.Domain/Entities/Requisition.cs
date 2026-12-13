@@ -18,6 +18,11 @@ public sealed class Requisition
     /// <summary>MRS-YYYY-####, given as it's first submitted; null for a draft never submitted.</summary>
     public string? Number { get; set; }
 
+    /// <summary>
+    /// The id another app gave it as it sent it (docs/adr/0038), so the same one sent twice is filed once; null for one raised here.
+    /// </summary>
+    public Guid? SourceId { get; set; }
+
     public RequisitionStatus Status { get; set; }
 
     public DateOnly RequestedOn { get; set; }

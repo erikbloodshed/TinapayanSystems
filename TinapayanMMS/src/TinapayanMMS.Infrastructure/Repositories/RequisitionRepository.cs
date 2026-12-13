@@ -25,6 +25,14 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanMMSDbContex
         return found;
     }
 
+    public async Task<Requisition?> FindBySourceAsync(Guid sourceId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var found = await dbContext.Requisitions.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.SourceId == sourceId, cancellationToken);
+        found?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        return found;
+    }
+
     public async Task<int> SaveAsync(Requisition requisition, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -131,6 +139,12 @@ public sealed class StoresReturnRepository(IDbContextFactory<TinapayanMMSDbConte
         var found = await dbContext.StoresReturns.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         found?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
         return found;
+    }
+
+    public async Task<bool> HasSourceAsync(Guid sourceId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.StoresReturns.AnyAsync(r => r.SourceId == sourceId, cancellationToken);
     }
 
     public async Task<int> SaveAsync(StoresReturn storesReturn, CancellationToken cancellationToken)

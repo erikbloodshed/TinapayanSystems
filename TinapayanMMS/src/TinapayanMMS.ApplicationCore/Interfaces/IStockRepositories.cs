@@ -151,6 +151,9 @@ public interface IRequisitionRepository
 
     Task<Requisition?> FindAsync(int id, CancellationToken cancellationToken);
 
+    /// <summary>The requisition another app sent with that id (docs/adr/0038); null when there's none.</summary>
+    Task<Requisition?> FindBySourceAsync(Guid sourceId, CancellationToken cancellationToken);
+
     /// <summary>Adds the requisition, or writes over the saved one: lines with an id updated, new ones added, the rest deleted.</summary>
     Task<int> SaveAsync(Requisition requisition, CancellationToken cancellationToken);
 
@@ -185,6 +188,9 @@ public interface IStoresReturnRepository
     Task<IReadOnlyList<StoresReturn>> ListAsync(CancellationToken cancellationToken);
 
     Task<StoresReturn?> FindAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Whether another app has sent a return with that id already (docs/adr/0038).</summary>
+    Task<bool> HasSourceAsync(Guid sourceId, CancellationToken cancellationToken);
 
     Task<int> SaveAsync(StoresReturn storesReturn, CancellationToken cancellationToken);
 

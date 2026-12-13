@@ -93,3 +93,16 @@ public sealed class MasterResetClient(ServerConnection server) : IMasterReset
     public async Task<string> ResetAsync(MasterResetRequest request, CancellationToken cancellationToken) =>
         (await server.PostAsync("/api/v1/server/reset", request, WireJson.Default.MasterResetRequest, WireJson.Default.TextResult, cancellationToken)).Text;
 }
+
+/// <summary>IAppKeys over the wire: <c>/api/v1/server/app-keys</c>.</summary>
+public sealed class AppKeysClient(ServerConnection server) : IAppKeys
+{
+    public Task<IReadOnlyList<AppKeyDetail>> ListAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/server/app-keys", ProductionWireJson.Default.IReadOnlyListAppKeyDetail, cancellationToken);
+
+    public async Task<string> CreateAsync(AppKeyRequest request, CancellationToken cancellationToken) =>
+        (await server.PostAsync("/api/v1/server/app-keys", request, ProductionWireJson.Default.AppKeyRequest, WireJson.Default.TextResult, cancellationToken)).Text;
+
+    public Task RemoveAsync(int id, CancellationToken cancellationToken) =>
+        server.DeleteAsync($"/api/v1/server/app-keys/{id}", cancellationToken);
+}

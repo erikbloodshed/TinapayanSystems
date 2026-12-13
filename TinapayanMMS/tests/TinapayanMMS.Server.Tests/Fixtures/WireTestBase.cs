@@ -60,6 +60,18 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
         return services.BuildServiceProvider();
     }
 
+    /// <summary>Another of the shop's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key.</summary>
+    protected HttpClient NewCaller(string? key)
+    {
+        var caller = _server!.GetTestServer().CreateClient();
+        if (key is not null)
+        {
+            caller.DefaultRequestHeaders.Add("X-Api-Key", key);
+        }
+
+        return caller;
+    }
+
     protected static T On<T>(ServiceProvider pc)
         where T : notnull => pc.GetRequiredService<T>();
 }

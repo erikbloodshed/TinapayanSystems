@@ -47,6 +47,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0035](0035-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
 | [0036](0036-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 | [0037](0037-the-server-backs-up-every-day.md) | MMS Server backs the data up every day by itself | Accepted 2026-12-13 |
+| [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13 |
 
 ## Writing one
 

@@ -69,6 +69,9 @@ public sealed class StoresReturn
     /// <summary>RTS-YYYY-####, given as it's posted; null for a draft.</summary>
     public string? Number { get; set; }
 
+    /// <summary>The id another app gave it as it sent it (docs/adr/0038); null for one made here.</summary>
+    public Guid? SourceId { get; set; }
+
     public Enums.ReceiptStatus Status { get; set; }
 
     public DateOnly ReturnedOn { get; set; }

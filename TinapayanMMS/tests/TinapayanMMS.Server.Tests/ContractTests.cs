@@ -15,7 +15,9 @@ public class ContractTests
     /// What UseCases holds that the screens never call: the request's user, which the server sets, and the live changes'
     /// two ends (docs/adr/0005), the server's feed and the app's notices.
     /// </summary>
-    private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser), typeof(UseCases.Changes.IChangeFeed), typeof(UseCases.Changes.IChangeNotices)];
+    private static readonly HashSet<Type> NotUseCases = [typeof(ICurrentUser), typeof(UseCases.Changes.IChangeFeed), typeof(UseCases.Changes.IChangeNotices),
+        // Another app's, with its key (docs/adr/0038): TinapayanBMS's own client calls it.
+        typeof(UseCases.Production.IProductionDesk), typeof(UseCases.Production.ICurrentApp)];
 
     // An open generic (ILookupTableEditor<T>) is the shape several use cases share, which no screen can hold: each named
     // one built on it is checked instead.

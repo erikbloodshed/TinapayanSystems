@@ -122,19 +122,22 @@ internal sealed class RequisitionEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Requisitions);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, null, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.Requisitions, id);
         return id;
     }
 
-    public async Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken)
+    public Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) => SubmitAsync(request, null, cancellationToken);
+
+    /// <summary>Submit, for one another app sent with an id of its own (docs/adr/0038).</summary>
+    internal async Task<int> SubmitAsync(RequisitionSaveRequest request, Guid? sourceId, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Requisitions);
         var id = await unitOfWork.RunAsync(
             async () =>
             {
-                var found = await PrepareAsync(request, user.Id, cancellationToken);
+                var found = await PrepareAsync(request, user.Id, sourceId, cancellationToken);
                 found.Number ??= await numbers.TakeNumberAsync(FormNumbers.Requisitions, found.RequestedOn.Year, cancellationToken);
                 found.Status = RequisitionStatus.Submitted;
                 found.Reason = null;
@@ -251,10 +254,11 @@ internal sealed class RequisitionEditor(
     }
 
     // The requisition as typed, over a draft or rejected one saved: its lines as typed, a line naming one not its own a new one.
-    private async Task<Requisition> PrepareAsync(RequisitionSaveRequest request, int userId, CancellationToken cancellationToken)
+    private async Task<Requisition> PrepareAsync(RequisitionSaveRequest request, int userId, Guid? sourceId, CancellationToken cancellationToken)
     {
         var typed = RequisitionMapping.Entity(request.Requisition);
         typed.CreatedByUserId = userId;
+        typed.SourceId = sourceId;
         typed.Status = RequisitionStatus.Draft;
         Requisition? stored = null;
         if (typed.Id != 0)
@@ -271,7 +275,7 @@ internal sealed class RequisitionEditor(
                 line.Id = 0;
             }
 
-            (typed.Status, typed.Number, typed.CreatedByUserId, typed.Reason) = (stored.Status, stored.Number, stored.CreatedByUserId, stored.Reason);
+            (typed.Status, typed.Number, typed.CreatedByUserId, typed.Reason, typed.SourceId) = (stored.Status, stored.Number, stored.CreatedByUserId, stored.Reason, stored.SourceId);
         }
 
         RequisitionRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));

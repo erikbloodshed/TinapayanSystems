@@ -12,12 +12,13 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("89c9b4ee-0245-4ef7-9e27-523bd9b99745"), entityTypeCount: 37)
+        : base(skipDetectChanges: false, modelId: new Guid("373fddd1-07e3-484e-bfe3-5c07c2816e2f"), entityTypeCount: 38)
     {
     }
 
     partial void Initialize()
     {
+        var appKey = AppKeyEntityType.Create(this);
         var countSheet = CountSheetEntityType.Create(this);
         var countSheetLine = CountSheetLineEntityType.Create(this);
         var department = DepartmentEntityType.Create(this);
@@ -56,6 +57,8 @@ public partial class TinapayanMMSDbContextModel
         var userAccessRight = UserAccessRightEntityType.Create(this);
         var userSession = UserSessionEntityType.Create(this);
 
+        AppKeyEntityType.CreateForeignKey1(appKey, department);
+        AppKeyEntityType.CreateForeignKey2(appKey, user);
         CountSheetEntityType.CreateForeignKey1(countSheet, user);
         CountSheetEntityType.CreateForeignKey2(countSheet, user);
         CountSheetLineEntityType.CreateForeignKey1(countSheetLine, countSheet);
@@ -150,6 +153,7 @@ public partial class TinapayanMMSDbContextModel
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);
 
+        AppKeyEntityType.CreateAnnotations(appKey);
         CountSheetEntityType.CreateAnnotations(countSheet);
         CountSheetLineEntityType.CreateAnnotations(countSheetLine);
         DepartmentEntityType.CreateAnnotations(department);
