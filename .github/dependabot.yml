@@ -1,5 +1,5 @@
-# Dependency updates as pull requests for the shop's four apps and Shared/, each checked on the PC before it's merged on its
-# own (scripts/Check-BeforePush.ps1: there's no CI). Weekly and grouped, so a week's updates are a few pull requests to check
+# Dependency updates as pull requests for the shop's four apps and Shared/, each checked by CI (.github/workflows/ci.yml) before
+# it's merged on its own. Weekly and grouped, so a week's updates are a few pull requests to check
 # rather than one per package. Packages that must move together are grouped together, as Directory.Packages.props says they
 # must. GitHub reads this file at the repository's root only.
 version: 2
@@ -29,3 +29,13 @@ updates:
     schedule:
       interval: weekly
       day: monday
+
+  # The workflow's own actions, and those .github/actions uses.
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

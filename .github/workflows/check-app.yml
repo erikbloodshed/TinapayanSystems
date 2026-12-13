@@ -1,0 +1,74 @@
+# One app's whole check, in two jobs side by side (scripts/Check-App.ps1, which the developer's PC runs too): its window,
+# which needs the MAUI workload, and everything else, which doesn't. ci.yml calls it for each app a change reaches.
+name: Check an app
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The app's folder, or Shared
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.part }}
+    strategy:
+      # One part's failure says nothing of the other's, so both are told.
+      fail-fast: false
+      matrix:
+        part: [Window, Tests]
+    # Windows: the apps are WinUI windows, and the backup and setup tests check Windows' own permissions.
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dotnet
+        with:
+          maui: ${{ matrix.part == 'Window' }}
+          ef: ${{ matrix.part == 'Tests' && inputs.app != 'Shared' }}
+
+      - id: role
+        shell: pwsh
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          $role = if ($env:APP -ne 'Shared') { $env:APP.ToLowerInvariant() }
+          "name=$role" >> $env:GITHUB_OUTPUT
+
+      - uses: ./.github/actions/postgres
+        with:
+          role: ${{ steps.role.outputs.name }}
+
+      # The runner's image sets PGUSER and PGPASSWORD for a PostgreSQL of its own. A password in the environment wins over
+      # pgpass.conf, for Npgsql and pg_dump alike, and the backup test of a pg_dump with no password at all expects none.
+      - name: Check
+        shell: pwsh
+        env:
+          APP: ${{ inputs.app }}
+          PART: ${{ matrix.part }}
+        run: |
+          Remove-Item Env:PGPASSWORD, Env:PGUSER -ErrorAction Ignore
+          ./scripts/Check-App.ps1 $env:APP -Part $env:PART -BinaryLog (Join-Path $env:RUNNER_TEMP 'build.binlog')
+
+      # For the MSBuild Structured Log Viewer, or: gh run download <run> -n <name>.
+      - name: The build's binary log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: binlog-${{ inputs.app }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/build.binlog
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: PostgreSQL's log
+        if: failure()
+        shell: pwsh
+        run: Get-Content (Join-Path $env:RUNNER_TEMP 'postgres.log') -Tail 200 -ErrorAction Ignore
