@@ -7,15 +7,15 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Presentation.RawMaterials;
 
 /// <summary>
-/// One brand price, by what the user typed: who it's from, its pack and what the pack holds, and its price. The base units
+/// One brand price, by what the user typed: its brand, its pack and what the pack holds, and its price. The base units
 /// the pack holds aren't carried: they're worked out from the contents.
 /// </summary>
 public readonly record struct BrandPriceSnapshot(
-    int? SupplierId, string? Brand, int? PackKey, decimal? ContentsQuantity, int? ContentsUnitKey, decimal? Price, MmsMatch? Mms = null)
+    string? Brand, int? PackKey, decimal? ContentsQuantity, int? ContentsUnitKey, decimal? Price, MmsMatch? Mms = null)
 {
     /// <summary>A saved brand price, as its row shows it.</summary>
     public static BrandPriceSnapshot Of(RawMaterialBrandPrice saved) => new(
-        saved.SupplierId, saved.Brand, saved.PackUnitId ?? PurchaseUnitChoice.BaseUnitKey, saved.ContentsQuantity, saved.ContentsUnitId ?? PurchaseUnitChoice.BaseUnitKey,
+        saved.Brand, saved.PackUnitId ?? PurchaseUnitChoice.BaseUnitKey, saved.ContentsQuantity, saved.ContentsUnitId ?? PurchaseUnitChoice.BaseUnitKey,
         saved.Price, MmsMatch.Of(saved));
 }
 
@@ -47,7 +47,6 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
     public required decimal? CostBufferPercent { get; init; }
     public required decimal? TargetCostBufferPercent { get; init; }
     public required string? PreferredBrand { get; init; }
-    public required int? PreferredSupplierId { get; init; }
     public required decimal? BufferedCost { get; init; }
     /// <summary>The unit the buffered cost is shown in (Per), compared by its key (unit of measure and size), so a rename isn't an edit.</summary>
     public required MeasureChoice? BufferedCostUnit { get; init; }
@@ -76,7 +75,6 @@ public sealed record RawMaterialFormSnapshot : IFormSnapshot<RawMaterialFormSnap
         && CostBufferPercent == other.CostBufferPercent
         && TargetCostBufferPercent == other.TargetCostBufferPercent
         && PreferredBrand == other.PreferredBrand
-        && PreferredSupplierId == other.PreferredSupplierId
         && BufferedCost == other.BufferedCost
         && BufferedCostUnit?.Key == other.BufferedCostUnit?.Key
         && BrandPrices.SequenceEqual(other.BrandPrices)

@@ -131,8 +131,7 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new SubRecipeLineRepository(factory),
             new RawMaterialCategoryRepository(factory),
             new RenameAfterRead(new UnitOfMeasureRepository(factory), () => RenameAsync(sugarId, "Caster Sugar")),
-            new CostingDefaultsRepository(factory),
-            new SupplierRepository(factory));
+            new CostingDefaultsRepository(factory));
 
         var catalog = await queries.ReadCatalogAsync([], Cancellation);
 
@@ -177,7 +176,6 @@ public class RawMaterialEditorTests(DatabaseFixture fixture) : PersistenceTestBa
             new SubRecipeLineRepository(factory),
             new RawMaterialCategoryRepository(factory),
             new UnitOfMeasureRepository(factory),
-            new CostingDefaultsRepository(factory),
-            new SupplierRepository(factory));
+            new CostingDefaultsRepository(factory));
     }
 }

@@ -4,7 +4,7 @@ using TinapayanRMS.Presentation.Shared;
 namespace TinapayanRMS.Presentation.Tests.Shared;
 
 /// <summary>
-/// The Category pickers (and a price's Supplier cell) as the window drives them: each test is the order the events reached
+/// The Category pickers as the window drives them: each test is the order the events reached
 /// PickField in the window, measured on 2026-12-03. The combo box answers "no pick" to a name it doesn't list (on Tab),
 /// after Escape (as the box is left) and to a box rubbed out (before its empty text arrives), so only the picker's leaving
 /// tells them apart: PickField then says what the box holds, and CommitAsync settles it.

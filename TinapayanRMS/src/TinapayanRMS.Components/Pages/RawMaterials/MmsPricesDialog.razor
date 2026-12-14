@@ -28,7 +28,7 @@
                 <div class="find-results">
                     <table class="line-grid mms-prices">
                         <thead>
-                            <tr><th class="col-tick"></th><th>Material</th><th>Brand, Supplier</th><th class="col-pack">Pack</th><th class="col-number col-figure">Price Now</th><th class="col-number col-figure">New Price</th><th class="col-number col-figure">Change</th><th class="col-figure">Since</th></tr>
+                            <tr><th class="col-tick"></th><th>Material</th><th>Brand</th><th class="col-pack">Pack</th><th class="col-number col-figure">Price Now</th><th class="col-number col-figure">New Price</th><th class="col-number col-figure">Change</th><th class="col-figure">Since</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var row in Prices.Rows)
@@ -42,7 +42,7 @@
                                             <span class="warning-text">Open with unsaved changes: save or undo them first.</span>
                                         }
                                     </td>
-                                    <td class="cell-text">@row.SourceText</td>
+                                    <td class="cell-text">@row.Change.Brand</td>
                                     <td class="cell-text">
                                         @row.Change.Pack
                                         @if (row.Change.SizeNote is { } note)

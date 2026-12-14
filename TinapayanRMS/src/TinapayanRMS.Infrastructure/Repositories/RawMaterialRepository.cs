@@ -308,18 +308,11 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
                 CostBufferPercent = material.CostBufferPercent,
                 TargetCostBufferPercent = material.TargetCostBufferPercent,
                 PreferredBrand = material.PreferredBrand,
-                PreferredSupplierId = material.PreferredSupplierId,
                 BufferedCostPerBaseUnit = material.BufferedCostPerBaseUnit,
 
                 // When the material the form opened had last been saved, for UpdateAsync's check (SavedVersionRules).
                 UpdatedAt = material.UpdatedAt,
             };
-
-            // Basis is kept for a purchased material only (StoredPreferredBrand), so only then is its supplier checked.
-            await RawMaterialBrandPriceRepository.EnsureSuppliersListedAsync(
-                dbContext,
-                [fields.Source == RawMaterialSource.Purchased ? fields.PreferredSupplierId : null, .. brandPrices?.Select(p => p.SupplierId) ?? []],
-                cancellationToken);
 
             if (fields.Id == 0)
             {
@@ -435,7 +428,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         material.CostBufferPercent = RawMaterialRules.StoredCostBufferPercent(material.Source, inheritedBuffer, material.CostBufferPercent);
         material.TargetCostBufferPercent = StoredTarget(material.Source, material.TargetCostBufferPercent, material.CostBufferPercent);
         material.PreferredBrand = StoredPreferredBrand(material.Source, material.PreferredBrand);
-        material.PreferredSupplierId = material.Source == RawMaterialSource.Purchased ? material.PreferredSupplierId : null;
 
         material.BufferedCostPerBaseUnit = material.Source == RawMaterialSource.Purchased
             ? RawMaterialRules.StoredCost(material.BufferedCostPerBaseUnit)
@@ -625,7 +617,6 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
         existing.TargetCostBufferPercent = StoredTarget(
             existing.Source, material.TargetCostBufferPercent ?? existing.TargetCostBufferPercent, existing.CostBufferPercent);
         existing.PreferredBrand = StoredPreferredBrand(existing.Source, material.PreferredBrand);
-        existing.PreferredSupplierId = existing.Source == RawMaterialSource.Purchased ? material.PreferredSupplierId : null;
         // None sent (0) is worked out afresh from the cost and the percent, as for a first price.
         // Stored to the column's places, so a buffered cost sent again unchanged compares equal and doesn't cascade.
         if (existing.Source == RawMaterialSource.Purchased)

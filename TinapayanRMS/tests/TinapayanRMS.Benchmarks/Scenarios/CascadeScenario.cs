@@ -76,7 +76,7 @@ public sealed class CascadeScenario : Scenario
         _raisedPrices = [.. detail.BrandPrices.Select(p => EntryOf(p, decimal.Round(p.Price * 1.1m, 2)))];
     }
 
-    /// <summary>A saved brand price as a save sends it, at <paramref name="price"/>: its supplier, brand, pack and contents.</summary>
+    /// <summary>A saved brand price as a save sends it, at <paramref name="price"/>: its brand, pack and contents.</summary>
     private static BrandPriceEntry EntryOf(RawMaterialBrandPrice saved, decimal price) =>
-        new(saved.SupplierId, saved.Brand, saved.PackUnitId, saved.ContentsQuantity, saved.ContentsUnitId, price);
+        new(saved.Brand, saved.PackUnitId, saved.ContentsQuantity, saved.ContentsUnitId, price);
 }

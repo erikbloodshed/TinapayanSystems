@@ -192,7 +192,7 @@ public sealed class MmsMatchState : ScreenState
         IsOpen = false;
     }
 
-    private async Task MatchAsync()
+    private Task MatchAsync()
     {
         var (form, picked, size) = (_form!, Picked!, UnitSize!.Value);
         var match = new MmsMatch(picked.Item.Id, picked.Supplier.SupplierId, MmsMatch.NameOf(picked.Item, picked.Supplier), picked.Item.Unit, size, TakesPrice);
@@ -201,13 +201,12 @@ public sealed class MmsMatchState : ScreenState
         // A row with nothing typed yet is filled in as a new one is.
         var row = _row is { IsBlank: false } typed ? typed : null;
         EnsureStillThere(form, row);
-        var supplierId = row is null ? await SupplierAsync(form, picked.Supplier.Supplier) : null;
         form.AsUndoStep(() =>
         {
             var target = row ?? (_row is { } blank && form.BrandPriceRows.Contains(blank) ? blank : Added(form));
             if (row is null)
             {
-                Fill(form, target, picked, size, supplierId);
+                Fill(form, target, picked, size);
             }
 
             target.Mms = match;
@@ -217,6 +216,7 @@ public sealed class MmsMatchState : ScreenState
             }
         });
         Close();
+        return Task.CompletedTask;
     }
 
     private Task UnmatchAsync()
@@ -243,25 +243,13 @@ public sealed class MmsMatchState : ScreenState
         return row;
     }
 
-    /// <summary>The supplier here of that name, or one added once the form's own question is answered; none when it isn't.</summary>
-    private static async Task<int?> SupplierAsync(RawMaterialPurchaseCost form, string name)
-    {
-        var suppliers = form.SupplierPicker.Suppliers;
-        if (suppliers.Options.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } known)
-        {
-            return known.Id;
-        }
-
-        return await suppliers.PromptForNew.Handle(name) is { } typed && !string.IsNullOrWhiteSpace(typed) ? (await suppliers.AddAsync(typed.Trim()))?.Id : null;
-    }
-
     /// <summary>
-    /// The supplier, the item's name as the brand, and the supplier's own pack when it's one of the units of measure here; else
+    /// The item's name as the brand, and the supplier's own pack when it's one of the units of measure here; else
     /// the largest unit its contents come in, so a bag this app has no name for is priced by the kilogram.
     /// </summary>
-    private static void Fill(RawMaterialPurchaseCost form, BrandPriceRow row, MmsChoice picked, decimal size, int? supplierId)
+    private static void Fill(RawMaterialPurchaseCost form, BrandPriceRow row, MmsChoice picked, decimal size)
     {
-        (row.SupplierId, row.Brand) = (supplierId, picked.Item.Name);
+        row.Brand = picked.Item.Name;
         var pack = form.PurchaseUnitOptions.FirstOrDefault(o => IsNamed(o, picked.Supplier.Pack));
         row.PackKey = pack?.Key ?? (form.ContentsUnitOptions.Count > 1 ? form.ContentsUnitOptions[1].Key : PurchaseUnitChoice.BaseUnitKey);
         if (!row.IsContentsFixed)

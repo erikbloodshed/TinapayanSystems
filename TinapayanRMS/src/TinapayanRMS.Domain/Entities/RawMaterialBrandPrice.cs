@@ -1,8 +1,8 @@
 namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
-/// What one supplier's or brand's pack of a Purchased raw material costs now: a row of the Purchase Cost Setup. A material
-/// can be bought from several suppliers and brands, each in a pack of its own (a 20 kg case from one, a 25 kg case from
+/// What one brand's pack of a Purchased raw material costs now: a row of the Purchase Cost Setup. A material
+/// can be bought in several brands, each in a pack of its own (a 20 kg case from one, a 25 kg case from
 /// another), and is costed at the dearest of them per base unit (TinapayanRMS.ApplicationCore.RawMaterialRules.ApplyBrandPrices).
 /// Price history only logs the price that set the cost.
 /// </summary>
@@ -13,9 +13,6 @@ public sealed class RawMaterialBrandPrice
     public int RawMaterialId { get; set; }
 
     public RawMaterial? RawMaterial { get; set; }
-
-    /// <summary>Optional: who it's bought from (Settings → Suppliers), when that's worth telling apart from the brand.</summary>
-    public int? SupplierId { get; set; }
 
     /// <summary>Optional: a material bought in one brand needn't name it.</summary>
     public string? Brand { get; set; }

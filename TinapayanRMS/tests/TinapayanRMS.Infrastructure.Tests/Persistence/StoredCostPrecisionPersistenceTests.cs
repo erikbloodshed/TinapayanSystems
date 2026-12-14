@@ -31,11 +31,11 @@ public class StoredCostPrecisionPersistenceTests(DatabaseFixture fixture) : Pers
             Name = "Cello Sheet", Type = RawMaterialType.Packaging, CategoryId = await AddPackagingCategoryAsync(), BaseUnitId = pieceId,
         };
 
-        var wrapperId = await repository.SaveAsync(wrapper, [new BrandPriceEntry(null, null, packId, 240m, null, 170m)], addIns: null, Cancellation);
+        var wrapperId = await repository.SaveAsync(wrapper, [new BrandPriceEntry(null, packId, 240m, null, 170m)], addIns: null, Cancellation);
         var saved = (await repository.GetByIdAsync(wrapperId, Cancellation))!;
         var costDate = saved.CostUpdatedAt;
 
-        await repository.SaveAsync(saved, [new BrandPriceEntry(null, null, packId, 240m, null, 170m)], addIns: null, Cancellation);
+        await repository.SaveAsync(saved, [new BrandPriceEntry(null, packId, 240m, null, 170m)], addIns: null, Cancellation);
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterialPriceHistories.CountAsync(h => h.RawMaterialId == wrapperId, Cancellation))

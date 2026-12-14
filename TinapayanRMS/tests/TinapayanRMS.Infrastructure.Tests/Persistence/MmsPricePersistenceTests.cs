@@ -36,21 +36,21 @@ public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task A_match_is_kept_by_a_save_and_an_item_belongs_to_one_material()
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var flour = await SaveAsync("Flour", new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 50m, Swan), new BrandPriceEntry(null, "Family", kilogram, 1m, kilogram, 48m));
+        var flour = await SaveAsync("Flour", new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 50m, Swan), new BrandPriceEntry("Family", kilogram, 1m, kilogram, 48m));
 
-        var elsewhere = () => SaveAsync("Cake Flour", new BrandPriceEntry(null, null, kilogram, 1m, kilogram, 50m, Swan with { SupplierId = 8 }));
+        var elsewhere = () => SaveAsync("Cake Flour", new BrandPriceEntry(null, kilogram, 1m, kilogram, 50m, Swan with { SupplierId = 8 }));
 
         (await CreateBrandPriceRepository().GetForRawMaterialAsync(flour, Cancellation)).Select(MmsMatch.Of).Should().Equal(Swan, null);
         (await elsewhere.Should().ThrowAsync<BusinessRuleException>()).WithMessage("\"Flour, Swan · Mill\" is matched to Flour already*");
-        await SaveAsync("Flour from two suppliers", new BrandPriceEntry(null, "A", kilogram, 1m, kilogram, 50m, Swan with { ItemId = 6 }), new BrandPriceEntry(null, "B", kilogram, 1m, kilogram, 51m, Swan with { ItemId = 6, SupplierId = 8 }));
+        await SaveAsync("Flour from two suppliers", new BrandPriceEntry("A", kilogram, 1m, kilogram, 50m, Swan with { ItemId = 6 }), new BrandPriceEntry("B", kilogram, 1m, kilogram, 51m, Swan with { ItemId = 6, SupplierId = 8 }));
     }
 
     [Test]
     public async Task Accepted_prices_move_the_costs_made_of_them_and_the_history_and_leave_the_buffered_cost()
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var flour = await SaveAsync("Flour", new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 50m, Swan));
-        var sugar = await SaveAsync("Sugar", new BrandPriceEntry(null, "White", kilogram, 1m, kilogram, 80m, Swan with { ItemId = 6 }));
+        var flour = await SaveAsync("Flour", new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 50m, Swan));
+        var sugar = await SaveAsync("Sugar", new BrandPriceEntry("White", kilogram, 1m, kilogram, 80m, Swan with { ItemId = 6 }));
         var sponge = await AddMadeIngredientAsync("Sponge", [(flour, 500m), (sugar, 500m)]);
         var prices = await CreateBrandPriceRepository().GetAllAsync(Cancellation);
         var buffered = await BufferedAsync(flour);
@@ -70,8 +70,8 @@ public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
         var tins = new MmsMatch(8, 7, "Milk · Mill", "tin", 360m, true);
-        var milk = await SaveAsync("Milk", new BrandPriceEntry(null, "Alaska", tin, 0.36m, kilogram, 56m, tins));
-        var cream = await SaveAsync("Cream", new BrandPriceEntry(null, "Nestle", tin, 360m, null, 56m, tins with { ItemId = 9 }), new BrandPriceEntry(null, "Nestle", tin, 400m, null, 60m));
+        var milk = await SaveAsync("Milk", new BrandPriceEntry("Alaska", tin, 0.36m, kilogram, 56m, tins));
+        var cream = await SaveAsync("Cream", new BrandPriceEntry("Nestle", tin, 360m, null, 56m, tins with { ItemId = 9 }), new BrandPriceEntry("Nestle", tin, 400m, null, 60m));
         var prices = await CreateBrandPriceRepository().GetAllAsync(Cancellation);
 
         await CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, milk), 56m, 60m, 400m, 0.4m)], Cancellation);
@@ -87,13 +87,13 @@ public class MmsPricePersistenceTests(DatabaseFixture fixture) : PersistenceTest
     public async Task One_changed_since_refuses_them_all()
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var flour = await SaveAsync("Flour", new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 50m, Swan));
-        var sugar = await SaveAsync("Sugar", new BrandPriceEntry(null, "White", kilogram, 1m, kilogram, 80m, Swan with { ItemId = 6 }));
+        var flour = await SaveAsync("Flour", new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 50m, Swan));
+        var sugar = await SaveAsync("Sugar", new BrandPriceEntry("White", kilogram, 1m, kilogram, 80m, Swan with { ItemId = 6 }));
         var prices = await CreateBrandPriceRepository().GetAllAsync(Cancellation);
 
         var changed = () => CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, flour), 50m, 60m), new(Row(prices, sugar), 79m, 100m)], Cancellation);
         await changed.Should().ThrowAsync<BusinessRuleException>();
-        await SaveAsync(sugar, "Sugar", [new BrandPriceEntry(null, "White", kilogram, 1m, kilogram, 80m)]);
+        await SaveAsync(sugar, "Sugar", [new BrandPriceEntry("White", kilogram, 1m, kilogram, 80m)]);
         var gone = () => CreateBrandPriceRepository().AcceptPricesAsync([new(Row(prices, flour), 50m, 60m), new(Row(prices, sugar), 80m, 100m)], Cancellation);
         await gone.Should().ThrowAsync<BusinessRuleException>();
 

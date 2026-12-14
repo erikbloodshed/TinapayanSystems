@@ -59,7 +59,6 @@ public class ServiceRegistrationTests
     [Arguments(typeof(RawMaterialCategoriesState))]
     [Arguments(typeof(ProductCategoriesState))]
     [Arguments(typeof(ProductTagsState))]
-    [Arguments(typeof(SuppliersState))]
     [Arguments(typeof(SubRecipeRolesState))]
     [Arguments(typeof(CostingDefaultsState))]
     [Arguments(typeof(KeyboardState))]

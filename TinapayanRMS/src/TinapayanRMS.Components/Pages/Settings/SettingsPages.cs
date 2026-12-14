@@ -40,9 +40,6 @@ public static class SettingsPages
         Holds = ["Sections", "Product-owned", "Into other sections"],
     };
 
-    public static SettingsPage Suppliers { get; } = new(
-        "Suppliers", SettingsGroup.Lists, typeof(Suppliers), "Who the shop buys raw materials from.", SettingsReach.Everyone);
-
     public static SettingsPage UnitsOfMeasure { get; } = new(
         "Units of Measure", SettingsGroup.Lists, typeof(UnitsOfMeasure), "The units recipes and prices are measured in.", SettingsReach.Everyone);
 
@@ -94,7 +91,7 @@ public static class SettingsPages
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
         Costing, Printing,
-        MaterialCategories, ProductCategories, ProductTags, RecipeRoles, Suppliers, UnitsOfMeasure,
+        MaterialCategories, ProductCategories, ProductTags, RecipeRoles, UnitsOfMeasure,
         Keyboard,
         Mms,
         PasswordAndLock, Backups, Databases, StartOver, About,

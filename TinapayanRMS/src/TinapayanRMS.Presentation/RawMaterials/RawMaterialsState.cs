@@ -44,12 +44,10 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <param name="queries">What the view and its forms read.</param>
     /// <param name="editor">What the forms and the list save, delete, rename and move.</param>
     /// <param name="categoryEditor">What the list and the forms' Category pickers do to the categories.</param>
-    /// <param name="supplierEditor">What the forms' Supplier cells add a supplier with.</param>
     public RawMaterialsState(
         IRawMaterialQueries queries,
         IRawMaterialEditor editor,
         IRawMaterialCategoryEditor categoryEditor,
-        ISupplierEditor supplierEditor,
         IViewStateStore viewStateStore,
         ILogger logger)
         : base(logger)
@@ -58,7 +56,6 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         _editor = editor;
         _categoryEditor = categoryEditor;
         _logger = logger;
-        Suppliers = new RawMaterialSuppliers(supplierEditor, this);
 
         // The lists the forms and the list read, bound first. The categories before the list's own subscriptions to them, so
         // its folders read them changed.
@@ -115,9 +112,6 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// recipes, packaging sets left out. The view's, so a form made after the last load lists them too.
     /// </summary>
     public ObservableCollection<SubRecipe> SubRecipeOptions { get; } = [];
-
-    /// <summary>The suppliers every form's prices pick from (Settings → Suppliers), as of the last load or a Supplier cell's add.</summary>
-    public RawMaterialSuppliers Suppliers { get; }
 
     /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
@@ -197,7 +191,6 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         // A packaging set is never a recipe to make an ingredient from.
         SubRecipeOptions.MergeFrom([.. catalog.SubRecipes.Where(s => s.Role is not { IsPackaging: true })], s => s.Id);
         RawMaterialCache.MergeFrom(catalog.RawMaterials);
-        Suppliers.Show(catalog.Suppliers);
         DefaultCostBufferPercent = catalog.CostingDefaults.CostBufferPercent;
     }
 

@@ -11,12 +11,6 @@ public sealed class RawMaterialPriceHistoryConfiguration : IEntityTypeConfigurat
     {
         builder.Property(h => h.Brand).HasMaxLength(RawMaterialBrandPriceValidator.MaxBrandLength);
 
-        // A supplier can't be deleted while a price entry names it: deleting it mustn't rewrite the history.
-        builder.HasOne<Supplier>()
-            .WithMany()
-            .HasForeignKey(h => h.SupplierId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         builder.HasOne(h => h.RawMaterial)
             .WithMany()
             .HasForeignKey(h => h.RawMaterialId)

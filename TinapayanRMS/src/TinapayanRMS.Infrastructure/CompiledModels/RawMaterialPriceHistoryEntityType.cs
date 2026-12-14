@@ -21,10 +21,10 @@ public partial class RawMaterialPriceHistoryEntityType
             "TinapayanRMS.Domain.Entities.RawMaterialPriceHistory",
             typeof(RawMaterialPriceHistory),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 9,
             navigationCount: 3,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 4,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -117,15 +117,6 @@ public partial class RawMaterialPriceHistoryEntityType
         rawMaterialId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         rawMaterialId.AddAnnotation("Relational:ColumnName", "raw_material_id");
 
-        var supplierId = runtimeEntityType.AddProperty(
-            "SupplierId",
-            typeof(int?),
-            propertyInfo: typeof(RawMaterialPriceHistory).GetProperty("SupplierId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RawMaterialPriceHistory).GetField("<SupplierId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        supplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        supplierId.AddAnnotation("Relational:ColumnName", "supplier_id");
-
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -140,12 +131,8 @@ public partial class RawMaterialPriceHistoryEntityType
         index0.AddAnnotation("Relational:Name", "ix_raw_material_price_histories_pack_unit_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { supplierId });
-        index1.AddAnnotation("Relational:Name", "ix_raw_material_price_histories_supplier_id");
-
-        var index2 = runtimeEntityType.AddIndex(
             new[] { rawMaterialId, date });
-        index2.AddAnnotation("Relational:Name", "ix_raw_material_price_histories_raw_material_id_date");
+        index1.AddAnnotation("Relational:Name", "ix_raw_material_price_histories_raw_material_id_date");
 
         return runtimeEntityType;
     }
@@ -202,17 +189,6 @@ public partial class RawMaterialPriceHistoryEntityType
             fieldInfo: typeof(RawMaterialPriceHistory).GetField("<RawMaterial>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_material_price_histories_raw_materials_raw_material_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_raw_material_price_histories_suppliers_supplier_id");
         return runtimeForeignKey;
     }
 

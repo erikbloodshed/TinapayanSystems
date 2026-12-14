@@ -1,8 +1,7 @@
 namespace TinapayanRMS.Presentation.Shared;
 
 /// <summary>
-/// The Category picker of a record's form that takes a name typed into it, on Raw Materials and Products (and, through
-/// BrandPriceSupplierPicker, a price's Supplier cell): once the picker is left, the category of that name, whatever its
+/// The Category picker of a record's form that takes a name typed into it, on Raw Materials and Products: once the picker is left, the category of that name, whatever its
 /// case, is picked, and a name that isn't one yet brings up a prompt to add it, so filing a record under a new category
 /// doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back the category the picker had; a name
 /// that turns out to be listed is picked instead; a picker emptied has none. Only a pick from the list takes effect at

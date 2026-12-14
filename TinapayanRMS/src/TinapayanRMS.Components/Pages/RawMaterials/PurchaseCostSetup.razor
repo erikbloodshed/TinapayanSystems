@@ -1,8 +1,8 @@
 @using TinapayanRMS.Presentation.Mms
 @inject MmsMatchState Match
 
-@* A purchased material's prices: one line per supplier, brand and pack, each pack holding what its own line says (a case of
-   20 kg from one, of 25 kg from another), with what it comes to per base unit (Unit Price); Basis, the supplier and brand
+@* A purchased material's prices: one line per brand and pack, each pack holding what its own line says (a case of
+   20 kg of one, of 25 kg of another), with what it comes to per base unit (Unit Price); Basis, the brand
    it's costed at (the dearest unless one is picked); then the Cost Buffer % and the fixed Buffered Cost, which follow each
    other as either is typed, in a unit picked to show it in. While prices have moved the buffer off the target last typed,
    the target shows, with Re-apply Target to type it again. On a PC connected to TinapayanMMS, the item there each price is for,
@@ -10,11 +10,10 @@
 <div class="tab-card">
     <h2 class="section-header">Purchase Cost Setup</h2>
 
-    @* Supplier and Brand share what the figures leave; below the table's least width it scrolls sideways (record-screens.css). *@
+    @* Brand takes what the figures leave; below the table's least width it scrolls sideways (the shared base.css). *@
     <div class="brand-prices">
     <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" NewItem="State.PurchaseCost.NewBrandPriceRow" @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow">
         <Header>
-            <th>Supplier</th>
             <th>Brand</th>
             <th class="col-pack" data-title="What it's bought in: a case, a bag, a box. The base unit for a price per @State.BaseUnitName.">Pack</th>
             <th class="col-number col-contents" data-title="What one pack holds, in the unit beside it. Each line's pack holds its own amount.">Contents</th>
@@ -28,15 +27,6 @@
             }
         </Header>
         <Row Context="row">
-            @* A supplier from Settings → Suppliers; a name typed that isn't one yet offers to add it, once the cell is left. *@
-            <td>
-                <PickField TItem="Supplier" Items="Suppliers.Options" TextField="Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="300px"
-                           Value="Suppliers.Find(row.SupplierId)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.SupplierId), static (BrandPriceRow r, Supplier? s) => r.SupplierPicker.Pick(r, s)))"
-                           OnArrive="@(Cells.Of(row, "SupplierArrive", static (BrandPriceRow r) => r.SupplierPicker.Begin(r)))"
-                           OnTyped="@(Cells.Of(row, "SupplierTyped", static (BrandPriceRow r, string text) => r.SupplierPicker.SearchText = text))"
-                           OnLeave="@(Cells.Of(row, "SupplierLeave", static (BrandPriceRow r) => r.SupplierPicker.CommitAsync()))"
-                           Tooltip="Pick a supplier, or type a new one's name to add it." />
-            </td>
             <td><TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" /></td>
             <td>
                 <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
@@ -83,11 +73,11 @@
         <label class="form-label" for="rm-cost-from">Basis</label>
         <PickField ID="rm-cost-from" TItem="CostFromOption" Items="State.PurchaseCost.CostFromOptions" TextOf="o => o.Label"
                    Value="State.PurchaseCost.CostFrom" ValueChanged="o => State.PurchaseCost.CostFrom = o" CssClass="cost-from-picker" PopupWidth="340px"
-                   Tooltip="The supplier and brand it's costed at: the dearest price, or a picked one's (its dearest pack). Save keeps it." />
+                   Tooltip="The brand it's costed at: the dearest price, or a picked one's (its dearest pack). Save keeps it." />
         <CommandButton Command="State.PurchaseCost.RemoveBrandPriceCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
         @if (Match.IsOn)
         {
-            <ActionButton Icon="AppIcon.Add" Label="Add from MMS" Tooltip="A new price from an item in TinapayanMMS: its supplier, pack and price filled in." OnClick="() => Match.OpenAsync(State.PurchaseCost, null)" />
+            <ActionButton Icon="AppIcon.Add" Label="Add from MMS" Tooltip="A new price from an item in TinapayanMMS: its name, pack and price filled in." OnClick="() => Match.OpenAsync(State.PurchaseCost, null)" />
         }
     </div>
 
@@ -129,9 +119,6 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
-
-    // The suppliers the Supplier cells pick from: the view's, shared by every tab.
-    private RawMaterialSuppliers Suppliers => State.PurchaseCost.SupplierPicker.Suppliers;
 
     // Shown with no connection too when a price here is matched, so what was matched on another PC isn't hidden.
     private bool ShowsMms => Match.IsOn || State.PurchaseCost.BrandPriceRows.Any(r => r.Mms is not null);

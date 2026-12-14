@@ -9,7 +9,7 @@ namespace TinapayanRMS.UseCases.Mms;
 /// <param name="Pack">What both prices are for: "bag of 25 kg".</param>
 /// <param name="Since">The day MMS's price was set; null when it doesn't know.</param>
 public sealed record MmsPriceChange(
-    int BrandPriceId, int RawMaterialId, string Material, string? Brand, string? Supplier, string Pack, decimal Before, decimal After, DateOnly? Since)
+    int BrandPriceId, int RawMaterialId, string Material, string? Brand, string Pack, decimal Before, decimal After, DateOnly? Since)
 {
     public decimal ChangePercent => MmsPriceRules.ChangePercent(Before, After);
 
@@ -22,7 +22,7 @@ public sealed record MmsPriceChange(
     /// <summary>That it's another amount in TinapayanMMS than when it was matched, in words; null when it isn't.</summary>
     public string? SizeNote { get; init; }
 
-    /// <summary>What it is whatever its row's id, which every Save of the material changes: the material, the item, the supplier and the pack.</summary>
+    /// <summary>What it is whatever its row's id, which every Save of the material changes: the material, the item and whose price there it takes, and the pack.</summary>
     public required string Key { get; init; }
 }
 
@@ -57,7 +57,7 @@ public interface IMmsPrices
 
 /// <inheritdoc cref="IMmsPrices"/>
 public sealed class MmsPrices(
-    IMmsPriceSource mms, IRawMaterialRepository materials, IRawMaterialBrandPriceRepository brandPrices, ISupplierRepository suppliers) : IMmsPrices
+    IMmsPriceSource mms, IRawMaterialRepository materials, IRawMaterialBrandPriceRepository brandPrices) : IMmsPrices
 {
     public bool IsOn => mms.IsOn;
 
@@ -76,7 +76,6 @@ public sealed class MmsPrices(
 
         var items = (await mms.GetItemsAsync(cancellationToken)).ToDictionary(i => i.Id);
         var nameOf = (await materials.GetAllAsync(cancellationToken)).ToDictionary(m => m.Id);
-        var supplierOf = (await suppliers.GetAllAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
         var changes = new List<MmsPriceChange>();
         var unpriced = new List<string>();
         foreach (var price in taking)
@@ -101,7 +100,7 @@ public sealed class MmsPrices(
             else if (now != price.Price || size != match.UnitSize)
             {
                 changes.Add(new(
-                    price.Id, material.Id, material.Name, price.Brand, price.SupplierId is { } supplier ? supplierOf.GetValueOrDefault(supplier) : null,
+                    price.Id, material.Id, material.Name, price.Brand,
                     PackText(price, material), price.Price, now, offered.PricedOn)
                 {
                     UnitSize = size,

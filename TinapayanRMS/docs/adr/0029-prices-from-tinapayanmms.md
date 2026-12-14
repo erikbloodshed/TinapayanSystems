@@ -35,6 +35,11 @@ it at. The same prices were typed into both.
 - `MmsPriceClient` and its settings tab are twins of TinapayanBMS's, which was left alone at the owner's word. They belong in the
   repository's `Shared/` when that app is worked on again.
 
+- **The match is the one place a supplier shows here** (since 2026-12-15, the owner: "TinapayanRMS doesn't need to know the supplier
+  only the brand"). A brand price no longer names who it's from, but an item has a price from each of its suppliers in MMS, so the
+  match still says whose it follows. A brand is priced once per pack, so the same item from two suppliers is two rows only in
+  different packs, or under different brands.
+
 ## Rejected
 
 - **Always asking how much one is.** It's a fact about the item, and the owner turned down being asked for it here each time.

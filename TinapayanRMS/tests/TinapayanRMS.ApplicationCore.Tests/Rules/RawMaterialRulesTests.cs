@@ -574,31 +574,30 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void EnsureDistinctBrandPrices_accepts_one_brand_in_two_packs_two_sizes_of_one_pack_and_two_suppliers()
+    public void EnsureDistinctBrandPrices_accepts_one_brand_in_two_packs_two_sizes_of_one_pack_and_no_brand()
     {
         var act = () => RawMaterialRules.EnsureDistinctBrandPrices(
         [
-            (null, "Gold Medal", 1, 25000m), (null, "Gold Medal", 2, 1000m), (null, "Gold Medal", 1, 20000m),
-            (MillA, "Gold Medal", 1, 25000m), (null, null, 1, 25000m),
-        ], SupplierNames);
+            ("Gold Medal", 1, 25000m), ("Gold Medal", 2, 1000m), ("Gold Medal", 1, 20000m), (null, 1, 25000m),
+        ]);
 
         act.Should().NotThrow();
     }
 
     [Test]
-    public void EnsureDistinctBrandPrices_rejects_a_supplier_and_brand_twice_in_one_pack_whatever_the_brands_case_or_spacing()
+    public void EnsureDistinctBrandPrices_rejects_a_brand_twice_in_one_pack_whatever_its_case_or_spacing()
     {
-        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([(MillA, "Gold Medal", 1, 25000m), (MillA, " gold medal ", 1, 25000m)], SupplierNames);
+        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([("Gold Medal", 1, 25000m), (" gold medal ", 1, 25000m)]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("'Gold Medal from Mill A' is priced twice*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("'Gold Medal' is priced twice*");
     }
 
     [Test]
     public void EnsureDistinctBrandPrices_rejects_two_unnamed_prices_in_one_pack()
     {
-        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([(null, null, null, 1m), (null, "  ", null, 1m)], SupplierNames);
+        var act = () => RawMaterialRules.EnsureDistinctBrandPrices([(null, null, 1m), ("  ", null, 1m)]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Two prices without a supplier or brand*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Two prices without a brand*");
     }
 
     [Test]
@@ -617,43 +616,6 @@ public class RawMaterialRulesTests
         empty.Should().Throw<BusinessRuleException>().WithMessage("*more than 0*");
         unconverted.Should().Throw<BusinessRuleException>().WithMessage("*converts to it*");
     }
-
-    [Test]
-    public void A_preferred_supplier_and_brand_pair_costs_the_material_and_a_pair_with_no_price_falls_back_to_the_dearest()
-    {
-        (int?, string?, decimal, decimal?)[] prices =
-            [(MillA, "Gold", 1000m, 25000m), (MillB, "Gold", 900m, 20000m), (MillB, "Kingbake", 1300m, 25000m)];
-
-        RawMaterialRules.FindCostBrandPrice(prices, MillA, " GOLD ").Should().Be(0, "Gold from Mill A, though Mill B's is dearer");
-        RawMaterialRules.FindCostBrandPrice(prices, MillC, "Gold").Should().Be(2, "no such pair: the dearest, ₱0.052 a gram");
-        RawMaterialRules.FindCostBrandPrice(prices, null, null).Should().Be(2);
-    }
-
-    [Test]
-    public void A_supplier_and_brand_are_named_together()
-    {
-        RawMaterialRules.SourceName(" Divisoria Trading ", "Unibake").Should().Be("Unibake from Divisoria Trading");
-        RawMaterialRules.SourceName("Divisoria Trading", null).Should().Be("Divisoria Trading");
-        RawMaterialRules.SourceName(null, "Unibake").Should().Be("Unibake");
-        RawMaterialRules.SourceName(" ", null).Should().BeNull();
-    }
-
-    [Test]
-    public void A_supplier_alone_is_a_pick_and_matches_only_itself()
-    {
-        RawMaterialRules.IsPreferring(MillA, null).Should().BeTrue();
-        RawMaterialRules.IsPreferring(null, " ").Should().BeFalse();
-        RawMaterialRules.IsSamePick(MillA, "Gold", MillA, " gold ").Should().BeTrue();
-        RawMaterialRules.IsSamePick(MillA, "Gold", MillB, "Gold").Should().BeFalse();
-        RawMaterialRules.IsSamePick(null, "Gold", MillA, "Gold").Should().BeFalse();
-    }
-
-    // Suppliers by id, as Settings → Suppliers keeps them, and their names as the screen shows them.
-    private const int MillA = 1;
-    private const int MillB = 2;
-    private const int MillC = 3;
-
-    private static string? SupplierNames(int id) => id switch { MillA => "Mill A", MillB => "Mill B", MillC => "Mill C", _ => null };
 
     public static IEnumerable<(decimal, decimal, decimal)> BufferedCosts() =>
     [

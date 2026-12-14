@@ -120,7 +120,6 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<RawMaterialCategory>, RawMaterialCategoryValidator>();
         services.AddSingleton<IValidator<ProductCategory>, ProductCategoryValidator>();
         services.AddSingleton<IValidator<ProductTag>, ProductTagValidator>();
-        services.AddSingleton<IValidator<Supplier>, SupplierValidator>();
         services.AddSingleton<IValidator<RawMaterial>, RawMaterialValidator>();
         services.AddSingleton<IValidator<SubRecipeRole>, SubRecipeRoleValidator>();
         services.AddSingleton<IValidator<SubRecipe>, SubRecipeValidator>();
@@ -145,7 +144,6 @@ public static class ServiceRegistration
         services.AddScoped<PrintIncludes>();
         services.AddScoped<UnitsOfMeasureState>();
         services.AddScoped<RawMaterialCategoriesState>();
-        services.AddScoped<SuppliersState>();
         services.AddScoped<ProductCategoriesState>();
         services.AddScoped<ProductTagsState>();
         services.AddScoped<SubRecipeRolesState>();
@@ -277,11 +275,9 @@ public static class ServiceRegistration
             provider.GetRequiredService<IRawMaterialCategoryRepository>(),
             provider.GetRequiredService<IUnitOfMeasureRepository>(),
             provider.GetRequiredService<ICostingDefaultsRepository>(),
-            provider.GetRequiredService<ISupplierRepository>(),
             provider.GetRequiredService<MaterialCostShares>()));
         services.AddSingleton<IRawMaterialEditor, RawMaterialEditor>();
         services.AddSingleton<IRawMaterialCategoryEditor, RawMaterialCategoryEditor>();
-        services.AddSingleton<ISupplierEditor, SupplierEditor>();
         services.AddSingleton<IProductQueries, ProductQueries>();
         services.AddSingleton<IProductEditor, ProductEditor>();
         services.AddSingleton<IProductListEditor, ProductListEditor>();

@@ -50,7 +50,7 @@ A material is bought in **packs**, and each price says what its pack holds (see 
 - a *box* of 100 pieces
 - a *roll* of ribbon holding 1,000 cm
 
-So the same pack can hold different amounts from different suppliers, each priced as it is.
+So the same pack can hold different amounts in different brands, each priced as it is.
 
 **Standard units have fixed sizes**, and the app knows them. A kilogram of an ingredient is always 1,000 g. An inch of a packaging material measured in centimetres is always 2.54 cm. The app recognises these standard units by their name or abbreviation:
 
@@ -318,7 +318,7 @@ Open **Settings** from the gear at the bottom of the activity bar. It opens in a
 | Group | Pages |
 |---|---|
 | **Shop** | [Costing](#costing), [Printing](#printing) |
-| **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Suppliers](#suppliers), [Units of Measure](#units-of-measure) |
+| **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Units of Measure](#units-of-measure) |
 | **Personal** | [Keyboard](#keyboard) |
 | **Connections** | [TinapayanMMS](#tinapayanmms) |
 | **System** | [Password and Lock](#password-and-lock), [Backups](#backups), [Databases](#databases), [Start Over](#start-over), [About](#about) |
@@ -435,12 +435,6 @@ The **Packaging** role is special. Sub-recipes in it are packaging sets. It can 
 
 A role can't be deleted while any sub-recipe uses it.
 
-### Suppliers
-
-The suppliers are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case: who you buy raw materials from, such as *Divisoria Trading*. A brand price's **Supplier** cell picks one of them (see [Purchase Cost Setup](#purchased-materials-purchase-cost-setup)), and you'll mostly add one by typing its name there. Here you can add one ahead, or rename one, which renames it on every price, in Price History and in **Basis**, since they all point at the supplier rather than hold its name. A supplier that a price, a Price History entry or a material's Basis still names can't be deleted: the message says how many of each, and Save then saves none of the table's changes. Rename it instead, or pick another supplier there first. A supplier you added from a Supplier cell is on the list at once, before the material is saved, so it can be deleted meanwhile: the cell then shows nothing, **Basis** calls it *a supplier no longer listed*, and **Save** says the supplier was deleted. Pick another, or leave the cell empty.
-
-**Suppliers typed before the list (December 2026).** Each name you had typed into a Supplier cell became a supplier of the list, names that differ only in case or spaces as one, so every price, Price History entry and Basis still shows the supplier it did.
-
 ### Units of Measure
 
 The units are a table you type into (see [Settings](#4-settings)). Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase, so typing *Kilogram* over *kilogram* changes nothing. No two units share a name or an abbreviation, in any case.
@@ -493,7 +487,7 @@ Backups of all of the data in the database the app has open: every raw material,
 - **Back Up Now** takes a backup straight away.
 - **Copy To…** saves a copy of the backup picked in the list where you choose, such as a USB stick. Do this now and then: backups kept only on this computer are lost with it if it breaks.
 - **Restore** puts the backup picked in the list back, in place of all of the app's data. It asks first, saying when the backup was taken. Then it takes a safety backup of the data as it is, puts the backup back, and every screen starts afresh with the restored data. Anything saved since the backup was taken is lost, and so is anything not yet saved on another screen.
-  - A backup from an earlier version of TinapayanRMS is brought up to date as it's restored. One older than version 1.0.678 can bring up to date (most backups taken before 4 December 2026) is refused, with nothing changed: its prices' packs, its suppliers and its packaging lines' units need an update that 1.0.678 was the last to have. Restore it with version 1.0.678 first, then update the app.
+  - A backup from an earlier version of TinapayanRMS is brought up to date as it's restored. One older than version 1.0.678 can bring up to date (most backups taken before 4 December 2026) is refused, with nothing changed: its prices' packs and its packaging lines' units need an update that 1.0.678 was the last to have. Restore it with version 1.0.678 first, then update the app.
   - A backup from a later version is refused, and nothing changes. Update the app first.
   - A backup is checked and brought up to date before it takes the data's place. If it's refused, or anything goes wrong part-way, the data stays as it was.
   - A backup of another database (its **Database** isn't the one open) can be restored too, and the question says so first: its data takes the place of the open database's. To keep both, use **Restore as New Database…** instead.
@@ -593,7 +587,7 @@ Dragging materials onto another category moves them straight away. A material ca
 At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at one to see its name. The material's name is on its tab, and **New Raw Material** is under the list's search box. Below them are these figures:
 
 - **Base Unit**: *gram (g)* for an ingredient.
-- **Current Cost per …**: the true cost, as last saved. For a purchased material it's the price in **Basis** (the dearest price unless you pick a supplier and brand), per the unit it's shown in.
+- **Current Cost per …**: the true cost, as last saved. For a purchased material it's the price in **Basis** (the dearest price unless you pick a brand), per the unit it's shown in.
 - **Buffered Cost per …**: the cost with the buffer on top. This is the figure recipes use.
 - **Total Weight** and **Total Cost**, for a made ingredient only: what its batch yields after weight loss, and what that batch costs.
 - **Last Updated**: when the material was last saved, and when its cost last changed.
@@ -616,11 +610,10 @@ What this tab shows depends on the material's source.
 
 #### Purchased materials: Purchase Cost Setup
 
-Enter one row for each way you buy it: each supplier, brand and pack.
+Enter one row for each way you buy it: each brand and pack. Who you buy it from isn't kept here; TinapayanMMS knows that.
 
 | Column | What to enter |
 |---|---|
-| **Supplier** | Optional. Who you buy it from: pick one of [Settings → Suppliers](#suppliers). Type a few letters to narrow the list. A name typed in any case picks the supplier of that name, and a name that isn't one yet asks whether to add it: **OK** adds it to the list at once (Undo doesn't take it off the list) and picks it, **Cancel** puts back the supplier the row had. **Esc** after typing puts the supplier back too. |
 | **Brand** | Optional. The brand. |
 | **Pack** | What you buy it in: a case, a bag, a box, a roll. Pick the base unit for a price per gram, per piece and so on. |
 | **Contents**, **UoM** | What one pack holds, with its unit (unit of measure) beside it: *20* and *kg* for a 20 kg case, *500* and *pc* for a box of 500. The unit can be the base unit, or one that converts to it (kilograms, ounces or pounds for an ingredient, metres or inches for tape counted in millimetres). A new pack starts in the largest of them, kilograms for an ingredient. For a pack of the base unit, or one that is itself such a unit (a kilogram), it's filled in and can't be changed. It shows one decimal place (*20.0*); a finer amount typed (*0.25*) shows rounded (*0.3*) but is kept and priced as typed. |
@@ -629,13 +622,13 @@ Enter one row for each way you buy it: each supplier, brand and pack.
 | **Buffer %** | Read-only. How far the buffered cost is above this row's price. |
 | **MMS** | Shown on a PC connected to TinapayanMMS. The item there this price is for. See [Prices from TinapayanMMS](#prices-from-tinapayanmms). |
 
-**Each row's pack holds its own amount.** If one supplier sells it in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. The same supplier and brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
+**Each row's pack holds its own amount.** If one brand comes in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. The same brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
 
 The material's **current cost** comes from the **dearest** price per base unit: the price divided by what its pack holds. For example, a 25 kg bag at 1,250.00 costs 1,250 ÷ 25,000 = 0.05 per gram, and a 20 kg bag at 1,100.00 costs 0.055 per gram, so the 20 kg bag is the dearer.
 
-**Prices from before packs (December 2026).** Each price you had kept its unit as its pack and the size that unit held, so no cost moved: a 25 kg bag now reads as a **bag** of **25 kg**. A price you entered per kilogram with the pack's size written into the brand, such as *Unibake BOS 20kg*, is still a price per kilogram. To enter it as the pack it is, change its row: pick **case** (or whatever it comes in) as the Pack, type *20* **kg** as its Contents, put the case's price in Purchase Price, take the size out of the Brand, and move a supplier written into the Brand to **Supplier**. Then Save.
+**Prices from before packs (December 2026).** Each price you had kept its unit as its pack and the size that unit held, so no cost moved: a 25 kg bag now reads as a **bag** of **25 kg**. A price you entered per kilogram with the pack's size written into the brand, such as *Unibake BOS 20kg*, is still a price per kilogram. To enter it as the pack it is, change its row: pick **case** (or whatever it comes in) as the Pack, type *20* **kg** as its Contents, put the case's price in Purchase Price, and take the size out of the Brand. Then Save.
 
-<a id="basis"></a>**Basis**, under the brand table beside **Remove**, picks the supplier and brand to cost the material at instead of the dearest: say you nearly always buy the cheaper Queen flour, and only buy Sampaguita when Queen runs out. Pick **Queen** (or *Queen from* the supplier, when you've filled in suppliers) and the material is costed at Queen's price; leave it on **Dearest price**, as it starts, to cost it at the most you pay. If that supplier and brand are priced in more than one pack, the dearest per base unit is used. If you remove every price of the one you picked, the dearest is used until you price it again or pick another (the picker says *no price: the dearest is used*). The cost buffer, the texts under it, **Re-apply Target**, Price History, and every recipe and product that uses the material all follow the price it's costed at once you Save.
+<a id="basis"></a>**Basis**, under the brand table beside **Remove**, picks the brand to cost the material at instead of the dearest: say you nearly always buy the cheaper Queen flour, and only buy Sampaguita when Queen runs out. Pick **Queen** and the material is costed at Queen's price; leave it on **Dearest price**, as it starts, to cost it at the most you pay. If that brand is priced in more than one pack, the dearest per base unit is used. If you remove every price of the one you picked, the dearest is used until you price it again or pick another (the picker says *no price: the dearest is used*). The cost buffer, the texts under it, **Re-apply Target**, Price History, and every recipe and product that uses the material all follow the price it's costed at once you Save.
 
 <a id="cost-buffer"></a>**Cost buffer.** Under the brand table are **Cost Buffer %**, **Buffered Cost** and **Per**:
 
@@ -655,12 +648,12 @@ Every Save that changes a purchased material's cost adds an entry to its **Price
 <a id="prices-from-tinapayanmms"></a>**Prices from TinapayanMMS.** One raw material is often several items there: *All Purpose Flour* may be General Milling, Swan and Family. Each row here can be matched to the item it is, once this PC is connected ([Settings → TinapayanMMS](#tinapayanmms)).
 
 - **Match a row you have:** click its **MMS** cell (*Match…*, or empty while the row has nothing typed in it), find the item by part of its name, code or supplier, click it, and press **Match**.
-- **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The supplier, the item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
+- **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
 - **One … is**: how much of the material one of TinapayanMMS's units is. It's filled in when the two convert (a kilogram is 1,000 g). For a tin, a tray or a roll, it's the item's **Net Weight** or **Length** in TinapayanMMS when someone typed it there. When nobody did, type it here: *one tray is 1,500 g*. Packaging counted by the piece in both is never asked about. If your row's own tin holds another amount, it says so: a match leaves the Contents alone, so correct them first if they're out of date.
 - **Price from MMS:** ticked, the row takes its price now, and is offered each new one. Untick it to keep typing the price yourself.
 - Then **Save**, as for any change. **Undo** takes a match back. **Remove Match** takes it off and leaves the price as it is.
 
-An item can belong to one raw material only. The price is the supplier's last in TinapayanMMS, before any discount, **with VAT** when the supplier is registered for it, worked out for this row's own pack.
+An item can belong to one raw material only. When TinapayanMMS buys it from more than one supplier, its list shows each with its own price: pick the one whose price this row should follow. A brand is priced once per pack here, so the same brand in the same pack follows one of them. The price is that supplier's last in TinapayanMMS, before any discount, **with VAT** when the supplier is registered for it, worked out for this row's own pack.
 
 **To take new prices**, press **Prices from MMS**, the last icon above the Raw Materials list. The number on it is how many have changed. It lists each one's price now, the new price, the change, and the day it was set. Untick any you don't want yet, and press **Accept**. The costs and Price History follow, as if you'd typed them and saved. The **buffered costs stay as they are**, and so do your selling prices: put the buffer back with **Re-apply Target**, or for many at once in [Cost Buffers](#cost-buffers).
 
@@ -715,7 +708,7 @@ Under each product's name is what the material makes up of that product's **Mate
 
 ### Price History tab
 
-This tab is shown for saved purchased materials only. It's a log of every price the material has been costed at: **Date**, **Supplier**, **Brand**, **Pack** (such as *case of 20 kg*), **Price** and **Cost / Base Unit**.
+This tab is shown for saved purchased materials only. It's a log of every price the material has been costed at: **Date**, **Brand**, **Pack** (such as *case of 20 kg*), **Price** and **Cost / Base Unit**.
 
 **Delete Price** removes a log entry only. It doesn't change the material's cost.
 
@@ -1401,7 +1394,7 @@ This happens as soon as you save. A product you had open on the Products screen 
 
 ### Raw materials
 
-- **Purchased**: cost per base unit = the price in Basis (the dearest price unless a supplier and brand are picked) ÷ the base units its pack holds. The buffered cost is a fixed amount. It's set from the Cost Buffer % on the first price, or whenever you type the percentage again.
+- **Purchased**: cost per base unit = the price in Basis (the dearest price unless a brand is picked) ÷ the base units its pack holds. The buffered cost is a fixed amount. It's set from the Cost Buffer % on the first price, or whenever you type the percentage again.
 - **Made**: final weight = the grams of its sub-recipe's lines and its add-ins × (1 − Weight Loss %). Cost per gram = their total cost ÷ final weight. The buffered cost uses their buffered costs.
 - **Linked**: cost per gram = linked-to ingredient's cost per gram × Cost Share % ÷ Weight Share %.
 
@@ -1493,7 +1486,7 @@ The app keeps costs at full precision and rounds them only for display. So a tot
 ### Record a price increase
 
 1. Open **Raw Materials** and pick the material.
-2. On **Cost Setup**, change the row's **Purchase Price**, or add a row for a new supplier, brand or pack.
+2. On **Cost Setup**, change the row's **Purchase Price**, or add a row for a new brand or pack.
 3. The buffered cost stays where it was. To carry the new price into recipes with the buffer on top, **type the Cost Buffer % again**, or press **Re-apply Target**. Alternatively, type a new Buffered Cost. After a round of price rises, **Reports → Cost Buffers** finds every material whose buffer they wore down, and re-applies them all at once.
 4. Press **Save**. The change is logged in **Price History** and carried up to every product that uses the material.
 5. Check the effect on the material's **Dependents** tab, or open a product and look at its Costing tab.

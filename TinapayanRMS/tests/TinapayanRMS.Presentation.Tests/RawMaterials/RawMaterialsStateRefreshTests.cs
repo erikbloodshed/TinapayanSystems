@@ -323,22 +323,20 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
 
     [Test]
-    public Task Two_suppliers_can_sell_the_same_brand_in_bags_of_different_sizes() => UiThread.RunAsync(async () =>
+    public Task One_brand_can_come_in_bags_of_different_sizes() => UiThread.RunAsync(async () =>
     {
         await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedPurchasedIngredientAsync("Flour");
-        await SupplierIdAsync("Mill A");
-        await SupplierIdAsync("Mill B");
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
         await SelectAsync(state, state.RawMaterials.Single());
-        var big = AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m, supplier: "Mill A");
-        var small = AddBrandPrice(state, "Gold Medal", "bag", 1100m, contents: 20000m, supplier: "Mill B");
+        var big = AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m);
+        var small = AddBrandPrice(state, "Gold Medal", "bag", 1100m, contents: 20000m);
         (big.CostPerBaseUnit, small.CostPerBaseUnit).Should().Be((0.05m, 0.055m), "each bag's own size prices it");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
-        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal from Mill B, the dearest of 2 prices.");
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Contain(["Gold Medal from Mill A", "Gold Medal from Mill B"]);
+        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal, the dearest of 2 prices.");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Dearest price", "Gold Medal"], "a brand is one choice, whatever it's bought in");
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram", "bag of 25,000 g", "bag of 20,000 g"], "Per offers each bag by its size");
 
         await state.SaveCommand.ExecuteAsync();
@@ -347,36 +345,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             () => $"price rows={state.PriceLog.Entries.Count}, brands={state.PurchaseCost.BrandPriceRows.Count}, error={state.ErrorMessage ?? "none"}");
         state.ErrorMessage.Should().BeNull();
         state.SelectedRawMaterial!.CostPerBaseUnit.Should().Be(0.055m);
-        state.PurchaseCost.BrandPriceRows.Select(r => (r.SupplierPicker.Suppliers.NameOf(r.SupplierId), r.Quantity)).Should().Equal(("Mill A", 25000m), ("Mill B", 20000m));
-    });
-
-
-    [Test]
-    public Task A_supplier_and_brand_picked_as_the_basis_cost_the_material_and_are_saved() => UiThread.RunAsync(async () =>
-    {
-        await SeedUnitOfMeasureAsync("bag", "bag");
-        await SeedPurchasedIngredientAsync("Flour");
-        var millA = await SupplierIdAsync("Mill A");
-        await SupplierIdAsync("Mill B");
-        var state = CreateState();
-        await state.LoadCommand.ExecuteAsync();
-
-        await SelectAsync(state, state.RawMaterials.Single());
-        AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m, supplier: "Mill A");
-        AddBrandPrice(state, "Gold Medal", "bag", 1100m, contents: 20000m, supplier: "Mill B");
-        state.PurchaseCost.CostFrom = state.PurchaseCost.CostFromOptions.Single(o => o.Label == "Gold Medal from Mill A");
-        state.PurchaseCost.PurchaseCostText.Should().Be("0.0500");
-        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal from Mill A, picked in Basis.");
-
-        await state.SaveCommand.ExecuteAsync();
-
-        await Settle.UntilAsync(state, () => state.PurchaseCost.BrandPriceRows.Count == 2 && !state.History.IsDirty,
-            () => $"brands={state.PurchaseCost.BrandPriceRows.Count}, error={state.ErrorMessage ?? "none"}");
-        state.ErrorMessage.Should().BeNull();
-        state.SelectedRawMaterial!.CostPerBaseUnit.Should().Be(0.05m);
-        await using var dbContext = CreateDbContext();
-        var flour = await dbContext.RawMaterials.SingleAsync(Cancellation);
-        (flour.PreferredSupplierId, flour.PreferredBrand).Should().Be(((int?)millA, "Gold Medal"));
+        state.PurchaseCost.BrandPriceRows.Select(r => r.Quantity).Should().Equal(25000m, 20000m);
     });
 
 
@@ -2044,7 +2013,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var id = await SeedPurchasedIngredientAsync(name);
         var repository = new RawMaterialRepository(CreateDbContextFactory());
         var material = (await repository.GetByIdAsync(id, Cancellation))!;
-        await repository.SaveAsync(material, [new BrandPriceEntry(null, "House", unitOfMeasureId, baseUnitsPerUnit, null, price)], null, Cancellation);
+        await repository.SaveAsync(material, [new BrandPriceEntry("House", unitOfMeasureId, baseUnitsPerUnit, null, price)], null, Cancellation);
         return id;
     }
 
@@ -2087,10 +2056,9 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     /// A pack whose contents are typed holds <paramref name="contents"/> base units, else nothing yet. Only Save writes it.
     /// </summary>
     private static BrandPriceRow AddBrandPrice(
-        RawMaterialForm state, string? brand, string packName, decimal price, decimal? contents = null, string? supplier = null)
+        RawMaterialForm state, string? brand, string packName, decimal price, decimal? contents = null)
     {
         var row = state.PurchaseCost.NewBrandPriceRow();
-        row.SupplierId = supplier is null ? null : state.PurchaseCost.SupplierPicker.Suppliers.Options.Single(s => s.Name == supplier).Id;
         row.Brand = brand;
         row.PackKey = state.PurchaseCost.PurchaseUnitOptions.Single(o => o.Name == packName).Key;
         if (!row.IsContentsFixed && contents is { } baseUnits)

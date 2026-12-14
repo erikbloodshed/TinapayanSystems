@@ -46,7 +46,6 @@ public sealed class RawMaterialQueries(
     IRawMaterialCategoryRepository categoryRepository,
     IUnitOfMeasureRepository unitOfMeasureRepository,
     ICostingDefaultsRepository costingDefaultsRepository,
-    ISupplierRepository supplierRepository,
     MaterialCostShares? costShares = null) : IRawMaterialQueries
 {
     // As of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection, so a save committing while
@@ -61,14 +60,13 @@ public sealed class RawMaterialQueries(
                 var rawMaterials = await rawMaterialRepository.GetAllAsync(cancellationToken);
                 var costingDefaults = await costingDefaultsRepository.GetAsync(cancellationToken);
                 var subRecipes = await subRecipeRepository.GetStandaloneAsync(cancellationToken);
-                var suppliers = await supplierRepository.GetAllAsync(cancellationToken);
                 Dictionary<int, IReadOnlyList<LinkingProduct>> dependents = [];
                 foreach (var id in dependentsFor.Distinct())
                 {
                     dependents[id] = await rawMaterialRepository.GetDependentsAsync(id, cancellationToken);
                 }
 
-                return new RawMaterialsCatalog(categories, units, rawMaterials, costingDefaults, subRecipes, suppliers, dependents);
+                return new RawMaterialsCatalog(categories, units, rawMaterials, costingDefaults, subRecipes, dependents);
             },
             cancellationToken);
 

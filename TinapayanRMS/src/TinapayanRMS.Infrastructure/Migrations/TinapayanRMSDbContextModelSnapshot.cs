@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213115829_KeepMmsUnit";
+    public override string LastMigrationId => "20261214183934_DropSuppliers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -977,10 +977,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("preferred_brand")
                     .UseCollation("case_insensitive");
 
-                b.Property<int?>("PreferredSupplierId")
-                    .HasColumnType("integer")
-                    .HasColumnName("preferred_supplier_id");
-
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -1031,9 +1027,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique()
                     .HasDatabaseName("ix_raw_materials_name");
-
-                b.HasIndex("PreferredSupplierId")
-                    .HasDatabaseName("ix_raw_materials_preferred_supplier_id");
 
                 b.HasIndex("SubRecipeId")
                     .HasDatabaseName("ix_raw_materials_sub_recipe_id");
@@ -1123,10 +1116,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("raw_material_id");
 
-                b.Property<int?>("SupplierId")
-                    .HasColumnType("integer")
-                    .HasColumnName("supplier_id");
-
                 b.Property<bool>("TakesMmsPrice")
                     .HasColumnType("boolean")
                     .HasColumnName("takes_mms_price");
@@ -1145,9 +1134,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RawMaterialId")
                     .HasDatabaseName("ix_raw_material_brand_prices_raw_material_id");
-
-                b.HasIndex("SupplierId")
-                    .HasDatabaseName("ix_raw_material_brand_prices_supplier_id");
 
                 b.ToTable("raw_material_brand_prices", t =>
                     {
@@ -1241,10 +1227,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("raw_material_id");
 
-                b.Property<int?>("SupplierId")
-                    .HasColumnType("integer")
-                    .HasColumnName("supplier_id");
-
                 b.HasKey("Id")
                     .HasName("pk_raw_material_price_histories");
 
@@ -1253,9 +1235,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PackUnitId")
                     .HasDatabaseName("ix_raw_material_price_histories_pack_unit_id");
-
-                b.HasIndex("SupplierId")
-                    .HasDatabaseName("ix_raw_material_price_histories_supplier_id");
 
                 b.HasIndex("RawMaterialId", "Date")
                     .HasDatabaseName("ix_raw_material_price_histories_raw_material_id_date");
@@ -1514,32 +1493,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                         Name = "Packaging",
                         SortOrder = 6
                     });
-            });
-
-        modelBuilder.Entity("TinapayanRMS.Domain.Entities.Supplier", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasColumnName("id");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)")
-                    .HasColumnName("name")
-                    .UseCollation("case_insensitive");
-
-                b.HasKey("Id")
-                    .HasName("pk_suppliers");
-
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_suppliers_name");
-
-                b.ToTable("suppliers");
             });
 
         modelBuilder.Entity("TinapayanRMS.Domain.Entities.UnitOfMeasure", b =>
@@ -1919,12 +1872,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_raw_materials_raw_materials_linked_to_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.Supplier", null)
-                    .WithMany()
-                    .HasForeignKey("PreferredSupplierId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_raw_materials_suppliers_preferred_supplier_id");
-
                 b.HasOne("TinapayanRMS.Domain.Entities.SubRecipe", "SubRecipe")
                     .WithMany()
                     .HasForeignKey("SubRecipeId")
@@ -1961,12 +1908,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_raw_material_brand_prices_raw_materials_raw_material_id");
 
-                b.HasOne("TinapayanRMS.Domain.Entities.Supplier", null)
-                    .WithMany()
-                    .HasForeignKey("SupplierId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_raw_material_brand_prices_suppliers_supplier_id");
-
                 b.Navigation("ContentsUnit");
 
                 b.Navigation("PackUnit");
@@ -1994,12 +1935,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_raw_material_price_histories_raw_materials_raw_material_id");
-
-                b.HasOne("TinapayanRMS.Domain.Entities.Supplier", null)
-                    .WithMany()
-                    .HasForeignKey("SupplierId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_raw_material_price_histories_suppliers_supplier_id");
 
                 b.Navigation("ContentsUnit");
 

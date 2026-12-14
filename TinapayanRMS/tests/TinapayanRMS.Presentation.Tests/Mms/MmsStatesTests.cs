@@ -25,7 +25,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     private static ILogger Logger => new LoggerConfiguration().CreateLogger();
 
     private MmsPrices UseCase => new(
-        _mms, new RawMaterialRepository(CreateDbContextFactory()), new RawMaterialBrandPriceRepository(CreateDbContextFactory()), new SupplierRepository(CreateDbContextFactory()));
+        _mms, new RawMaterialRepository(CreateDbContextFactory()), new RawMaterialBrandPriceRepository(CreateDbContextFactory()));
 
     private async Task<int> SaveFlourAsync(params BrandPriceEntry[] prices)
     {
@@ -50,7 +50,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         var bag = await GetOrCreateUnitOfMeasureAsync("bag", "bag");
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var id = await SaveFlourAsync(new BrandPriceEntry(null, "Swan", bag, 25m, kilogram, 1180m));
+        var id = await SaveFlourAsync(new BrandPriceEntry("Swan", bag, 25m, kilogram, 1180m));
         _mms.Sells(5, "Flour, Swan", 1100m);
         _mms.Sells(6, "Sugar", 2000m);
         var view = await OpenedAsync(id);
@@ -80,14 +80,13 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
-    public Task A_new_price_is_filled_in_from_an_item_its_supplier_asked_about_and_a_pack_unknown_here_priced_by_the_kilogram() => UiThread.RunAsync(async () =>
+    public Task A_new_price_is_filled_in_from_an_item_and_a_pack_unknown_here_priced_by_the_kilogram() => UiThread.RunAsync(async () =>
     {
         await GetOrCreateUnitOfMeasureAsync("bag", "bag");
         await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var view = await OpenedAsync(await SaveFlourAsync());
         _mms.Sells(5, "Flour, Swan", 1100m);
         _mms.Sells(6, "Flour, Family", 1000m, pack: "sack", packFactor: 50m);
-        using var asked = view.Suppliers.PromptForNew.RegisterHandler(context => context.SetOutput(context.Input));
         var match = new MmsMatchState(UseCase, Logger);
 
         await match.OpenAsync(view.Form!.PurchaseCost, null);
@@ -99,15 +98,15 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await match.MatchCommand.ExecuteAsync();
 
         var rows = view.Form.PurchaseCost.BrandPriceRows;
-        rows.Select(r => (view.Suppliers.NameOf(r.SupplierId), r.Brand, r.Quantity, r.Price)).Should().Equal(
-            [("Mill", "Flour, Swan", 25000m, 1232m), ("Mill", "Flour, Family", 1000m, null)], "the second doesn't take its price, so it's typed");
+        rows.Select(r => (r.Brand, r.Quantity, r.Price)).Should().Equal(
+            [("Flour, Swan", 25000m, 1232m), ("Flour, Family", 1000m, null)], "the second doesn't take its price, so it's typed");
     });
 
     [Test]
     public Task An_item_counted_by_the_tray_asks_how_much_one_is_and_remembers_what_the_row_says() => UiThread.RunAsync(async () =>
     {
         var tray = await GetOrCreateUnitOfMeasureAsync("tray", "tray");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Farm", tray, 1500m, null, 235m)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Farm", tray, 1500m, null, 235m)));
         _mms.Sells(8, "Eggs", 200m, unit: "tray", pack: "tray", packFactor: 1m);
         var match = new MmsMatchState(UseCase, Logger);
 
@@ -127,7 +126,6 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var view = await OpenedAsync(await SaveFlourAsync());
         _mms.Sells(8, "Milk", 4800m, unit: "tin", pack: "case", packFactor: 48m, weighs: new(360m, "g"));
         _mms.Sells(9, "Peaches", 4800m, unit: "tin", pack: "case", packFactor: 48m);
-        using var asked = view.Suppliers.PromptForNew.RegisterHandler(context => context.SetOutput(context.Input));
         var match = new MmsMatchState(UseCase, Logger);
 
         await match.OpenAsync(view.Form!.PurchaseCost, null);
@@ -147,7 +145,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
         var typed = new MmsMatch(8, FakeMms.Mill, "Milk · Mill", "tin", 360m, true);
-        var id = await SaveFlourAsync(new BrandPriceEntry(null, "Alaska", tin, 360m, null, 56m, typed));
+        var id = await SaveFlourAsync(new BrandPriceEntry("Alaska", tin, 360m, null, 56m, typed));
         _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m);
         var view = await OpenedAsync(id);
         var prices = new MmsPricesState(UseCase, view, Logger);
@@ -174,7 +172,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var milk = new MmsMatch(8, FakeMms.Mill, "Milk · Mill", "tin", 360m, true);
         var view = await OpenedAsync(await SaveFlourAsync(
-            new BrandPriceEntry(null, "A", tin, 400m, null, 56m, milk), new BrandPriceEntry(null, "B", kilogram, 1m, kilogram, 155.5556m, milk), new BrandPriceEntry(null, "C", @case, 17.28m, kilogram, 2688m, milk)));
+            new BrandPriceEntry("A", tin, 400m, null, 56m, milk), new BrandPriceEntry("B", kilogram, 1m, kilogram, 155.5556m, milk), new BrandPriceEntry("C", @case, 17.28m, kilogram, 2688m, milk)));
         _mms.Sells(8, "Milk", 2400m, unit: "tin", pack: "case", packFactor: 48m, weighs: new(400m, "g"));
         var prices = new MmsPricesState(UseCase, view, Logger);
 
@@ -189,7 +187,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task A_row_whose_tin_holds_another_amount_than_one_there_is_told_before_its_matched() => UiThread.RunAsync(async () =>
     {
         var tin = await GetOrCreateUnitOfMeasureAsync("tin", "tin");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Alaska", tin, 360m, null, 56m)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Alaska", tin, 360m, null, 56m)));
         _mms.Sells(8, "Milk", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(400m, "g"));
         _mms.Sells(9, "Milk, small", 50m, unit: "tin", pack: "tin", packFactor: 1m, weighs: new(360m, "g"));
         var match = new MmsMatchState(UseCase, Logger);
@@ -220,8 +218,8 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var bag = await GetOrCreateUnitOfMeasureAsync("bag", "bag");
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
         var id = await SaveFlourAsync(
-            new BrandPriceEntry(null, "Swan", bag, 25m, kilogram, 1232m, Swan), new BrandPriceEntry(null, "Family", bag, 25m, kilogram, 1000m, Swan with { ItemId = 6, Name = "Flour, Family · Mill" }),
-            new BrandPriceEntry(null, "Queen", bag, 25m, kilogram, 900m, Swan with { ItemId = 7, TakesPrice = false }), new BrandPriceEntry(null, "Old", bag, 25m, kilogram, 800m, Swan with { ItemId = 9, Name = "Flour, Old · Mill" }));
+            new BrandPriceEntry("Swan", bag, 25m, kilogram, 1232m, Swan), new BrandPriceEntry("Family", bag, 25m, kilogram, 1000m, Swan with { ItemId = 6, Name = "Flour, Family · Mill" }),
+            new BrandPriceEntry("Queen", bag, 25m, kilogram, 900m, Swan with { ItemId = 7, TakesPrice = false }), new BrandPriceEntry("Old", bag, 25m, kilogram, 800m, Swan with { ItemId = 9, Name = "Flour, Old · Mill" }));
         _mms.Sells(5, "Flour, Swan", 1200m);
         _mms.Sells(6, "Flour, Family", 1000m);
         _mms.Sells(7, "Flour, Queen", 5000m);
@@ -248,7 +246,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task An_answer_to_a_dialog_closed_before_it_came_isnt_put_on_the_next_row() => UiThread.RunAsync(async () =>
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan), new BrandPriceEntry(null, "Family", kilogram, 1m, kilogram, 41m)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 40m, Swan), new BrandPriceEntry("Family", kilogram, 1m, kilogram, 41m)));
         _mms.Sells(5, "Flour, Swan", 1200m);
         var rows = view.Form!.PurchaseCost.BrandPriceRows;
         var match = new MmsMatchState(UseCase, Logger);
@@ -285,7 +283,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task A_size_that_converts_is_worked_out_again_and_an_item_counted_in_another_unit_now_isnt_priced() => UiThread.RunAsync(async () =>
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 40m, Swan)));
         _mms.Sells(5, "Flour, Swan", 0.05m, unit: "g", pack: "g", packFactor: 1m);
         var match = new MmsMatchState(UseCase, Logger);
         var prices = new MmsPricesState(UseCase, view, Logger);
@@ -310,7 +308,6 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         draft.ChangeType(Domain.Enums.RawMaterialType.Packaging);
         draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "mm"));
         var match = new MmsMatchState(UseCase, Logger);
-        using var asked = view.Suppliers.PromptForNew.RegisterHandler(context => context.SetOutput(null));
         await match.OpenAsync(view.Form.PurchaseCost, null);
         match.Picked = match.Choices.Single();
         await match.MatchCommand.ExecuteAsync();
@@ -326,7 +323,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task Prices_taken_are_said_to_be_though_MMS_goes_off_just_after() => UiThread.RunAsync(async () =>
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 40m, Swan)));
         _mms.Sells(5, "Flour, Swan", 1200m);
         var prices = new MmsPricesState(UseCase, view, Logger);
         await prices.OpenCommand.ExecuteAsync();
@@ -358,7 +355,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task A_material_with_unsaved_changes_isnt_taken_over() => UiThread.RunAsync(async () =>
     {
         var kilogram = await GetOrCreateUnitOfMeasureAsync("kilogram", "kg");
-        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry(null, "Swan", kilogram, 1m, kilogram, 40m, Swan)));
+        var view = await OpenedAsync(await SaveFlourAsync(new BrandPriceEntry("Swan", kilogram, 1m, kilogram, 40m, Swan)));
         _mms.Sells(5, "Flour, Swan", 1200m);
         view.Form!.PurchaseCost.BrandPriceRows.Single().Brand = "Swan Gold";
         var prices = new MmsPricesState(UseCase, view, Logger);

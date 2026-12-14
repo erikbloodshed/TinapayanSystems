@@ -64,7 +64,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var bagId = await SeedUnitOfMeasureAsync("bag", "bag");
 
         var flourId = await CreateRepository().SaveAsync(
-            PurchasedIngredient("Flour", categoryId, costBufferPercent: 5m), [new BrandPriceEntry(null, null, bagId, 25000m, null, 1250m)], addIns: null, Cancellation);
+            PurchasedIngredient("Flour", categoryId, costBufferPercent: 5m), [new BrandPriceEntry(null, bagId, 25000m, null, 1250m)], addIns: null, Cancellation);
 
         var flour = await GetMaterialAsync(flourId);
         flour.CostPerBaseUnit.Should().Be(0.05m);

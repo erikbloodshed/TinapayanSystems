@@ -5,7 +5,7 @@ namespace TinapayanRMS.Pricing;
 
 /// <summary>
 /// What a purchased material is bought in, as the Price Simulator and the Recipe API's /materials talk about it: the pack
-/// of the brand price its cost comes from (its preferred supplier's and brand's, else the dearest:
+/// of the brand price its cost comes from (its preferred brand's, else the dearest:
 /// RawMaterialRules.ApplyBrandPrices), and that price; its base unit and no price while it has none.
 /// </summary>
 /// <param name="Name">The pack's unit, "sack", or the base unit's name, "gram".</param>
@@ -16,8 +16,7 @@ public sealed record PurchaseUnit(string Name, decimal BaseUnitsPerUnit, decimal
     public static PurchaseUnit Of(RawMaterial material, IReadOnlyList<RawMaterialBrandPrice> brandPrices)
     {
         if (RawMaterialRules.FindCostBrandPrice(
-                [.. brandPrices.Select(p => (p.SupplierId, p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))],
-                material.PreferredSupplierId,
+                [.. brandPrices.Select(p => (p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))],
                 material.PreferredBrand) is { } dearest)
         {
             var price = brandPrices[dearest];

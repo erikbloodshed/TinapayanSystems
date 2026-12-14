@@ -18,7 +18,7 @@ public sealed record PurchaseUnitChoice(int Key, string Name, string Abbreviatio
 }
 
 /// <summary>
-/// One row of the Purchase Cost Setup grid, which is typed into directly: who it's bought from, the pack it's bought in
+/// One row of the Purchase Cost Setup grid, which is typed into directly: its brand, the pack it's bought in
 /// (<see cref="PackKey"/>), what one pack holds (<see cref="ContentsQuantity"/> of <see cref="ContentsUnitKey"/>: 20 kg),
 /// and its price. The size is the row's own, so two rows can buy the same material in cases of 20 and of 25 kg. A pack of
 /// the base unit holds one base unit, and a pack that's a standard unit of the base unit's kind (a kilogram of an
@@ -42,7 +42,6 @@ public sealed class BrandPriceRow : ObservableRow
     public BrandPriceRow(IBrandPriceRowHost host, BrandPriceSnapshot saved)
         : this(host)
     {
-        _supplierId = saved.SupplierId;
         _brand = saved.Brand;
         _packKey = saved.PackKey;
         var holdsOneOfItself = saved.PackKey is { } pack && (pack == PurchaseUnitChoice.BaseUnitKey || saved.ContentsUnitKey == pack);
@@ -57,14 +56,13 @@ public sealed class BrandPriceRow : ObservableRow
     }
 
     /// <summary>The row as an undo step keeps it.</summary>
-    public BrandPriceSnapshot Snapshot() => new(SupplierId, Brand, PackKey, ContentsQuantity, ContentsUnitKey, Price, Mms);
+    public BrandPriceSnapshot Snapshot() => new(Brand, PackKey, ContentsQuantity, ContentsUnitKey, Price, Mms);
 
     /// <summary>Whether nothing has been typed into it, so Save leaves it out.</summary>
-    public bool IsBlank => SupplierId is null && string.IsNullOrWhiteSpace(Brand) && PackKey is null && Price is null && Mms is null;
+    public bool IsBlank => string.IsNullOrWhiteSpace(Brand) && PackKey is null && Price is null && Mms is null;
 
     /// <summary>The row as Save sends it, once its pack, contents and price are checked.</summary>
     public BrandPriceEntry ToEntry() => new(
-        SupplierId,
         RawMaterialRules.NormalizeBrand(Brand),
         PackKey == PurchaseUnitChoice.BaseUnitKey ? null : PackKey,
         ContentsQuantity!.Value,
@@ -91,17 +89,6 @@ public sealed class BrandPriceRow : ObservableRow
         get => _mms;
         set => RaiseAndSetIfChanged(ref _mms, value);
     }
-
-    private int? _supplierId;
-    /// <summary>Optional: who it's bought from, one of Settings → Suppliers (a Supplier's id).</summary>
-    public int? SupplierId
-    {
-        get => _supplierId;
-        set => RaiseAndSetIfChanged(ref _supplierId, value);
-    }
-
-    /// <summary>What the row's Supplier cell picks with, and names its supplier by: its form's.</summary>
-    public BrandPriceSupplierPicker SupplierPicker => _host.SupplierPicker;
 
     private string? _brand;
     /// <summary>Optional: a material bought in one brand needn't name it.</summary>
@@ -263,7 +250,4 @@ public interface IBrandPriceRowHost
     /// brand and the buffer percent; null while there's neither.
     /// </summary>
     decimal? BufferedCostPerBaseUnit { get; }
-
-    /// <summary>The Supplier cells' picking: the suppliers, and what a name typed into a cell does.</summary>
-    BrandPriceSupplierPicker SupplierPicker { get; }
 }

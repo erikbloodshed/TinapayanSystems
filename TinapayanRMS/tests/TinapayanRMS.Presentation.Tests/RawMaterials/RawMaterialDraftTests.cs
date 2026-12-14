@@ -226,12 +226,6 @@ public class RawMaterialDraftTests
 
     private sealed record RemoveBrandPrice(int Row) : Step;
 
-    /// <summary>A supplier picked in a brand row's Supplier cell, or the cell emptied: none, Mill A or Mill B.</summary>
-    private sealed record PickSupplier(int Row, int Index) : Step;
-
-    /// <summary>The supplier of the pair Basis picks, with the brand TypePreferredBrand picks: none, Mill A or Mill B.</summary>
-    private sealed record PickPreferredSupplier(int Index) : Step;
-
     /// <summary>The unit the buffered cost is shown in (Per): the base unit, a standard unit or a priced pack, by its place.</summary>
     private sealed record PickPer(int Index) : Step;
 
@@ -266,9 +260,6 @@ public class RawMaterialDraftTests
 
     private static readonly string?[] Brands = [null, "Sugarland", "Victory"];
 
-    /// <summary>The suppliers' ids (ListedSuppliers gives Mill A 1 and Mill B 2), or none.</summary>
-    private static readonly int?[] Suppliers = [null, 1, 2];
-
     private static readonly Gen<Step> Steps = Gen.Frequency(
         (12, Gen.OneOf<Step>(
             Gen.Int[0, 3].Select(index => (Step)new Rename(Names[index])),
@@ -285,8 +276,6 @@ public class RawMaterialDraftTests
             Gen.Select(Gen.Int[0, 2], Gen.Int[1, 2000], (brand, price) => (Step)new AddBrandPrice(brand, price)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[1, 2000], (brand, price) => (Step)new AddPricedBrand(brand, price)),
             Gen.Int[0, 9].Select(row => (Step)new RemoveBrandPrice(row)),
-            Gen.Select(Gen.Int[0, 9], Gen.Int[0, 2], (row, index) => (Step)new PickSupplier(row, index)),
-            Gen.Int[0, 2].Select(index => (Step)new PickPreferredSupplier(index)),
             Gen.Int[0, 9].Select(index => (Step)new PickPer(index)),
             Gen.Int[0, 1].Select(index => (Step)new PickSubRecipe(index)),
             Gen.Select(Gen.Int[0, 2], Gen.Int[0, 500], (ingredient, grams) => (Step)new AddAddIn(ingredient, grams)),
@@ -330,7 +319,7 @@ public class RawMaterialDraftTests
             Load(costsChanged: false, renamed: false);
             Draft = new RawMaterialDraft(
                 this,
-                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subRecipes, ListedSuppliers.Of("Mill A", "Mill B")),
+                new RawMaterialLists(Categories, Ingredients, UnitsOfMeasure, _subRecipes),
                 new RawMaterialRowChecks(_ => { }));
             History = new UndoHistory<RawMaterialFormSnapshot>(
                 () => Draft.Capture(0), (a, b) => a.ShowsSameAs(b), () => !_restoring, (a, b) => a.SavesSameAs(b));
@@ -592,26 +581,6 @@ public class RawMaterialDraftTests
                     break;
                 case RemoveBrandPrice(var at) when brands.Count > 0:
                     brands.RemoveAt(at % brands.Count);
-                    break;
-                case PickSupplier(var at, var index) when brands.Count > 0:
-                    // As the cell does: a supplier picked from its list; or the cell rubbed out, which the combo box answers
-                    // with no pick (no change) and its leaving settles, with nothing in it, as none.
-                    var supplierRow = brands[at % brands.Count];
-                    var picker = supplierRow.SupplierPicker;
-                    picker.Begin(supplierRow);
-                    if (picker.Suppliers.Find(Suppliers[index]) is { } supplier)
-                    {
-                        picker.Pick(supplierRow, supplier);
-                    }
-                    else
-                    {
-                        picker.Pick(supplierRow, null);
-                        picker.SearchText = "";
-                        picker.CommitAsync().IsCompletedSuccessfully.Should().BeTrue("a cell left empty is settled without a prompt");
-                    }
-                    break;
-                case PickPreferredSupplier(var index) when draft.ShowPurchaseSetup:
-                    draft.PurchaseCost.EditingPreferredSupplierId = Suppliers[index];
                     break;
                 case PickPer(var index) when draft.ShowPurchaseSetup:
                     var per = draft.PurchaseCost.BufferedCostUnitOptions;

@@ -57,7 +57,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var trayId = await SeedUnitOfMeasureAsync("tray", "tray");
         return await CreateRepository().SaveAsync(
             Purchased("Egg", categoryId, costBufferPercent),
-            [new BrandPriceEntry(null, null, trayId, 1500m, null, price)],
+            [new BrandPriceEntry(null, trayId, 1500m, null, price)],
             addIns: null,
             Cancellation);
     }
@@ -119,7 +119,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
 
         // ₱180 a tray is ₱0.12 a gram.
         var trayUnitId = await TrayUnitOfMeasureIdAsync();
-        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), [new BrandPriceEntry(null, null, trayUnitId, 1500m, null, 180m)], addIns: null, Cancellation);
+        await CreateRepository().SaveAsync(Purchased("Egg", categoryId, id: eggId), [new BrandPriceEntry(null, trayUnitId, 1500m, null, 180m)], addIns: null, Cancellation);
 
         (await GetMaterialAsync(whiteId)).CostPerBaseUnit.Should().BeApproximately(0.0514286m, StoredPrecision, "₱0.12 × 30 / 70");
         (await GetMaterialAsync(yolkId)).CostPerBaseUnit.Should().Be(0.28m, "₱0.12 × 70 / 30");

@@ -11,13 +11,8 @@ public sealed class RawMaterialConfiguration : IEntityTypeConfiguration<RawMater
         // Ingredients and packaging share one list, so a name is unique across both types.
         builder.Property(m => m.Name).HasMaxLength(100).IsRequired();
 
-        // A brand as its prices name them (RawMaterialBrandPrice.Brand), and a supplier, which can't be deleted while a
-        // material's Basis names it.
+        // A brand as its prices name them (RawMaterialBrandPrice.Brand).
         builder.Property(m => m.PreferredBrand).HasMaxLength(100);
-        builder.HasOne<Supplier>()
-            .WithMany()
-            .HasForeignKey(m => m.PreferredSupplierId)
-            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(m => m.Name).IsUnique();
 

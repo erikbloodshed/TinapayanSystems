@@ -3,7 +3,7 @@ namespace TinapayanRMS.Domain.Entities;
 /// <summary>
 /// Only for Purchased raw materials — a Made ingredient's cost comes from its BOM instead. A log of
 /// the prices the material has been costed at: saving brand prices (RawMaterialBrandPrice) that move
-/// its cost adds the costed price, with its supplier, brand and pack, dated that day. Deleting an entry doesn't reprice anything.
+/// its cost adds the costed price, with its brand and pack, dated that day. Deleting an entry doesn't reprice anything.
 /// </summary>
 public sealed class RawMaterialPriceHistory
 {
@@ -31,9 +31,6 @@ public sealed class RawMaterialPriceHistory
     public int? ContentsUnitId { get; set; }
 
     public UnitOfMeasure? ContentsUnit { get; set; }
-
-    /// <summary>Who it was bought from (Settings → Suppliers), if that was named.</summary>
-    public int? SupplierId { get; set; }
 
     /// <summary>The brand whose price this was, if it was named.</summary>
     public string? Brand { get; set; }

@@ -19,17 +19,16 @@ internal static class Columns
             "id", "name", "type", "category_id", "source", "weight_loss_percent", "linked_to_id", "weight_share_percent",
             "cost_share_percent", "base_unit_id", "cost_per_base_unit", "cost_buffer_percent", "buffered_cost_per_base_unit",
             "updated_at", "cost_updated_at", "sub_recipe_id", "target_cost_buffer_percent", "preferred_brand",
-            "preferred_supplier_id",
         ],
         [typeof(RawMaterialBrandPrice)] =
         [
             "id", "raw_material_id", "brand", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id",
-            "price", "supplier_id", "mms_item_id", "mms_supplier_id", "mms_name", "mms_unit", "mms_unit_size", "takes_mms_price",
+            "price", "mms_item_id", "mms_supplier_id", "mms_name", "mms_unit", "mms_unit_size", "takes_mms_price",
         ],
         [typeof(RawMaterialPriceHistory)] =
         [
             "id", "raw_material_id", "date", "pack_unit_id", "base_units_per_pack", "contents_quantity", "contents_unit_id",
-            "brand", "price", "supplier_id",
+            "brand", "price",
         ],
         [typeof(IngredientAddInLine)] = ["id", "ingredient_id", "add_in_ingredient_id", "grams", "sort_order"],
         [typeof(SubRecipeRole)] = ["id", "name", "sort_order", "is_packaging", "is_product_owned", "can_go_into_other_sections"],
@@ -41,7 +40,6 @@ internal static class Columns
         [typeof(ProductFolder)] = ["id", "name", "stage", "parent_id"],
         [typeof(ProductComponent)] = ["id", "product_id", "component_product_id", "quantity", "sort_order"],
         [typeof(ProductTag)] = ["id", "name"],
-        [typeof(Supplier)] = ["id", "name"],
         [typeof(ProductTagLink)] = ["id", "product_id", "tag_id"],
         [typeof(ProductSubRecipeUsage)] = ["id", "product_id", "sub_recipe_id", "authored_field", "authored_value", "is_unlocked", "sort_order"],
         [typeof(UsageAddInLine)] = ["id", "usage_id", "ingredient_id", "grams", "sort_order"],

@@ -37,9 +37,6 @@ public sealed class MmsPriceRow(MmsPriceChange change, bool isBeingEdited, Actio
 
     public string SinceText => Change.Since?.ToString("d MMM yyyy", CultureInfo.CurrentCulture) ?? string.Empty;
 
-    /// <summary>"Swan, Mill": the brand and the supplier here, as many as it has.</summary>
-    public string SourceText => string.Join(", ", new[] { Change.Brand, Change.Supplier }.Where(t => !string.IsNullOrWhiteSpace(t)));
-
     // To the centavo, and to the 4 places it's kept at when it has them: a price per gram changes by less than a centavo.
     private static string PriceText(decimal price) => price.ToString("#,0.00##", CultureInfo.CurrentCulture);
 }

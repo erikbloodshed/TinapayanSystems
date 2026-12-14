@@ -11,7 +11,6 @@
                 <GridColumn Field="@nameof(RawMaterialPriceRow.Date)" HeaderText="Date" Width="130">
                     <Template Context="cell">@(((RawMaterialPriceRow)cell).Date.ToString("MMM d, yyyy"))</Template>
                 </GridColumn>
-                <GridColumn Field="@nameof(RawMaterialPriceRow.Supplier)" HeaderText="Supplier" />
                 <GridColumn Field="@nameof(RawMaterialPriceRow.Brand)" HeaderText="Brand" />
                 <GridColumn Field="@nameof(RawMaterialPriceRow.UnitName)" HeaderText="Pack" />
                 <GridColumn Field="@nameof(RawMaterialPriceRow.Price)" HeaderText="Price" Format="N2" TextAlign="TextAlign.Right" Width="120" />

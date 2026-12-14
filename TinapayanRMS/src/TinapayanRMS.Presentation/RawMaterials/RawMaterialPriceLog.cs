@@ -23,15 +23,11 @@ public interface IRawMaterialPriceLogHost : IFormPartHost
 /// </summary>
 public sealed class RawMaterialPriceLog : ObservableState
 {
-    private readonly RawMaterialSuppliers _suppliers;
-
     /// <param name="host">The screen, which asks before an entry is deleted, and follows its base unit lock.</param>
     /// <param name="queries">What the history is read again from, once an entry is deleted.</param>
     /// <param name="editor">What deletes an entry.</param>
-    /// <param name="suppliers">The view's suppliers, which name each entry's.</param>
-    public RawMaterialPriceLog(IRawMaterialPriceLogHost host, IRawMaterialQueries queries, IRawMaterialEditor editor, RawMaterialSuppliers suppliers)
+    public RawMaterialPriceLog(IRawMaterialPriceLogHost host, IRawMaterialQueries queries, IRawMaterialEditor editor)
     {
-        _suppliers = suppliers;
         DeleteCommand = new ScreenCommand(
             () => host.RunWithConfirmationAsync("Delete this price history entry? The material's cost stays as it is. This can't be undone.", async () =>
             {
@@ -61,6 +57,6 @@ public sealed class RawMaterialPriceLog : ObservableState
     public void Show(RawMaterial? material, IReadOnlyList<RawMaterialPriceHistory> entries)
     {
         Entries.Clear();
-        Entries.AddRange(entries.Select(e => new RawMaterialPriceRow(e, material, _suppliers)));
+        Entries.AddRange(entries.Select(e => new RawMaterialPriceRow(e, material)));
     }
 }
