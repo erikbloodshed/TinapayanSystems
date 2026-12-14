@@ -23,13 +23,18 @@ public class ServerHostTests
     }
 
     [Test]
-    public async Task A_given_data_folder_brings_its_own_server_json_and_never_the_shops()
+    [Arguments(null)]
+    [Arguments("--update-database")]
+    [Arguments("--fingerprint")]
+    public async Task A_given_data_folder_brings_its_own_server_json_and_never_the_shops(string? command)
     {
         var dataFolder = Path.Combine(Path.GetTempPath(), "tinapayanmms-host-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dataFolder);
         await File.WriteAllTextAsync(Path.Combine(dataFolder, "server.json"), """{ "Server": { "Marker": "the given folder's" } }""");
 
-        await using var app = ServerHost.Build([$"--Server:DataFolder={dataFolder}"]);
+        // The command first, as setup gives it: a bare switch takes the argument after it as its value, unless it's told apart.
+        string[] args = [.. command is null ? Array.Empty<string>() : [command], $"--Server:DataFolder={dataFolder}"];
+        await using var app = ServerHost.Build(args);
 
         app.Configuration["Server:Marker"].Should().Be("the given folder's");
         JsonFilesRead(app.Configuration).Should().Contain(Path.GetFullPath(Path.Combine(dataFolder, "server.json")))

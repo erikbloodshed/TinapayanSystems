@@ -105,7 +105,8 @@ failed (or stopped dead) at its own point, not at something else on the way. `sc
 administrator PowerShell, runs a test copy through a first install, an update (the same setup, its Apps & features entry
 made to say 1.0.0, so its database is copied aside and updated and its files set aside), a repair and an uninstall, each
 failing and cut short at points it reaches, then done, checking each time that the test copy is as it should be
-(answering, after a failure put back) and the shop's MMS Server untouched; it takes away what an earlier run left first,
+(answering, after a failure put back) and the shop's MMS Server and database untouched, stopping at once if setup names any
+database but the test copy's; it takes away what an earlier run left first,
 and checks its own cleanup at the end. PostgreSQL is on 5432 alone (ADR 0008): setup reads the port PostgreSQL 19
 listens on from its data folder, never the registry's, which goes stale (this PC's says 5433). Stopping a service waits
 for its process to end, not only for Windows to say it's stopped: until then its files can't be moved.

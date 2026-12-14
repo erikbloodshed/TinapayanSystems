@@ -27,7 +27,8 @@
     of its log). What an earlier run left of the test copy (not a service or an entry: uninstall those first) is taken
     away first. At the end the test copy is uninstalled, and its database, role, registry key and data folder, which an
     uninstall leaves, taken away, and checked gone; setup's logs stay, in %ProgramData%\TinapayanMMS-<Name>\Setup\Logs.
-    The shop's MMS Server (its service and /status) is read before and after: it must be as it was.
+    The shop's MMS Server (its service, /status and how many updates its database has) is read before and after: it must be as
+    it was. A run that names any database but the test copy's stops everything there.
 
 .PARAMETER Setup
     The setup to try. Defaults to the newest artifacts\installer\TinapayanMMS-Setup-*.exe.
@@ -64,6 +65,7 @@ $task = "TinapayanMMS-$Name setup recovery"
 $database = "tinapayan_setup$($Name.ToLowerInvariant())"
 $earlier = "tinapayanmms_setup$($Name.ToLowerInvariant())"
 $role = $earlier
+$shopDatabase = 'tinapayan'
 $serverSettings = Join-Path $data 'Server\server.json'
 $port = 5296
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
@@ -96,7 +98,19 @@ function Wait-Answer([string]$Expected) {
 # The shop's MMS Server, which no run may touch.
 function Get-Shop {
     $answer = try { (Invoke-RestMethod 'https://localhost:5292/status' -SkipCertificateCheck -TimeoutSec 5).version } catch { 'no answer' }
-    "service $((Get-Service TinapayanMMSServer -ErrorAction SilentlyContinue).Status), answers $answer"
+    $has = Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = '$shopDatabase'"
+    $updates = if ($has -eq '1') { Get-Postgres 'SELECT count(*) FROM mms."__EFMigrationsHistory"' $shopDatabase } else { 'no' }
+    "service $((Get-Service TinapayanMMSServer -ErrorAction SilentlyContinue).Status), answers $answer, its database with $updates updates"
+}
+
+# Stops everything the moment setup names a database that isn't the test copy's: its --update-database once lost its
+# data folder, and brought the shop's database up to a version the shop hadn't installed yet (2026-12-14).
+function Assert-OwnDatabase {
+    $named = [regex]::Matches((Get-LastLog), '\bto apply to (\w+)|(\w+) is up to date\b') | ForEach-Object { $_.Groups[1].Value + $_.Groups[2].Value }
+    $others = @($named | Where-Object { $_ -notin $database, $earlier } | Select-Object -Unique)
+    if ($others) {
+        throw "STOPPED: setup opened $($others -join ', '), not the test copy's database. If it's the shop's, its Before-update backup is in %ProgramData%\TinapayanMMS\Backups. The test copy is left as it is: uninstall it (Settings > Apps)."
+    }
 }
 
 # What the test copy has on this PC, in one line.
@@ -155,7 +169,9 @@ function Test-That([string]$What, [bool]$Ok, [string]$Seen = '') {
 
 function Invoke-Setup([string[]]$Arguments) {
     & $Setup @Arguments --yes --test-instance $Name | Out-Host
-    $LASTEXITCODE
+    $code = $LASTEXITCODE
+    Assert-OwnDatabase
+    $code
 }
 
 # Setup's own copy, as Apps & features runs it for an uninstall.

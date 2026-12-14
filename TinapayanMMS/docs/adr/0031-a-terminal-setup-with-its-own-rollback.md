@@ -42,7 +42,9 @@ Superseded in part by [ADR 0034](0034-the-setup-the-shops-apps-share.md): its ru
   left to do.
 - **The backups folder is kept as the server folder is**: for the service, SYSTEM and Administrators alone
   (`Setup-Server.ps1`). A server given its data folder reads that folder's `server.json`, never the shop's, and keeps its
-  backups beside it, so a test copy of the server, or one run by hand, can't reach the shop's.
+  backups beside it, so a test copy of the server, or one run by hand, can't reach the shop's. (Until 2026-12-14 setup's
+  own `--update-database` lost the folder it was given, and a test copy updated the shop's database: `ServerCommands`
+  keeps such commands apart now, and `Test-Setup.ps1` stops at any database but the test copy's.)
 - **ADR 0029's rules on the postgres password stand**: asked once at most on a PC, made and kept for its administrators
   where setup installs PostgreSQL, never asked of a workstation, and the `tinapayanmms` role's never asked at all. So do
   finding the server (ADR 0030), Change's choices and the switches for IT, now `--server`, `--workstation <pc>` and the

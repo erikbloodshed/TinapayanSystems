@@ -63,9 +63,10 @@ public static class ServerHost
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
+        var settings = ServerCommands.SettingsIn(args);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            Args = args,
+            Args = settings,
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.Configuration.AddJsonFile("server.json", optional: true);
@@ -73,12 +74,12 @@ public static class ServerHost
         // The PC's own settings, which Setup-Server.ps1 writes beside the certificate: the database's connection, with the
         // service's own password file. A run given its data folder (setup's, or a test copy of the server, docs/adr/0031)
         // reads that folder's, never the shop's.
-        var givenDataFolder = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(args).Build()["Server:DataFolder"];
+        var givenDataFolder = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(settings).Build()["Server:DataFolder"];
         builder.Configuration.AddJsonFile(Path.Combine(givenDataFolder ?? ServiceDataFolder, "server.json"), optional: true);
 
         // What a run sets for itself (ConnectionStrings__Default, --Server:DataFolder) wins over both files.
         builder.Configuration.AddEnvironmentVariables();
-        builder.Configuration.AddCommandLine(args);
+        builder.Configuration.AddCommandLine(settings);
         builder.Host.UseWindowsService(options => options.ServiceName = "TinapayanMMSServer");
 
         // The tests' in-memory server sets its own database and folders before anything reads them.

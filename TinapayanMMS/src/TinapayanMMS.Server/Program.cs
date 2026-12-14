@@ -9,7 +9,7 @@ using TinapayanMMS.Server.Certificates;
 // Setup-Server.ps1 prints for each PC to pin (docs/adr/0003).
 var app = ServerHost.Build(args);
 var fingerprint = ServerCertificate.FingerprintOf(ServerCertificate.LoadOrCreate(ServerHost.DataFolder(app.Configuration)));
-if (args.Contains("--fingerprint"))
+if (args.Contains(ServerCommands.Fingerprint))
 {
     Console.WriteLine(fingerprint);
     return;
